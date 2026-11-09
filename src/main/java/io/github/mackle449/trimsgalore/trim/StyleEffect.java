@@ -27,25 +27,29 @@ public sealed interface StyleEffect {
 	}
 
 	/**
-	 * The trim's light breathes from the surrounding light up to full-bright ({@code peakGlow} = 1) and back over
-	 * {@code periodTicks}. GUI icons are always full-bright, so there it is a color pulse between
-	 * {@code guiMinBrightness} and 1 on the same clock.
+	 * Pulsing never touches light: the trim's palette slides. Brighter shades move down toward the darkest color
+	 * (index 7) by up to {@code depth} palette steps and back up over {@code periodTicks}.
 	 */
-	record Pulsing(int periodTicks, float peakGlow, float guiMinBrightness) implements StyleEffect {
+	record Pulsing(int periodTicks, float depth) implements StyleEffect {
 		public static final int DEFAULT_PERIOD_TICKS = 40;
-		public static final float DEFAULT_PEAK_GLOW = 1.0f;
-		public static final float DEFAULT_GUI_MIN_BRIGHTNESS = 0.75f;
+		public static final float DEFAULT_DEPTH = 7.0f;
+		public static final float MAX_DEPTH = 7.0f;
 
 		public static final MapCodec<Pulsing> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
 			ExtraCodecs.POSITIVE_INT.optionalFieldOf("period_ticks", DEFAULT_PERIOD_TICKS).forGetter(Pulsing::periodTicks),
-			range("peak_glow", false).optionalFieldOf("peak_glow", DEFAULT_PEAK_GLOW).forGetter(Pulsing::peakGlow),
-			range("gui_min_brightness", true).optionalFieldOf("gui_min_brightness", DEFAULT_GUI_MIN_BRIGHTNESS).forGetter(Pulsing::guiMinBrightness)
+			Codec.FLOAT.validate(v -> validDepth(v)
+				? DataResult.success(v)
+				: DataResult.error(() -> "depth must be in (0, " + MAX_DEPTH + "], got " + v))
+				.optionalFieldOf("depth", DEFAULT_DEPTH).forGetter(Pulsing::depth)
 		).apply(i, Pulsing::new));
 
 		public Pulsing {
 			require(periodTicks > 0, "period_ticks must be > 0, got " + periodTicks);
-			require(inRange(peakGlow, false), "peak_glow must be in (0, 1], got " + peakGlow);
-			require(inRange(guiMinBrightness, true), "gui_min_brightness must be in [0, 1], got " + guiMinBrightness);
+			require(validDepth(depth), "depth must be in (0, " + MAX_DEPTH + "], got " + depth);
+		}
+
+		private static boolean validDepth(float depth) {
+			return depth > 0 && depth <= MAX_DEPTH;
 		}
 
 		@Override
@@ -194,16 +198,6 @@ public sealed interface StyleEffect {
 	/** Dispatches on {@code "type"} (e.g. {@code "trimsgalore:pulsing"}). */
 	Codec<StyleEffect> CODEC = Identifier.CODEC.comapFlatMap(Kind::byId, Kind::id)
 		.<StyleEffect>dispatch("type", StyleEffect::kind, Kind::codec);
-
-	private static boolean inRange(float value, boolean lowerInclusive) {
-		return (lowerInclusive ? value >= 0 : value > 0) && value <= 1;
-	}
-
-	private static Codec<Float> range(String name, boolean lowerInclusive) {
-		return Codec.FLOAT.validate(value -> inRange(value, lowerInclusive)
-			? DataResult.success(value)
-			: DataResult.error(() -> name + " must be in " + (lowerInclusive ? "[0, 1]" : "(0, 1]") + ", got " + value));
-	}
 
 	private static void require(boolean ok, String message) {
 		if (!ok) {

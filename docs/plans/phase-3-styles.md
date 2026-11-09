@@ -19,7 +19,7 @@ Done when:
 
   | Style | Additive | Effect |
   |---|---|---|
-  | Pulsing | blaze powder | brightness breathes |
+  | Pulsing | blaze powder | palette slides toward its darkest shade and back |
   | Glowing | glow ink sac | full-bright |
   | Twinkling | glowstone dust | random pixels sparkle |
   | Magmatic | magma cream | vanilla lava flows through the trim like a glowing crack |
@@ -43,7 +43,7 @@ Done when:
 - **One additive per craft styles every dust that craft makes.**
 - **Render rules:**
   - No custom shaders.
-  - Pulsing and glowing change only color and light on the trim layer.
+  - Pulsing shifts the trim palette (no light change); glowing raises light on the trim layer.
   - Twinkling and magmatic use CPU-animated frames. Prefer a **palette-independent overlay** (sparkle or band
     masks keyed by base texture and frame, drawn as a second trim pass) over re-baking every palette per frame.
   - Frames come from the game time, so all pieces stay in sync.
@@ -52,7 +52,7 @@ Done when:
 
 ## Design
 **Data (common).** `TrimStyle(additive Ingredient, effect StyleEffect, description Component)`.
-- `StyleEffect` is a dispatch codec over the effect types: `pulsing{period_ticks, peak_glow, gui_min_brightness}`, `glowing{}`,
+- `StyleEffect` is a dispatch codec over the effect types: `pulsing{period_ticks, depth}`, `glowing{}`,
   `twinkling{animation}` (a sparkle-loop texture id; was `{density, duration}` until step 3a) and `magmatic{source, speed}` (`flow`|`still` lava texture, time multiplier; was `{period, width}` until step 3b).
 - Registered with Fabric's dynamic registry API and synced, so clients know the params.
 - `MortarBlendRecipe` resolves additives by matching an item against all styles' `additive`. An item matching

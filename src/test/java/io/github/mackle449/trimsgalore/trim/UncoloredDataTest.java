@@ -35,7 +35,7 @@ class UncoloredDataTest {
 	@Test
 	void onlyMagmaticSupportsUncolored() {
 		assertTrue(new StyleEffect.Magmatic().supportsUncolored());
-		assertFalse(new StyleEffect.Pulsing(40, 1f, 0.75f).supportsUncolored());
+		assertFalse(new StyleEffect.Pulsing(40, 7f).supportsUncolored());
 		assertFalse(new StyleEffect.Glowing().supportsUncolored());
 		assertFalse(new StyleEffect.Twinkling().supportsUncolored());
 	}

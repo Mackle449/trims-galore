@@ -31,7 +31,6 @@ import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.util.ARGB;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.equipment.EquipmentAsset;
 import net.minecraft.world.item.equipment.trim.ArmorTrim;
@@ -43,7 +42,7 @@ import org.spongepowered.asm.mixin.injection.At;
  * Why: vanilla reads only {@code minecraft:trim} and builds trim textures from a registry material; there is no
  * data or API route to render {@code trimsgalore:trim} (custom palettes) on worn armor, so two minimal
  * MixinExtras wraps in {@code renderLayers} substitute our resolved trim. A third wrap, on the trim layer's
- * {@code submitModel}, applies the trim style's light and color and submits the style's overlay pass right after
+ * {@code submitModel}, applies the trim style's light and submits the style's overlay pass right after
  * the trim (no API exposes those per layer or adds a pass to it). Magmatic trims also swap the texture handle for
  * the lava-recolored frame in the texture wrap. Stacks without
  * our component never touch the shared ref, so they take the untouched vanilla path.
@@ -113,6 +112,16 @@ public class EquipmentLayerRendererMixin {
 		if (lava.isPresent()) {
 			return lava.get();
 		}
+		// Pulsing: the palette read as colors (a Ref too), slid toward its darkest color for now.
+		Optional<Object> pulsed = StyleRenderer.isPulsing(trim.style())
+			? TrimOverlays.palette(trim, Optional.of(assetKey.identifier()))
+				.map(palette -> StyleRenderer.shiftedPalette(trim.style(), palette))
+				.flatMap(shifted -> CustomTrimTextures.cache().getOrBuild(minecraft.getResourceManager(), base, shifted))
+				.map(entry -> (Object) entry)
+			: Optional.empty();
+		if (pulsed.isPresent()) {
+			return pulsed.get();
+		}
 		return ArmorTrimTextures.select(
 			trim.palette(),
 			paletteId -> palettes.getOrPrepare(base, paletteId),
@@ -129,8 +138,7 @@ public class EquipmentLayerRendererMixin {
 
 	/**
 	 * The trim layer's submit ({@code submitModel} ordinal 1 in {@code renderLayers}: 0 is the armor layers' loop,
-	 * 2 the trim glint). A styled trim draws with the style's light (glowing = full-bright, pulsing = raised toward it);
-	 * the color is unchanged. Then its overlay pass, if it has one (twinkling). Unstyled trims pass their arguments
+	 * 2 the trim glint). A glowing trim draws full-bright; pulsing changes the palette in the texture wrap, not here. Then its overlay pass, if it has one (twinkling). Unstyled trims pass their arguments
 	 * through unchanged.
 	 */
 	@WrapOperation(
@@ -148,9 +156,7 @@ public class EquipmentLayerRendererMixin {
 	) {
 		ResolvedTrim trim = resolved.get();
 		if (trim != null && trim.style().isPresent()) {
-			StyleRenderer.Look look = StyleRenderer.look(trim.style(), false); // worn armor is a world render
-			packedLight = look.light(packedLight);
-			color = ARGB.multiply(color, look.color());
+			packedLight = StyleRenderer.look(trim.style()).light(packedLight);
 		}
 		original.call(collector, model, state, poseStack, renderType, packedLight, packedOverlay, color, uvMapping, outlineColor);
 		if (trim != null && trim.style().isPresent()) {

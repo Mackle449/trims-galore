@@ -9,21 +9,18 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.core.Holder;
 import net.minecraft.util.ARGB;
 import net.minecraft.util.LightCoordsUtil;
-import net.minecraft.world.item.ItemDisplayContext;
 
 /**
- * How a trim style changes the trim layer, without shaders. Pulsing and glowing only touch the layer's light and
- * color ({@link Look}); twinkling and magmatic (phase 3 step 3) will add an overlay pass driven by the same clock,
- * so they plug in next to {@link Look} rather than into it. Everything but {@link #look(Optional, boolean)} and
+ * How a trim style changes the trim layer, without shaders. Glowing only touches the layer's light ({@link Look});
+ * pulsing swaps its palette ({@link #shiftPalette}); twinkling and magmatic (phase 3 step 3) will add an overlay pass driven by the same clock,
+ * so they plug in next to {@link Look} rather than into it. Everything but {@link #look(Optional)},
  * {@link #clientTime()} is pure.
  *
  * <p>Time is the client level's game time plus the partial tick, so armor, icons and the dust icon stay in sync.
  *
- * <p>Pulsing is a <b>glow pulse</b>: in the world the trim's block and sky light are raised toward 15 by
- * {@link #glow}. 26.3 draws every GUI item full-bright, so a light pulse would be invisible there; GUI icons get a
- * color pulse instead ({@link #guiBrightness}), peaking on the same tick. GUI and world are told apart by the
- * {@link ItemDisplayContext} the item model is updated with: {@code GUI} (inventory, hotbar, any screen) is the GUI
- * look, every other context (held, dropped, framed) is the world look. Worn armor is always world.
+ * <p>Pulsing is a <b>palette shift</b> and never touches light or color multipliers: the trim is drawn with
+ * {@link #shiftPalette} of its palette, so it looks the same in daylight, at night and in the GUI. The shift is
+ * quantized to quarter steps so the texture cache sees a bounded set of palettes.
  */
 public final class StyleRenderer {
 	/** Full block and sky light: what glowing trims draw with. */
@@ -63,36 +60,76 @@ public final class StyleRenderer {
 		}
 	}
 
-	/** The pulse wave in [0, 1]: 1 at {@code gameTime % period == 0}, 0 half a period later (a cosine). */
-	private static double wave(int periodTicks, long gameTime, float partialTick) {
-		double phase = (Math.floorMod(gameTime, periodTicks) + (double) partialTick) / periodTicks;
-		return 0.5 + 0.5 * Math.cos(2 * Math.PI * phase);
+	/** Palette shift is quantized to this many steps per palette index (1/4 step), bounding the cached textures. */
+	public static final int SHIFT_STEPS_PER_INDEX = 4;
+
+	/**
+	 * How far (in palette indices, 0 to {@code depth}) pulsing has slid the palette: 0 at
+	 * {@code gameTime % period == 0}, {@code depth} half a period later (a cosine).
+	 */
+	public static float shift(StyleEffect.Pulsing effect, long gameTime, float partialTick) {
+		double phase = (Math.floorMod(gameTime, effect.periodTicks()) + (double) partialTick) / effect.periodTicks();
+		return (float) (effect.depth() * (0.5 - 0.5 * Math.cos(2 * Math.PI * phase)));
 	}
 
 	/**
-	 * How far the trim's light is raised toward full-bright, in [0, 1]. Pulsing: the pulse wave scaled by
-	 * {@code peak_glow}. Glowing: always 1. Everything else: 0.
+	 * Slides a palette toward its darkest color: index {@code i} takes the color at {@code min(7, i + s)}, interpolated
+	 * between neighbours in OKLab (alpha linearly). {@code s} is first quantized to 1/4 steps
+	 * ({@link #SHIFT_STEPS_PER_INDEX}), so a 7-deep pulse produces only 29 distinct palettes for the texture cache.
+	 * {@code s == 0} returns {@code palette} itself.
 	 */
-	public static float glow(StyleEffect effect, long gameTime, float partialTick) {
-		return switch (effect) {
-			case StyleEffect.Pulsing pulsing ->
-				(float) Math.clamp(wave(pulsing.periodTicks(), gameTime, partialTick) * pulsing.peakGlow(), 0.0, 1.0);
-			case StyleEffect.Glowing glowing -> 1f;
-			case StyleEffect.Magmatic magmatic -> 1f; // lava emits light: the whole trim is full-bright
-			default -> 0f;
-		};
-	}
-
-	/**
-	 * The GUI color multiplier in [0, 1]. Pulsing: {@code gui_min_brightness} at the trough up to 1 at the peak, on
-	 * the same wave as {@link #glow}. Everything else: 1.
-	 */
-	public static float guiBrightness(StyleEffect effect, long gameTime, float partialTick) {
-		if (effect instanceof StyleEffect.Pulsing pulsing) {
-			float min = pulsing.guiMinBrightness();
-			return (float) Math.clamp(min + (1.0 - min) * wave(pulsing.periodTicks(), gameTime, partialTick), 0.0, 1.0);
+	public static TrimPalette shiftPalette(TrimPalette palette, float s) {
+		float q = Math.round(Math.clamp(s, 0f, TrimPalette.SIZE - 1f) * SHIFT_STEPS_PER_INDEX) / (float) SHIFT_STEPS_PER_INDEX;
+		if (q == 0f) {
+			return palette;
 		}
-		return 1f;
+		int[] out = new int[TrimPalette.SIZE];
+		for (int i = 0; i < out.length; i++) {
+			float x = Math.min(TrimPalette.SIZE - 1, i + q);
+			int lo = (int) Math.floor(x);
+			int hi = Math.min(TrimPalette.SIZE - 1, lo + 1);
+			out[i] = mix(palette.color(lo), palette.color(hi), x - lo);
+		}
+		return TrimPalette.of(out);
+	}
+
+	/** {@code a} to {@code b} by {@code t}: OKLab for color, linear for alpha; exactly {@code a} at t = 0. */
+	private static int mix(int a, int b, float t) {
+		if (t <= 0f || a == b) {
+			return a;
+		}
+		double[] la = oklab(a);
+		double[] lb = oklab(b);
+		double[] rgb = BlendPaletteResolver.oklabToLinear(
+			la[0] + (lb[0] - la[0]) * t, la[1] + (lb[1] - la[1]) * t, la[2] + (lb[2] - la[2]) * t);
+		int alpha = Math.round(ARGB.alpha(a) + (ARGB.alpha(b) - ARGB.alpha(a)) * t);
+		return ARGB.color(alpha, BlendPaletteResolver.linearToSrgb(rgb[0]), BlendPaletteResolver.linearToSrgb(rgb[1]),
+			BlendPaletteResolver.linearToSrgb(rgb[2]));
+	}
+
+	private static double[] oklab(int argb) {
+		return BlendPaletteResolver.linearToOklab(
+			BlendPaletteResolver.srgbToLinear(ARGB.red(argb)),
+			BlendPaletteResolver.srgbToLinear(ARGB.green(argb)),
+			BlendPaletteResolver.srgbToLinear(ARGB.blue(argb)));
+	}
+
+	/**
+	 * The palette to draw a trim with now: pulsing slides it ({@link #shift}) on the client clock; any other style or
+	 * none returns it unchanged. {@code palette} must already be read as colors (a {@code Ref} included).
+	 */
+	public static TrimPalette shiftedPalette(Optional<Holder<TrimStyle>> style, TrimPalette palette) {
+		if (style.isPresent() && style.get().value().effect() instanceof StyleEffect.Pulsing pulsing) {
+			double time = clientTime();
+			long whole = (long) Math.floor(time);
+			return shiftPalette(palette, shift(pulsing, whole, (float) (time - whole)));
+		}
+		return palette;
+	}
+
+	/** True if the style's effect pulses (palette shift), which GUI item renders must redraw every frame. */
+	public static boolean isPulsing(Optional<Holder<TrimStyle>> style) {
+		return style.isPresent() && style.get().value().effect() instanceof StyleEffect.Pulsing;
 	}
 
 	/** One light component raised toward 15 by {@code glow}: {@code round(c + (15 - c) * glow)}. */
@@ -110,18 +147,10 @@ public final class StyleRenderer {
 			raiseComponent(LightCoordsUtil.sky(packedLight), glow));
 	}
 
-	/** An opaque gray ARGB multiplier for {@code brightness}; exactly {@code -1} (no change) at full brightness. */
-	public static int tint(float brightness) {
-		int v = Math.round(Math.clamp(brightness, 0f, 1f) * 255f);
-		return ARGB.color(255, v, v, v);
-	}
-
-	/** The look of {@code effect} at a time (in ticks); {@code gui} selects the GUI icon look over the world look. */
-	public static Look look(StyleEffect effect, long gameTime, float partialTick, boolean gui) {
+	/** The look of {@code effect}; pulsing is animated (its palette changes) but has no light or color change. */
+	public static Look look(StyleEffect effect) {
 		return switch (effect) {
-			case StyleEffect.Pulsing pulsing -> gui
-				? new Look(tint(guiBrightness(pulsing, gameTime, partialTick)), 0f, true)
-				: new Look(-1, glow(pulsing, gameTime, partialTick), false);
+			case StyleEffect.Pulsing pulsing -> new Look(-1, 0f, true);
 			case StyleEffect.Glowing glowing -> new Look(-1, 1f, false);
 			case StyleEffect.Twinkling twinkling -> Look.NONE; // an overlay pass, see overlay()
 			// Magmatic recolors the trim texture per lava frame (see LavaTrims) and draws it full-bright; it is
@@ -130,19 +159,9 @@ public final class StyleRenderer {
 		};
 	}
 
-	/** True for the one display context that always draws full-bright: inventory, hotbar and other GUI items. */
-	public static boolean isGui(ItemDisplayContext context) {
-		return context == ItemDisplayContext.GUI;
-	}
-
-	/** The look of an optional style now, on the client clock ({@code gui}: see {@link #isGui}). */
-	public static Look look(Optional<Holder<TrimStyle>> style, boolean gui) {
-		if (style.isEmpty()) {
-			return Look.NONE;
-		}
-		double time = clientTime();
-		long whole = (long) Math.floor(time);
-		return look(style.get().value().effect(), whole, (float) (time - whole), gui);
+	/** The look of an optional style ({@link Look#NONE} if unstyled). */
+	public static Look look(Optional<Holder<TrimStyle>> style) {
+		return style.map(s -> look(s.value().effect())).orElse(Look.NONE);
 	}
 
 	/** The client level's game time plus partial tick (0 without a level), or the test override. */

@@ -48,8 +48,8 @@ public final class ItemTrimLayers {
 	}
 
 	/** The style look for a trimmed stack's icon layer, now ({@link StyleRenderer.Look#NONE} if unstyled). */
-	public static StyleRenderer.Look trimLook(ItemStack stack, ItemDisplayContext displayContext) {
-		return StyleRenderer.look(TrimResolver.resolve(stack).flatMap(ResolvedTrim::style), StyleRenderer.isGui(displayContext));
+	public static StyleRenderer.Look trimLook(ItemStack stack) {
+		return StyleRenderer.look(TrimResolver.resolve(stack).flatMap(ResolvedTrim::style));
 	}
 
 	/** The overlay pass of a trimmed stack's style (twinkling), if any. */
@@ -107,7 +107,8 @@ public final class ItemTrimLayers {
 			.<CustomTrimTextureCache.TextureKey>flatMap(effect -> LavaTrims.rawKey(base.get(), effect).map(k -> k))
 			.or(() -> LavaTrims.magmatic(resolved.flatMap(ResolvedTrim::style))
 				.flatMap(effect -> LavaTrims.key(base.get(), palette, effect).map(k -> (CustomTrimTextureCache.TextureKey) k)))
-			.orElseGet(() -> new CustomTrimTextureCache.Key(base.get(), palette));
+			.orElseGet(() -> new CustomTrimTextureCache.Key(base.get(),
+				StyleRenderer.shiftedPalette(resolved.flatMap(ResolvedTrim::style), palette)));
 		appendTexture(state, stack, key, look, properties, localTransform, displayContext);
 	}
 
@@ -122,8 +123,8 @@ public final class ItemTrimLayers {
 
 	/**
 	 * As above with a style look: glow bakes light emission into the quads (GUI items already draw full-bright, so it
-	 * shows in the world: held, dropped, framed); the GUI look of pulsing tints the layer and marks the render
-	 * animated so the GUI item cache redraws it every frame.
+	 * shows in the world: held, dropped, framed); an animated look (pulsing, magmatic) marks the render animated so the
+	 * GUI item cache redraws it every frame.
 	 */
 	public static boolean appendTexture(ItemStackRenderState state, ItemStack stack, CustomTrimTextureCache.TextureKey key,
 		StyleRenderer.Look look, ModelRenderProperties properties, Matrix4fc localTransform, ItemDisplayContext displayContext) {
