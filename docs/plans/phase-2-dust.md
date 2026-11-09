@@ -109,21 +109,21 @@ applied per input material.
      - pure-gold dust on iron armor matches vanilla gold pixels;
      - pure-gold dust on gold armor matches vanilla gold-darker pixels;
      - a 50/50 mix differs from both.
-5. **Dust icon: a reskinned redstone dust, paletted at runtime** (user, 2026-11-09).
-   - Our repo must not ship Mojang textures, so the vanilla redstone texture is never copied. At runtime the
-     client reads `minecraft:textures/item/redstone.png` from its own resources, so resource packs apply.
-   - Each opaque shade is remapped to one index of the dust's blended palette (vanilla 26.3 has 7 opaque shades
-     plus transparent; checked locally). Map shades by luminance rank, brightest -> index 0, spread over 0-7.
-     For a pack with more shades, quantize by luminance into 8 bins.
+5. **Dust icon: an original grayscale key texture, paletted at runtime** (user, 2026-11-09; revised in review of #18).
+   - `trimsgalore:textures/item/trimming_dust_key.png` is our own 16x16 key: opaque pixels use exactly 8 grays,
+     palette index 0..7 = 235, 205, 175, 145, 115, 90, 65, 45 (index 0 brightest); everything else is alpha 0.
+     No Mojang texture is read or shipped, and resource packs can repaint the key.
+   - Each opaque pixel maps to the palette index of the nearest key gray (ties go to the brighter index), so a
+     repainted key with other grays still works. Alpha-0 pixels are unchanged; other alpha is scaled by the palette's.
    - Palette: `BlendPaletteResolver.resolve(composition, Optional.empty())` (no armor overrides). A dust
      without a composition, or one that doesn't resolve, shows the original placeholder texture.
    - Render: an item model wrapper for `trimming_dust`, the same approach as the armor icons
-     (`client/model`), drawing a `CustomTrimTextures`-style cached texture keyed by (source texture, palette).
+     (`client/model`), drawing a `CustomTrimTextureCache`-style cached texture keyed by (source texture, palette).
      The cache is cleared on reload. Fallback is the static model.
    - Tests:
-     - JUnit: the shade-to-index mapping on a synthetic image (7 shades, more than 8 shades, transparency kept).
-     - Client GameTest: a pure-gold dust icon's pixels equal the redstone shape with gold palette colors (by
-       readback), and a 50/50 mix differs from both.
+     - JUnit: the gray-to-index mapping (exact 8 grays map 0..7, an off-gray maps to the nearest, alpha 0 untouched).
+     - Client GameTest: a pure-gold dust icon's pixels equal the key recolored with vanilla gold (by readback), and
+       a 50/50 mix differs from both.
      - A screenshot of a few dusts in the inventory.
 
 ## Out of scope

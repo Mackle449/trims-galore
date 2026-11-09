@@ -13,7 +13,8 @@
 		],
 		"fabric-client-gametest": [
 			"io.github.mackle449.trimsgalore.gametest.TrimPixelIdentityClientGameTest",
-			"io.github.mackle449.trimsgalore.gametest.BlendTrimClientGameTest"
+			"io.github.mackle449.trimsgalore.gametest.BlendTrimClientGameTest",
+			"io.github.mackle449.trimsgalore.gametest.DustIconClientGameTest"
 		]
 	}
 }

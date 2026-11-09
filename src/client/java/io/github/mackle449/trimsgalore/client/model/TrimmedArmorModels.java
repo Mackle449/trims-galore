@@ -31,6 +31,9 @@ public final class TrimmedArmorModels {
 	}
 
 	private static ItemModel wrap(ItemModel model, ModelModifier.AfterBakeItem.Context context) {
+		if (context.itemId().equals(TrimsGalore.id("trimming_dust"))) {
+			return wrapDust(model, context);
+		}
 		Optional<Base> base = findBase(context.sourceModel(), context.transformation(), false);
 		if (base.isEmpty()) {
 			return model;
@@ -42,6 +45,22 @@ public final class TrimmedArmorModels {
 			return new TrimmedArmorItemModel(model, properties, base.get().transform());
 		} catch (RuntimeException e) {
 			TrimsGalore.LOGGER.warn("Not wrapping item model {} for custom trims", context.itemId(), e);
+			return model;
+		}
+	}
+
+	/** The dust's client item is a plain {@code minecraft:model}; its model and transform give the icon layer its shape. */
+	private static ItemModel wrapDust(ItemModel model, ModelModifier.AfterBakeItem.Context context) {
+		if (!(context.sourceModel() instanceof CuboidItemModelWrapper.Unbaked cuboid)) {
+			return model;
+		}
+		ModelBaker baker = context.bakingContext().blockModelBaker();
+		try {
+			ResolvedModel resolved = baker.getModel(cuboid.model());
+			ModelRenderProperties properties = ModelRenderProperties.fromResolvedModel(baker, resolved, resolved.getTopTextureSlots());
+			return new TrimmingDustItemModel(model, properties, Transformation.compose(context.transformation(), cuboid.transformation()));
+		} catch (RuntimeException e) {
+			TrimsGalore.LOGGER.warn("Not wrapping the trimming dust item model", e);
 			return model;
 		}
 	}
