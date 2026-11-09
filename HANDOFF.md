@@ -2,7 +2,7 @@
 _Updated: 2026-11-08 - at most 45 lines; update in place, don't append._
 
 ## Goal right now
-Phase 1 (`docs/plans/phase-1-pipeline.md`): steps 1-2 merged (#4, #5). Next: step 3 (armor mixin).
+Phase 1 (`docs/plans/phase-1-pipeline.md`): steps 1-3 merged (#4, #5, #7). Next: step 4 (item icons).
 
 ## Decisions for this phase (and why)
 - MC 26.3 (latest release, checked 2026-11-08), Loader 0.20.1, Fabric API 0.165.2+26.3, Loom 1.19 (non-remap,
@@ -13,15 +13,15 @@ Phase 1 (`docs/plans/phase-1-pipeline.md`): steps 1-2 merged (#4, #5). Next: ste
 - Repo: GitHub `Mackle449/trims-galore` (private), PR-based lean-project workflow.
 
 ## Done (newest first, keep the last few)
+- 2026-11-08 #7 phase 1 step 3: EquipmentLayerRendererMixin (wraps `ItemStack.get(TRIM)` + `Function.apply`
+  ord 1, synthetic ArmorTrim w/ sentinel material), helper `ArmorTrimTextures`, dev `/trimsgalore trim`, HOT_PINK
 - 2026-11-08 #5 phase 1 step 2: CustomTrimTextureCache (LRU 256, negative-caches failures, cleared on reload)
 - 2026-11-08 #6 after_merge = `gradlew.bat build` (verified passing in real checkout)
 - 2026-11-08 #4 phase 1 step 1: TrimPalette, PaletteSource (Ref/Colors), `trimsgalore:trim`, TrimResolver
-- 2026-11-08 #3 phase 1 spec + decisions (docs/plans/phase-1-pipeline.md)
-- 2026-11-08 #2 phase 0 scaffold: Fabric 26.3, gametests via `fabricApi.configureTests` (src/gametest)
 - 2026-11-08 design plan (docs/plans/design.md), Fabric chosen
 
 ## Next
-1. Phase 1 step 3: armor mixin (spec step 3); spike `EquipmentLayerRenderer.renderLayers` bytecode first.
+1. Phase 1 step 4: item icon spike (WrapperBakedItemModel + runtime texture render type), then implement.
 
 ## Open questions (for the user)
 - Style list/rules; misc features; art approach (placeholders first?).
@@ -36,4 +36,7 @@ Phase 1 (`docs/plans/phase-1-pipeline.md`): steps 1-2 merged (#4, #5). Next: ste
   (Entry implements `PalettedTextureManager.Handle`). Empty = fall back; never retain an Entry across frames or
   reloads (evict/clear closes it). Colors are ARGB end-to-end; alpha is honored (0x00RRGGBB is invisible).
 - Client classes are on the JUnit test classpath (build.gradle), so pure render logic is testable in src/test.
+- Custom trims skip vanilla's memoized trim lookup and ignore `trim_overrides` (material-keyed), by design.
+- Screenshots/visual checks: a temporary client GameTest (`enableClientGameTests` + fabric-client-gametest
+  entrypoint) works; reuse it for step 5.
 - `javap` is at `C:\Program Files\Java\jdk-25.0.2\bin`; MC jars in `~/.gradle/caches/fabric-loom/minecraftMaven`.
