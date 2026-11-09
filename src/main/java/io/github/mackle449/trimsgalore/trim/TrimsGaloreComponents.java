@@ -1,6 +1,7 @@
 package io.github.mackle449.trimsgalore.trim;
 
 import io.github.mackle449.trimsgalore.TrimsGalore;
+import net.fabricmc.fabric.api.item.v1.ItemComponentTooltipProviderRegistry;
 import net.minecraft.core.Registry;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -26,7 +27,8 @@ public final class TrimsGaloreComponents {
 	private TrimsGaloreComponents() {
 	}
 
-	/** Forces class initialization, which registers the component. */
+	/** Forces class initialization, which registers the components, and adds the dust tooltip (vanilla's list is fixed). */
 	public static void register() {
+		ItemComponentTooltipProviderRegistry.addLast(DUST);
 	}
 }

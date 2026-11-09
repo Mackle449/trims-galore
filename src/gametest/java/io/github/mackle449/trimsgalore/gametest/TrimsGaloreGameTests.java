@@ -146,4 +146,19 @@ public class TrimsGaloreGameTests {
 		helper.assertTrue(ItemStack.isSameItemSameComponents(stack, loaded), "reloaded dust no longer stacks with the original");
 		helper.succeed();
 	}
+
+	@GameTest
+	public void dustTooltipListsMaterials(GameTestHelper helper) {
+		RegistryAccess access = helper.getLevel().registryAccess();
+		ItemStack stack = new ItemStack(TrimsGaloreItems.TRIMMING_DUST);
+		stack.set(TrimsGaloreComponents.DUST, DustComposition.blend(java.util.List.of(
+			DustComposition.of(TrimMaterials.GOLD), DustComposition.of(TrimMaterials.DIAMOND))));
+
+		var lines = stack.getTooltipLines(net.minecraft.world.item.Item.TooltipContext.of(access), null,
+			net.minecraft.world.item.TooltipFlag.NORMAL);
+		String text = lines.stream().map(c -> c.getString()).collect(java.util.stream.Collectors.joining("|"));
+		helper.assertTrue(text.contains("50% "), "tooltip has no percentage: " + text);
+		helper.assertTrue(text.contains(material(access).value().description().getString()), "tooltip has no material name: " + text);
+		helper.succeed();
+	}
 }
