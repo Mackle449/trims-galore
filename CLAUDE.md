@@ -22,5 +22,6 @@ step. Drop: file contents, full logs, superseded attempts. Then refresh HANDOFF.
 
 ## Map (read a branch only when the task touches it)
 - `HANDOFF.md` - current goal, decisions, what's next (loaded at session start)
+- `docs/claude/architecture.md` - permanent decisions: data model, render pipeline, mixins, test notes
 - `docs/claude/workflow.md` - workflow values: checkouts, branches, after-merge command, safety rules
 - `docs/plans/` - future plans and phase specs; open only the one the task names
