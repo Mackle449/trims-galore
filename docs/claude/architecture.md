@@ -51,6 +51,10 @@ details and the why). Updated 2026-11-09 when phase 2 closed.
 - Trimming Dust icon: vanilla `minecraft:item/redstone` read at runtime (never copied; resource packs apply) and
   reskinned with the blend (no armor overrides). Opaque shades are ranked by Rec.709 luminance, brightest first:
   n <= 8 shades -> index round(r*7/(n-1)) (n = 1 -> 0); n > 8 -> 8 equal luminance bins. Alpha 0 is unchanged.
+- Style pulsing is a glow pulse (`StyleRenderer`): world renders raise block and sky light toward 15 by
+  `glow` (armor: exact, through the mixin's light argument; items: quad light emission, a floor that matches the
+  formula in the dark). GUI items are always full-bright, so GUI icons get a color pulse instead; GUI vs world is
+  `ItemDisplayContext.GUI` on the item model update.
 - Tooltips: Fabric `ItemComponentTooltipProviderRegistry.addLast`, because 26.3 shows only vanilla components.
 
 ## Mixins (each documented in its file; data/API routes first)

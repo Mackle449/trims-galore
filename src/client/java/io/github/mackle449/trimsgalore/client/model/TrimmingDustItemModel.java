@@ -45,10 +45,13 @@ public final class TrimmingDustItemModel extends WrapperBakedItemModel {
 		return composition == null ? Optional.empty() : BlendPaletteResolver.resolve(composition, Optional.empty());
 	}
 
-	/** The dust's style look (the whole icon takes it), now; {@link StyleRenderer.Look#NONE} if unstyled. */
-	public static StyleRenderer.Look iconLook(ItemStack stack) {
+	/**
+	 * The dust's style look (the whole icon takes it; GUI vs world by display context), now;
+	 * {@link StyleRenderer.Look#NONE} if unstyled.
+	 */
+	public static StyleRenderer.Look iconLook(ItemStack stack, ItemDisplayContext displayContext) {
 		TrimStyleComponent style = stack.get(TrimsGaloreComponents.STYLE);
-		return StyleRenderer.look(Optional.ofNullable(style).map(TrimStyleComponent::style));
+		return StyleRenderer.look(Optional.ofNullable(style).map(TrimStyleComponent::style), StyleRenderer.isGui(displayContext));
 	}
 
 	@Override
@@ -57,7 +60,7 @@ public final class TrimmingDustItemModel extends WrapperBakedItemModel {
 		Optional<TrimPalette> palette = iconPalette(stack);
 		if (palette.isPresent() && ItemTrimLayers.appendTexture(state, stack,
 			new CustomTrimTextureCache.Key(SOURCE_TEXTURE, palette.get(), CustomTrimTextureCache.Kind.DUST_ICON),
-			iconLook(stack), baseProperties, baseTransform, displayContext)) {
+			iconLook(stack, displayContext), baseProperties, baseTransform, displayContext)) {
 			return;
 		}
 		wrapped.update(state, stack, resolver, displayContext, level, owner, seed);
