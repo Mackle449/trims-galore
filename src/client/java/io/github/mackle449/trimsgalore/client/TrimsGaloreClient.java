@@ -1,6 +1,7 @@
 package io.github.mackle449.trimsgalore.client;
 
 import io.github.mackle449.trimsgalore.TrimsGalore;
+import io.github.mackle449.trimsgalore.client.model.TrimmedArmorModels;
 import io.github.mackle449.trimsgalore.client.render.CustomTrimTextures;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.resource.v1.ResourceLoader;
@@ -11,6 +12,7 @@ public class TrimsGaloreClient implements ClientModInitializer {
 	public void onInitializeClient() {
 		ResourceLoader.get(PackType.CLIENT_RESOURCES)
 			.registerReloadListener(TrimsGalore.id("custom_trim_textures"), CustomTrimTextures.reloadListener());
+		TrimmedArmorModels.register();
 		TrimsGalore.LOGGER.info("Trims Galore client initialized");
 	}
 }

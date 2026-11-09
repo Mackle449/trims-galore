@@ -1,0 +1,99 @@
+package io.github.mackle449.trimsgalore.client.render;
+
+import io.github.mackle449.trimsgalore.trim.PaletteSource;
+import io.github.mackle449.trimsgalore.trim.ResolvedTrim;
+import io.github.mackle449.trimsgalore.trim.TrimPalette;
+import io.github.mackle449.trimsgalore.trim.TrimResolver;
+import java.util.Optional;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.item.ItemStackRenderState;
+import net.minecraft.client.renderer.item.ModelRenderProperties;
+import net.minecraft.client.renderer.texture.AbstractTexture;
+import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.equipment.Equippable;
+import org.joml.Matrix4fc;
+
+/**
+ * Loader-free half of the item-icon path: decides whether a stack needs our trim layer and appends it to an
+ * {@link ItemStackRenderState}. The loader-specific model wrapper only calls {@link #customPalette} and
+ * {@link #appendLayer}.
+ */
+public final class ItemTrimLayers {
+	private static ItemTrimQuads quads;
+
+	private ItemTrimLayers() {
+	}
+
+	/** The custom palette to draw, if the stack's resolved trim is a {@link PaletteSource.Colors}; else vanilla handles it. */
+	public static Optional<TrimPalette> customPalette(ItemStack stack) {
+		return TrimResolver.resolve(stack)
+			.map(ResolvedTrim::palette)
+			.filter(PaletteSource.Colors.class::isInstance)
+			.map(source -> ((PaletteSource.Colors) source).palette());
+	}
+
+	/**
+	 * Vanilla's item trim texture for an equipment slot (the {@code layer1} of its {@code *_trim} item models).
+	 * Item icons use one texture per slot regardless of pattern.
+	 */
+	public static Optional<Identifier> baseTexture(EquipmentSlot slot) {
+		String name = switch (slot) {
+			case HEAD -> "helmet";
+			case CHEST -> "chestplate";
+			case LEGS -> "leggings";
+			case FEET -> "boots";
+			default -> null;
+		};
+		return Optional.ofNullable(name).map(n -> Identifier.withDefaultNamespace("trims/items/" + n + "_trim"));
+	}
+
+	/**
+	 * Appends the custom trim layer (after the base model has filled its layers). Silently does nothing if the
+	 * item has no armor slot or the texture can't be built: the item then shows untrimmed rather than broken.
+	 */
+	public static void appendLayer(ItemStackRenderState state, ItemStack stack, TrimPalette palette,
+		ModelRenderProperties properties, Matrix4fc localTransform, ItemDisplayContext displayContext) {
+		Equippable equippable = stack.get(DataComponents.EQUIPPABLE);
+		if (equippable == null) {
+			return;
+		}
+		Optional<Identifier> base = baseTexture(equippable.slot());
+		if (base.isEmpty()) {
+			return;
+		}
+		Minecraft minecraft = Minecraft.getInstance();
+		CustomTrimTextureCache cache = CustomTrimTextures.cache();
+		Optional<CustomTrimTextureCache.Entry> entry = cache.getOrBuild(minecraft.getResourceManager(), base.get(), palette);
+		if (entry.isEmpty()) {
+			return;
+		}
+		Identifier textureId = entry.get().textureLocation();
+		AbstractTexture texture = minecraft.getTextureManager().getTexture(textureId);
+		if (!(texture instanceof DynamicTexture dynamic) || dynamic.getPixels() == null) {
+			return;
+		}
+		ItemTrimQuads.Baked baked = quads(cache).get(textureId, dynamic::getPixels);
+		// GUI item renders are cached by model identity; the key keeps two palettes from sharing a cached image.
+		state.appendModelIdentityElement(new CustomTrimTextureCache.Key(base.get(), palette));
+		ItemStackRenderState.LayerRenderState layer = state.newLayer();
+		if (stack.hasFoil()) {
+			layer.setFoilType(ItemStackRenderState.FoilType.STANDARD);
+		}
+		layer.setExtents(baked.extents());
+		layer.setLocalTransform(localTransform);
+		properties.applyToLayer(layer, displayContext);
+		layer.setQuads(baked.quads());
+	}
+
+	private static ItemTrimQuads quads(CustomTrimTextureCache cache) {
+		if (quads == null) {
+			quads = new ItemTrimQuads(cache);
+		}
+		return quads;
+	}
+}

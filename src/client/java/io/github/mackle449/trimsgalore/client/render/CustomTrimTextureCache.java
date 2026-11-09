@@ -5,12 +5,16 @@ import io.github.mackle449.trimsgalore.TrimsGalore;
 import io.github.mackle449.trimsgalore.trim.TrimPalette;
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.function.Consumer;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.client.renderer.texture.TextureManager;
 import net.minecraft.client.resources.metadata.texture.PaletteMetadataSection;
 import net.minecraft.client.resources.palette.Palette;
-import net.minecraft.client.resources.palette.PaletteMapping;
 import net.minecraft.client.resources.palette.PalettedTextureManager;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.Resource;
@@ -22,8 +26,13 @@ import net.minecraft.server.packs.resources.ResourceManager;
  * palettes get one {@link DynamicTexture} each, released on eviction or {@link #clear()}.
  *
  * <p>Render thread only. Base image/palette are resolved the way vanilla does: the base texture at
- * {@code textures/<id>.png} with its {@code .mcmeta} palette section naming the base palette
- * ({@code minecraft:trim_base}) under {@code textures/palettes/}.
+ * {@code textures/<id>.png} with its {@code .mcmeta} palette section naming the base palette under
+ * {@code textures/palettes/}. Textures without that section (the item-icon trims, which vanilla palettes via
+ * the items atlas {@code paletted_permutations} source keyed on {@code trim_base}) use
+ * {@link ArmorTrimTextures#BASE_PALETTE}.
+ *
+ * <p>Texture ids come from a bounded {@link IdPool} and are reused after eviction (see {@link IdPool} for why).
+ * Render types resolve their texture by id at draw time, so a reused id simply shows the new texture.
  */
 public final class CustomTrimTextureCache {
 	public static final int DEFAULT_MAX_ENTRIES = 256;
@@ -50,11 +59,13 @@ public final class CustomTrimTextureCache {
 
 	private final TextureManager textureManager;
 	private final LruCache<Key, Entry> cache;
-	private int nextId;
+	private final IdPool ids = new IdPool();
+	private final Map<Identifier, Integer> slots = new HashMap<>();
+	private final List<Consumer<Identifier>> releaseListeners = new ArrayList<>();
 
 	public CustomTrimTextureCache(TextureManager textureManager, int maxEntries) {
 		this.textureManager = textureManager;
-		this.cache = new LruCache<>(maxEntries, entry -> textureManager.release(entry.textureLocation()));
+		this.cache = new LruCache<>(maxEntries, this::release);
 	}
 
 	public CustomTrimTextureCache(TextureManager textureManager) {
@@ -70,6 +81,11 @@ public final class CustomTrimTextureCache {
 		return Optional.ofNullable(cache.getOrCreate(new Key(baseTexture, palette), key -> build(resources, key)));
 	}
 
+	/** Called with an entry's texture id after its texture is released (eviction or {@link #clear()}). */
+	public void addReleaseListener(Consumer<Identifier> listener) {
+		releaseListeners.add(listener);
+	}
+
 	public int size() {
 		return cache.size();
 	}
@@ -79,22 +95,33 @@ public final class CustomTrimTextureCache {
 		cache.clear();
 	}
 
+	private void release(Entry entry) {
+		Identifier id = entry.textureLocation();
+		textureManager.release(id);
+		Integer slot = slots.remove(id);
+		if (slot != null) {
+			ids.release(slot);
+		}
+		for (Consumer<Identifier> listener : releaseListeners) {
+			listener.accept(id);
+		}
+	}
+
 	private Entry build(ResourceManager resources, Key key) {
 		Identifier file = key.baseTexture().withPath(p -> "textures/" + p + ".png");
 		try {
 			Resource resource = resources.getResourceOrThrow(file);
 			NativeImage mapped = null;
 			try (InputStream in = resource.open(); NativeImage base = NativeImage.read(in)) {
-				PaletteMetadataSection meta = resource.metadata().getSection(PaletteMetadataSection.TYPE).orElse(null);
-				PaletteMapping mapping = PaletteMapping.NONE;
-				if (meta != null) {
-					Identifier paletteFile = Palette.ID_CONVERTER.idToFile(meta.basePalette());
-					Palette basePalette = Palette.load(resources.getResourceOrThrow(paletteFile));
-					mapping = TrimPixelMapper.mapping(basePalette, key.palette());
-				}
-				mapped = base.mappedCopy(mapping);
+				Identifier basePaletteId = resource.metadata().getSection(PaletteMetadataSection.TYPE)
+					.map(PaletteMetadataSection::basePalette)
+					.orElse(ArmorTrimTextures.BASE_PALETTE);
+				Identifier paletteFile = Palette.ID_CONVERTER.idToFile(basePaletteId);
+				Palette basePalette = Palette.load(resources.getResourceOrThrow(paletteFile));
+				mapped = base.mappedCopy(TrimPixelMapper.mapping(basePalette, key.palette()));
 			}
-			Identifier id = TrimsGalore.id("custom_trim/" + nextId++);
+			int slot = ids.acquire();
+			Identifier id = TrimsGalore.id("custom_trim/" + slot);
 			NativeImage handOver = mapped;
 			mapped = null; // ownership passes to the texture once constructed
 			DynamicTexture texture;
@@ -102,14 +129,17 @@ public final class CustomTrimTextureCache {
 				texture = new DynamicTexture(id::toString, handOver);
 			} catch (RuntimeException e) {
 				handOver.close();
+				ids.release(slot);
 				throw e;
 			}
 			try {
 				textureManager.register(id, texture);
 			} catch (RuntimeException e) {
 				texture.close();
+				ids.release(slot);
 				throw e;
 			}
+			slots.put(id, slot);
 			return new Entry(id);
 		} catch (IOException | RuntimeException e) {
 			TrimsGalore.LOGGER.error("Failed to build custom trim texture for {}", file, e);
