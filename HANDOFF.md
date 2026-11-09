@@ -17,8 +17,6 @@ Phase 1 (`docs/plans/phase-1-pipeline.md`): steps 1-4 merged (#4, #5, #7, #9). N
   carry `RenderTypes.itemCutout(textureId)`; `ItemTrimGeometry` ports vanilla extrusion; cache ids from `IdPool`
 - 2026-11-08 #7 phase 1 step 3: EquipmentLayerRendererMixin (wraps `ItemStack.get(TRIM)` + `Function.apply`
   ord 1, synthetic ArmorTrim w/ sentinel material), helper `ArmorTrimTextures`, dev `/trimsgalore trim`, HOT_PINK
-- 2026-11-08 #5 phase 1 step 2: CustomTrimTextureCache (LRU 256, negative-caches failures, cleared on reload)
-- 2026-11-08 #4 phase 1 step 1: TrimPalette, PaletteSource (Ref/Colors), `trimsgalore:trim`, TrimResolver
 - 2026-11-08 design plan (docs/plans/design.md), Fabric chosen
 
 ## Next
