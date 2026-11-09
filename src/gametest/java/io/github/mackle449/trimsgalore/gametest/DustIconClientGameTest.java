@@ -35,11 +35,11 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.equipment.trim.TrimMaterials;
 
 /**
- * Phase 2 step 5 acceptance: the trimming dust icon is vanilla's redstone shape recolored with the dust's blended
- * palette, built at runtime (nothing of redstone.png is in the repo).
+ * Phase 2 step 5 acceptance: the trimming dust icon is our grayscale key texture recolored with the dust's blended
+ * palette, built at runtime.
  *
  * <ul>
- *   <li>Gold dust icon, read back from the GPU: same alpha shape as {@code textures/item/redstone.png}, equals the
+ *   <li>Gold dust icon, read back from the GPU: same alpha shape as {@code textures/item/trimming_dust_key.png}, equals the
  *       mapper's output for the vanilla gold palette, and only gold palette colors are visible.</li>
  *   <li>A 50/50 gold/lapis icon has the same shape but differs from both pure icons.</li>
  *   <li>Screenshot of an inventory row of dusts (gold, lapis, 50/50, 5-material mix) through the real model path;
@@ -121,12 +121,15 @@ public class DustIconClientGameTest implements FabricClientGameTest {
 		PixelImage lapis = pending.get(2).get();
 
 		PixelImage source = setup.source();
-		var shades = DustIconMapper.shadeIndices(source.argb());
-		int indices = new HashSet<>(shades.values()).size();
-		notes.add("redstone source " + source.width() + "x" + source.height() + ", " + shades.size() + " opaque shades -> " + indices
-			+ " palette indices");
-		if (indices < 2) {
-			failures.add("redstone source mapped to " + indices + " palette index(es): nothing to test");
+		Set<Integer> indices = new HashSet<>();
+		for (int pixel : source.argb()) {
+			if ((pixel >>> 24) != 0) {
+				indices.add(DustIconMapper.indexForPixel(pixel));
+			}
+		}
+		notes.add("key texture " + source.width() + "x" + source.height() + " uses " + indices.size() + " palette indices");
+		if (indices.size() != 8) {
+			failures.add("key texture maps to " + indices.size() + " palette indices, expected all 8");
 		}
 		if (gold.width() != source.width() || gold.height() != source.height()) {
 			failures.add("gold icon is " + gold.width() + "x" + gold.height() + ", source " + source.width() + "x" + source.height());
@@ -135,9 +138,9 @@ public class DustIconClientGameTest implements FabricClientGameTest {
 
 		PixelImage expected = new PixelImage(source.width(), source.height(), DustIconMapper.remap(source.argb(), setup.vanillaGold()));
 		PixelImage.Diff goldDiff = PixelImage.compare(expected, gold);
-		notes.add("gold icon vs redstone recolored with vanilla gold: " + goldDiff.describe());
+		notes.add("gold icon vs key recolored with vanilla gold: " + goldDiff.describe());
 		if (!goldDiff.identical()) {
-			failures.add("gold dust icon differs from the redstone shape recolored with gold: " + goldDiff.describe());
+			failures.add("gold dust icon differs from the key recolored with gold: " + goldDiff.describe());
 		}
 		Set<Integer> goldColors = new HashSet<>(setup.vanillaGold().colors());
 		for (int i = 0; i < source.argb().length; i++) {
