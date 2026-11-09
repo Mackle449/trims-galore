@@ -36,8 +36,8 @@ applied per input material.
   renormalized. This keeps the network and NBT payloads bounded.
 - Mortar durability is **64 crafts**. **Unbreaking** can be applied (user, 2026-11-09): the mortar gets the
   `enchantable` component (table + anvil) and joins `#minecraft:enchantable/durability`. No repair yet: no
-  `repairable` component, so the anvil can't repair it. Caveat: that tag also lets Mending apply (see open
-  question). Spike: 26.3 rolls Unbreaking in `EnchantmentHelper.processDurabilityChange(ServerLevel, ...)`, but
+  `repairable` component, so the anvil can't repair it. Mending is allowed too (user, 2026-11-09: it comes
+  with the shared tag). Spike: 26.3 rolls Unbreaking in `EnchantmentHelper.processDurabilityChange(ServerLevel, ...)`, but
   `getRemainingItems` has no level. Find a level-aware hook (crafting result take) before falling back to a
   minimal documented mixin.
 - Art: original placeholder textures for `mortar_and_pestle` and `trimming_dust`. The dust icon is tinted at
@@ -112,9 +112,6 @@ applied per input material.
 5. **Dust icon tint.**
    - Item tint source from the blended palette (no equipment asset).
    - Manual check under `runClient`, screenshot in the PR.
-
-## Open
-- Mending: allowed by the shared durability tag. Keep it (XP repair) or block it?
 
 ## Out of scope
 Styles (phase 3; the dust component gets a style field then), a mortar block, non-armor items.
