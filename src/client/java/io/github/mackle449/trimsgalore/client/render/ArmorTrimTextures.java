@@ -39,6 +39,8 @@ public final class ArmorTrimTextures {
 			case PaletteSource.Colors colors -> colorsLookup.apply(colors.palette())
 				.<PalettedTextureManager.Handle>map(h -> h)
 				.orElseGet(fallback);
+			// Blend rendering lands in phase 2 step 4; until then it shows no custom trim, like an empty cache result.
+			case PaletteSource.Blend blend -> fallback.get();
 		};
 	}
 }

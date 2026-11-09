@@ -31,9 +31,20 @@ public sealed interface PaletteSource {
 		}
 	}
 
+	/** A mix of trim materials (trimming dust); colors are blended client-side. */
+	record Blend(DustComposition composition) implements PaletteSource {
+		static final MapCodec<Blend> MAP_CODEC = DustComposition.CODEC.fieldOf("composition").xmap(Blend::new, Blend::composition);
+
+		@Override
+		public Type type() {
+			return Type.BLEND;
+		}
+	}
+
 	enum Type implements StringRepresentable {
 		REF(0, "ref"),
-		COLORS(1, "colors");
+		COLORS(1, "colors"),
+		BLEND(2, "blend");
 
 		static final Codec<Type> CODEC = StringRepresentable.fromEnum(Type::values);
 		/** Stable wire id; never reorder or reuse. */
@@ -67,6 +78,7 @@ public sealed interface PaletteSource {
 		Type.CODEC.<PaletteSource>dispatch("type", PaletteSource::type, t -> switch (t) {
 			case REF -> Ref.MAP_CODEC;
 			case COLORS -> Colors.MAP_CODEC;
+			case BLEND -> Blend.MAP_CODEC;
 		}),
 		Identifier.CODEC.xmap(Ref::new, Ref::paletteId));
 
@@ -75,5 +87,6 @@ public sealed interface PaletteSource {
 		id -> switch (Type.byId(id)) {
 			case REF -> Identifier.STREAM_CODEC.map(Ref::new, Ref::paletteId);
 			case COLORS -> TrimPalette.STREAM_CODEC.map(Colors::new, Colors::palette);
+			case BLEND -> DustComposition.STREAM_CODEC.map(Blend::new, Blend::composition);
 		});
 }
