@@ -109,9 +109,22 @@ applied per input material.
      - pure-gold dust on iron armor matches vanilla gold pixels;
      - pure-gold dust on gold armor matches vanilla gold-darker pixels;
      - a 50/50 mix differs from both.
-5. **Dust icon tint.**
-   - Item tint source from the blended palette (no equipment asset).
-   - Manual check under `runClient`, screenshot in the PR.
+5. **Dust icon: a reskinned redstone dust, paletted at runtime** (user, 2026-11-09).
+   - Our repo must not ship Mojang textures, so the vanilla redstone texture is never copied. At runtime the
+     client reads `minecraft:textures/item/redstone.png` from its own resources, so resource packs apply.
+   - Each opaque shade is remapped to one index of the dust's blended palette (vanilla 26.3 has 7 opaque shades
+     plus transparent; checked locally). Map shades by luminance rank, brightest -> index 0, spread over 0-7.
+     For a pack with more shades, quantize by luminance into 8 bins.
+   - Palette: `BlendPaletteResolver.resolve(composition, Optional.empty())` (no armor overrides). A dust
+     without a composition, or one that doesn't resolve, shows the original placeholder texture.
+   - Render: an item model wrapper for `trimming_dust`, the same approach as the armor icons
+     (`client/model`), drawing a `CustomTrimTextures`-style cached texture keyed by (source texture, palette).
+     The cache is cleared on reload. Fallback is the static model.
+   - Tests:
+     - JUnit: the shade-to-index mapping on a synthetic image (7 shades, more than 8 shades, transparency kept).
+     - Client GameTest: a pure-gold dust icon's pixels equal the redstone shape with gold palette colors (by
+       readback), and a 50/50 mix differs from both.
+     - A screenshot of a few dusts in the inventory.
 
 ## Out of scope
 Styles (phase 3; the dust component gets a style field then), a mortar block, non-armor items.

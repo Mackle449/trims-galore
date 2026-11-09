@@ -3,7 +3,7 @@ _Updated: 2026-11-09 - at most 45 lines; update in place, don't append._
 
 ## Goal right now
 Phase 2 (dust): spec `docs/plans/phase-2-dust.md` (#11), mockup https://claude.ai/artifact/GYzpwdBMmn2zx4cJGn34gx.
-Steps 1-3 merged (#13-#15); step 4 (Blend rendering) with Opus worker `phase2-step4-render`. Phase 1 complete.
+Steps 1-4 merged (#13-#16); step 5 (dust icon) with worker `phase2-step5-dust-icon`. Phase 1 complete.
 
 ## Decisions for this phase (and why)
 - MC 26.3 (latest release, checked 2026-11-08), Loader 0.20.1, Fabric API 0.165.2+26.3, Loom 1.19 (non-remap,
@@ -17,11 +17,11 @@ Steps 1-3 merged (#13-#15); step 4 (Blend rendering) with Opus worker `phase2-st
 - Repo: GitHub `Mackle449/trims-galore` (private), PR-based lean-project workflow.
 
 ## Done (newest first, keep the last few)
+- 2026-11-09 #16 step 4: `BlendPaletteResolver` (vanilla `Palette.load`, own `EquipmentAssetManager` copy), pixel-exact
 - 2026-11-09 #15 step 3: `DustTrimRecipe` (18 checked-in JSONs), `SmithingTrimRecipeMixin`, trim tooltip
-- 2026-11-09 #8 after_merge uses `.\gradlew.bat` (cmd-safe)
 
 ## Next
-1. Review step 4 PR (I review: render + client GameTests); then step 5 (dust icon tint).
+1. Review + merge step 5 PR (runtime-remapped redstone icon); then close phase 2 (graduate decisions, plan phase 3).
 
 ## Open questions (for the user)
 - Style list/rules; misc features.
