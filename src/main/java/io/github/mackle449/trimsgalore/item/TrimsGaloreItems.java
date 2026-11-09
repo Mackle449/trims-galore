@@ -13,9 +13,9 @@ import net.minecraft.world.item.Item;
 
 public final class TrimsGaloreItems {
 	public static final Item TRIMMING_DUST = register("trimming_dust", Item::new, new Item.Properties());
-	/** Enchantability and tags come in phase 2 step 2. */
+	/** Enchantable; the durability tag (data) brings Unbreaking and Mending. No repairable, so the anvil can't mend it. */
 	public static final Item MORTAR_AND_PESTLE =
-		register("mortar_and_pestle", Item::new, new Item.Properties().stacksTo(1).durability(64));
+		register("mortar_and_pestle", Item::new, new Item.Properties().stacksTo(1).durability(64).enchantable(10));
 
 	private TrimsGaloreItems() {
 	}
