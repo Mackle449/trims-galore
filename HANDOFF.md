@@ -16,14 +16,12 @@ Phase 1 (`docs/plans/phase-1-pipeline.md`) complete: steps 1-5 merged (#4, #5, #
 ## Done (newest first, keep the last few)
 - 2026-11-09 #10 phase 1 step 5: local-only client GameTest `TrimPixelIdentityClientGameTest` (+ `GpuReadback`,
   `PixelImage`): GPU readback, armor 576 + icons 64 exact, screenshot pair; asserts its own counts
-- 2026-11-08 #9 phase 1 step 4: item icons via Fabric AfterBakeItem wrapper (`client/model`), no mixin; quads
-  carry `RenderTypes.itemCutout(textureId)`; `ItemTrimGeometry` ports vanilla extrusion; cache ids from `IdPool`
-- 2026-11-08 #7 phase 1 step 3: EquipmentLayerRendererMixin (wraps `ItemStack.get(TRIM)` + `Function.apply`
-  ord 1, synthetic ArmorTrim w/ sentinel material), helper `ArmorTrimTextures`, dev `/trimsgalore trim`, HOT_PINK
+- 2026-11-08 #9 phase 1 step 4: item icons via Fabric AfterBakeItem wrapper (`client/model`), no mixin
+- 2026-11-08 #7 phase 1 step 3: `EquipmentLayerRendererMixin`, `ArmorTrimTextures`, dev `/trimsgalore trim`
 
 ## Next
 1. Phase 2 design talk with the user (dust inputs, darker variant for custom palettes), then spec + dispatch.
-2. PR #8 (after_merge `.\gradlew.bat`) still open: needs the user's merge.
+2. PR #8 (after_merge `.\gradlew.bat`) still open: needs the user's merge (until then after_merge fails in cmd).
 
 ## Open questions (for the user)
 - Style list/rules; misc features; art approach (placeholders first?).
@@ -43,6 +41,5 @@ Phase 1 (`docs/plans/phase-1-pipeline.md`) complete: steps 1-5 merged (#4, #5, #
   (`trims/items/<slot>_trim`, no `.mcmeta` -> cache defaults base palette to `trim_base`). A `Ref` palette in our
   component without `minecraft:trim` shows no icon trim. Texture ids are recycled (render types bind by id).
 - Client GameTests: `./gradlew runClientGameTest` (local only, not in `build`); readback callbacks are async
-  (start on render thread, waitFor); items-atlas sprites are located by `getU0/getV0`, not `getX/getY`.
-  Icon compare ignores RGB under alpha 0 (vanilla atlas keeps it, ours is 0).
+  (start on render thread, waitFor); locate items-atlas sprites by `getU0/getV0`; icon compare ignores RGB at alpha 0.
 - `javap` is at `C:\Program Files\Java\jdk-25.0.2\bin`; MC jars in `~/.gradle/caches/fabric-loom/minecraftMaven`.
