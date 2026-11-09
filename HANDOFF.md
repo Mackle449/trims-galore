@@ -3,7 +3,7 @@ _Updated: 2026-11-09 - at most 45 lines; update in place, don't append._
 
 ## Goal right now
 Phase 2 (dust): spec `docs/plans/phase-2-dust.md` (#11), mockup https://claude.ai/artifact/GYzpwdBMmn2zx4cJGn34gx.
-Step 1 merged (#13); step 2 (mortar recipe) with worker `phase2-step2-mortar`. Phase 1 complete.
+Steps 1-2 merged (#13, #14); step 3 (smithing) with worker `phase2-step3-smithing`. Phase 1 complete.
 
 ## Decisions for this phase (and why)
 - MC 26.3 (latest release, checked 2026-11-08), Loader 0.20.1, Fabric API 0.165.2+26.3, Loom 1.19 (non-remap,
@@ -17,10 +17,10 @@ Step 1 merged (#13); step 2 (mortar recipe) with worker `phase2-step2-mortar`. P
 - Repo: GitHub `Mackle449/trims-galore` (private), PR-based lean-project workflow.
 
 ## Done (newest first, keep the last few)
-- 2026-11-09 #13 phase 2 step 1: dust data, `PaletteSource.Blend` (id 2), items; #12 Mending allowed
+- 2026-11-09 #14 step 2: `MortarBlendRecipe`, `ResultSlotMixin` (Unbreaking roll needs a level), mortar recipe
 
 ## Next
-1. Review + merge step 2 PR when the worker reports; then dispatch step 3 (smithing `DustTrimRecipe` + datagen).
+1. Review + merge step 3 PR; then dispatch step 4 (Blend rendering: resolver spike, armor + icons, pixel tests).
 2. PR #8 (after_merge `.\gradlew.bat`) open, needs the user's merge; until then run the build by hand.
 
 ## Open questions (for the user)
@@ -30,10 +30,10 @@ Step 1 merged (#13); step 2 (mortar recipe) with worker `phase2-step2-mortar`. P
 - Data formats (#4): palette = 8 ARGB ints (hex `#RRGGBB`/`#AARRGGBB` accepted, encoded as ints);
   PaletteSource wire ids are fixed (REF=0, COLORS=1, BLEND=2; never reorder); bare id string decodes to Ref.
 - 26.3: `ArmorTrim.material()/pattern()`, `TrimMaterial.paletteId()`; trims runtime-paletted, icons baked.
-- GameTests: assert with `helper.assertTrue`/`fail`, not plain Java asserts.
-- Step 2 API: `CustomTrimTextures.cache().getOrBuild(resources, baseTexture, TrimPalette)` -> `Optional<Entry>`
-  (Entry implements `PalettedTextureManager.Handle`). Empty = fall back; never retain an Entry across frames or
-  reloads (evict/clear closes it). Colors are ARGB end-to-end; alpha is honored (0x00RRGGBB is invisible).
+- GameTests: `helper.assertTrue`/`fail`; crafting via `CraftingMenu` + `ContainerLevelAccess.create` (NULL never
+  recalculates), shift-click via `clicked(QUICK_MOVE)`. Crafter block: no Unbreaking (no level), accepted.
+- Cache API: `CustomTrimTextures.cache().getOrBuild(resources, base, TrimPalette)` -> `Optional<Entry>` (a
+  `PalettedTextureManager.Handle`). Empty = fall back; never retain an Entry across frames/reloads. ARGB, alpha honored.
 - Tooltips: Fabric `ItemComponentTooltipProviderRegistry.addLast` (26.3 shows only vanilla components).
 - Client classes are on the JUnit test classpath (build.gradle), so pure render logic is testable in src/test.
 - Custom trims skip vanilla's memoized lookup and ignore `trim_overrides` (Blend will honor palette ones, step 4).
