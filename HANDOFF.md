@@ -2,29 +2,29 @@
 _Updated: 2026-11-09 - at most 45 lines; update in place, don't append._
 
 ## Goal right now
-Phase 1 (`docs/plans/phase-1-pipeline.md`) complete: steps 1-5 merged (#4, #5, #7, #9, #10). Next: design phase 2
-(mortar & pestle / trimming dust, `docs/plans/design.md`) with the user, then write its spec.
+Phase 2 (mortar & pestle / trimming dust): spec `docs/plans/phase-2-dust.md` written 2026-11-09, 5 steps.
+Next: dispatch step 1. Phase 1 complete (#4, #5, #7, #9, #10).
 
 ## Decisions for this phase (and why)
 - MC 26.3 (latest release, checked 2026-11-08), Loader 0.20.1, Fabric API 0.165.2+26.3, Loom 1.19 (non-remap,
   MC is unobfuscated), Java 25. Mod id `trimsgalore`, package `io.github.mackle449.trimsgalore`, MIT.
 - Loader: Fabric - simpler render hooks, Sodium/Iris audience; render code isolated to keep a NeoForge port open.
-- Feature order: custom trim pipeline -> mortar & pestle/trimming dust -> styles -> custom trim designer
-  (trimming station). Armor only first. Details and rules: `docs/plans/design.md`.
+- Feature order: pipeline -> dust -> styles -> trim designer. Armor only first. Rules: `docs/plans/design.md`.
+- Phase 2: dust stores composition (material keys, weights sum 840), never a palette: the server has no
+  palette colors. Client blends in linear RGB, per armor piece honoring each input's palette `trim_overrides`.
+  Mortar = crafting-grid tool (mortar + 1-8 inputs), -1 durability per craft; inputs = any
+  `provides_trim_material` item or dust.
 - Repo: GitHub `Mackle449/trims-galore` (private), PR-based lean-project workflow.
 
 ## Done (newest first, keep the last few)
-- 2026-11-09 #10 phase 1 step 5: local-only client GameTest `TrimPixelIdentityClientGameTest` (+ `GpuReadback`,
-  `PixelImage`): GPU readback, armor 576 + icons 64 exact, screenshot pair; asserts its own counts
-- 2026-11-08 #9 phase 1 step 4: item icons via Fabric AfterBakeItem wrapper (`client/model`), no mixin
-- 2026-11-08 #7 phase 1 step 3: `EquipmentLayerRendererMixin`, `ArmorTrimTextures`, dev `/trimsgalore trim`
+- 2026-11-09 #10 phase 1 step 5: client GameTest `TrimPixelIdentityClientGameTest`, armor 576 + icons 64 exact
 
 ## Next
-1. Phase 2 design talk with the user (dust inputs, darker variant for custom palettes), then spec + dispatch.
+1. Dispatch phase 2 step 1 (data: `DustComposition`, `trimsgalore:dust`, `PaletteSource.Blend` id 2, items).
 2. PR #8 (after_merge `.\gradlew.bat`) still open: needs the user's merge (until then after_merge fails in cmd).
 
 ## Open questions (for the user)
-- Style list/rules; misc features; art approach (placeholders first?).
+- Style list/rules; misc features. Phase 2 defaults to veto: mortar 64 uses + Unbreaking, no repair (Mending?), 16-mat cap.
 
 ## Gotchas / don'ts
 - Data formats (#4): palette = 8 ARGB ints (hex `#RRGGBB`/`#AARRGGBB` accepted, encoded as ints);
