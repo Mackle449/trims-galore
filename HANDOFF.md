@@ -18,7 +18,6 @@ Step 1 (data) dispatched to worker `phase2-step1-data`. Phase 1 complete (#4, #5
 
 ## Done (newest first, keep the last few)
 - 2026-11-09 #11 phase 2 spec; color-space mockup https://claude.ai/artifact/GYzpwdBMmn2zx4cJGn34gx
-- 2026-11-09 #10 phase 1 step 5: client GameTest `TrimPixelIdentityClientGameTest`, armor 576 + icons 64 exact
 
 ## Next
 1. Review + merge step 1 PR when the worker reports; then dispatch step 2 (mortar recipe; needs Mending answer).
