@@ -99,6 +99,12 @@ public final class BlendPaletteResolver {
 		return result;
 	}
 
+	/** A resource palette's colors by id ({@code textures/palettes/<id>.png}), memoized; empty if unreadable. */
+	public static synchronized Optional<TrimPalette> palette(Identifier paletteId) {
+		ResourceManager resources = Minecraft.getInstance().getResourceManager();
+		return PALETTES.computeIfAbsent(paletteId, id -> readPalette(resources, id));
+	}
+
 	/** Drops every memoized palette (resource reload). */
 	public static synchronized void clear() {
 		MEMO.clear();

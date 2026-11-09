@@ -53,7 +53,7 @@ details and the why). Updated 2026-11-09 when phase 2 closed.
 - Tooltips: Fabric `ItemComponentTooltipProviderRegistry.addLast`, because 26.3 shows only vanilla components.
 
 ## Mixins (each documented in its file; data/API routes first)
-`EquipmentLayerRendererMixin` (armor trim texture), `ResultSlotMixin` (mortar Unbreaking), `SmithingTrimRecipeMixin`
+`EquipmentLayerRendererMixin` (armor trim texture; style light/color on the trim submit), `ResultSlotMixin` (mortar Unbreaking), `SmithingTrimRecipeMixin`
 (vanilla trim drops ours).
 
 ## Testing notes
@@ -68,6 +68,7 @@ details and the why). Updated 2026-11-09 when phase 2 closed.
   - find items-atlas sprites by `getU0/getV0`;
   - icon comparisons ignore RGB at alpha 0.
 
-  Screenshots land in `build/run/clientGameTest/` and are wiped by the next run.
+  Screenshots land in `build/run/clientGameTest/` and are wiped by the next run. Call
+  `world.getConnection().waitForChunksRender()` before a world shot: the horizon is in the compared regions.
 - Tools: `javap` is in `C:\Program Files\Java\jdk-25.0.2\bin`; MC jars are under
   `~/.gradle/caches/fabric-loom/minecraftMaven`.

@@ -3,8 +3,10 @@ package io.github.mackle449.trimsgalore.client.model;
 import io.github.mackle449.trimsgalore.client.render.BlendPaletteResolver;
 import io.github.mackle449.trimsgalore.client.render.CustomTrimTextureCache;
 import io.github.mackle449.trimsgalore.client.render.ItemTrimLayers;
+import io.github.mackle449.trimsgalore.client.render.StyleRenderer;
 import io.github.mackle449.trimsgalore.trim.DustComposition;
 import io.github.mackle449.trimsgalore.trim.TrimPalette;
+import io.github.mackle449.trimsgalore.trim.TrimStyleComponent;
 import io.github.mackle449.trimsgalore.trim.TrimsGaloreComponents;
 import java.util.Optional;
 import net.fabricmc.fabric.api.client.model.loading.v1.wrapper.WrapperBakedItemModel;
@@ -43,13 +45,19 @@ public final class TrimmingDustItemModel extends WrapperBakedItemModel {
 		return composition == null ? Optional.empty() : BlendPaletteResolver.resolve(composition, Optional.empty());
 	}
 
+	/** The dust's style look (the whole icon takes it), now; {@link StyleRenderer.Look#NONE} if unstyled. */
+	public static StyleRenderer.Look iconLook(ItemStack stack) {
+		TrimStyleComponent style = stack.get(TrimsGaloreComponents.STYLE);
+		return StyleRenderer.look(Optional.ofNullable(style).map(TrimStyleComponent::style));
+	}
+
 	@Override
 	public void update(ItemStackRenderState state, ItemStack stack, ItemModelResolver resolver,
 		ItemDisplayContext displayContext, ClientLevel level, ItemOwner owner, int seed) {
 		Optional<TrimPalette> palette = iconPalette(stack);
 		if (palette.isPresent() && ItemTrimLayers.appendTexture(state, stack,
 			new CustomTrimTextureCache.Key(SOURCE_TEXTURE, palette.get(), CustomTrimTextureCache.Kind.DUST_ICON),
-			baseProperties, baseTransform, displayContext)) {
+			iconLook(stack), baseProperties, baseTransform, displayContext)) {
 			return;
 		}
 		wrapped.update(state, stack, resolver, displayContext, level, owner, seed);

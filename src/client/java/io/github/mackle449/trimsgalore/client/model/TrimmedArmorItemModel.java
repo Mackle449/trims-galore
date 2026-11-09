@@ -17,7 +17,8 @@ import org.joml.Matrix4fc;
 
 /**
  * Wraps a trimmable armor item's baked model. Vanilla and {@code Ref} trims fall straight through to the
- * vanilla model; a custom ({@code Colors} or {@code Blend}) palette renders the untrimmed base model plus our trim layer.
+ * vanilla model; a custom ({@code Colors} or {@code Blend}) palette or any styled trim renders the untrimmed base
+ * model plus our trim layer.
  */
 public final class TrimmedArmorItemModel extends WrapperBakedItemModel {
 	private final ModelRenderProperties baseProperties;
@@ -49,6 +50,7 @@ public final class TrimmedArmorItemModel extends WrapperBakedItemModel {
 			base.remove(DataComponents.TRIM);
 		}
 		wrapped.update(state, base, resolver, displayContext, level, owner, seed);
-		ItemTrimLayers.appendLayer(state, stack, palette.get(), baseProperties, baseTransform, displayContext);
+		// A trim style (pulsing, glowing) changes only this trim layer, never the armor base.
+		ItemTrimLayers.appendLayer(state, stack, palette.get(), ItemTrimLayers.trimLook(stack), baseProperties, baseTransform, displayContext);
 	}
 }
