@@ -1,6 +1,8 @@
 package io.github.mackle449.trimsgalore.client.render;
 
+import io.github.mackle449.trimsgalore.client.render.overlay.OverlayMask;
 import io.github.mackle449.trimsgalore.trim.StyleEffect;
+import io.github.mackle449.trimsgalore.trim.TrimPalette;
 import io.github.mackle449.trimsgalore.trim.TrimStyle;
 import java.util.Optional;
 import net.minecraft.client.Minecraft;
@@ -113,5 +115,56 @@ public final class StyleRenderer {
 	/** Pins the style clock to {@code ticks} (null restores the level clock). For client GameTests only. */
 	public static void overrideClock(Double ticks) {
 		clockOverride = ticks;
+	}
+
+	/**
+	 * The overlay pass an effect draws over the trim (phase 3 step 3): twinkling samples its loaded sparkle
+	 * animation ({@link TwinklingAnimations}); magmatic is added by its own change; pulsing and glowing have none
+	 * (they only change the trim layer's {@link Look}).
+	 */
+	public static Optional<OverlayMask> overlay(StyleEffect effect) {
+		return switch (effect) {
+			case StyleEffect.Twinkling twinkling -> TwinklingAnimations.get(twinkling.animation()).<OverlayMask>map(mask -> mask);
+			case StyleEffect.Magmatic magmatic -> Optional.empty();
+			case StyleEffect.Pulsing pulsing -> Optional.empty();
+			case StyleEffect.Glowing glowing -> Optional.empty();
+		};
+	}
+
+	/** The overlay of an optional style (empty if unstyled). */
+	public static Optional<OverlayMask> overlay(Optional<Holder<TrimStyle>> style) {
+		return style.flatMap(s -> overlay(s.value().effect()));
+	}
+
+	/** Twinkle tint: OKLab lightness at least this (near-white)... */
+	public static final double TWINKLE_MIN_LIGHTNESS = 0.97;
+	/** ...and at least this much above palette index 0's (light palettes such as gold are already near 0.97)... */
+	public static final double TWINKLE_LIGHTNESS_LIFT = 0.015;
+	/** ...keeping this fraction of index 0's OKLab chroma (a, b) as a hint of the palette's hue. */
+	public static final double TWINKLE_CHROMA = 0.15;
+
+	/**
+	 * The opaque vertex color an effect's overlay is tinted with: twinkling flares near-white
+	 * ({@link #twinkleTint}); other overlays (magmatic) use the palette's lightest color, index 0.
+	 */
+	public static int overlayTint(StyleEffect effect, TrimPalette palette) {
+		int lightest = palette.color(0);
+		return effect instanceof StyleEffect.Twinkling ? twinkleTint(lightest) : ARGB.opaque(lightest);
+	}
+
+	/**
+	 * {@code argb} in OKLab with lightness raised to {@code max(TWINKLE_MIN_LIGHTNESS, L + TWINKLE_LIGHTNESS_LIFT)}
+	 * (at most 1) and a/b scaled by {@link #TWINKLE_CHROMA}, back to opaque sRGB: brighter than the color, with a
+	 * hint of its hue.
+	 */
+	public static int twinkleTint(int argb) {
+		double[] lab = BlendPaletteResolver.linearToOklab(
+			BlendPaletteResolver.srgbToLinear(ARGB.red(argb)),
+			BlendPaletteResolver.srgbToLinear(ARGB.green(argb)),
+			BlendPaletteResolver.srgbToLinear(ARGB.blue(argb)));
+		double lightness = Math.min(1.0, Math.max(TWINKLE_MIN_LIGHTNESS, lab[0] + TWINKLE_LIGHTNESS_LIFT));
+		double[] rgb = BlendPaletteResolver.oklabToLinear(lightness, lab[1] * TWINKLE_CHROMA, lab[2] * TWINKLE_CHROMA);
+		return ARGB.color(255, BlendPaletteResolver.linearToSrgb(rgb[0]), BlendPaletteResolver.linearToSrgb(rgb[1]),
+			BlendPaletteResolver.linearToSrgb(rgb[2]));
 	}
 }

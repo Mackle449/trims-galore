@@ -2,6 +2,7 @@ package io.github.mackle449.trimsgalore.client.render;
 
 import com.mojang.blaze3d.platform.NativeImage;
 import io.github.mackle449.trimsgalore.TrimsGalore;
+import io.github.mackle449.trimsgalore.client.render.overlay.OverlayMask;
 import io.github.mackle449.trimsgalore.trim.TrimPalette;
 import java.io.IOException;
 import java.io.InputStream;
@@ -21,9 +22,13 @@ import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
 
 /**
- * LRU cache of runtime trim textures for custom ({@code PaletteSource.Colors}) palettes. Vanilla's
- * {@link PalettedTextureManager} only knows resource-pack palettes and never frees atlas slots, so custom
- * palettes get one {@link DynamicTexture} each, released on eviction or {@link #clear()}.
+ * LRU cache of runtime trim textures: custom ({@code PaletteSource.Colors}) palettes, dust icons, and style overlay
+ * frames ({@link OverlayKey}). Vanilla's {@link PalettedTextureManager} only knows resource-pack palettes and never
+ * frees atlas slots, so each gets one {@link DynamicTexture}, released on eviction or {@link #clear()}.
+ *
+ * <p>Bounded in bytes ({@code width * height * 4} per texture, {@link #DEFAULT_MAX_BYTES} in total), because
+ * animated overlays add one texture per frame. Overlay frames are white with alpha = the mask's intensity, so they
+ * are palette-independent and keyed only by (base texture, mask incl. params, frame).
  *
  * <p>Render thread only. Base image/palette are resolved the way vanilla does: the base texture at
  * {@code textures/<id>.png} with its {@code .mcmeta} palette section naming the base palette under
@@ -35,17 +40,35 @@ import net.minecraft.server.packs.resources.ResourceManager;
  * Render types resolve their texture by id at draw time, so a reused id simply shows the new texture.
  */
 public final class CustomTrimTextureCache {
-	public static final int DEFAULT_MAX_ENTRIES = 256;
+	/** Total texture memory the cache keeps: 32 MiB. */
+	public static final long DEFAULT_MAX_BYTES = 32L << 20;
 
 	/** What a cached texture is: a trim (base palette remapped) or a trimming-dust icon (shades ranked onto the palette). */
 	public enum Kind {
 		TRIM, DUST_ICON
 	}
 
-	public record Key(Identifier baseTexture, TrimPalette palette, Kind kind) {
+	/** Anything the cache can build a texture for; every key names the base texture it is derived from. */
+	public sealed interface TextureKey permits Key, OverlayKey {
+		Identifier baseTexture();
+	}
+
+	public record Key(Identifier baseTexture, TrimPalette palette, Kind kind) implements TextureKey {
 		public Key(Identifier baseTexture, TrimPalette palette) {
 			this(baseTexture, palette, Kind.TRIM);
 		}
+	}
+
+	/**
+	 * One overlay frame over {@code baseTexture}: white, alpha = {@code mask}'s intensity for {@code frame} over
+	 * the base's trim pixels. Keyed by the mask's own equality (value equality for records, identity for
+	 * {@code TwinklingMask}, which is one instance per animation per reload).
+	 */
+	public record OverlayKey(Identifier baseTexture, OverlayMask mask, int frame) implements TextureKey {
+	}
+
+	/** A base texture's per-pixel alpha (row-major); 0 = not trim. */
+	public record AlphaMask(int width, int height, int[] alpha) {
 	}
 
 	/**
@@ -53,7 +76,7 @@ public final class CustomTrimTextureCache {
 	 * The backing texture is released when the entry is evicted or the cache is cleared, so never retain
 	 * an Entry across frames or resource reloads; call {@link CustomTrimTextureCache#getOrBuild} each time.
 	 */
-	public record Entry(Identifier textureLocation) implements PalettedTextureManager.Handle {
+	public record Entry(Identifier textureLocation, long bytes) implements PalettedTextureManager.Handle {
 		@Override
 		public float getU(float u) {
 			return u;
@@ -66,18 +89,20 @@ public final class CustomTrimTextureCache {
 	}
 
 	private final TextureManager textureManager;
-	private final LruCache<Key, Entry> cache;
+	private final LruCache<TextureKey, Entry> cache;
+	/** Base textures' alpha channels (one per base: a handful, a few KiB each), for building overlay frames. */
+	private final Map<Identifier, Optional<AlphaMask>> trimAlpha = new HashMap<>();
 	private final IdPool ids = new IdPool();
 	private final Map<Identifier, Integer> slots = new HashMap<>();
 	private final List<Consumer<Identifier>> releaseListeners = new ArrayList<>();
 
-	public CustomTrimTextureCache(TextureManager textureManager, int maxEntries) {
+	public CustomTrimTextureCache(TextureManager textureManager, long maxBytes) {
 		this.textureManager = textureManager;
-		this.cache = new LruCache<>(maxEntries, this::release);
+		this.cache = new LruCache<>(maxBytes, Entry::bytes, this::release);
 	}
 
 	public CustomTrimTextureCache(TextureManager textureManager) {
-		this(textureManager, DEFAULT_MAX_ENTRIES);
+		this(textureManager, DEFAULT_MAX_BYTES);
 	}
 
 	/**
@@ -89,9 +114,19 @@ public final class CustomTrimTextureCache {
 		return getOrBuild(resources, new Key(baseTexture, palette));
 	}
 
-	/** As {@link #getOrBuild(ResourceManager, Identifier, TrimPalette)} for an explicit key (trim or dust icon). */
-	public Optional<Entry> getOrBuild(ResourceManager resources, Key key) {
+	/** As {@link #getOrBuild(ResourceManager, Identifier, TrimPalette)} for an explicit key (trim, dust icon or overlay frame). */
+	public Optional<Entry> getOrBuild(ResourceManager resources, TextureKey key) {
 		return Optional.ofNullable(cache.getOrCreate(key, k -> build(resources, k)));
+	}
+
+	/** The base texture's alpha channel (memoized until {@link #clear()}); empty if it can't be read. */
+	public Optional<AlphaMask> trimAlpha(ResourceManager resources, Identifier baseTexture) {
+		Optional<AlphaMask> known = trimAlpha.get(baseTexture);
+		if (known == null) {
+			known = readAlpha(resources, baseTexture);
+			trimAlpha.put(baseTexture, known);
+		}
+		return known;
 	}
 
 	/** Called with an entry's texture id after its texture is released (eviction or {@link #clear()}). */
@@ -103,9 +138,24 @@ public final class CustomTrimTextureCache {
 		return cache.size();
 	}
 
+	/** Bytes of texture memory held now ({@code width * height * 4} per texture); at most {@link #maxBytes()}. */
+	public long bytes() {
+		return cache.weight();
+	}
+
+	public long maxBytes() {
+		return cache.maxWeight();
+	}
+
+	/** Texture ids currently handed out (one per live entry; 0 after {@link #clear()}). */
+	public int liveTextureIds() {
+		return ids.inUse();
+	}
+
 	/** Releases every texture (called on resource reload). */
 	public void clear() {
 		cache.clear();
+		trimAlpha.clear();
 	}
 
 	private void release(Entry entry) {
@@ -131,27 +181,76 @@ public final class CustomTrimTextureCache {
 		return copy;
 	}
 
-	private Entry build(ResourceManager resources, Key key) {
-		Identifier file = key.baseTexture().withPath(p -> "textures/" + p + ".png");
-		try {
-			Resource resource = resources.getResourceOrThrow(file);
-			NativeImage mapped = null;
-			try (InputStream in = resource.open(); NativeImage base = NativeImage.read(in)) {
-				if (key.kind() == Kind.DUST_ICON) {
-					mapped = remapDustIcon(base, key.palette());
-				} else {
-					Identifier basePaletteId = resource.metadata().getSection(PaletteMetadataSection.TYPE)
-						.map(PaletteMetadataSection::basePalette)
-						.orElse(ArmorTrimTextures.BASE_PALETTE);
-					Identifier paletteFile = Palette.ID_CONVERTER.idToFile(basePaletteId);
-					Palette basePalette = Palette.load(resources.getResourceOrThrow(paletteFile));
-					mapped = base.mappedCopy(TrimPixelMapper.mapping(basePalette, key.palette()));
+	private static Identifier file(Identifier baseTexture) {
+		return baseTexture.withPath(p -> "textures/" + p + ".png");
+	}
+
+	private static Optional<AlphaMask> readAlpha(ResourceManager resources, Identifier baseTexture) {
+		try (InputStream in = resources.getResourceOrThrow(file(baseTexture)).open(); NativeImage image = NativeImage.read(in)) {
+			int width = image.getWidth();
+			int height = image.getHeight();
+			int[] alpha = new int[width * height];
+			for (int y = 0; y < height; y++) {
+				for (int x = 0; x < width; x++) {
+					alpha[y * width + x] = image.getPixel(x, y) >>> 24;
 				}
 			}
+			return Optional.of(new AlphaMask(width, height, alpha));
+		} catch (IOException | RuntimeException e) {
+			TrimsGalore.LOGGER.error("Failed to read trim texture {} for overlays", baseTexture, e);
+			return Optional.empty();
+		}
+	}
+
+	/** White pixels with alpha = the mask's intensity for one frame (only trim pixels can be non-zero). */
+	private static NativeImage overlayFrame(AlphaMask base, OverlayMask mask, int frame) {
+		int[] alpha = new int[base.alpha().length];
+		mask.fill(frame, base.width(), base.height(), base.alpha(), alpha);
+		NativeImage image = new NativeImage(base.width(), base.height(), false);
+		for (int y = 0; y < base.height(); y++) {
+			for (int x = 0; x < base.width(); x++) {
+				int i = y * base.width() + x;
+				int a = base.alpha()[i] == 0 ? 0 : Math.clamp(alpha[i], 0, 255);
+				image.setPixel(x, y, (a << 24) | 0xFFFFFF);
+			}
+		}
+		return image;
+	}
+
+	/** The texture for a trim or dust icon key: the base image recolored with the key's palette. */
+	private static NativeImage paletted(ResourceManager resources, Key key) throws IOException {
+		Identifier file = file(key.baseTexture());
+		Resource resource = resources.getResourceOrThrow(file);
+		try (InputStream in = resource.open(); NativeImage base = NativeImage.read(in)) {
+			if (key.kind() == Kind.DUST_ICON) {
+				return remapDustIcon(base, key.palette());
+			}
+			Identifier basePaletteId = resource.metadata().getSection(PaletteMetadataSection.TYPE)
+				.map(PaletteMetadataSection::basePalette)
+				.orElse(ArmorTrimTextures.BASE_PALETTE);
+			Identifier paletteFile = Palette.ID_CONVERTER.idToFile(basePaletteId);
+			Palette basePalette = Palette.load(resources.getResourceOrThrow(paletteFile));
+			return base.mappedCopy(TrimPixelMapper.mapping(basePalette, key.palette()));
+		}
+	}
+
+	private Entry build(ResourceManager resources, TextureKey textureKey) {
+		Identifier file = file(textureKey.baseTexture());
+		try {
+			NativeImage mapped;
+			if (textureKey instanceof OverlayKey overlay) {
+				Optional<AlphaMask> base = trimAlpha(resources, overlay.baseTexture());
+				if (base.isEmpty()) {
+					return null;
+				}
+				mapped = overlayFrame(base.get(), overlay.mask(), overlay.frame());
+			} else {
+				mapped = paletted(resources, (Key) textureKey);
+			}
+			long bytes = (long) mapped.getWidth() * mapped.getHeight() * 4;
 			int slot = ids.acquire();
 			Identifier id = TrimsGalore.id("custom_trim/" + slot);
-			NativeImage handOver = mapped;
-			mapped = null; // ownership passes to the texture once constructed
+			NativeImage handOver = mapped; // ownership passes to the texture once constructed
 			DynamicTexture texture;
 			try {
 				texture = new DynamicTexture(id::toString, handOver);
@@ -168,7 +267,7 @@ public final class CustomTrimTextureCache {
 				throw e;
 			}
 			slots.put(id, slot);
-			return new Entry(id);
+			return new Entry(id, bytes);
 		} catch (IOException | RuntimeException e) {
 			TrimsGalore.LOGGER.error("Failed to build custom trim texture for {}", file, e);
 			return null;

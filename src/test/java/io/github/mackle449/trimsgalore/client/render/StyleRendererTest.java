@@ -48,7 +48,7 @@ class StyleRendererTest {
 	@Test
 	void otherEffectsKeepFullBrightness() {
 		for (StyleEffect effect : new StyleEffect[] {
-			new StyleEffect.Glowing(), new StyleEffect.Twinkling(0.1f, 10), new StyleEffect.Magmatic(80, 0.25f)}) {
+			new StyleEffect.Glowing(), new StyleEffect.Twinkling(), new StyleEffect.Magmatic(80, 0.25f)}) {
 			assertEquals(1f, StyleRenderer.brightness(effect, 17, 0.3f), EPS, effect.toString());
 		}
 	}
@@ -58,7 +58,7 @@ class StyleRendererTest {
 		assertEquals(LightCoordsUtil.FULL_BRIGHT, StyleRenderer.light(new StyleEffect.Glowing(), SOME_LIGHT));
 		assertEquals(LightCoordsUtil.FULL_BRIGHT, StyleRenderer.light(new StyleEffect.Glowing(), 0));
 		assertEquals(SOME_LIGHT, StyleRenderer.light(PULSE, SOME_LIGHT));
-		assertEquals(SOME_LIGHT, StyleRenderer.light(new StyleEffect.Twinkling(0.1f, 10), SOME_LIGHT));
+		assertEquals(SOME_LIGHT, StyleRenderer.light(new StyleEffect.Twinkling(), SOME_LIGHT));
 		assertEquals(SOME_LIGHT, StyleRenderer.light(new StyleEffect.Magmatic(80, 0.25f), SOME_LIGHT));
 	}
 
@@ -79,7 +79,7 @@ class StyleRendererTest {
 		assertEquals(LightCoordsUtil.FULL_BRIGHT, glow.light(SOME_LIGHT));
 		assertEquals(StyleRenderer.FULL_EMISSION, glow.lightEmission());
 		assertFalse(glow.animated());
-		assertTrue(StyleRenderer.look(new StyleEffect.Twinkling(0.1f, 10), 5, 0f).isNone());
+		assertTrue(StyleRenderer.look(new StyleEffect.Twinkling(), 5, 0f).isNone());
 		assertTrue(StyleRenderer.look(new StyleEffect.Magmatic(80, 0.25f), 5, 0f).isNone());
 		assertEquals(SOME_LIGHT, StyleRenderer.Look.NONE.light(SOME_LIGHT));
 		assertEquals(ItemTrimQuads.Variant.PLAIN, ItemTrimQuads.Variant.of(StyleRenderer.Look.NONE));

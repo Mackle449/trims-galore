@@ -4,6 +4,8 @@ import io.github.mackle449.trimsgalore.client.render.BlendPaletteResolver;
 import io.github.mackle449.trimsgalore.client.render.CustomTrimTextureCache;
 import io.github.mackle449.trimsgalore.client.render.ItemTrimLayers;
 import io.github.mackle449.trimsgalore.client.render.StyleRenderer;
+import io.github.mackle449.trimsgalore.client.render.TrimOverlays;
+import io.github.mackle449.trimsgalore.client.render.overlay.OverlayMask;
 import io.github.mackle449.trimsgalore.trim.DustComposition;
 import io.github.mackle449.trimsgalore.trim.TrimPalette;
 import io.github.mackle449.trimsgalore.trim.TrimStyleComponent;
@@ -51,6 +53,12 @@ public final class TrimmingDustItemModel extends WrapperBakedItemModel {
 		return StyleRenderer.look(Optional.ofNullable(style).map(TrimStyleComponent::style));
 	}
 
+	/** The dust's style overlay (twinkling), drawn over the whole icon; empty if none. */
+	public static Optional<OverlayMask> iconOverlay(ItemStack stack) {
+		TrimStyleComponent style = stack.get(TrimsGaloreComponents.STYLE);
+		return StyleRenderer.overlay(Optional.ofNullable(style).map(TrimStyleComponent::style));
+	}
+
 	@Override
 	public void update(ItemStackRenderState state, ItemStack stack, ItemModelResolver resolver,
 		ItemDisplayContext displayContext, ClientLevel level, ItemOwner owner, int seed) {
@@ -58,6 +66,9 @@ public final class TrimmingDustItemModel extends WrapperBakedItemModel {
 		if (palette.isPresent() && ItemTrimLayers.appendTexture(state, stack,
 			new CustomTrimTextureCache.Key(SOURCE_TEXTURE, palette.get(), CustomTrimTextureCache.Kind.DUST_ICON),
 			iconLook(stack), baseProperties, baseTransform, displayContext)) {
+			iconOverlay(stack).ifPresent(mask -> ItemTrimLayers.appendOverlay(state, SOURCE_TEXTURE, mask,
+				TrimOverlays.color(Optional.ofNullable(stack.get(TrimsGaloreComponents.STYLE)).map(TrimStyleComponent::style), palette.get()),
+				baseProperties, baseTransform, displayContext));
 			return;
 		}
 		wrapped.update(state, stack, resolver, displayContext, level, owner, seed);

@@ -32,8 +32,10 @@ import org.joml.Vector3fc;
  *
  * <p>A trim style needs two variants of the same geometry: tinted (tint index 0, so a layer tint can scale the
  * brightness) and emissive (full-bright light emission). Unstyled icons use {@link Variant#PLAIN}, exactly the
- * quads they always had. Quads are cached per texture id and variant and dropped when the cache releases that id
- * (ids are reused, see {@link IdPool}). Render thread only.
+ * quads they always had. A style overlay frame ({@link #getOverlay}) is tinted, emissive and always translucent,
+ * with the trim's geometry (its frames are mostly transparent, so their own alpha would give each frame other
+ * quads). Quads are cached per texture id and variant and dropped when the cache releases that id (ids are reused,
+ * see {@link IdPool}). Render thread only.
  */
 public final class ItemTrimQuads {
 	/** Maps FaceBakery's sprite-relative UVs 1:1 onto a whole texture (u0 = v0 = 0, u1 = v1 = 1). */
@@ -87,8 +89,25 @@ public final class ItemTrimQuads {
 		return bake(textureId, image, Variant.PLAIN);
 	}
 
+	/** The tint index 0 / light emission 15 / translucent quads an overlay frame draws with, on the trim's shape. */
+	public static final Variant OVERLAY = new Variant(true, StyleRenderer.FULL_EMISSION);
+
+	/**
+	 * Quads for a live overlay frame texture, shaped like the trim it covers ({@code geometry}: the base trim's alpha,
+	 * 0 = no quad), cached like trim quads until the cache releases the texture id.
+	 */
+	public Baked getOverlay(Identifier textureId, CustomTrimTextureCache.AlphaMask geometry) {
+		return byTexture.computeIfAbsent(new Key(textureId, OVERLAY), key -> bake(textureId, geometry.width(), geometry.height(),
+			(x, y) -> geometry.alpha()[y * geometry.width() + x] == 0, true, OVERLAY));
+	}
+
 	public static Baked bake(Identifier textureId, NativeImage image, Variant variant) {
-		boolean translucent = hasTranslucentPixels(image);
+		return bake(textureId, image.getWidth(), image.getHeight(), (x, y) -> ARGB.alpha(image.getPixel(x, y)) == 0,
+			hasTranslucentPixels(image), variant);
+	}
+
+	private static Baked bake(Identifier textureId, int width, int height, ItemTrimGeometry.AlphaMask transparent,
+		boolean translucent, Variant variant) {
 		BakedQuad.MaterialInfo material = new BakedQuad.MaterialInfo(
 			unitSprite(),
 			translucent ? ChunkSectionLayer.TRANSLUCENT : ChunkSectionLayer.CUTOUT,
@@ -100,8 +119,7 @@ public final class ItemTrimQuads {
 			null,
 			variant.lightEmission());
 		List<BakedQuad> quads = new ArrayList<>();
-		for (ItemTrimGeometry.Face face : ItemTrimGeometry.faces(image.getWidth(), image.getHeight(),
-			(x, y) -> ARGB.alpha(image.getPixel(x, y)) == 0)) {
+		for (ItemTrimGeometry.Face face : ItemTrimGeometry.faces(width, height, transparent)) {
 			quads.add(FaceBakery.bakeQuad(NO_INTERNING, face.from(), face.to(),
 				new CuboidFace.UVs(face.u0(), face.v0(), face.u1(), face.v1()), Quadrant.R0, material,
 				face.direction(), BlockModelRotation.IDENTITY, null));
