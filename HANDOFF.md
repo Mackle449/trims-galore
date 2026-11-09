@@ -1,8 +1,9 @@
 # Handoff
-_Updated: 2026-11-08 - at most 45 lines; update in place, don't append._
+_Updated: 2026-11-09 - at most 45 lines; update in place, don't append._
 
 ## Goal right now
-Phase 1 (`docs/plans/phase-1-pipeline.md`): steps 1-4 merged (#4, #5, #7, #9). Next: step 5 (pixel-identity test).
+Phase 1 (`docs/plans/phase-1-pipeline.md`) complete: steps 1-5 merged (#4, #5, #7, #9, #10). Next: design phase 2
+(mortar & pestle / trimming dust, `docs/plans/design.md`) with the user, then write its spec.
 
 ## Decisions for this phase (and why)
 - MC 26.3 (latest release, checked 2026-11-08), Loader 0.20.1, Fabric API 0.165.2+26.3, Loom 1.19 (non-remap,
@@ -13,14 +14,15 @@ Phase 1 (`docs/plans/phase-1-pipeline.md`): steps 1-4 merged (#4, #5, #7, #9). N
 - Repo: GitHub `Mackle449/trims-galore` (private), PR-based lean-project workflow.
 
 ## Done (newest first, keep the last few)
+- 2026-11-09 #10 phase 1 step 5: local-only client GameTest `TrimPixelIdentityClientGameTest` (+ `GpuReadback`,
+  `PixelImage`): GPU readback, armor 576 + icons 64 exact, screenshot pair; asserts its own counts
 - 2026-11-08 #9 phase 1 step 4: item icons via Fabric AfterBakeItem wrapper (`client/model`), no mixin; quads
   carry `RenderTypes.itemCutout(textureId)`; `ItemTrimGeometry` ports vanilla extrusion; cache ids from `IdPool`
 - 2026-11-08 #7 phase 1 step 3: EquipmentLayerRendererMixin (wraps `ItemStack.get(TRIM)` + `Function.apply`
   ord 1, synthetic ArmorTrim w/ sentinel material), helper `ArmorTrimTextures`, dev `/trimsgalore trim`, HOT_PINK
-- 2026-11-08 design plan (docs/plans/design.md), Fabric chosen
 
 ## Next
-1. Phase 1 step 5: client GameTest comparing our path's pixels with vanilla's (armor + item icon).
+1. Phase 2 design talk with the user (dust inputs, darker variant for custom palettes), then spec + dispatch.
 2. PR #8 (after_merge `.\gradlew.bat`) still open: needs the user's merge.
 
 ## Open questions (for the user)
@@ -40,6 +42,7 @@ Phase 1 (`docs/plans/phase-1-pipeline.md`): steps 1-4 merged (#4, #5, #7, #9). N
 - Icons: wrapper applies to items with a `select` on `trim_material`; base texture is per equipment slot
   (`trims/items/<slot>_trim`, no `.mcmeta` -> cache defaults base palette to `trim_base`). A `Ref` palette in our
   component without `minecraft:trim` shows no icon trim. Texture ids are recycled (render types bind by id).
-- Screenshots/visual checks: a temporary client GameTest (`enableClientGameTests` + fabric-client-gametest
-  entrypoint) works; reuse it for step 5.
+- Client GameTests: `./gradlew runClientGameTest` (local only, not in `build`); readback callbacks are async
+  (start on render thread, waitFor); items-atlas sprites are located by `getU0/getV0`, not `getX/getY`.
+  Icon compare ignores RGB under alpha 0 (vanilla atlas keeps it, ours is 0).
 - `javap` is at `C:\Program Files\Java\jdk-25.0.2\bin`; MC jars in `~/.gradle/caches/fabric-loom/minecraftMaven`.
