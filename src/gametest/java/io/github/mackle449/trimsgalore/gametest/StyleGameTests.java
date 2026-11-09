@@ -117,7 +117,7 @@ public class StyleGameTests {
 			helper.assertTrue(style.additive().test(new ItemStack(item)), e[0] + " does not accept " + e[1]);
 			helper.assertTrue(!style.description().getString().isEmpty(), e[0] + " has no description");
 		}
-		helper.assertTrue(style(helper, "pulsing").value().effect().equals(new StyleEffect.Pulsing(40, 0.6f)), "pulsing defaults");
+		helper.assertTrue(style(helper, "pulsing").value().effect().equals(new StyleEffect.Pulsing(40, 1.0f, 0.75f)), "pulsing defaults");
 		helper.succeed();
 	}
 

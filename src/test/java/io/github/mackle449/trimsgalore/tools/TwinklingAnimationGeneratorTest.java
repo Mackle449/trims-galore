@@ -24,6 +24,12 @@ import org.junit.jupiter.api.Test;
 class TwinklingAnimationGeneratorTest {
 	private static final Path ASSET = Path.of("src/main/resources/assets/trimsgalore/textures/overlay/twinkling.png");
 
+	/** The shipped loop's sparkle centres (before the halo): what density, envelope and onset rules describe. */
+	private static int[][] centres() {
+		return TwinklingAnimationGenerator.centres(TILE, FRAMES, DENSITY, DURATION_FRAMES, SEED);
+	}
+
+	/** The shipped loop as committed (with the halo). */
 	private static int[][] shipped() {
 		return TwinklingAnimationGenerator.generate(TILE, FRAMES, DENSITY, DURATION_FRAMES, SEED);
 	}
@@ -44,7 +50,7 @@ class TwinklingAnimationGeneratorTest {
 
 	@Test
 	void litFractionPerFrameIsAroundDensity() {
-		int[][] frames = shipped();
+		int[][] frames = centres();
 		double sum = 0;
 		for (int f = 0; f < FRAMES; f++) {
 			double lit = lit(frames[f]);
@@ -54,7 +60,7 @@ class TwinklingAnimationGeneratorTest {
 		}
 		assertEquals(DENSITY, sum / FRAMES, 0.02, "loop average");
 		// Other inputs too: the generator takes density and duration.
-		int[][] sparse = TwinklingAnimationGenerator.generate(64, 30, 0.08f, 5, 7L);
+		int[][] sparse = TwinklingAnimationGenerator.centres(64, 30, 0.08f, 5, 7L);
 		for (int[] frame : sparse) {
 			assertEquals(0.08, lit(frame), 0.03);
 		}
@@ -62,7 +68,7 @@ class TwinklingAnimationGeneratorTest {
 
 	@Test
 	void loopIsSeamlessWithNoFrameWhereEverythingPops() {
-		int[][] frames = shipped();
+		int[][] frames = centres();
 		// Expected starts (and ends) per frame: density / (duration - 1) of the pixels (~8%); the wrap (last -> first)
 		// is a normal transition, not a reset.
 		double expected = DENSITY / (DURATION_FRAMES - 1);
@@ -102,7 +108,7 @@ class TwinklingAnimationGeneratorTest {
 
 	@Test
 	void everySparkleRisesFromZeroAndFallsBackToZero() {
-		int[][] frames = shipped();
+		int[][] frames = centres();
 		for (int p = 0; p < TILE * TILE; p++) {
 			for (int f = 0; f < FRAMES; f++) {
 				int v = frames[f][p];
@@ -121,8 +127,57 @@ class TwinklingAnimationGeneratorTest {
 	}
 
 	@Test
+	void haloGivesALoneSparkleSoftNeighboursAndWrapsAtTheTileEdge() {
+		int tile = 8;
+		int[] frame = new int[tile * tile];
+		frame[0] = 255; // a lone sparkle in the corner: its halo wraps to the opposite edges
+		int[] out = TwinklingAnimationGenerator.halo(new int[][] {frame}, tile)[0];
+		int centre = out[0];
+		assertEquals(Math.round(255 * 0.9), centre);
+		int[] orthogonal = {out[1], out[tile], out[tile - 1], out[(tile - 1) * tile]}; // right, down, wrapped left, wrapped up
+		for (int v : orthogonal) {
+			assertEquals(255 * 0.35 * 0.9, v, 1.0, "orthogonal neighbour");
+			assertEquals(0.35, v / (double) centre, 0.01);
+		}
+		int[] diagonal = {out[tile + 1], out[tile * tile - 1], out[2 * tile - 1], out[(tile - 1) * tile + 1]};
+		for (int v : diagonal) {
+			assertEquals(255 * 0.15 * 0.9, v, 1.0, "diagonal neighbour");
+		}
+		int lit = 0;
+		for (int v : out) {
+			lit += v > 0 ? 1 : 0;
+		}
+		assertEquals(9, lit, "only the 3x3 neighbourhood lights up");
+		// A brighter neighbour wins over a halo (max, not sum).
+		frame[1] = 100;
+		assertEquals(Math.round(100 * 0.9), TwinklingAnimationGenerator.halo(new int[][] {frame}, tile)[0][1]);
+	}
+
+	@Test
+	void haloedTileStaysSeamless() {
+		// Tiling the halo of the tile equals the halo of the tiled image (the wrap sees the right neighbours).
+		int[][] centres = centres();
+		int[][] haloed = shipped();
+		int big = TILE * 2;
+		for (int f = 0; f < FRAMES; f += 7) {
+			int[] tiled = new int[big * big];
+			for (int y = 0; y < big; y++) {
+				for (int x = 0; x < big; x++) {
+					tiled[y * big + x] = centres[f][(y % TILE) * TILE + x % TILE];
+				}
+			}
+			int[] bigHalo = TwinklingAnimationGenerator.halo(new int[][] {tiled}, big)[0];
+			for (int y = 0; y < big; y++) {
+				for (int x = 0; x < big; x++) {
+					assertEquals(haloed[f][(y % TILE) * TILE + x % TILE], bigHalo[y * big + x], "frame " + f + " at " + x + "," + y);
+				}
+			}
+		}
+	}
+
+	@Test
 	void rejectsInputsThatBreakTheLoop() {
-		assertThrows(IllegalArgumentException.class, () -> TwinklingAnimationGenerator.generate(32, 30, 0.25f, 4, 1));
+		assertThrows(IllegalArgumentException.class, () -> TwinklingAnimationGenerator.centres(32, 30, 0.25f, 4, 1));
 		assertThrows(IllegalArgumentException.class, () -> TwinklingAnimationGenerator.generate(32, 32, 0f, 4, 1));
 		assertThrows(IllegalArgumentException.class, () -> TwinklingAnimationGenerator.generate(32, 32, 0.25f, 1, 1));
 		assertThrows(IllegalArgumentException.class, () -> TwinklingAnimationGenerator.generate(32, 32, 0.8f, 4, 1));

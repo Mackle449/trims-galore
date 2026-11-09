@@ -24,8 +24,12 @@ import javax.imageio.ImageIO;
  * visibly lit on D - 1 of its D frames, which the slot probability compensates: about {@code density} of the
  * pixels are lit on every frame and about {@code density / (D - 1)} start a sparkle (no frame where everything pops
  * at once). {@code frames} is a whole number of slots, so the last frame flows into the first. The client also
- * cross-fades between frames ({@code "interpolate": true}). Deterministic and original (pure arithmetic, no source
- * art).
+ * cross-fades between frames ({@code "interpolate": true}).
+ *
+ * <p>Halo (user, 2026-11-09: lone sparkles looked jarring): each frame's sparkle centres are softened with
+ * {@link #halo}, a weighted 3x3 max (centre 1.0, orthogonal 0.35, diagonal 0.15) that wraps at the tile edges so
+ * the tile stays seamless, then scaled by 0.9. {@code density} counts sparkle centres ({@link #centres}).
+ * Deterministic and original (pure arithmetic, no source art).
  */
 public final class TwinklingAnimationGenerator {
 	public static final int TILE = 32;
@@ -33,20 +37,54 @@ public final class TwinklingAnimationGenerator {
 	/** Ticks per frame (written to the .mcmeta): 32 frames x 2 ticks = a 3.2 s loop. */
 	public static final int FRAME_TIME = 2;
 	public static final float DENSITY = 0.25f;
-	/** Frames per sparkle: 4 frames = 8 ticks, envelope 0, 127, 255, 127. */
+	/** Frames per sparkle: 4 frames = 8 ticks, centre envelope 0, 127, 255, 127 (0, 115, 230, 115 after the halo). */
 	public static final int DURATION_FRAMES = 4;
 	public static final long SEED = 0x7472_696D_5F67_616CL; // "trim_gal"
 
 	private TwinklingAnimationGenerator() {
 	}
 
+	public static final double HALO_ORTHOGONAL = 0.35;
+	public static final double HALO_DIAGONAL = 0.15;
+	public static final double HALO_SCALE = 0.9;
+
+	/** The shipped loop's frames: {@link #centres} softened by {@link #halo}. */
+	public static int[][] generate(int tile, int frames, float density, int durationFrames, long seed) {
+		return halo(centres(tile, frames, density, durationFrames, seed), tile);
+	}
+
 	/**
-	 * The loop's frames, each {@code tile * tile} intensities in [0, 255] (row-major).
+	 * Each frame's pixel = {@code HALO_SCALE * max(weight * neighbour)} over its 3x3 neighbourhood (centre 1, orthogonal
+	 * {@link #HALO_ORTHOGONAL}, diagonal {@link #HALO_DIAGONAL}), wrapping at the tile edges; clamped to [0, 255].
+	 */
+	public static int[][] halo(int[][] frames, int tile) {
+		int[][] out = new int[frames.length][tile * tile];
+		for (int f = 0; f < frames.length; f++) {
+			int[] in = frames[f];
+			for (int y = 0; y < tile; y++) {
+				for (int x = 0; x < tile; x++) {
+					double best = 0;
+					for (int dy = -1; dy <= 1; dy++) {
+						for (int dx = -1; dx <= 1; dx++) {
+							double weight = dx == 0 && dy == 0 ? 1.0 : (dx == 0 || dy == 0 ? HALO_ORTHOGONAL : HALO_DIAGONAL);
+							int q = Math.floorMod(y + dy, tile) * tile + Math.floorMod(x + dx, tile);
+							best = Math.max(best, in[q] * weight);
+						}
+					}
+					out[f][y * tile + x] = (int) Math.clamp(Math.round(best * HALO_SCALE), 0, 255);
+				}
+			}
+		}
+		return out;
+	}
+
+	/**
+	 * The sparkle centres before the halo: each frame {@code tile * tile} intensities in [0, 255] (row-major).
 	 *
 	 * @throws IllegalArgumentException if {@code frames} is not a multiple of {@code durationFrames} (the loop
 	 *                                  would not be seamless) or a parameter is out of range
 	 */
-	public static int[][] generate(int tile, int frames, float density, int durationFrames, long seed) {
+	public static int[][] centres(int tile, int frames, float density, int durationFrames, long seed) {
 		if (tile < 1 || frames < 1 || durationFrames < 2 || frames % durationFrames != 0) {
 			throw new IllegalArgumentException("need tile, frames >= 1, durationFrames >= 2 and frames % durationFrames == 0, got "
 				+ tile + ", " + frames + ", " + durationFrames);

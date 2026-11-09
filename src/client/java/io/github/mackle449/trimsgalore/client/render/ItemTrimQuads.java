@@ -90,7 +90,7 @@ public final class ItemTrimQuads {
 	}
 
 	/** The tint index 0 / light emission 15 / translucent quads an overlay frame draws with, on the trim's shape. */
-	public static final Variant OVERLAY = new Variant(true, StyleRenderer.FULL_EMISSION);
+	public static final Variant OVERLAY = new Variant(true, StyleRenderer.MAX_LIGHT);
 
 	/**
 	 * Quads for a live overlay frame texture, shaped like the trim it covers ({@code geometry}: the base trim's alpha,
