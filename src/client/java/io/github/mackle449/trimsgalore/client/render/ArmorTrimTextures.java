@@ -1,5 +1,6 @@
 package io.github.mackle449.trimsgalore.client.render;
 
+import io.github.mackle449.trimsgalore.trim.DustComposition;
 import io.github.mackle449.trimsgalore.trim.PaletteSource;
 import io.github.mackle449.trimsgalore.trim.TrimPalette;
 import java.util.Optional;
@@ -26,12 +27,14 @@ public final class ArmorTrimTextures {
 
 	/**
 	 * Picks the handle for a palette source: {@code Ref} goes through {@code refLookup} (vanilla's paletted
-	 * manager), {@code Colors} through {@code colorsLookup}; an empty result uses {@code fallback}.
+	 * manager), {@code Colors} through {@code colorsLookup}, {@code Blend} through {@code blendResolver} (for the
+	 * equipment asset being rendered) and then {@code colorsLookup}; an empty result uses {@code fallback}.
 	 */
 	public static PalettedTextureManager.Handle select(
 		PaletteSource source,
 		Function<Identifier, PalettedTextureManager.Handle> refLookup,
 		Function<TrimPalette, Optional<? extends PalettedTextureManager.Handle>> colorsLookup,
+		Function<DustComposition, Optional<TrimPalette>> blendResolver,
 		Supplier<PalettedTextureManager.Handle> fallback
 	) {
 		return switch (source) {
@@ -39,8 +42,10 @@ public final class ArmorTrimTextures {
 			case PaletteSource.Colors colors -> colorsLookup.apply(colors.palette())
 				.<PalettedTextureManager.Handle>map(h -> h)
 				.orElseGet(fallback);
-			// Blend rendering lands in phase 2 step 4; until then it shows no custom trim, like an empty cache result.
-			case PaletteSource.Blend blend -> fallback.get();
+			case PaletteSource.Blend blend -> blendResolver.apply(blend.composition())
+				.flatMap(colorsLookup)
+				.<PalettedTextureManager.Handle>map(h -> h)
+				.orElseGet(fallback);
 		};
 	}
 }

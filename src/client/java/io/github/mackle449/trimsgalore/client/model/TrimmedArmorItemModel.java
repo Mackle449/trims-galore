@@ -17,7 +17,7 @@ import org.joml.Matrix4fc;
 
 /**
  * Wraps a trimmable armor item's baked model. Vanilla and {@code Ref} trims fall straight through to the
- * vanilla model; a custom ({@code Colors}) palette renders the untrimmed base model plus our trim layer.
+ * vanilla model; a custom ({@code Colors} or {@code Blend}) palette renders the untrimmed base model plus our trim layer.
  */
 public final class TrimmedArmorItemModel extends WrapperBakedItemModel {
 	private final ModelRenderProperties baseProperties;
