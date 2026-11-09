@@ -12,7 +12,7 @@ Design phase: core features settled in `docs/plans/design.md`. Next: confirm MC 
 - Repo: GitHub `Mackle449/trims-galore` (private), PR-based lean-project workflow.
 
 ## Done (newest first, keep the last few)
-- 2026-11-08 coordinator worktree set up (moonfish, detached at origin/main)
+- 2026-11-08 #1 coordinator worktree set up (moonfish, detached at origin/main)
 - 2026-11-08 design plan (docs/plans/design.md), Fabric chosen
 - 2026-11-08 lean-project bootstrap (CLAUDE.md, workflow.md, HANDOFF.md)
 
