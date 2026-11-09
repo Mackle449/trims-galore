@@ -1,6 +1,8 @@
 package io.github.mackle449.trimsgalore.gametest;
 
 import io.github.mackle449.trimsgalore.command.TrimsGaloreCommands;
+import io.github.mackle449.trimsgalore.item.TrimsGaloreItems;
+import io.github.mackle449.trimsgalore.trim.DustComposition;
 import io.github.mackle449.trimsgalore.trim.PaletteSource;
 import io.github.mackle449.trimsgalore.trim.TrimsGaloreTestPalettes;
 import io.github.mackle449.trimsgalore.trim.ResolvedTrim;
@@ -124,6 +126,24 @@ public class TrimsGaloreGameTests {
 		helper.assertTrue(resolved != null && resolved.pattern().equals(coast) && resolved.palette().equals(palette),
 			"chestplate did not resolve to the Colors trim");
 		helper.assertTrue(!TrimsGaloreCommands.applyTrim(ItemStack.EMPTY, coast, palette), "setter accepted an empty stack");
+		helper.succeed();
+	}
+
+	@GameTest
+	public void dustComponentSurvivesSaveLoad(GameTestHelper helper) {
+		RegistryAccess access = helper.getLevel().registryAccess();
+		var ops = access.createSerializationContext(NbtOps.INSTANCE);
+		DustComposition dust = DustComposition.blend(java.util.List.of(
+			DustComposition.of(TrimMaterials.GOLD), DustComposition.of(TrimMaterials.DIAMOND), DustComposition.of(TrimMaterials.IRON)));
+		ItemStack stack = new ItemStack(TrimsGaloreItems.TRIMMING_DUST, 3);
+		stack.set(TrimsGaloreComponents.DUST, dust);
+
+		Tag saved = ItemStack.CODEC.encodeStart(ops, stack).getOrThrow();
+		ItemStack loaded = ItemStack.CODEC.parse(ops, saved).getOrThrow();
+
+		helper.assertTrue(dust.equals(loaded.get(TrimsGaloreComponents.DUST)), "dust composition changed across save/load");
+		helper.assertTrue(loaded.getCount() == 3 && loaded.is(TrimsGaloreItems.TRIMMING_DUST), "stack changed across save/load");
+		helper.assertTrue(ItemStack.isSameItemSameComponents(stack, loaded), "reloaded dust no longer stacks with the original");
 		helper.succeed();
 	}
 }

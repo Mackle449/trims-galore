@@ -14,6 +14,15 @@ public final class TrimsGaloreComponents {
 			.networkSynchronized(TrimsGaloreTrim.STREAM_CODEC)
 			.build());
 
+	/** What a trimming dust is made of; see {@link DustComposition}. */
+	public static final DataComponentType<DustComposition> DUST = Registry.register(
+		BuiltInRegistries.DATA_COMPONENT_TYPE,
+		TrimsGalore.id("dust"),
+		DataComponentType.<DustComposition>builder()
+			.persistent(DustComposition.CODEC)
+			.networkSynchronized(DustComposition.STREAM_CODEC)
+			.build());
+
 	private TrimsGaloreComponents() {
 	}
 
