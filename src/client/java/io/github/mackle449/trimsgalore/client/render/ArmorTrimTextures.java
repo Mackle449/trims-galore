@@ -42,6 +42,7 @@ public final class ArmorTrimTextures {
 			case PaletteSource.Colors colors -> colorsLookup.apply(colors.palette())
 				.<PalettedTextureManager.Handle>map(h -> h)
 				.orElseGet(fallback);
+			case PaletteSource.None none -> fallback.get(); // no palette: only an uncolored style draws it, else trim_base
 			case PaletteSource.Blend blend -> blendResolver.apply(blend.composition())
 				.flatMap(colorsLookup)
 				.<PalettedTextureManager.Handle>map(h -> h)

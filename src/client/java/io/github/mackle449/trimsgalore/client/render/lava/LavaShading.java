@@ -149,4 +149,21 @@ public final class LavaShading {
 		}
 		return out;
 	}
+
+	/**
+	 * The uncolored recolor: trim pixels (alpha != 0) take the lava texture's own color for this frame (opaque RGB,
+	 * base alpha kept), with no palette or shading; everything else is copied unchanged.
+	 */
+	public static int[] recolorRaw(int[] base, int width, int height, LavaAnimation animation, int frame) {
+		int[] out = new int[base.length];
+		for (int y = 0; y < height; y++) {
+			for (int x = 0; x < width; x++) {
+				int i = y * width + x;
+				int argb = base[i];
+				int alpha = argb >>> 24;
+				out[i] = alpha == 0 ? argb : (alpha << 24) | (animation.color(frame, x, y) & 0xFFFFFF);
+			}
+		}
+		return out;
+	}
 }

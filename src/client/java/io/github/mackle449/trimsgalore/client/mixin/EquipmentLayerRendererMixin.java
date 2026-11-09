@@ -96,6 +96,14 @@ public class EquipmentLayerRendererMixin {
 		Minecraft minecraft = Minecraft.getInstance();
 		PalettedTextureManager palettes = minecraft.getPalettedTextureManager();
 		var base = ArmorTrimTextures.baseTexture(trim.pattern().value().assetId(), layerType.trimAssetPrefix());
+		// Uncolored magma (palette None): the lava's own colors for this frame.
+		Optional<Object> raw = LavaTrims.uncolored(trim.palette(), trim.style())
+			.flatMap(effect -> LavaTrims.rawKey(base, effect))
+			.flatMap(rawKey -> CustomTrimTextures.cache().getOrBuild(minecraft.getResourceManager(), rawKey))
+			.map(entry -> (Object) entry);
+		if (raw.isPresent()) {
+			return raw.get();
+		}
 		// Magmatic: the trim texture is the lava-driven recolor of this frame (palette-specific); else as below.
 		Optional<Object> lava = LavaTrims.magmatic(trim.style()).flatMap(effect ->
 			TrimOverlays.palette(trim, Optional.of(assetKey.identifier()))

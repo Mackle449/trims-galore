@@ -41,10 +41,24 @@ public sealed interface PaletteSource {
 		}
 	}
 
+	/**
+	 * No palette: the style supplies every trim color (uncolored magma dust: the trim shows the lava texture's own
+	 * colors). Only an uncolored-capable style can render it; anything else falls back to the trim_base palette.
+	 */
+	record None() implements PaletteSource {
+		static final MapCodec<None> MAP_CODEC = MapCodec.unit(None::new);
+
+		@Override
+		public Type type() {
+			return Type.NONE;
+		}
+	}
+
 	enum Type implements StringRepresentable {
 		REF(0, "ref"),
 		COLORS(1, "colors"),
-		BLEND(2, "blend");
+		BLEND(2, "blend"),
+		NONE(3, "none");
 
 		static final Codec<Type> CODEC = StringRepresentable.fromEnum(Type::values);
 		/** Stable wire id; never reorder or reuse. */
@@ -73,12 +87,13 @@ public sealed interface PaletteSource {
 
 	Type type();
 
-	/** {@code {"type":"ref","id":..}} / {@code {"type":"colors","colors":[..]}}; a bare identifier string also decodes to a Ref. */
+	/** {@code {"type":"ref","id":..}} / {@code {"type":"none"}} / {@code {"type":"colors","colors":[..]}}; a bare identifier string also decodes to a Ref. */
 	Codec<PaletteSource> CODEC = Codec.withAlternative(
 		Type.CODEC.<PaletteSource>dispatch("type", PaletteSource::type, t -> switch (t) {
 			case REF -> Ref.MAP_CODEC;
 			case COLORS -> Colors.MAP_CODEC;
 			case BLEND -> Blend.MAP_CODEC;
+			case NONE -> None.MAP_CODEC;
 		}),
 		Identifier.CODEC.xmap(Ref::new, Ref::paletteId));
 
@@ -88,5 +103,6 @@ public sealed interface PaletteSource {
 			case REF -> Identifier.STREAM_CODEC.map(Ref::new, Ref::paletteId);
 			case COLORS -> TrimPalette.STREAM_CODEC.map(Colors::new, Colors::palette);
 			case BLEND -> DustComposition.STREAM_CODEC.map(Blend::new, Blend::composition);
+			case NONE -> StreamCodec.unit(new None());
 		});
 }

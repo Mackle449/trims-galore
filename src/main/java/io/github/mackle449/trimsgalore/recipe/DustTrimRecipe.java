@@ -30,7 +30,8 @@ import net.minecraft.world.item.equipment.trim.TrimPattern;
 /**
  * Trimming dust as the trim material at the smithing table: the same shape as vanilla {@code SmithingTrimRecipe}
  * (template, base, addition, pattern). The result carries {@code trimsgalore:trim} with a Blend palette of the
- * dust's composition and never {@code minecraft:trim}.
+ * dust's composition and never {@code minecraft:trim}. Uncolored dust (a style with {@code uncolored}, no
+ * composition) gives {@link PaletteSource.None} with its style.
  */
 public class DustTrimRecipe extends SimpleSmithingRecipe {
 	public static final MapCodec<DustTrimRecipe> MAP_CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
@@ -70,14 +71,19 @@ public class DustTrimRecipe extends SimpleSmithingRecipe {
 		return applyDust(input.base(), input.addition(), pattern);
 	}
 
-	/** EMPTY if the dust has no composition or the base already carries this exact pattern, composition and style. */
+	/** EMPTY if the dust has neither a composition nor an uncolored style, or the base already carries this exact pattern, composition and style. */
 	public static ItemStack applyDust(ItemStack base, ItemStack dust, Holder<TrimPattern> pattern) {
 		DustComposition composition = dust.get(TrimsGaloreComponents.DUST);
-		if (composition == null) {
+		Optional<Holder<TrimStyle>> style = Optional.ofNullable(dust.get(TrimsGaloreComponents.STYLE)).map(TrimStyleComponent::style);
+		PaletteSource palette;
+		if (composition != null) {
+			palette = new PaletteSource.Blend(composition);
+		} else if (style.isPresent() && style.get().value().uncolored()) {
+			palette = new PaletteSource.None(); // uncolored dust: the style supplies the colors
+		} else {
 			return ItemStack.EMPTY;
 		}
-		Optional<Holder<TrimStyle>> style = Optional.ofNullable(dust.get(TrimsGaloreComponents.STYLE)).map(TrimStyleComponent::style);
-		TrimsGaloreTrim trim = new TrimsGaloreTrim(pattern, new PaletteSource.Blend(composition), style);
+		TrimsGaloreTrim trim = new TrimsGaloreTrim(pattern, palette, style);
 		if (trim.equals(base.get(TrimsGaloreComponents.TRIM))) {
 			return ItemStack.EMPTY;
 		}

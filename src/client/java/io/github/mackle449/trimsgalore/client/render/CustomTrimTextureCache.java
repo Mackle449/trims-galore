@@ -51,7 +51,7 @@ public final class CustomTrimTextureCache {
 	}
 
 	/** Anything the cache can build a texture for; every key names the base texture it is derived from. */
-	public sealed interface TextureKey permits Key, OverlayKey, LavaKey {
+	public sealed interface TextureKey permits Key, OverlayKey, LavaKey, RawLavaKey {
 		Identifier baseTexture();
 	}
 
@@ -75,6 +75,13 @@ public final class CustomTrimTextureCache {
 	 * Unlike overlay frames these are palette-specific, full textures.
 	 */
 	public record LavaKey(Identifier baseTexture, TrimPalette palette, LavaAnimation animation, int frame) implements TextureKey {
+	}
+
+	/**
+	 * One frame of an uncolored magmatic trim: {@code baseTexture}'s alpha marks the trim pixels, which take the lava
+	 * animation's own colors ({@link LavaShading#recolorRaw}). No palette.
+	 */
+	public record RawLavaKey(Identifier baseTexture, LavaAnimation animation, int frame) implements TextureKey {
 	}
 
 	/** A base texture's per-pixel alpha (row-major); 0 = not trim. */
@@ -243,6 +250,22 @@ public final class CustomTrimTextureCache {
 		return image;
 	}
 
+	/** An uncolored magmatic frame: the base alpha (the trim pixels) filled with the lava's own colors. */
+	private static NativeImage rawLavaFrame(AlphaMask base, RawLavaKey key) {
+		int[] argb = new int[base.alpha().length];
+		for (int i = 0; i < argb.length; i++) {
+			argb[i] = base.alpha()[i] << 24;
+		}
+		int[] out = LavaShading.recolorRaw(argb, base.width(), base.height(), key.animation(), key.frame());
+		NativeImage image = new NativeImage(base.width(), base.height(), false);
+		for (int y = 0; y < base.height(); y++) {
+			for (int x = 0; x < base.width(); x++) {
+				image.setPixel(x, y, out[y * base.width() + x]);
+			}
+		}
+		return image;
+	}
+
 	/** The texture for a trim or dust icon key: the base image recolored with the key's palette. */
 	private static NativeImage paletted(ResourceManager resources, Key key) throws IOException {
 		Identifier file = file(key.baseTexture());
@@ -276,6 +299,12 @@ public final class CustomTrimTextureCache {
 					return null;
 				}
 				mapped = lavaFrame(base.get(), lava);
+			} else if (textureKey instanceof RawLavaKey raw) {
+				Optional<AlphaMask> base = trimAlpha(resources, raw.baseTexture());
+				if (base.isEmpty()) {
+					return null;
+				}
+				mapped = rawLavaFrame(base.get(), raw);
 			} else {
 				mapped = paletted(resources, (Key) textureKey);
 			}

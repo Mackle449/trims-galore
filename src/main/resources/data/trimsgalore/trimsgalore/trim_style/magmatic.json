@@ -1,5 +1,6 @@
 {
 	"additive": "minecraft:magma_cream",
+	"uncolored": true,
 	"effect": {
 		"type": "trimsgalore:magmatic"
 	},

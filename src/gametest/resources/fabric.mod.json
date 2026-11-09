@@ -10,7 +10,8 @@
 			"io.github.mackle449.trimsgalore.gametest.TrimsGaloreGameTests",
 			"io.github.mackle449.trimsgalore.gametest.MortarGameTests",
 			"io.github.mackle449.trimsgalore.gametest.SmithingGameTests",
-			"io.github.mackle449.trimsgalore.gametest.StyleGameTests"
+			"io.github.mackle449.trimsgalore.gametest.StyleGameTests",
+			"io.github.mackle449.trimsgalore.gametest.UncoloredGameTests"
 		],
 		"fabric-client-gametest": [
 			"io.github.mackle449.trimsgalore.gametest.TrimPixelIdentityClientGameTest",
@@ -18,6 +19,7 @@
 			"io.github.mackle449.trimsgalore.gametest.DustIconClientGameTest",
 			"io.github.mackle449.trimsgalore.gametest.StyleClientGameTest",
 			"io.github.mackle449.trimsgalore.gametest.TwinklingClientGameTest",
+			"io.github.mackle449.trimsgalore.gametest.UncoloredClientGameTest",
 			"io.github.mackle449.trimsgalore.gametest.MagmaticClientGameTest"
 		]
 	}

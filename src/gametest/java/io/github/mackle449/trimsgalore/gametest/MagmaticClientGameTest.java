@@ -190,8 +190,11 @@ public class MagmaticClientGameTest implements FabricClientGameTest {
 		PixelImage untrimmedDay = wornShot(context, world, dir, "worn_untrimmed_day", stack -> stack);
 		PixelImage plainDay = wornShot(context, world, dir, "worn_red_unstyled_day", trim.apply(none));
 		PixelImage lavaDay = wornShot(context, world, dir, "worn_red_magmatic_day_t00", trim.apply(magmatic));
-		double lavaNight = meanLuminance(stand, trimMask, sequence.get(0));
-		double lavaNoon = meanLuminance(stand, trimMask, lavaDay);
+		// The lava's own pixels (what magmatic changes vs the plain red trim): trimMask also holds world pixels that
+		// moved between the untrimmed and trimmed shots (chunk and sky noise), which would skew a night/noon comparison.
+		boolean[] lavaPixels = differing(stand, plainNight, sequence.get(0));
+		double lavaNight = meanLuminance(stand, lavaPixels, sequence.get(0));
+		double lavaNoon = meanLuminance(stand, lavaPixels, lavaDay);
 		double plainNightLuma = meanLuminance(stand, trimMask, plainNight);
 		double plainNoonLuma = meanLuminance(stand, trimMask, plainDay);
 		notes.add(String.format("trim luminance: magmatic night %.1f / noon %.1f, unstyled night %.1f / noon %.1f",

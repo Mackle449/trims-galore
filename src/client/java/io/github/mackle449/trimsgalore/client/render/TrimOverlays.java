@@ -75,6 +75,7 @@ public final class TrimOverlays {
 			case PaletteSource.Ref ref -> BlendPaletteResolver.palette(ref.paletteId());
 			case PaletteSource.Colors colors -> Optional.of(colors.palette());
 			case PaletteSource.Blend blend -> BlendPaletteResolver.resolve(blend.composition(), equipmentAssetId);
+			case PaletteSource.None none -> BlendPaletteResolver.palette(ArmorTrimTextures.BASE_PALETTE);
 		};
 	}
 

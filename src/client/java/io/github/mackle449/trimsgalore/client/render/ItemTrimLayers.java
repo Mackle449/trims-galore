@@ -32,7 +32,8 @@ public final class ItemTrimLayers {
 	}
 
 	/**
-	 * The custom palette to draw if the stack's resolved trim is {@link PaletteSource.Colors} or
+	 * The custom palette to draw if the stack's resolved trim is {@link PaletteSource.Colors},
+	 * {@link PaletteSource.None} (the trim_base gray; the uncolored style supplies the colors) or
 	 * {@link PaletteSource.Blend} (blended for the item's {@code minecraft:equippable} asset, so gold dust on gold
 	 * armor takes the darker palette as vanilla's icon {@code select} does), or a styled {@link PaletteSource.Ref}
 	 * (its palette as is: the style needs our layer); else vanilla handles it.
@@ -41,6 +42,7 @@ public final class ItemTrimLayers {
 		return TrimResolver.resolve(stack).flatMap(trim -> switch (trim.palette()) {
 			case PaletteSource.Colors colors -> Optional.of(colors.palette());
 			case PaletteSource.Blend blend -> BlendPaletteResolver.resolve(blend.composition(), equipmentAssetId(stack));
+			case PaletteSource.None none -> BlendPaletteResolver.palette(ArmorTrimTextures.BASE_PALETTE);
 			case PaletteSource.Ref ref -> trim.style().isPresent() ? BlendPaletteResolver.palette(ref.paletteId()) : Optional.empty();
 		});
 	}
@@ -98,8 +100,13 @@ public final class ItemTrimLayers {
 			return;
 		}
 		// Magmatic swaps the palette-remapped texture for this frame's lava recolor of the same base.
-		CustomTrimTextureCache.TextureKey key = LavaTrims.magmatic(TrimResolver.resolve(stack).flatMap(ResolvedTrim::style))
-			.<CustomTrimTextureCache.TextureKey>flatMap(effect -> LavaTrims.key(base.get(), palette, effect).map(k -> k))
+		// Uncolored magma (palette None) takes the lava's own colors instead.
+		Optional<ResolvedTrim> resolved = TrimResolver.resolve(stack);
+		CustomTrimTextureCache.TextureKey key = resolved
+			.flatMap(t -> LavaTrims.uncolored(t.palette(), t.style()))
+			.<CustomTrimTextureCache.TextureKey>flatMap(effect -> LavaTrims.rawKey(base.get(), effect).map(k -> k))
+			.or(() -> LavaTrims.magmatic(resolved.flatMap(ResolvedTrim::style))
+				.flatMap(effect -> LavaTrims.key(base.get(), palette, effect).map(k -> (CustomTrimTextureCache.TextureKey) k)))
 			.orElseGet(() -> new CustomTrimTextureCache.Key(base.get(), palette));
 		appendTexture(state, stack, key, look, properties, localTransform, displayContext);
 	}

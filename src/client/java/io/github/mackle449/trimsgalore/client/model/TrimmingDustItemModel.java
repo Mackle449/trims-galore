@@ -74,11 +74,18 @@ public final class TrimmingDustItemModel extends WrapperBakedItemModel {
 				.<CustomTrimTextureCache.TextureKey>flatMap(effect -> LavaTrims.key(SOURCE_TEXTURE, p, effect).map(k -> k))
 				.orElseGet(() -> new CustomTrimTextureCache.Key(SOURCE_TEXTURE, p, CustomTrimTextureCache.Kind.DUST_ICON)))
 			.orElse(null);
+		// Uncolored dust (a style, no composition): the redstone shape filled with the lava's own pixels.
+		if (key == null && stack.get(TrimsGaloreComponents.DUST) == null) {
+			key = lava.filter(effect -> stack.get(TrimsGaloreComponents.STYLE).style().value().uncolored())
+				.flatMap(effect -> LavaTrims.rawKey(SOURCE_TEXTURE, effect))
+				.orElse(null);
+		}
 		if (key != null && ItemTrimLayers.appendTexture(state, stack, key,
 			iconLook(stack, displayContext), baseProperties, baseTransform, displayContext)) {
-			iconOverlay(stack).ifPresent(mask -> ItemTrimLayers.appendOverlay(state, SOURCE_TEXTURE, mask,
-				TrimOverlays.color(Optional.ofNullable(stack.get(TrimsGaloreComponents.STYLE)).map(TrimStyleComponent::style), palette.get()),
-				baseProperties, baseTransform, displayContext));
+			// Overlays (twinkling) need a palette; uncolored dust is magmatic, which has none.
+			palette.ifPresent(p -> iconOverlay(stack).ifPresent(mask -> ItemTrimLayers.appendOverlay(state, SOURCE_TEXTURE, mask,
+				TrimOverlays.color(Optional.ofNullable(stack.get(TrimsGaloreComponents.STYLE)).map(TrimStyleComponent::style), p),
+				baseProperties, baseTransform, displayContext)));
 			return;
 		}
 		wrapped.update(state, stack, resolver, displayContext, level, owner, seed);

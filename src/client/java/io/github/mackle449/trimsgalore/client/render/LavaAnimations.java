@@ -63,12 +63,14 @@ public final class LavaAnimations {
 				int columns = image.getWidth() / fw;
 				int count = columns * (image.getHeight() / fh);
 				float[][] luma = new float[count][fw * fh];
+				int[][] colors = new int[count][fw * fh];
 				for (int f = 0; f < count; f++) {
 					int ox = (f % columns) * fw;
 					int oy = (f / columns) * fh;
 					for (int y = 0; y < fh; y++) {
 						for (int x = 0; x < fw; x++) {
 							int argb = image.getPixel(ox + x, oy + y);
+							colors[f][y * fw + x] = argb | 0xFF000000;
 							luma[f][y * fw + x] = 0.2126f * ((argb >> 16) & 0xFF) + 0.7152f * ((argb >> 8) & 0xFF) + 0.0722f * (argb & 0xFF);
 						}
 					}
@@ -82,7 +84,7 @@ public final class LavaAnimations {
 					order[i] = listed.isEmpty() ? i : listed.get(i).index();
 					durations[i] = Math.max(1, listed.isEmpty() ? defaultTime : listed.get(i).timeOr(defaultTime));
 				}
-				return Optional.of(new LavaAnimation(fw, fh, luma, order, durations));
+				return Optional.of(new LavaAnimation(fw, fh, luma, colors, order, durations));
 			}
 		} catch (IOException | RuntimeException e) {
 			TrimsGalore.LOGGER.error("Cannot load lava animation {} ({}); magmatic trims draw unstyled", texture, file, e);
