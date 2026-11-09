@@ -3,47 +3,64 @@ package io.github.mackle449.trimsgalore.client.render.overlay;
 import io.github.mackle449.trimsgalore.trim.StyleEffect;
 
 /**
- * Overlay mask for the {@code magmatic} style: a soft hot band flows across the trim like lava.
+ * Overlay mask for the {@code magmatic} style, driven by an existing animated lava texture (vanilla's magma block).
  *
- * <p>Geometry. A pixel's diagonal coordinate is {@code d = (u + v) / 2}, with {@code u, v} in (0, 1) the pixel-center
- * position in texture space, so {@code d} runs 0 (top-left) to 1 (bottom-right). The band is {@code width} wide in
- * {@code d} units (a fraction of the diagonal) and its center moves from {@code -width/2} to {@code 1 + width/2} over
- * one period: it starts fully off the texture (frame 0), sweeps across and leaves, so the loop wraps invisibly.
+ * <p>The mask never contains art: a client loader reads the vanilla animation frames at runtime (as the dust icon
+ * does) and hands this class one row-major luminance array per frame ({@code 0..255}, all the same size). Nothing
+ * from the source is committed or shipped.
  *
- * <p>Intensity is a raised cosine of the distance from the center: 255 at the center, smoothly falling to 0 at
- * {@code width/2}, and 0 outside. To avoid a mechanical look, {@code d} is warped by slow, low-amplitude noise
- * (a sum of sines whose time frequency is a whole number of cycles per loop, so the loop stays seamless).
- *
- * <p>The animation has {@link #FRAMES} frames per period (40: at the default 80-tick period that is one frame per
- * 2 ticks, i.e. 10 fps, smooth enough for a slow flow while keeping the frame cache small).
+ * <p>Per frame, intensity is the source luminance, contrast-stretched over the whole animation (darkest source pixel
+ * to 0, brightest to 255, so a frame set always peaks at 255), sampled nearest-neighbour with tiling so any trim
+ * size works, and zeroed on non-trim pixels. The animation spans {@code period_ticks}, one source frame per
+ * {@code period / frames} ticks. {@code width} is unused: the lava's own flow supplies the shape.
  */
 public final class MagmaticMask implements OverlayMask {
-	/** Frames per period. */
-	public static final int FRAMES = 40;
-	/** Noise displacement as a fraction of the band width. */
-	private static final double WARP = 0.15;
-
 	private final int periodTicks;
-	private final double bandWidth;
+	private final int srcWidth;
+	private final int srcHeight;
+	private final int[][] frames;
 
-	public MagmaticMask(int periodTicks, float width) {
+	/**
+	 * @param luma one array per animation frame, each {@code srcWidth * srcHeight} luminance values in [0, 255]
+	 */
+	public MagmaticMask(int periodTicks, int srcWidth, int srcHeight, int[][] luma) {
 		if (periodTicks <= 0) {
 			throw new IllegalArgumentException("periodTicks must be positive");
 		}
-		if (!(width > 0f && width <= 1f)) {
-			throw new IllegalArgumentException("width must be in (0, 1]");
+		if (srcWidth <= 0 || srcHeight <= 0 || luma.length == 0) {
+			throw new IllegalArgumentException("need a non-empty source animation");
+		}
+		int min = 255, max = 0;
+		for (int[] frame : luma) {
+			if (frame.length != srcWidth * srcHeight) {
+				throw new IllegalArgumentException("every frame must hold srcWidth * srcHeight pixels");
+			}
+			for (int v : frame) {
+				min = Math.min(min, Math.max(0, Math.min(255, v)));
+				max = Math.max(max, Math.max(0, Math.min(255, v)));
+			}
 		}
 		this.periodTicks = periodTicks;
-		this.bandWidth = width;
+		this.srcWidth = srcWidth;
+		this.srcHeight = srcHeight;
+		this.frames = new int[luma.length][];
+		int span = Math.max(1, max - min);
+		for (int f = 0; f < luma.length; f++) {
+			frames[f] = new int[luma[f].length];
+			for (int i = 0; i < luma[f].length; i++) {
+				int v = Math.max(0, Math.min(255, luma[f][i]));
+				frames[f][i] = Math.round((v - min) * 255f / span);
+			}
+		}
 	}
 
-	public static MagmaticMask of(StyleEffect.Magmatic effect) {
-		return new MagmaticMask(effect.periodTicks(), effect.width());
+	public static MagmaticMask of(StyleEffect.Magmatic effect, int srcWidth, int srcHeight, int[][] luma) {
+		return new MagmaticMask(effect.periodTicks(), srcWidth, srcHeight, luma);
 	}
 
 	@Override
 	public int frameCount() {
-		return FRAMES;
+		return frames.length;
 	}
 
 	@Override
@@ -53,14 +70,8 @@ public final class MagmaticMask implements OverlayMask {
 		}
 		double whole = Math.floor(timeTicks);
 		double phase = Math.floorMod((long) whole, (long) periodTicks) + (timeTicks - whole);
-		int frame = (int) Math.floor(phase / periodTicks * FRAMES);
-		return Math.min(Math.max(frame, 0), FRAMES - 1);
-	}
-
-	/** Band center along the diagonal for a frame (frames wrap). */
-	public double centerAt(int frame) {
-		double phase = Math.floorMod(frame, FRAMES) / (double) FRAMES;
-		return -bandWidth / 2 + phase * (1 + bandWidth);
+		int frame = (int) Math.floor(phase / periodTicks * frames.length);
+		return Math.min(Math.max(frame, 0), frames.length - 1);
 	}
 
 	@Override
@@ -69,25 +80,13 @@ public final class MagmaticMask implements OverlayMask {
 		if (trimAlpha.length < n || outAlpha.length < n) {
 			throw new IllegalArgumentException("arrays must hold width * height pixels");
 		}
-		int f = Math.floorMod(frame, FRAMES);
-		double center = centerAt(f);
-		double half = bandWidth / 2;
-		double loop = 2 * Math.PI * f / FRAMES;
+		int[] src = frames[Math.floorMod(frame, frames.length)];
 		for (int y = 0; y < height; y++) {
-			double v = (y + 0.5) / height;
+			int sy = Math.min(srcHeight - 1, y * srcHeight / height);
 			for (int x = 0; x < width; x++) {
 				int i = y * width + x;
-				if (trimAlpha[i] == 0) {
-					outAlpha[i] = 0;
-					continue;
-				}
-				double u = (x + 0.5) / width;
-				double noise = 0.6 * Math.sin(2 * Math.PI * (2.3 * u + 1.7 * v) + loop)
-					+ 0.4 * Math.sin(2 * Math.PI * (-1.9 * u + 3.1 * v) - 2 * loop);
-				double d = (u + v) / 2 + noise * WARP * bandWidth;
-				double t = Math.abs(d - center) / half;
-				double k = t >= 1 ? 0 : 0.5 * (1 + Math.cos(Math.PI * t));
-				outAlpha[i] = (int) Math.round(255 * k);
+				int sx = Math.min(srcWidth - 1, x * srcWidth / width);
+				outAlpha[i] = trimAlpha[i] == 0 ? 0 : src[sy * srcWidth + sx];
 			}
 		}
 	}

@@ -6,7 +6,25 @@ import java.util.Arrays;
 import org.junit.jupiter.api.Test;
 
 class MagmaticMaskTest {
-	private static final int S = 64;
+	private static final int SRC = 16;
+	private static final int FRAMES = 4;
+
+	/** Synthetic stand-in for the lava animation: a bright diagonal stripe that shifts one column per frame. */
+	private static int[][] source() {
+		int[][] luma = new int[FRAMES][SRC * SRC];
+		for (int f = 0; f < FRAMES; f++) {
+			for (int y = 0; y < SRC; y++) {
+				for (int x = 0; x < SRC; x++) {
+					luma[f][y * SRC + x] = 40 + 100 * (((x + y + f) % SRC) < 4 ? 1 : 0) + (x * 3 % 20);
+				}
+			}
+		}
+		return luma;
+	}
+
+	private static MagmaticMask mask() {
+		return new MagmaticMask(80, SRC, SRC, source());
+	}
 
 	private static int[] opaque(int size) {
 		int[] a = new int[size * size];
@@ -21,28 +39,15 @@ class MagmaticMaskTest {
 		return out;
 	}
 
-	/** Intensity-weighted mean diagonal coordinate, or NaN when the frame is empty. */
-	private static double centroid(int[] out, int size) {
-		double sum = 0, weight = 0;
-		for (int y = 0; y < size; y++) {
-			for (int x = 0; x < size; x++) {
-				int a = out[y * size + x];
-				sum += a * ((x + 0.5) / size + (y + 0.5) / size) / 2;
-				weight += a;
-			}
-		}
-		return weight == 0 ? Double.NaN : sum / weight;
-	}
-
 	@Test
 	void nonTrimPixelsAreAlwaysZero() {
-		MagmaticMask m = new MagmaticMask(80, 0.25f);
-		int[] trim = new int[S * S];
+		MagmaticMask m = mask();
+		int[] trim = new int[SRC * SRC];
 		for (int i = 0; i < trim.length; i++) {
 			trim[i] = (i % 3 == 0) ? 0 : 200;
 		}
 		for (int f = 0; f < m.frameCount(); f++) {
-			int[] out = frame(m, f, S, trim);
+			int[] out = frame(m, f, SRC, trim);
 			for (int i = 0; i < out.length; i++) {
 				if (trim[i] == 0) {
 					assertEquals(0, out[i], "frame " + f + " pixel " + i);
@@ -52,77 +57,53 @@ class MagmaticMaskTest {
 	}
 
 	@Test
-	void bandMovesMonotonicallyAndWraps() {
-		MagmaticMask m = new MagmaticMask(80, 0.25f);
-		int[] trim = opaque(S);
-		double prev = -1;
-		int visible = 0;
+	void intensityBoundedStretchedAndFollowsSource() {
+		MagmaticMask m = mask();
+		int min = 255, max = 0;
 		for (int f = 0; f < m.frameCount(); f++) {
-			if (f > 0) {
-				assertTrue(m.centerAt(f) > m.centerAt(f - 1), "center advances at frame " + f);
+			for (int a : frame(m, f, SRC, opaque(SRC))) {
+				assertTrue(a >= 0 && a <= 255, "out of range: " + a);
+				min = Math.min(min, a);
+				max = Math.max(max, a);
 			}
-			double c = centroid(frame(m, f, S, trim), S);
-			if (Double.isNaN(c)) {
-				continue;
-			}
-			visible++;
-			assertTrue(c > prev, "frame " + f + " centroid " + c + " not after " + prev);
-			prev = c;
 		}
-		assertTrue(visible >= 30, "band visible in " + visible + " frames");
-		// Loop start: band fully off the texture, and frames wrap.
-		assertTrue(Double.isNaN(centroid(frame(m, 0, S, trim), S)));
-		assertArrayEquals(frame(m, 3, S, trim), frame(m, 3 + m.frameCount(), S, trim));
-		assertEquals(m.centerAt(0), m.centerAt(m.frameCount()), 1e-12);
-		// Mid-loop the band is centered on the diagonal's midpoint.
-		assertEquals(0.5, centroid(frame(m, m.frameCount() / 2, S, trim), S), 0.03);
+		assertEquals(0, min);
+		assertEquals(255, max);
+		// The source animates, so frames differ, and the animation loops back.
+		assertFalse(Arrays.equals(frame(m, 0, SRC, opaque(SRC)), frame(m, 1, SRC, opaque(SRC))));
+		assertArrayEquals(frame(m, 1, SRC, opaque(SRC)), frame(m, 1 + m.frameCount(), SRC, opaque(SRC)));
 	}
 
 	@Test
-	void bandWidthTracksWidthParameter() {
-		int[] trim = opaque(S);
-		double prev = 0;
-		for (float w : new float[] {0.1f, 0.2f, 0.3f, 0.5f}) {
-			MagmaticMask m = new MagmaticMask(80, w);
-			int[] out = frame(m, m.frameCount() / 2, S, trim);
-			double min = 2, max = -1;
-			for (int y = 0; y < S; y++) {
-				for (int x = 0; x < S; x++) {
-					if (out[y * S + x] > 0) {
-						double d = ((x + 0.5) / S + (y + 0.5) / S) / 2;
-						min = Math.min(min, d);
-						max = Math.max(max, d);
-					}
-				}
+	void anyTrimSizeIsSampledAndTiled() {
+		MagmaticMask m = mask();
+		// Upscaled 2x: each source pixel covers a 2x2 block; same-size output matches the source exactly.
+		int[] big = frame(m, 2, SRC * 2, opaque(SRC * 2));
+		int[] same = frame(m, 2, SRC, opaque(SRC));
+		for (int y = 0; y < SRC * 2; y++) {
+			for (int x = 0; x < SRC * 2; x++) {
+				assertEquals(same[(y / 2) * SRC + x / 2], big[y * SRC * 2 + x]);
 			}
-			double extent = max - min;
-			assertEquals(w, extent, w * 0.45, "extent for width " + w);
-			assertTrue(extent > prev, "extent grows with width");
-			prev = extent;
 		}
-	}
-
-	@Test
-	void intensityBoundedAndPeaksNearFull() {
-		for (float w : new float[] {0.05f, 0.25f, 1f}) {
-			MagmaticMask m = new MagmaticMask(80, w);
-			int peak = 0;
-			for (int f = 0; f < m.frameCount(); f++) {
-				for (int a : frame(m, f, 16, opaque(16))) {
-					assertTrue(a >= 0 && a <= 255, "out of range: " + a);
-					peak = Math.max(peak, a);
-				}
-			}
-			assertTrue(peak >= 235, "peak " + peak + " for width " + w);
+		// Non-square, non-multiple sizes work and stay in range.
+		int[] out = new int[5 * 7];
+		m.fill(0, 5, 7, new int[5 * 7], out);
+		assertArrayEquals(new int[5 * 7], out);
+		Arrays.fill(out, -1);
+		int[] trim = new int[5 * 7];
+		Arrays.fill(trim, 255);
+		m.fill(0, 5, 7, trim, out);
+		for (int a : out) {
+			assertTrue(a >= 0 && a <= 255);
 		}
 	}
 
 	@Test
 	void frameAtIsInRangePeriodicAndDeterministic() {
-		MagmaticMask m = new MagmaticMask(80, 0.25f);
+		MagmaticMask m = mask();
 		assertEquals(0, m.frameAt(0));
-		assertEquals(0, m.frameAt(1.99));
-		assertEquals(1, m.frameAt(2));
+		assertEquals(0, m.frameAt(19.99));
+		assertEquals(1, m.frameAt(20));
 		assertEquals(m.frameCount() - 1, m.frameAt(79.99));
 		for (double t = -250; t < 250; t += 0.37) {
 			int f = m.frameAt(t);
@@ -131,12 +112,12 @@ class MagmaticMaskTest {
 			assertEquals(f, m.frameAt(t + 80 * 3), "periodic at t=" + t);
 		}
 		assertEquals(0, m.frameAt(Double.NaN));
-		assertThrows(IllegalArgumentException.class, () -> new MagmaticMask(0, 0.25f));
 	}
 
 	@Test
-	void fillIsDeterministic() {
-		MagmaticMask m = new MagmaticMask(80, 0.25f);
-		assertArrayEquals(frame(m, 17, 16, opaque(16)), frame(m, 17, 16, opaque(16)));
+	void rejectsBadSources() {
+		assertThrows(IllegalArgumentException.class, () -> new MagmaticMask(0, SRC, SRC, source()));
+		assertThrows(IllegalArgumentException.class, () -> new MagmaticMask(80, SRC, SRC, new int[0][]));
+		assertThrows(IllegalArgumentException.class, () -> new MagmaticMask(80, SRC, SRC, new int[][] {new int[3]}));
 	}
 }
