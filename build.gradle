@@ -61,6 +61,15 @@ test {
 	useJUnitPlatform()
 }
 
+// Regenerates the twinkling sparkle loop (an original, generated asset; see TwinklingAnimationGenerator).
+tasks.register('generateTwinklingAnimation', JavaExec) {
+	group = 'trimsgalore'
+	description = 'Regenerates assets/trimsgalore/textures/overlay/twinkling.png (+ .mcmeta)'
+	classpath = sourceSets.test.runtimeClasspath
+	mainClass = 'io.github.mackle449.trimsgalore.tools.TwinklingAnimationGenerator'
+	args file('src/main/resources/assets/trimsgalore/textures/overlay/twinkling.png').absolutePath
+}
+
 jar {
 	def projectName = project.name
 	inputs.property "projectName", projectName

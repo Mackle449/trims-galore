@@ -11,6 +11,7 @@ import io.github.mackle449.trimsgalore.client.render.ArmorTrimTextures;
 import io.github.mackle449.trimsgalore.client.render.BlendPaletteResolver;
 import io.github.mackle449.trimsgalore.client.render.CustomTrimTextures;
 import io.github.mackle449.trimsgalore.client.render.StyleRenderer;
+import io.github.mackle449.trimsgalore.client.render.TrimOverlays;
 import io.github.mackle449.trimsgalore.trim.ResolvedTrim;
 import io.github.mackle449.trimsgalore.trim.TrimResolver;
 import io.github.mackle449.trimsgalore.trim.TrimsGaloreComponents;
@@ -41,7 +42,8 @@ import org.spongepowered.asm.mixin.injection.At;
  * Why: vanilla reads only {@code minecraft:trim} and builds trim textures from a registry material; there is no
  * data or API route to render {@code trimsgalore:trim} (custom palettes) on worn armor, so two minimal
  * MixinExtras wraps in {@code renderLayers} substitute our resolved trim. A third wrap, on the trim layer's
- * {@code submitModel}, applies the trim style's light and color (no API exposes those per layer). Stacks without
+ * {@code submitModel}, applies the trim style's light and color and submits the style's overlay pass right after
+ * the trim (no API exposes those per layer or adds a pass to it). Stacks without
  * our component never touch the shared ref, so they take the untouched vanilla path.
  */
 @Mixin(EquipmentLayerRenderer.class)
@@ -108,8 +110,9 @@ public class EquipmentLayerRendererMixin {
 
 	/**
 	 * The trim layer's submit ({@code submitModel} ordinal 1 in {@code renderLayers}: 0 is the armor layers' loop,
-	 * 2 the trim glint). A styled trim draws with the style's light (glowing = full-bright) and a brightness color
-	 * (pulsing); unstyled trims pass their arguments through unchanged.
+	 * 2 the trim glint). A styled trim draws with the style's light (glowing = full-bright, pulsing = raised toward it);
+	 * the color is unchanged. Then its overlay pass, if it has one (twinkling). Unstyled trims pass their arguments
+	 * through unchanged.
 	 */
 	@WrapOperation(
 		method = RENDER_LAYERS,
@@ -120,14 +123,21 @@ public class EquipmentLayerRendererMixin {
 	private void trimsgalore$styleTrimLayer(
 		OrderedSubmitNodeCollector collector, Model<?> model, Object state, PoseStack poseStack, RenderType renderType,
 		int packedLight, int packedOverlay, int color, UvMapping uvMapping, int outlineColor, Operation<Void> original,
-		@Share("trimsgalore$resolved") LocalRef<ResolvedTrim> resolved
+		@Share("trimsgalore$resolved") LocalRef<ResolvedTrim> resolved,
+		@Local(argsOnly = true) EquipmentClientInfo.LayerType layerType,
+		@Local(argsOnly = true) ResourceKey<EquipmentAsset> assetKey
 	) {
 		ResolvedTrim trim = resolved.get();
 		if (trim != null && trim.style().isPresent()) {
-			StyleRenderer.Look look = StyleRenderer.look(trim.style());
+			StyleRenderer.Look look = StyleRenderer.look(trim.style(), false); // worn armor is a world render
 			packedLight = look.light(packedLight);
 			color = ARGB.multiply(color, look.color());
 		}
 		original.call(collector, model, state, poseStack, renderType, packedLight, packedOverlay, color, uvMapping, outlineColor);
+		if (trim != null && trim.style().isPresent()) {
+			TrimOverlays.submitWorn(collector, model, state, poseStack, trim,
+				ArmorTrimTextures.baseTexture(trim.pattern().value().assetId(), layerType.trimAssetPrefix()),
+				Optional.of(assetKey.identifier()), outlineColor);
+		}
 	}
 }

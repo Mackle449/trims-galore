@@ -52,8 +52,8 @@ Done when:
 
 ## Design
 **Data (common).** `TrimStyle(additive Ingredient, effect StyleEffect, description Component)`.
-- `StyleEffect` is a dispatch codec over the effect types: `pulsing{period, min}`, `glowing{}`,
-  `twinkling{density, duration}` and `magmatic{period, width}`.
+- `StyleEffect` is a dispatch codec over the effect types: `pulsing{period_ticks, peak_glow, gui_min_brightness}`, `glowing{}`,
+  `twinkling{animation}` (a sparkle-loop texture id; was `{density, duration}` until step 3a) and `magmatic{period, width}`.
 - Registered with Fabric's dynamic registry API and synced, so clients know the params.
 - `MortarBlendRecipe` resolves additives by matching an item against all styles' `additive`. An item matching
   more than one style is a datapack error: log it once and match the first by id.

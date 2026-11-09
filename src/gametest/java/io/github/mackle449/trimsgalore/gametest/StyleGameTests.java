@@ -29,6 +29,7 @@ import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.inventory.ContainerInput;
@@ -116,7 +117,7 @@ public class StyleGameTests {
 			helper.assertTrue(style.additive().test(new ItemStack(item)), e[0] + " does not accept " + e[1]);
 			helper.assertTrue(!style.description().getString().isEmpty(), e[0] + " has no description");
 		}
-		helper.assertTrue(style(helper, "pulsing").value().effect().equals(new StyleEffect.Pulsing(40, 0.6f)), "pulsing defaults");
+		helper.assertTrue(style(helper, "pulsing").value().effect().equals(new StyleEffect.Pulsing(40, 1.0f, 0.75f)), "pulsing defaults");
 		helper.succeed();
 	}
 
@@ -127,7 +128,7 @@ public class StyleGameTests {
 		helper.assertTrue(out.is(TrimsGaloreItems.TRIMMING_DUST) && out.getCount() == 1, "crafted " + out);
 		assertStyle(helper, out, "gametest_prismarine");
 		helper.assertTrue(DustComposition.of(TrimMaterials.DIAMOND).equals(out.get(TrimsGaloreComponents.DUST)), "composition changed");
-		helper.assertTrue(style(helper, "gametest_prismarine").value().effect().equals(new StyleEffect.Twinkling(0.5f, 3)), "effect params");
+		helper.assertTrue(style(helper, "gametest_prismarine").value().effect().equals(new StyleEffect.Twinkling(Identifier.withDefaultNamespace("gametest/stars"))), "effect params");
 		helper.succeed();
 	}
 

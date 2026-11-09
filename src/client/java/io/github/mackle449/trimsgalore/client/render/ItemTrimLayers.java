@@ -1,5 +1,6 @@
 package io.github.mackle449.trimsgalore.client.render;
 
+import io.github.mackle449.trimsgalore.client.render.overlay.OverlayMask;
 import io.github.mackle449.trimsgalore.trim.PaletteSource;
 import io.github.mackle449.trimsgalore.trim.ResolvedTrim;
 import io.github.mackle449.trimsgalore.trim.TrimPalette;
@@ -45,8 +46,13 @@ public final class ItemTrimLayers {
 	}
 
 	/** The style look for a trimmed stack's icon layer, now ({@link StyleRenderer.Look#NONE} if unstyled). */
-	public static StyleRenderer.Look trimLook(ItemStack stack) {
-		return StyleRenderer.look(TrimResolver.resolve(stack).flatMap(ResolvedTrim::style));
+	public static StyleRenderer.Look trimLook(ItemStack stack, ItemDisplayContext displayContext) {
+		return StyleRenderer.look(TrimResolver.resolve(stack).flatMap(ResolvedTrim::style), StyleRenderer.isGui(displayContext));
+	}
+
+	/** The overlay pass of a trimmed stack's style (twinkling), if any. */
+	public static Optional<OverlayMask> trimOverlay(ItemStack stack) {
+		return StyleRenderer.overlay(TrimResolver.resolve(stack).flatMap(ResolvedTrim::style));
 	}
 
 	/** The id of the stack's {@code minecraft:equippable} asset, if any. */
@@ -104,8 +110,8 @@ public final class ItemTrimLayers {
 	}
 
 	/**
-	 * As above with a style look: glowing bakes full-bright light emission into the quads (GUI items already draw
-	 * full-bright, so it shows in the world: held, dropped, framed); pulsing tints the layer and marks the render
+	 * As above with a style look: glow bakes light emission into the quads (GUI items already draw full-bright, so it
+	 * shows in the world: held, dropped, framed); the GUI look of pulsing tints the layer and marks the render
 	 * animated so the GUI item cache redraws it every frame.
 	 */
 	public static boolean appendTexture(ItemStackRenderState state, ItemStack stack, CustomTrimTextureCache.Key key,
@@ -138,6 +144,54 @@ public final class ItemTrimLayers {
 		if (stack.hasFoil()) {
 			layer.setFoilType(ItemStackRenderState.FoilType.STANDARD);
 		}
+		layer.setExtents(baked.extents());
+		layer.setLocalTransform(localTransform);
+		properties.applyToLayer(layer, displayContext);
+		layer.setQuads(baked.quads());
+		return true;
+	}
+
+	/**
+	 * Appends the trim style's overlay layer over an armor icon's trim layer (call after {@link #appendLayer}); does
+	 * nothing if the style has no overlay.
+	 */
+	public static void appendTrimOverlay(ItemStackRenderState state, ItemStack stack, TrimPalette palette,
+		ModelRenderProperties properties, Matrix4fc localTransform, ItemDisplayContext displayContext) {
+		Optional<OverlayMask> mask = trimOverlay(stack);
+		Equippable equippable = stack.get(DataComponents.EQUIPPABLE);
+		if (mask.isEmpty() || equippable == null) {
+			return;
+		}
+		baseTexture(equippable.slot()).ifPresent(base ->
+			appendOverlay(state, base, mask.get(), TrimOverlays.color(TrimResolver.resolve(stack).flatMap(ResolvedTrim::style), palette),
+				properties, localTransform, displayContext));
+	}
+
+	/**
+	 * Appends an overlay layer: the current frame of {@code mask} over {@code baseTexture}'s trim pixels, tinted
+	 * {@code color}, full-bright (light emission 15) and translucent. The render is marked animated and the frame key
+	 * joins the model identity, so GUI item caching redraws it every frame. False if a texture can't be built.
+	 */
+	public static boolean appendOverlay(ItemStackRenderState state, Identifier baseTexture, OverlayMask mask, int color,
+		ModelRenderProperties properties, Matrix4fc localTransform, ItemDisplayContext displayContext) {
+		Minecraft minecraft = Minecraft.getInstance();
+		CustomTrimTextureCache cache = CustomTrimTextures.cache();
+		Optional<CustomTrimTextureCache.AlphaMask> geometry = cache.trimAlpha(minecraft.getResourceManager(), baseTexture);
+		if (geometry.isEmpty()) {
+			return false;
+		}
+		CustomTrimTextureCache.OverlayKey key =
+			new CustomTrimTextureCache.OverlayKey(baseTexture, mask, TrimOverlays.frameNow(mask));
+		Optional<CustomTrimTextureCache.Entry> entry = cache.getOrBuild(minecraft.getResourceManager(), key);
+		if (entry.isEmpty()) {
+			return false;
+		}
+		ItemTrimQuads.Baked baked = quads(cache).getOverlay(entry.get().textureLocation(), geometry.get());
+		state.appendModelIdentityElement(key);
+		state.appendModelIdentityElement(color);
+		state.setAnimated();
+		ItemStackRenderState.LayerRenderState layer = state.newLayer();
+		layer.tintLayers().add(color);
 		layer.setExtents(baked.extents());
 		layer.setLocalTransform(localTransform);
 		properties.applyToLayer(layer, displayContext);

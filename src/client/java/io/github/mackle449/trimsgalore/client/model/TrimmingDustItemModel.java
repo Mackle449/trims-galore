@@ -4,6 +4,8 @@ import io.github.mackle449.trimsgalore.client.render.BlendPaletteResolver;
 import io.github.mackle449.trimsgalore.client.render.CustomTrimTextureCache;
 import io.github.mackle449.trimsgalore.client.render.ItemTrimLayers;
 import io.github.mackle449.trimsgalore.client.render.StyleRenderer;
+import io.github.mackle449.trimsgalore.client.render.TrimOverlays;
+import io.github.mackle449.trimsgalore.client.render.overlay.OverlayMask;
 import io.github.mackle449.trimsgalore.trim.DustComposition;
 import io.github.mackle449.trimsgalore.trim.TrimPalette;
 import io.github.mackle449.trimsgalore.trim.TrimStyleComponent;
@@ -45,10 +47,19 @@ public final class TrimmingDustItemModel extends WrapperBakedItemModel {
 		return composition == null ? Optional.empty() : BlendPaletteResolver.resolve(composition, Optional.empty());
 	}
 
-	/** The dust's style look (the whole icon takes it), now; {@link StyleRenderer.Look#NONE} if unstyled. */
-	public static StyleRenderer.Look iconLook(ItemStack stack) {
+	/**
+	 * The dust's style look (the whole icon takes it; GUI vs world by display context), now;
+	 * {@link StyleRenderer.Look#NONE} if unstyled.
+	 */
+	public static StyleRenderer.Look iconLook(ItemStack stack, ItemDisplayContext displayContext) {
 		TrimStyleComponent style = stack.get(TrimsGaloreComponents.STYLE);
-		return StyleRenderer.look(Optional.ofNullable(style).map(TrimStyleComponent::style));
+		return StyleRenderer.look(Optional.ofNullable(style).map(TrimStyleComponent::style), StyleRenderer.isGui(displayContext));
+	}
+
+	/** The dust's style overlay (twinkling), drawn over the whole icon; empty if none. */
+	public static Optional<OverlayMask> iconOverlay(ItemStack stack) {
+		TrimStyleComponent style = stack.get(TrimsGaloreComponents.STYLE);
+		return StyleRenderer.overlay(Optional.ofNullable(style).map(TrimStyleComponent::style));
 	}
 
 	@Override
@@ -57,7 +68,10 @@ public final class TrimmingDustItemModel extends WrapperBakedItemModel {
 		Optional<TrimPalette> palette = iconPalette(stack);
 		if (palette.isPresent() && ItemTrimLayers.appendTexture(state, stack,
 			new CustomTrimTextureCache.Key(SOURCE_TEXTURE, palette.get(), CustomTrimTextureCache.Kind.DUST_ICON),
-			iconLook(stack), baseProperties, baseTransform, displayContext)) {
+			iconLook(stack, displayContext), baseProperties, baseTransform, displayContext)) {
+			iconOverlay(stack).ifPresent(mask -> ItemTrimLayers.appendOverlay(state, SOURCE_TEXTURE, mask,
+				TrimOverlays.color(Optional.ofNullable(stack.get(TrimsGaloreComponents.STYLE)).map(TrimStyleComponent::style), palette.get()),
+				baseProperties, baseTransform, displayContext));
 			return;
 		}
 		wrapped.update(state, stack, resolver, displayContext, level, owner, seed);

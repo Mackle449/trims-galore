@@ -1,0 +1,12 @@
+{
+	"animation": {
+		"frametime": 2,
+		"interpolate": true
+	},
+	"trimsgalore:generator": {
+		"tool": "TwinklingAnimationGenerator",
+		"density": 0.25,
+		"duration_frames": 4,
+		"seed": "0x7472696D5F67616C"
+	}
+}
