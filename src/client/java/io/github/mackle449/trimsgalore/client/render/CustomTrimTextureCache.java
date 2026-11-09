@@ -37,7 +37,15 @@ import net.minecraft.server.packs.resources.ResourceManager;
 public final class CustomTrimTextureCache {
 	public static final int DEFAULT_MAX_ENTRIES = 256;
 
-	public record Key(Identifier baseTexture, TrimPalette palette) {
+	/** What a cached texture is: a trim (base palette remapped) or a trimming-dust icon (shades ranked onto the palette). */
+	public enum Kind {
+		TRIM, DUST_ICON
+	}
+
+	public record Key(Identifier baseTexture, TrimPalette palette, Kind kind) {
+		public Key(Identifier baseTexture, TrimPalette palette) {
+			this(baseTexture, palette, Kind.TRIM);
+		}
 	}
 
 	/**
@@ -78,7 +86,12 @@ public final class CustomTrimTextureCache {
 	 * eviction or {@link #clear()}: use it immediately and do not keep it across frames or reloads.
 	 */
 	public Optional<Entry> getOrBuild(ResourceManager resources, Identifier baseTexture, TrimPalette palette) {
-		return Optional.ofNullable(cache.getOrCreate(new Key(baseTexture, palette), key -> build(resources, key)));
+		return getOrBuild(resources, new Key(baseTexture, palette));
+	}
+
+	/** As {@link #getOrBuild(ResourceManager, Identifier, TrimPalette)} for an explicit key (trim or dust icon). */
+	public Optional<Entry> getOrBuild(ResourceManager resources, Key key) {
+		return Optional.ofNullable(cache.getOrCreate(key, k -> build(resources, k)));
 	}
 
 	/** Called with an entry's texture id after its texture is released (eviction or {@link #clear()}). */
@@ -107,18 +120,33 @@ public final class CustomTrimTextureCache {
 		}
 	}
 
+	private static NativeImage remapDustIcon(NativeImage source, TrimPalette palette) {
+		int[] out = DustIconMapper.remap(source.getPixels(), palette);
+		NativeImage copy = new NativeImage(source.getWidth(), source.getHeight(), false);
+		for (int y = 0; y < copy.getHeight(); y++) {
+			for (int x = 0; x < copy.getWidth(); x++) {
+				copy.setPixel(x, y, out[y * copy.getWidth() + x]);
+			}
+		}
+		return copy;
+	}
+
 	private Entry build(ResourceManager resources, Key key) {
 		Identifier file = key.baseTexture().withPath(p -> "textures/" + p + ".png");
 		try {
 			Resource resource = resources.getResourceOrThrow(file);
 			NativeImage mapped = null;
 			try (InputStream in = resource.open(); NativeImage base = NativeImage.read(in)) {
-				Identifier basePaletteId = resource.metadata().getSection(PaletteMetadataSection.TYPE)
-					.map(PaletteMetadataSection::basePalette)
-					.orElse(ArmorTrimTextures.BASE_PALETTE);
-				Identifier paletteFile = Palette.ID_CONVERTER.idToFile(basePaletteId);
-				Palette basePalette = Palette.load(resources.getResourceOrThrow(paletteFile));
-				mapped = base.mappedCopy(TrimPixelMapper.mapping(basePalette, key.palette()));
+				if (key.kind() == Kind.DUST_ICON) {
+					mapped = remapDustIcon(base, key.palette());
+				} else {
+					Identifier basePaletteId = resource.metadata().getSection(PaletteMetadataSection.TYPE)
+						.map(PaletteMetadataSection::basePalette)
+						.orElse(ArmorTrimTextures.BASE_PALETTE);
+					Identifier paletteFile = Palette.ID_CONVERTER.idToFile(basePaletteId);
+					Palette basePalette = Palette.load(resources.getResourceOrThrow(paletteFile));
+					mapped = base.mappedCopy(TrimPixelMapper.mapping(basePalette, key.palette()));
+				}
 			}
 			int slot = ids.acquire();
 			Identifier id = TrimsGalore.id("custom_trim/" + slot);

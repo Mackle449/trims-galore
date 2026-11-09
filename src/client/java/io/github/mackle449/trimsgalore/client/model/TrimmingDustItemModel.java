@@ -1,0 +1,57 @@
+package io.github.mackle449.trimsgalore.client.model;
+
+import io.github.mackle449.trimsgalore.client.render.BlendPaletteResolver;
+import io.github.mackle449.trimsgalore.client.render.CustomTrimTextureCache;
+import io.github.mackle449.trimsgalore.client.render.ItemTrimLayers;
+import io.github.mackle449.trimsgalore.trim.DustComposition;
+import io.github.mackle449.trimsgalore.trim.TrimPalette;
+import io.github.mackle449.trimsgalore.trim.TrimsGaloreComponents;
+import java.util.Optional;
+import net.fabricmc.fabric.api.client.model.loading.v1.wrapper.WrapperBakedItemModel;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.item.ItemModel;
+import net.minecraft.client.renderer.item.ItemModelResolver;
+import net.minecraft.client.renderer.item.ItemStackRenderState;
+import net.minecraft.client.renderer.item.ModelRenderProperties;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.ItemOwner;
+import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.item.ItemStack;
+import org.joml.Matrix4fc;
+
+/**
+ * Wraps the {@code trimming_dust} item model: a dust with a resolvable composition draws vanilla's redstone
+ * texture (read from resources at runtime) recolored with its blended palette; anything else falls through to the
+ * static placeholder model.
+ */
+public final class TrimmingDustItemModel extends WrapperBakedItemModel {
+	/** The vanilla texture reskinned (resolved as {@code textures/item/redstone.png}); never copied into this repo. */
+	public static final Identifier SOURCE_TEXTURE = Identifier.withDefaultNamespace("item/redstone");
+
+	private final ModelRenderProperties baseProperties;
+	private final Matrix4fc baseTransform;
+
+	public TrimmingDustItemModel(ItemModel wrapped, ModelRenderProperties baseProperties, Matrix4fc baseTransform) {
+		super(wrapped);
+		this.baseProperties = baseProperties;
+		this.baseTransform = baseTransform;
+	}
+
+	/** The icon palette for a dust stack (no armor overrides); empty falls back to the placeholder. */
+	public static Optional<TrimPalette> iconPalette(ItemStack stack) {
+		DustComposition composition = stack.get(TrimsGaloreComponents.DUST);
+		return composition == null ? Optional.empty() : BlendPaletteResolver.resolve(composition, Optional.empty());
+	}
+
+	@Override
+	public void update(ItemStackRenderState state, ItemStack stack, ItemModelResolver resolver,
+		ItemDisplayContext displayContext, ClientLevel level, ItemOwner owner, int seed) {
+		Optional<TrimPalette> palette = iconPalette(stack);
+		if (palette.isPresent() && ItemTrimLayers.appendTexture(state, stack,
+			new CustomTrimTextureCache.Key(SOURCE_TEXTURE, palette.get(), CustomTrimTextureCache.Kind.DUST_ICON),
+			baseProperties, baseTransform, displayContext)) {
+			return;
+		}
+		wrapped.update(state, stack, resolver, displayContext, level, owner, seed);
+	}
+}

@@ -79,20 +79,29 @@ public final class ItemTrimLayers {
 		if (base.isEmpty()) {
 			return;
 		}
+		appendTexture(state, stack, new CustomTrimTextureCache.Key(base.get(), palette), properties, localTransform, displayContext);
+	}
+
+	/**
+	 * Appends a layer drawing the cached runtime texture for {@code key} (a trim or a dust icon); false (nothing
+	 * appended) if it can't be built. GUI renders are cached by model identity, so the key is appended to it.
+	 */
+	public static boolean appendTexture(ItemStackRenderState state, ItemStack stack, CustomTrimTextureCache.Key key,
+		ModelRenderProperties properties, Matrix4fc localTransform, ItemDisplayContext displayContext) {
 		Minecraft minecraft = Minecraft.getInstance();
 		CustomTrimTextureCache cache = CustomTrimTextures.cache();
-		Optional<CustomTrimTextureCache.Entry> entry = cache.getOrBuild(minecraft.getResourceManager(), base.get(), palette);
+		Optional<CustomTrimTextureCache.Entry> entry = cache.getOrBuild(minecraft.getResourceManager(), key);
 		if (entry.isEmpty()) {
-			return;
+			return false;
 		}
 		Identifier textureId = entry.get().textureLocation();
 		AbstractTexture texture = minecraft.getTextureManager().getTexture(textureId);
 		if (!(texture instanceof DynamicTexture dynamic) || dynamic.getPixels() == null) {
-			return;
+			return false;
 		}
 		ItemTrimQuads.Baked baked = quads(cache).get(textureId, dynamic::getPixels);
 		// GUI item renders are cached by model identity; the key keeps two palettes from sharing a cached image.
-		state.appendModelIdentityElement(new CustomTrimTextureCache.Key(base.get(), palette));
+		state.appendModelIdentityElement(key);
 		ItemStackRenderState.LayerRenderState layer = state.newLayer();
 		if (stack.hasFoil()) {
 			layer.setFoilType(ItemStackRenderState.FoilType.STANDARD);
@@ -101,6 +110,7 @@ public final class ItemTrimLayers {
 		layer.setLocalTransform(localTransform);
 		properties.applyToLayer(layer, displayContext);
 		layer.setQuads(baked.quads());
+		return true;
 	}
 
 	private static ItemTrimQuads quads(CustomTrimTextureCache cache) {
