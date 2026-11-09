@@ -13,7 +13,7 @@ Phase 1 spec written and decided (`docs/plans/phase-1-pipeline.md`). Next: step 
 - Repo: GitHub `Mackle449/trims-galore` (private), PR-based lean-project workflow.
 
 ## Done (newest first, keep the last few)
-- 2026-11-08 phase 1 spec + decisions (uncommitted)
+- 2026-11-08 #3 phase 1 spec + decisions (docs/plans/phase-1-pipeline.md)
 - 2026-11-08 #2 phase 0 scaffold: Fabric 26.3, gametests via `fabricApi.configureTests` (src/gametest)
 - 2026-11-08 #1 coordinator worktree set up (moonfish, detached at origin/main)
 - 2026-11-08 design plan (docs/plans/design.md), Fabric chosen
