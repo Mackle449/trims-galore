@@ -160,6 +160,11 @@ public class StyleClientGameTest implements FabricClientGameTest {
 		requireBrighter("worn: glowing vs pulsing halfway", stand, glow, quarter);
 		requireDiffers("worn: pulsing halfway vs peak", stand, quarter, peak);
 		requireDiffers("worn: pulsing halfway vs trough", stand, quarter, trough);
+		// Only trim pixels may change with style: wherever the unstyled trim equals the untrimmed armor, every style must too.
+		requireOnlyTrimChanged("worn: glowing", stand, untrimmed, plain, glow);
+		requireOnlyTrimChanged("worn: pulsing glow 1 (peak)", stand, untrimmed, plain, peak);
+		requireOnlyTrimChanged("worn: pulsing glow 0.5 (halfway)", stand, untrimmed, plain, quarter);
+		requireOnlyTrimChanged("worn: pulsing glow 0 (trough)", stand, untrimmed, plain, trough);
 		StyleRenderer.overrideClock(PEAK);
 
 		// ---- in the world: an item frame facing the camera (same item path as held and dropped items) ----
@@ -171,6 +176,7 @@ public class StyleClientGameTest implements FabricClientGameTest {
 			player.level().addFreshEntity(frame);
 		});
 		int[] center = {untrimmed.width() * 35 / 100, untrimmed.height() * 20 / 100, untrimmed.width() * 30 / 100, untrimmed.height() * 60 / 100};
+		PixelImage frameBare = frameShot(context, world, dir, "frame_chestplate_untrimmed", new ItemStack(Items.IRON_CHESTPLATE));
 		PixelImage frameArmor = frameShot(context, world, dir, "frame_chestplate_unstyled", trim.apply(none).apply(new ItemStack(Items.IRON_CHESTPLATE)));
 		PixelImage frameArmorGlow = frameShot(context, world, dir, "frame_chestplate_glowing_dark",
 			trim.apply(glowing).apply(new ItemStack(Items.IRON_CHESTPLATE)));
@@ -182,6 +188,14 @@ public class StyleClientGameTest implements FabricClientGameTest {
 		PixelImage frameTrough = frameShot(context, world, dir, "frame_chestplate_pulsing_trough_dark",
 			trim.apply(pulsing).apply(new ItemStack(Items.IRON_CHESTPLATE)));
 		requireIdentical("item frame: pulsing chestplate at trough vs unstyled", center, frameTrough, frameArmor);
+		StyleRenderer.overrideClock(QUARTER);
+		PixelImage frameQuarter = frameShot(context, world, dir, "frame_chestplate_pulsing_quarter_dark",
+			trim.apply(pulsing).apply(new ItemStack(Items.IRON_CHESTPLATE)));
+		requireBrighter("item frame: pulsing chestplate halfway vs unstyled", center, frameQuarter, frameArmor);
+		requireOnlyTrimChanged("item frame: glowing chestplate", center, frameBare, frameArmor, frameArmorGlow);
+		requireOnlyTrimChanged("item frame: pulsing chestplate glow 1 (peak)", center, frameBare, frameArmor, framePeak);
+		requireOnlyTrimChanged("item frame: pulsing chestplate glow 0.5 (halfway)", center, frameBare, frameArmor, frameQuarter);
+		requireOnlyTrimChanged("item frame: pulsing chestplate glow 0 (trough)", center, frameBare, frameArmor, frameTrough);
 		StyleRenderer.overrideClock(PEAK);
 		PixelImage frameDust = frameShot(context, world, dir, "frame_dust_unstyled", dust.apply(none));
 		PixelImage frameDustGlow = frameShot(context, world, dir, "frame_dust_glowing_dark", dust.apply(glowing));
@@ -302,6 +316,33 @@ public class StyleClientGameTest implements FabricClientGameTest {
 		notes.add(what + ": " + mismatches + " px differ");
 		if (mismatches < 100) {
 			failures.add(what + ": the trim must change >= 100 px, got " + mismatches);
+		}
+	}
+
+	/**
+	 * Only trim pixels may change with a style: the pixels where {@code plain} (unstyled trim) differs from
+	 * {@code bare} (no trim) are the trim mask; every pixel outside it must be identical in {@code styled} and
+	 * {@code plain} (the armor base keeps its lighting), and the mask must be non-trivial.
+	 */
+	private void requireOnlyTrimChanged(String what, int[] r, PixelImage bare, PixelImage plain, PixelImage styled) {
+		long trim = 0;
+		long outside = 0;
+		for (int y = r[1]; y < r[1] + r[3]; y++) {
+			for (int x = r[0]; x < r[0] + r[2]; x++) {
+				int i = y * plain.width() + x;
+				if (bare.argb()[i] != plain.argb()[i]) {
+					trim++;
+				} else if (styled.argb()[i] != plain.argb()[i]) {
+					outside++;
+				}
+			}
+		}
+		notes.add(what + ": " + trim + " trim px, " + outside + " non-trim px changed");
+		if (trim < 100) {
+			failures.add(what + ": trim mask too small (" + trim + " px)");
+		}
+		if (outside != 0) {
+			failures.add(what + ": " + outside + " non-trim px differ from the unstyled render");
 		}
 	}
 
