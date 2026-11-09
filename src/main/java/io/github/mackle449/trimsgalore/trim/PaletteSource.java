@@ -1,0 +1,72 @@
+package io.github.mackle449.trimsgalore.trim;
+
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.MapCodec;
+import io.netty.buffer.ByteBuf;
+import io.netty.handler.codec.DecoderException;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.StringRepresentable;
+
+/** Where a trim's colors come from: a resource-pack palette by id, or explicit colors. */
+public sealed interface PaletteSource {
+	/** A palette loaded from resource packs, e.g. {@code minecraft:trim/gold}. */
+	record Ref(Identifier paletteId) implements PaletteSource {
+		static final MapCodec<Ref> MAP_CODEC = Identifier.CODEC.fieldOf("id").xmap(Ref::new, Ref::paletteId);
+
+		@Override
+		public Type type() {
+			return Type.REF;
+		}
+	}
+
+	/** Explicit colors carried on the stack. */
+	record Colors(TrimPalette palette) implements PaletteSource {
+		static final MapCodec<Colors> MAP_CODEC = TrimPalette.CODEC.fieldOf("colors").xmap(Colors::new, Colors::palette);
+
+		@Override
+		public Type type() {
+			return Type.COLORS;
+		}
+	}
+
+	enum Type implements StringRepresentable {
+		REF("ref"),
+		COLORS("colors");
+
+		static final Codec<Type> CODEC = StringRepresentable.fromEnum(Type::values);
+		private final String name;
+
+		Type(String name) {
+			this.name = name;
+		}
+
+		@Override
+		public String getSerializedName() {
+			return name;
+		}
+	}
+
+	Type type();
+
+	/** {@code {"type":"ref","id":..}} / {@code {"type":"colors","colors":[..]}}; a bare identifier string also decodes to a Ref. */
+	Codec<PaletteSource> CODEC = Codec.withAlternative(
+		Type.CODEC.<PaletteSource>dispatch("type", PaletteSource::type, t -> switch (t) {
+			case REF -> Ref.MAP_CODEC;
+			case COLORS -> Colors.MAP_CODEC;
+		}),
+		Identifier.CODEC.xmap(Ref::new, Ref::paletteId));
+
+	StreamCodec<ByteBuf, PaletteSource> STREAM_CODEC = ByteBufCodecs.VAR_INT.<PaletteSource>dispatch(
+		s -> s.type().ordinal(),
+		i -> {
+			if (i < 0 || i >= Type.values().length) {
+				throw new DecoderException("Unknown palette source type " + i);
+			}
+			return switch (Type.values()[i]) {
+				case REF -> Identifier.STREAM_CODEC.map(Ref::new, Ref::paletteId);
+				case COLORS -> TrimPalette.STREAM_CODEC.map(Colors::new, Colors::palette);
+			};
+		});
+}

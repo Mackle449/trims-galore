@@ -1,5 +1,6 @@
 package io.github.mackle449.trimsgalore;
 
+import io.github.mackle449.trimsgalore.trim.TrimsGaloreComponents;
 import net.fabricmc.api.ModInitializer;
 import net.minecraft.resources.Identifier;
 import org.slf4j.Logger;
@@ -15,6 +16,7 @@ public class TrimsGalore implements ModInitializer {
 
 	@Override
 	public void onInitialize() {
+		TrimsGaloreComponents.register();
 		LOGGER.info("Trims Galore initialized");
 	}
 }
