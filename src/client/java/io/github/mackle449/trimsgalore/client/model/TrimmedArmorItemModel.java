@@ -51,6 +51,6 @@ public final class TrimmedArmorItemModel extends WrapperBakedItemModel {
 		}
 		wrapped.update(state, base, resolver, displayContext, level, owner, seed);
 		// A trim style (pulsing, glowing) changes only this trim layer, never the armor base.
-		ItemTrimLayers.appendLayer(state, stack, palette.get(), ItemTrimLayers.trimLook(stack), baseProperties, baseTransform, displayContext);
+		ItemTrimLayers.appendLayer(state, stack, palette.get(), ItemTrimLayers.trimLook(stack, displayContext), baseProperties, baseTransform, displayContext);
 	}
 }

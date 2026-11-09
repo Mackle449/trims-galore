@@ -108,8 +108,8 @@ public class EquipmentLayerRendererMixin {
 
 	/**
 	 * The trim layer's submit ({@code submitModel} ordinal 1 in {@code renderLayers}: 0 is the armor layers' loop,
-	 * 2 the trim glint). A styled trim draws with the style's light (glowing = full-bright) and a brightness color
-	 * (pulsing); unstyled trims pass their arguments through unchanged.
+	 * 2 the trim glint). A styled trim draws with the style's light (glowing = full-bright, pulsing = raised toward it);
+	 * the color is unchanged. Unstyled trims pass their arguments through unchanged.
 	 */
 	@WrapOperation(
 		method = RENDER_LAYERS,
@@ -124,7 +124,7 @@ public class EquipmentLayerRendererMixin {
 	) {
 		ResolvedTrim trim = resolved.get();
 		if (trim != null && trim.style().isPresent()) {
-			StyleRenderer.Look look = StyleRenderer.look(trim.style());
+			StyleRenderer.Look look = StyleRenderer.look(trim.style(), false); // worn armor is a world render
 			packedLight = look.light(packedLight);
 			color = ARGB.multiply(color, look.color());
 		}

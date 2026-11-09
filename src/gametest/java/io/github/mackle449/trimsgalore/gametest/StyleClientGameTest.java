@@ -46,24 +46,25 @@ import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.block.Blocks;
 
 /**
- * Phase 3 step 2 acceptance: pulsing and glowing trim styles render through the real paths (armor mixin, icon
+ * Glow pulse acceptance: pulsing and glowing trim styles render through the real paths (armor mixin, icon
  * wrappers), and unstyled trims are untouched. All shots are at midnight with no block light.
  *
  * <ul>
- *   <li>Worn (armor stand, gold dust on iron): glowing reads back brighter than unstyled; pulsing at its peak
- *       (style clock pinned to 0) equals unstyled pixel for pixel; pulsing at its trough (half a period) and a
- *       quarter period differ from the peak and each other, the trough darker.</li>
- *   <li>In the world (item frame, FIXED item path shared with held and dropped items): a glowing armor icon and a
- *       glowing dust read back brighter than unstyled.</li>
- *   <li>Inventory (GUI): pulsing armor and dust icons equal unstyled at the peak and are darker at the trough. GUI
- *       items already draw full-bright, so a glowing icon equals unstyled there (asserted).</li>
+ *   <li>Worn (armor stand, gold dust on iron): pulsing at its peak (style clock pinned to 0) equals glowing pixel for
+ *       pixel; at its trough (half a period) it equals the unstyled trim; a quarter period in it sits strictly
+ *       between them (brighter than unstyled, darker than glowing).</li>
+ *   <li>In the world (item frame, FIXED item path shared with held and dropped items): glowing armor and dust read
+ *       back brighter than unstyled; pulsing equals glowing at the peak and unstyled at the trough.</li>
+ *   <li>Inventory (GUI): items are always full-bright, so pulsing is a color pulse there (told apart by
+ *       {@code ItemDisplayContext.GUI}): icons equal unstyled at the peak and are darker at the trough. A glowing
+ *       icon equals unstyled (asserted).</li>
  * </ul>
  * The style clock is pinned with {@link StyleRenderer#overrideClock} so shots are deterministic.
  * Local only: it needs a real client, so it is not part of {@code ./gradlew build}.
  */
 public class StyleClientGameTest implements FabricClientGameTest {
 	private static final DustComposition GOLD = DustComposition.of(TrimMaterials.GOLD);
-	/** Pulsing defaults: period 40 ticks, so 0 = peak, 10 = halfway down, 20 = trough. */
+	/** Pulsing defaults: period 40 ticks, so 0 = peak, 10 = halfway, 20 = trough. */
 	private static final double PEAK = 0;
 	private static final double QUARTER = 10;
 	private static final double TROUGH = 20;
@@ -148,15 +149,17 @@ public class StyleClientGameTest implements FabricClientGameTest {
 		requireChanged("worn: gold dust trim vs untrimmed", stand, untrimmed, plain);
 		PixelImage glow = wornShot(context, world, dir, "worn_dust_gold_glowing_dark", trim.apply(glowing));
 		requireBrighter("worn: glowing vs unstyled", stand, glow, plain);
-		PixelImage peak = wornShot(context, world, dir, "worn_dust_gold_pulsing_peak", trim.apply(pulsing));
-		requireIdentical("worn: pulsing at peak vs unstyled", stand, peak, plain);
+		PixelImage peak = wornShot(context, world, dir, "worn_dust_gold_pulsing_peak_dark", trim.apply(pulsing));
+		requireIdentical("worn: pulsing at peak vs glowing", stand, peak, glow);
 		StyleRenderer.overrideClock(QUARTER);
-		PixelImage quarter = wornShot(context, world, dir, "worn_dust_gold_pulsing_quarter", trim.apply(pulsing));
+		PixelImage quarter = wornShot(context, world, dir, "worn_dust_gold_pulsing_quarter_dark", trim.apply(pulsing));
 		StyleRenderer.overrideClock(TROUGH);
-		PixelImage trough = wornShot(context, world, dir, "worn_dust_gold_pulsing_trough", trim.apply(pulsing));
-		requireBrighter("worn: pulsing peak vs trough", stand, peak, trough);
-		requireBrighter("worn: pulsing quarter vs trough", stand, quarter, trough);
-		requireDiffers("worn: pulsing peak vs quarter", stand, peak, quarter);
+		PixelImage trough = wornShot(context, world, dir, "worn_dust_gold_pulsing_trough_dark", trim.apply(pulsing));
+		requireIdentical("worn: pulsing at trough vs unstyled", stand, trough, plain);
+		requireBrighter("worn: pulsing halfway vs unstyled", stand, quarter, plain);
+		requireBrighter("worn: glowing vs pulsing halfway", stand, glow, quarter);
+		requireDiffers("worn: pulsing halfway vs peak", stand, quarter, peak);
+		requireDiffers("worn: pulsing halfway vs trough", stand, quarter, trough);
 		StyleRenderer.overrideClock(PEAK);
 
 		// ---- in the world: an item frame facing the camera (same item path as held and dropped items) ----
@@ -172,9 +175,19 @@ public class StyleClientGameTest implements FabricClientGameTest {
 		PixelImage frameArmorGlow = frameShot(context, world, dir, "frame_chestplate_glowing_dark",
 			trim.apply(glowing).apply(new ItemStack(Items.IRON_CHESTPLATE)));
 		requireBrighter("item frame: glowing chestplate vs unstyled", center, frameArmorGlow, frameArmor);
+		PixelImage framePeak = frameShot(context, world, dir, "frame_chestplate_pulsing_peak_dark",
+			trim.apply(pulsing).apply(new ItemStack(Items.IRON_CHESTPLATE)));
+		requireIdentical("item frame: pulsing chestplate at peak vs glowing", center, framePeak, frameArmorGlow);
+		StyleRenderer.overrideClock(TROUGH);
+		PixelImage frameTrough = frameShot(context, world, dir, "frame_chestplate_pulsing_trough_dark",
+			trim.apply(pulsing).apply(new ItemStack(Items.IRON_CHESTPLATE)));
+		requireIdentical("item frame: pulsing chestplate at trough vs unstyled", center, frameTrough, frameArmor);
+		StyleRenderer.overrideClock(PEAK);
 		PixelImage frameDust = frameShot(context, world, dir, "frame_dust_unstyled", dust.apply(none));
 		PixelImage frameDustGlow = frameShot(context, world, dir, "frame_dust_glowing_dark", dust.apply(glowing));
 		requireBrighter("item frame: glowing dust vs unstyled", center, frameDustGlow, frameDust);
+		PixelImage frameDustPeak = frameShot(context, world, dir, "frame_dust_pulsing_peak_dark", dust.apply(pulsing));
+		requireIdentical("item frame: pulsing dust at peak vs glowing", center, frameDustPeak, frameDustGlow);
 
 		// ---- inventory icons ----
 		world.getServer().runCommand("gamemode survival @p");
@@ -187,14 +200,15 @@ public class StyleClientGameTest implements FabricClientGameTest {
 			return new int[] {(left + 7) * scale, (top + 83) * scale, 38 * scale, 18 * scale}; // inventory slots 9 and 10
 		});
 		PixelImage guiPlain = guiShot(context, world, dir, "inventory_unstyled", trim.apply(none), dust.apply(none));
-		PixelImage guiPeak = guiShot(context, world, dir, "inventory_pulsing_peak", trim.apply(pulsing), dust.apply(pulsing));
+		PixelImage guiPeak = guiShot(context, world, dir, "inventory_pulsing_peak_dark", trim.apply(pulsing), dust.apply(pulsing));
 		requireIdentical("inventory: pulsing at peak vs unstyled", slots, guiPeak, guiPlain);
 		StyleRenderer.overrideClock(TROUGH);
-		PixelImage guiTrough = guiShot(context, world, dir, "inventory_pulsing_trough", trim.apply(pulsing), dust.apply(pulsing));
+		PixelImage guiTrough = guiShot(context, world, dir, "inventory_pulsing_trough_dark", trim.apply(pulsing), dust.apply(pulsing));
 		StyleRenderer.overrideClock(QUARTER);
-		PixelImage guiQuarter = guiShot(context, world, dir, "inventory_pulsing_quarter", trim.apply(pulsing), dust.apply(pulsing));
+		PixelImage guiQuarter = guiShot(context, world, dir, "inventory_pulsing_quarter_dark", trim.apply(pulsing), dust.apply(pulsing));
 		int[] armorSlot = {slots[0], slots[1], slots[2] / 2, slots[3]};
 		int[] dustSlot = {slots[0] + slots[2] / 2, slots[1], slots[2] / 2, slots[3]};
+		requireBrighter("inventory: unstyled vs pulsing trough", slots, guiPlain, guiTrough);
 		requireBrighter("inventory: pulsing chestplate icon peak vs trough", armorSlot, guiPeak, guiTrough);
 		requireBrighter("inventory: pulsing dust icon peak vs trough", dustSlot, guiPeak, guiTrough);
 		requireDiffers("inventory: pulsing trough vs quarter", slots, guiTrough, guiQuarter);

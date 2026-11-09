@@ -45,8 +45,8 @@ public final class ItemTrimLayers {
 	}
 
 	/** The style look for a trimmed stack's icon layer, now ({@link StyleRenderer.Look#NONE} if unstyled). */
-	public static StyleRenderer.Look trimLook(ItemStack stack) {
-		return StyleRenderer.look(TrimResolver.resolve(stack).flatMap(ResolvedTrim::style));
+	public static StyleRenderer.Look trimLook(ItemStack stack, ItemDisplayContext displayContext) {
+		return StyleRenderer.look(TrimResolver.resolve(stack).flatMap(ResolvedTrim::style), StyleRenderer.isGui(displayContext));
 	}
 
 	/** The id of the stack's {@code minecraft:equippable} asset, if any. */
@@ -104,8 +104,8 @@ public final class ItemTrimLayers {
 	}
 
 	/**
-	 * As above with a style look: glowing bakes full-bright light emission into the quads (GUI items already draw
-	 * full-bright, so it shows in the world: held, dropped, framed); pulsing tints the layer and marks the render
+	 * As above with a style look: glow bakes light emission into the quads (GUI items already draw full-bright, so it
+	 * shows in the world: held, dropped, framed); the GUI look of pulsing tints the layer and marks the render
 	 * animated so the GUI item cache redraws it every frame.
 	 */
 	public static boolean appendTexture(ItemStackRenderState state, ItemStack stack, CustomTrimTextureCache.Key key,

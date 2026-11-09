@@ -17,19 +17,26 @@ import net.minecraft.util.ExtraCodecs;
 public sealed interface StyleEffect {
 	Kind kind();
 
-	/** Brightness breathes between {@code minBrightness} and full over {@code periodTicks}. */
-	record Pulsing(int periodTicks, float minBrightness) implements StyleEffect {
+	/**
+	 * The trim's light breathes from the surrounding light up to full-bright ({@code peakGlow} = 1) and back over
+	 * {@code periodTicks}. GUI icons are always full-bright, so there it is a color pulse between
+	 * {@code guiMinBrightness} and 1 on the same clock.
+	 */
+	record Pulsing(int periodTicks, float peakGlow, float guiMinBrightness) implements StyleEffect {
 		public static final int DEFAULT_PERIOD_TICKS = 40;
-		public static final float DEFAULT_MIN_BRIGHTNESS = 0.6f;
+		public static final float DEFAULT_PEAK_GLOW = 1.0f;
+		public static final float DEFAULT_GUI_MIN_BRIGHTNESS = 0.75f;
 
 		public static final MapCodec<Pulsing> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
 			ExtraCodecs.POSITIVE_INT.optionalFieldOf("period_ticks", DEFAULT_PERIOD_TICKS).forGetter(Pulsing::periodTicks),
-			range("min_brightness", true).optionalFieldOf("min_brightness", DEFAULT_MIN_BRIGHTNESS).forGetter(Pulsing::minBrightness)
+			range("peak_glow", false).optionalFieldOf("peak_glow", DEFAULT_PEAK_GLOW).forGetter(Pulsing::peakGlow),
+			range("gui_min_brightness", true).optionalFieldOf("gui_min_brightness", DEFAULT_GUI_MIN_BRIGHTNESS).forGetter(Pulsing::guiMinBrightness)
 		).apply(i, Pulsing::new));
 
 		public Pulsing {
 			require(periodTicks > 0, "period_ticks must be > 0, got " + periodTicks);
-			require(inRange(minBrightness, true), "min_brightness must be in [0, 1], got " + minBrightness);
+			require(inRange(peakGlow, false), "peak_glow must be in (0, 1], got " + peakGlow);
+			require(inRange(guiMinBrightness, true), "gui_min_brightness must be in [0, 1], got " + guiMinBrightness);
 		}
 
 		@Override

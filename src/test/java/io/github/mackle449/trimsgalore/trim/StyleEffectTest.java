@@ -20,7 +20,7 @@ class StyleEffectTest {
 
 	@Test
 	void defaultsApplyWhenFieldsAreOmitted() {
-		assertEquals(new StyleEffect.Pulsing(40, 0.6f), ok("{\"type\":\"trimsgalore:pulsing\"}"));
+		assertEquals(new StyleEffect.Pulsing(40, 1f, 0.75f), ok("{\"type\":\"trimsgalore:pulsing\"}"));
 		assertEquals(new StyleEffect.Glowing(), ok("{\"type\":\"trimsgalore:glowing\"}"));
 		assertEquals(new StyleEffect.Twinkling(0.08f, 10), ok("{\"type\":\"trimsgalore:twinkling\"}"));
 		assertEquals(new StyleEffect.Magmatic(80, 0.25f), ok("{\"type\":\"trimsgalore:magmatic\"}"));
@@ -28,11 +28,11 @@ class StyleEffectTest {
 
 	@Test
 	void explicitValuesOverrideDefaults() {
-		assertEquals(new StyleEffect.Pulsing(100, 0f), ok("{\"type\":\"trimsgalore:pulsing\",\"period_ticks\":100,\"min_brightness\":0}"));
+		assertEquals(new StyleEffect.Pulsing(100, 0.5f, 0f), ok("{\"type\":\"trimsgalore:pulsing\",\"period_ticks\":100,\"peak_glow\":0.5,\"gui_min_brightness\":0}"));
 		assertEquals(new StyleEffect.Twinkling(1f, 1), ok("{\"type\":\"trimsgalore:twinkling\",\"density\":1,\"duration_ticks\":1}"));
 		assertEquals(new StyleEffect.Magmatic(7, 1f), ok("{\"type\":\"trimsgalore:magmatic\",\"period_ticks\":7,\"width\":1}"));
 		// Only some fields given: the rest default.
-		assertEquals(new StyleEffect.Pulsing(40, 1f), ok("{\"type\":\"trimsgalore:pulsing\",\"min_brightness\":1}"));
+		assertEquals(new StyleEffect.Pulsing(40, 1f, 1f), ok("{\"type\":\"trimsgalore:pulsing\",\"gui_min_brightness\":1}"));
 	}
 
 	@Test
@@ -47,9 +47,15 @@ class StyleEffectTest {
 	void pulsingRangesAreValidated() {
 		assertTrue(parse("{\"type\":\"trimsgalore:pulsing\",\"period_ticks\":0}").isError());
 		assertTrue(parse("{\"type\":\"trimsgalore:pulsing\",\"period_ticks\":-5}").isError());
-		assertTrue(parse("{\"type\":\"trimsgalore:pulsing\",\"min_brightness\":-0.01}").isError());
-		assertTrue(parse("{\"type\":\"trimsgalore:pulsing\",\"min_brightness\":1.01}").isError());
-		assertTrue(parse("{\"type\":\"trimsgalore:pulsing\",\"min_brightness\":1}").isSuccess());
+		assertTrue(parse("{\"type\":\"trimsgalore:pulsing\",\"gui_min_brightness\":-0.01}").isError());
+		assertTrue(parse("{\"type\":\"trimsgalore:pulsing\",\"gui_min_brightness\":1.01}").isError());
+		assertTrue(parse("{\"type\":\"trimsgalore:pulsing\",\"gui_min_brightness\":0}").isSuccess());
+		assertTrue(parse("{\"type\":\"trimsgalore:pulsing\",\"gui_min_brightness\":1}").isSuccess());
+		assertTrue(parse("{\"type\":\"trimsgalore:pulsing\",\"peak_glow\":0}").isError());
+		assertTrue(parse("{\"type\":\"trimsgalore:pulsing\",\"peak_glow\":1.01}").isError());
+		assertTrue(parse("{\"type\":\"trimsgalore:pulsing\",\"peak_glow\":0.01}").isSuccess());
+		assertTrue(parse("{\"type\":\"trimsgalore:pulsing\",\"peak_glow\":1}").isSuccess());
+		assertTrue(parse("{\"type\":\"trimsgalore:pulsing\",\"min_brightness\":0.5}").isSuccess()); // unknown field ignored
 	}
 
 	@Test
@@ -70,8 +76,10 @@ class StyleEffectTest {
 
 	@Test
 	void constructorsRejectBadValuesToo() {
-		assertThrows(IllegalArgumentException.class, () -> new StyleEffect.Pulsing(0, 0.5f));
-		assertThrows(IllegalArgumentException.class, () -> new StyleEffect.Pulsing(10, Float.NaN));
+		assertThrows(IllegalArgumentException.class, () -> new StyleEffect.Pulsing(0, 0.5f, 0.5f));
+		assertThrows(IllegalArgumentException.class, () -> new StyleEffect.Pulsing(10, Float.NaN, 0.5f));
+		assertThrows(IllegalArgumentException.class, () -> new StyleEffect.Pulsing(10, 0f, 0.5f));
+		assertThrows(IllegalArgumentException.class, () -> new StyleEffect.Pulsing(10, 0.5f, Float.NaN));
 		assertThrows(IllegalArgumentException.class, () -> new StyleEffect.Twinkling(0f, 10));
 		assertThrows(IllegalArgumentException.class, () -> new StyleEffect.Magmatic(80, 2f));
 	}
@@ -79,7 +87,7 @@ class StyleEffectTest {
 	@Test
 	void roundTripKeepsTypeAndValues() {
 		for (StyleEffect effect : new StyleEffect[] {
-			new StyleEffect.Pulsing(12, 0.25f), new StyleEffect.Glowing(),
+			new StyleEffect.Pulsing(12, 0.25f, 0.5f), new StyleEffect.Glowing(),
 			new StyleEffect.Twinkling(0.5f, 3), new StyleEffect.Magmatic(200, 0.75f)}) {
 			JsonElement json = StyleEffect.CODEC.encodeStart(JsonOps.INSTANCE, effect).getOrThrow();
 			assertEquals("trimsgalore:" + effect.kind().id().getPath(), json.getAsJsonObject().get("type").getAsString());
