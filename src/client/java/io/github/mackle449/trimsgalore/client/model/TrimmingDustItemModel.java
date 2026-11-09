@@ -3,6 +3,7 @@ package io.github.mackle449.trimsgalore.client.model;
 import io.github.mackle449.trimsgalore.client.render.BlendPaletteResolver;
 import io.github.mackle449.trimsgalore.client.render.CustomTrimTextureCache;
 import io.github.mackle449.trimsgalore.client.render.ItemTrimLayers;
+import io.github.mackle449.trimsgalore.client.render.LavaTrims;
 import io.github.mackle449.trimsgalore.client.render.StyleRenderer;
 import io.github.mackle449.trimsgalore.client.render.TrimOverlays;
 import io.github.mackle449.trimsgalore.client.render.overlay.OverlayMask;
@@ -66,8 +67,14 @@ public final class TrimmingDustItemModel extends WrapperBakedItemModel {
 	public void update(ItemStackRenderState state, ItemStack stack, ItemModelResolver resolver,
 		ItemDisplayContext displayContext, ClientLevel level, ItemOwner owner, int seed) {
 		Optional<TrimPalette> palette = iconPalette(stack);
-		if (palette.isPresent() && ItemTrimLayers.appendTexture(state, stack,
-			new CustomTrimTextureCache.Key(SOURCE_TEXTURE, palette.get(), CustomTrimTextureCache.Kind.DUST_ICON),
+		Optional<io.github.mackle449.trimsgalore.trim.StyleEffect.Magmatic> lava = LavaTrims.magmatic(
+			Optional.ofNullable(stack.get(TrimsGaloreComponents.STYLE)).map(TrimStyleComponent::style));
+		// Magmatic: the icon's pixels are recolored from the lava frame (alpha of the vanilla icon = the shape).
+		CustomTrimTextureCache.TextureKey key = palette.<CustomTrimTextureCache.TextureKey>map(p -> lava
+				.<CustomTrimTextureCache.TextureKey>flatMap(effect -> LavaTrims.key(SOURCE_TEXTURE, p, effect).map(k -> k))
+				.orElseGet(() -> new CustomTrimTextureCache.Key(SOURCE_TEXTURE, p, CustomTrimTextureCache.Kind.DUST_ICON)))
+			.orElse(null);
+		if (key != null && ItemTrimLayers.appendTexture(state, stack, key,
 			iconLook(stack, displayContext), baseProperties, baseTransform, displayContext)) {
 			iconOverlay(stack).ifPresent(mask -> ItemTrimLayers.appendOverlay(state, SOURCE_TEXTURE, mask,
 				TrimOverlays.color(Optional.ofNullable(stack.get(TrimsGaloreComponents.STYLE)).map(TrimStyleComponent::style), palette.get()),

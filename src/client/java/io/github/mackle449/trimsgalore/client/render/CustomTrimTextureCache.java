@@ -2,6 +2,8 @@ package io.github.mackle449.trimsgalore.client.render;
 
 import com.mojang.blaze3d.platform.NativeImage;
 import io.github.mackle449.trimsgalore.TrimsGalore;
+import io.github.mackle449.trimsgalore.client.render.lava.LavaAnimation;
+import io.github.mackle449.trimsgalore.client.render.lava.LavaShading;
 import io.github.mackle449.trimsgalore.client.render.overlay.OverlayMask;
 import io.github.mackle449.trimsgalore.trim.TrimPalette;
 import java.io.IOException;
@@ -22,8 +24,8 @@ import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
 
 /**
- * LRU cache of runtime trim textures: custom ({@code PaletteSource.Colors}) palettes, dust icons, and style overlay
- * frames ({@link OverlayKey}). Vanilla's {@link PalettedTextureManager} only knows resource-pack palettes and never
+ * LRU cache of runtime trim textures: custom ({@code PaletteSource.Colors}) palettes, dust icons, style overlay
+ * frames ({@link OverlayKey}) and magmatic lava frames ({@link LavaKey}). Vanilla's {@link PalettedTextureManager} only knows resource-pack palettes and never
  * frees atlas slots, so each gets one {@link DynamicTexture}, released on eviction or {@link #clear()}.
  *
  * <p>Bounded in bytes ({@code width * height * 4} per texture, {@link #DEFAULT_MAX_BYTES} in total), because
@@ -49,7 +51,7 @@ public final class CustomTrimTextureCache {
 	}
 
 	/** Anything the cache can build a texture for; every key names the base texture it is derived from. */
-	public sealed interface TextureKey permits Key, OverlayKey {
+	public sealed interface TextureKey permits Key, OverlayKey, LavaKey {
 		Identifier baseTexture();
 	}
 
@@ -65,6 +67,14 @@ public final class CustomTrimTextureCache {
 	 * {@code TwinklingMask}, which is one instance per animation per reload).
 	 */
 	public record OverlayKey(Identifier baseTexture, OverlayMask mask, int frame) implements TextureKey {
+	}
+
+	/**
+	 * One frame of a magmatic trim: {@code baseTexture} (its alpha says which pixels are trim) recolored from the
+	 * lava animation by {@link LavaShading#recolor}. Keyed by the animation instance (one per source per reload).
+	 * Unlike overlay frames these are palette-specific, full textures.
+	 */
+	public record LavaKey(Identifier baseTexture, TrimPalette palette, LavaAnimation animation, int frame) implements TextureKey {
 	}
 
 	/** A base texture's per-pixel alpha (row-major); 0 = not trim. */
@@ -217,6 +227,22 @@ public final class CustomTrimTextureCache {
 		return image;
 	}
 
+	/** A magmatic frame: the base alpha (the trim pixels) recolored from the lava animation. */
+	private static NativeImage lavaFrame(AlphaMask base, LavaKey key) {
+		int[] argb = new int[base.alpha().length];
+		for (int i = 0; i < argb.length; i++) {
+			argb[i] = base.alpha()[i] << 24;
+		}
+		int[] out = LavaShading.recolor(argb, base.width(), base.height(), key.palette(), key.animation(), key.frame());
+		NativeImage image = new NativeImage(base.width(), base.height(), false);
+		for (int y = 0; y < base.height(); y++) {
+			for (int x = 0; x < base.width(); x++) {
+				image.setPixel(x, y, out[y * base.width() + x]);
+			}
+		}
+		return image;
+	}
+
 	/** The texture for a trim or dust icon key: the base image recolored with the key's palette. */
 	private static NativeImage paletted(ResourceManager resources, Key key) throws IOException {
 		Identifier file = file(key.baseTexture());
@@ -244,6 +270,12 @@ public final class CustomTrimTextureCache {
 					return null;
 				}
 				mapped = overlayFrame(base.get(), overlay.mask(), overlay.frame());
+			} else if (textureKey instanceof LavaKey lava) {
+				Optional<AlphaMask> base = trimAlpha(resources, lava.baseTexture());
+				if (base.isEmpty()) {
+					return null;
+				}
+				mapped = lavaFrame(base.get(), lava);
 			} else {
 				mapped = paletted(resources, (Key) textureKey);
 			}

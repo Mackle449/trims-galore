@@ -8,6 +8,7 @@ import io.github.mackle449.trimsgalore.TrimsGalore;
 import java.util.Arrays;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.ExtraCodecs;
+import net.minecraft.util.StringRepresentable;
 
 /**
  * What a trim style does. Effects are code; the numbers are data (see {@link TrimStyle}). Serialized as an object
@@ -83,19 +84,61 @@ public sealed interface StyleEffect {
 		}
 	}
 
-	/** A hot band (fraction {@code width} of the trim) flows across the trim every {@code periodTicks}. */
-	record Magmatic(int periodTicks, float width) implements StyleEffect {
-		public static final int DEFAULT_PERIOD_TICKS = 80;
-		public static final float DEFAULT_WIDTH = 0.25f;
+	/**
+	 * The trim itself becomes flowing lava: vanilla's animated lava texture, read at runtime, drives the trim's
+	 * shading (a glowing crack). {@code source} picks the texture, {@code speed} multiplies time (1 = vanilla pace).
+	 */
+	record Magmatic(Source source, float speed) implements StyleEffect {
+		public static final Source DEFAULT_SOURCE = Source.FLOW;
+		public static final float DEFAULT_SPEED = 1.0f;
+		public static final float MAX_SPEED = 16.0f;
+
+		/** The lava texture: {@code flow} = {@code minecraft:block/lava_flow}, {@code still} = {@code lava_still}. */
+		public enum Source implements StringRepresentable {
+			FLOW("flow", Identifier.withDefaultNamespace("block/lava_flow")),
+			STILL("still", Identifier.withDefaultNamespace("block/lava_still"));
+
+			public static final Codec<Source> CODEC = StringRepresentable.fromEnum(Source::values);
+
+			private final String name;
+			private final Identifier texture;
+
+			Source(String name, Identifier texture) {
+				this.name = name;
+				this.texture = texture;
+			}
+
+			@Override
+			public String getSerializedName() {
+				return name;
+			}
+
+			/** The animated texture id ({@code assets/<ns>/textures/<path>.png} plus its {@code .mcmeta}). */
+			public Identifier texture() {
+				return texture;
+			}
+		}
 
 		public static final MapCodec<Magmatic> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
-			ExtraCodecs.POSITIVE_INT.optionalFieldOf("period_ticks", DEFAULT_PERIOD_TICKS).forGetter(Magmatic::periodTicks),
-			range("width", false).optionalFieldOf("width", DEFAULT_WIDTH).forGetter(Magmatic::width)
+			Source.CODEC.optionalFieldOf("source", DEFAULT_SOURCE).forGetter(Magmatic::source),
+			Codec.FLOAT.validate(v -> validSpeed(v)
+				? DataResult.success(v)
+				: DataResult.error(() -> "speed must be in (0, " + MAX_SPEED + "], got " + v))
+				.optionalFieldOf("speed", DEFAULT_SPEED).forGetter(Magmatic::speed)
 		).apply(i, Magmatic::new));
 
 		public Magmatic {
-			require(periodTicks > 0, "period_ticks must be > 0, got " + periodTicks);
-			require(inRange(width, false), "width must be in (0, 1], got " + width);
+			require(source != null, "source must be set");
+			require(validSpeed(speed), "speed must be in (0, " + MAX_SPEED + "], got " + speed);
+		}
+
+		/** The defaults: {@code lava_flow} at vanilla speed. */
+		public Magmatic() {
+			this(DEFAULT_SOURCE, DEFAULT_SPEED);
+		}
+
+		private static boolean validSpeed(float speed) {
+			return speed > 0 && speed <= MAX_SPEED;
 		}
 
 		@Override

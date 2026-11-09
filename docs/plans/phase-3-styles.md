@@ -22,7 +22,7 @@ Done when:
   | Pulsing | blaze powder | brightness breathes |
   | Glowing | glow ink sac | full-bright |
   | Twinkling | glowstone dust | random pixels sparkle |
-  | Magmatic | magma cream | a hot band flows across the trim |
+  | Magmatic | magma cream | vanilla lava flows through the trim like a glowing crack |
 
 - **Styles animate everywhere:** worn armor, armor icons, held/dropped items and the Trimming Dust icon.
 
@@ -53,7 +53,7 @@ Done when:
 ## Design
 **Data (common).** `TrimStyle(additive Ingredient, effect StyleEffect, description Component)`.
 - `StyleEffect` is a dispatch codec over the effect types: `pulsing{period_ticks, peak_glow, gui_min_brightness}`, `glowing{}`,
-  `twinkling{animation}` (a sparkle-loop texture id; was `{density, duration}` until step 3a) and `magmatic{period, width}`.
+  `twinkling{animation}` (a sparkle-loop texture id; was `{density, duration}` until step 3a) and `magmatic{source, speed}` (`flow`|`still` lava texture, time multiplier; was `{period, width}` until step 3b).
 - Registered with Fabric's dynamic registry API and synced, so clients know the params.
 - `MortarBlendRecipe` resolves additives by matching an item against all styles' `additive`. An item matching
   more than one style is a datapack error: log it once and match the first by id.

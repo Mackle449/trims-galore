@@ -51,7 +51,7 @@ class OverlayTintTest {
 
 	@Test
 	void otherOverlaysUseTheLightestShade() {
-		assertEquals(REDSTONE_0, StyleRenderer.overlayTint(new StyleEffect.Magmatic(80, 0.25f), palette(REDSTONE_0)));
-		assertEquals(0xFF123456, StyleRenderer.overlayTint(new StyleEffect.Magmatic(80, 0.25f), palette(0x80123456)));
+		assertEquals(REDSTONE_0, StyleRenderer.overlayTint(new StyleEffect.Magmatic(), palette(REDSTONE_0)));
+		assertEquals(0xFF123456, StyleRenderer.overlayTint(new StyleEffect.Magmatic(), palette(0x80123456)));
 	}
 }

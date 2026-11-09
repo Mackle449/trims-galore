@@ -97,14 +97,18 @@ public final class ItemTrimLayers {
 		if (base.isEmpty()) {
 			return;
 		}
-		appendTexture(state, stack, new CustomTrimTextureCache.Key(base.get(), palette), look, properties, localTransform, displayContext);
+		// Magmatic swaps the palette-remapped texture for this frame's lava recolor of the same base.
+		CustomTrimTextureCache.TextureKey key = LavaTrims.magmatic(TrimResolver.resolve(stack).flatMap(ResolvedTrim::style))
+			.<CustomTrimTextureCache.TextureKey>flatMap(effect -> LavaTrims.key(base.get(), palette, effect).map(k -> k))
+			.orElseGet(() -> new CustomTrimTextureCache.Key(base.get(), palette));
+		appendTexture(state, stack, key, look, properties, localTransform, displayContext);
 	}
 
 	/**
 	 * Appends a layer drawing the cached runtime texture for {@code key} (a trim or a dust icon); false (nothing
 	 * appended) if it can't be built. GUI renders are cached by model identity, so the key is appended to it.
 	 */
-	public static boolean appendTexture(ItemStackRenderState state, ItemStack stack, CustomTrimTextureCache.Key key,
+	public static boolean appendTexture(ItemStackRenderState state, ItemStack stack, CustomTrimTextureCache.TextureKey key,
 		ModelRenderProperties properties, Matrix4fc localTransform, ItemDisplayContext displayContext) {
 		return appendTexture(state, stack, key, StyleRenderer.Look.NONE, properties, localTransform, displayContext);
 	}
@@ -114,7 +118,7 @@ public final class ItemTrimLayers {
 	 * shows in the world: held, dropped, framed); the GUI look of pulsing tints the layer and marks the render
 	 * animated so the GUI item cache redraws it every frame.
 	 */
-	public static boolean appendTexture(ItemStackRenderState state, ItemStack stack, CustomTrimTextureCache.Key key,
+	public static boolean appendTexture(ItemStackRenderState state, ItemStack stack, CustomTrimTextureCache.TextureKey key,
 		StyleRenderer.Look look, ModelRenderProperties properties, Matrix4fc localTransform, ItemDisplayContext displayContext) {
 		Minecraft minecraft = Minecraft.getInstance();
 		CustomTrimTextureCache cache = CustomTrimTextures.cache();

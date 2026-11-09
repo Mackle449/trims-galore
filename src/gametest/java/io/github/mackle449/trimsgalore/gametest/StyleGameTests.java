@@ -118,6 +118,10 @@ public class StyleGameTests {
 			helper.assertTrue(!style.description().getString().isEmpty(), e[0] + " has no description");
 		}
 		helper.assertTrue(style(helper, "pulsing").value().effect().equals(new StyleEffect.Pulsing(40, 1.0f, 0.75f)), "pulsing defaults");
+		helper.assertTrue(style(helper, "magmatic").value().effect().equals(
+			new StyleEffect.Magmatic(StyleEffect.Magmatic.Source.FLOW, 1.0f)), "magmatic defaults (lava_flow, speed 1)");
+		StyleEffect still = style(helper, "gametest_lava_still").value().effect();
+		helper.assertTrue(still.equals(new StyleEffect.Magmatic(StyleEffect.Magmatic.Source.STILL, 2.0f)), "datapack lava_still params: " + still);
 		helper.succeed();
 	}
 
