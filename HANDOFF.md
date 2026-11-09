@@ -2,7 +2,7 @@
 _Updated: 2026-11-08 - at most 45 lines; update in place, don't append._
 
 ## Goal right now
-Phase 0 scaffold merged. Next: spec phase 1 (custom trim pipeline, `docs/plans/design.md`).
+Phase 1 spec written and decided (`docs/plans/phase-1-pipeline.md`). Next: step 1 (data component).
 
 ## Decisions for this phase (and why)
 - MC 26.3 (latest release, checked 2026-11-08), Loader 0.20.1, Fabric API 0.165.2+26.3, Loom 1.19 (non-remap,
@@ -13,6 +13,7 @@ Phase 0 scaffold merged. Next: spec phase 1 (custom trim pipeline, `docs/plans/d
 - Repo: GitHub `Mackle449/trims-galore` (private), PR-based lean-project workflow.
 
 ## Done (newest first, keep the last few)
+- 2026-11-08 phase 1 spec + decisions (uncommitted)
 - 2026-11-08 #2 phase 0 scaffold: Fabric 26.3, gametests via `fabricApi.configureTests` (src/gametest)
 - 2026-11-08 #1 coordinator worktree set up (moonfish, detached at origin/main)
 - 2026-11-08 design plan (docs/plans/design.md), Fabric chosen
@@ -20,10 +21,11 @@ Phase 0 scaffold merged. Next: spec phase 1 (custom trim pipeline, `docs/plans/d
 
 ## Next
 1. Verify `.\gradlew build` in the real checkout; if it passes, set `after_merge` in workflow.md (small PR).
-2. Spec phase 1 pipeline: first find where 26.3 armor/trim rendering hooks live.
+2. Phase 1 step 1: `TrimPalette`, `PaletteSource`, `trimsgalore:trim` component, `TrimResolver` + tests.
 
 ## Open questions (for the user)
 - Style list/rules; misc features; art approach (placeholders first?).
 
 ## Gotchas / don'ts
-- None yet.
+- 26.3 trims are runtime-paletted (`PalettedTextureManager`); item icons still baked. See phase-1 spec.
+- `javap` is at `C:\Program Files\Java\jdk-25.0.2\bin`; MC jars in `~/.gradle/caches/fabric-loom/minecraftMaven`.
