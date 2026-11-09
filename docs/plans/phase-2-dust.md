@@ -28,8 +28,8 @@ applied per input material.
 - Dust shows its composition in the tooltip. Dusts stack only when their compositions are equal.
 
 ## Defaults (coordinator; veto any)
-- Blend math: per-index weighted average in **linear RGB** (sRGB -> linear -> average -> sRGB); alpha is
-  averaged linearly.
+- Blend math: per-index weighted average in **OKLab** (sRGB -> linear -> OKLab -> average -> back); alpha is
+  averaged linearly. Why: perceptual, even lightness, cleaner mixes; chosen over pigment mixing on 2026-11-09.
 - Weights are whole numbers summing to **840** (the LCM of 1..8), so 1-8 equal parts are exact. A re-blend that
   doesn't divide evenly is rounded by largest remainder, so the sum stays 840. Zero weights are dropped.
 - A composition holds at most **16 materials**. Past that, the smallest weights are dropped and the rest

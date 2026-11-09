@@ -41,7 +41,8 @@ details and the why). Updated 2026-11-09 when phase 2 closed.
   base texture and palette, and is cleared on reload.
 - `BlendPaletteResolver`:
   - reads palettes with vanilla `Palette.load`;
-  - blends per index in linear RGB (alpha linear); a single material reproduces its palette exactly;
+  - blends per index in OKLab (alpha linear): perceptual, even lightness, cleaner mixes; chosen over pigment
+    mixing on 2026-11-09; a single material reproduces its palette exactly;
   - honors material-only `trim_overrides` palettes per equipment asset (the darker variants), and ignores
     pattern and texture overrides;
   - uses its own `EquipmentAssetManager` copy, because vanilla's instance is private;

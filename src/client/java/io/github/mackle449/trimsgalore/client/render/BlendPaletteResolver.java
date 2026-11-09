@@ -37,7 +37,7 @@ import net.minecraft.world.item.equipment.trim.TrimMaterial;
  * <b>material-only</b> and names that material. Pattern-specific predicates and texture overrides are ignored: a
  * dust trim always uses the pattern's normal texture, and an override that only swaps the texture keeps the
  * material's palette. The palettes' colors are read with vanilla's own {@link Palette#load} (what
- * {@code PalettedTextureManager} loads), then blended per index in linear RGB.
+ * {@code PalettedTextureManager} loads), then blended per index in OKLab.
  *
  * <p>Results are memoized per (composition, asset) and dropped on resource reload ({@link #clear()}) and when
  * the client's registries change (another world or server).
@@ -184,7 +184,7 @@ public final class BlendPaletteResolver {
 	}
 
 	/**
-	 * Weighted per-index average: RGB in linear light (sRGB decode, average, encode, rounded), alpha linearly.
+	 * Weighted per-index average: color in OKLab (sRGB -> linear -> OKLab, average of L, a, b, back, clamped to gamut, rounded), alpha linearly.
 	 * One distinct palette is returned as is, so a single material reproduces its palette exactly.
 	 */
 	public static TrimPalette blend(List<Weighted> parts) {
@@ -203,19 +203,21 @@ public final class BlendPaletteResolver {
 		}
 		int[] out = new int[TrimPalette.SIZE];
 		for (int i = 0; i < TrimPalette.SIZE; i++) {
-			double a = 0;
-			double r = 0;
-			double g = 0;
-			double b = 0;
+			double alpha = 0;
+			double bigL = 0;
+			double labA = 0;
+			double labB = 0;
 			for (Weighted part : parts) {
 				int c = part.palette().color(i);
 				double w = (double) part.weight() / total;
-				a += w * (c >>> 24);
-				r += w * SRGB_TO_LINEAR[(c >> 16) & 0xFF];
-				g += w * SRGB_TO_LINEAR[(c >> 8) & 0xFF];
-				b += w * SRGB_TO_LINEAR[c & 0xFF];
+				double[] lab = linearToOklab(SRGB_TO_LINEAR[(c >> 16) & 0xFF], SRGB_TO_LINEAR[(c >> 8) & 0xFF], SRGB_TO_LINEAR[c & 0xFF]);
+				alpha += w * (c >>> 24);
+				bigL += w * lab[0];
+				labA += w * lab[1];
+				labB += w * lab[2];
 			}
-			out[i] = channel(Math.round(a)) << 24 | linearToSrgb(r) << 16 | linearToSrgb(g) << 8 | linearToSrgb(b);
+			double[] rgb = oklabToLinear(bigL, labA, labB);
+			out[i] = channel(Math.round(alpha)) << 24 | linearToSrgb(rgb[0]) << 16 | linearToSrgb(rgb[1]) << 8 | linearToSrgb(rgb[2]);
 		}
 		return TrimPalette.of(out);
 	}
@@ -232,6 +234,35 @@ public final class BlendPaletteResolver {
 	public static double srgbToLinear(int value) {
 		double c = value / 255.0;
 		return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+	}
+
+	/** Linear sRGB (0-1 each) to OKLab {L, a, b} (Bjorn Ottosson's matrices). */
+	public static double[] linearToOklab(double r, double g, double b) {
+		double l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+		double m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+		double s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+		return new double[] {
+			0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s,
+			1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s,
+			0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s};
+	}
+
+	/** OKLab to linear sRGB {r, g, b}, each clamped to [0, 1] (out-of-gamut mixes are clipped). */
+	public static double[] oklabToLinear(double lightness, double a, double b) {
+		double l = lightness + 0.3963377774 * a + 0.2158037573 * b;
+		double m = lightness - 0.1055613458 * a - 0.0638541728 * b;
+		double s = lightness - 0.0894841775 * a - 1.2914855480 * b;
+		l = l * l * l;
+		m = m * m * m;
+		s = s * s * s;
+		return new double[] {
+			clamp01(4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s),
+			clamp01(-1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s),
+			clamp01(-0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s)};
+	}
+
+	private static double clamp01(double v) {
+		return Math.max(0.0, Math.min(1.0, v));
 	}
 
 	/** Linear light 0-1 to sRGB 0-255, rounded and clamped. */
