@@ -32,8 +32,8 @@ it. Done when vanilla trims look identical via our path and a hard-coded test pa
   lands, style). The client derives the palette (the server has no palette colors). Spec: `phase-2-dust.md`.
 
 ## Phase 3 - styles
-- Additives mixed into dust set its style, e.g. blaze powder -> pulsing, magma cream -> magmatic,
-  glowstone dust -> twinkling. Full list and rules (stacking? one style per dust?) still to design.
+- Additive in the mortar grid sets the dust's style (one per dust): blaze powder -> pulsing, glow ink sac ->
+  glowing, glowstone dust -> twinkling, magma cream -> magmatic. Spec: `phase-3-styles.md`.
 
 ## Phase 4 - custom trim template and trimming station
 - Custom trim template + new trimming station block with its own menu/screen.
