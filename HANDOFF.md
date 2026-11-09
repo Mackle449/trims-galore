@@ -20,11 +20,11 @@ Step 1 (data) dispatched to worker `phase2-step1-data`. Phase 1 complete (#4, #5
 - 2026-11-09 #11 phase 2 spec; color-space mockup https://claude.ai/artifact/GYzpwdBMmn2zx4cJGn34gx
 
 ## Next
-1. Review + merge step 1 PR when the worker reports; then dispatch step 2 (mortar recipe; needs Mending answer).
+1. Review + merge step 1 PR when the worker reports; then dispatch step 2 (mortar recipe, Unbreaking + Mending allowed).
 2. PR #8 (after_merge `.\gradlew.bat`) still open: needs the user's merge (until then after_merge fails in cmd).
 
 ## Open questions (for the user)
-- Style list/rules; misc features. Mending on the mortar (shared durability tag allows it): keep or block? Blocks step 2.
+- Style list/rules; misc features.
 
 ## Gotchas / don'ts
 - Data formats (#4): palette = 8 ARGB ints (hex `#RRGGBB`/`#AARRGGBB` accepted, encoded as ints);
