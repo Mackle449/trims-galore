@@ -78,24 +78,63 @@ class BlendPaletteResolverTest {
 	// ---- blend math ---------------------------------------------------------------------------------------
 
 	@Test
-	void linearBlendMatchesHandComputedValues() {
-		// 50% linear light is sRGB 188 (0xBC), not the gamma-space midpoint 0x80.
-		assertEquals(uniform(0xFFBCBCBC), BlendPaletteResolver.blend(List.of(new Weighted(BLACK, 420), new Weighted(WHITE, 420))));
-		// 75% linear light (1:3) is sRGB 225 (0xE1).
-		assertEquals(uniform(0xFFE1E1E1), BlendPaletteResolver.blend(List.of(new Weighted(BLACK, 210), new Weighted(WHITE, 630))));
-		// Channels blend independently: red + blue.
-		assertEquals(uniform(0xFFBC00BC),
+	void oklabBlendMatchesHandComputedValues() {
+		// 50% OKLab lightness of black/white is linear 0.125, sRGB 99 (0x63); 75% is linear 0.4219, sRGB 174 (0xAE).
+		assertEquals(uniform(0xFF636363), BlendPaletteResolver.blend(List.of(new Weighted(BLACK, 420), new Weighted(WHITE, 420))));
+		assertEquals(uniform(0xFFAEAEAE), BlendPaletteResolver.blend(List.of(new Weighted(BLACK, 210), new Weighted(WHITE, 630))));
+		// Red + blue: values from an independent evaluation of Ottosson's formulas.
+		assertEquals(uniform(0xFF8C53A2),
 			BlendPaletteResolver.blend(List.of(new Weighted(uniform(0xFFFF0000), 420), new Weighted(uniform(0xFF0000FF), 420))));
-		// sRGB 128 is 0.2159 linear; half of it encodes to 92 (0x5C). 0x40:0xC0 at 1:2 encodes to 163 (0xA3).
-		assertEquals(uniform(0xFF5C5C5C), BlendPaletteResolver.blend(List.of(new Weighted(uniform(0xFF808080), 420), new Weighted(BLACK, 420))));
-		assertEquals(uniform(0xFFA3A3A3),
+		assertEquals(uniform(0xFF2E2E2E), BlendPaletteResolver.blend(List.of(new Weighted(uniform(0xFF808080), 420), new Weighted(BLACK, 420))));
+		assertEquals(uniform(0xFF939393),
 			BlendPaletteResolver.blend(List.of(new Weighted(uniform(0xFF404040), 280), new Weighted(uniform(0xFFC0C0C0), 560))));
 	}
 
 	@Test
+	void fiftyFiftyGoldAndLapisMatchesIndependentValues() {
+		TrimPalette expected = TrimPalette.of(0xFF889CAF, 0xFF869390, 0xFF818081, 0xE6736E77, 0xC0615E6E, 0xFF4F4F65, 0x803C405B, 0x8006133B);
+		assertEquals(expected, BlendPaletteResolver.blend(List.of(new Weighted(GOLD_COLORS, 420), new Weighted(LAPIS_COLORS, 420))));
+	}
+
+	@Test
+	void fiftyFiftyOfIdenticalPalettesIsExact() {
+		assertEquals(GOLD_COLORS, BlendPaletteResolver.blend(List.of(new Weighted(GOLD_COLORS, 420), new Weighted(TrimPalette.of(
+			0xFFFFF2A8, 0xFFF9DA4B, 0xFFE9B115, 0xCCC88A0F, 0x80A06A0A, 0xFF7A4E05, 0x01523303, 0x00000000), 420))));
+	}
+
+	@Test
+	void oklabRoundTripIsWithinOnePerChannel() {
+		// Vanilla palette PNGs are not copied into the tests; a dense sRGB grid (steps of 5, plus the extremes and
+		// every gray) covers any palette color.
+		for (int r = 0; r < 256; r += 5) {
+			for (int g = 0; g < 256; g += 5) {
+				for (int b = 0; b < 256; b += 5) {
+					assertRoundTrip(r, g, b);
+				}
+			}
+		}
+		for (int v = 0; v < 256; v++) {
+			assertRoundTrip(v, v, v);
+		}
+		for (int c : GOLD_COLORS.colors()) {
+			assertRoundTrip((c >> 16) & 0xFF, (c >> 8) & 0xFF, c & 0xFF);
+		}
+	}
+
+	private static void assertRoundTrip(int r, int g, int b) {
+		double[] lab = BlendPaletteResolver.linearToOklab(
+			BlendPaletteResolver.srgbToLinear(r), BlendPaletteResolver.srgbToLinear(g), BlendPaletteResolver.srgbToLinear(b));
+		double[] back = BlendPaletteResolver.oklabToLinear(lab[0], lab[1], lab[2]);
+		String at = r + "," + g + "," + b;
+		assertTrue(Math.abs(r - BlendPaletteResolver.linearToSrgb(back[0])) <= 1, at);
+		assertTrue(Math.abs(g - BlendPaletteResolver.linearToSrgb(back[1])) <= 1, at);
+		assertTrue(Math.abs(b - BlendPaletteResolver.linearToSrgb(back[2])) <= 1, at);
+	}
+
+	@Test
 	void alphaIsAveragedLinearly() {
-		// (0 + 255) / 2 = 127.5, rounded half up; RGB of white over transparent black still blends in linear light.
-		assertEquals(uniform(0x80BCBCBC), BlendPaletteResolver.blend(List.of(new Weighted(uniform(0x00000000), 420), new Weighted(WHITE, 420))));
+		// (0 + 255) / 2 = 127.5, rounded half up; RGB of white over transparent black still blends in OKLab.
+		assertEquals(uniform(0x80636363), BlendPaletteResolver.blend(List.of(new Weighted(uniform(0x00000000), 420), new Weighted(WHITE, 420))));
 		assertEquals(uniform(0x40FFFFFF), BlendPaletteResolver.blend(List.of(new Weighted(uniform(0x00FFFFFF), 630), new Weighted(WHITE, 210))));
 	}
 
@@ -103,7 +142,7 @@ class BlendPaletteResolverTest {
 	void blendIsPerIndex() {
 		TrimPalette ramp = TrimPalette.of(0xFF000000, 0xFF000000, 0xFF000000, 0xFF000000, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF);
 		TrimPalette blended = BlendPaletteResolver.blend(List.of(new Weighted(ramp, 420), new Weighted(BLACK, 420)));
-		assertEquals(TrimPalette.of(0xFF000000, 0xFF000000, 0xFF000000, 0xFF000000, 0xFFBCBCBC, 0xFFBCBCBC, 0xFFBCBCBC, 0xFFBCBCBC), blended);
+		assertEquals(TrimPalette.of(0xFF000000, 0xFF000000, 0xFF000000, 0xFF000000, 0xFF636363, 0xFF636363, 0xFF636363, 0xFF636363), blended);
 	}
 
 	@Test
