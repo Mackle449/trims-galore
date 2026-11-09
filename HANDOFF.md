@@ -2,7 +2,7 @@
 _Updated: 2026-11-08 - at most 45 lines; update in place, don't append._
 
 ## Goal right now
-Phase 1 (`docs/plans/phase-1-pipeline.md`): step 1 merged (#4). Next: step 2 (custom texture cache).
+Phase 1 (`docs/plans/phase-1-pipeline.md`): steps 1-2 merged (#4, #5). Next: step 3 (armor mixin).
 
 ## Decisions for this phase (and why)
 - MC 26.3 (latest release, checked 2026-11-08), Loader 0.20.1, Fabric API 0.165.2+26.3, Loom 1.19 (non-remap,
@@ -13,15 +13,16 @@ Phase 1 (`docs/plans/phase-1-pipeline.md`): step 1 merged (#4). Next: step 2 (cu
 - Repo: GitHub `Mackle449/trims-galore` (private), PR-based lean-project workflow.
 
 ## Done (newest first, keep the last few)
+- 2026-11-08 #5 phase 1 step 2: CustomTrimTextureCache (LRU 256, negative-caches failures, cleared on reload)
+- 2026-11-08 `.\gradlew build` verified in real checkout (7 GameTests pass)
 - 2026-11-08 #4 phase 1 step 1: TrimPalette, PaletteSource (Ref/Colors), `trimsgalore:trim`, TrimResolver
 - 2026-11-08 #3 phase 1 spec + decisions (docs/plans/phase-1-pipeline.md)
 - 2026-11-08 #2 phase 0 scaffold: Fabric 26.3, gametests via `fabricApi.configureTests` (src/gametest)
-- 2026-11-08 #1 coordinator worktree set up (moonfish, detached at origin/main)
 - 2026-11-08 design plan (docs/plans/design.md), Fabric chosen
 
 ## Next
-1. Verify `.\gradlew build` in the real checkout; if it passes, set `after_merge` in workflow.md (small PR).
-2. Phase 1 step 2: `CustomTrimTextureCache` (build/LRU evict/clear on reload) + JUnit (spec step 2).
+1. Merge the `after_merge = ".\gradlew build"` PR (workflow.md) when the user says so.
+2. Phase 1 step 3: armor mixin (spec step 3); spike `EquipmentLayerRenderer.renderLayers` bytecode first.
 
 ## Open questions (for the user)
 - Style list/rules; misc features; art approach (placeholders first?).
@@ -32,4 +33,8 @@ Phase 1 (`docs/plans/phase-1-pipeline.md`): step 1 merged (#4). Next: step 2 (cu
 - 26.3 accessors: `ArmorTrim.material()/pattern()`, `TrimMaterial.paletteId()`.
 - GameTests: assert with `helper.assertTrue`/`fail`, not plain Java asserts.
 - 26.3 trims are runtime-paletted (`PalettedTextureManager`); item icons still baked. See phase-1 spec.
+- Step 2 API: `CustomTrimTextures.cache().getOrBuild(resources, baseTexture, TrimPalette)` -> `Optional<Entry>`
+  (Entry implements `PalettedTextureManager.Handle`). Empty = fall back; never retain an Entry across frames or
+  reloads (evict/clear closes it). Colors are ARGB end-to-end; alpha is honored (0x00RRGGBB is invisible).
+- Client classes are on the JUnit test classpath (build.gradle), so pure render logic is testable in src/test.
 - `javap` is at `C:\Program Files\Java\jdk-25.0.2\bin`; MC jars in `~/.gradle/caches/fabric-loom/minecraftMaven`.
