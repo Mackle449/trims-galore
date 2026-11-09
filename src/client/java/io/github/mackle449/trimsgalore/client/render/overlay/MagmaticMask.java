@@ -12,9 +12,16 @@ import io.github.mackle449.trimsgalore.trim.StyleEffect;
  * <p>Per frame, intensity is the source luminance, contrast-stretched over the whole animation (darkest source pixel
  * to 0, brightest to 255, so a frame set always peaks at 255), sampled nearest-neighbour with tiling so any trim
  * size works, and zeroed on non-trim pixels. The animation spans {@code period_ticks}, one source frame per
- * {@code period / frames} ticks. {@code width} is unused: the lava's own flow supplies the shape.
+ * {@code period / frameCount} ticks. {@code width} is unused: the lava's own flow supplies the shape.
+ *
+ * <p>Like vanilla, the source frames are cross-faded: each gap between consecutive source frames (including the last
+ * back to the first, so the loop is seamless) becomes {@link #STEPS} mask frames, so the 3-frame vanilla lava gives
+ * 12 smooth frames. A single-frame source stays static.
  */
 public final class MagmaticMask implements OverlayMask {
+	/** Mask frames per gap between source frames (cross-fade steps). */
+	public static final int STEPS = 4;
+
 	private final int periodTicks;
 	private final int srcWidth;
 	private final int srcHeight;
@@ -43,13 +50,26 @@ public final class MagmaticMask implements OverlayMask {
 		this.periodTicks = periodTicks;
 		this.srcWidth = srcWidth;
 		this.srcHeight = srcHeight;
-		this.frames = new int[luma.length][];
 		int span = Math.max(1, max - min);
+		int[][] stretched = new int[luma.length][];
 		for (int f = 0; f < luma.length; f++) {
-			frames[f] = new int[luma[f].length];
+			stretched[f] = new int[luma[f].length];
 			for (int i = 0; i < luma[f].length; i++) {
 				int v = Math.max(0, Math.min(255, luma[f][i]));
-				frames[f][i] = Math.round((v - min) * 255f / span);
+				stretched[f][i] = Math.round((v - min) * 255f / span);
+			}
+		}
+		int steps = luma.length == 1 ? 1 : STEPS;
+		this.frames = new int[luma.length * steps][];
+		for (int f = 0; f < luma.length; f++) {
+			int[] from = stretched[f];
+			int[] to = stretched[(f + 1) % luma.length];
+			for (int k = 0; k < steps; k++) {
+				int[] out = new int[from.length];
+				for (int i = 0; i < out.length; i++) {
+					out[i] = Math.round(from[i] + (to[i] - from[i]) * k / (float) steps);
+				}
+				frames[f * steps + k] = out;
 			}
 		}
 	}

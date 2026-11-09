@@ -75,6 +75,34 @@ class MagmaticMaskTest {
 	}
 
 	@Test
+	void sourceFramesAreCrossFadedAndLoop() {
+		assertEquals(FRAMES * MagmaticMask.STEPS, mask().frameCount());
+		// Every source frame appears at its multiple of STEPS (after the shared contrast stretch) and the
+		// in-between frames lie strictly between neighbours at a pixel that changes.
+		MagmaticMask m = mask();
+		int[] a = frame(m, 0, SRC, opaque(SRC));
+		int[] b = frame(m, MagmaticMask.STEPS, SRC, opaque(SRC));
+		int[] mid = frame(m, MagmaticMask.STEPS / 2, SRC, opaque(SRC));
+		boolean changed = false;
+		for (int i = 0; i < a.length; i++) {
+			assertTrue(mid[i] >= Math.min(a[i], b[i]) && mid[i] <= Math.max(a[i], b[i]));
+			changed |= a[i] != b[i];
+		}
+		assertTrue(changed);
+		// Last gap fades back toward frame 0: the frame before the wrap is closer to frame 0 than the one a gap earlier.
+		int[] last = frame(m, m.frameCount() - 1, SRC, opaque(SRC));
+		int[] early = frame(m, m.frameCount() - MagmaticMask.STEPS, SRC, opaque(SRC));
+		long dLast = 0, dEarly = 0;
+		for (int i = 0; i < a.length; i++) {
+			dLast += Math.abs(last[i] - a[i]);
+			dEarly += Math.abs(early[i] - a[i]);
+		}
+		assertTrue(dLast < dEarly);
+		// A single-frame source is static.
+		assertEquals(1, new MagmaticMask(80, 2, 2, new int[][] {{0, 50, 100, 255}}).frameCount());
+	}
+
+	@Test
 	void anyTrimSizeIsSampledAndTiled() {
 		MagmaticMask m = mask();
 		// Upscaled 2x: each source pixel covers a 2x2 block; same-size output matches the source exactly.
@@ -102,8 +130,8 @@ class MagmaticMaskTest {
 	void frameAtIsInRangePeriodicAndDeterministic() {
 		MagmaticMask m = mask();
 		assertEquals(0, m.frameAt(0));
-		assertEquals(0, m.frameAt(19.99));
-		assertEquals(1, m.frameAt(20));
+		assertEquals(0, m.frameAt(4.99));
+		assertEquals(1, m.frameAt(5));
 		assertEquals(m.frameCount() - 1, m.frameAt(79.99));
 		for (double t = -250; t < 250; t += 0.37) {
 			int f = m.frameAt(t);
