@@ -2,8 +2,8 @@
 _Updated: 2026-11-09 - at most 45 lines; update in place, don't append._
 
 ## Goal right now
-Phase 2 (mortar & pestle / trimming dust): spec `docs/plans/phase-2-dust.md` written 2026-11-09, 5 steps.
-Next: dispatch step 1. Phase 1 complete (#4, #5, #7, #9, #10).
+Phase 2 (mortar & pestle / trimming dust): spec `docs/plans/phase-2-dust.md` (#11), 5 steps.
+Step 1 (data) dispatched to worker `phase2-step1-data`. Phase 1 complete (#4, #5, #7, #9, #10).
 
 ## Decisions for this phase (and why)
 - MC 26.3 (latest release, checked 2026-11-08), Loader 0.20.1, Fabric API 0.165.2+26.3, Loom 1.19 (non-remap,
@@ -17,14 +17,15 @@ Next: dispatch step 1. Phase 1 complete (#4, #5, #7, #9, #10).
 - Repo: GitHub `Mackle449/trims-galore` (private), PR-based lean-project workflow.
 
 ## Done (newest first, keep the last few)
+- 2026-11-09 #11 phase 2 spec; color-space mockup https://claude.ai/artifact/GYzpwdBMmn2zx4cJGn34gx
 - 2026-11-09 #10 phase 1 step 5: client GameTest `TrimPixelIdentityClientGameTest`, armor 576 + icons 64 exact
 
 ## Next
-1. Dispatch phase 2 step 1 (data: `DustComposition`, `trimsgalore:dust`, `PaletteSource.Blend` id 2, items).
+1. Review + merge step 1 PR when the worker reports; then dispatch step 2 (mortar recipe; needs Mending answer).
 2. PR #8 (after_merge `.\gradlew.bat`) still open: needs the user's merge (until then after_merge fails in cmd).
 
 ## Open questions (for the user)
-- Style list/rules; misc features. Phase 2 defaults to veto: mortar 64 uses + Unbreaking, no repair (Mending?), 16-mat cap.
+- Style list/rules; misc features. Mending on the mortar (shared durability tag allows it): keep or block? Blocks step 2.
 
 ## Gotchas / don'ts
 - Data formats (#4): palette = 8 ARGB ints (hex `#RRGGBB`/`#AARRGGBB` accepted, encoded as ints);
