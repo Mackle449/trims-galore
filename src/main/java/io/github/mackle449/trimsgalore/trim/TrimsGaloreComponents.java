@@ -27,8 +27,9 @@ public final class TrimsGaloreComponents {
 	private TrimsGaloreComponents() {
 	}
 
-	/** Forces class initialization, which registers the components, and adds the dust tooltip (vanilla's list is fixed). */
+	/** Forces class initialization, which registers the components, and adds the dust and trim tooltips (vanilla's list is fixed). */
 	public static void register() {
 		ItemComponentTooltipProviderRegistry.addLast(DUST);
+		ItemComponentTooltipProviderRegistry.addLast(TRIM);
 	}
 }

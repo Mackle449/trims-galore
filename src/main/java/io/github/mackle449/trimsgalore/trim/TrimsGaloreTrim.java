@@ -2,8 +2,25 @@ package io.github.mackle449.trimsgalore.trim;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.function.Consumer;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.Holder;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.component.DataComponentGetter;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.CommonComponents;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.Style;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.util.Util;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.component.TooltipProvider;
+import net.minecraft.world.item.equipment.trim.TrimMaterial;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -11,7 +28,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.equipment.trim.TrimPattern;
 
 /** Value of the {@code trimsgalore:trim} component. {@code style} is always empty in phase 1. */
-public record TrimsGaloreTrim(Holder<TrimPattern> pattern, PaletteSource palette, Optional<Identifier> style) {
+public record TrimsGaloreTrim(Holder<TrimPattern> pattern, PaletteSource palette, Optional<Identifier> style) implements TooltipProvider {
 	public static final Codec<TrimsGaloreTrim> CODEC = RecordCodecBuilder.create(i -> i.group(
 		TrimPattern.CODEC.fieldOf("pattern").forGetter(TrimsGaloreTrim::pattern),
 		PaletteSource.CODEC.fieldOf("palette").forGetter(TrimsGaloreTrim::palette),
@@ -23,4 +40,64 @@ public record TrimsGaloreTrim(Holder<TrimPattern> pattern, PaletteSource palette
 		PaletteSource.STREAM_CODEC, TrimsGaloreTrim::palette,
 		ByteBufCodecs.optional(Identifier.STREAM_CODEC), TrimsGaloreTrim::style,
 		TrimsGaloreTrim::new);
+
+	private static final Component UPGRADE_TITLE = Component.translatable(
+		Util.makeDescriptionId("item", Identifier.withDefaultNamespace("smithing_template.upgrade"))).withStyle(ChatFormatting.GRAY);
+
+	/**
+	 * Vanilla-style lines: the "Armor Trim:" header, the pattern, then the material. Blend lists the composition
+	 * (as the dust tooltip does) in the largest material's style; Ref names the material whose palette it is, if any;
+	 * Colors is "Custom".
+	 */
+	@Override
+	public void addToTooltip(Item.TooltipContext context, Consumer<Component> consumer, TooltipFlag flag, DataComponentGetter components) {
+		Optional<? extends HolderLookup.RegistryLookup<TrimMaterial>> registry = context.registries().lookup(Registries.TRIM_MATERIAL);
+		consumer.accept(UPGRADE_TITLE);
+		switch (palette) {
+			case PaletteSource.Blend blend -> {
+				Optional<Holder<TrimMaterial>> largest = largest(blend.composition(), registry);
+				consumer.accept(patternLine(largest));
+				Style style = largest.map(h -> h.value().description().getStyle()).orElse(Style.EMPTY);
+				List<Component> lines = new ArrayList<>();
+				blend.composition().addToTooltip(context, lines::add, flag, components);
+				for (Component line : lines) {
+					consumer.accept(CommonComponents.space().withStyle(style).append(line));
+				}
+			}
+			case PaletteSource.Ref ref -> {
+				Optional<Holder<TrimMaterial>> material = registry.flatMap(r -> r.listElements()
+					.filter(h -> h.value().paletteId().equals(ref.paletteId()))
+					.findFirst().map(h -> (Holder<TrimMaterial>) h));
+				consumer.accept(patternLine(material));
+				material.ifPresent(h -> consumer.accept(CommonComponents.space().append(h.value().description())));
+			}
+			case PaletteSource.Colors colors -> {
+				consumer.accept(patternLine(Optional.empty()));
+				consumer.accept(CommonComponents.space().append(Component.literal("Custom").withStyle(ChatFormatting.GRAY)));
+			}
+		}
+	}
+
+	private Component patternLine(Optional<Holder<TrimMaterial>> material) {
+		Component name = material.map(pattern.value()::copyWithStyle).orElseGet(() -> pattern.value().description());
+		return CommonComponents.space().append(name);
+	}
+
+	/** The heaviest resolvable material (ties: first key). */
+	private static Optional<Holder<TrimMaterial>> largest(
+			DustComposition composition, Optional<? extends HolderLookup.RegistryLookup<TrimMaterial>> registry) {
+		if (registry.isEmpty()) {
+			return Optional.empty();
+		}
+		Optional<Holder<TrimMaterial>> best = Optional.empty();
+		int bestWeight = 0;
+		for (Map.Entry<ResourceKey<TrimMaterial>, Integer> e : composition.weights().entrySet()) {
+			Optional<Holder<TrimMaterial>> holder = registry.get().get(e.getKey()).map(h -> (Holder<TrimMaterial>) h);
+			if (holder.isPresent() && e.getValue() > bestWeight) {
+				best = holder;
+				bestWeight = e.getValue();
+			}
+		}
+		return best;
+	}
 }

@@ -1,0 +1,123 @@
+package io.github.mackle449.trimsgalore.recipe;
+
+import com.mojang.serialization.MapCodec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import io.github.mackle449.trimsgalore.trim.DustComposition;
+import io.github.mackle449.trimsgalore.trim.PaletteSource;
+import io.github.mackle449.trimsgalore.trim.TrimsGaloreComponents;
+import io.github.mackle449.trimsgalore.trim.TrimsGaloreTrim;
+import java.util.List;
+import java.util.Optional;
+import net.minecraft.core.Holder;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.item.crafting.PlacementInfo;
+import net.minecraft.world.item.crafting.Recipe;
+import net.minecraft.world.item.crafting.RecipeSerializer;
+import net.minecraft.world.item.crafting.SimpleSmithingRecipe;
+import net.minecraft.world.item.crafting.SmithingRecipeInput;
+import net.minecraft.world.item.crafting.display.RecipeDisplay;
+import net.minecraft.world.item.crafting.display.SlotDisplay;
+import net.minecraft.world.item.crafting.display.SmithingRecipeDisplay;
+import net.minecraft.world.item.equipment.trim.TrimPattern;
+
+/**
+ * Trimming dust as the trim material at the smithing table: the same shape as vanilla {@code SmithingTrimRecipe}
+ * (template, base, addition, pattern). The result carries {@code trimsgalore:trim} with a Blend palette of the
+ * dust's composition and never {@code minecraft:trim}.
+ */
+public class DustTrimRecipe extends SimpleSmithingRecipe {
+	public static final MapCodec<DustTrimRecipe> MAP_CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
+		Recipe.CommonInfo.MAP_CODEC.forGetter(r -> r.commonInfo),
+		Ingredient.CODEC.fieldOf("template").forGetter(r -> r.template),
+		Ingredient.CODEC.fieldOf("base").forGetter(r -> r.base),
+		Ingredient.CODEC.fieldOf("addition").forGetter(r -> r.addition),
+		TrimPattern.CODEC.fieldOf("pattern").forGetter(r -> r.pattern)
+	).apply(i, DustTrimRecipe::new));
+
+	public static final StreamCodec<RegistryFriendlyByteBuf, DustTrimRecipe> STREAM_CODEC = StreamCodec.composite(
+		Recipe.CommonInfo.STREAM_CODEC, r -> r.commonInfo,
+		Ingredient.CONTENTS_STREAM_CODEC, r -> r.template,
+		Ingredient.CONTENTS_STREAM_CODEC, r -> r.base,
+		Ingredient.CONTENTS_STREAM_CODEC, r -> r.addition,
+		TrimPattern.STREAM_CODEC, r -> r.pattern,
+		DustTrimRecipe::new);
+
+	public static final RecipeSerializer<DustTrimRecipe> SERIALIZER = new RecipeSerializer<>(MAP_CODEC, STREAM_CODEC);
+
+	private final Ingredient template;
+	private final Ingredient base;
+	private final Ingredient addition;
+	private final Holder<TrimPattern> pattern;
+
+	public DustTrimRecipe(Recipe.CommonInfo commonInfo, Ingredient template, Ingredient base, Ingredient addition,
+			Holder<TrimPattern> pattern) {
+		super(commonInfo);
+		this.template = template;
+		this.base = base;
+		this.addition = addition;
+		this.pattern = pattern;
+	}
+
+	@Override
+	public ItemStack assemble(SmithingRecipeInput input) {
+		return applyDust(input.base(), input.addition(), pattern);
+	}
+
+	/** EMPTY if the dust has no composition or the base already carries this exact pattern and composition. */
+	public static ItemStack applyDust(ItemStack base, ItemStack dust, Holder<TrimPattern> pattern) {
+		DustComposition composition = dust.get(TrimsGaloreComponents.DUST);
+		if (composition == null) {
+			return ItemStack.EMPTY;
+		}
+		TrimsGaloreTrim trim = new TrimsGaloreTrim(pattern, new PaletteSource.Blend(composition), Optional.empty());
+		if (trim.equals(base.get(TrimsGaloreComponents.TRIM))) {
+			return ItemStack.EMPTY;
+		}
+		ItemStack result = base.copyWithCount(1);
+		result.set(TrimsGaloreComponents.TRIM, trim);
+		result.remove(DataComponents.TRIM);
+		return result;
+	}
+
+	public Holder<TrimPattern> pattern() {
+		return pattern;
+	}
+
+	@Override
+	public Optional<Ingredient> templateIngredient() {
+		return Optional.of(template);
+	}
+
+	@Override
+	public Ingredient baseIngredient() {
+		return base;
+	}
+
+	@Override
+	public Optional<Ingredient> additionIngredient() {
+		return Optional.of(addition);
+	}
+
+	@Override
+	public RecipeSerializer<DustTrimRecipe> getSerializer() {
+		return SERIALIZER;
+	}
+
+	@Override
+	protected PlacementInfo createPlacementInfo() {
+		return PlacementInfo.create(List.of(template, base, addition));
+	}
+
+	/** The recipe book shows the base as the result: vanilla's demo slot needs a vanilla trim material. */
+	@Override
+	public List<RecipeDisplay> display() {
+		return List.of(new SmithingRecipeDisplay(
+			template.display(), base.display(), addition.display(),
+			base.display(), new SlotDisplay.ItemSlotDisplay(Items.SMITHING_TABLE)));
+	}
+}
