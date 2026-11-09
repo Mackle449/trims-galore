@@ -1,0 +1,26 @@
+# Trims Galore
+
+A Minecraft: Java Edition mod that overhauls armor trims: new patterns and materials, a visual overhaul of
+how trims render, and more trim functionality (scope being designed; see HANDOFF.md).
+
+## Run & test
+- Setup: not scaffolded yet. Loader (Fabric / NeoForge / multiloader) and MC version are open decisions;
+  the Gradle project lands once they are settled.
+- Tests: TBD with the scaffold (Gradle `test` + in-game GameTests).
+- Run: TBD (`./gradlew runClient`).
+
+## Non-negotiables
+- Data-driven first: new patterns/materials go through vanilla registries and datapack/resource-pack JSON
+  where possible; mixins only when no data or API route exists, and each mixin is minimal and documented.
+- Never ship copied Mojang assets or textures; all art is original.
+- Workflow (HANDOFF, delegation, shipping): lean-project skill; this project's values are in
+  `docs/claude/workflow.md`.
+
+## Compact instructions
+When summarizing, keep: decisions and their reasons, files changed, commands that verified the work, the next
+step. Drop: file contents, full logs, superseded attempts. Then refresh HANDOFF.md from the summary.
+
+## Map (read a branch only when the task touches it)
+- `HANDOFF.md` - current goal, decisions, what's next (loaded at session start)
+- `docs/claude/workflow.md` - workflow values: checkouts, branches, after-merge command, safety rules
+- `docs/plans/` - future plans and phase specs; open only the one the task names

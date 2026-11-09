@@ -1,0 +1,27 @@
+# Workflow values
+Procedures live in the lean-project skill. This file holds only this project's values; `lean.py` reads the toml
+block, so keep it valid.
+
+```toml
+workflow_version = 2
+default_branch = "main"
+remote = "origin"
+branch_prefix = "Mackle449/"
+real_checkout = 'C:\Users\dowellmw\Desktop\trims-galore'
+after_merge = ""                       # one shell command run in the real checkout; "" = none
+after_merge_skip = ["*.md", "docs/**"] # skip after_merge when every changed file matches
+worker_model = "claude-sonnet-5-5"     # Orca workers always run Claude Code
+worker_effort = "medium"
+safety_rules = [
+  "Never commit copied Mojang/vanilla assets or textures; all art is original",
+  "Prefer data-driven registries and JSON over mixins; any mixin needs a one-line comment saying why",
+  "Gradle runs and GameTests have timeouts; never leave a runClient/runServer process running",
+]
+```
+
+## Checkouts
+- Real checkout: `C:\Users\dowellmw\Desktop\trims-galore` (branch `main`, tracks `origin/main`). Pull-only.
+- Coordinator: Orca worktree "trims-galore (coordinator)", not set up yet (needs the first commit on origin).
+
+## After merge
+None yet. Once the Gradle project exists, consider `./gradlew build` as a smoke check.
