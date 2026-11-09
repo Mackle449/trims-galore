@@ -10,6 +10,7 @@ Permanent decisions and code notes: `docs/claude/architecture.md`.
 - (none yet; phase 3 design not started)
 
 ## Done (newest first, keep the last few)
+- 2026-11-09 #21 `.claude/settings.json` defaults sessions/workers to `bypassPermissions` (all lean projects)
 - 2026-11-09 phase 2 closed: decisions graduated to `docs/claude/architecture.md`
 - 2026-11-09 #20 Trimming Dust icon = vanilla redstone read at runtime, shades -> palette by luminance (#18 superseded)
 - 2026-11-09 #16 step 4: Blend trims render on armor + icons, pixel-exact vs vanilla (incl. darker variants)
