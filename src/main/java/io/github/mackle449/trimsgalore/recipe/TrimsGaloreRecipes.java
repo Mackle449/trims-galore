@@ -11,5 +11,6 @@ public final class TrimsGaloreRecipes {
 	/** Registers the recipe serializers; the recipes themselves are enabled by data JSON. */
 	public static void register() {
 		Registry.register(BuiltInRegistries.RECIPE_SERIALIZER, TrimsGalore.id("mortar_blend"), MortarBlendRecipe.SERIALIZER);
+		Registry.register(BuiltInRegistries.RECIPE_SERIALIZER, TrimsGalore.id("smithing_dust_trim"), DustTrimRecipe.SERIALIZER);
 	}
 }
