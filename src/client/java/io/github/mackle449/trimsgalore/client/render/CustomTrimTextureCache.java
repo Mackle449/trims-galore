@@ -31,7 +31,11 @@ public final class CustomTrimTextureCache {
 	public record Key(Identifier baseTexture, TrimPalette palette) {
 	}
 
-	/** Full-texture handle (identity UVs): what step 3's mixin returns where vanilla returns a Handle. */
+	/**
+	 * Full-texture handle (identity UVs): what step 3's mixin returns where vanilla returns a Handle.
+	 * The backing texture is released when the entry is evicted or the cache is cleared, so never retain
+	 * an Entry across frames or resource reloads; call {@link CustomTrimTextureCache#getOrBuild} each time.
+	 */
 	public record Entry(Identifier textureLocation) implements PalettedTextureManager.Handle {
 		@Override
 		public float getU(float u) {
@@ -57,7 +61,11 @@ public final class CustomTrimTextureCache {
 		this(textureManager, DEFAULT_MAX_ENTRIES);
 	}
 
-	/** Returns the cached entry, building it on first use; empty if the base texture/palette can't be loaded. */
+	/**
+	 * Returns the cached entry, building it on first use; empty if the base texture/palette can't be loaded
+	 * (the failure is logged once and remembered until {@link #clear()}). The entry may be closed by a later
+	 * eviction or {@link #clear()}: use it immediately and do not keep it across frames or reloads.
+	 */
 	public Optional<Entry> getOrBuild(ResourceManager resources, Identifier baseTexture, TrimPalette palette) {
 		return Optional.ofNullable(cache.getOrCreate(new Key(baseTexture, palette), key -> build(resources, key)));
 	}
@@ -75,7 +83,7 @@ public final class CustomTrimTextureCache {
 		Identifier file = key.baseTexture().withPath(p -> "textures/" + p + ".png");
 		try {
 			Resource resource = resources.getResourceOrThrow(file);
-			NativeImage mapped;
+			NativeImage mapped = null;
 			try (InputStream in = resource.open(); NativeImage base = NativeImage.read(in)) {
 				PaletteMetadataSection meta = resource.metadata().getSection(PaletteMetadataSection.TYPE).orElse(null);
 				PaletteMapping mapping = PaletteMapping.NONE;
@@ -87,7 +95,21 @@ public final class CustomTrimTextureCache {
 				mapped = base.mappedCopy(mapping);
 			}
 			Identifier id = TrimsGalore.id("custom_trim/" + nextId++);
-			textureManager.register(id, new DynamicTexture(id::toString, mapped));
+			NativeImage handOver = mapped;
+			mapped = null; // ownership passes to the texture once constructed
+			DynamicTexture texture;
+			try {
+				texture = new DynamicTexture(id::toString, handOver);
+			} catch (RuntimeException e) {
+				handOver.close();
+				throw e;
+			}
+			try {
+				textureManager.register(id, texture);
+			} catch (RuntimeException e) {
+				texture.close();
+				throw e;
+			}
 			return new Entry(id);
 		} catch (IOException | RuntimeException e) {
 			TrimsGalore.LOGGER.error("Failed to build custom trim texture for {}", file, e);

@@ -58,4 +58,23 @@ class LruCacheTest {
 	void rejectsNonPositiveBound() {
 		assertThrows(IllegalArgumentException.class, () -> new LruCache<Integer, Integer>(0, v -> { }));
 	}
+
+	@Test
+	void failingKeyIsBuiltOnceUntilCleared() {
+		LruCache<Integer, String> cache = new LruCache<>(2, v -> { });
+		int[] calls = {0};
+		for (int i = 0; i < 5; i++) {
+			assertNull(cache.getOrCreate(1, k -> {
+				calls[0]++;
+				return null;
+			}));
+		}
+		assertEquals(1, calls[0]);
+		cache.clear();
+		cache.getOrCreate(1, k -> {
+			calls[0]++;
+			return null;
+		});
+		assertEquals(2, calls[0]);
+	}
 }

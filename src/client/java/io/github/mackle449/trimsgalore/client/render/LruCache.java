@@ -15,6 +15,8 @@ public final class LruCache<K, V> {
 	private final int maxEntries;
 	private final Consumer<? super V> releaser;
 	private final LinkedHashMap<K, V> map = new LinkedHashMap<>(16, 0.75f, true);
+	/** Keys whose factory returned null: remembered (bounded, LRU) so a failing build is attempted once, not every call. */
+	private final LinkedHashMap<K, Boolean> failed = new LinkedHashMap<>(16, 0.75f, true);
 
 	public LruCache(int maxEntries, Consumer<? super V> releaser) {
 		if (maxEntries < 1) {
@@ -24,14 +26,24 @@ public final class LruCache<K, V> {
 		this.releaser = Objects.requireNonNull(releaser);
 	}
 
-	/** Returns the cached value (marking it most recently used) or builds, stores and returns it; null if the factory returns null. */
+	/** Returns the cached value (marking it most recently used) or builds, stores and returns it.
+	 * If the factory returns null the key is negative-cached (until {@link #clear()}) and null is returned without retrying. */
 	public V getOrCreate(K key, Function<? super K, ? extends V> factory) {
 		V existing = map.get(key);
 		if (existing != null) {
 			return existing;
 		}
+		if (failed.containsKey(key)) {
+			return null;
+		}
 		V created = factory.apply(key);
 		if (created == null) {
+			failed.put(key, Boolean.TRUE);
+			if (failed.size() > maxEntries) {
+				Iterator<K> it = failed.keySet().iterator();
+				it.next();
+				it.remove();
+			}
 			return null;
 		}
 		map.put(key, created);
@@ -57,8 +69,9 @@ public final class LruCache<K, V> {
 		return maxEntries;
 	}
 
-	/** Releases every entry and empties the cache. */
+	/** Releases every entry, forgets recorded failures and empties the cache. */
 	public void clear() {
+		failed.clear();
 		Iterator<V> it = map.values().iterator();
 		while (it.hasNext()) {
 			V v = it.next();
