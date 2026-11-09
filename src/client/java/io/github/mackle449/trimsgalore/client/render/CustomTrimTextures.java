@@ -1,0 +1,31 @@
+package io.github.mackle449.trimsgalore.client.render;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.server.packs.resources.ResourceManager;
+import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
+
+/** Static holder for the shared custom trim texture cache (created lazily on the render thread). */
+public final class CustomTrimTextures {
+	private static CustomTrimTextureCache instance;
+
+	private CustomTrimTextures() {
+	}
+
+	public static synchronized CustomTrimTextureCache cache() {
+		if (instance == null) {
+			instance = new CustomTrimTextureCache(Minecraft.getInstance().getTextureManager());
+		}
+		return instance;
+	}
+
+	/** Reload listener: drops every runtime texture so rebuilt resources are picked up. */
+	public static ResourceManagerReloadListener reloadListener() {
+		return (ResourceManager manager) -> {
+			synchronized (CustomTrimTextures.class) {
+				if (instance != null) {
+					instance.clear();
+				}
+			}
+		};
+	}
+}

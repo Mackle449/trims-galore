@@ -10,7 +10,11 @@ import java.util.regex.Pattern;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 
-/** Exactly {@link #SIZE} ARGB colors (the 8x1 palette layout vanilla trims use). */
+/**
+ * Exactly {@link #SIZE} ARGB colors (the 8x1 palette layout vanilla trims use). Alpha is honored: vanilla's
+ * {@code PaletteMapping} multiplies it into the mapped pixels, so a raw int without alpha ({@code 0x00RRGGBB})
+ * renders invisible. Hex {@code #RRGGBB} strings are decoded as opaque; use {@code 0xFFRRGGBB} for raw ints.
+ */
 public record TrimPalette(List<Integer> colors) {
 	public static final int SIZE = 8;
 	private static final Pattern HEX = Pattern.compile("#(?:[0-9a-fA-F]{6}|[0-9a-fA-F]{8})");
