@@ -30,8 +30,10 @@ import org.joml.Vector3fc;
  * {@code RenderTypes.itemCutout(textureId)} (and the glint variants), and vanilla's item renderer picks the
  * render type per quad, so these draw through the normal item path with no mixin.
  *
- * <p>Quads are cached per texture id and dropped when the cache releases that id (ids are reused, see
- * {@link IdPool}). Render thread only.
+ * <p>A trim style needs two variants of the same geometry: tinted (tint index 0, so a layer tint can scale the
+ * brightness) and emissive (full-bright light emission). Unstyled icons use {@link Variant#PLAIN}, exactly the
+ * quads they always had. Quads are cached per texture id and variant and dropped when the cache releases that id
+ * (ids are reused, see {@link IdPool}). Render thread only.
  */
 public final class ItemTrimQuads {
 	/** Maps FaceBakery's sprite-relative UVs 1:1 onto a whole texture (u0 = v0 = 0, u1 = v1 = 1). */
@@ -52,18 +54,40 @@ public final class ItemTrimQuads {
 	public record Baked(ItemQuads quads, Supplier<Vector3fc[]> extents) {
 	}
 
-	private final Map<Identifier, Baked> byTexture = new HashMap<>();
+	/** How the quads take a style: tinted reads layer tint 0; {@code lightEmission} 15 is full-bright. */
+	public record Variant(boolean tinted, int lightEmission) {
+		public static final Variant PLAIN = new Variant(false, 0);
+
+		/** The variant a style look needs. */
+		public static Variant of(StyleRenderer.Look look) {
+			return new Variant(look.animated() || look.color() != -1, look.lightEmission());
+		}
+	}
+
+	private record Key(Identifier texture, Variant variant) {
+	}
+
+	private final Map<Key, Baked> byTexture = new HashMap<>();
 
 	public ItemTrimQuads(CustomTrimTextureCache cache) {
-		cache.addReleaseListener(byTexture::remove);
+		cache.addReleaseListener(id -> byTexture.keySet().removeIf(key -> key.texture().equals(id)));
 	}
 
 	/** Quads for a live cache entry; {@code pixels} supplies the entry's image on first use (not retained). */
 	public Baked get(Identifier textureId, Supplier<NativeImage> pixels) {
-		return byTexture.computeIfAbsent(textureId, id -> bake(id, pixels.get()));
+		return get(textureId, Variant.PLAIN, pixels);
+	}
+
+	/** As {@link #get(Identifier, Supplier)} for a style variant. */
+	public Baked get(Identifier textureId, Variant variant, Supplier<NativeImage> pixels) {
+		return byTexture.computeIfAbsent(new Key(textureId, variant), key -> bake(textureId, pixels.get(), variant));
 	}
 
 	public static Baked bake(Identifier textureId, NativeImage image) {
+		return bake(textureId, image, Variant.PLAIN);
+	}
+
+	public static Baked bake(Identifier textureId, NativeImage image, Variant variant) {
 		boolean translucent = hasTranslucentPixels(image);
 		BakedQuad.MaterialInfo material = new BakedQuad.MaterialInfo(
 			unitSprite(),
@@ -71,9 +95,10 @@ public final class ItemTrimQuads {
 			translucent ? RenderTypes.itemTranslucent(textureId) : RenderTypes.itemCutout(textureId),
 			translucent ? RenderTypes.itemTranslucentGlint(textureId) : RenderTypes.itemCutoutGlint(textureId),
 			translucent ? RenderTypes.itemTranslucentGlintSpecial(textureId) : RenderTypes.itemCutoutGlintSpecial(textureId),
-			-1, // untinted: the palette is already baked into the texture
+			// The palette is already baked into the texture; a style's brightness comes in as layer tint 0.
+			variant.tinted() ? 0 : -1,
 			null,
-			0);
+			variant.lightEmission());
 		List<BakedQuad> quads = new ArrayList<>();
 		for (ItemTrimGeometry.Face face : ItemTrimGeometry.faces(image.getWidth(), image.getHeight(),
 			(x, y) -> ARGB.alpha(image.getPixel(x, y)) == 0)) {

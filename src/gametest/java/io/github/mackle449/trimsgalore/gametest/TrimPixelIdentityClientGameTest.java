@@ -383,6 +383,8 @@ public class TrimPixelIdentityClientGameTest implements FabricClientGameTest {
 			stand.setItemSlot(EquipmentSlot.LEGS, legs);
 		});
 		context.waitTicks(10);
+		// The horizon is in the compared region: let distant chunks finish rendering so it is the same in every shot.
+		world.getConnection().waitForChunksRender();
 		return shot(context, dir, name);
 	}
 

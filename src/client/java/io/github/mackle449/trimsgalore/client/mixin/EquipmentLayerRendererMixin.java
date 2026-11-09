@@ -5,17 +5,23 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
 import com.llamalad7.mixinextras.sugar.Share;
 import com.llamalad7.mixinextras.sugar.ref.LocalRef;
+import com.mojang.blaze3d.vertex.PoseStack;
 import io.github.mackle449.trimsgalore.TrimsGalore;
 import io.github.mackle449.trimsgalore.client.render.ArmorTrimTextures;
 import io.github.mackle449.trimsgalore.client.render.BlendPaletteResolver;
 import io.github.mackle449.trimsgalore.client.render.CustomTrimTextures;
+import io.github.mackle449.trimsgalore.client.render.StyleRenderer;
 import io.github.mackle449.trimsgalore.trim.ResolvedTrim;
 import io.github.mackle449.trimsgalore.trim.TrimResolver;
 import io.github.mackle449.trimsgalore.trim.TrimsGaloreComponents;
 import java.util.Optional;
 import java.util.function.Function;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.model.Model;
+import net.minecraft.client.renderer.OrderedSubmitNodeCollector;
 import net.minecraft.client.renderer.entity.layers.EquipmentLayerRenderer;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.texture.UvMapping;
 import net.minecraft.client.resources.model.EquipmentClientInfo;
 import net.minecraft.client.resources.palette.PalettedTextureManager;
 import net.minecraft.core.Holder;
@@ -23,6 +29,7 @@ import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.util.ARGB;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.equipment.EquipmentAsset;
 import net.minecraft.world.item.equipment.trim.ArmorTrim;
@@ -33,8 +40,9 @@ import org.spongepowered.asm.mixin.injection.At;
 /**
  * Why: vanilla reads only {@code minecraft:trim} and builds trim textures from a registry material; there is no
  * data or API route to render {@code trimsgalore:trim} (custom palettes) on worn armor, so two minimal
- * MixinExtras wraps in {@code renderLayers} substitute our resolved trim. Stacks without our component never
- * touch the shared ref, so they take the untouched vanilla path.
+ * MixinExtras wraps in {@code renderLayers} substitute our resolved trim. A third wrap, on the trim layer's
+ * {@code submitModel}, applies the trim style's light and color (no API exposes those per layer). Stacks without
+ * our component never touch the shared ref, so they take the untouched vanilla path.
  */
 @Mixin(EquipmentLayerRenderer.class)
 public class EquipmentLayerRendererMixin {
@@ -96,5 +104,30 @@ public class EquipmentLayerRendererMixin {
 				}
 				return palettes.getOrPrepare(base, ArmorTrimTextures.BASE_PALETTE);
 			});
+	}
+
+	/**
+	 * The trim layer's submit ({@code submitModel} ordinal 1 in {@code renderLayers}: 0 is the armor layers' loop,
+	 * 2 the trim glint). A styled trim draws with the style's light (glowing = full-bright) and a brightness color
+	 * (pulsing); unstyled trims pass their arguments through unchanged.
+	 */
+	@WrapOperation(
+		method = RENDER_LAYERS,
+		at = @At(value = "INVOKE", ordinal = 1,
+			target = "Lnet/minecraft/client/renderer/OrderedSubmitNodeCollector;submitModel(Lnet/minecraft/client/model/Model;"
+				+ "Ljava/lang/Object;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/rendertype/RenderType;"
+				+ "IIILnet/minecraft/client/renderer/texture/UvMapping;I)V"))
+	private void trimsgalore$styleTrimLayer(
+		OrderedSubmitNodeCollector collector, Model<?> model, Object state, PoseStack poseStack, RenderType renderType,
+		int packedLight, int packedOverlay, int color, UvMapping uvMapping, int outlineColor, Operation<Void> original,
+		@Share("trimsgalore$resolved") LocalRef<ResolvedTrim> resolved
+	) {
+		ResolvedTrim trim = resolved.get();
+		if (trim != null && trim.style().isPresent()) {
+			StyleRenderer.Look look = StyleRenderer.look(trim.style());
+			packedLight = look.light(packedLight);
+			color = ARGB.multiply(color, look.color());
+		}
+		original.call(collector, model, state, poseStack, renderType, packedLight, packedOverlay, color, uvMapping, outlineColor);
 	}
 }

@@ -33,14 +33,20 @@ public final class ItemTrimLayers {
 	/**
 	 * The custom palette to draw if the stack's resolved trim is {@link PaletteSource.Colors} or
 	 * {@link PaletteSource.Blend} (blended for the item's {@code minecraft:equippable} asset, so gold dust on gold
-	 * armor takes the darker palette as vanilla's icon {@code select} does); else vanilla handles it.
+	 * armor takes the darker palette as vanilla's icon {@code select} does), or a styled {@link PaletteSource.Ref}
+	 * (its palette as is: the style needs our layer); else vanilla handles it.
 	 */
 	public static Optional<TrimPalette> customPalette(ItemStack stack) {
-		return TrimResolver.resolve(stack).map(ResolvedTrim::palette).flatMap(source -> switch (source) {
+		return TrimResolver.resolve(stack).flatMap(trim -> switch (trim.palette()) {
 			case PaletteSource.Colors colors -> Optional.of(colors.palette());
 			case PaletteSource.Blend blend -> BlendPaletteResolver.resolve(blend.composition(), equipmentAssetId(stack));
-			case PaletteSource.Ref ref -> Optional.empty();
+			case PaletteSource.Ref ref -> trim.style().isPresent() ? BlendPaletteResolver.palette(ref.paletteId()) : Optional.empty();
 		});
+	}
+
+	/** The style look for a trimmed stack's icon layer, now ({@link StyleRenderer.Look#NONE} if unstyled). */
+	public static StyleRenderer.Look trimLook(ItemStack stack) {
+		return StyleRenderer.look(TrimResolver.resolve(stack).flatMap(ResolvedTrim::style));
 	}
 
 	/** The id of the stack's {@code minecraft:equippable} asset, if any. */
@@ -71,6 +77,12 @@ public final class ItemTrimLayers {
 	 */
 	public static void appendLayer(ItemStackRenderState state, ItemStack stack, TrimPalette palette,
 		ModelRenderProperties properties, Matrix4fc localTransform, ItemDisplayContext displayContext) {
+		appendLayer(state, stack, palette, StyleRenderer.Look.NONE, properties, localTransform, displayContext);
+	}
+
+	/** As above, with the trim style's look applied to the trim layer only. */
+	public static void appendLayer(ItemStackRenderState state, ItemStack stack, TrimPalette palette, StyleRenderer.Look look,
+		ModelRenderProperties properties, Matrix4fc localTransform, ItemDisplayContext displayContext) {
 		Equippable equippable = stack.get(DataComponents.EQUIPPABLE);
 		if (equippable == null) {
 			return;
@@ -79,7 +91,7 @@ public final class ItemTrimLayers {
 		if (base.isEmpty()) {
 			return;
 		}
-		appendTexture(state, stack, new CustomTrimTextureCache.Key(base.get(), palette), properties, localTransform, displayContext);
+		appendTexture(state, stack, new CustomTrimTextureCache.Key(base.get(), palette), look, properties, localTransform, displayContext);
 	}
 
 	/**
@@ -88,6 +100,16 @@ public final class ItemTrimLayers {
 	 */
 	public static boolean appendTexture(ItemStackRenderState state, ItemStack stack, CustomTrimTextureCache.Key key,
 		ModelRenderProperties properties, Matrix4fc localTransform, ItemDisplayContext displayContext) {
+		return appendTexture(state, stack, key, StyleRenderer.Look.NONE, properties, localTransform, displayContext);
+	}
+
+	/**
+	 * As above with a style look: glowing bakes full-bright light emission into the quads (GUI items already draw
+	 * full-bright, so it shows in the world: held, dropped, framed); pulsing tints the layer and marks the render
+	 * animated so the GUI item cache redraws it every frame.
+	 */
+	public static boolean appendTexture(ItemStackRenderState state, ItemStack stack, CustomTrimTextureCache.Key key,
+		StyleRenderer.Look look, ModelRenderProperties properties, Matrix4fc localTransform, ItemDisplayContext displayContext) {
 		Minecraft minecraft = Minecraft.getInstance();
 		CustomTrimTextureCache cache = CustomTrimTextures.cache();
 		Optional<CustomTrimTextureCache.Entry> entry = cache.getOrBuild(minecraft.getResourceManager(), key);
@@ -99,10 +121,20 @@ public final class ItemTrimLayers {
 		if (!(texture instanceof DynamicTexture dynamic) || dynamic.getPixels() == null) {
 			return false;
 		}
-		ItemTrimQuads.Baked baked = quads(cache).get(textureId, dynamic::getPixels);
+		ItemTrimQuads.Variant variant = ItemTrimQuads.Variant.of(look);
+		ItemTrimQuads.Baked baked = quads(cache).get(textureId, variant, dynamic::getPixels);
 		// GUI item renders are cached by model identity; the key keeps two palettes from sharing a cached image.
 		state.appendModelIdentityElement(key);
+		if (!look.isNone()) {
+			state.appendModelIdentityElement(variant);
+			if (look.animated()) {
+				state.setAnimated();
+			}
+		}
 		ItemStackRenderState.LayerRenderState layer = state.newLayer();
+		if (variant.tinted()) {
+			layer.tintLayers().add(look.color());
+		}
 		if (stack.hasFoil()) {
 			layer.setFoilType(ItemStackRenderState.FoilType.STANDARD);
 		}
