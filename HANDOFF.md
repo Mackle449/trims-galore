@@ -2,8 +2,8 @@
 _Updated: 2026-11-09 - at most 45 lines; update in place, don't append._
 
 ## Goal right now
-Phase 2 (mortar & pestle / trimming dust): spec `docs/plans/phase-2-dust.md` (#11), 5 steps.
-Step 1 merged (#13). Step 2 (mortar recipe) dispatched to worker `phase2-step2-mortar`. Phase 1 complete (#4, #5, #7, #9, #10).
+Phase 2 (dust): spec `docs/plans/phase-2-dust.md` (#11), mockup https://claude.ai/artifact/GYzpwdBMmn2zx4cJGn34gx.
+Step 1 merged (#13); step 2 (mortar recipe) with worker `phase2-step2-mortar`. Phase 1 complete.
 
 ## Decisions for this phase (and why)
 - MC 26.3 (latest release, checked 2026-11-08), Loader 0.20.1, Fabric API 0.165.2+26.3, Loom 1.19 (non-remap,
@@ -18,11 +18,10 @@ Step 1 merged (#13). Step 2 (mortar recipe) dispatched to worker `phase2-step2-m
 
 ## Done (newest first, keep the last few)
 - 2026-11-09 #13 phase 2 step 1: dust data, `PaletteSource.Blend` (id 2), items; #12 Mending allowed
-- 2026-11-09 #11 phase 2 spec; color mockup https://claude.ai/artifact/GYzpwdBMmn2zx4cJGn34gx
 
 ## Next
 1. Review + merge step 2 PR when the worker reports; then dispatch step 3 (smithing `DustTrimRecipe` + datagen).
-2. PR #8 (after_merge `.\gradlew.bat`) still open: needs the user's merge (until then after_merge fails in cmd).
+2. PR #8 (after_merge `.\gradlew.bat`) open, needs the user's merge; until then run the build by hand.
 
 ## Open questions (for the user)
 - Style list/rules; misc features.
@@ -35,8 +34,7 @@ Step 1 merged (#13). Step 2 (mortar recipe) dispatched to worker `phase2-step2-m
 - Step 2 API: `CustomTrimTextures.cache().getOrBuild(resources, baseTexture, TrimPalette)` -> `Optional<Entry>`
   (Entry implements `PalettedTextureManager.Handle`). Empty = fall back; never retain an Entry across frames or
   reloads (evict/clear closes it). Colors are ARGB end-to-end; alpha is honored (0x00RRGGBB is invisible).
-- Component tooltips: 26.3 shows only a fixed vanilla list; add ours via Fabric
-  `ItemComponentTooltipProviderRegistry.addLast` (dust does). `Blend` falls back silently until step 4.
+- Tooltips: Fabric `ItemComponentTooltipProviderRegistry.addLast` (26.3 shows only vanilla components).
 - Client classes are on the JUnit test classpath (build.gradle), so pure render logic is testable in src/test.
 - Custom trims skip vanilla's memoized lookup and ignore `trim_overrides` (Blend will honor palette ones, step 4).
 - Icons: wrapper applies to items with a `select` on `trim_material`; base texture is per equipment slot
