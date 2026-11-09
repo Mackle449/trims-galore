@@ -17,11 +17,11 @@ Steps 1-2 merged (#13, #14); step 3 (smithing) with worker `phase2-step3-smithin
 - Repo: GitHub `Mackle449/trims-galore` (private), PR-based lean-project workflow.
 
 ## Done (newest first, keep the last few)
+- 2026-11-09 #8 after_merge uses `.\gradlew.bat` (cmd-safe)
 - 2026-11-09 #14 step 2: `MortarBlendRecipe`, `ResultSlotMixin` (Unbreaking roll needs a level), mortar recipe
 
 ## Next
 1. Review + merge step 3 PR; then dispatch step 4 (Blend rendering: resolver spike, armor + icons, pixel tests).
-2. PR #8 (after_merge `.\gradlew.bat`) open, needs the user's merge; until then run the build by hand.
 
 ## Open questions (for the user)
 - Style list/rules; misc features.
