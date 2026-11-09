@@ -4,10 +4,10 @@ A Minecraft: Java Edition mod that overhauls armor trims: new patterns and mater
 how trims render, and more trim functionality (scope being designed; see HANDOFF.md).
 
 ## Run & test
-- Setup: not scaffolded yet. Loader (Fabric / NeoForge / multiloader) and MC version are open decisions;
-  the Gradle project lands once they are settled.
-- Tests: TBD with the scaffold (Gradle `test` + in-game GameTests).
-- Run: TBD (`./gradlew runClient`).
+- Setup: JDK 25, nothing else (the Gradle wrapper fetches the rest; first run is slow).
+- Build: `./gradlew build` (also runs unit tests and GameTests).
+- Tests: `./gradlew test` (JUnit); GameTests: `./gradlew runGameTest` (headless).
+- Run: `./gradlew runClient` (always under a timeout; never leave it running).
 
 ## Non-negotiables
 - Data-driven first: new patterns/materials go through vanilla registries and datapack/resource-pack JSON
