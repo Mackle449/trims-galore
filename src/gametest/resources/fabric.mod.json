@@ -8,6 +8,9 @@
 	"entrypoints": {
 		"fabric-gametest": [
 			"io.github.mackle449.trimsgalore.gametest.TrimsGaloreGameTests"
+		],
+		"fabric-client-gametest": [
+			"io.github.mackle449.trimsgalore.gametest.TrimPixelIdentityClientGameTest"
 		]
 	}
 }
