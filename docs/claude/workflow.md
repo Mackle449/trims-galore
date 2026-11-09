@@ -21,7 +21,8 @@ safety_rules = [
 
 ## Checkouts
 - Real checkout: `C:\Users\dowellmw\Desktop\trims-galore` (branch `main`, tracks `origin/main`). Pull-only.
-- Coordinator: Orca worktree "trims-galore (coordinator)", not set up yet (needs the first commit on origin).
+- Coordinator: Orca worktree "trims-galore (coordinator)" at `C:\Users\dowellmw\orca\workspaces\trims-galore\moonfish`,
+  parked detached at `origin/main`. Never `git worktree remove` it.
 
 ## After merge
 None yet. Once the Gradle project exists, consider `./gradlew build` as a smoke check.
