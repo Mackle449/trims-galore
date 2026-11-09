@@ -2,5 +2,10 @@
 	"trimsgalore.name": "Trims Galore",
 	"item.trimsgalore.mortar_and_pestle": "Mortar and Pestle",
 	"item.trimsgalore.trimming_dust": "Trimming Dust",
-	"item.trimsgalore.trim.custom": "Custom"
+	"item.trimsgalore.trim.custom": "Custom",
+	"item.trimsgalore.style": "Style: %s",
+	"trimsgalore.style.pulsing": "Pulsing",
+	"trimsgalore.style.glowing": "Glowing",
+	"trimsgalore.style.twinkling": "Twinkling",
+	"trimsgalore.style.magmatic": "Magmatic"
 }

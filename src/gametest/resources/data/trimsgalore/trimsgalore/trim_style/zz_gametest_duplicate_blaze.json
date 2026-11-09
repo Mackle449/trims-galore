@@ -1,0 +1,7 @@
+{
+	"additive": "minecraft:blaze_powder",
+	"effect": {
+		"type": "trimsgalore:glowing"
+	},
+	"description": "Test Duplicate Blaze"
+}

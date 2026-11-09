@@ -1,0 +1,9 @@
+{
+	"additive": "minecraft:prismarine_shard",
+	"effect": {
+		"type": "trimsgalore:twinkling",
+		"density": 0.5,
+		"duration_ticks": 3
+	},
+	"description": "Test Prismarine"
+}

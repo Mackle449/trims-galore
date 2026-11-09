@@ -4,6 +4,8 @@ import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.mackle449.trimsgalore.trim.DustComposition;
 import io.github.mackle449.trimsgalore.trim.PaletteSource;
+import io.github.mackle449.trimsgalore.trim.TrimStyle;
+import io.github.mackle449.trimsgalore.trim.TrimStyleComponent;
 import io.github.mackle449.trimsgalore.trim.TrimsGaloreComponents;
 import io.github.mackle449.trimsgalore.trim.TrimsGaloreTrim;
 import java.util.List;
@@ -68,13 +70,14 @@ public class DustTrimRecipe extends SimpleSmithingRecipe {
 		return applyDust(input.base(), input.addition(), pattern);
 	}
 
-	/** EMPTY if the dust has no composition or the base already carries this exact pattern and composition. */
+	/** EMPTY if the dust has no composition or the base already carries this exact pattern, composition and style. */
 	public static ItemStack applyDust(ItemStack base, ItemStack dust, Holder<TrimPattern> pattern) {
 		DustComposition composition = dust.get(TrimsGaloreComponents.DUST);
 		if (composition == null) {
 			return ItemStack.EMPTY;
 		}
-		TrimsGaloreTrim trim = new TrimsGaloreTrim(pattern, new PaletteSource.Blend(composition), Optional.empty());
+		Optional<Holder<TrimStyle>> style = Optional.ofNullable(dust.get(TrimsGaloreComponents.STYLE)).map(TrimStyleComponent::style);
+		TrimsGaloreTrim trim = new TrimsGaloreTrim(pattern, new PaletteSource.Blend(composition), style);
 		if (trim.equals(base.get(TrimsGaloreComponents.TRIM))) {
 			return ItemStack.EMPTY;
 		}

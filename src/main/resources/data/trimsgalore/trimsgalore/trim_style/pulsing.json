@@ -1,0 +1,9 @@
+{
+	"additive": "minecraft:blaze_powder",
+	"effect": {
+		"type": "trimsgalore:pulsing"
+	},
+	"description": {
+		"translate": "trimsgalore.style.pulsing"
+	}
+}
