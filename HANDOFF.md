@@ -14,15 +14,14 @@ Phase 1 (`docs/plans/phase-1-pipeline.md`): steps 1-2 merged (#4, #5). Next: ste
 
 ## Done (newest first, keep the last few)
 - 2026-11-08 #5 phase 1 step 2: CustomTrimTextureCache (LRU 256, negative-caches failures, cleared on reload)
-- 2026-11-08 `.\gradlew build` verified in real checkout (7 GameTests pass)
+- 2026-11-08 #6 after_merge = `gradlew.bat build` (verified passing in real checkout)
 - 2026-11-08 #4 phase 1 step 1: TrimPalette, PaletteSource (Ref/Colors), `trimsgalore:trim`, TrimResolver
 - 2026-11-08 #3 phase 1 spec + decisions (docs/plans/phase-1-pipeline.md)
 - 2026-11-08 #2 phase 0 scaffold: Fabric 26.3, gametests via `fabricApi.configureTests` (src/gametest)
 - 2026-11-08 design plan (docs/plans/design.md), Fabric chosen
 
 ## Next
-1. Merge the `after_merge = ".\gradlew build"` PR (workflow.md) when the user says so.
-2. Phase 1 step 3: armor mixin (spec step 3); spike `EquipmentLayerRenderer.renderLayers` bytecode first.
+1. Phase 1 step 3: armor mixin (spec step 3); spike `EquipmentLayerRenderer.renderLayers` bytecode first.
 
 ## Open questions (for the user)
 - Style list/rules; misc features; art approach (placeholders first?).
