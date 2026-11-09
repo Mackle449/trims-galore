@@ -2,7 +2,7 @@
 _Updated: 2026-11-09 - at most 45 lines; update in place, don't append._
 
 ## Goal right now
-Phase 3 (styles): spec `docs/plans/phase-3-styles.md` (#22), 4 steps. Steps 1-2 merged (#23, #24). In flight: OKLab blend PR #25 (awaiting merge), glow-pulse worker. Permanent decisions and code notes: `docs/claude/architecture.md`.
+Phase 3 (styles): spec `docs/plans/phase-3-styles.md` (#22), 4 steps. Steps 1-2 merged (#23, #24). OKLab blend merged (#25). In flight: glow-pulse worker. Permanent decisions and code notes: `docs/claude/architecture.md`.
 
 ## Decisions for this phase (and why)
 - Additive goes in the mortar grid (not a part; consumed); one style per dust; conflicting styles = no match.
@@ -12,6 +12,7 @@ Phase 3 (styles): spec `docs/plans/phase-3-styles.md` (#22), 4 steps. Steps 1-2 
 - Styles are data (`trimsgalore:trim_style` dynamic registry, effects are code) so datapacks can add more.
 
 ## Done (newest first, keep the last few)
+- 2026-11-09 #25 dust blends in OKLab (50/50 gold+lapis = mockup's #9DB59D...)
 - 2026-11-09 #24 step 2: pulsing + glowing (3rd wrap on trim submitModel; icon quad variants, GUI is always full-bright)
 - 2026-11-09 #23 step 1: `trimsgalore:trim_style` registry (data/trimsgalore/trimsgalore/trim_style), `trimsgalore:style`
   component, mortar additive rules (assemble reuses matches() result per thread), smithing carries style
@@ -22,7 +23,7 @@ Phase 3 (styles): spec `docs/plans/phase-3-styles.md` (#22), 4 steps. Steps 1-2 
 - 2026-11-09 #16 step 4: Blend trims render on armor + icons, pixel-exact vs vanilla (incl. darker variants)
 
 ## Next
-1. Merge #25 (OKLab; 50/50 gold+lapis matches mockup), review glow-pulse PR (pulsing = light rises to full-bright;
+1. Review glow-pulse PR (pulsing = light rises to full-bright;
    GUI keeps a color pulse). Then step 3 (twinkling + magmatic overlay frames), step 4 (mockup + docs).
 2. Color-space mockup: https://claude.ai/artifact/GYzpwdBMmn2zx4cJGn34gx
 
