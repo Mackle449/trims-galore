@@ -32,14 +32,26 @@ public sealed interface PaletteSource {
 	}
 
 	enum Type implements StringRepresentable {
-		REF("ref"),
-		COLORS("colors");
+		REF(0, "ref"),
+		COLORS(1, "colors");
 
 		static final Codec<Type> CODEC = StringRepresentable.fromEnum(Type::values);
+		/** Stable wire id; never reorder or reuse. */
+		final int id;
 		private final String name;
 
-		Type(String name) {
+		Type(int id, String name) {
+			this.id = id;
 			this.name = name;
+		}
+
+		static Type byId(int id) {
+			for (Type t : values()) {
+				if (t.id == id) {
+					return t;
+				}
+			}
+			throw new DecoderException("Unknown palette source type " + id);
 		}
 
 		@Override
@@ -59,14 +71,9 @@ public sealed interface PaletteSource {
 		Identifier.CODEC.xmap(Ref::new, Ref::paletteId));
 
 	StreamCodec<ByteBuf, PaletteSource> STREAM_CODEC = ByteBufCodecs.VAR_INT.<PaletteSource>dispatch(
-		s -> s.type().ordinal(),
-		i -> {
-			if (i < 0 || i >= Type.values().length) {
-				throw new DecoderException("Unknown palette source type " + i);
-			}
-			return switch (Type.values()[i]) {
-				case REF -> Identifier.STREAM_CODEC.map(Ref::new, Ref::paletteId);
-				case COLORS -> TrimPalette.STREAM_CODEC.map(Colors::new, Colors::palette);
-			};
+		s -> s.type().id,
+		id -> switch (Type.byId(id)) {
+			case REF -> Identifier.STREAM_CODEC.map(Ref::new, Ref::paletteId);
+			case COLORS -> TrimPalette.STREAM_CODEC.map(Colors::new, Colors::palette);
 		});
 }

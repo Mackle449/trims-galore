@@ -15,6 +15,8 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import io.netty.buffer.Unpooled;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.equipment.trim.ArmorTrim;
@@ -35,12 +37,6 @@ public class TrimsGaloreGameTests {
 		return access.lookupOrThrow(Registries.TRIM_MATERIAL).getOrThrow(TrimMaterials.GOLD);
 	}
 
-	private static void check(boolean ok, String message) {
-		if (!ok) {
-			throw new AssertionError(message);
-		}
-	}
-
 	@GameTest
 	public void emptyStructure(GameTestHelper helper) {
 		helper.succeed();
@@ -57,12 +53,26 @@ public class TrimsGaloreGameTests {
 		Tag saved = ItemStack.CODEC.encodeStart(ops, stack).getOrThrow();
 		ItemStack loaded = ItemStack.CODEC.parse(ops, saved).getOrThrow();
 
-		check(trim.equals(loaded.get(TrimsGaloreComponents.TRIM)), "component changed across save/load");
+		helper.assertTrue(trim.equals(loaded.get(TrimsGaloreComponents.TRIM)), "component changed across save/load");
 		ResolvedTrim resolved = TrimResolver.resolve(loaded).orElse(null);
-		check(resolved != null, "resolver returned empty for custom trim");
-		check(resolved.pattern().equals(trim.pattern())
+		helper.assertTrue(resolved != null, "resolver returned empty for custom trim");
+		helper.assertTrue(resolved.pattern().equals(trim.pattern())
 			&& resolved.palette().equals(trim.palette())
 			&& resolved.style().equals(trim.style()), "resolved values differ");
+		helper.succeed();
+	}
+
+	@GameTest
+	public void trimStreamCodecRoundTrip(GameTestHelper helper) {
+		RegistryAccess access = helper.getLevel().registryAccess();
+		for (PaletteSource source : new PaletteSource[] {
+			new PaletteSource.Colors(PALETTE),
+			new PaletteSource.Ref(material(access).value().paletteId())}) {
+			TrimsGaloreTrim trim = new TrimsGaloreTrim(pattern(access), source, Optional.empty());
+			RegistryFriendlyByteBuf buf = new RegistryFriendlyByteBuf(Unpooled.buffer(), access);
+			TrimsGaloreTrim.STREAM_CODEC.encode(buf, trim);
+			helper.assertTrue(trim.equals(TrimsGaloreTrim.STREAM_CODEC.decode(buf)), "stream codec changed " + source);
+		}
 		helper.succeed();
 	}
 
@@ -74,9 +84,9 @@ public class TrimsGaloreGameTests {
 		stack.set(DataComponents.TRIM, new ArmorTrim(material, pattern(access)));
 
 		ResolvedTrim resolved = TrimResolver.resolve(stack).orElse(null);
-		check(resolved != null, "resolver returned empty for vanilla trim");
-		check(resolved.palette().equals(new PaletteSource.Ref(material.value().paletteId())), "palette is not Ref(material palette)");
-		check(resolved.pattern().equals(pattern(access)) && resolved.style().isEmpty(), "pattern/style wrong");
+		helper.assertTrue(resolved != null, "resolver returned empty for vanilla trim");
+		helper.assertTrue(resolved.palette().equals(new PaletteSource.Ref(material.value().paletteId())), "palette is not Ref(material palette)");
+		helper.assertTrue(resolved.pattern().equals(pattern(access)) && resolved.style().isEmpty(), "pattern/style wrong");
 		helper.succeed();
 	}
 
@@ -89,14 +99,14 @@ public class TrimsGaloreGameTests {
 		stack.set(TrimsGaloreComponents.TRIM, new TrimsGaloreTrim(ourPattern, new PaletteSource.Colors(PALETTE), Optional.empty()));
 
 		ResolvedTrim resolved = TrimResolver.resolve(stack).orElse(null);
-		check(resolved != null, "resolver returned empty");
-		check(resolved.palette().equals(new PaletteSource.Colors(PALETTE)) && resolved.pattern().equals(ourPattern), "vanilla trim won over ours");
+		helper.assertTrue(resolved != null, "resolver returned empty");
+		helper.assertTrue(resolved.palette().equals(new PaletteSource.Colors(PALETTE)) && resolved.pattern().equals(ourPattern), "vanilla trim won over ours");
 		helper.succeed();
 	}
 
 	@GameTest
 	public void noTrimResolvesEmpty(GameTestHelper helper) {
-		check(TrimResolver.resolve(new ItemStack(Items.IRON_CHESTPLATE)).isEmpty(), "expected empty");
+		helper.assertTrue(TrimResolver.resolve(new ItemStack(Items.IRON_CHESTPLATE)).isEmpty(), "expected empty");
 		helper.succeed();
 	}
 }

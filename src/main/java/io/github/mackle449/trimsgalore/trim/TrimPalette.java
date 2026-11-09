@@ -3,14 +3,17 @@ package io.github.mackle449.trimsgalore.trim;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import io.netty.buffer.ByteBuf;
+import io.netty.handler.codec.DecoderException;
 import java.util.Arrays;
 import java.util.List;
+import java.util.regex.Pattern;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 
 /** Exactly {@link #SIZE} ARGB colors (the 8x1 palette layout vanilla trims use). */
 public record TrimPalette(List<Integer> colors) {
 	public static final int SIZE = 8;
+	private static final Pattern HEX = Pattern.compile("#(?:[0-9a-fA-F]{6}|[0-9a-fA-F]{8})");
 
 	/** Each color is an int (ARGB) or a {@code "#AARRGGBB"} / {@code "#RRGGBB"} string; always encoded as ints. */
 	private static final Codec<Integer> COLOR_CODEC =
@@ -19,7 +22,8 @@ public record TrimPalette(List<Integer> colors) {
 	public static final Codec<TrimPalette> CODEC = COLOR_CODEC.listOf().comapFlatMap(TrimPalette::create, TrimPalette::colors);
 
 	public static final StreamCodec<ByteBuf, TrimPalette> STREAM_CODEC =
-		ByteBufCodecs.INT.apply(ByteBufCodecs.list(SIZE)).map(TrimPalette::new, TrimPalette::colors);
+		ByteBufCodecs.INT.apply(ByteBufCodecs.list(SIZE)).map(
+			list -> create(list).getOrThrow(DecoderException::new), TrimPalette::colors);
 
 	public TrimPalette {
 		if (colors.size() != SIZE) {
@@ -44,7 +48,7 @@ public record TrimPalette(List<Integer> colors) {
 	}
 
 	private static DataResult<Integer> parseHex(String s) {
-		if (!s.startsWith("#") || (s.length() != 7 && s.length() != 9)) {
+		if (!HEX.matcher(s).matches()) {
 			return DataResult.error(() -> "Expected #RRGGBB or #AARRGGBB, got '" + s + "'");
 		}
 		try {

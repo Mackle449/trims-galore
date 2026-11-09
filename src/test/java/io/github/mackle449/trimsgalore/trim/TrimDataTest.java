@@ -11,6 +11,8 @@ import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
 import java.util.List;
 import java.util.stream.IntStream;
+import io.netty.handler.codec.DecoderException;
+import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.resources.Identifier;
 import org.junit.jupiter.api.Test;
 
@@ -55,6 +57,20 @@ class TrimDataTest {
 		ByteBuf buf = Unpooled.buffer();
 		TrimPalette.STREAM_CODEC.encode(buf, PALETTE);
 		assertEquals(PALETTE, TrimPalette.STREAM_CODEC.decode(buf));
+	}
+
+	@Test
+	void paletteStreamWrongLengthIsDecoderException() {
+		ByteBuf buf = Unpooled.buffer();
+		ByteBufCodecs.INT.apply(ByteBufCodecs.list(TrimPalette.SIZE)).encode(buf, n(7));
+		assertThrows(DecoderException.class, () -> TrimPalette.STREAM_CODEC.decode(buf));
+	}
+
+	@Test
+	void hexRejectsSignsAndBadLengths() {
+		for (String bad : new String[] {"#-12345", "#+12345", "#-1234567", "#12345", "#1234567", "#GGGGGG", "112233"}) {
+			assertTrue(TrimPalette.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString("[\"" + bad + "\",1,2,3,4,5,6,7]")).isError(), bad);
+		}
 	}
 
 	@Test
