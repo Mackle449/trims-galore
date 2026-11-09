@@ -2,9 +2,10 @@
 _Updated: 2026-11-09 - at most 45 lines; update in place, don't append._
 
 ## Goal right now
-Phase 3 (styles): spec `docs/plans/phase-3-styles.md` (#22), 4 steps. Steps 1-2 merged (#23, #24). OKLab (#25), glow pulse (#26), overlay+twinkling (#28), magmatic lava (#27) merged. In flight: uncolored-magma worker. Permanent decisions and code notes: `docs/claude/architecture.md`.
+Phase 3 (styles): spec `docs/plans/phase-3-styles.md` (#22), 4 steps. Steps 1-2 merged (#23, #24). OKLab (#25), glow pulse (#26), overlay+twinkling (#28), magmatic lava (#27), uncolored magma (#29) merged. In flight: pulse-palette-shift worker. Permanent decisions and code notes: `docs/claude/architecture.md`.
 
 ## Decisions for this phase (and why)
+- Tests (user): workers run few JUnit + one `./gradlew build`; client GameTests/screenshots only at milestones.
 - Additive goes in the mortar grid (not a part; consumed); one style per dust; conflicting styles = no match.
 - Styles: pulsing (blaze powder), glowing (glow ink sac), twinkling (glowstone dust), magmatic (magma cream);
   animate on armor, icons and the dust icon. No custom shaders (Iris compatibility).
@@ -12,6 +13,7 @@ Phase 3 (styles): spec `docs/plans/phase-3-styles.md` (#22), 4 steps. Steps 1-2 
 - Styles are data (`trimsgalore:trim_style` dynamic registry, effects are code) so datapacks can add more.
 
 ## Done (newest first, keep the last few)
+- 2026-11-09 #29 uncolored magma dust (PaletteSource.None id 3, style JSON uncolored:true)
 - 2026-11-09 #27 magmatic = per-frame lava recolor (client/render/lava, source flow|still, speed), full-bright
 - 2026-11-09 #28 overlay pass, 32 MiB byte cache, twinkling asset (generated loop, sin^2, halo, interp x4, near-white)
 - 2026-11-09 #26 pulsing = glow pulse (light to full-bright; GUI color pulse via ItemDisplayContext.GUI); non-trim px test
@@ -26,9 +28,8 @@ Phase 3 (styles): spec `docs/plans/phase-3-styles.md` (#22), 4 steps. Steps 1-2 
 - 2026-11-09 #16 step 4: Blend trims render on armor + icons, pixel-exact vs vanilla (incl. darker variants)
 
 ## Next
-1. Review uncolored-magma PR (Magma Cream alone -> lava-textured trim, PaletteSource.None id 3). Then
-   `<git dir>/lean/specs/pulse-palette-shift.md`. Step 4: docs (architecture.md over 80-line budget: trim it;
-   4 mixins incl. RenderTypeAccessor) + design.md.
+1. Review pulse-palette-shift PR. Then step 4: docs (architecture.md over 80-line budget: trim; 4 mixins incl.
+   RenderTypeAccessor; add test policy to CLAUDE.md Run & test) + one phase-end client GameTest run.
 2. Project workbench artifact (mixer, styles, crafting, data): https://claude.ai/artifact/GYzpwdBMmn2zx4cJGn34gx
 
 ## Open questions (for the user)
