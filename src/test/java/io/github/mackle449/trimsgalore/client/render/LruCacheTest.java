@@ -3,6 +3,7 @@ package io.github.mackle449.trimsgalore.client.render;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -76,5 +77,61 @@ class LruCacheTest {
 			return null;
 		});
 		assertEquals(2, calls[0]);
+	}
+
+	/** A texture-like value: its weight is its byte size (w * h * 4). */
+	private record Tex(String name, int width, int height) {
+		long bytes() {
+			return (long) width * height * 4;
+		}
+	}
+
+	@Test
+	void byteBoundEvictsLeastRecentlyUsedUntilUnderBudget() {
+		List<String> released = new ArrayList<>();
+		long budget = 3 * 1024; // three 16x16 frames
+		LruCache<String, Tex> cache = new LruCache<>(budget, Tex::bytes, t -> released.add(t.name()));
+		cache.getOrCreate("a", k -> new Tex(k, 16, 16));
+		cache.getOrCreate("b", k -> new Tex(k, 16, 16));
+		cache.getOrCreate("c", k -> new Tex(k, 16, 16));
+		assertEquals(3 * 1024, cache.weight());
+		assertEquals(List.of(), released);
+		cache.getOrCreate("a", k -> null); // touch a: LRU order b, c, a
+		cache.getOrCreate("big", k -> new Tex(k, 32, 16)); // 2 KiB: b and c must go
+		assertEquals(List.of("b", "c"), released);
+		assertEquals(3 * 1024, cache.weight());
+		assertEquals(2, cache.size());
+		for (int i = 0; i < 500; i++) { // many frames: never above budget
+			cache.getOrCreate("f" + i, k -> new Tex(k, 16, 16));
+			assertTrue(cache.weight() <= budget, "weight " + cache.weight() + " after frame " + i);
+		}
+		assertEquals(3, cache.size());
+		cache.clear();
+		assertEquals(0, cache.weight());
+		assertEquals(0, cache.size());
+	}
+
+	@Test
+	void entryHeavierThanBudgetIsKeptAlone() {
+		List<String> released = new ArrayList<>();
+		LruCache<String, Tex> cache = new LruCache<>(1024, Tex::bytes, t -> released.add(t.name()));
+		cache.getOrCreate("small", k -> new Tex(k, 16, 16));
+		Tex huge = cache.getOrCreate("huge", k -> new Tex(k, 64, 64));
+		assertEquals("huge", huge.name());
+		assertEquals(List.of("small"), released);
+		assertEquals(64 * 64 * 4, cache.weight());
+		cache.getOrCreate("next", k -> new Tex(k, 16, 16));
+		assertEquals(List.of("small", "huge"), released);
+		assertEquals(1024, cache.weight());
+	}
+
+	@Test
+	void countBoundIsWeightOne() {
+		LruCache<Integer, String> cache = new LruCache<>(4, v -> { });
+		for (int i = 0; i < 10; i++) {
+			cache.getOrCreate(i, k -> "v" + k);
+		}
+		assertEquals(4, cache.weight());
+		assertEquals(4, cache.maxEntries());
 	}
 }
