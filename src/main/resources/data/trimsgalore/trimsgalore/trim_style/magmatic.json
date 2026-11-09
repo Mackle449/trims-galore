@@ -1,0 +1,9 @@
+{
+	"additive": "minecraft:magma_cream",
+	"effect": {
+		"type": "trimsgalore:magmatic"
+	},
+	"description": {
+		"translate": "trimsgalore.style.magmatic"
+	}
+}

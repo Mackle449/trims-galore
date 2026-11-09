@@ -24,12 +24,22 @@ public final class TrimsGaloreComponents {
 			.networkSynchronized(DustComposition.STREAM_CODEC)
 			.build());
 
+	/** A trimming dust's style (one per dust); see {@link TrimStyle}. */
+	public static final DataComponentType<TrimStyleComponent> STYLE = Registry.register(
+		BuiltInRegistries.DATA_COMPONENT_TYPE,
+		TrimsGalore.id("style"),
+		DataComponentType.<TrimStyleComponent>builder()
+			.persistent(TrimStyleComponent.CODEC)
+			.networkSynchronized(TrimStyleComponent.STREAM_CODEC)
+			.build());
+
 	private TrimsGaloreComponents() {
 	}
 
-	/** Forces class initialization, which registers the components, and adds the dust and trim tooltips (vanilla's list is fixed). */
+	/** Forces class initialization, which registers the components, and adds the dust, style and trim tooltips (vanilla's list is fixed). */
 	public static void register() {
 		ItemComponentTooltipProviderRegistry.addLast(DUST);
+		ItemComponentTooltipProviderRegistry.addLast(STYLE);
 		ItemComponentTooltipProviderRegistry.addLast(TRIM);
 	}
 }

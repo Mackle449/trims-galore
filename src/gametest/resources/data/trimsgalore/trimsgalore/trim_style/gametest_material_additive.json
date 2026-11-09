@@ -1,0 +1,7 @@
+{
+	"additive": "minecraft:gold_ingot",
+	"effect": {
+		"type": "trimsgalore:glowing"
+	},
+	"description": "Test Material Additive"
+}

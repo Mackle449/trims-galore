@@ -1,0 +1,9 @@
+{
+	"additive": "minecraft:glowstone_dust",
+	"effect": {
+		"type": "trimsgalore:twinkling"
+	},
+	"description": {
+		"translate": "trimsgalore.style.twinkling"
+	}
+}

@@ -9,7 +9,8 @@
 		"fabric-gametest": [
 			"io.github.mackle449.trimsgalore.gametest.TrimsGaloreGameTests",
 			"io.github.mackle449.trimsgalore.gametest.MortarGameTests",
-			"io.github.mackle449.trimsgalore.gametest.SmithingGameTests"
+			"io.github.mackle449.trimsgalore.gametest.SmithingGameTests",
+			"io.github.mackle449.trimsgalore.gametest.StyleGameTests"
 		],
 		"fabric-client-gametest": [
 			"io.github.mackle449.trimsgalore.gametest.TrimPixelIdentityClientGameTest",

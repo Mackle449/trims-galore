@@ -27,18 +27,18 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.equipment.trim.TrimPattern;
 
-/** Value of the {@code trimsgalore:trim} component. {@code style} is always empty in phase 1. */
-public record TrimsGaloreTrim(Holder<TrimPattern> pattern, PaletteSource palette, Optional<Identifier> style) implements TooltipProvider {
+/** Value of the {@code trimsgalore:trim} component. {@code style} is serialized as a plain style id, as it always was. */
+public record TrimsGaloreTrim(Holder<TrimPattern> pattern, PaletteSource palette, Optional<Holder<TrimStyle>> style) implements TooltipProvider {
 	public static final Codec<TrimsGaloreTrim> CODEC = RecordCodecBuilder.create(i -> i.group(
 		TrimPattern.CODEC.fieldOf("pattern").forGetter(TrimsGaloreTrim::pattern),
 		PaletteSource.CODEC.fieldOf("palette").forGetter(TrimsGaloreTrim::palette),
-		Identifier.CODEC.optionalFieldOf("style").forGetter(TrimsGaloreTrim::style)
+		TrimStyle.CODEC.optionalFieldOf("style").forGetter(TrimsGaloreTrim::style)
 	).apply(i, TrimsGaloreTrim::new));
 
 	public static final StreamCodec<RegistryFriendlyByteBuf, TrimsGaloreTrim> STREAM_CODEC = StreamCodec.composite(
 		TrimPattern.STREAM_CODEC, TrimsGaloreTrim::pattern,
 		PaletteSource.STREAM_CODEC, TrimsGaloreTrim::palette,
-		ByteBufCodecs.optional(Identifier.STREAM_CODEC), TrimsGaloreTrim::style,
+		ByteBufCodecs.optional(TrimStyle.STREAM_CODEC), TrimsGaloreTrim::style,
 		TrimsGaloreTrim::new);
 
 	/** Material line for a {@code Colors} palette. */
@@ -79,6 +79,7 @@ public record TrimsGaloreTrim(Holder<TrimPattern> pattern, PaletteSource palette
 				consumer.accept(CommonComponents.space().append(Component.translatable(CUSTOM_KEY).withStyle(ChatFormatting.GRAY)));
 			}
 		}
+		style.ifPresent(s -> consumer.accept(s.value().tooltipLine()));
 	}
 
 	private Component patternLine(Optional<Holder<TrimMaterial>> material) {
