@@ -1,6 +1,8 @@
 package io.github.mackle449.trimsgalore.gametest;
 
+import io.github.mackle449.trimsgalore.command.TrimsGaloreCommands;
 import io.github.mackle449.trimsgalore.trim.PaletteSource;
+import io.github.mackle449.trimsgalore.trim.TrimsGaloreTestPalettes;
 import io.github.mackle449.trimsgalore.trim.ResolvedTrim;
 import io.github.mackle449.trimsgalore.trim.TrimPalette;
 import io.github.mackle449.trimsgalore.trim.TrimResolver;
@@ -107,6 +109,21 @@ public class TrimsGaloreGameTests {
 	@GameTest
 	public void noTrimResolvesEmpty(GameTestHelper helper) {
 		helper.assertTrue(TrimResolver.resolve(new ItemStack(Items.IRON_CHESTPLATE)).isEmpty(), "expected empty");
+		helper.succeed();
+	}
+
+	@GameTest
+	public void commandSetterPutsResolvableColorsTrimOnChestplate(GameTestHelper helper) {
+		RegistryAccess access = helper.getLevel().registryAccess();
+		Holder<TrimPattern> coast = access.lookupOrThrow(Registries.TRIM_PATTERN).getOrThrow(TrimPatterns.COAST);
+		PaletteSource palette = new PaletteSource.Colors(TrimsGaloreTestPalettes.HOT_PINK);
+		ItemStack stack = new ItemStack(Items.IRON_CHESTPLATE);
+
+		helper.assertTrue(TrimsGaloreCommands.applyTrim(stack, coast, palette), "setter refused a chestplate");
+		ResolvedTrim resolved = TrimResolver.resolve(stack).orElse(null);
+		helper.assertTrue(resolved != null && resolved.pattern().equals(coast) && resolved.palette().equals(palette),
+			"chestplate did not resolve to the Colors trim");
+		helper.assertTrue(!TrimsGaloreCommands.applyTrim(ItemStack.EMPTY, coast, palette), "setter accepted an empty stack");
 		helper.succeed();
 	}
 }
