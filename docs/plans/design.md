@@ -20,11 +20,11 @@ A trim on an item = **pattern** x **palette** x **style**, stored in our own dat
   needs it.
 - Render code lives in its own isolated package so a NeoForge port stays possible.
 
-## Phase 1 - custom trim pipeline
+## Phase 1 - custom trim pipeline (done 2026-11-09, #4-#10)
 Data component, runtime texture generation + cache, armor and item-icon rendering, vanilla trims routed through
 it. Done when vanilla trims look identical via our path and a hard-coded test palette renders correctly.
 
-## Phase 2 - mortar and pestle, trimming dust
+## Phase 2 - mortar and pestle, trimming dust (done 2026-11-09, #11-#18)
 - Mortar and pestle blends up to 8 items (vanilla trim materials, or existing dust) into trimming dust.
 - Output count = number of input items. Every input counts as 1 part, including dust (re-blending 1 dust with
   1 item is a 50/50 mix and yields 2 dust). Palette = per-index average of the input palettes.
