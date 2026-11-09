@@ -49,18 +49,23 @@ final class GpuReadback {
 		Pending pending = new Pending();
 		GpuBuffer buffer = device.createBuffer(() -> "trimsgalore readback",
 			GpuBuffer.USAGE_MAP_READ | GpuBuffer.USAGE_COPY_DST, (long) width * height * blockSize);
-		device.createCommandEncoder().copyTextureToBuffer(texture, buffer, 0L, () -> {
-			try (buffer; GpuBufferSlice.MappedView view = buffer.map(true, false)) {
-				ByteBuffer data = view.data();
-				int[] argb = new int[width * height];
-				for (int i = 0; i < argb.length; i++) {
-					argb[i] = PixelImage.abgrToArgb(data.getInt(i * blockSize));
+		try {
+			device.createCommandEncoder().copyTextureToBuffer(texture, buffer, 0L, () -> {
+				try (buffer; GpuBufferSlice.MappedView view = buffer.map(true, false)) {
+					ByteBuffer data = view.data();
+					int[] argb = new int[width * height];
+					for (int i = 0; i < argb.length; i++) {
+						argb[i] = PixelImage.abgrToArgb(data.getInt(i * blockSize));
+					}
+					pending.result = new PixelImage(width, height, argb);
+				} catch (RuntimeException e) {
+					pending.failure = e;
 				}
-				pending.result = new PixelImage(width, height, argb);
-			} catch (RuntimeException e) {
-				pending.failure = e;
-			}
-		}, 0);
+			}, 0);
+		} catch (RuntimeException e) {
+			buffer.close(); // the completion callback will never run
+			throw e;
+		}
 		return pending;
 	}
 }

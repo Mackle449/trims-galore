@@ -74,6 +74,9 @@ public class TrimPixelIdentityClientGameTest implements FabricClientGameTest {
 	private long iconPixels;
 	private long iconIgnored;
 	private int iconPaletteSkipped;
+	private int armorPatterns;
+	/** A trim must change at least this many pixels vs the untrimmed baseline in each screenshot region. */
+	private static final long MIN_BASELINE_DIFF = 100;
 
 	@Override
 	public void runTest(ClientGameTestContext context) {
@@ -145,6 +148,7 @@ public class TrimPixelIdentityClientGameTest implements FabricClientGameTest {
 	private void compareArmor(ClientGameTestContext context, Map<Identifier, TrimPalette> palettes) {
 		List<ArmorCombo> combos = context.computeOnClient(mc -> {
 			List<Identifier> patterns = listNames(mc.getResourceManager(), ARMOR_PATTERN_DIR);
+			armorPatterns = patterns.size();
 			PalettedTextureManager vanilla = mc.getPalettedTextureManager();
 			List<ArmorCombo> list = new ArrayList<>();
 			// Prepare every vanilla handle first: allocating atlas slots can change the backing textures.
@@ -160,7 +164,7 @@ public class TrimPixelIdentityClientGameTest implements FabricClientGameTest {
 			}
 			return list;
 		});
-		if (combos.isEmpty()) {
+		if (armorPatterns < 1) {
 			failures.add("no armor patterns found under " + ARMOR_PATTERN_DIR);
 			return;
 		}
@@ -191,6 +195,11 @@ public class TrimPixelIdentityClientGameTest implements FabricClientGameTest {
 				}
 			}
 			context.runOnClient(mc -> CustomTrimTextures.cache().clear());
+		}
+		long expected = 2L * armorPatterns * palettes.size();
+		if (armorCompared != expected) {
+			failures.add("armor: compared " + armorCompared + " textures, expected 2 layers x " + armorPatterns + " patterns x "
+				+ palettes.size() + " palettes = " + expected);
 		}
 	}
 
@@ -230,6 +239,14 @@ public class TrimPixelIdentityClientGameTest implements FabricClientGameTest {
 				}
 			}
 			context.runOnClient(mc -> CustomTrimTextures.cache().clear());
+		}
+		long expected = (long) ICON_SLOTS.length * palettes.size();
+		if (iconCompared == 0) {
+			failures.add("icons: no icon combination was compared");
+		}
+		if (iconCompared + iconPaletteSkipped != expected) {
+			failures.add("icons: compared " + iconCompared + " + skipped " + iconPaletteSkipped + " != " + ICON_SLOTS.length
+				+ " slots x " + palettes.size() + " palettes = " + expected);
 		}
 	}
 
@@ -400,13 +417,14 @@ public class TrimPixelIdentityClientGameTest implements FabricClientGameTest {
 	}
 
 	/**
-	 * Within {@code region} ({x, y, w, h}): vanilla must differ from the untrimmed baseline (else nothing was
-	 * tested) and ours must equal vanilla exactly.
+	 * Within {@code region} ({x, y, w, h}): vanilla must differ from the untrimmed baseline (by at least MIN_BASELINE_DIFF pixels, else
+	 * nothing was tested) and ours must equal vanilla exactly.
 	 */
 	private void checkPair(String what, int[] region, PixelImage untrimmed, PixelImage vanilla, PixelImage ours) {
 		PixelImage.Diff baseline = PixelImage.compareRegion(untrimmed, region[0], region[1], vanilla, region[0], region[1], region[2], region[3]);
-		if (baseline.identical()) {
-			failures.add("screenshot " + what + ": vanilla trim looks identical to the untrimmed baseline, so the pair proves nothing");
+		if (baseline.mismatches() < MIN_BASELINE_DIFF) {
+			failures.add("screenshot " + what + ": vanilla trim changes only " + baseline.mismatches()
+				+ " px vs the untrimmed baseline (need >= " + MIN_BASELINE_DIFF + "), so the region may not contain the trim");
 		}
 		PixelImage.Diff diff = PixelImage.compareRegion(vanilla, region[0], region[1], ours, region[0], region[1], region[2], region[3]);
 		screenshotNotes.add("screenshot " + what + " vanilla vs custom, region " + region[2] + "x" + region[3] + " at (" + region[0] + ","
