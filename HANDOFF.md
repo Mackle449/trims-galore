@@ -2,8 +2,7 @@
 _Updated: 2026-11-09 - at most 45 lines; update in place, don't append._
 
 ## Goal right now
-Phase 3 (styles): spec `docs/plans/phase-3-styles.md` (#22), 4 steps. Steps 1-2 merged (#23, #24). OKLab (#25) and glow pulse (#26) merged. In flight: step 3a overlay+twinkling (Opus), 3b magmatic mask PR #27
-(part 1, merge only after part 2: wire in once 3a merges). Permanent decisions and code notes: `docs/claude/architecture.md`.
+Phase 3 (styles): spec `docs/plans/phase-3-styles.md` (#22), 4 steps. Steps 1-2 merged (#23, #24). OKLab (#25), glow pulse (#26), overlay+twinkling (#28) merged. In flight: magmatic part 2 on PR #27 (lava look). Permanent decisions and code notes: `docs/claude/architecture.md`.
 
 ## Decisions for this phase (and why)
 - Additive goes in the mortar grid (not a part; consumed); one style per dust; conflicting styles = no match.
@@ -13,6 +12,7 @@ Phase 3 (styles): spec `docs/plans/phase-3-styles.md` (#22), 4 steps. Steps 1-2 
 - Styles are data (`trimsgalore:trim_style` dynamic registry, effects are code) so datapacks can add more.
 
 ## Done (newest first, keep the last few)
+- 2026-11-09 #28 overlay pass, 32 MiB byte cache, twinkling asset (generated loop, sin^2, halo, interp x4, near-white)
 - 2026-11-09 #26 pulsing = glow pulse (light to full-bright; GUI color pulse via ItemDisplayContext.GUI); non-trim px test
 - 2026-11-09 #25 dust blends in OKLab (50/50 gold+lapis = mockup's #9DB59D...)
 - 2026-11-09 #24 step 2: pulsing + glowing (3rd wrap on trim submitModel; icon quad variants, GUI is always full-bright)
@@ -25,8 +25,9 @@ Phase 3 (styles): spec `docs/plans/phase-3-styles.md` (#22), 4 steps. Steps 1-2 
 - 2026-11-09 #16 step 4: Blend trims render on armor + icons, pixel-exact vs vanilla (incl. darker variants)
 
 ## Next
-1. Review 3a PR (view screenshots before re-running; check pixels numerically, the image viewer distorts dark
-   shots). Merge 3a, then send 3b part 2 (wire MagmaticMask.of into StyleRenderer + client test). Step 4 docs.
+1. Review #27 (magmatic part 2: lava flowing through trim, full-bright; check screenshots numerically). Then
+   `<git dir>/lean/specs/uncolored-magma.md`, then `pulse-palette-shift.md`. Step 4: docs (architecture.md:
+   4 mixins incl. RenderTypeAccessor, styles, OKLab) + design.md.
 2. Project workbench artifact (mixer, styles, crafting, data): https://claude.ai/artifact/GYzpwdBMmn2zx4cJGn34gx
 
 ## Open questions (for the user)
