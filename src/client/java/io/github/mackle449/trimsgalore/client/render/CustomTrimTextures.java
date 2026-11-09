@@ -20,7 +20,7 @@ public final class CustomTrimTextures {
 
 	/**
 	 * Reload listener: drops every runtime texture (and memoized blend palette) so rebuilt resources are picked up,
-	 * and reloads the twinkling sparkle animation.
+	 * reloads the twinkling sparkle animation and forgets the loaded lava.
 	 */
 	public static ResourceManagerReloadListener reloadListener() {
 		return (ResourceManager manager) -> {
@@ -31,6 +31,7 @@ public final class CustomTrimTextures {
 			}
 			BlendPaletteResolver.clear();
 			TwinklingAnimations.reload(manager);
+			LavaAnimations.reload();
 		};
 	}
 }

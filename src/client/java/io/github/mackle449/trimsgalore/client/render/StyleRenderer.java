@@ -78,6 +78,7 @@ public final class StyleRenderer {
 			case StyleEffect.Pulsing pulsing ->
 				(float) Math.clamp(wave(pulsing.periodTicks(), gameTime, partialTick) * pulsing.peakGlow(), 0.0, 1.0);
 			case StyleEffect.Glowing glowing -> 1f;
+			case StyleEffect.Magmatic magmatic -> 1f; // lava emits light: the whole trim is full-bright
 			default -> 0f;
 		};
 	}
@@ -122,9 +123,10 @@ public final class StyleRenderer {
 				? new Look(tint(guiBrightness(pulsing, gameTime, partialTick)), 0f, true)
 				: new Look(-1, glow(pulsing, gameTime, partialTick), false);
 			case StyleEffect.Glowing glowing -> new Look(-1, 1f, false);
-			// Phase 3 step 3 renders these as an overlay pass; until then they look unstyled.
-			case StyleEffect.Twinkling twinkling -> Look.NONE;
-			case StyleEffect.Magmatic magmatic -> Look.NONE;
+			case StyleEffect.Twinkling twinkling -> Look.NONE; // an overlay pass, see overlay()
+			// Magmatic recolors the trim texture per lava frame (see LavaTrims) and draws it full-bright; it is
+			// animated, so GUI item renders redraw it every frame.
+			case StyleEffect.Magmatic magmatic -> new Look(-1, 1f, true);
 		};
 	}
 

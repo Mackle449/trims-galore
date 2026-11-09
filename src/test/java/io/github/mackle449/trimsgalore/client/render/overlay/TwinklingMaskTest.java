@@ -191,7 +191,7 @@ class TwinklingMaskTest {
 		// Twinkling's mask comes from the resource manager; the client GameTest covers it.
 		assertEquals(Optional.empty(), StyleRenderer.overlay(new StyleEffect.Pulsing(40, 1f, 0.75f)));
 		assertEquals(Optional.empty(), StyleRenderer.overlay(new StyleEffect.Glowing()));
-		assertEquals(Optional.empty(), StyleRenderer.overlay(new StyleEffect.Magmatic(80, 0.25f)));
+		assertEquals(Optional.empty(), StyleRenderer.overlay(new StyleEffect.Magmatic()));
 		assertEquals(Optional.empty(), StyleRenderer.overlay(Optional.empty()));
 	}
 }

@@ -25,7 +25,7 @@ class StyleEffectTest {
 		assertEquals(new StyleEffect.Glowing(), ok("{\"type\":\"trimsgalore:glowing\"}"));
 		assertEquals(new StyleEffect.Twinkling(Identifier.fromNamespaceAndPath("trimsgalore", "overlay/twinkling")),
 			ok("{\"type\":\"trimsgalore:twinkling\"}"));
-		assertEquals(new StyleEffect.Magmatic(80, 0.25f), ok("{\"type\":\"trimsgalore:magmatic\"}"));
+		assertEquals(new StyleEffect.Magmatic(StyleEffect.Magmatic.Source.FLOW, 1f), ok("{\"type\":\"trimsgalore:magmatic\"}"));
 	}
 
 	@Test
@@ -33,7 +33,10 @@ class StyleEffectTest {
 		assertEquals(new StyleEffect.Pulsing(100, 0.5f, 0f), ok("{\"type\":\"trimsgalore:pulsing\",\"period_ticks\":100,\"peak_glow\":0.5,\"gui_min_brightness\":0}"));
 		assertEquals(new StyleEffect.Twinkling(Identifier.fromNamespaceAndPath("mypack", "overlay/stars")),
 			ok("{\"type\":\"trimsgalore:twinkling\",\"animation\":\"mypack:overlay/stars\"}"));
-		assertEquals(new StyleEffect.Magmatic(7, 1f), ok("{\"type\":\"trimsgalore:magmatic\",\"period_ticks\":7,\"width\":1}"));
+		assertEquals(new StyleEffect.Magmatic(StyleEffect.Magmatic.Source.STILL, 2.5f),
+			ok("{\"type\":\"trimsgalore:magmatic\",\"source\":\"still\",\"speed\":2.5}"));
+		assertEquals(new StyleEffect.Magmatic(StyleEffect.Magmatic.Source.STILL, 1f), ok("{\"type\":\"trimsgalore:magmatic\",\"source\":\"still\"}"));
+		assertEquals(new StyleEffect.Magmatic(StyleEffect.Magmatic.Source.FLOW, 0.5f), ok("{\"type\":\"trimsgalore:magmatic\",\"speed\":0.5}"));
 		// Only some fields given: the rest default.
 		assertEquals(new StyleEffect.Pulsing(40, 1f, 1f), ok("{\"type\":\"trimsgalore:pulsing\",\"gui_min_brightness\":1}"));
 	}
@@ -70,11 +73,14 @@ class StyleEffectTest {
 	}
 
 	@Test
-	void magmaticRangesAreValidated() {
-		assertTrue(parse("{\"type\":\"trimsgalore:magmatic\",\"period_ticks\":0}").isError());
-		assertTrue(parse("{\"type\":\"trimsgalore:magmatic\",\"width\":0}").isError());
-		assertTrue(parse("{\"type\":\"trimsgalore:magmatic\",\"width\":1.2}").isError());
-		assertTrue(parse("{\"type\":\"trimsgalore:magmatic\",\"width\":1}").isSuccess());
+	void magmaticFieldsAreValidated() {
+		assertTrue(parse("{\"type\":\"trimsgalore:magmatic\",\"speed\":0}").isError());
+		assertTrue(parse("{\"type\":\"trimsgalore:magmatic\",\"speed\":-1}").isError());
+		assertTrue(parse("{\"type\":\"trimsgalore:magmatic\",\"speed\":17}").isError());
+		assertTrue(parse("{\"type\":\"trimsgalore:magmatic\",\"speed\":16}").isSuccess());
+		assertTrue(parse("{\"type\":\"trimsgalore:magmatic\",\"source\":\"lava\"}").isError());
+		// The old band parameters are gone: unknown fields are ignored like any other.
+		assertEquals(new StyleEffect.Magmatic(), ok("{\"type\":\"trimsgalore:magmatic\",\"period_ticks\":80,\"width\":0.25}"));
 	}
 
 	@Test
@@ -84,14 +90,14 @@ class StyleEffectTest {
 		assertThrows(IllegalArgumentException.class, () -> new StyleEffect.Pulsing(10, 0f, 0.5f));
 		assertThrows(IllegalArgumentException.class, () -> new StyleEffect.Pulsing(10, 0.5f, Float.NaN));
 		assertThrows(IllegalArgumentException.class, () -> new StyleEffect.Twinkling(null));
-		assertThrows(IllegalArgumentException.class, () -> new StyleEffect.Magmatic(80, 2f));
+		assertThrows(IllegalArgumentException.class, () -> new StyleEffect.Magmatic(StyleEffect.Magmatic.Source.FLOW, 0f));
 	}
 
 	@Test
 	void roundTripKeepsTypeAndValues() {
 		for (StyleEffect effect : new StyleEffect[] {
 			new StyleEffect.Pulsing(12, 0.25f, 0.5f), new StyleEffect.Glowing(),
-			new StyleEffect.Twinkling(Identifier.fromNamespaceAndPath("mypack", "overlay/stars")), new StyleEffect.Magmatic(200, 0.75f)}) {
+			new StyleEffect.Twinkling(Identifier.fromNamespaceAndPath("mypack", "overlay/stars")), new StyleEffect.Magmatic(StyleEffect.Magmatic.Source.STILL, 0.75f)}) {
 			JsonElement json = StyleEffect.CODEC.encodeStart(JsonOps.INSTANCE, effect).getOrThrow();
 			assertEquals("trimsgalore:" + effect.kind().id().getPath(), json.getAsJsonObject().get("type").getAsString());
 			assertEquals(effect, StyleEffect.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow());

@@ -57,7 +57,7 @@ class StyleRendererTest {
 	void glowOfOtherEffects() {
 		assertEquals(1f, StyleRenderer.glow(new StyleEffect.Glowing(), 17, 0.3f), EPS);
 		assertEquals(0f, StyleRenderer.glow(new StyleEffect.Twinkling(), 17, 0.3f), EPS);
-		assertEquals(0f, StyleRenderer.glow(new StyleEffect.Magmatic(80, 0.25f), 17, 0.3f), EPS);
+		assertEquals(1f, StyleRenderer.glow(new StyleEffect.Magmatic(), 17, 0.3f), EPS); // lava emits light
 	}
 
 	// ---- light raise ----
@@ -111,7 +111,7 @@ class StyleRendererTest {
 			assertEquals(g, StyleRenderer.guiBrightness(PULSE, t + 40, 0f), EPS);
 		}
 		for (StyleEffect effect : new StyleEffect[] {
-			new StyleEffect.Glowing(), new StyleEffect.Twinkling(), new StyleEffect.Magmatic(80, 0.25f)}) {
+			new StyleEffect.Glowing(), new StyleEffect.Twinkling(), new StyleEffect.Magmatic()}) {
 			assertEquals(1f, StyleRenderer.guiBrightness(effect, 17, 0.3f), EPS, effect.toString());
 		}
 	}
@@ -151,7 +151,14 @@ class StyleRendererTest {
 		assertEquals(-1, quarter.color());
 		assertEquals(8, quarter.lightEmission()); // round(15 * 0.5)
 		assertTrue(StyleRenderer.look(new StyleEffect.Twinkling(), 5, 0f, false).isNone());
-		assertTrue(StyleRenderer.look(new StyleEffect.Magmatic(80, 0.25f), 5, 0f, false).isNone());
+		for (boolean gui : new boolean[] {false, true}) {
+			StyleRenderer.Look lava = StyleRenderer.look(new StyleEffect.Magmatic(), 5, 0f, gui);
+			assertEquals(-1, lava.color());
+			assertEquals(1f, lava.glow(), EPS);
+			assertEquals(15, lava.lightEmission());
+			assertTrue(lava.animated(), "GUI item renders must redraw lava every frame");
+			assertEquals(StyleRenderer.FULL_BRIGHT, lava.light(0));
+		}
 		assertEquals(SOME_LIGHT, StyleRenderer.Look.NONE.light(SOME_LIGHT));
 	}
 

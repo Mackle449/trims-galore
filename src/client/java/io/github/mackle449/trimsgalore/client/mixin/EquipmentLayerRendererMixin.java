@@ -10,6 +10,7 @@ import io.github.mackle449.trimsgalore.TrimsGalore;
 import io.github.mackle449.trimsgalore.client.render.ArmorTrimTextures;
 import io.github.mackle449.trimsgalore.client.render.BlendPaletteResolver;
 import io.github.mackle449.trimsgalore.client.render.CustomTrimTextures;
+import io.github.mackle449.trimsgalore.client.render.LavaTrims;
 import io.github.mackle449.trimsgalore.client.render.StyleRenderer;
 import io.github.mackle449.trimsgalore.client.render.TrimOverlays;
 import io.github.mackle449.trimsgalore.trim.ResolvedTrim;
@@ -43,7 +44,8 @@ import org.spongepowered.asm.mixin.injection.At;
  * data or API route to render {@code trimsgalore:trim} (custom palettes) on worn armor, so two minimal
  * MixinExtras wraps in {@code renderLayers} substitute our resolved trim. A third wrap, on the trim layer's
  * {@code submitModel}, applies the trim style's light and color and submits the style's overlay pass right after
- * the trim (no API exposes those per layer or adds a pass to it). Stacks without
+ * the trim (no API exposes those per layer or adds a pass to it). Magmatic trims also swap the texture handle for
+ * the lava-recolored frame in the texture wrap. Stacks without
  * our component never touch the shared ref, so they take the untouched vanilla path.
  */
 @Mixin(EquipmentLayerRenderer.class)
@@ -94,6 +96,15 @@ public class EquipmentLayerRendererMixin {
 		Minecraft minecraft = Minecraft.getInstance();
 		PalettedTextureManager palettes = minecraft.getPalettedTextureManager();
 		var base = ArmorTrimTextures.baseTexture(trim.pattern().value().assetId(), layerType.trimAssetPrefix());
+		// Magmatic: the trim texture is the lava-driven recolor of this frame (palette-specific); else as below.
+		Optional<Object> lava = LavaTrims.magmatic(trim.style()).flatMap(effect ->
+			TrimOverlays.palette(trim, Optional.of(assetKey.identifier()))
+				.flatMap(palette -> LavaTrims.key(base, palette, effect))
+				.flatMap(lavaKey -> CustomTrimTextures.cache().getOrBuild(minecraft.getResourceManager(), lavaKey))
+				.map(entry -> (Object) entry));
+		if (lava.isPresent()) {
+			return lava.get();
+		}
 		return ArmorTrimTextures.select(
 			trim.palette(),
 			paletteId -> palettes.getOrPrepare(base, paletteId),
