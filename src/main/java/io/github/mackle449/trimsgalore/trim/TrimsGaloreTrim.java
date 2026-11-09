@@ -41,6 +41,9 @@ public record TrimsGaloreTrim(Holder<TrimPattern> pattern, PaletteSource palette
 		ByteBufCodecs.optional(Identifier.STREAM_CODEC), TrimsGaloreTrim::style,
 		TrimsGaloreTrim::new);
 
+	/** Material line for a {@code Colors} palette. */
+	public static final String CUSTOM_KEY = "item.trimsgalore.trim.custom";
+
 	private static final Component UPGRADE_TITLE = Component.translatable(
 		Util.makeDescriptionId("item", Identifier.withDefaultNamespace("smithing_template.upgrade"))).withStyle(ChatFormatting.GRAY);
 
@@ -73,7 +76,7 @@ public record TrimsGaloreTrim(Holder<TrimPattern> pattern, PaletteSource palette
 			}
 			case PaletteSource.Colors colors -> {
 				consumer.accept(patternLine(Optional.empty()));
-				consumer.accept(CommonComponents.space().append(Component.literal("Custom").withStyle(ChatFormatting.GRAY)));
+				consumer.accept(CommonComponents.space().append(Component.translatable(CUSTOM_KEY).withStyle(ChatFormatting.GRAY)));
 			}
 		}
 	}

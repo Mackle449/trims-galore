@@ -18,7 +18,7 @@ public final class CustomTrimTextures {
 		return instance;
 	}
 
-	/** Reload listener: drops every runtime texture so rebuilt resources are picked up. */
+	/** Reload listener: drops every runtime texture (and memoized blend palette) so rebuilt resources are picked up. */
 	public static ResourceManagerReloadListener reloadListener() {
 		return (ResourceManager manager) -> {
 			synchronized (CustomTrimTextures.class) {
@@ -26,6 +26,7 @@ public final class CustomTrimTextures {
 					instance.clear();
 				}
 			}
+			BlendPaletteResolver.clear();
 		};
 	}
 }

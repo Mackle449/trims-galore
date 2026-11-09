@@ -12,6 +12,7 @@ import net.minecraft.client.renderer.texture.AbstractTexture;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
@@ -29,12 +30,24 @@ public final class ItemTrimLayers {
 	private ItemTrimLayers() {
 	}
 
-	/** The custom palette to draw, if the stack's resolved trim is a {@link PaletteSource.Colors}; else vanilla handles it. */
+	/**
+	 * The custom palette to draw if the stack's resolved trim is {@link PaletteSource.Colors} or
+	 * {@link PaletteSource.Blend} (blended for the item's {@code minecraft:equippable} asset, so gold dust on gold
+	 * armor takes the darker palette as vanilla's icon {@code select} does); else vanilla handles it.
+	 */
 	public static Optional<TrimPalette> customPalette(ItemStack stack) {
-		return TrimResolver.resolve(stack)
-			.map(ResolvedTrim::palette)
-			.filter(PaletteSource.Colors.class::isInstance)
-			.map(source -> ((PaletteSource.Colors) source).palette());
+		return TrimResolver.resolve(stack).map(ResolvedTrim::palette).flatMap(source -> switch (source) {
+			case PaletteSource.Colors colors -> Optional.of(colors.palette());
+			case PaletteSource.Blend blend -> BlendPaletteResolver.resolve(blend.composition(), equipmentAssetId(stack));
+			case PaletteSource.Ref ref -> Optional.empty();
+		});
+	}
+
+	/** The id of the stack's {@code minecraft:equippable} asset, if any. */
+	public static Optional<Identifier> equipmentAssetId(ItemStack stack) {
+		return Optional.ofNullable(stack.get(DataComponents.EQUIPPABLE))
+			.flatMap(Equippable::assetId)
+			.map(ResourceKey::identifier);
 	}
 
 	/**

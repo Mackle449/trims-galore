@@ -3,12 +3,15 @@ package io.github.mackle449.trimsgalore.client.render;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 
+import io.github.mackle449.trimsgalore.trim.DustComposition;
 import io.github.mackle449.trimsgalore.trim.PaletteSource;
 import io.github.mackle449.trimsgalore.trim.TrimsGaloreTestPalettes;
 import java.util.Optional;
 import net.minecraft.client.resources.model.EquipmentClientInfo;
 import net.minecraft.client.resources.palette.PalettedTextureManager;
 import net.minecraft.resources.Identifier;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
 import org.junit.jupiter.api.Test;
 
 class ArmorTrimTexturesTest {
@@ -51,17 +54,34 @@ class ArmorTrimTexturesTest {
 		Identifier gold = Identifier.withDefaultNamespace("trim/gold");
 
 		assertSame(viaRef, ArmorTrimTextures.select(new PaletteSource.Ref(gold),
-			id -> id.equals(gold) ? viaRef : fallback, p -> Optional.of(viaColors), () -> fallback));
+			id -> id.equals(gold) ? viaRef : fallback, p -> Optional.of(viaColors), c -> Optional.empty(), () -> fallback));
 		assertSame(viaColors, ArmorTrimTextures.select(new PaletteSource.Colors(TrimsGaloreTestPalettes.HOT_PINK),
 			id -> fallback,
 			p -> p.equals(TrimsGaloreTestPalettes.HOT_PINK) ? Optional.of(viaColors) : Optional.empty(),
-			() -> fallback));
+			c -> Optional.empty(), () -> fallback));
 	}
 
 	@Test
 	void emptyColorsResultFallsBack() {
 		var fallback = handle("fallback");
 		assertSame(fallback, ArmorTrimTextures.select(new PaletteSource.Colors(TrimsGaloreTestPalettes.HOT_PINK),
-			id -> handle("ref"), p -> Optional.empty(), () -> fallback));
+			id -> handle("ref"), p -> Optional.empty(), c -> Optional.empty(), () -> fallback));
+	}
+
+	@Test
+	void blendResolvesThenUsesColorsLookup() {
+		var viaColors = handle("colors");
+		var fallback = handle("fallback");
+		DustComposition gold = DustComposition.of(ResourceKey.create(Registries.TRIM_MATERIAL, Identifier.fromNamespaceAndPath("test", "gold")));
+		PaletteSource blend = new PaletteSource.Blend(gold);
+
+		assertSame(viaColors, ArmorTrimTextures.select(blend, id -> fallback,
+			p -> p.equals(TrimsGaloreTestPalettes.HOT_PINK) ? Optional.of(viaColors) : Optional.empty(),
+			c -> c.equals(gold) ? Optional.of(TrimsGaloreTestPalettes.HOT_PINK) : Optional.empty(), () -> fallback));
+		// Nothing resolves, or the texture can't be built: fall back.
+		assertSame(fallback, ArmorTrimTextures.select(blend, id -> fallback, p -> Optional.of(viaColors),
+			c -> Optional.empty(), () -> fallback));
+		assertSame(fallback, ArmorTrimTextures.select(blend, id -> fallback, p -> Optional.empty(),
+			c -> Optional.of(TrimsGaloreTestPalettes.HOT_PINK), () -> fallback));
 	}
 }

@@ -7,10 +7,12 @@ import com.llamalad7.mixinextras.sugar.Share;
 import com.llamalad7.mixinextras.sugar.ref.LocalRef;
 import io.github.mackle449.trimsgalore.TrimsGalore;
 import io.github.mackle449.trimsgalore.client.render.ArmorTrimTextures;
+import io.github.mackle449.trimsgalore.client.render.BlendPaletteResolver;
 import io.github.mackle449.trimsgalore.client.render.CustomTrimTextures;
 import io.github.mackle449.trimsgalore.trim.ResolvedTrim;
 import io.github.mackle449.trimsgalore.trim.TrimResolver;
 import io.github.mackle449.trimsgalore.trim.TrimsGaloreComponents;
+import java.util.Optional;
 import java.util.function.Function;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.entity.layers.EquipmentLayerRenderer;
@@ -20,7 +22,9 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.equipment.EquipmentAsset;
 import net.minecraft.world.item.equipment.trim.ArmorTrim;
 import net.minecraft.world.item.equipment.trim.TrimMaterial;
 import org.spongepowered.asm.mixin.Mixin;
@@ -70,7 +74,8 @@ public class EquipmentLayerRendererMixin {
 	private Object trimsgalore$customTrimTexture(
 		Function<Object, Object> lookup, Object key, Operation<Object> original,
 		@Share("trimsgalore$resolved") LocalRef<ResolvedTrim> resolved,
-		@Local(argsOnly = true) EquipmentClientInfo.LayerType layerType
+		@Local(argsOnly = true) EquipmentClientInfo.LayerType layerType,
+		@Local(argsOnly = true) ResourceKey<EquipmentAsset> assetKey
 	) {
 		ResolvedTrim trim = resolved.get();
 		if (trim == null) {
@@ -83,6 +88,7 @@ public class EquipmentLayerRendererMixin {
 			trim.palette(),
 			paletteId -> palettes.getOrPrepare(base, paletteId),
 			colors -> CustomTrimTextures.cache().getOrBuild(minecraft.getResourceManager(), base, colors),
+			composition -> BlendPaletteResolver.resolve(composition, Optional.of(assetKey.identifier())),
 			() -> {
 				if (!loggedFallback) {
 					loggedFallback = true;
