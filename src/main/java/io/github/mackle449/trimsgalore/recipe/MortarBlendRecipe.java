@@ -34,6 +34,9 @@ import org.jspecify.annotations.Nullable;
  * equal parts. One more item may be an additive (any item that is some {@link TrimStyle}'s {@code additive} and not a
  * trim material): it is consumed, is not a part, and gives every dust of the craft its style. With an additive the
  * grid holds the mortar, the additive and 1-7 parts.
+ * <p>An <b>uncolored dust</b> (a style with {@code uncolored}, no composition) in the grid is a style carrier like an
+ * additive: consumed, sets the style, not a part. The mortar plus exactly one additive whose style is uncolored and
+ * no parts makes 1 uncolored dust (style, no composition). Two carriers, or an uncolored dust alone, do not match.
  * <p>Style: the additive's, else the one style all styled inputs share, else none. No match with 2+ additives, an
  * additive and no parts, inputs of 2+ different styles, or an additive whose style differs from an input's.
  * <p>The mortar stays in the grid with 1 damage per craft (Unbreaking applies on the server) and breaks at max damage.
@@ -56,6 +59,10 @@ public class MortarBlendRecipe extends CustomRecipe {
 	 * blend.
 	 */
 	private record Resolved(int mortarSlot, List<DustComposition> inputs, Optional<Holder<TrimStyle>> style) {
+		/** Mortar + one uncolored additive and no parts: 1 uncolored dust. */
+		boolean uncoloredResult() {
+			return inputs.isEmpty();
+		}
 	}
 
 	/** What {@code matches} last resolved on this thread, for exactly this input object (see the class comment). */
@@ -75,8 +82,10 @@ public class MortarBlendRecipe extends CustomRecipe {
 	public ItemStack assemble(CraftingInput input) {
 		return resolveRemembered(input)
 			.map(r -> {
-				ItemStack dust = new ItemStack(TrimsGaloreItems.TRIMMING_DUST, r.inputs().size());
-				dust.set(TrimsGaloreComponents.DUST, DustComposition.blend(r.inputs()));
+				ItemStack dust = new ItemStack(TrimsGaloreItems.TRIMMING_DUST, r.uncoloredResult() ? 1 : r.inputs().size());
+				if (!r.uncoloredResult()) {
+					dust.set(TrimsGaloreComponents.DUST, DustComposition.blend(r.inputs()));
+				}
 				r.style().ifPresent(style -> dust.set(TrimsGaloreComponents.STYLE, new TrimStyleComponent(style)));
 				return dust;
 			})
@@ -142,6 +151,7 @@ public class MortarBlendRecipe extends CustomRecipe {
 		List<DustComposition> parts = new ArrayList<>();
 		List<Holder<TrimStyle>> inputStyles = new ArrayList<>();
 		Holder<TrimStyle> additive = null;
+		boolean carrierIsDust = false;
 		for (int i = 0; i < input.size(); i++) {
 			ItemStack stack = input.getItem(i);
 			if (stack.isEmpty()) {
@@ -167,16 +177,30 @@ public class MortarBlendRecipe extends CustomRecipe {
 				continue;
 			}
 			// Not a part (trim materials were handled above, so they win over a style additive). Dust without a
-			// composition is never an additive.
-			Optional<Holder<TrimStyle>> style = registries == null || stack.is(TrimsGaloreItems.TRIMMING_DUST)
-				? Optional.empty() : TrimStyles.byAdditive(registries, stack);
+			// composition is a style carrier only if it is uncolored dust; other dust is never an additive.
+			Optional<Holder<TrimStyle>> style;
+			if (stack.is(TrimsGaloreItems.TRIMMING_DUST)) {
+				TrimStyleComponent dustStyle = stack.get(TrimsGaloreComponents.STYLE);
+				style = dustStyle != null && dustStyle.style().value().uncolored() ? Optional.of(dustStyle.style()) : Optional.empty();
+				carrierIsDust = true;
+			} else {
+				style = registries == null ? Optional.empty() : TrimStyles.byAdditive(registries, stack);
+				carrierIsDust = false;
+			}
 			if (style.isEmpty() || additive != null) {
 				return Optional.empty();
 			}
 			additive = style.get();
 		}
-		if (mortarSlot < 0 || parts.isEmpty()) {
-			return Optional.empty(); // also covers an additive with no parts
+		if (mortarSlot < 0 || additive == null && parts.isEmpty()) {
+			return Optional.empty();
+		}
+		if (parts.isEmpty()) {
+			// Only an uncolored additive item alone makes uncolored dust (not an uncolored dust, not a plain additive).
+			if (carrierIsDust || !additive.value().uncolored()) {
+				return Optional.empty();
+			}
+			return Optional.of(new Resolved(mortarSlot, parts, Optional.of(additive)));
 		}
 		Holder<TrimStyle> result = additive;
 		for (Holder<TrimStyle> style : inputStyles) {

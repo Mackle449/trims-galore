@@ -19,6 +19,14 @@ public sealed interface StyleEffect {
 	Kind kind();
 
 	/**
+	 * True if the effect can render a trim with no palette ({@link PaletteSource.None}) because it supplies its own
+	 * colors; a style may set {@code "uncolored": true} only on such an effect.
+	 */
+	default boolean supportsUncolored() {
+		return false;
+	}
+
+	/**
 	 * The trim's light breathes from the surrounding light up to full-bright ({@code peakGlow} = 1) and back over
 	 * {@code periodTicks}. GUI icons are always full-bright, so there it is a color pulse between
 	 * {@code guiMinBrightness} and 1 on the same clock.
@@ -139,6 +147,12 @@ public sealed interface StyleEffect {
 
 		private static boolean validSpeed(float speed) {
 			return speed > 0 && speed <= MAX_SPEED;
+		}
+
+		/** Magmatic takes its colors from the lava texture itself. */
+		@Override
+		public boolean supportsUncolored() {
+			return true;
 		}
 
 		@Override

@@ -20,6 +20,8 @@ public final class LavaAnimation {
 	private final int height;
 	private final float[][] frames;
 	private final int[] order;
+	/** The source frames' own RGB (row-major, alpha ignored), for uncolored trims; null if not supplied. */
+	private final int[][] colors;
 	/** Start tick of each mask frame within the cycle, plus the cycle length at the end. */
 	private final double[] starts;
 
@@ -29,6 +31,25 @@ public final class LavaAnimation {
 	 * @param durations ticks each entry of {@code order} is shown (each at least 1)
 	 */
 	public LavaAnimation(int width, int height, float[][] luma, int[] order, int[] durations) {
+		this(width, height, luma, null, order, durations);
+	}
+
+	/**
+	 * As above, also keeping the source frames' ARGB {@code colors} (one array per frame, same shape as {@code luma})
+	 * so {@link #color} can return the lava's real colors.
+	 */
+	public LavaAnimation(int width, int height, float[][] luma, int[][] colors, int[] order, int[] durations) {
+		if (colors != null) {
+			if (colors.length != luma.length) {
+				throw new IllegalArgumentException("colors must have one array per luma frame");
+			}
+			for (int[] frame : colors) {
+				if (frame.length != width * height) {
+					throw new IllegalArgumentException("every color frame must hold width * height pixels");
+				}
+			}
+		}
+		this.colors = colors;
 		if (width <= 0 || height <= 0 || luma.length == 0) {
 			throw new IllegalArgumentException("need a non-empty source animation");
 		}
@@ -72,6 +93,11 @@ public final class LavaAnimation {
 				starts[e * STEPS + k + 1] = starts[e * STEPS + k] + durations[e] / (double) STEPS;
 			}
 		}
+	}
+
+	/** True if the real source colors are available ({@link #color}). */
+	public boolean hasColors() {
+		return colors != null;
 	}
 
 	public int width() {
@@ -133,5 +159,28 @@ public final class LavaAnimation {
 		float a = frames[order[entry]][i];
 		float b = frames[order[(entry + 1) % order.length]][i];
 		return a + (b - a) * t;
+	}
+
+	/**
+	 * The lava's own opaque color at texel (x, y) of mask frame {@code frame}: the same cross-fade and 1:1 tiled
+	 * sampling as {@link #value}, interpolating each sRGB channel linearly (rounded). Requires {@link #hasColors}.
+	 */
+	public int color(int frame, int x, int y) {
+		if (colors == null) {
+			throw new IllegalStateException("this animation has no colors");
+		}
+		int f = Math.floorMod(frame, frameCount());
+		int entry = f / STEPS;
+		int t = f % STEPS;
+		int i = Math.floorMod(y, height) * width + Math.floorMod(x, width);
+		int a = colors[order[entry]][i];
+		int b = colors[order[(entry + 1) % order.length]][i];
+		int rgb = 0xFF000000;
+		for (int shift = 16; shift >= 0; shift -= 8) {
+			int ca = (a >> shift) & 0xFF;
+			int cb = (b >> shift) & 0xFF;
+			rgb |= ((int) Math.round(ca + (cb - ca) * (t / (double) STEPS))) << shift;
+		}
+		return rgb;
 	}
 }

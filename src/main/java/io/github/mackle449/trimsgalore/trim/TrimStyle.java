@@ -1,6 +1,7 @@
 package io.github.mackle449.trimsgalore.trim;
 
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.mackle449.trimsgalore.TrimsGalore;
 import net.minecraft.ChatFormatting;
@@ -18,16 +19,25 @@ import net.minecraft.world.item.crafting.Ingredient;
 /**
  * A trim style, loaded from {@code data/<ns>/trimsgalore/trim_style/<name>.json} into the synced dynamic registry
  * {@link #KEY}. {@code additive} is the item(s) that give dust this style at the mortar; {@code effect} is how it
- * looks (code, see {@link StyleEffect}); {@code description} names it in tooltips.
+ * looks (code, see {@link StyleEffect}); {@code description} names it in tooltips. {@code uncolored} (optional,
+ * default false; the effect must support it) means the additive alone, with no material, makes an uncolored dust
+ * whose trim takes its colors from the effect ({@link PaletteSource.None}).
  */
-public record TrimStyle(Ingredient additive, StyleEffect effect, Component description) {
+public record TrimStyle(Ingredient additive, StyleEffect effect, Component description, boolean uncolored) {
 	public static final ResourceKey<Registry<TrimStyle>> KEY = ResourceKey.createRegistryKey(TrimsGalore.id("trim_style"));
 
-	public static final Codec<TrimStyle> DIRECT_CODEC = RecordCodecBuilder.create(i -> i.group(
+	public static final Codec<TrimStyle> DIRECT_CODEC = RecordCodecBuilder.<TrimStyle>create(i -> i.group(
 		Ingredient.CODEC.fieldOf("additive").forGetter(TrimStyle::additive),
 		StyleEffect.CODEC.fieldOf("effect").forGetter(TrimStyle::effect),
-		ComponentSerialization.CODEC.fieldOf("description").forGetter(TrimStyle::description)
-	).apply(i, TrimStyle::new));
+		ComponentSerialization.CODEC.fieldOf("description").forGetter(TrimStyle::description),
+		Codec.BOOL.optionalFieldOf("uncolored", false).forGetter(TrimStyle::uncolored)
+	).apply(i, (additive, effect, description, uncolored) -> new TrimStyle(additive, effect, description, uncolored))).validate(style -> !style.uncolored() || style.effect().supportsUncolored()
+		? DataResult.success(style)
+		: DataResult.error(() -> "uncolored is not supported by effect " + style.effect().kind().id()));
+
+	public TrimStyle(Ingredient additive, StyleEffect effect, Component description) {
+		this(additive, effect, description, false);
+	}
 
 	/** A style by registry id: a plain id string on disk, which is what the trim and dust components store. */
 	public static final Codec<Holder<TrimStyle>> CODEC = RegistryFixedCodec.create(KEY);
@@ -35,6 +45,11 @@ public record TrimStyle(Ingredient additive, StyleEffect effect, Component descr
 
 	/** The "Style: ..." line on dust and trimmed armor. */
 	public static final String TOOLTIP_KEY = "item.trimsgalore.style";
+
+	/** The "Uncolored" line on dust that has a style and no material. */
+	public static final String UNCOLORED_KEY = "item.trimsgalore.uncolored";
+	/** The material line of a trim with no palette (uncolored magma). */
+	public static final String UNCOLORED_MATERIAL_KEY = "item.trimsgalore.trim.uncolored";
 
 	public Component tooltipLine() {
 		return Component.translatable(TOOLTIP_KEY, description).withStyle(ChatFormatting.GRAY);

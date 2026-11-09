@@ -50,7 +50,7 @@ public record TrimsGaloreTrim(Holder<TrimPattern> pattern, PaletteSource palette
 	/**
 	 * Vanilla-style lines: the "Armor Trim:" header, the pattern, then the material. Blend lists the composition
 	 * (as the dust tooltip does) in the largest material's style; Ref names the material whose palette it is, if any;
-	 * Colors is "Custom".
+	 * Colors is "Custom"; None (uncolored) is "Material: Magma".
 	 */
 	@Override
 	public void addToTooltip(Item.TooltipContext context, Consumer<Component> consumer, TooltipFlag flag, DataComponentGetter components) {
@@ -73,6 +73,10 @@ public record TrimsGaloreTrim(Holder<TrimPattern> pattern, PaletteSource palette
 					.findFirst().map(h -> (Holder<TrimMaterial>) h));
 				consumer.accept(patternLine(material));
 				material.ifPresent(h -> consumer.accept(CommonComponents.space().append(h.value().description())));
+			}
+			case PaletteSource.None none -> {
+				consumer.accept(patternLine(Optional.empty()));
+				consumer.accept(CommonComponents.space().append(Component.translatable(TrimStyle.UNCOLORED_MATERIAL_KEY).withStyle(ChatFormatting.GRAY)));
 			}
 			case PaletteSource.Colors colors -> {
 				consumer.accept(patternLine(Optional.empty()));

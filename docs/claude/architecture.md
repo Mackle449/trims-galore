@@ -16,7 +16,8 @@ details and the why). Updated 2026-11-09 when phase 2 closed.
 - `PaletteSource`, with wire ids fixed forever (never reorder or reuse):
   - `Ref(paletteId)` = 0, a resource palette;
   - `Colors(TrimPalette)` = 1, 8 ARGB ints;
-  - `Blend(DustComposition)` = 2.
+  - `Blend(DustComposition)` = 2;
+  - `None` = 3 (no palette: only an `uncolored` style draws it, else the trim_base gray).
 
   A bare id string decodes to `Ref`.
 - Dust: `trimsgalore:dust` = `DustComposition`, a sorted map `ResourceKey<TrimMaterial> -> weight`.
@@ -24,6 +25,11 @@ details and the why). Updated 2026-11-09 when phase 2 closed.
   - `blend` counts each input as one part, rounds by largest remainder, and caps at 16 by dropping the smallest.
   - It stores a composition, never a palette, because **the server has no palette colors** (palettes are PNGs in
     resource packs). Resource packs therefore recolor dust consistently.
+- Uncolored magma dust (user, 2026-11-09): a style JSON may set `"uncolored": true` if its effect
+  `supportsUncolored()` (magmatic only; the codec rejects it elsewhere). Mortar + exactly one such additive and no
+  parts = 1 dust with `trimsgalore:style` and no `trimsgalore:dust`; an uncolored dust in a grid with parts is a
+  style carrier like an additive (consumed, not a part; 2 carriers or an uncolored dust alone = no match). Smithing
+  gives `{palette: None, style}`. Tooltips: dust "Uncolored", armor "Material: Magma".
 - Applying a trim:
   - Dust at the smithing table (`DustTrimRecipe`, one checked-in JSON per vanilla pattern) writes
     `trimsgalore:trim` with `Blend` and removes `minecraft:trim`.
@@ -65,6 +71,10 @@ details and the why). Updated 2026-11-09 when phase 2 closed.
     into sRGB so the floor holds). The base texture only supplies alpha (which pixels are trim).
   - Cache key `LavaKey(base, palette, animation, frame)` (palette-specific, unlike overlays); same key for armor
     (mixin texture wrap), icon layers and the dust icon.
+- Uncolored magmatic (`PaletteSource.None` + magmatic `uncolored`): each trim pixel is the lava texture's own color
+  (`LavaAnimation.color`: same 1:1 tiling and 4-step cross-fade as `value`, per sRGB channel), no palette or shading;
+  base alpha only picks the trim pixels. Cache key `RawLavaKey(base, animation, frame)`, same paths as `LavaKey`
+  (armor mixin, icons, dust icon from the redstone shape).
 - `BlendPaletteResolver`:
   - reads palettes with vanilla `Palette.load`;
   - blends per index in OKLab (alpha linear): perceptual, even lightness, cleaner mixes; chosen over pigment
@@ -98,6 +108,9 @@ details and the why). Updated 2026-11-09 when phase 2 closed.
   - GPU readback is async (start it on the render thread, then `waitFor`);
   - find items-atlas sprites by `getU0/getV0`;
   - icon comparisons ignore RGB at alpha 0.
+
+  Trim masks from `untrimmed vs trimmed` shots also hold world noise between shots (chunks, sky): take a second
+  untrimmed shot and keep only pixels equal in both, or compare against a trimmed shot instead.
 
   Screenshots land in `build/run/clientGameTest/` and are wiped by the next run. Call
   `world.getConnection().waitForChunksRender()` before a world shot: the horizon is in the compared regions.
