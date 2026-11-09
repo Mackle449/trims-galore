@@ -2,15 +2,17 @@
 _Updated: 2026-11-09 - at most 45 lines; update in place, don't append._
 
 ## Goal right now
-Phase 3 (styles): spec `docs/plans/phase-3-styles.md` (#22), 4 steps. Step 1 merged (#23); step 2 (pulsing + glowing render) with Opus worker `phase3-step2-cheap-effects`. Permanent decisions and code notes: `docs/claude/architecture.md`.
+Phase 3 (styles): spec `docs/plans/phase-3-styles.md` (#22), 4 steps. Steps 1-2 merged (#23, #24). In flight: OKLab blend PR #25 (awaiting merge), glow-pulse worker. Permanent decisions and code notes: `docs/claude/architecture.md`.
 
 ## Decisions for this phase (and why)
 - Additive goes in the mortar grid (not a part; consumed); one style per dust; conflicting styles = no match.
 - Styles: pulsing (blaze powder), glowing (glow ink sac), twinkling (glowstone dust), magmatic (magma cream);
   animate on armor, icons and the dust icon. No custom shaders (Iris compatibility).
+- Dust blends in OKLab (user, 2026-11-09; chosen over pigment mixing via the mockup toggle).
 - Styles are data (`trimsgalore:trim_style` dynamic registry, effects are code) so datapacks can add more.
 
 ## Done (newest first, keep the last few)
+- 2026-11-09 #24 step 2: pulsing + glowing (3rd wrap on trim submitModel; icon quad variants, GUI is always full-bright)
 - 2026-11-09 #23 step 1: `trimsgalore:trim_style` registry (data/trimsgalore/trimsgalore/trim_style), `trimsgalore:style`
   component, mortar additive rules (assemble reuses matches() result per thread), smithing carries style
 - 2026-11-09 #22 phase 3 spec (user OK'd defaults: data-driven styles, separate `trimsgalore:style` component)
@@ -20,8 +22,8 @@ Phase 3 (styles): spec `docs/plans/phase-3-styles.md` (#22), 4 steps. Step 1 mer
 - 2026-11-09 #16 step 4: Blend trims render on armor + icons, pixel-exact vs vanilla (incl. darker variants)
 
 ## Next
-1. Review step 2 PR (I review: render + client GameTests, view screenshots before re-running); then step 3
-   (twinkling + magmatic overlay frames), step 4 (mockup + docs).
+1. Merge #25 (OKLab; 50/50 gold+lapis matches mockup), review glow-pulse PR (pulsing = light rises to full-bright;
+   GUI keeps a color pulse). Then step 3 (twinkling + magmatic overlay frames), step 4 (mockup + docs).
 2. Color-space mockup: https://claude.ai/artifact/GYzpwdBMmn2zx4cJGn34gx
 
 ## Open questions (for the user)
