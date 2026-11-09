@@ -1,0 +1,15 @@
+package io.github.mackle449.trimsgalore.recipe;
+
+import io.github.mackle449.trimsgalore.TrimsGalore;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
+
+public final class TrimsGaloreRecipes {
+	private TrimsGaloreRecipes() {
+	}
+
+	/** Registers the recipe serializers; the recipes themselves are enabled by data JSON. */
+	public static void register() {
+		Registry.register(BuiltInRegistries.RECIPE_SERIALIZER, TrimsGalore.id("mortar_blend"), MortarBlendRecipe.SERIALIZER);
+	}
+}
