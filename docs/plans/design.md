@@ -28,8 +28,8 @@ it. Done when vanilla trims look identical via our path and a hard-coded test pa
 - Mortar and pestle blends up to 8 items (vanilla trim materials, or existing dust) into trimming dust.
 - Output count = number of input items. Every input counts as 1 part, including dust (re-blending 1 dust with
   1 item is a 50/50 mix and yields 2 dust). Palette = per-index average of the input palettes.
-- Dust is accepted as the trim material at the smithing table (recipe override); it carries palette (and, once
-  phase 3 lands, style).
+- Dust is accepted as the trim material at the smithing table; it carries its composition (and, once phase 3
+  lands, style). The client derives the palette (the server has no palette colors). Spec: `phase-2-dust.md`.
 
 ## Phase 3 - styles
 - Additives mixed into dust set its style, e.g. blaze powder -> pulsing, magma cream -> magmatic,
