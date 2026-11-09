@@ -1,6 +1,5 @@
 package io.github.mackle449.trimsgalore.client.model;
 
-import io.github.mackle449.trimsgalore.TrimsGalore;
 import io.github.mackle449.trimsgalore.client.render.BlendPaletteResolver;
 import io.github.mackle449.trimsgalore.client.render.CustomTrimTextureCache;
 import io.github.mackle449.trimsgalore.client.render.ItemTrimLayers;
@@ -21,13 +20,13 @@ import net.minecraft.world.item.ItemStack;
 import org.joml.Matrix4fc;
 
 /**
- * Wraps the {@code trimming_dust} item model: a dust with a resolvable composition draws our grayscale key
- * key texture recolored with its blended palette; anything else falls through to the
+ * Wraps the {@code trimming_dust} item model: a dust with a resolvable composition draws vanilla's redstone
+ * texture (read from resources at runtime) recolored with its blended palette; anything else falls through to the
  * static placeholder model.
  */
 public final class TrimmingDustItemModel extends WrapperBakedItemModel {
-	/** Our original grayscale key texture ({@code textures/item/trimming_dust_key.png}) that gets recolored. */
-	public static final Identifier SOURCE_TEXTURE = TrimsGalore.id("item/trimming_dust_key");
+	/** The vanilla texture reskinned (resolved as {@code textures/item/redstone.png}); never copied into this repo. */
+	public static final Identifier SOURCE_TEXTURE = Identifier.withDefaultNamespace("item/redstone");
 
 	private final ModelRenderProperties baseProperties;
 	private final Matrix4fc baseTransform;
