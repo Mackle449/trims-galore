@@ -1,41 +1,62 @@
 package io.github.mackle449.trimsgalore.client.render;
 
 import io.github.mackle449.trimsgalore.trim.TrimPalette;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 /**
- * Pure pixel mapping for the trimming dust icon (no GL, no NativeImage): recolors our original grayscale key
- * texture ({@code trimsgalore:item/trimming_dust_key}) with a blended palette.
+ * Pure pixel mapping for the trimming dust icon (no GL, no NativeImage): reskins the vanilla redstone texture
+ * with a blended palette. The source texture is read from the client's resources at runtime and never shipped.
  *
- * <p>Rule: every pixel with alpha &gt; 0 maps by its gray level (the blue channel; keys are gray, so R = G = B) to
- * the palette index of the nearest {@link #KEY_GRAYS} value (ties go to the lower, brighter index). The key uses
- * exactly those 8 grays, index 0 brightest; a resource pack may repaint it with other grays and nearest still
- * works. Alpha-0 pixels are unchanged; other pixels take the palette color with alpha scaled by the source alpha.
+ * <p>Rule: every pixel with alpha &gt; 0 is a shade (distinct RGB). Shades are ranked by luminance, brightest first.
+ * With at most {@link TrimPalette#SIZE} shades, rank r of n maps to palette index {@code round(r * 7 / (n - 1))}
+ * (n = 1 maps to 0), so the ranks spread over 0-7. With more shades, luminance is quantized into 8 equal bins
+ * between the brightest and darkest shade (bin 0 = brightest). Alpha-0 pixels are unchanged; other pixels take the
+ * palette color with alpha scaled by the source alpha.
  */
 public final class DustIconMapper {
-	/** The key texture's grays, palette index 0..7 (brightest first). */
-	public static final int[] KEY_GRAYS = {235, 205, 175, 145, 115, 90, 65, 45};
-
 	private DustIconMapper() {
 	}
 
-	/** The palette index (0-7) whose key gray is nearest to {@code gray} (0-255). */
-	public static int indexForGray(int gray) {
-		int best = 0;
-		for (int i = 1; i < KEY_GRAYS.length; i++) {
-			if (Math.abs(KEY_GRAYS[i] - gray) < Math.abs(KEY_GRAYS[best] - gray)) {
-				best = i;
+	/** Rec. 709 luminance of an ARGB color, 0-255 scale (alpha ignored). */
+	public static double luminance(int argb) {
+		return 0.2126 * ((argb >> 16) & 0xFF) + 0.7152 * ((argb >> 8) & 0xFF) + 0.0722 * (argb & 0xFF);
+	}
+
+	/** Maps each visible shade of {@code argb} (RGB, alpha ignored) to a palette index 0-7. */
+	public static Map<Integer, Integer> shadeIndices(int[] argb) {
+		Map<Integer, Integer> shades = new HashMap<>();
+		List<Integer> distinct = new ArrayList<>();
+		for (int pixel : argb) {
+			if ((pixel >>> 24) != 0 && shades.putIfAbsent(pixel & 0xFFFFFF, 0) == null) {
+				distinct.add(pixel & 0xFFFFFF);
 			}
 		}
-		return best;
+		// Brightest first; equal luminance ordered by RGB so the result is deterministic.
+		distinct.sort(Comparator.<Integer>comparingDouble(DustIconMapper::luminance).reversed().thenComparing(Comparator.naturalOrder()));
+		int n = distinct.size();
+		int last = TrimPalette.SIZE - 1;
+		if (n <= TrimPalette.SIZE) {
+			for (int r = 0; r < n; r++) {
+				shades.put(distinct.get(r), n == 1 ? 0 : Math.round((float) r * last / (n - 1)));
+			}
+		} else {
+			double max = luminance(distinct.get(0));
+			double range = max - luminance(distinct.get(n - 1));
+			for (int color : distinct) {
+				int bin = range == 0 ? 0 : (int) ((max - luminance(color)) / range * TrimPalette.SIZE);
+				shades.put(color, Math.min(last, bin));
+			}
+		}
+		return shades;
 	}
 
-	/** The palette index for an ARGB key pixel (its gray is the blue channel). */
-	public static int indexForPixel(int argb) {
-		return indexForGray(argb & 0xFF);
-	}
-
-	/** Recolors {@code argb} (the key texture) with {@code palette}; returns a new array. */
+	/** Recolors {@code argb} (the redstone texture) with {@code palette}; returns a new array. */
 	public static int[] remap(int[] argb, TrimPalette palette) {
+		Map<Integer, Integer> indices = shadeIndices(argb);
 		int[] out = new int[argb.length];
 		for (int i = 0; i < out.length; i++) {
 			int pixel = argb[i];
@@ -44,7 +65,7 @@ public final class DustIconMapper {
 				out[i] = pixel;
 				continue;
 			}
-			int color = palette.color(indexForPixel(pixel));
+			int color = palette.color(indices.get(pixel & 0xFFFFFF));
 			int outAlpha = Math.round(alpha * (color >>> 24) / 255f);
 			out[i] = outAlpha << 24 | (color & 0xFFFFFF);
 		}

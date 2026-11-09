@@ -47,8 +47,9 @@ details and the why). Updated 2026-11-09 when phase 2 closed.
   - uses its own `EquipmentAssetManager` copy, because vanilla's instance is private;
   - memoizes results, cleared on reload or a registry change.
 - Armor: one mixin, `EquipmentLayerRendererMixin`. Icons: Fabric model wrappers in `client/model`, no mixin.
-- Trimming Dust icon: our original grayscale key `trimsgalore:item/trimming_dust_key`. Its grays 235, 205, 175,
-  145, 115, 90, 65, 45 are palette indices 0-7 (nearest gray wins). It takes the blend with no armor overrides.
+- Trimming Dust icon: vanilla `minecraft:item/redstone` read at runtime (never copied; resource packs apply) and
+  reskinned with the blend (no armor overrides). Opaque shades are ranked by Rec.709 luminance, brightest first:
+  n <= 8 shades -> index round(r*7/(n-1)) (n = 1 -> 0); n > 8 -> 8 equal luminance bins. Alpha 0 is unchanged.
 - Tooltips: Fabric `ItemComponentTooltipProviderRegistry.addLast`, because 26.3 shows only vanilla components.
 
 ## Mixins (each documented in its file; data/API routes first)
