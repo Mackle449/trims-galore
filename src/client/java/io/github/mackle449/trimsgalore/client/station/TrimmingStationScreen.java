@@ -164,6 +164,36 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 		syncWidgets();
 	}
 
+	// ---- test hooks (client GameTests drive the real mouse handlers through these positions) --------------
+
+	/** Test hook: the editor, for assertions. */
+	public DesignEditor designEditor() {
+		return editor;
+	}
+
+	/** Test hook: screen position of the center of net cell ({@code layer}, {@code x}, {@code y}) of the current piece. */
+	public double[] netCellCenter(int layer, int x, int y) {
+		int[] b = bounds();
+		for (Region r : editor.regions()) {
+			if (r.layer() == layer && x >= r.x() && x < r.x() + r.w() && y >= r.y() && y < r.y() + r.h()) {
+				return new double[] {
+					leftPos + netPos(NET_X, NET_W, b[2], NET_SCALE, x, b[0]) + NET_SCALE / 2.0,
+					topPos + netPos(NET_Y, NET_H, b[3], NET_SCALE, y, b[1]) + NET_SCALE / 2.0};
+			}
+		}
+		throw new IllegalArgumentException("cell not on the current net: " + layer + " " + x + " " + y);
+	}
+
+	/** Test hook: screen position of the center of shade swatch {@code shade}. */
+	public double[] swatchCenter(int shade) {
+		return new double[] {leftPos + SWATCH_X + shade * SWATCH_STEP + SWATCH_SIZE / 2.0, topPos + SWATCH_Y + SWATCH_SIZE / 2.0};
+	}
+
+	/** Test hook: the net well as {left, top, width, height} in screen coordinates. */
+	public int[] netRect() {
+		return new int[] {leftPos + NET_X, topPos + NET_Y, NET_W, NET_H};
+	}
+
 	// ---- state ------------------------------------------------------------------------------------------
 
 	private ResourceKey<TrimMaterial> material() {
