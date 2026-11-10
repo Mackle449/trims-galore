@@ -7,8 +7,7 @@ Phase 4 (trim designer: trimming station, freeform designs) spec approved 2026-1
 
 ## Decisions for this phase (and why)
 - Tests (user): few JUnit + one build; client GameTests only at milestones, never a debug loop (CLAUDE.md).
-- Pulsing depth stays 7 (user, 2026-11-09): at peak the trim goes flat near-black, designs included; intended.
-- Twinkling at 60% strength (user, 2026-11-09): HALO_SCALE 0.54 (was 0.9); centre peaks 0/69/138/69.
+- User, 2026-11-09: pulsing depth 7 (flat near-black peak, intended); twinkling 60% (HALO_SCALE 0.54).
 - Phase 4 (user, 2026-11-09): see the spec; per-piece editor, procedural shades, advanced mode pins shades,
   written template consumed per use but copyable, inline storage + validation + write cooldown.
 - Design shading (user, 2026-11-10, tuned by eye vs vanilla): local only (disjoint regions never interact); ramps
