@@ -1,7 +1,7 @@
 package io.github.mackle449.trimsgalore.mixin;
 
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
-import io.github.mackle449.trimsgalore.recipe.MortarBlendRecipe;
+import io.github.mackle449.trimsgalore.recipe.MortarRecipe;
 import net.minecraft.core.NonNullList;
 import net.minecraft.world.inventory.ResultSlot;
 import net.minecraft.world.item.ItemStack;
@@ -21,6 +21,6 @@ public class ResultSlotMixin {
 		method = "getRemainingItems(Lnet/minecraft/world/item/crafting/CraftingInput;Lnet/minecraft/world/level/Level;)Lnet/minecraft/core/NonNullList;",
 		at = @At("RETURN"))
 	private NonNullList<ItemStack> trimsgalore$mortarRemainders(NonNullList<ItemStack> original, CraftingInput input, Level level) {
-		return MortarBlendRecipe.adjustRemainders(original, input, level);
+		return MortarRecipe.adjustRemainders(original, input, level);
 	}
 }
