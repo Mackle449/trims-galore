@@ -39,7 +39,7 @@ it. Done when vanilla trims look identical via our path and a hard-coded test pa
 - Custom trim template + new trimming station block with its own menu/screen.
 - Freeform pixel drawing on the armor texture layout; the design is stored on the template item.
 - Designs export/import as share codes.
-- Client sends design -> server validates size/content -> stored on item.
+- Client sends design -> server validates size/content -> stored on item. Spec: `phase-4-designer.md`.
 
 ## Scope
 - Armor only at first (incl. modded armor that uses vanilla-style rendering). The data and render model are
