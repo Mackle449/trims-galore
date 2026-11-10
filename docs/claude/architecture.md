@@ -48,8 +48,7 @@ Permanent decisions and gotchas; specs in `docs/plans/` hold the why (styles: `p
   luminance (n <= 8 -> index round(r*7/(n-1)); n > 8 -> 8 luminance bins), alpha 0 unchanged.
 - Style effects share one clock (`StyleRenderer`, game time, so all pieces sync; tests pin it with `overrideClock`).
   No custom shaders (Iris compatibility). All effects animate on armor, icons, held/dropped items, dust icon.
-  - Glowing: full-bright light. Armor: the mixin's light argument; items: quad light emission (GUI is always
-    full-bright).
+  - Glowing: full-bright light (armor: the mixin's light argument; items: quad emission; GUI is always full-bright).
   - Pulsing: palette shift, never light. Bright shades slide toward index 7 and back (OKLab, alpha linear),
     quantized to 1/4 steps (29 palettes) for the cache; a `Ref` is read as colors first. Shift 0 = the unstyled trim.
   - Twinkling (`client/render/overlay`, pure `OverlayMask`): a second full-bright translucent pass with a white
