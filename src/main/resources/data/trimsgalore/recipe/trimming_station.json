@@ -1,0 +1,17 @@
+{
+	"type": "minecraft:crafting_shaped",
+	"category": "misc",
+	"pattern": [
+		"A A",
+		" T ",
+		"C C"
+	],
+	"key": {
+		"A": "minecraft:amethyst_shard",
+		"T": "minecraft:smithing_table",
+		"C": "minecraft:copper_ingot"
+	},
+	"result": {
+		"id": "trimsgalore:trimming_station"
+	}
+}

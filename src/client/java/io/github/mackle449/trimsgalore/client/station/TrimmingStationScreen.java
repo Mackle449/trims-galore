@@ -1,0 +1,473 @@
+package io.github.mackle449.trimsgalore.client.station;
+
+import io.github.mackle449.trimsgalore.client.render.BlendPaletteResolver;
+import io.github.mackle449.trimsgalore.client.render.design.DesignShader;
+import io.github.mackle449.trimsgalore.item.TrimsGaloreItems;
+import io.github.mackle449.trimsgalore.station.TrimmingStationMenu;
+import io.github.mackle449.trimsgalore.station.WriteDesignPayload;
+import io.github.mackle449.trimsgalore.trim.Cells;
+import io.github.mackle449.trimsgalore.trim.DustComposition;
+import io.github.mackle449.trimsgalore.trim.PieceRegions.Region;
+import io.github.mackle449.trimsgalore.trim.TrimDesign;
+import io.github.mackle449.trimsgalore.trim.TrimPalette;
+import io.github.mackle449.trimsgalore.trim.TrimsGaloreComponents;
+import java.util.List;
+import java.util.Optional;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.components.Tooltip;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.equipment.trim.TrimMaterial;
+import net.minecraft.world.item.equipment.trim.TrimMaterials;
+
+/**
+ * The trimming station's flat editor. All editing state lives in {@link DesignEditor}; this class lays the current
+ * piece's {@link Region}s out as a net at their sheet positions, turns mouse input into paints, shows a live shaded
+ * preview ({@link DesignShader} + a preview material's palette, never stored) and sends the Write packet.
+ *
+ * <p>Layout (screen-relative, {@link #imageWidth} x {@link #imageHeight}): piece tabs and name field on top, the net
+ * under them on the left ({@link #NET_X}, {@link #NET_Y}), the shade picker and undo row below it, and on the right
+ * the preview, material button, the menu's input and output slots and the Write button. Left mouse draws, right
+ * mouse erases, dragging paints.
+ *
+ * <p>A written template appearing in the input slot loads its design into the editor (never consumed); Write is
+ * enabled only with a blank in the input, an empty output and a drawing the server would accept.
+ */
+public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStationMenu> {
+	private static final int WIDTH = 304;
+	private static final int HEIGHT = 240;
+
+	private static final int NET_X = 8;
+	private static final int NET_Y = 38;
+	private static final int NET_W = 200;
+	private static final int NET_H = 80;
+	private static final int NET_SCALE = 5;
+
+	private static final int PREVIEW_X = 216;
+	private static final int PREVIEW_Y = 38;
+	private static final int PREVIEW_W = 80;
+	private static final int PREVIEW_H = 38;
+	private static final int PREVIEW_SCALE = 2;
+
+	private static final int SWATCH_X = 80;
+	private static final int SWATCH_Y = 121;
+	private static final int SWATCH_SIZE = 12;
+	private static final int SWATCH_STEP = 14;
+
+	private static final int PANEL = 0xFFC6C6C6;
+	private static final int PANEL_LIGHT = 0xFFFFFFFF;
+	private static final int PANEL_DARK = 0xFF555555;
+	private static final int WELL = 0xFF2A2A30;
+	private static final int CHECKER_A = 0xFF4A4A52;
+	private static final int CHECKER_B = 0xFF42424A;
+	private static final int PIN_MARK = 0xFFFFAA00;
+	private static final int TEXT_DARK = 0xFF404040;
+	private static final int TEXT_GRAY = 0xFF606060;
+
+	/** Preview materials (vanilla keys; the palette comes from the client's registry, so packs recolor them). */
+	private static final List<ResourceKey<TrimMaterial>> PREVIEW_MATERIALS = List.of(
+		TrimMaterials.IRON, TrimMaterials.COPPER, TrimMaterials.GOLD, TrimMaterials.DIAMOND, TrimMaterials.EMERALD,
+		TrimMaterials.AMETHYST, TrimMaterials.REDSTONE, TrimMaterials.LAPIS, TrimMaterials.QUARTZ, TrimMaterials.NETHERITE);
+	private static final String[] PIECE_KEYS = {"head", "chest", "legs", "feet"};
+
+	private final DesignEditor editor = new DesignEditor();
+	private final Button[] tabs = new Button[DesignEditor.PIECES.length];
+	private Button advancedButton;
+	private Button undoButton;
+	private Button redoButton;
+	private Button clearButton;
+	private Button materialButton;
+	private Button writeButton;
+	private EditBox nameBox;
+
+	private int materialIndex = 2;
+	private Optional<TrimPalette> palette = Optional.empty();
+	private boolean paletteResolved;
+
+	/** Shaded grayscale of each layer (alpha 0 = empty), rebuilt when {@link DesignEditor#version()} changes. */
+	private int[] shaded1 = new int[Cells.COUNT];
+	private int[] shaded2 = new int[Cells.COUNT];
+	private int shadedVersion = -1;
+	private boolean designValid;
+
+	/** The design last loaded from a written template in the input (null while the input has none). */
+	private TrimDesign loadedFromInput;
+
+	private int dragButton = -1;
+	private double lastMouseX;
+	private double lastMouseY;
+
+	public TrimmingStationScreen(TrimmingStationMenu menu, Inventory inventory, Component title) {
+		super(menu, inventory, title, WIDTH, HEIGHT);
+		titleLabelX = 8;
+		titleLabelY = 6;
+		inventoryLabelX = TrimmingStationMenu.INVENTORY_X;
+		inventoryLabelY = TrimmingStationMenu.INVENTORY_Y - 10;
+	}
+
+	@Override
+	protected void init() {
+		super.init();
+		for (int i = 0; i < tabs.length; i++) {
+			EquipmentSlot piece = DesignEditor.PIECES[i];
+			tabs[i] = addRenderableWidget(Button.builder(Component.translatable("screen.trimsgalore.station.piece." + PIECE_KEYS[i]),
+				b -> editor.setPiece(piece)).bounds(leftPos + 8 + i * 46, topPos + 20, 44, 14).build());
+		}
+		nameBox = addRenderableWidget(new EditBox(font, leftPos + 120, topPos + 4, 176, 14, Component.translatable("screen.trimsgalore.station.name")));
+		nameBox.setHint(Component.translatable("screen.trimsgalore.station.name"));
+		nameBox.setMaxLength(TrimDesign.MAX_NAME_LENGTH);
+		nameBox.setValue(editor.name().orElse(""));
+		nameBox.setResponder(editor::setName);
+
+		advancedButton = addRenderableWidget(Button.builder(Component.empty(), b -> editor.setAdvanced(!editor.advanced()))
+			.bounds(leftPos + 8, topPos + 121, 66, 12)
+			.tooltip(Tooltip.create(Component.translatable("screen.trimsgalore.station.advanced.tooltip"))).build());
+		undoButton = addRenderableWidget(Button.builder(Component.translatable("screen.trimsgalore.station.undo"), b -> editor.undo())
+			.bounds(leftPos + 8, topPos + 135, 48, 12).build());
+		redoButton = addRenderableWidget(Button.builder(Component.translatable("screen.trimsgalore.station.redo"), b -> editor.redo())
+			.bounds(leftPos + 60, topPos + 135, 48, 12).build());
+		clearButton = addRenderableWidget(Button.builder(Component.translatable("screen.trimsgalore.station.clear"), b -> editor.clearPiece())
+			.bounds(leftPos + 112, topPos + 135, 48, 12).build());
+
+		materialButton = addRenderableWidget(Button.builder(Component.empty(), b -> {
+			materialIndex = (materialIndex + 1) % PREVIEW_MATERIALS.size();
+			paletteResolved = false;
+		}).bounds(leftPos + PREVIEW_X, topPos + 79, PREVIEW_W, 12).build());
+		writeButton = addRenderableWidget(Button.builder(Component.translatable("screen.trimsgalore.station.write"), b -> write())
+			.bounds(leftPos + PREVIEW_X, topPos + 118, PREVIEW_W, 14).build());
+		syncWidgets();
+	}
+
+	// ---- state ------------------------------------------------------------------------------------------
+
+	private ResourceKey<TrimMaterial> material() {
+		return PREVIEW_MATERIALS.get(materialIndex);
+	}
+
+	private Optional<TrimPalette> palette() {
+		if (!paletteResolved) {
+			palette = BlendPaletteResolver.resolve(DustComposition.of(material()), Optional.empty());
+			paletteResolved = true;
+		}
+		return palette;
+	}
+
+	/** Color of palette shade 0-7 in the preview material (the key gray if the palette is not available). */
+	private int shadeColor(int shade) {
+		return palette().map(p -> 0xFF000000 | p.color(shade)).orElseGet(() -> DesignShader.argb(shade));
+	}
+
+	private void refreshShading() {
+		if (shadedVersion != editor.version()) {
+			shaded1 = DesignShader.shade(editor.layer(1), 1);
+			shaded2 = DesignShader.shade(editor.layer(2), 2);
+			designValid = editor.design().validate().isSuccess();
+			shadedVersion = editor.version();
+		}
+	}
+
+	private int[] shaded(int layer) {
+		return layer == 1 ? shaded1 : shaded2;
+	}
+
+	private enum Status {
+		READY("ready"), NO_INPUT("no_input"), WRITTEN_INPUT("written_input"), TAKE_OUTPUT("take_output"), EMPTY("empty");
+
+		final String key;
+
+		Status(String key) {
+			this.key = key;
+		}
+	}
+
+	private Status status() {
+		ItemStack input = menu.getInput();
+		if (!menu.getOutput().isEmpty()) {
+			return Status.TAKE_OUTPUT;
+		}
+		if (input.isEmpty()) {
+			return Status.NO_INPUT;
+		}
+		if (!input.is(TrimsGaloreItems.BLANK_TRIM_TEMPLATE)) {
+			return Status.WRITTEN_INPUT;
+		}
+		return designValid ? Status.READY : Status.EMPTY;
+	}
+
+	private void syncWidgets() {
+		refreshShading();
+		for (int i = 0; i < tabs.length; i++) {
+			tabs[i].active = DesignEditor.PIECES[i] != editor.piece();
+		}
+		advancedButton.setMessage(Component.translatable("screen.trimsgalore.station." + (editor.advanced() ? "advanced.on" : "advanced.off")));
+		undoButton.active = editor.canUndo();
+		redoButton.active = editor.canRedo();
+		materialButton.setMessage(Component.translatable("screen.trimsgalore.station.preview",
+			Component.translatable(material().identifier().toLanguageKey("trim_material"))));
+		writeButton.active = status() == Status.READY;
+	}
+
+	/** Loads the design of a written template that has just appeared in the input. */
+	@Override
+	protected void containerTick() {
+		ItemStack input = menu.getInput();
+		TrimDesign design = input.is(TrimsGaloreItems.WRITTEN_TRIM_TEMPLATE)
+			? input.get(TrimsGaloreComponents.DESIGN) : null;
+		if (design == null) {
+			loadedFromInput = null;
+		} else if (!design.equals(loadedFromInput)) {
+			loadedFromInput = design;
+			editor.load(design);
+			nameBox.setValue(design.name().orElse(""));
+		}
+	}
+
+	private void write() {
+		if (status() == Status.READY) {
+			ClientPlayNetworking.send(new WriteDesignPayload(editor.design()));
+		}
+	}
+
+	// ---- net layout -------------------------------------------------------------------------------------
+
+	/** Left, top, width and height (in cells) of the current piece's net: the bounding box of its regions. */
+	private int[] bounds() {
+		int minX = Integer.MAX_VALUE;
+		int minY = Integer.MAX_VALUE;
+		int maxX = 0;
+		int maxY = 0;
+		for (Region r : editor.regions()) {
+			minX = Math.min(minX, r.x());
+			minY = Math.min(minY, r.y());
+			maxX = Math.max(maxX, r.x() + r.w());
+			maxY = Math.max(maxY, r.y() + r.h());
+		}
+		return new int[] {minX, minY, maxX - minX, maxY - minY};
+	}
+
+	/** Screen x of sheet column {@code x} in a net drawn at {@code scale} inside the box starting at {@code boxX}. */
+	private static int netPos(int boxStart, int boxSize, int cells, int scale, int cell, int cellMin) {
+		return boxStart + (boxSize - cells * scale) / 2 + (cell - cellMin) * scale;
+	}
+
+	/** The editor cell under a screen position: {layer, x, y}, or null if it is not on one of the net's regions. */
+	private int[] cellAt(double mx, double my) {
+		int[] b = bounds();
+		for (Region r : editor.regions()) {
+			int rx = leftPos + netPos(NET_X, NET_W, b[2], NET_SCALE, r.x(), b[0]);
+			int ry = topPos + netPos(NET_Y, NET_H, b[3], NET_SCALE, r.y(), b[1]);
+			if (mx >= rx && my >= ry && mx < rx + r.w() * NET_SCALE && my < ry + r.h() * NET_SCALE) {
+				return new int[] {r.layer(), r.x() + (int) ((mx - rx) / NET_SCALE), r.y() + (int) ((my - ry) / NET_SCALE)};
+			}
+		}
+		return null;
+	}
+
+	// ---- input ------------------------------------------------------------------------------------------
+
+	@Override
+	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+		int button = event.button();
+		if (button == 0 || button == 1) {
+			if (cellAt(event.x(), event.y()) != null) {
+				dragButton = button;
+				lastMouseX = event.x();
+				lastMouseY = event.y();
+				editor.beginStroke();
+				paintBetween(event.x(), event.y(), event.x(), event.y());
+				setFocused(null);
+				return true;
+			}
+			int swatch = swatchAt(event.x(), event.y());
+			if (swatch >= 0 && button == 0) {
+				editor.setShade(swatch);
+				editor.setAdvanced(true);
+				return true;
+			}
+		}
+		return super.mouseClicked(event, doubleClick);
+	}
+
+	@Override
+	public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
+		if (dragButton >= 0) {
+			paintBetween(lastMouseX, lastMouseY, event.x(), event.y());
+			lastMouseX = event.x();
+			lastMouseY = event.y();
+			return true;
+		}
+		return super.mouseDragged(event, dx, dy);
+	}
+
+	@Override
+	public boolean mouseReleased(MouseButtonEvent event) {
+		if (dragButton >= 0) {
+			editor.endStroke();
+			dragButton = -1;
+			return true;
+		}
+		return super.mouseReleased(event);
+	}
+
+	/** Paints every cell along the segment (a fast drag would otherwise skip cells). */
+	private void paintBetween(double x0, double y0, double x1, double y1) {
+		double distance = Math.hypot(x1 - x0, y1 - y0);
+		int steps = Math.max(1, (int) Math.ceil(distance / (NET_SCALE / 2.0)));
+		for (int i = 0; i <= steps; i++) {
+			double t = (double) i / steps;
+			int[] cell = cellAt(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t);
+			if (cell != null) {
+				editor.paint(cell[0], cell[1], cell[2], dragButton == 1);
+			}
+		}
+	}
+
+	private int swatchAt(double mx, double my) {
+		for (int i = 0; i < 8; i++) {
+			int sx = leftPos + SWATCH_X + i * SWATCH_STEP;
+			int sy = topPos + SWATCH_Y;
+			if (mx >= sx && my >= sy && mx < sx + SWATCH_SIZE && my < sy + SWATCH_SIZE) {
+				return i;
+			}
+		}
+		return -1;
+	}
+
+	@Override
+	public boolean keyPressed(KeyEvent event) {
+		if (event.isEscape()) {
+			minecraft.player.closeContainer();
+			return true;
+		}
+		// Typing in the name box must not trigger inventory keys.
+		return nameBox.keyPressed(event) || nameBox.canConsumeInput() || super.keyPressed(event);
+	}
+
+	@Override
+	public void removed() {
+		editor.endStroke();
+		super.removed();
+	}
+
+	// ---- drawing ----------------------------------------------------------------------------------------
+
+	@Override
+	public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+		super.extractBackground(g, mouseX, mouseY, partialTick);
+		syncWidgets();
+		drawPanel(g);
+		drawNet(g, mouseX, mouseY);
+		drawSwatches(g);
+		drawPreview(g);
+		drawSlots(g);
+		g.textWithWordWrap(font, Component.translatable("screen.trimsgalore.station.status." + status().key),
+			leftPos + PREVIEW_X, topPos + 136, PREVIEW_W, TEXT_GRAY, false);
+	}
+
+	private void drawPanel(GuiGraphicsExtractor g) {
+		g.fill(leftPos, topPos, leftPos + imageWidth, topPos + imageHeight, PANEL_LIGHT);
+		g.fill(leftPos + 1, topPos + 1, leftPos + imageWidth, topPos + imageHeight, PANEL_DARK);
+		g.fill(leftPos + 1, topPos + 1, leftPos + imageWidth - 1, topPos + imageHeight - 1, PANEL);
+	}
+
+	private void drawWell(GuiGraphicsExtractor g, int x, int y, int w, int h) {
+		g.fill(leftPos + x - 1, topPos + y - 1, leftPos + x + w + 1, topPos + y + h + 1, PANEL_DARK);
+		g.fill(leftPos + x, topPos + y, leftPos + x + w + 1, topPos + y + h + 1, PANEL_LIGHT);
+		g.fill(leftPos + x, topPos + y, leftPos + x + w, topPos + y + h, WELL);
+	}
+
+	private void drawNet(GuiGraphicsExtractor g, int mouseX, int mouseY) {
+		drawWell(g, NET_X, NET_Y, NET_W, NET_H);
+		int[] b = bounds();
+		for (Region r : editor.regions()) {
+			int rx = leftPos + netPos(NET_X, NET_W, b[2], NET_SCALE, r.x(), b[0]);
+			int ry = topPos + netPos(NET_Y, NET_H, b[3], NET_SCALE, r.y(), b[1]);
+			int[] shaded = shaded(r.layer());
+			for (int cy = 0; cy < r.h(); cy++) {
+				for (int cx = 0; cx < r.w(); cx++) {
+					int sx = r.x() + cx;
+					int sy = r.y() + cy;
+					int px = rx + cx * NET_SCALE;
+					int py = ry + cy * NET_SCALE;
+					int pixel = shaded[sy * Cells.WIDTH + sx];
+					int fill = (pixel >>> 24) == 0 ? ((cx + cy) % 2 == 0 ? CHECKER_A : CHECKER_B) : pixel;
+					g.fill(px, py, px + NET_SCALE, py + NET_SCALE, fill);
+					if (editor.cell(r.layer(), sx, sy) >= 2) {
+						g.fill(px, py, px + 2, py + 2, PIN_MARK);
+					}
+				}
+			}
+			g.outline(rx - 1, ry - 1, r.w() * NET_SCALE + 2, r.h() * NET_SCALE + 2, 0xFF8A8A96);
+		}
+		int[] hover = cellAt(mouseX, mouseY);
+		if (hover != null) {
+			int px = leftPos + netPos(NET_X, NET_W, b[2], NET_SCALE, hover[1], b[0]);
+			int py = topPos + netPos(NET_Y, NET_H, b[3], NET_SCALE, hover[2], b[1]);
+			g.outline(px, py, NET_SCALE, NET_SCALE, 0xFFFFFFFF);
+		}
+	}
+
+	private void drawSwatches(GuiGraphicsExtractor g) {
+		for (int i = 0; i < 8; i++) {
+			int sx = leftPos + SWATCH_X + i * SWATCH_STEP;
+			int sy = topPos + SWATCH_Y;
+			boolean selected = editor.advanced() && editor.shade() == i;
+			g.fill(sx - 1, sy - 1, sx + SWATCH_SIZE + 1, sy + SWATCH_SIZE + 1, selected ? 0xFFFFFFFF : PANEL_DARK);
+			int color = shadeColor(i);
+			g.fill(sx, sy, sx + SWATCH_SIZE, sy + SWATCH_SIZE, editor.advanced() ? color : dim(color));
+			g.centeredText(font, String.valueOf(i), sx + SWATCH_SIZE / 2, sy + 2, brightness(color) > 140 ? 0xFF000000 : 0xFFFFFFFF);
+		}
+	}
+
+	private static int brightness(int argb) {
+		return (((argb >> 16) & 0xFF) * 3 + ((argb >> 8) & 0xFF) * 6 + (argb & 0xFF)) / 10;
+	}
+
+	private static int dim(int argb) {
+		int r = ((argb >> 16) & 0xFF) / 2 + 64;
+		int gr = ((argb >> 8) & 0xFF) / 2 + 64;
+		int b = (argb & 0xFF) / 2 + 64;
+		return 0xFF000000 | (r << 16) | (gr << 8) | b;
+	}
+
+	private void drawPreview(GuiGraphicsExtractor g) {
+		drawWell(g, PREVIEW_X, PREVIEW_Y, PREVIEW_W, PREVIEW_H);
+		int[] b = bounds();
+		for (Region r : editor.regions()) {
+			int rx = leftPos + netPos(PREVIEW_X, PREVIEW_W, b[2], PREVIEW_SCALE, r.x(), b[0]);
+			int ry = topPos + netPos(PREVIEW_Y, PREVIEW_H, b[3], PREVIEW_SCALE, r.y(), b[1]);
+			int[] shaded = shaded(r.layer());
+			for (int cy = 0; cy < r.h(); cy++) {
+				for (int cx = 0; cx < r.w(); cx++) {
+					int pixel = shaded[(r.y() + cy) * Cells.WIDTH + r.x() + cx];
+					if ((pixel >>> 24) == 0) {
+						continue;
+					}
+					int shade = DesignShader.shadeOf(pixel & 0xFF);
+					int px = rx + cx * PREVIEW_SCALE;
+					int py = ry + cy * PREVIEW_SCALE;
+					g.fill(px, py, px + PREVIEW_SCALE, py + PREVIEW_SCALE, shadeColor(Math.max(shade, 0)));
+				}
+			}
+		}
+	}
+
+	private void drawSlots(GuiGraphicsExtractor g) {
+		for (Slot slot : menu.slots) {
+			g.fill(leftPos + slot.x - 1, topPos + slot.y - 1, leftPos + slot.x + 17, topPos + slot.y + 17, PANEL_DARK);
+			g.fill(leftPos + slot.x, topPos + slot.y, leftPos + slot.x + 17, topPos + slot.y + 17, PANEL_LIGHT);
+			g.fill(leftPos + slot.x, topPos + slot.y, leftPos + slot.x + 16, topPos + slot.y + 16, 0xFF8B8B8B);
+		}
+		g.text(font, ">", leftPos + 246, topPos + TrimmingStationMenu.INPUT_Y + 4, TEXT_DARK, false);
+	}
+}

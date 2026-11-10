@@ -1,0 +1,241 @@
+package io.github.mackle449.trimsgalore.gametest;
+
+import io.github.mackle449.trimsgalore.item.TrimsGaloreItems;
+import io.github.mackle449.trimsgalore.station.DesignWriter;
+import io.github.mackle449.trimsgalore.station.DesignWriter.Result;
+import io.github.mackle449.trimsgalore.station.TrimmingStationMenu;
+import io.github.mackle449.trimsgalore.station.TrimmingStations;
+import io.github.mackle449.trimsgalore.trim.Cells;
+import io.github.mackle449.trimsgalore.trim.TrimDesign;
+import io.github.mackle449.trimsgalore.trim.TrimsGaloreComponents;
+import java.util.Optional;
+import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.inventory.ContainerLevelAccess;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+
+/** Phase 4 step 3: the trimming station menu and the server side of Write ({@link DesignWriter}). */
+public class StationGameTests {
+	private static TrimDesign design() {
+		Cells l1 = Cells.empty().with(22, 24, Cells.DRAWN).with(12, 10, Cells.pinned(3));
+		return new TrimDesign(Optional.of("Station"), l1, Cells.empty());
+	}
+
+	/** A well-formed object whose cells fail validation (value 10 fits 4 bits but is not a cell value). */
+	private static TrimDesign malformed() {
+		return new TrimDesign(Optional.empty(), Cells.empty().with(22, 24, Cells.DRAWN).with(12, 10, 10), Cells.empty());
+	}
+
+	private static ItemStack blank(int count) {
+		return new ItemStack(TrimsGaloreItems.BLANK_TRIM_TEMPLATE, count);
+	}
+
+	private static ItemStack written() {
+		ItemStack stack = new ItemStack(TrimsGaloreItems.WRITTEN_TRIM_TEMPLATE);
+		stack.set(TrimsGaloreComponents.DESIGN, design());
+		return stack;
+	}
+
+	/** Opens a station menu for the player the way the block would (server side). */
+	private static TrimmingStationMenu open(GameTestHelper helper, ServerPlayer player, ItemStack input) {
+		TrimmingStationMenu menu = new TrimmingStationMenu(1, player.getInventory(),
+			ContainerLevelAccess.create(helper.getLevel(), BlockPos.ZERO));
+		player.containerMenu = menu;
+		menu.getSlot(TrimmingStationMenu.INPUT_SLOT).set(input);
+		return menu;
+	}
+
+	private static int count(ServerPlayer player, net.minecraft.world.item.Item item) {
+		int total = 0;
+		for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
+			ItemStack stack = player.getInventory().getItem(i);
+			if (stack.is(item)) {
+				total += stack.getCount();
+			}
+		}
+		return total;
+	}
+
+	@GameTest
+	public void writeFromBlankConsumesOneBlankAndOutputsTheDesign(GameTestHelper helper) {
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		TrimmingStationMenu menu = open(helper, player, blank(3));
+		helper.assertTrue(DesignWriter.handle(player, design(), 100) == Result.WRITTEN, "write was not accepted");
+		helper.assertTrue(menu.getInput().is(TrimsGaloreItems.BLANK_TRIM_TEMPLATE) && menu.getInput().getCount() == 2,
+			"blanks left: " + menu.getInput());
+		ItemStack out = menu.getOutput();
+		helper.assertTrue(out.is(TrimsGaloreItems.WRITTEN_TRIM_TEMPLATE) && out.getCount() == 1, "output was " + out);
+		helper.assertTrue(design().equals(out.get(TrimsGaloreComponents.DESIGN)), "output design differs");
+		// The output is take-only: nothing can be placed in it.
+		helper.assertTrue(!menu.getSlot(TrimmingStationMenu.OUTPUT_SLOT).mayPlace(written()), "output accepted an item");
+		helper.succeed();
+	}
+
+	@GameTest
+	public void writeUsesTheLastBlank(GameTestHelper helper) {
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		TrimmingStationMenu menu = open(helper, player, blank(1));
+		helper.assertTrue(DesignWriter.handle(player, design(), 100) == Result.WRITTEN, "write was not accepted");
+		helper.assertTrue(menu.getInput().isEmpty(), "input should be empty, was " + menu.getInput());
+		helper.assertTrue(menu.getOutput().has(TrimsGaloreComponents.DESIGN), "output has no design");
+		helper.succeed();
+	}
+
+	@GameTest
+	public void inputAcceptsOnlyTemplates(GameTestHelper helper) {
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		TrimmingStationMenu menu = open(helper, player, ItemStack.EMPTY);
+		var input = menu.getSlot(TrimmingStationMenu.INPUT_SLOT);
+		helper.assertTrue(input.mayPlace(blank(1)) && input.mayPlace(written()), "templates not accepted");
+		helper.assertTrue(!input.mayPlace(new ItemStack(Items.DIAMOND)), "accepted a diamond");
+		helper.assertTrue(!input.mayPlace(new ItemStack(Items.NETHERITE_UPGRADE_SMITHING_TEMPLATE)), "accepted a vanilla template");
+		helper.succeed();
+	}
+
+	@GameTest
+	public void writeRejectedWithoutABlank(GameTestHelper helper) {
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		TrimmingStationMenu menu = open(helper, player, ItemStack.EMPTY);
+		helper.assertTrue(DesignWriter.handle(player, design(), 100) == Result.NO_BLANK, "empty input accepted");
+		helper.assertTrue(menu.getInput().isEmpty() && menu.getOutput().isEmpty(), "empty write had side effects");
+		helper.succeed();
+	}
+
+	@GameTest
+	public void writeRejectedWithAWrittenTemplateInTheInput(GameTestHelper helper) {
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		TrimmingStationMenu menu = open(helper, player, written());
+		helper.assertTrue(DesignWriter.handle(player, design(), 100) == Result.NO_BLANK, "written input accepted");
+		helper.assertTrue(menu.getInput().is(TrimsGaloreItems.WRITTEN_TRIM_TEMPLATE) && menu.getInput().getCount() == 1,
+			"written template changed: " + menu.getInput());
+		helper.assertTrue(menu.getOutput().isEmpty(), "output set by a rejected write");
+		helper.succeed();
+	}
+
+	@GameTest
+	public void writeRejectedWithoutAnOpenStation(GameTestHelper helper) {
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		player.getInventory().add(blank(2));
+		helper.assertTrue(DesignWriter.handle(player, design(), 100) == Result.NOT_OPEN, "accepted without a menu");
+		helper.assertTrue(count(player, TrimsGaloreItems.BLANK_TRIM_TEMPLATE) == 2, "inventory changed");
+		// A different menu being open doesn't count either.
+		player.containerMenu = new net.minecraft.world.inventory.CraftingMenu(1, player.getInventory(),
+			ContainerLevelAccess.create(helper.getLevel(), BlockPos.ZERO));
+		helper.assertTrue(DesignWriter.handle(player, design(), 100) == Result.NOT_OPEN, "accepted with a crafting menu");
+		helper.succeed();
+	}
+
+	@GameTest
+	public void writeRejectsMalformedAndEmptyDesigns(GameTestHelper helper) {
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		TrimmingStationMenu menu = open(helper, player, blank(2));
+		helper.assertTrue(DesignWriter.handle(player, malformed(), 100) == Result.INVALID, "malformed cell value accepted");
+		TrimDesign empty = new TrimDesign(Optional.empty(), Cells.empty(), Cells.empty());
+		helper.assertTrue(DesignWriter.handle(player, empty, 100) == Result.INVALID, "empty design accepted");
+		TrimDesign longName = new TrimDesign(Optional.of("x".repeat(TrimDesign.MAX_NAME_LENGTH + 1)), design().layer1(), Cells.empty());
+		helper.assertTrue(DesignWriter.handle(player, longName, 100) == Result.INVALID, "over-long name accepted");
+		helper.assertTrue(menu.getInput().getCount() == 2 && menu.getOutput().isEmpty(), "rejected writes had side effects");
+		// A rejection does not start the cooldown: a valid write right after is accepted.
+		helper.assertTrue(DesignWriter.handle(player, design(), 100) == Result.WRITTEN, "valid write after rejections refused");
+		helper.succeed();
+	}
+
+	@GameTest
+	public void writeRejectedWhileTheOutputIsFull(GameTestHelper helper) {
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		TrimmingStationMenu menu = open(helper, player, blank(3));
+		helper.assertTrue(DesignWriter.handle(player, design(), 100) == Result.WRITTEN, "first write refused");
+		// Well past the cooldown, but the output has not been taken.
+		helper.assertTrue(DesignWriter.handle(player, design(), 500) == Result.OUTPUT_FULL, "wrote over a full output");
+		helper.assertTrue(menu.getInput().getCount() == 2, "blank consumed by a rejected write");
+		helper.succeed();
+	}
+
+	@GameTest
+	public void cooldownRejectsASecondWriteWithinASecondAndAcceptsAfter(GameTestHelper helper) {
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		TrimmingStationMenu menu = open(helper, player, blank(5));
+		helper.assertTrue(DesignWriter.handle(player, design(), 1000) == Result.WRITTEN, "first write refused");
+		menu.getSlot(TrimmingStationMenu.OUTPUT_SLOT).set(ItemStack.EMPTY);
+		helper.assertTrue(DesignWriter.handle(player, design(), 1000 + DesignWriter.COOLDOWN_TICKS - 1) == Result.COOLDOWN,
+			"second write inside the cooldown accepted");
+		helper.assertTrue(menu.getInput().getCount() == 4 && menu.getOutput().isEmpty(), "cooldown rejection had side effects");
+		helper.assertTrue(DesignWriter.handle(player, design(), 1000 + DesignWriter.COOLDOWN_TICKS) == Result.WRITTEN,
+			"write after the cooldown refused");
+		helper.assertTrue(menu.getInput().getCount() == 3, "blanks left: " + menu.getInput().getCount());
+		helper.succeed();
+	}
+
+	@GameTest
+	public void cooldownIsPerPlayer(GameTestHelper helper) {
+		ServerPlayer a = helper.makeMockServerPlayerInLevel();
+		ServerPlayer b = helper.makeMockServerPlayerInLevel();
+		open(helper, a, blank(1));
+		open(helper, b, blank(1));
+		helper.assertTrue(DesignWriter.handle(a, design(), 2000) == Result.WRITTEN, "a refused");
+		helper.assertTrue(DesignWriter.handle(b, design(), 2001) == Result.WRITTEN, "b refused by a's cooldown");
+		helper.succeed();
+	}
+
+	@GameTest
+	public void loadingAWrittenTemplateDoesNotConsumeIt(GameTestHelper helper) {
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		TrimmingStationMenu menu = open(helper, player, written());
+		// The editor reads the design straight from the input stack; the server never touches it.
+		helper.assertTrue(design().equals(menu.getInput().get(TrimsGaloreComponents.DESIGN)), "design not readable from the input");
+		menu.slotsChanged(menu.getSlot(TrimmingStationMenu.INPUT_SLOT).container);
+		menu.broadcastChanges();
+		helper.assertTrue(menu.getInput().is(TrimsGaloreItems.WRITTEN_TRIM_TEMPLATE) && menu.getInput().getCount() == 1,
+			"written template consumed or changed: " + menu.getInput());
+		helper.assertTrue(menu.getOutput().isEmpty(), "output produced by loading");
+		helper.succeed();
+	}
+
+	@GameTest
+	public void inputAndOutputReturnToThePlayerOnClose(GameTestHelper helper) {
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		TrimmingStationMenu menu = open(helper, player, blank(3));
+		helper.assertTrue(DesignWriter.handle(player, design(), 100) == Result.WRITTEN, "write refused");
+		menu.removed(player);
+		helper.assertTrue(menu.getInput().isEmpty() && menu.getOutput().isEmpty(), "slots not emptied on close");
+		helper.assertTrue(count(player, TrimsGaloreItems.BLANK_TRIM_TEMPLATE) == 2, "blanks returned: " + count(player, TrimsGaloreItems.BLANK_TRIM_TEMPLATE));
+		helper.assertTrue(count(player, TrimsGaloreItems.WRITTEN_TRIM_TEMPLATE) == 1, "written returned: " + count(player, TrimsGaloreItems.WRITTEN_TRIM_TEMPLATE));
+		helper.succeed();
+	}
+
+	@GameTest
+	public void writtenTemplateInTheInputReturnsOnClose(GameTestHelper helper) {
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		TrimmingStationMenu menu = open(helper, player, written());
+		menu.removed(player);
+		helper.assertTrue(menu.getInput().isEmpty(), "input not emptied");
+		helper.assertTrue(count(player, TrimsGaloreItems.WRITTEN_TRIM_TEMPLATE) == 1, "written template lost");
+		helper.succeed();
+	}
+
+	@GameTest
+	public void quickMoveSendsTemplatesToTheInput(GameTestHelper helper) {
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		TrimmingStationMenu menu = open(helper, player, ItemStack.EMPTY);
+		player.getInventory().setItem(0, blank(2));
+		player.getInventory().setItem(1, new ItemStack(Items.DIAMOND));
+		int hotbarSlot = menu.slots.stream().filter(s -> s.container == player.getInventory() && s.getContainerSlot() == 0).findFirst().orElseThrow().index;
+		int diamondSlot = menu.slots.stream().filter(s -> s.container == player.getInventory() && s.getContainerSlot() == 1).findFirst().orElseThrow().index;
+		menu.quickMoveStack(player, hotbarSlot);
+		helper.assertTrue(menu.getInput().is(TrimsGaloreItems.BLANK_TRIM_TEMPLATE) && menu.getInput().getCount() == 2,
+			"blank not shift-clicked into the input: " + menu.getInput());
+		menu.quickMoveStack(player, diamondSlot);
+		helper.assertTrue(menu.getInput().getCount() == 2, "a diamond went into the input");
+		helper.succeed();
+	}
+
+	@GameTest
+	public void stationIsRegistered(GameTestHelper helper) {
+		helper.assertTrue(TrimmingStations.BLOCK.asItem() == TrimmingStations.ITEM, "block item mismatch");
+		helper.assertTrue(net.minecraft.core.registries.BuiltInRegistries.MENU.getKey(TrimmingStations.MENU) != null, "menu type not registered");
+		helper.succeed();
+	}
+}

@@ -3,6 +3,7 @@ package io.github.mackle449.trimsgalore;
 import io.github.mackle449.trimsgalore.command.TrimsGaloreCommands;
 import io.github.mackle449.trimsgalore.item.TrimsGaloreItems;
 import io.github.mackle449.trimsgalore.recipe.TrimsGaloreRecipes;
+import io.github.mackle449.trimsgalore.station.TrimmingStations;
 import io.github.mackle449.trimsgalore.trim.TrimStyles;
 import io.github.mackle449.trimsgalore.trim.TrimsGaloreComponents;
 import net.fabricmc.api.ModInitializer;
@@ -23,6 +24,7 @@ public class TrimsGalore implements ModInitializer {
 		TrimStyles.register();
 		TrimsGaloreComponents.register();
 		TrimsGaloreItems.register();
+		TrimmingStations.register();
 		TrimsGaloreRecipes.register();
 		TrimsGaloreCommands.register();
 		LOGGER.info("Trims Galore initialized");
