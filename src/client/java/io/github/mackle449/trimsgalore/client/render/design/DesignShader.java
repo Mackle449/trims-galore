@@ -2,7 +2,6 @@ package io.github.mackle449.trimsgalore.client.render.design;
 
 import io.github.mackle449.trimsgalore.trim.Cells;
 import io.github.mackle449.trimsgalore.trim.PieceSurface;
-import java.util.Arrays;
 import net.minecraft.world.entity.EquipmentSlot;
 
 /**
@@ -13,11 +12,14 @@ import net.minecraft.world.entity.EquipmentSlot;
  * <p><b>Grayscale key</b> (vanilla {@code palettes/trim_base}): shade 0..7 = gray 224, 192, ..., 0 (0 lightest).
  *
  * <p><b>Why this scheme</b> (measured on the 18 vanilla patterns, both sheets): vanilla trims are mostly 1 px lines;
- * shades sit in 0..4 (mean ~2, see {@link #SHADE_SHARE}); neighbors differ by at most one shade 90% of the time,
+ * shades sit in 0..4 (mean ~2); neighbors differ by at most one shade 90% of the time,
  * so shade ramps along a stroke; strokes run on across face seams (71% of seam neighbors are drawn); cells with
  * more drawn neighbors (junctions, blob interiors) are darker; cells open above are lighter and cells open below
  * darker. Hand shading can't be predicted pixel by pixel (no local rule beats a flat shade 2 by much), so the
- * shader matches the <i>look</i>: it orders cells by a shape field and hands out shades in vanilla's proportions.
+ * shader matches the <i>look</i>: it computes a local shape field and cuts it at fixed {@link #THRESHOLDS}. The
+ * thresholds were calibrated once on the vanilla patterns (the field of every vanilla trim pixel, cut at vanilla's
+ * cumulative shade shares), so vanilla patterns reproduce vanilla's mix. Shading is local: a cell's shade depends
+ * only on drawn cells near it, so disjoint drawn regions never affect each other.
  *
  * <p><b>Algorithm</b>, per armor piece on its folded surface ({@link PieceSurface}: neighbors cross face seams, so
  * a stroke over an edge shades as one stroke):
@@ -27,16 +29,15 @@ import net.minecraft.world.entity.EquipmentSlot;
  *     subtracts {@link #K_OPEN_UP}; open below adds {@link #K_OPEN_DOWN} (not for tips, which stay light).
  * <li>{@link #SMOOTHING} passes average each cell with its drawn neighbors (self weight {@link #SELF_WEIGHT}), so
  *     shades ramp along strokes and across seams.
- * <li>The piece's generated cells are ranked by field (ties share a rank) and each gets the shade whose share of
- *     {@link #SHADE_SHARE} its rank falls in, so every piece uses vanilla's shade mix whatever its shape.
+ * <li>Each generated cell's shade is the number of {@link #THRESHOLDS} strictly below its smoothed field (0..7).
  * </ol>
- * A pinned cell ({@link Cells#pinned}) keeps its shade exactly; it counts as drawn for the field but takes no rank.
+ * A pinned cell ({@link Cells#pinned}) keeps its shade exactly; it counts as drawn for the field but is not thresholded.
  * Cells on no piece surface stay transparent (ARGB 0). All tuning constants live here, not in player settings.
  */
 public final class DesignShader {
 	public static final int SHADES = 8;
-	/** Share of each shade 0..7 among vanilla trim pixels (counts over all humanoid + leggings patterns). */
-	public static final double[] SHADE_SHARE = {0.165, 0.256, 0.244, 0.168, 0.087, 0.061, 0.011, 0.008};
+	/** Field cuts between shades 0..7, calibrated on vanilla's patterns with the constants below (change both together). */
+	static final double[] THRESHOLDS = {-0.385, 0.2, 0.437, 0.653, 0.888, 1.183, 1.219};
 	static final double K_NEIGHBORS = 0.6;
 	static final double K_CORNER = 0.5;
 	static final double K_TIP = 0.5;
@@ -44,22 +45,7 @@ public final class DesignShader {
 	static final double K_OPEN_DOWN = 0.7;
 	static final int SMOOTHING = 2;
 	static final double SELF_WEIGHT = 2;
-	private static final double TIE = 1e-9;
 	private static final EquipmentSlot[] PIECES = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
-	private static final double[] CUMULATIVE = new double[SHADES];
-
-	static {
-		double sum = 0;
-		for (double s : SHADE_SHARE) {
-			sum += s;
-		}
-		double acc = 0;
-		for (int i = 0; i < SHADES; i++) {
-			acc += SHADE_SHARE[i] / sum;
-			CUMULATIVE[i] = acc;
-		}
-		CUMULATIVE[SHADES - 1] = 1;
-	}
 
 	/** Gray of shade 0 and the step between shades (vanilla trim_base: 224, 192, ..., 0). */
 	private static final int GRAY_TOP = 224;
@@ -144,29 +130,14 @@ public final class DesignShader {
 			}
 			field = next;
 		}
-		// Rank generated (unpinned) cells; pinned ones keep their shade.
-		Integer[] generated = Arrays.stream(list).filter(c -> cells.get(c % Cells.WIDTH, c / Cells.WIDTH) == Cells.DRAWN)
-			.boxed().toArray(Integer[]::new);
-		final double[] f = field;
-		Arrays.sort(generated, (a, b) -> {
-			int cmp = Double.compare(f[a], f[b]);
-			return cmp != 0 ? cmp : Integer.compare(a, b);
-		});
-		int g = generated.length;
-		for (int i = 0; i < g; ) {
-			int j = i;
-			while (j + 1 < g && f[generated[j + 1]] - f[generated[i]] < TIE) {
-				j++;
+		for (int c : list) {
+			if (cells.get(c % Cells.WIDTH, c / Cells.WIDTH) == Cells.DRAWN) {
+				int shade = 0;
+				while (shade < THRESHOLDS.length && THRESHOLDS[shade] < field[c]) {
+					shade++;
+				}
+				out[c] = argb(shade);
 			}
-			double q = ((i + j) / 2.0 + 0.5) / g;
-			int shade = 0;
-			while (shade < SHADES - 1 && q > CUMULATIVE[shade] + 1e-12) {
-				shade++;
-			}
-			for (int m = i; m <= j; m++) {
-				out[generated[m]] = argb(shade);
-			}
-			i = j + 1;
 		}
 		for (int c : list) {
 			int v = cells.get(c % Cells.WIDTH, c / Cells.WIDTH);

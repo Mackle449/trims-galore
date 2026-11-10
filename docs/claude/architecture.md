@@ -64,9 +64,11 @@ Permanent decisions and gotchas; specs in `docs/plans/` hold the why (styles: `p
     supplies alpha. Uncolored magmatic uses the lava's own colors (`RawLavaKey`). Cache keys `LavaKey` / `RawLavaKey`.
 
 - Designs (`DesignShader`, pure): shades per piece on its folded cube (`PieceSurface`; neighbors cross face seams).
-  A shape field (junctions, corners, open-below darker; tips, open-above lighter; smoothed twice) orders the cells,
-  then shades are handed out in vanilla's measured shade mix (`SHADE_SHARE`, mean ~2). Pinned cells exact.
-  Measured on the vanilla patterns: no local rule predicts hand shading much better than flat 2, so match the mix.
+  A shape field (junctions, corners, open-below darker; tips, open-above lighter; smoothed twice) is cut at fixed
+  `THRESHOLDS`, calibrated once on the vanilla patterns (field of every vanilla pixel at vanilla's cumulative shade
+  shares; mean ~2), so shading is local: disjoint drawn regions never affect each other. Pinned cells exact.
+  Recalibrate the thresholds whenever a field constant changes. No local rule predicts hand shading much better
+  than flat 2, so match the mix.
 
 ## Mixins (4; data/API routes first, each documented in its file)
 - `EquipmentLayerRendererMixin`: armor trim; applies style *light* (not color), swaps the texture for pulsing and

@@ -95,8 +95,21 @@ class DesignShaderTest {
 	}
 
 	@Test
+	void disjointRegionsDoNotAffectEachOther() {
+		// A stroke on the chest front, alone vs. with a blob elsewhere on the front and one on another chest face.
+		Cells stroke = fill(Cells.empty(), 20, 24, 6, 1, Cells.DRAWN);
+		Cells both = fill(fill(stroke, 21, 30, 4, 2, Cells.DRAWN), 32, 28, 4, 3, Cells.DRAWN);
+		int[] alone = DesignShader.shade(stroke, 1);
+		int[] withOthers = DesignShader.shade(both, 1);
+		for (int x = 20; x < 26; x++) {
+			assertEquals(alone[24 * Cells.WIDTH + x], withOthers[24 * Cells.WIDTH + x], "x " + x);
+		}
+	}
+
+	@Test
 	void shadeMixFollowsVanilla() {
-		// A busy chest drawing: generated shades stay mostly light, like vanilla (mean ~2).
+		// A busy chest drawing (mostly straight lines): shades stay mostly light, like vanilla; the fixed thresholds
+		// give no per-piece mean, so only the broad range is asserted.
 		Cells cells = Cells.empty();
 		for (int y = 20; y < 32; y += 2) {
 			cells = fill(cells, 16, y, 40, 1, Cells.DRAWN);
@@ -112,7 +125,7 @@ class DesignShaderTest {
 			}
 		}
 		double mean = (double) sum / count;
-		assertTrue(mean > 1.2 && mean < 2.8, "mean shade " + mean);
+		assertTrue(mean > 0.8 && mean < 2.8, "mean shade " + mean);
 	}
 
 	@Test
