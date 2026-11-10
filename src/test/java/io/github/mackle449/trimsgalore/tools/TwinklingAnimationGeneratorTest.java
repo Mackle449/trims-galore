@@ -133,15 +133,15 @@ class TwinklingAnimationGeneratorTest {
 		frame[0] = 255; // a lone sparkle in the corner: its halo wraps to the opposite edges
 		int[] out = TwinklingAnimationGenerator.halo(new int[][] {frame}, tile)[0];
 		int centre = out[0];
-		assertEquals(Math.round(255 * 0.9), centre);
+		assertEquals(Math.round(255 * 0.54), centre);
 		int[] orthogonal = {out[1], out[tile], out[tile - 1], out[(tile - 1) * tile]}; // right, down, wrapped left, wrapped up
 		for (int v : orthogonal) {
-			assertEquals(255 * 0.35 * 0.9, v, 1.0, "orthogonal neighbour");
+			assertEquals(255 * 0.35 * 0.54, v, 1.0, "orthogonal neighbour");
 			assertEquals(0.35, v / (double) centre, 0.01);
 		}
 		int[] diagonal = {out[tile + 1], out[tile * tile - 1], out[2 * tile - 1], out[(tile - 1) * tile + 1]};
 		for (int v : diagonal) {
-			assertEquals(255 * 0.15 * 0.9, v, 1.0, "diagonal neighbour");
+			assertEquals(255 * 0.15 * 0.54, v, 1.0, "diagonal neighbour");
 		}
 		int lit = 0;
 		for (int v : out) {
@@ -150,7 +150,7 @@ class TwinklingAnimationGeneratorTest {
 		assertEquals(9, lit, "only the 3x3 neighbourhood lights up");
 		// A brighter neighbour wins over a halo (max, not sum).
 		frame[1] = 100;
-		assertEquals(Math.round(100 * 0.9), TwinklingAnimationGenerator.halo(new int[][] {frame}, tile)[0][1]);
+		assertEquals(Math.round(100 * 0.54), TwinklingAnimationGenerator.halo(new int[][] {frame}, tile)[0][1]);
 	}
 
 	@Test

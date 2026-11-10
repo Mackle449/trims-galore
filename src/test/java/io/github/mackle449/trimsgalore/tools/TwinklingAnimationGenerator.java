@@ -28,7 +28,7 @@ import javax.imageio.ImageIO;
  *
  * <p>Halo (user, 2026-11-09: lone sparkles looked jarring): each frame's sparkle centres are softened with
  * {@link #halo}, a weighted 3x3 max (centre 1.0, orthogonal 0.35, diagonal 0.15) that wraps at the tile edges so
- * the tile stays seamless, then scaled by 0.9. {@code density} counts sparkle centres ({@link #centres}).
+ * the tile stays seamless, then scaled by {@link #HALO_SCALE} (0.54). {@code density} counts sparkle centres ({@link #centres}).
  * Deterministic and original (pure arithmetic, no source art).
  */
 public final class TwinklingAnimationGenerator {
@@ -37,7 +37,7 @@ public final class TwinklingAnimationGenerator {
 	/** Ticks per frame (written to the .mcmeta): 32 frames x 2 ticks = a 3.2 s loop. */
 	public static final int FRAME_TIME = 2;
 	public static final float DENSITY = 0.25f;
-	/** Frames per sparkle: 4 frames = 8 ticks, centre envelope 0, 127, 255, 127 (0, 115, 230, 115 after the halo). */
+	/** Frames per sparkle: 4 frames = 8 ticks, centre envelope 0, 127, 255, 127 (0, 69, 138, 69 after the halo). */
 	public static final int DURATION_FRAMES = 4;
 	public static final long SEED = 0x7472_696D_5F67_616CL; // "trim_gal"
 
@@ -46,7 +46,7 @@ public final class TwinklingAnimationGenerator {
 
 	public static final double HALO_ORTHOGONAL = 0.35;
 	public static final double HALO_DIAGONAL = 0.15;
-	public static final double HALO_SCALE = 0.9;
+	public static final double HALO_SCALE = 0.54; // (user, 2026-11-09: 60% strength, was 0.9)
 
 	/** The shipped loop's frames: {@link #centres} softened by {@link #halo}. */
 	public static int[][] generate(int tile, int frames, float density, int durationFrames, long seed) {
