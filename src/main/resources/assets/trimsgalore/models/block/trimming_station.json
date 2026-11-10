@@ -1,0 +1,8 @@
+{
+	"parent": "minecraft:block/cube_bottom_top",
+	"textures": {
+		"top": "trimsgalore:block/trimming_station_top",
+		"side": "trimsgalore:block/trimming_station_side",
+		"bottom": "trimsgalore:block/trimming_station_bottom"
+	}
+}
