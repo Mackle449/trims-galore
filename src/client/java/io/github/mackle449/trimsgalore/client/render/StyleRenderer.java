@@ -62,6 +62,12 @@ public final class StyleRenderer {
 
 	/** Palette shift is quantized to this many steps per palette index (1/4 step), bounding the cached textures. */
 	public static final int SHIFT_STEPS_PER_INDEX = 4;
+	/**
+	 * Near-black OKLab lightness a full 7-step pulse reaches. A palette whose darkest shade is lighter than this
+	 * (or a flat one-color palette, which the index slide alone cannot change) is darkened further, so every trim
+	 * still pulses; palettes already reaching it (most vanilla materials) are unaffected.
+	 */
+	public static final double PULSE_FLOOR_LIGHTNESS = 0.25;
 
 	/**
 	 * How far (in palette indices, 0 to {@code depth}) pulsing has slid the palette: 0 at
@@ -77,6 +83,10 @@ public final class StyleRenderer {
 	 * between neighbours in OKLab (alpha linearly). {@code s} is first quantized to 1/4 steps
 	 * ({@link #SHIFT_STEPS_PER_INDEX}), so a 7-deep pulse produces only 29 distinct palettes for the texture cache.
 	 * {@code s == 0} returns {@code palette} itself.
+	 *
+	 * <p>If the palette's darkest color is lighter than {@link #PULSE_FLOOR_LIGHTNESS}, every slid color also loses
+	 * {@code (s / 7) * (L7 - floor)} OKLab lightness (chroma scaled along, hue kept), so the pulse reaches near-black
+	 * at full depth even for a flat palette.
 	 */
 	public static TrimPalette shiftPalette(TrimPalette palette, float s) {
 		float q = Math.round(Math.clamp(s, 0f, TrimPalette.SIZE - 1f) * SHIFT_STEPS_PER_INDEX) / (float) SHIFT_STEPS_PER_INDEX;
@@ -89,6 +99,12 @@ public final class StyleRenderer {
 			int lo = (int) Math.floor(x);
 			int hi = Math.min(TrimPalette.SIZE - 1, lo + 1);
 			out[i] = mix(palette.color(lo), palette.color(hi), x - lo);
+		}
+		double extra = q / (TrimPalette.SIZE - 1) * Math.max(0, oklab(palette.color(TrimPalette.SIZE - 1))[0] - PULSE_FLOOR_LIGHTNESS);
+		if (extra > 0) {
+			for (int i = 0; i < out.length; i++) {
+				out[i] = darken(out[i], extra);
+			}
 		}
 		return TrimPalette.of(out);
 	}
@@ -104,6 +120,19 @@ public final class StyleRenderer {
 			la[0] + (lb[0] - la[0]) * t, la[1] + (lb[1] - la[1]) * t, la[2] + (lb[2] - la[2]) * t);
 		int alpha = Math.round(ARGB.alpha(a) + (ARGB.alpha(b) - ARGB.alpha(a)) * t);
 		return ARGB.color(alpha, BlendPaletteResolver.linearToSrgb(rgb[0]), BlendPaletteResolver.linearToSrgb(rgb[1]),
+			BlendPaletteResolver.linearToSrgb(rgb[2]));
+	}
+
+	/** {@code argb} with OKLab lightness lowered by {@code amount} (floored at 0), chroma scaled with it, alpha kept. */
+	private static int darken(int argb, double amount) {
+		double[] lab = oklab(argb);
+		if (lab[0] <= 0) {
+			return argb;
+		}
+		double l = Math.max(0, lab[0] - amount);
+		double k = l / lab[0];
+		double[] rgb = BlendPaletteResolver.oklabToLinear(l, lab[1] * k, lab[2] * k);
+		return ARGB.color(ARGB.alpha(argb), BlendPaletteResolver.linearToSrgb(rgb[0]), BlendPaletteResolver.linearToSrgb(rgb[1]),
 			BlendPaletteResolver.linearToSrgb(rgb[2]));
 	}
 

@@ -21,7 +21,9 @@ import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Inventory;
@@ -39,6 +41,8 @@ import net.minecraft.world.item.equipment.trim.TrimMaterials;
  * under them on the left ({@link #NET_X}, {@link #NET_Y}), the shade picker and undo row below it, and on the right
  * the preview, material button, the menu's input and output slots, the Write button, the status line and, in the
  * free column beside the inventory, the controls help. Left mouse draws, right mouse erases, dragging paints.
+ * The net and the preview are both colored with the preview material's palette and drawn over a vanilla armor sheet (the {@link #ARMORS} button picks which), so the
+ * player sees the armor they are drawing on; the sheet is read from the client's resources, never shipped.
  *
  * <p>A written template appearing in the input slot loads its design into the editor (never consumed); Write is
  * enabled only with a blank in the input, an empty output and a drawing the server would accept.
@@ -82,6 +86,10 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 		TrimMaterials.IRON, TrimMaterials.COPPER, TrimMaterials.GOLD, TrimMaterials.DIAMOND, TrimMaterials.EMERALD,
 		TrimMaterials.AMETHYST, TrimMaterials.REDSTONE, TrimMaterials.LAPIS, TrimMaterials.QUARTZ, TrimMaterials.NETHERITE);
 	private static final String[] PIECE_KEYS = {"head", "chest", "legs", "feet"};
+	/** Armor sheets shown under the drawing: vanilla humanoid equipment textures (layer 1) and leggings (layer 2). */
+	private static final String[] ARMORS = {"iron", "chainmail", "copper", "gold", "diamond", "netherite"};
+	private static final int SHEET_W = 64;
+	private static final int SHEET_H = 32;
 
 	private final DesignEditor editor = new DesignEditor();
 	private final Button[] tabs = new Button[DesignEditor.PIECES.length];
@@ -90,10 +98,12 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 	private Button redoButton;
 	private Button clearButton;
 	private Button materialButton;
+	private Button armorButton;
 	private Button writeButton;
 	private EditBox nameBox;
 
 	private int materialIndex = 2;
+	private int armorIndex;
 	private Optional<TrimPalette> palette = Optional.empty();
 	private boolean paletteResolved;
 
@@ -136,11 +146,14 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 			.bounds(leftPos + 8, topPos + 121, 66, 12)
 			.tooltip(Tooltip.create(Component.translatable("screen.trimsgalore.station.advanced.tooltip"))).build());
 		undoButton = addRenderableWidget(Button.builder(Component.translatable("screen.trimsgalore.station.undo"), b -> editor.undo())
-			.bounds(leftPos + 8, topPos + 135, 48, 12).build());
+			.bounds(leftPos + 8, topPos + 135, 40, 12).build());
 		redoButton = addRenderableWidget(Button.builder(Component.translatable("screen.trimsgalore.station.redo"), b -> editor.redo())
-			.bounds(leftPos + 60, topPos + 135, 48, 12).build());
+			.bounds(leftPos + 52, topPos + 135, 40, 12).build());
 		clearButton = addRenderableWidget(Button.builder(Component.translatable("screen.trimsgalore.station.clear"), b -> editor.clearPiece())
-			.bounds(leftPos + 112, topPos + 135, 48, 12).build());
+			.bounds(leftPos + 96, topPos + 135, 40, 12).build());
+		armorButton = addRenderableWidget(Button.builder(Component.empty(), b -> armorIndex = (armorIndex + 1) % ARMORS.length)
+			.bounds(leftPos + 140, topPos + 135, 68, 12)
+			.tooltip(Tooltip.create(Component.translatable("screen.trimsgalore.station.armor.tooltip"))).build());
 
 		materialButton = addRenderableWidget(Button.builder(Component.empty(), b -> {
 			materialIndex = (materialIndex + 1) % PREVIEW_MATERIALS.size();
@@ -155,6 +168,18 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 
 	private ResourceKey<TrimMaterial> material() {
 		return PREVIEW_MATERIALS.get(materialIndex);
+	}
+
+	/** The current armor's sheet for a design layer (1 = outer armor, 2 = leggings). */
+	private Identifier armorSheet(int layer) {
+		String folder = layer == 2 ? "humanoid_leggings/" : "humanoid/";
+		return Identifier.withDefaultNamespace("textures/entity/equipment/" + folder + ARMORS[armorIndex] + ".png");
+	}
+
+	/** Draws region {@code r} of the current armor sheet at screen ({@code x}, {@code y}), {@code scale} px per texel. */
+	private void drawArmor(GuiGraphicsExtractor g, Region r, int x, int y, int scale) {
+		g.blit(RenderPipelines.GUI_TEXTURED, armorSheet(r.layer()), x, y, r.x(), r.y(), r.w() * scale, r.h() * scale,
+			r.w(), r.h(), SHEET_W, SHEET_H);
 	}
 
 	private Optional<TrimPalette> palette() {
@@ -215,6 +240,7 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 		advancedButton.setMessage(Component.translatable("screen.trimsgalore.station." + (editor.advanced() ? "advanced.on" : "advanced.off")));
 		undoButton.active = editor.canUndo();
 		redoButton.active = editor.canRedo();
+		armorButton.setMessage(Component.translatable("screen.trimsgalore.station.armor." + ARMORS[armorIndex]));
 		materialButton.setMessage(Component.translatable("screen.trimsgalore.station.preview",
 			Component.translatable(material().identifier().toLanguageKey("trim_material"))));
 		writeButton.active = status() == Status.READY;
@@ -400,13 +426,23 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 			int[] shaded = shaded(r.layer());
 			for (int cy = 0; cy < r.h(); cy++) {
 				for (int cx = 0; cx < r.w(); cx++) {
+					int px = rx + cx * NET_SCALE;
+					int py = ry + cy * NET_SCALE;
+					g.fill(px, py, px + NET_SCALE, py + NET_SCALE, (cx + cy) % 2 == 0 ? CHECKER_A : CHECKER_B);
+				}
+			}
+			drawArmor(g, r, rx, ry, NET_SCALE);
+			for (int cy = 0; cy < r.h(); cy++) {
+				for (int cx = 0; cx < r.w(); cx++) {
 					int sx = r.x() + cx;
 					int sy = r.y() + cy;
 					int px = rx + cx * NET_SCALE;
 					int py = ry + cy * NET_SCALE;
 					int pixel = shaded[sy * Cells.WIDTH + sx];
-					int fill = (pixel >>> 24) == 0 ? ((cx + cy) % 2 == 0 ? CHECKER_A : CHECKER_B) : pixel;
-					g.fill(px, py, px + NET_SCALE, py + NET_SCALE, fill);
+					if ((pixel >>> 24) != 0) {
+						int shade = Math.max(DesignShader.shadeOf(pixel & 0xFF), 0);
+						g.fill(px, py, px + NET_SCALE, py + NET_SCALE, shadeColor(shade));
+					}
 					if (editor.cell(r.layer(), sx, sy) >= 2) {
 						g.fill(px, py, px + 2, py + 2, PIN_MARK);
 					}
@@ -451,6 +487,7 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 		for (Region r : editor.regions()) {
 			int rx = leftPos + netPos(PREVIEW_X, PREVIEW_W, b[2], PREVIEW_SCALE, r.x(), b[0]);
 			int ry = topPos + netPos(PREVIEW_Y, PREVIEW_H, b[3], PREVIEW_SCALE, r.y(), b[1]);
+			drawArmor(g, r, rx, ry, PREVIEW_SCALE);
 			int[] shaded = shaded(r.layer());
 			for (int cy = 0; cy < r.h(); cy++) {
 				for (int cx = 0; cx < r.w(); cx++) {

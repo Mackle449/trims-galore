@@ -53,6 +53,19 @@ class StyleRendererTest {
 		assertEquals(0x80, StyleRenderer.shiftPalette(translucent, 0.5f).color(0) >>> 24);
 	}
 
+	@Test
+	void flatPalettePulsesToNearBlack() {
+		TrimPalette flat = TrimPalette.of(0xFFC0C0C0, 0xFFC0C0C0, 0xFFC0C0C0, 0xFFC0C0C0, 0xFFC0C0C0, 0xFFC0C0C0, 0xFFC0C0C0, 0xFFC0C0C0);
+		int half = StyleRenderer.shiftPalette(flat, 3.5f).color(0);
+		int peak = StyleRenderer.shiftPalette(flat, 7f).color(0);
+		int g0 = flat.color(0) & 0xFF;
+		assertTrue((half & 0xFF) < g0 && (peak & 0xFF) < (half & 0xFF), "darkens with the shift");
+		assertTrue((peak & 0xFF) < 0x40, "near-black at full depth: " + Integer.toHexString(peak));
+		assertEquals(0xFF, peak >>> 24);
+		// Gold already reaches the floor: unchanged by the rule (see the index-seven test).
+		assertEquals(GOLD.color(7), StyleRenderer.shiftPalette(GOLD, 7f).color(0));
+	}
+
 	// ---- light raise ----
 
 	@Test
