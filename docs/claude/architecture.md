@@ -63,12 +63,12 @@ Permanent decisions and gotchas; specs in `docs/plans/` hold the why (styles: `p
     contrast-stretched luminance, shade from the palette in OKLab, hot spots toward `#FF8018`; base texture only
     supplies alpha. Uncolored magmatic uses the lava's own colors (`RawLavaKey`). Cache keys `LavaKey` / `RawLavaKey`.
 
-- Designs (`DesignShader`, pure): shades per piece on its folded cube (`PieceSurface`; neighbors cross face seams).
-  A shape field (junctions, corners, open-below darker; tips, open-above lighter; smoothed twice) is cut at fixed
-  `THRESHOLDS`, calibrated once on the vanilla patterns (field of every vanilla pixel at vanilla's cumulative shade
-  shares; mean ~2), so shading is local: disjoint drawn regions never affect each other. Pinned cells exact.
-  Recalibrate the thresholds whenever a field constant changes. No local rule predicts hand shading much better
-  than flat 2, so match the mix.
+- Designs (`DesignShader`, pure): shades per piece on its folded cube (`PieceSurface`; neighbors cross face seams),
+  fully local (disjoint drawn regions never affect each other). Thin strokes ramp in shade from dark anchors (tips,
+  corners, junctions; 4-step capped BFS), thick areas (a drawn 2x2 around the cell) run a top-left-light diagonal
+  gradient; a per-face cylinder wrap light is added, then one smoothing pass, structured hash noise (damped on and
+  next to anchors) and sparse glints on light cells. Pinned cells exact. Tuned by eye with the user (2026-11-10)
+  from a Python prototype; the constants and steps are documented in the class javadoc, and the Workbench ports it.
 
 ## Mixins (4; data/API routes first, each documented in its file)
 - `EquipmentLayerRendererMixin`: armor trim; applies style *light* (not color), swaps the texture for pulsing and
