@@ -3,10 +3,9 @@ package io.github.mackle449.trimsgalore.client.render;
 import com.mojang.blaze3d.platform.NativeImage;
 import io.github.mackle449.trimsgalore.TrimsGalore;
 import io.github.mackle449.trimsgalore.client.render.lava.LavaAnimation;
-import io.github.mackle449.trimsgalore.trim.StyleEffect;
 import java.io.IOException;
 import java.io.InputStream;
-import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -19,7 +18,7 @@ import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
 
 /**
- * Loads vanilla lava ({@code block/lava_flow}, {@code block/lava_still}) from the active resource packs into
+ * Loads vanilla animated textures ({@code block/lava_flow}, {@code lava_still}, {@code nether_portal}) from the active resource packs into
  * {@link LavaAnimation}s, at runtime (never copied into this repo; resource packs that replace the lava apply).
  * Luminance is Rec.709 of the RGB. Frames are cut from the strip (or grid) by the {@code .mcmeta} frame size
  * (square frames of the image width by default) and played in the {@code .mcmeta} {@code frames} order with each
@@ -30,16 +29,16 @@ import net.minecraft.server.packs.resources.ResourceManager;
  * draws unstyled. Render thread only.
  */
 public final class LavaAnimations {
-	private static final Map<StyleEffect.Magmatic.Source, Optional<LavaAnimation>> LOADED = new EnumMap<>(StyleEffect.Magmatic.Source.class);
+	private static final Map<Identifier, Optional<LavaAnimation>> LOADED = new HashMap<>();
 
 	private LavaAnimations() {
 	}
 
-	/** The animation for a lava source, loading it on first use. */
-	public static synchronized Optional<LavaAnimation> get(StyleEffect.Magmatic.Source source) {
+	/** The animation for an animated texture id (lava, nether portal), loading it on first use. */
+	public static synchronized Optional<LavaAnimation> get(Identifier source) {
 		Optional<LavaAnimation> known = LOADED.get(source);
 		if (known == null) {
-			known = load(Minecraft.getInstance().getResourceManager(), source.texture());
+			known = load(Minecraft.getInstance().getResourceManager(), source);
 			LOADED.put(source, known);
 		}
 		return known;
@@ -87,7 +86,7 @@ public final class LavaAnimations {
 				return Optional.of(new LavaAnimation(fw, fh, luma, colors, order, durations));
 			}
 		} catch (IOException | RuntimeException e) {
-			TrimsGalore.LOGGER.error("Cannot load lava animation {} ({}); magmatic trims draw unstyled", texture, file, e);
+			TrimsGalore.LOGGER.error("Cannot load animated texture {} ({}); its trims draw unstyled", texture, file, e);
 			return Optional.empty();
 		}
 	}

@@ -109,10 +109,10 @@ public class StyleGameTests {
 	@GameTest
 	public void starterStylesAreLoadedWithTheirAdditives(GameTestHelper helper) {
 		String[][] expected = {
-			{"pulsing", "blaze_powder"}, {"glowing", "glow_ink_sac"}, {"twinkling", "glowstone_dust"}, {"magmatic", "magma_cream"}};
+			{"pulsing", "blaze_powder"}, {"glowing", "glow_ink_sac"}, {"twinkling", "glowstone_dust"}, {"magmatic", "magma_cream"}, {"gateway", "nether_star"}};
 		for (String[] e : expected) {
 			TrimStyle style = style(helper, e[0]).value();
-			helper.assertTrue(style.effect().kind().id().equals(TrimsGalore.id(e[0])), e[0] + " has effect " + style.effect());
+			helper.assertTrue(style.effect().kind().id().equals(TrimsGalore.id(e[0].equals("gateway") ? "animated_texture" : e[0])), e[0] + " has effect " + style.effect());
 			Item item = net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(net.minecraft.resources.Identifier.withDefaultNamespace(e[1]));
 			helper.assertTrue(style.additive().test(new ItemStack(item)), e[0] + " does not accept " + e[1]);
 			helper.assertTrue(!style.description().getString().isEmpty(), e[0] + " has no description");

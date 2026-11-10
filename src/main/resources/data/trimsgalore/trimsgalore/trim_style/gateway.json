@@ -1,0 +1,12 @@
+{
+	"additive": "minecraft:nether_star",
+	"uncolored": true,
+	"effect": {
+		"type": "trimsgalore:animated_texture",
+		"source": "minecraft:block/nether_portal",
+		"light": 11
+	},
+	"description": {
+		"translate": "trimsgalore.style.gateway"
+	}
+}

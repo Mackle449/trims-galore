@@ -10,7 +10,7 @@ import net.minecraft.core.Holder;
 import net.minecraft.resources.Identifier;
 
 /**
- * Glue for the {@code magmatic} style: picks the lava frame to show now and the cache key of the recolored trim
+ * Glue for the {@code magmatic} and {@code gateway} styles ({@link StyleEffect.Animated}): picks the lava frame to show now and the cache key of the recolored trim
  * texture for it. Magmatic is not an overlay: the trim texture itself is replaced by a per-frame recolor
  * ({@link CustomTrimTextureCache.LavaKey}), drawn full-bright ({@link StyleRenderer#look}). Armor, icons, the dust
  * icon and held/dropped/framed items all take the same key, so they stay in sync on {@link StyleRenderer#clientTime}.
@@ -19,9 +19,9 @@ public final class LavaTrims {
 	private LavaTrims() {
 	}
 
-	/** The magmatic effect of an optional style, if it is one. */
-	public static Optional<StyleEffect.Magmatic> magmatic(Optional<Holder<TrimStyle>> style) {
-		return style.map(s -> s.value().effect()).filter(StyleEffect.Magmatic.class::isInstance).map(StyleEffect.Magmatic.class::cast);
+	/** The animated-texture effect (magmatic or gateway) of an optional style, if it is one. */
+	public static Optional<StyleEffect.Animated> animated(Optional<Holder<TrimStyle>> style) {
+		return style.map(s -> s.value().effect()).filter(StyleEffect.Animated.class::isInstance).map(StyleEffect.Animated.class::cast);
 	}
 
 	/**
@@ -29,15 +29,15 @@ public final class LavaTrims {
 	 * whose style is magmatic and {@code uncolored}. A None palette with any other style is not this (it falls back to
 	 * the trim_base palette).
 	 */
-	public static Optional<StyleEffect.Magmatic> uncolored(PaletteSource palette, Optional<Holder<TrimStyle>> style) {
+	public static Optional<StyleEffect.Animated> uncolored(PaletteSource palette, Optional<Holder<TrimStyle>> style) {
 		return palette instanceof PaletteSource.None
-			? style.filter(s -> s.value().uncolored()).flatMap(s -> magmatic(Optional.of(s)))
+			? style.filter(s -> s.value().uncolored()).flatMap(s -> animated(Optional.of(s)))
 			: Optional.empty();
 	}
 
 	/** The cache key of the uncolored frame of {@code base} now; empty if the lava texture can't be loaded. */
-	public static Optional<CustomTrimTextureCache.RawLavaKey> rawKey(Identifier base, StyleEffect.Magmatic effect) {
-		return LavaAnimations.get(effect.source()).filter(LavaAnimation::hasColors).map(animation ->
+	public static Optional<CustomTrimTextureCache.RawLavaKey> rawKey(Identifier base, StyleEffect.Animated effect) {
+		return LavaAnimations.get(effect.texture()).filter(LavaAnimation::hasColors).map(animation ->
 			new CustomTrimTextureCache.RawLavaKey(base, animation, frame(animation, effect, StyleRenderer.clientTime())));
 	}
 
@@ -46,13 +46,13 @@ public final class LavaTrims {
 	 * {@code palette} at the current lava frame; empty if the lava texture can't be loaded (callers then draw the
 	 * ordinary trim).
 	 */
-	public static Optional<CustomTrimTextureCache.LavaKey> key(Identifier base, TrimPalette palette, StyleEffect.Magmatic effect) {
-		return LavaAnimations.get(effect.source()).map(animation ->
-			new CustomTrimTextureCache.LavaKey(base, palette, animation, frame(animation, effect, StyleRenderer.clientTime())));
+	public static Optional<CustomTrimTextureCache.LavaKey> key(Identifier base, TrimPalette palette, StyleEffect.Animated effect) {
+		return LavaAnimations.get(effect.texture()).map(animation ->
+			new CustomTrimTextureCache.LavaKey(base, palette, animation, frame(animation, effect, StyleRenderer.clientTime()), effect.hot()));
 	}
 
 	/** The lava mask frame for a time in ticks (in range, periodic, deterministic). */
-	public static int frame(LavaAnimation animation, StyleEffect.Magmatic effect, double timeTicks) {
+	public static int frame(LavaAnimation animation, StyleEffect.Animated effect, double timeTicks) {
 		return animation.frameAt(timeTicks, effect.speed());
 	}
 }

@@ -29,6 +29,16 @@ class StyleEffectTest {
 	}
 
 	@Test
+	void animatedTextureTakesSourceSpeedAndLight() {
+		Identifier portal = Identifier.withDefaultNamespace("block/nether_portal");
+		assertEquals(new StyleEffect.AnimatedTexture(portal, 1f, 15),
+			ok("{\"type\":\"trimsgalore:animated_texture\",\"source\":\"minecraft:block/nether_portal\"}"));
+		assertEquals(new StyleEffect.AnimatedTexture(portal, 2f, 11),
+			ok("{\"type\":\"trimsgalore:animated_texture\",\"source\":\"minecraft:block/nether_portal\",\"speed\":2,\"light\":11}"));
+		assertThrows(IllegalArgumentException.class, () -> new StyleEffect.AnimatedTexture(portal, 1f, 16));
+	}
+
+	@Test
 	void explicitValuesOverrideDefaults() {
 		assertEquals(new StyleEffect.Pulsing(100, 3.5f), ok("{\"type\":\"trimsgalore:pulsing\",\"period_ticks\":100,\"depth\":3.5}"));
 		assertEquals(new StyleEffect.Twinkling(Identifier.fromNamespaceAndPath("mypack", "overlay/stars")),

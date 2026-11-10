@@ -107,7 +107,7 @@ public final class ItemTrimLayers {
 		CustomTrimTextureCache.TextureKey key = resolved
 			.flatMap(t -> LavaTrims.uncolored(t.palette(), t.style()))
 			.<CustomTrimTextureCache.TextureKey>flatMap(effect -> LavaTrims.rawKey(base.get(), effect).map(k -> k))
-			.or(() -> LavaTrims.magmatic(resolved.flatMap(ResolvedTrim::style))
+			.or(() -> LavaTrims.animated(resolved.flatMap(ResolvedTrim::style))
 				.flatMap(effect -> LavaTrims.key(base.get(), palette, effect).map(k -> (CustomTrimTextureCache.TextureKey) k)))
 			.orElseGet(() -> new CustomTrimTextureCache.Key(base.get(),
 				StyleRenderer.shiftedPalette(resolved.flatMap(ResolvedTrim::style), palette)));
