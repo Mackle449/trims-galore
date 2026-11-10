@@ -24,7 +24,8 @@
 			"io.github.mackle449.trimsgalore.gametest.UncoloredClientGameTest",
 			"io.github.mackle449.trimsgalore.gametest.MagmaticClientGameTest",
 			"io.github.mackle449.trimsgalore.gametest.GatewayClientGameTest",
-			"io.github.mackle449.trimsgalore.gametest.DesignClientGameTest"
+			"io.github.mackle449.trimsgalore.gametest.DesignClientGameTest",
+			"io.github.mackle449.trimsgalore.gametest.StationClientGameTest"
 		]
 	}
 }
