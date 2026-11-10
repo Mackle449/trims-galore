@@ -1,63 +1,56 @@
 package io.github.mackle449.trimsgalore.client.render;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.mackle449.trimsgalore.trim.StyleEffect;
+import io.github.mackle449.trimsgalore.trim.TrimPalette;
 import net.minecraft.util.LightCoordsUtil;
-import net.minecraft.world.item.ItemDisplayContext;
 import org.junit.jupiter.api.Test;
 
 class StyleRendererTest {
 	private static final float EPS = 1e-5f;
-	private static final StyleEffect.Pulsing PULSE = new StyleEffect.Pulsing(40, 1f, 0.75f);
+	private static final StyleEffect.Pulsing PULSE = new StyleEffect.Pulsing(40, 7f);
 	private static final int SOME_LIGHT = LightCoordsUtil.pack(3, 5);
+	private static final TrimPalette GOLD = TrimPalette.of(
+		0xFFFFF9C4, 0xFFFFE066, 0xFFFFC107, 0xFFE0A100, 0xFFB57F00, 0xFF8A5F00, 0xFF5C3F00, 0xFF2E1F00);
 
-	// ---- glow curve ----
+	// ---- shift curve and palette shift ----
 
 	@Test
-	void glowIsOneAtMultiplesOfThePeriodAndZeroHalfAPeriodLater() {
-		assertEquals(1f, StyleRenderer.glow(PULSE, 0, 0f), EPS);
-		assertEquals(1f, StyleRenderer.glow(PULSE, 40, 0f), EPS);
-		assertEquals(1f, StyleRenderer.glow(PULSE, 40L * 1_000_000_000L, 0f), EPS);
-		assertEquals(0f, StyleRenderer.glow(PULSE, 20, 0f), EPS);
-		assertEquals(0f, StyleRenderer.glow(PULSE, 19, 1f), EPS); // partial tick carries into the phase
-		assertEquals(0.5f, StyleRenderer.glow(PULSE, 10, 0f), EPS);
-		assertEquals(0f, StyleRenderer.glow(new StyleEffect.Pulsing(7, 1f, 0.75f), 3, 0.5f), EPS);
+	void shiftIsZeroAtThePeriodStartAndDepthHalfAPeriodLater() {
+		assertEquals(0f, StyleRenderer.shift(PULSE, 0, 0f), EPS);
+		assertEquals(0f, StyleRenderer.shift(PULSE, 40L * 1_000_000_000L, 0f), EPS);
+		assertEquals(7f, StyleRenderer.shift(PULSE, 20, 0f), EPS);
+		assertEquals(3.5f, StyleRenderer.shift(PULSE, 10, 0f), EPS);
+		assertEquals(7f, StyleRenderer.shift(PULSE, 19, 1f), EPS); // partial tick carries into the phase
+		assertEquals(2f, StyleRenderer.shift(new StyleEffect.Pulsing(40, 2f), 20, 0f), EPS);
+		assertEquals(StyleRenderer.shift(PULSE, 7, 0.5f), StyleRenderer.shift(PULSE, 7 - 400, 0.5f), EPS); // periodic, negative time
 	}
 
 	@Test
-	void glowIsScaledByPeakGlow() {
-		StyleEffect.Pulsing half = new StyleEffect.Pulsing(40, 0.5f, 0.75f);
-		assertEquals(0.5f, StyleRenderer.glow(half, 0, 0f), EPS);
-		assertEquals(0f, StyleRenderer.glow(half, 20, 0f), EPS);
-		assertEquals(0.25f, StyleRenderer.glow(half, 10, 0f), EPS);
-	}
-
-	@Test
-	void glowIsPeriodicSmoothAndBounded() {
-		for (int t = 0; t < 40; t++) {
-			for (float partial : new float[] {0f, 0.25f, 0.5f, 0.75f}) {
-				float g = StyleRenderer.glow(PULSE, t, partial);
-				assertEquals(g, StyleRenderer.glow(PULSE, t + 40, partial), EPS, "periodic at " + t);
-				assertEquals(g, StyleRenderer.glow(PULSE, t - 400, partial), EPS, "periodic for negative time at " + t);
-				assertTrue(g >= 0f && g <= 1f, "bounded at " + t + ": " + g);
-			}
-			float step = Math.abs(StyleRenderer.glow(PULSE, t + 1, 0f) - StyleRenderer.glow(PULSE, t, 0f));
-			assertTrue(step < 0.08f, "smooth at " + t + ": step " + step);
+	void shiftPaletteIsIdentityAtZeroAndAllIndexSevenAtSeven() {
+		assertSame(GOLD, StyleRenderer.shiftPalette(GOLD, 0f));
+		TrimPalette dark = StyleRenderer.shiftPalette(GOLD, 7f);
+		for (int i = 0; i < TrimPalette.SIZE; i++) {
+			assertEquals(GOLD.color(7), dark.color(i), "index " + i);
 		}
-		// Symmetric about the trough, falling then rising.
-		assertEquals(StyleRenderer.glow(PULSE, 10, 0f), StyleRenderer.glow(PULSE, 30, 0f), EPS);
-		assertTrue(StyleRenderer.glow(PULSE, 5, 0f) > StyleRenderer.glow(PULSE, 10, 0f));
-		assertTrue(StyleRenderer.glow(PULSE, 35, 0f) > StyleRenderer.glow(PULSE, 30, 0f));
+		TrimPalette one = StyleRenderer.shiftPalette(GOLD, 1f);
+		for (int i = 0; i < 7; i++) {
+			assertEquals(GOLD.color(i + 1), one.color(i), "whole step moves index " + i);
+		}
+		assertEquals(GOLD.color(7), one.color(7));
 	}
 
 	@Test
-	void glowOfOtherEffects() {
-		assertEquals(1f, StyleRenderer.glow(new StyleEffect.Glowing(), 17, 0.3f), EPS);
-		assertEquals(0f, StyleRenderer.glow(new StyleEffect.Twinkling(), 17, 0.3f), EPS);
-		assertEquals(1f, StyleRenderer.glow(new StyleEffect.Magmatic(), 17, 0.3f), EPS); // lava emits light
+	void shiftPaletteQuantizesToQuarterStepsAndInterpolatesAlpha() {
+		assertSame(GOLD, StyleRenderer.shiftPalette(GOLD, 0.1f)); // rounds to 0
+		assertEquals(StyleRenderer.shiftPalette(GOLD, 0.25f), StyleRenderer.shiftPalette(GOLD, 0.3f));
+		assertNotEquals(StyleRenderer.shiftPalette(GOLD, 0.25f), StyleRenderer.shiftPalette(GOLD, 0.5f));
+		TrimPalette translucent = TrimPalette.of(0xFFFFFFFF, 0x00000000, 0, 0, 0, 0, 0, 0);
+		assertEquals(0x80, StyleRenderer.shiftPalette(translucent, 0.5f).color(0) >>> 24);
 	}
 
 	// ---- light raise ----
@@ -94,87 +87,22 @@ class StyleRendererTest {
 		assertEquals(LightCoordsUtil.pack(9, 10), StyleRenderer.raiseLight(SOME_LIGHT, 0.5f)); // 3 + 6, 5 + 5
 	}
 
-	// ---- GUI brightness curve ----
-
-	@Test
-	void guiBrightnessPeaksAtOneAndTroughsAtGuiMin() {
-		assertEquals(1f, StyleRenderer.guiBrightness(PULSE, 0, 0f), EPS);
-		assertEquals(1f, StyleRenderer.guiBrightness(PULSE, 40, 0f), EPS);
-		assertEquals(0.75f, StyleRenderer.guiBrightness(PULSE, 20, 0f), EPS);
-		assertEquals(0.875f, StyleRenderer.guiBrightness(PULSE, 10, 0f), EPS);
-		assertEquals(0.25f, StyleRenderer.guiBrightness(new StyleEffect.Pulsing(7, 1f, 0.25f), 3, 0.5f), EPS);
-		// Same clock as glow: both peak and trough together, and move together.
-		for (int t = 0; t < 40; t++) {
-			float g = StyleRenderer.guiBrightness(PULSE, t, 0f);
-			assertTrue(g >= 0.75f - EPS && g <= 1f + EPS);
-			assertEquals(g, 0.75f + 0.25f * StyleRenderer.glow(PULSE, t, 0f), EPS);
-			assertEquals(g, StyleRenderer.guiBrightness(PULSE, t + 40, 0f), EPS);
-		}
-		for (StyleEffect effect : new StyleEffect[] {
-			new StyleEffect.Glowing(), new StyleEffect.Twinkling(), new StyleEffect.Magmatic()}) {
-			assertEquals(1f, StyleRenderer.guiBrightness(effect, 17, 0.3f), EPS, effect.toString());
-		}
-	}
-
-	@Test
-	void tintIsExactlyWhiteAtFullBrightnessAndGrayBelow() {
-		assertEquals(-1, StyleRenderer.tint(1f));
-		assertEquals(-1, StyleRenderer.tint(StyleRenderer.guiBrightness(PULSE, 0, 0f)));
-		assertEquals(0xFF999999, StyleRenderer.tint(0.6f));
-		assertEquals(0xFF000000, StyleRenderer.tint(0f));
-	}
-
 	// ---- looks ----
 
 	@Test
-	void guiDetectionIsTheGuiDisplayContext() {
-		assertTrue(StyleRenderer.isGui(ItemDisplayContext.GUI));
-		for (ItemDisplayContext context : ItemDisplayContext.values()) {
-			assertEquals(context == ItemDisplayContext.GUI, StyleRenderer.isGui(context), context.toString());
-		}
-		assertFalse(StyleRenderer.isGui(ItemDisplayContext.FIXED));
-		assertFalse(StyleRenderer.isGui(ItemDisplayContext.GROUND));
-	}
-
-	@Test
-	void worldLooksRaiseLightAndKeepColor() {
-		StyleRenderer.Look peak = StyleRenderer.look(PULSE, 0, 0f, false);
-		assertEquals(new StyleRenderer.Look(-1, 1f, false), peak);
-		assertEquals(LightCoordsUtil.FULL_BRIGHT, peak.light(SOME_LIGHT));
-		assertEquals(15, peak.lightEmission());
-		assertEquals(StyleRenderer.look(new StyleEffect.Glowing(), 5, 0f, false), peak);
-		StyleRenderer.Look trough = StyleRenderer.look(PULSE, 20, 0f, false);
-		assertTrue(trough.isNone());
-		assertEquals(SOME_LIGHT, trough.light(SOME_LIGHT));
-		assertEquals(0, trough.lightEmission());
-		StyleRenderer.Look quarter = StyleRenderer.look(PULSE, 10, 0f, false);
-		assertEquals(-1, quarter.color());
-		assertEquals(8, quarter.lightEmission()); // round(15 * 0.5)
-		assertTrue(StyleRenderer.look(new StyleEffect.Twinkling(), 5, 0f, false).isNone());
-		for (boolean gui : new boolean[] {false, true}) {
-			StyleRenderer.Look lava = StyleRenderer.look(new StyleEffect.Magmatic(), 5, 0f, gui);
-			assertEquals(-1, lava.color());
-			assertEquals(1f, lava.glow(), EPS);
-			assertEquals(15, lava.lightEmission());
-			assertTrue(lava.animated(), "GUI item renders must redraw lava every frame");
-			assertEquals(StyleRenderer.FULL_BRIGHT, lava.light(0));
-		}
-		assertEquals(SOME_LIGHT, StyleRenderer.Look.NONE.light(SOME_LIGHT));
-	}
-
-	@Test
-	void guiLooksTintAndNeverGlow() {
-		StyleRenderer.Look peak = StyleRenderer.look(PULSE, 0, 0f, true);
-		assertEquals(new StyleRenderer.Look(-1, 0f, true), peak);
-		assertEquals(new StyleRenderer.Look(0xFFBFBFBF, 0f, true), StyleRenderer.look(PULSE, 20, 0f, true)); // 0.75 * 255 = 191
-		// Glowing is the same in the GUI (GUI items are already full-bright, so it is invisible there).
-		StyleRenderer.Look glowing = StyleRenderer.look(new StyleEffect.Glowing(), 5, 0f, true);
-		assertFalse(glowing.animated());
+	void looksKeepLightForGlowingAndNeverTouchLightForPulsing() {
+		StyleRenderer.Look glowing = StyleRenderer.look(new StyleEffect.Glowing());
 		assertEquals(LightCoordsUtil.FULL_BRIGHT, glowing.light(SOME_LIGHT));
+		assertEquals(15, glowing.lightEmission());
+		StyleRenderer.Look pulsing = StyleRenderer.look(PULSE);
+		assertEquals(new StyleRenderer.Look(-1, 0f, true), pulsing); // animated, no light or color change
+		assertEquals(SOME_LIGHT, pulsing.light(SOME_LIGHT));
+		assertTrue(StyleRenderer.look(new StyleEffect.Twinkling()).isNone());
+		StyleRenderer.Look lava = StyleRenderer.look(new StyleEffect.Magmatic());
+		assertTrue(lava.animated());
+		assertEquals(15, lava.lightEmission());
+		assertEquals(SOME_LIGHT, StyleRenderer.Look.NONE.light(SOME_LIGHT));
 		assertEquals(ItemTrimQuads.Variant.PLAIN, ItemTrimQuads.Variant.of(StyleRenderer.Look.NONE));
-		assertEquals(new ItemTrimQuads.Variant(true, 0), ItemTrimQuads.Variant.of(peak));
 		assertEquals(new ItemTrimQuads.Variant(false, 15), ItemTrimQuads.Variant.of(glowing));
-		assertEquals(new ItemTrimQuads.Variant(false, 15), ItemTrimQuads.Variant.of(StyleRenderer.look(PULSE, 0, 0f, false)));
-		assertEquals(ItemTrimQuads.Variant.PLAIN, ItemTrimQuads.Variant.of(StyleRenderer.look(PULSE, 20, 0f, false)));
 	}
 }
