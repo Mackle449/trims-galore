@@ -1,5 +1,6 @@
 package io.github.mackle449.trimsgalore.client.render;
 
+import io.github.mackle449.trimsgalore.client.render.design.DesignTextureCache;
 import net.minecraft.client.Minecraft;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
@@ -29,6 +30,7 @@ public final class CustomTrimTextures {
 					instance.clear();
 				}
 			}
+			DesignTextureCache.shared().clear();
 			BlendPaletteResolver.clear();
 			TwinklingAnimations.reload(manager);
 			LavaAnimations.reload();
