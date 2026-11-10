@@ -3,7 +3,7 @@ _Updated: 2026-11-10 - at most 45 lines; update in place, don't append._
 
 ## Goal right now
 Phase 4 (trim designer: trimming station, freeform designs) spec approved 2026-11-09
-(`docs/plans/phase-4-designer.md`, all Defaults accepted). Steps 1 (data) and 2 (render) merged; next step 3 (station).
+(`docs/plans/phase-4-designer.md`, all Defaults accepted). Steps 1 (data) and 2 (render) merged; step 3 (station + flat editor) dispatched 2026-11-10.
 
 ## Decisions for this phase (and why)
 - Tests (user): workers run few JUnit + one `./gradlew build`; client GameTests only at milestones, never as a
@@ -16,16 +16,17 @@ Phase 4 (trim designer: trimming station, freeform designs) spec approved 2026-1
   template + 4 crying obsidian + 4 popped chorus fruit; copy = vanilla duplication shape with a blank as the material block.
 
 ## Done (newest first, keep the last few)
+- 2026-11-10 #37 plans: portal styles, dust separator; #36 rule: no client GameTest debug loops
 - 2026-11-10 #35 twinkling at 60% (generator HALO_SCALE 0.54, twinkling.png regenerated)
 - 2026-11-10 #34 phase 4 step 2: DesignShader (edge-distance bevel {2,4,5}, top-left light, pinned exact, faces
   shade independently), DesignTextureCache (synthetic ids trimsgalore:design/N, 32 MiB LRU), designs always via our
   cache; `ArmorTrimTextures.baseTexture(ResolvedTrim, LayerType)` is the one base lookup; DesignClientGameTest
 - 2026-11-09 #33 phase 4 step 1: TrimDesign, Cells, PieceRegions, PatternSource union, templates, recipes, tg1: codes
-- 2026-11-09 #32 phase 4 spec
 
 ## Next
-1. Review the post-merge client GameTest screenshots (design shading, dimmer twinkling) with the user.
-2. Step 3: station + flat editor (spec in `docs/plans/phase-4-designer.md`).
+1. Review step 3 PR (station block/menu, flat editor, WriteDesignPayload + cooldown); then step 4 (3D viewer).
+2. Post-merge client run (2026-11-10) passed; test design is a full-face fill in a test palette, so a realistic
+   shading look waits for the editor (or a sample-design test in step 5).
 3. After phase 4: portal styles (`docs/plans/portal-styles.md`; nether = portal texture recolor, nether star;
    end = exact vanilla end_portal render type on a per-texel trim mesh, dragon's breath; user, 2026-11-10).
 4. Then dust separator (`docs/plans/dust-separator.md`; exact return via 840ths buffer, 1 ghast tear per
