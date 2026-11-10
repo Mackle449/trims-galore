@@ -2,12 +2,16 @@
 _Updated: 2026-11-09 - at most 45 lines; update in place, don't append._
 
 ## Goal right now
-Phase 3 (styles) closed 2026-11-09 (#22-#31); its decisions are in `docs/claude/architecture.md`. Next: pick
-phase 4 scope with the user (no spec yet).
+Phase 4 (trim designer: trimming station, freeform designs) spec approved 2026-11-09
+(`docs/plans/phase-4-designer.md`, all Defaults accepted). Step 1 (data) dispatched to a worker.
 
 ## Decisions for this phase (and why)
 - Tests (user): workers run few JUnit + one `./gradlew build`; client GameTests only at milestones (now in CLAUDE.md).
 - Pulsing depth stays 7 (user, 2026-11-09): at peak the trim goes flat near-black; that is intended.
+- Phase 4 (user, 2026-11-09): station as in design.md; per-piece editor, 3D viewer if feasible; player draws the
+  shape, shades are procedural, advanced mode pins palette shades; written template consumed per use but copyable;
+  some limit (spec: inline storage + validation + per-player write cooldown). Blank = netherite upgrade
+  template + 4 crying obsidian + 4 popped chorus fruit; copy = vanilla duplication shape with a blank as the material block.
 
 ## Done (newest first, keep the last few)
 - 2026-11-09 #31 phase 3 closed: architecture.md graduated (80 lines), test policy in CLAUDE.md, pulsing client
@@ -22,11 +26,11 @@ phase 4 scope with the user (no spec yet).
   component, mortar additive rules (assemble reuses matches() result per thread), smithing carries style
 
 ## Next
-1. Pick phase 4 scope with the user (misc trim functionality), then write `docs/plans/phase-4-*.md`.
+1. Review and merge the spec PR, then the step 1 worker's PR (stacked on the spec branch); then step 2 (render).
 2. Project workbench artifact (mixer, styles, crafting, data): https://claude.ai/artifact/GYzpwdBMmn2zx4cJGn34gx
 
 ## Open questions (for the user)
-- Phase 4 scope.
+- None.
 
 ## Gotchas / don'ts
 - See `docs/claude/architecture.md` (data formats, fixed wire ids, mixins, test notes).
