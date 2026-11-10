@@ -10,10 +10,8 @@ Phase 4 (trim designer: trimming station, freeform designs) spec approved 2026-1
   debug loop (each run opens a client + world; both rules in CLAUDE.md).
 - Pulsing depth stays 7 (user, 2026-11-09): at peak the trim goes flat near-black, designs included; intended.
 - Twinkling at 60% strength (user, 2026-11-09): HALO_SCALE 0.54 (was 0.9); centre peaks 0/69/138/69.
-- Phase 4 (user, 2026-11-09): station as in design.md; per-piece editor, 3D viewer if feasible; player draws the
-  shape, shades are procedural, advanced mode pins palette shades; written template consumed per use but copyable;
-  some limit (spec: inline storage + validation + per-player write cooldown). Blank = netherite upgrade
-  template + 4 crying obsidian + 4 popped chorus fruit; copy = vanilla duplication shape with a blank as the material block.
+- Phase 4 (user, 2026-11-09): see the spec; per-piece editor, procedural shades, advanced mode pins shades,
+  written template consumed per use but copyable, inline storage + validation + write cooldown.
 - Design shading (user, 2026-11-10, tuned by eye vs vanilla): local only (disjoint regions never interact); ramps
   along strokes, top-left lit thick areas, lit-cylinder face light, smooth noise + glints. Constants are tuned
   together: change one, re-render the vanilla comparison. A CNN was rejected (no learnable signal; asset risk).
@@ -27,14 +25,11 @@ Phase 4 (trim designer: trimming station, freeform designs) spec approved 2026-1
 - 2026-11-10 #38 phase 4 step 3: station block/menu, DesignWriter (open menu, blank in, empty out, 1/s cooldown,
   validate, log once per player+reason), WriteDesignPayload, flat TrimmingStationScreen on pure DesignEditor
   (strokes = undo steps, 64 max); recipe A A / T / C C; help text drawn in the right column (coordinator fix)
-- 2026-11-10 #34 phase 4 step 2: DesignTextureCache (synthetic ids trimsgalore:design/N, 32 MiB LRU);
-  `ArmorTrimTextures.baseTexture(ResolvedTrim, LayerType)` is the one base lookup; DesignClientGameTest
 
 ## Next
 1. Client GameTest run (milestone): first in-game look at the station (armor backdrop, new shading, block art);
    then spec/dispatch step 4 (3D viewer). Minor: lang key `station.status.invalid` is unused.
-2. Shading prototype + vanilla comparison renderer live in `<git dir>/lean/specs/design-shading-*.py` (scratch,
-   not committed); a sample-design test belongs in step 5.
+2. Shading prototype: `<git dir>/lean/specs/design-shading-*.py` (not committed); sample-design test in step 5.
 3. After phase 4: portal styles (`docs/plans/portal-styles.md`; nether = portal texture recolor, nether star;
    end = exact vanilla end_portal render type on a per-texel trim mesh, dragon's breath; user, 2026-11-10).
 4. Then dust separator (`docs/plans/dust-separator.md`; exact return via 840ths buffer, 1 ghast tear per
@@ -45,7 +40,7 @@ Phase 4 (trim designer: trimming station, freeform designs) spec approved 2026-1
 - None.
 
 ## Gotchas / don'ts
-- See `docs/claude/architecture.md` (data formats, fixed wire ids, mixins, test notes).
+- See `docs/claude/architecture.md` (data formats, fixed wire ids, mixins, test notes); it is 89/80 lines, trim it.
 - Client GameTest screenshots are wiped by the next run; review them before re-running.
 - Stacked PRs: `ship merge` deletes the base branch, which closes the stacked PR; reopen it against main.
 - GitHub: push/gh need `GH_TOKEN=$(gh auth token -u Mackle449)` (account mismatch).
