@@ -14,6 +14,8 @@ in game (#42 station test). In parallel: portal styles, Gateway in progress (wor
   areas, lit-cylinder face light, smooth noise + glints. Constants tuned together: change one, re-render the
   vanilla comparison. A CNN was rejected (no learnable signal; asset risk).
 - Pulse floor (user, 2026-11-10): palettes whose index 7 is lighter than OKLab L 0.25 darken toward it.
+- Cosmetics (user, 2026-11-10): every look change goes to the workbench artifact for review before any in-game
+  test; all mockups are artifact-based; trim unneeded artifact parts as we go.
 - Portal styles (user, 2026-11-10), pulled ahead of phase 4's end: Gateway (nether star) = grayscale nether portal
   anim recolored by palette (one `animated_texture` effect, magmatic as alias, pixel-identical); Voided (dragon's
   breath) = own copy of the end_portal shader with the 16 layer colors as input, palette shades at vanilla
@@ -23,8 +25,7 @@ in game (#42 station test). In parallel: portal styles, Gateway in progress (wor
 ## Done (newest first, keep the last few)
 - 2026-11-10 #42 `StationClientGameTest` (block, nets, armor backdrops, advanced; screenshots, reusable for step 5);
   4 public test hooks on TrimmingStationScreen. Milestone client run: all suites pass.
-- 2026-11-10 #39/#41 armor sheet under net + preview, `PieceSurface`, pulse floor, DesignShader ramp + noise.
-- 2026-11-10 #38 phase 4 step 3: station block/menu, DesignWriter, WriteDesignPayload, flat editor.
+- 2026-11-10 #38/#39/#41 station block/menu/flat editor, DesignWriter; armor sheet backdrop, DesignShader.
 
 ## Next
 1. Review/merge Gateway PR (worker `gateway-style`), then spec + dispatch Voided: spike first (own end_portal
@@ -35,9 +36,6 @@ in game (#42 station test). In parallel: portal styles, Gateway in progress (wor
 4. Then dust separator (`docs/plans/dust-separator.md`; exact return via 840ths buffer, 1 ghast tear per
    item out, partial buffers lost on break; user, 2026-11-10).
 5. Workbench artifact (keep Station and Styles tabs in sync): https://claude.ai/artifact/GYzpwdBMmn2zx4cJGn34gx
-
-## Open questions (for the user)
-- None.
 
 ## Gotchas / don'ts
 - See `docs/claude/architecture.md` (data, wire ids, mixins, test notes); it is 89/80 lines, trim it.
