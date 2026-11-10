@@ -26,7 +26,11 @@ Phase 4 (trim designer: trimming station, freeform designs) spec approved 2026-1
 ## Next
 1. Review the post-merge client GameTest screenshots (design shading, dimmer twinkling) with the user.
 2. Step 3: station + flat editor (spec in `docs/plans/phase-4-designer.md`).
-3. Project workbench artifact (mixer, styles, crafting, data): https://claude.ai/artifact/GYzpwdBMmn2zx4cJGn34gx
+3. After phase 4: portal styles (`docs/plans/portal-styles.md`; nether = portal texture recolor, nether star;
+   end = exact vanilla end_portal render type on a per-texel trim mesh, dragon's breath; user, 2026-11-10).
+4. Then dust separator (`docs/plans/dust-separator.md`; exact return via 840ths buffer, 1 ghast tear per
+   item out, partial buffers lost on break; user, 2026-11-10).
+5. Project workbench artifact (mixer, styles, crafting, data): https://claude.ai/artifact/GYzpwdBMmn2zx4cJGn34gx
 
 ## Open questions (for the user)
 - None.
