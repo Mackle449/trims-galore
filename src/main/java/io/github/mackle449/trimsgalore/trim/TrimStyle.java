@@ -52,11 +52,13 @@ public record TrimStyle(Ingredient additive, StyleEffect effect, Component descr
 	public static final String UNCOLORED_MATERIAL_KEY = "item.trimsgalore.trim.uncolored";
 
 	/**
-	 * The material line key of an uncolored trim: {@code item.trimsgalore.trim.uncolored.<style path>} when the
-	 * language has it (Magma for magmatic, Portal for gateway), else the generic {@link #UNCOLORED_MATERIAL_KEY}.
+	 * The material line key of an uncolored trim: {@code item.trimsgalore.trim.uncolored.<style path>} for a
+	 * {@code trimsgalore} style when the language has it (Magma for magmatic, Portal for gateway), else the generic
+	 * {@link #UNCOLORED_MATERIAL_KEY} (so {@code other:gateway} never claims to be Portal).
 	 */
 	public static String uncoloredMaterialKey(java.util.Optional<net.minecraft.core.Holder<TrimStyle>> style) {
 		return style.flatMap(net.minecraft.core.Holder::unwrapKey)
+			.filter(k -> k.identifier().getNamespace().equals(io.github.mackle449.trimsgalore.TrimsGalore.MOD_ID))
 			.map(k -> UNCOLORED_MATERIAL_KEY + "." + k.identifier().getPath())
 			.filter(net.minecraft.locale.Language.getInstance()::has)
 			.orElse(UNCOLORED_MATERIAL_KEY);

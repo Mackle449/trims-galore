@@ -6,6 +6,7 @@ import io.github.mackle449.trimsgalore.client.render.StyleRenderer;
 import io.github.mackle449.trimsgalore.trim.StyleEffect;
 import io.github.mackle449.trimsgalore.trim.TrimPalette;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.LightCoordsUtil;
 import org.junit.jupiter.api.Test;
 
 /** Gateway (animated_texture): portal luminance -> palette shade in OKLab, no hot spot; uncolored = the portal's colors. */
@@ -74,10 +75,17 @@ class GatewayShadingTest {
 		StyleEffect.AnimatedTexture gateway = new StyleEffect.AnimatedTexture(Identifier.withDefaultNamespace("block/nether_portal"), 1f, 11);
 		assertTrue(gateway.supportsUncolored());
 		assertFalse(gateway.hot());
-		StyleRenderer.Look look = StyleRenderer.look(gateway);
+		StyleRenderer.Look look = StyleRenderer.designedLook(gateway);
 		assertTrue(look.animated());
 		assertEquals(11, look.lightEmission());
-		// Block light 11 over darkness; sky light stays raised by the same fraction, never full-bright.
-		assertNotEquals(15, look.lightEmission());
+		// Armor: block light is a floor at 11, sky light is not touched, in dark and lit areas alike.
+		int dark = LightCoordsUtil.pack(0, 3);
+		assertEquals(LightCoordsUtil.pack(11, 3), look.light(dark));
+		int lit = LightCoordsUtil.pack(13, 14);
+		assertEquals(lit, look.light(lit));
+		assertEquals(LightCoordsUtil.pack(11, 15), look.light(LightCoordsUtil.pack(5, 15)));
+		// Magmatic and glowing stay full-bright.
+		assertEquals(LightCoordsUtil.FULL_BRIGHT, StyleRenderer.look(new StyleEffect.Magmatic()).light(dark));
+		assertEquals(LightCoordsUtil.FULL_BRIGHT, StyleRenderer.look(new StyleEffect.Glowing()).light(dark));
 	}
 }

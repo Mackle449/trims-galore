@@ -36,27 +36,39 @@ public final class StyleRenderer {
 
 	/**
 	 * A style's effect on the trim layer at one moment: a color multiplier ({@code -1} = none), how far the layer's
-	 * light is raised toward full-bright ({@code glow}, 0 = unchanged, 1 = full-bright), and whether it changes over
-	 * time in a way GUI item renders must redraw for (GUI items are cached unless marked animated).
+	 * light is raised toward full-bright ({@code glow}, 0 = unchanged, 1 = full-bright), or instead floored at a block
+	 * light level ({@code blockFloor}, -1 = not used: animated_texture styles), and whether it changes over time in a
+	 * way GUI item renders must redraw for (GUI items are cached unless marked animated).
 	 */
-	public record Look(int color, float glow, boolean animated) {
+	public record Look(int color, float glow, boolean animated, int blockFloor) {
 		public static final Look NONE = new Look(-1, 0f, false);
+
+		public Look(int color, float glow, boolean animated) {
+			this(color, glow, animated, -1);
+		}
 
 		public boolean isNone() {
 			return equals(NONE);
 		}
 
-		/** The packed light to draw armor with: block and sky raised toward 15 by {@code glow}. */
+		/**
+		 * The packed light to draw armor with: with a {@code blockFloor}, block = max(block, floor) and sky unchanged;
+		 * otherwise block and sky raised toward 15 by {@code glow}.
+		 */
 		public int light(int packedLight) {
+			if (blockFloor >= 0) {
+				return LightCoordsUtil.pack(Math.max(LightCoordsUtil.block(packedLight), blockFloor), LightCoordsUtil.sky(packedLight));
+			}
 			return raiseLight(packedLight, glow);
 		}
 
 		/**
-		 * The light emission to bake into item quads. Items can only raise their light to a floor ({@code max}),
-		 * which equals {@link #light} when the surroundings are dark and never exceeds it otherwise.
+		 * The light emission to bake into item quads: a floor on the block light (the {@code blockFloor}, or
+		 * {@code round(glow * 15)}), sky untouched. With a {@code blockFloor} this equals {@link #light} for armor
+		 * everywhere; with {@code glow} it matches it only when the surroundings are dark.
 		 */
 		public int lightEmission() {
-			return Math.round(glow * MAX_LIGHT);
+			return blockFloor >= 0 ? blockFloor : Math.round(glow * MAX_LIGHT);
 		}
 	}
 
@@ -176,16 +188,28 @@ public final class StyleRenderer {
 			raiseComponent(LightCoordsUtil.sky(packedLight), glow));
 	}
 
-	/** The look of {@code effect}; pulsing is animated (its palette changes) but has no light or color change. */
+	/**
+	 * The look of {@code effect}; an animated_texture whose source can't be loaded draws as the ordinary trim (no glow,
+	 * not animated; the load error is logged once by {@link LavaAnimations}).
+	 */
 	public static Look look(StyleEffect effect) {
+		if (effect instanceof StyleEffect.AnimatedTexture texture && LavaAnimations.get(texture.source()).isEmpty()) {
+			return Look.NONE;
+		}
+		return designedLook(effect);
+	}
+
+	/** The look of {@code effect} assuming its textures load; pulsing is animated but has no light or color change. */
+	public static Look designedLook(StyleEffect effect) {
 		return switch (effect) {
 			case StyleEffect.Pulsing pulsing -> new Look(-1, 0f, true);
 			case StyleEffect.Glowing glowing -> new Look(-1, 1f, false);
 			case StyleEffect.Twinkling twinkling -> Look.NONE; // an overlay pass, see overlay()
 			// Magmatic recolors the trim texture per lava frame (see LavaTrims) and draws it full-bright; it is
 			// animated, so GUI item renders redraw it every frame.
-			// animated_texture (gateway) glows at its own light (11 = the portal block), via Animated#glow.
-			case StyleEffect.Animated animated -> new Look(-1, animated.glow(), true);
+			case StyleEffect.Magmatic magmatic -> new Look(-1, 1f, true);
+			// animated_texture (gateway): a floor at its own block light (11 = the portal block), sky unchanged.
+			case StyleEffect.AnimatedTexture texture -> new Look(-1, texture.glow(), true, texture.light());
 		};
 	}
 
