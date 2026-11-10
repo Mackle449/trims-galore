@@ -6,8 +6,7 @@ Phase 4 (trim designer: trimming station, freeform designs) spec approved 2026-1
 (`docs/plans/phase-4-designer.md`, all Defaults accepted). Steps 1-3 merged (data, render, station + flat editor); step 4 (3D viewer) is next.
 
 ## Decisions for this phase (and why)
-- Tests (user): workers run few JUnit + one `./gradlew build`; client GameTests only at milestones, never as a
-  debug loop (each run opens a client + world; both rules in CLAUDE.md).
+- Tests (user): few JUnit + one build; client GameTests only at milestones, never a debug loop (CLAUDE.md).
 - Pulsing depth stays 7 (user, 2026-11-09): at peak the trim goes flat near-black, designs included; intended.
 - Twinkling at 60% strength (user, 2026-11-09): HALO_SCALE 0.54 (was 0.9); centre peaks 0/69/138/69.
 - Phase 4 (user, 2026-11-09): see the spec; per-piece editor, procedural shades, advanced mode pins shades,
@@ -22,9 +21,8 @@ Phase 4 (trim designer: trimming station, freeform designs) spec approved 2026-1
 - 2026-11-10 #39 station draws the vanilla armor sheet under net + preview (armor button), trim in preview colors;
   `PieceSurface` (folded-cube neighbours), pulse floor. #41 (replaced #40, closed when its base branch was deleted)
   DesignShader = ramp + structured noise. Workbench v27 matches.
-- 2026-11-10 #38 phase 4 step 3: station block/menu, DesignWriter (open menu, blank in, empty out, 1/s cooldown,
-  validate, log once per player+reason), WriteDesignPayload, flat TrimmingStationScreen on pure DesignEditor
-  (strokes = undo steps, 64 max); recipe A A / T / C C; help text drawn in the right column (coordinator fix)
+- 2026-11-10 #38 phase 4 step 3: station block/menu, DesignWriter (cooldown, validation), WriteDesignPayload,
+  flat TrimmingStationScreen on pure DesignEditor (strokes = undo steps, 64 max)
 
 ## Next
 1. Client GameTest run (milestone): first in-game look at the station (armor backdrop, new shading, block art);
