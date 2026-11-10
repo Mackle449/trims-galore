@@ -1,4 +1,5 @@
 # Phase 3 - styles (spec)
+**Phase closed 2026-11-09 (#22-#31); decisions graduated to `docs/claude/architecture.md`.**
 _Drafted 2026-11-09 against MC 26.3 / Fabric API 0.165.2. Parent plan: `design.md`. Builds on phases 1-2
 (`docs/claude/architecture.md` has the current pipeline)._
 
@@ -82,7 +83,7 @@ Done when:
    - The overlay frame system and the byte-bounded cache.
    - Client GameTest: frames differ over time, the trim shape is respected (no pixels outside trim pixels), and
      there are no frame leaks after a reload. Screenshots or a short GIF of each.
-4. **Mockup and docs:** add styles to the color-space artifact and graduate decisions to `architecture.md`.
+4. **Mockup and docs:** graduate decisions to `architecture.md` and run the phase-end client GameTest. (The mockup item is covered by the project workbench artifact.)
 
 ## Out of scope
 More styles beyond the four, per-player speed or intensity settings, styles on vanilla-material trims without
