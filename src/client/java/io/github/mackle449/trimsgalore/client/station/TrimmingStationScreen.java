@@ -37,8 +37,8 @@ import net.minecraft.world.item.equipment.trim.TrimMaterials;
  *
  * <p>Layout (screen-relative, {@link #imageWidth} x {@link #imageHeight}): piece tabs and name field on top, the net
  * under them on the left ({@link #NET_X}, {@link #NET_Y}), the shade picker and undo row below it, and on the right
- * the preview, material button, the menu's input and output slots and the Write button. Left mouse draws, right
- * mouse erases, dragging paints.
+ * the preview, material button, the menu's input and output slots, the Write button, the status line and, in the
+ * free column beside the inventory, the controls help. Left mouse draws, right mouse erases, dragging paints.
  *
  * <p>A written template appearing in the input slot loads its design into the editor (never consumed); Write is
  * enabled only with a blank in the input, an empty output and a drawing the server would accept.
@@ -58,6 +58,9 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 	private static final int PREVIEW_W = 80;
 	private static final int PREVIEW_H = 38;
 	private static final int PREVIEW_SCALE = 2;
+
+	/** Top of the controls help: right column below the status line (whose longest text wraps to 4 lines). */
+	private static final int HELP_Y = 184;
 
 	private static final int SWATCH_X = 80;
 	private static final int SWATCH_Y = 121;
@@ -372,6 +375,8 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 		drawSlots(g);
 		g.textWithWordWrap(font, Component.translatable("screen.trimsgalore.station.status." + status().key),
 			leftPos + PREVIEW_X, topPos + 136, PREVIEW_W, TEXT_GRAY, false);
+		g.textWithWordWrap(font, Component.translatable("screen.trimsgalore.station.help"),
+			leftPos + PREVIEW_X, topPos + HELP_Y, PREVIEW_W, TEXT_GRAY, false);
 	}
 
 	private void drawPanel(GuiGraphicsExtractor g) {
