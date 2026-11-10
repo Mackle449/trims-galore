@@ -8,6 +8,7 @@ import io.github.mackle449.trimsgalore.client.render.StyleRenderer;
 import io.github.mackle449.trimsgalore.item.TrimsGaloreItems;
 import io.github.mackle449.trimsgalore.trim.DustComposition;
 import io.github.mackle449.trimsgalore.trim.PaletteSource;
+import io.github.mackle449.trimsgalore.trim.StyleEffect;
 import io.github.mackle449.trimsgalore.trim.TrimStyle;
 import io.github.mackle449.trimsgalore.trim.TrimStyleComponent;
 import io.github.mackle449.trimsgalore.trim.TrimsGaloreComponents;
@@ -54,7 +55,7 @@ import net.minecraft.world.level.block.Blocks;
  *       dropped items): glowing armor and dust read back brighter than unstyled, and only trim pixels change.</li>
  *   <li>Inventory (GUI): items are always full-bright, so a glowing icon equals unstyled (asserted).</li>
  * </ul>
- * Pulsing is a palette shift (see {@code StyleRenderer.shiftPalette}) and is covered by unit tests.
+ * Pulsing (palette shift, {@code StyleRenderer.shiftPalette}): worn at shift 0 equals unstyled, differs at half period.
  * The style clock is pinned with {@link StyleRenderer#overrideClock} so shots are deterministic.
  * Local only: it needs a real client, so it is not part of {@code ./gradlew build}.
  */
@@ -68,7 +69,7 @@ public class StyleClientGameTest implements FabricClientGameTest {
 	private final List<String> failures = new ArrayList<>();
 	private final List<String> notes = new ArrayList<>();
 
-	private record Styles(Holder<TrimPattern> sentry, Holder<TrimStyle> glowing) {
+	private record Styles(Holder<TrimPattern> sentry, Holder<TrimStyle> glowing, Holder<TrimStyle> pulsing, int pulsePeriod) {
 	}
 
 	@Override
@@ -92,7 +93,10 @@ public class StyleClientGameTest implements FabricClientGameTest {
 		Path dir = FabricLoader.getInstance().getGameDir().resolve("style-screenshots");
 		Styles styles = world.getServer().computeOnServer(s -> new Styles(
 			s.registryAccess().lookupOrThrow(Registries.TRIM_PATTERN).getOrThrow(TrimPatterns.SENTRY),
-			s.registryAccess().lookupOrThrow(TrimStyle.KEY).getOrThrow(ResourceKey.create(TrimStyle.KEY, TrimsGalore.id("glowing")))));
+			s.registryAccess().lookupOrThrow(TrimStyle.KEY).getOrThrow(ResourceKey.create(TrimStyle.KEY, TrimsGalore.id("glowing"))),
+			s.registryAccess().lookupOrThrow(TrimStyle.KEY).getOrThrow(ResourceKey.create(TrimStyle.KEY, TrimsGalore.id("pulsing"))),
+			((StyleEffect.Pulsing) s.registryAccess().lookupOrThrow(TrimStyle.KEY)
+				.getOrThrow(ResourceKey.create(TrimStyle.KEY, TrimsGalore.id("pulsing"))).value().effect()).periodTicks()));
 		Function<Optional<Holder<TrimStyle>>, Function<ItemStack, ItemStack>> trim = style -> stack -> {
 			stack.set(TrimsGaloreComponents.TRIM, new TrimsGaloreTrim(styles.sentry(), new PaletteSource.Blend(GOLD), style));
 			return stack;
@@ -105,6 +109,7 @@ public class StyleClientGameTest implements FabricClientGameTest {
 		};
 		Optional<Holder<TrimStyle>> none = Optional.empty();
 		Optional<Holder<TrimStyle>> glowing = Optional.of(styles.glowing());
+		Optional<Holder<TrimStyle>> pulsing = Optional.of(styles.pulsing());
 
 		// Dark scene: midnight, clear, no light sources. Spectator keeps hands out of the picture.
 		world.getServer().runCommand("time set midnight");
@@ -143,6 +148,15 @@ public class StyleClientGameTest implements FabricClientGameTest {
 		requireBrighter("worn: glowing vs unstyled", stand, glow, plain);
 		// Only trim pixels may change with style: wherever the unstyled trim equals the untrimmed armor, every style must too.
 		requireOnlyTrimChanged("worn: glowing", stand, untrimmed, plain, glow);
+		StyleRenderer.overrideClock(PEAK);
+
+		// ---- pulsing (palette shift): shift 0 equals unstyled; half a period later the palette has slid ----
+		PixelImage pulseStart = wornShot(context, world, dir, "worn_pulsing_shift0", trim.apply(pulsing));
+		requireIdentical("worn: pulsing at shift 0 vs unstyled", stand, pulseStart, plain);
+		StyleRenderer.overrideClock(styles.pulsePeriod() / 2.0);
+		PixelImage pulseHalf = wornShot(context, world, dir, "worn_pulsing_half_period", trim.apply(pulsing));
+		requireDiffers("worn: pulsing at half period vs shift 0", stand, pulseHalf, pulseStart);
+		requireOnlyTrimChanged("worn: pulsing", stand, untrimmed, plain, pulseHalf);
 		StyleRenderer.overrideClock(PEAK);
 
 		// ---- in the world: an item frame facing the camera (same item path as held and dropped items) ----

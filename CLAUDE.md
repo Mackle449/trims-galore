@@ -7,6 +7,8 @@ how trims render, and more trim functionality (scope being designed; see HANDOFF
 - Setup: JDK 25, nothing else (the Gradle wrapper fetches the rest; first run is slow).
 - Build: `./gradlew build` (also runs unit tests and GameTests).
 - Tests: `./gradlew test` (JUnit); GameTests: `./gradlew runGameTest` (headless).
+- Test policy: workers run few JUnit + one `./gradlew build`; client GameTests (`./gradlew runClientGameTest`) only
+  at milestones/phase end, under a timeout.
 - Run: `./gradlew runClient` (always under a timeout; never leave it running).
 
 ## Non-negotiables

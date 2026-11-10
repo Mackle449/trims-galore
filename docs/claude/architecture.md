@@ -1,118 +1,81 @@
 # Architecture
-Permanent decisions and how the pieces fit. Plans for each phase live in `docs/plans/` (phase specs have the
-details and the why). Updated 2026-11-09 when phase 2 closed.
+Permanent decisions and gotchas; specs in `docs/plans/` hold the why (styles: `phase-3-styles.md`). Updated 2026-11-09 (phase 3 closed).
 
 ## Platform
-- MC 26.3, Fabric Loader 0.20.1, Fabric API 0.165.2+26.3, Loom 1.19 (non-remap; MC is unobfuscated), Java 25.
-  Mod id `trimsgalore`, package `io.github.mackle449.trimsgalore`, MIT. Repo `Mackle449/trims-galore` (private).
-- Why Fabric: simpler render hooks and the Sodium/Iris audience. Render code stays in `client/render` and
-  `client/model` so a NeoForge port stays possible.
-- Feature order: pipeline -> dust -> styles -> trim designer. Armor only first (`docs/plans/design.md`).
+- MC 26.3, Fabric Loader 0.20.1, Fabric API 0.165.2+26.3, Loom 1.19 (non-remap), Java 25. Mod id `trimsgalore`,
+  package `io.github.mackle449.trimsgalore`, MIT. Repo `Mackle449/trims-galore` (private).
+- Fabric for simpler render hooks and the Sodium/Iris audience. Render code stays in `client/render` and
+  `client/model` so a NeoForge port stays possible. Feature order: pipeline, dust, styles, trim designer.
 
-## Data (common, `trim`)
-- A trim is `trimsgalore:trim` = `{pattern, palette: PaletteSource, style: optional}`. Vanilla items keep
-  `minecraft:trim`; ours is added only when vanilla can't express the trim. When both exist, ours wins.
+## Data (common)
+- A trim is `trimsgalore:trim` = `{pattern, palette: PaletteSource, style: optional holder}`. Vanilla items keep
+  `minecraft:trim`; ours is added only when vanilla can't express it, and wins when both exist.
   `TrimResolver.resolve(stack)` is the one entry point; render code only sees `ResolvedTrim`.
-- `PaletteSource`, with wire ids fixed forever (never reorder or reuse):
-  - `Ref(paletteId)` = 0, a resource palette;
-  - `Colors(TrimPalette)` = 1, 8 ARGB ints;
-  - `Blend(DustComposition)` = 2;
-  - `None` = 3 (no palette: only an `uncolored` style draws it, else the trim_base gray).
-
-  A bare id string decodes to `Ref`.
-- Dust: `trimsgalore:dust` = `DustComposition`, a sorted map `ResourceKey<TrimMaterial> -> weight`.
-  - Limits: 1-16 entries, weights > 0, sum exactly 840 (the LCM of 1..8, so 1-8 equal parts are exact).
-  - `blend` counts each input as one part, rounds by largest remainder, and caps at 16 by dropping the smallest.
-  - It stores a composition, never a palette, because **the server has no palette colors** (palettes are PNGs in
-    resource packs). Resource packs therefore recolor dust consistently.
-- Uncolored magma dust (user, 2026-11-09): a style JSON may set `"uncolored": true` if its effect
-  `supportsUncolored()` (magmatic only; the codec rejects it elsewhere). Mortar + exactly one such additive and no
-  parts = 1 dust with `trimsgalore:style` and no `trimsgalore:dust`; an uncolored dust in a grid with parts is a
-  style carrier like an additive (consumed, not a part; 2 carriers or an uncolored dust alone = no match). Smithing
-  gives `{palette: None, style}`. Tooltips: dust "Uncolored", armor "Material: Magma".
-- Applying a trim:
-  - Dust at the smithing table (`DustTrimRecipe`, one checked-in JSON per vanilla pattern) writes
-    `trimsgalore:trim` with `Blend` and removes `minecraft:trim`.
-  - A vanilla trim drops ours (`SmithingTrimRecipeMixin`).
-- The mortar and pestle is a crafting-grid tool (`MortarBlendRecipe`): the mortar plus 1-8 inputs (any
-  `provides_trim_material` item or dust), giving that many dusts.
-  - It loses 1 durability per craft, out of 64.
-  - Unbreaking and Mending apply through `#minecraft:enchantable/durability`. It is not repairable.
-  - The Unbreaking roll needs a level, hence `ResultSlotMixin`. The crafter block has no level, so no Unbreaking
-    there (accepted).
+- `PaletteSource` wire ids are fixed forever (never reorder or reuse): `Ref(paletteId)` 0 (resource palette),
+  `Colors(TrimPalette)` 1 (8 ARGB ints), `Blend(DustComposition)` 2, `None` 3 (no palette: only an `uncolored`
+  style draws it, else the trim_base gray). A bare id string decodes to `Ref`.
+- Dust: `trimsgalore:dust` = `DustComposition`, a sorted map `ResourceKey<TrimMaterial> -> weight`: 1-16 entries,
+  weights > 0, sum exactly 840 (LCM of 1..8). `blend` counts each input as one part, rounds by largest remainder,
+  caps at 16 by dropping the smallest. It stores a composition, never a palette: **the server has no palette
+  colors** (palettes are PNGs in resource packs), so packs recolor dust consistently.
+- Styles: dynamic registry `trimsgalore:trim_style` (JSON under `data/<ns>/trimsgalore/trim_style/`:
+  `additive`, `effect`, `description`, effect params). Effects are code, styles are data. Dust carries the style in
+  its own component `trimsgalore:style` (`trimsgalore:dust` stays a bare composition); smithing copies it into
+  `trimsgalore:trim.style` (wire = id). An additive may not be a trim material; an item matching two styles is a
+  datapack error (log once, first by id wins).
+- Mortar additive rules (`MortarBlendRecipe`): the mortar plus 1-8 inputs (any `provides_trim_material` item or
+  dust) gives that many dusts. One additive per craft, consumed and not a part (colors and count unchanged), styles
+  every dust made. One style per dust: a shared style survives blending, styled + unstyled keeps it; two additives
+  or conflicting styles = no match. Restyle = mortar + dust + additive.
+- Uncolored dust: a style JSON may set `"uncolored": true` if its effect `supportsUncolored()` (magmatic only; the
+  codec rejects it elsewhere). Mortar + one such additive and no parts = 1 dust with only `trimsgalore:style`;
+  smithing gives `{palette: None, style}`. Tooltips: dust "Uncolored", armor "Material: Magma".
+- Smithing: `DustTrimRecipe` (one JSON per vanilla pattern) writes `trimsgalore:trim` with `Blend` and removes
+  `minecraft:trim`; a vanilla trim drops ours (`SmithingTrimRecipeMixin`).
+- Mortar: loses 1 of 64 durability per craft; Unbreaking and Mending via `#minecraft:enchantable/durability`, not
+  repairable. The Unbreaking roll needs a level (`ResultSlotMixin`); the crafter block has none (accepted).
 
 ## Rendering (client)
-- `Ref` palettes go to vanilla `PalettedTextureManager`. `Colors` and resolved `Blend` palettes go to our LRU
-  `CustomTrimTextureCache` (vanilla's atlas can't evict). The cache is keyed by kind (`TRIM` | `DUST_ICON`),
-  base texture and palette, or (base texture, overlay mask, frame) for style overlays; it is bounded in bytes
-  (w*h*4 per texture, 32 MiB) and cleared on reload.
-- Style overlays (twinkling; `client/render/overlay`, pure `OverlayMask`s): a second, full-bright, translucent
-  pass over the trim with a white alpha-mask frame; frame = `mask.frameAt(clientTime)`. Tint
-  (`StyleRenderer.overlayTint`): palette index 0, except twinkling flares near-white (user, 2026-11-09): index 0
-  in OKLab with L = max(0.97, L0 + 0.015), a/b x 0.15 (gold -> #FCFCED).
-  - Twinkling samples a committed sparkle loop, `textures/overlay/twinkling.png` (32x32 tiles x 32 frames, gray =
-    intensity, `.mcmeta` frametime 2 + `interpolate`, density 0.25), tiled over the trim; the style's `animation`
-    field names it (user, 2026-11-09: a fixed asset resource packs can replace, not runtime procedural).
-  - Smoothness (user, 2026-11-09): sparkle envelope 255*sin^2(pi*k/D) (0 at onset); `interpolate` cross-fades
-    frames in 4 precomputed sub-steps (128 mask frames; worn loop ~2 MiB of cache).
-  - Halo (user, 2026-11-09): the generator softens sparkle centres with a wrapping 3x3 weighted max (1 / 0.35
-    orthogonal / 0.15 diagonal) then x0.9; density counts centres.
-  - The asset is generated by `TwinklingAnimationGenerator` (src/test; `./gradlew generateTwinklingAnimation`);
-    a JUnit test fails if the committed PNG drifts from it.
-- Style magmatic (`client/render/lava`, pure `LavaAnimation` + `LavaShading`; user, 2026-11-09): not an overlay. The trim
-  texture itself is recolored per frame from vanilla lava (`block/lava_flow`, or `lava_still` via `source`), read at
-  runtime by `LavaAnimations` (never copied; honors `.mcmeta` frame size, order and frametime), drawn full-bright
-  (look glow 1, animated).
-  - `v` = Rec.709 luminance contrast-stretched over the whole animation; sampled 1:1 per texel with tiling
-    (`src[(y mod h) * w + (x mod w)]`); consecutive entries cross-fade in 4 sub-steps (last flows into first), so
-    lava_flow = 64 frames, lava_still (ping-pong list, 38 entries) = 152.
-  - Per trim pixel: `shade = shadeAt(palette, (1 - v) * 5)` (OKLab, never the darkest), `g = smoothstep(0.8, 1, v)`,
-    `rgb = mix(shade, hot, g)`; hot = palette index 0 mixed 40/60 with `#FF8018` in OKLab, L >= 0.85 (chroma scaled
-    into sRGB so the floor holds). The base texture only supplies alpha (which pixels are trim).
-  - Cache key `LavaKey(base, palette, animation, frame)` (palette-specific, unlike overlays); same key for armor
-    (mixin texture wrap), icon layers and the dust icon.
-- Uncolored magmatic (`PaletteSource.None` + magmatic `uncolored`): each trim pixel is the lava texture's own color
-  (`LavaAnimation.color`: same 1:1 tiling and 4-step cross-fade as `value`, per sRGB channel), no palette or shading;
-  base alpha only picks the trim pixels. Cache key `RawLavaKey(base, animation, frame)`, same paths as `LavaKey`
-  (armor mixin, icons, dust icon from the redstone shape).
-- `BlendPaletteResolver`:
-  - reads palettes with vanilla `Palette.load`;
-  - blends per index in OKLab (alpha linear): perceptual, even lightness, cleaner mixes; chosen over pigment
-    mixing on 2026-11-09; a single material reproduces its palette exactly;
-  - honors material-only `trim_overrides` palettes per equipment asset (the darker variants), and ignores
-    pattern and texture overrides;
-  - uses its own `EquipmentAssetManager` copy, because vanilla's instance is private;
-  - memoizes results, cleared on reload or a registry change.
-- Armor: one mixin, `EquipmentLayerRendererMixin`. Icons: Fabric model wrappers in `client/model`, no mixin.
-- Trimming Dust icon: vanilla `minecraft:item/redstone` read at runtime (never copied; resource packs apply) and
-  reskinned with the blend (no armor overrides). Opaque shades are ranked by Rec.709 luminance, brightest first:
-  n <= 8 shades -> index round(r*7/(n-1)) (n = 1 -> 0); n > 8 -> 8 equal luminance bins. Alpha 0 is unchanged.
-- Style pulsing is a palette shift (`StyleRenderer.shift/shiftPalette`), never light: bright shades slide toward
-  index 7 and back (OKLab, alpha linear), quantized to 1/4 steps (29 palettes) for the texture cache. Armor, icons
-  and the dust icon draw the shifted palette (Ref read as colors first), so day, night and GUI look the same.
-  Glowing (and magmatic) still raise light: armor via the mixin's light argument, items via quad light emission.
-- Tooltips: Fabric `ItemComponentTooltipProviderRegistry.addLast`, because 26.3 shows only vanilla components.
+- `Ref` palettes use vanilla `PalettedTextureManager`; `Colors` and `Blend` palettes use our LRU
+  `CustomTrimTextureCache` (vanilla's atlas can't evict), keyed by kind (`TRIM` | `DUST_ICON`), base texture and
+  palette (or mask/frame/animation keys for styles), bounded to 32 MiB (w*h*4 per texture), cleared on reload.
+- `BlendPaletteResolver`: reads palettes with vanilla `Palette.load`; blends per index in OKLab (alpha linear; one
+  material reproduces its palette exactly); honors material-only `trim_overrides` (darker variants), ignores pattern
+  and texture overrides; uses its own `EquipmentAssetManager` copy (vanilla's is private); memoized, cleared on
+  reload or registry change.
+- Armor goes through `EquipmentLayerRendererMixin`; icons through Fabric model wrappers in `client/model` (no
+  mixin). Trimming Dust icon: vanilla `item/redstone` read at runtime (never copied), shades ranked by Rec.709
+  luminance (n <= 8 -> index round(r*7/(n-1)); n > 8 -> 8 luminance bins), alpha 0 unchanged.
+- Style effects share one clock (`StyleRenderer`, game time, so all pieces sync; tests pin it with `overrideClock`).
+  No custom shaders (Iris compatibility). All effects animate on armor, icons, held/dropped items, dust icon.
+  - Glowing: full-bright light. Armor: the mixin's light argument; items: quad light emission (GUI is always
+    full-bright).
+  - Pulsing: palette shift, never light. Bright shades slide toward index 7 and back (OKLab, alpha linear),
+    quantized to 1/4 steps (29 palettes) for the cache; a `Ref` is read as colors first. Shift 0 = the unstyled trim.
+  - Twinkling (`client/render/overlay`, pure `OverlayMask`): a second full-bright translucent pass with a white
+    alpha-mask frame; worn type = `entity_translucent` + armor layering. Samples the committed loop
+    `textures/overlay/twinkling.png` (32x32 x 32 frames, `.mcmeta` interpolate; the style's `animation` names it, so
+    packs can replace it). Tint = palette index 0, flared near-white in OKLab. Generated by
+    `TwinklingAnimationGenerator` (`./gradlew generateTwinklingAnimation`); a JUnit test fails on drift.
+  - Magmatic (`client/render/lava`): not an overlay; the trim texture is recolored per frame from vanilla lava
+    (`lava_flow` or `lava_still` via `source`, read at runtime by `LavaAnimations`, never copied), full-bright. Value =
+    contrast-stretched luminance, shade from the palette in OKLab, hot spots toward `#FF8018`; base texture only
+    supplies alpha. Uncolored magmatic uses the lava's own colors (`RawLavaKey`). Cache keys `LavaKey` / `RawLavaKey`.
 
-## Mixins (each documented in its file; data/API routes first)
-`EquipmentLayerRendererMixin` (armor trim texture; style light/color and overlay pass on the trim submit), `RenderTypeAccessor` (invoker for package-private `RenderType.create`: the worn overlay type = `entity_translucent` + armor layering), `ResultSlotMixin` (mortar Unbreaking), `SmithingTrimRecipeMixin`
-(vanilla trim drops ours).
+## Mixins (4; data/API routes first, each documented in its file)
+- `EquipmentLayerRendererMixin`: armor trim; applies style *light* (not color), swaps the texture for pulsing and
+  magmatic, adds the overlay pass for twinkling.
+- `RenderTypeAccessor`: invoker for package-private `RenderType.create` (the overlay render type).
+- `ResultSlotMixin`: mortar Unbreaking. `SmithingTrimRecipeMixin`: a vanilla trim drops ours.
 
 ## Testing notes
 - Client classes are on the JUnit classpath, so pure render logic is tested in `src/test`.
-- GameTests:
-  - assert with `helper.assertTrue`/`fail`;
-  - craft via `CraftingMenu` + `ContainerLevelAccess.create` (`NULL` never recalculates);
-  - shift-click via `clicked(QUICK_MOVE)`.
-- Client GameTests:
-  - run with `./gradlew runClientGameTest` (local only, not part of `build`);
-  - GPU readback is async (start it on the render thread, then `waitFor`);
-  - find items-atlas sprites by `getU0/getV0`;
-  - icon comparisons ignore RGB at alpha 0.
-
-  Trim masks from `untrimmed vs trimmed` shots also hold world noise between shots (chunks, sky): take a second
-  untrimmed shot and keep only pixels equal in both, or compare against a trimmed shot instead.
-
-  Screenshots land in `build/run/clientGameTest/` and are wiped by the next run. Call
-  `world.getConnection().waitForChunksRender()` before a world shot: the horizon is in the compared regions.
-- Tools: `javap` is in `C:\Program Files\Java\jdk-25.0.2\bin`; MC jars are under
-  `~/.gradle/caches/fabric-loom/minecraftMaven`.
+- GameTests: assert with `helper.assertTrue`/`fail`; craft via `CraftingMenu` + `ContainerLevelAccess.create`
+  (`NULL` never recalculates); shift-click via `clicked(QUICK_MOVE)`.
+- Client GameTests (`./gradlew runClientGameTest`, local, not in `build`): GPU readback is async (start on the render
+  thread, then `waitFor`); find items-atlas sprites by `getU0/getV0`; icon comparisons ignore RGB at alpha 0; call
+  `world.getConnection().waitForChunksRender()` before a world shot; world shots hold noise between shots, so take
+  a second untrimmed shot and keep equal pixels, or compare trimmed shots. Screenshots land in
+  `build/run/clientGameTest/` and are wiped by the next run.
+- Tools: `javap` in `C:\Program Files\Java\jdk-25.0.2\bin`; MC jars under `~/.gradle/caches/fabric-loom/minecraftMaven`.
+- Tooltips: Fabric `ItemComponentTooltipProviderRegistry.addLast` (26.3 shows only vanilla components).
