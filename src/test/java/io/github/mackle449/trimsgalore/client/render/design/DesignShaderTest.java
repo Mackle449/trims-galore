@@ -37,21 +37,6 @@ class DesignShaderTest {
 	}
 
 	@Test
-	void rectangleHasDarkEdgesAndTopLeftLight() {
-		// Head front face: (8,8) 8x8; the whole face drawn.
-		int[] px = DesignShader.shade(fill(Cells.empty(), 8, 8, 8, 8, Cells.DRAWN), 1);
-		int interior = gray(px, 11, 11);
-		int topEdge = gray(px, 11, 8);
-		int leftEdge = gray(px, 8, 11);
-		int bottomEdge = gray(px, 11, 15);
-		int rightEdge = gray(px, 15, 11);
-		assertTrue(topEdge < interior && bottomEdge < interior && leftEdge < interior && rightEdge < interior);
-		assertTrue(topEdge > bottomEdge, "top edge lit, bottom shadowed");
-		assertTrue(leftEdge > rightEdge, "left edge lit, right shadowed");
-		assertTrue(gray(px, 8, 8) > gray(px, 15, 15), "top-left corner brighter than bottom-right");
-	}
-
-	@Test
 	void pinnedCellsReadBackTheirShade() {
 		Cells cells = fill(Cells.empty(), 8, 8, 8, 8, Cells.DRAWN);
 		for (int shade = 0; shade < 8; shade++) {
@@ -64,21 +49,70 @@ class DesignShaderTest {
 		}
 	}
 
+	private static int shade(int[] px, int x, int y) {
+		return DesignShader.shadeOf(gray(px, x, y));
+	}
+
 	@Test
-	void facesShadeIndependentlyAcrossASeam() {
-		// Head top (8,0 8x8) and bottom (16,0 8x8) touch at x=15|16 on the sheet.
-		Cells top = fill(Cells.empty(), 8, 0, 8, 8, Cells.DRAWN);
-		Cells both = fill(top, 16, 0, 8, 8, Cells.DRAWN);
-		int[] alone = DesignShader.shade(top, 1);
-		int[] together = DesignShader.shade(both, 1);
-		for (int y = 0; y < 8; y++) {
-			for (int x = 8; x < 16; x++) {
-				assertEquals(alone[y * Cells.WIDTH + x], together[y * Cells.WIDTH + x], "top face unchanged by its neighbor at " + x + "," + y);
+	void openAboveLighterThanOpenBelow() {
+		// Head front face (8,8) 8x8 fully drawn: the top row is lit, the bottom row shadowed.
+		int[] px = DesignShader.shade(fill(Cells.empty(), 8, 8, 8, 8, Cells.DRAWN), 1);
+		int top = 0;
+		int bottom = 0;
+		for (int x = 9; x < 15; x++) {
+			top += shade(px, x, 8);
+			bottom += shade(px, x, 15);
+		}
+		assertTrue(top < bottom, "top " + top + " vs bottom " + bottom);
+	}
+
+	@Test
+	void junctionDarkerThanTips() {
+		// A plus on the chest front: centre (23,25), arms of 3.
+		Cells cells = fill(fill(Cells.empty(), 20, 25, 7, 1, Cells.DRAWN), 23, 22, 1, 7, Cells.DRAWN);
+		int[] px = DesignShader.shade(cells, 1);
+		assertTrue(shade(px, 23, 25) > shade(px, 20, 25) && shade(px, 23, 25) > shade(px, 23, 22));
+	}
+
+	@Test
+	void ringAroundTheBodyHasNoSeams() {
+		// One row all the way around the body box's side ring (x 16..39 at y 26): no ends anywhere, so every cell
+		// shades alike; per-face shading would darken or lighten the seams.
+		int[] px = DesignShader.shade(fill(Cells.empty(), 16, 26, 24, 1, Cells.DRAWN), 1);
+		int first = shade(px, 16, 26);
+		for (int x = 16; x < 40; x++) {
+			assertEquals(first, shade(px, x, 26), "x " + x);
+		}
+	}
+
+	@Test
+	void strokeOverAnEdgeShadesAsOneStroke() {
+		// A row on the chest's right face (16..19) continuing onto the front (20..27): the cells next to the seam
+		// shade like the stroke's middle, not like stroke ends.
+		int[] px = DesignShader.shade(fill(Cells.empty(), 16, 24, 12, 1, Cells.DRAWN), 1);
+		assertEquals(shade(px, 21, 24), shade(px, 20, 24));
+		assertEquals(shade(px, 21, 24), shade(px, 19, 24));
+	}
+
+	@Test
+	void shadeMixFollowsVanilla() {
+		// A busy chest drawing: generated shades stay mostly light, like vanilla (mean ~2).
+		Cells cells = Cells.empty();
+		for (int y = 20; y < 32; y += 2) {
+			cells = fill(cells, 16, y, 40, 1, Cells.DRAWN);
+		}
+		cells = fill(cells, 22, 20, 1, 12, Cells.DRAWN);
+		int[] px = DesignShader.shade(cells, 1);
+		int sum = 0;
+		int count = 0;
+		for (int p : px) {
+			if (p != 0) {
+				sum += DesignShader.shadeOf(p & 0xFF);
+				count++;
 			}
 		}
-		// The seam pixels read as edges (a neighbor on the other face counts as empty), mirror-symmetric in distance.
-		assertTrue(gray(together, 15, 4) < gray(together, 12, 4));
-		assertTrue(gray(together, 16, 4) < gray(together, 19, 4));
+		double mean = (double) sum / count;
+		assertTrue(mean > 1.2 && mean < 2.8, "mean shade " + mean);
 	}
 
 	@Test

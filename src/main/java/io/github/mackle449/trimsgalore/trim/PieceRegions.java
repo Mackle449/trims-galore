@@ -22,10 +22,23 @@ public final class PieceRegions {
 	public record Region(int layer, int x, int y, int w, int h) {
 	}
 
-	private static final List<Region> HEAD = faces(1, 0, 0, 8, 8, 8);
-	private static final List<Region> CHEST = concat(faces(1, 16, 16, 8, 12, 4), faces(1, 40, 16, 4, 12, 4));
-	private static final List<Region> LEGS = concat(faces(2, 16, 16, 8, 12, 4), faces(2, 0, 16, 4, 12, 4));
-	private static final List<Region> FEET = faces(1, 0, 16, 4, 12, 4);
+	/** One model cube: texture offset (u, v) and size w x h x d, on design layer 1 or 2. */
+	public record Box(int layer, int u, int v, int w, int h, int d) {
+		/** The six faces' rectangles: top, bottom, right, front, left, back. */
+		public List<Region> faces() {
+			return PieceRegions.faces(layer, u, v, w, h, d);
+		}
+	}
+
+	private static final List<Box> HEAD_BOXES = List.of(new Box(1, 0, 0, 8, 8, 8));
+	private static final List<Box> CHEST_BOXES = List.of(new Box(1, 16, 16, 8, 12, 4), new Box(1, 40, 16, 4, 12, 4));
+	private static final List<Box> LEGS_BOXES = List.of(new Box(2, 16, 16, 8, 12, 4), new Box(2, 0, 16, 4, 12, 4));
+	private static final List<Box> FEET_BOXES = List.of(new Box(1, 0, 16, 4, 12, 4));
+
+	private static final List<Region> HEAD = facesOf(HEAD_BOXES);
+	private static final List<Region> CHEST = facesOf(CHEST_BOXES);
+	private static final List<Region> LEGS = facesOf(LEGS_BOXES);
+	private static final List<Region> FEET = facesOf(FEET_BOXES);
 
 	private PieceRegions() {
 	}
@@ -41,10 +54,23 @@ public final class PieceRegions {
 			new Region(layer, u + 2 * d + w, v + d, w, h));
 	}
 
-	private static List<Region> concat(List<Region> a, List<Region> b) {
-		List<Region> out = new ArrayList<>(a);
-		out.addAll(b);
+	private static List<Region> facesOf(List<Box> boxes) {
+		List<Region> out = new ArrayList<>();
+		for (Box box : boxes) {
+			out.addAll(box.faces());
+		}
 		return List.copyOf(out);
+	}
+
+	/** The model cubes of an armor slot (all on one layer); empty for any other slot. */
+	public static List<Box> boxes(EquipmentSlot slot) {
+		return switch (slot) {
+			case HEAD -> HEAD_BOXES;
+			case CHEST -> CHEST_BOXES;
+			case LEGS -> LEGS_BOXES;
+			case FEET -> FEET_BOXES;
+			default -> List.of();
+		};
 	}
 
 	/** True for the four armor slots a design has parts for. */

@@ -51,6 +51,8 @@ Permanent decisions and gotchas; specs in `docs/plans/` hold the why (styles: `p
   - Glowing: full-bright light (armor: the mixin's light argument; items: quad emission; GUI is always full-bright).
   - Pulsing: palette shift, never light. Bright shades slide toward index 7 and back (OKLab, alpha linear),
     quantized to 1/4 steps (29 palettes) for the cache; a `Ref` is read as colors first. Shift 0 = the unstyled trim.
+    If the palette's index 7 is lighter than OKLab L 0.25 (`PULSE_FLOOR_LIGHTNESS`), all colors also lose
+    `(s/7)(L7 - 0.25)` lightness, so flat and light palettes still pulse to near-black (user, 2026-11-10).
   - Twinkling (`client/render/overlay`, pure `OverlayMask`): a second full-bright translucent pass with a white
     alpha-mask frame; worn type = `entity_translucent` + armor layering. Samples the committed loop
     `textures/overlay/twinkling.png` (32x32 x 32 frames, `.mcmeta` interpolate; the style's `animation` names it, so
@@ -60,6 +62,11 @@ Permanent decisions and gotchas; specs in `docs/plans/` hold the why (styles: `p
     (`lava_flow` or `lava_still` via `source`, read at runtime by `LavaAnimations`, never copied), full-bright. Value =
     contrast-stretched luminance, shade from the palette in OKLab, hot spots toward `#FF8018`; base texture only
     supplies alpha. Uncolored magmatic uses the lava's own colors (`RawLavaKey`). Cache keys `LavaKey` / `RawLavaKey`.
+
+- Designs (`DesignShader`, pure): shades per piece on its folded cube (`PieceSurface`; neighbors cross face seams).
+  A shape field (junctions, corners, open-below darker; tips, open-above lighter; smoothed twice) orders the cells,
+  then shades are handed out in vanilla's measured shade mix (`SHADE_SHARE`, mean ~2). Pinned cells exact.
+  Measured on the vanilla patterns: no local rule predicts hand shading much better than flat 2, so match the mix.
 
 ## Mixins (4; data/API routes first, each documented in its file)
 - `EquipmentLayerRendererMixin`: armor trim; applies style *light* (not color), swaps the texture for pulsing and
