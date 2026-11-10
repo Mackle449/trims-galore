@@ -17,6 +17,11 @@ public final class TrimsGaloreItems {
 	public static final Item MORTAR_AND_PESTLE =
 		register("mortar_and_pestle", Item::new, new Item.Properties().stacksTo(1).durability(64).enchantable(10));
 
+	/** Crafted from a netherite upgrade template and later-game materials; the trimming station (step 3) writes it. */
+	public static final Item BLANK_TRIM_TEMPLATE = register("blank_trim_template", Item::new, new Item.Properties());
+	/** Carries {@code trimsgalore:design}; smithing uses it up, the copy recipe duplicates it. */
+	public static final Item WRITTEN_TRIM_TEMPLATE = register("written_trim_template", Item::new, new Item.Properties());
+
 	private TrimsGaloreItems() {
 	}
 
@@ -30,6 +35,9 @@ public final class TrimsGaloreItems {
 		CreativeModeTabEvents.modifyOutputEvent(
 			ResourceKey.create(Registries.CREATIVE_MODE_TAB, Identifier.withDefaultNamespace("ingredients")))
 			.register(entries -> entries.accept(TRIMMING_DUST));
+		CreativeModeTabEvents.modifyOutputEvent(
+			ResourceKey.create(Registries.CREATIVE_MODE_TAB, Identifier.withDefaultNamespace("ingredients")))
+			.register(entries -> entries.accept(BLANK_TRIM_TEMPLATE));
 		CreativeModeTabEvents.modifyOutputEvent(
 			ResourceKey.create(Registries.CREATIVE_MODE_TAB, Identifier.withDefaultNamespace("tools_and_utilities")))
 			.register(entries -> entries.accept(MORTAR_AND_PESTLE));

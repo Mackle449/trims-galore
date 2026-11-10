@@ -13,6 +13,7 @@ import io.github.mackle449.trimsgalore.client.render.CustomTrimTextures;
 import io.github.mackle449.trimsgalore.client.render.LavaTrims;
 import io.github.mackle449.trimsgalore.client.render.StyleRenderer;
 import io.github.mackle449.trimsgalore.client.render.TrimOverlays;
+import io.github.mackle449.trimsgalore.trim.PatternSource;
 import io.github.mackle449.trimsgalore.trim.ResolvedTrim;
 import io.github.mackle449.trimsgalore.trim.TrimResolver;
 import io.github.mackle449.trimsgalore.trim.TrimsGaloreComponents;
@@ -30,6 +31,7 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.equipment.EquipmentAsset;
@@ -60,6 +62,11 @@ public class EquipmentLayerRendererMixin {
 
 	private static boolean loggedFallback;
 
+	/** Only vanilla patterns reach the shared ref (designs return early in the resolve wrap). */
+	private static Identifier assetId(ResolvedTrim trim) {
+		return ((PatternSource.Vanilla) trim.pattern()).pattern().value().assetId();
+	}
+
 	@WrapOperation(
 		method = RENDER_LAYERS,
 		at = @At(value = "INVOKE",
@@ -70,9 +77,14 @@ public class EquipmentLayerRendererMixin {
 	) {
 		if (type == DataComponents.TRIM && stack.has(TrimsGaloreComponents.TRIM)) {
 			ResolvedTrim trim = TrimResolver.resolve(stack).orElse(null);
+			if (trim != null && !(trim.pattern() instanceof PatternSource.Vanilla)) {
+				// Step 2 (render): a drawn design gets its generated base texture here. Until then it draws no trim
+				// (null = no trim layer), and ours winning over minecraft:trim means a vanilla trim doesn't show either.
+				return null;
+			}
 			if (trim != null) {
 				resolved.set(trim);
-				return new ArmorTrim(Holder.direct(SENTINEL_MATERIAL), trim.pattern());
+				return new ArmorTrim(Holder.direct(SENTINEL_MATERIAL), ((PatternSource.Vanilla) trim.pattern()).pattern());
 			}
 		}
 		return original.call(stack, type);
@@ -94,7 +106,7 @@ public class EquipmentLayerRendererMixin {
 		}
 		Minecraft minecraft = Minecraft.getInstance();
 		PalettedTextureManager palettes = minecraft.getPalettedTextureManager();
-		var base = ArmorTrimTextures.baseTexture(trim.pattern().value().assetId(), layerType.trimAssetPrefix());
+		var base = ArmorTrimTextures.baseTexture(assetId(trim), layerType.trimAssetPrefix());
 		// Uncolored magma (palette None): the lava's own colors for this frame.
 		Optional<Object> raw = LavaTrims.uncolored(trim.palette(), trim.style())
 			.flatMap(effect -> LavaTrims.rawKey(base, effect))
@@ -161,7 +173,7 @@ public class EquipmentLayerRendererMixin {
 		original.call(collector, model, state, poseStack, renderType, packedLight, packedOverlay, color, uvMapping, outlineColor);
 		if (trim != null && trim.style().isPresent()) {
 			TrimOverlays.submitWorn(collector, model, state, poseStack, trim,
-				ArmorTrimTextures.baseTexture(trim.pattern().value().assetId(), layerType.trimAssetPrefix()),
+				ArmorTrimTextures.baseTexture(assetId(trim), layerType.trimAssetPrefix()),
 				Optional.of(assetKey.identifier()), outlineColor);
 		}
 	}

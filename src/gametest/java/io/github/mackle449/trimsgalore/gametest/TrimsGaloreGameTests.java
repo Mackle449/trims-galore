@@ -4,6 +4,7 @@ import io.github.mackle449.trimsgalore.command.TrimsGaloreCommands;
 import io.github.mackle449.trimsgalore.item.TrimsGaloreItems;
 import io.github.mackle449.trimsgalore.trim.DustComposition;
 import io.github.mackle449.trimsgalore.trim.PaletteSource;
+import io.github.mackle449.trimsgalore.trim.PatternSource;
 import io.github.mackle449.trimsgalore.trim.TrimsGaloreTestPalettes;
 import io.github.mackle449.trimsgalore.trim.ResolvedTrim;
 import io.github.mackle449.trimsgalore.trim.TrimPalette;
@@ -90,7 +91,7 @@ public class TrimsGaloreGameTests {
 		ResolvedTrim resolved = TrimResolver.resolve(stack).orElse(null);
 		helper.assertTrue(resolved != null, "resolver returned empty for vanilla trim");
 		helper.assertTrue(resolved.palette().equals(new PaletteSource.Ref(material.value().paletteId())), "palette is not Ref(material palette)");
-		helper.assertTrue(resolved.pattern().equals(pattern(access)) && resolved.style().isEmpty(), "pattern/style wrong");
+		helper.assertTrue(resolved.pattern().equals(new PatternSource.Vanilla(pattern(access))) && resolved.style().isEmpty(), "pattern/style wrong");
 		helper.succeed();
 	}
 
@@ -104,7 +105,7 @@ public class TrimsGaloreGameTests {
 
 		ResolvedTrim resolved = TrimResolver.resolve(stack).orElse(null);
 		helper.assertTrue(resolved != null, "resolver returned empty");
-		helper.assertTrue(resolved.palette().equals(new PaletteSource.Colors(PALETTE)) && resolved.pattern().equals(ourPattern), "vanilla trim won over ours");
+		helper.assertTrue(resolved.palette().equals(new PaletteSource.Colors(PALETTE)) && resolved.pattern().equals(new PatternSource.Vanilla(ourPattern)), "vanilla trim won over ours");
 		helper.succeed();
 	}
 
@@ -123,7 +124,7 @@ public class TrimsGaloreGameTests {
 
 		helper.assertTrue(TrimsGaloreCommands.applyTrim(stack, coast, palette), "setter refused a chestplate");
 		ResolvedTrim resolved = TrimResolver.resolve(stack).orElse(null);
-		helper.assertTrue(resolved != null && resolved.pattern().equals(coast) && resolved.palette().equals(palette),
+		helper.assertTrue(resolved != null && resolved.pattern().equals(new PatternSource.Vanilla(coast)) && resolved.palette().equals(palette),
 			"chestplate did not resolve to the Colors trim");
 		helper.assertTrue(!TrimsGaloreCommands.applyTrim(ItemStack.EMPTY, coast, palette), "setter accepted an empty stack");
 		helper.succeed();

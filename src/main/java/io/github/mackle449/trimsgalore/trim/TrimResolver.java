@@ -18,7 +18,7 @@ public final class TrimResolver {
 		ArmorTrim vanilla = stack.get(DataComponents.TRIM);
 		if (vanilla != null) {
 			return Optional.of(new ResolvedTrim(
-				vanilla.pattern(),
+				new PatternSource.Vanilla(vanilla.pattern()),
 				new PaletteSource.Ref(vanilla.material().value().paletteId()),
 				Optional.empty()));
 		}

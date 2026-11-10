@@ -33,6 +33,15 @@ public final class TrimsGaloreComponents {
 			.networkSynchronized(TrimStyleComponent.STREAM_CODEC)
 			.build());
 
+	/** A player-drawn trim design; on a written trim template. See {@link TrimDesign}. */
+	public static final DataComponentType<TrimDesign> DESIGN = Registry.register(
+		BuiltInRegistries.DATA_COMPONENT_TYPE,
+		TrimsGalore.id("design"),
+		DataComponentType.<TrimDesign>builder()
+			.persistent(TrimDesign.CODEC)
+			.networkSynchronized(TrimDesign.STREAM_CODEC)
+			.build());
+
 	private TrimsGaloreComponents() {
 	}
 
@@ -41,5 +50,6 @@ public final class TrimsGaloreComponents {
 		ItemComponentTooltipProviderRegistry.addLast(DUST);
 		ItemComponentTooltipProviderRegistry.addLast(STYLE);
 		ItemComponentTooltipProviderRegistry.addLast(TRIM);
+		ItemComponentTooltipProviderRegistry.addLast(DESIGN);
 	}
 }
