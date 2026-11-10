@@ -184,7 +184,8 @@ public final class StyleRenderer {
 			case StyleEffect.Twinkling twinkling -> Look.NONE; // an overlay pass, see overlay()
 			// Magmatic recolors the trim texture per lava frame (see LavaTrims) and draws it full-bright; it is
 			// animated, so GUI item renders redraw it every frame.
-			case StyleEffect.Magmatic magmatic -> new Look(-1, 1f, true);
+			// animated_texture (gateway) glows at its own light (11 = the portal block), via Animated#glow.
+			case StyleEffect.Animated animated -> new Look(-1, animated.glow(), true);
 		};
 	}
 
@@ -219,7 +220,7 @@ public final class StyleRenderer {
 	public static Optional<OverlayMask> overlay(StyleEffect effect) {
 		return switch (effect) {
 			case StyleEffect.Twinkling twinkling -> TwinklingAnimations.get(twinkling.animation()).<OverlayMask>map(mask -> mask);
-			case StyleEffect.Magmatic magmatic -> Optional.empty();
+			case StyleEffect.Animated animated -> Optional.empty();
 			case StyleEffect.Pulsing pulsing -> Optional.empty();
 			case StyleEffect.Glowing glowing -> Optional.empty();
 		};

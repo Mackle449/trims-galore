@@ -116,7 +116,7 @@ public class EquipmentLayerRendererMixin {
 			return raw.get();
 		}
 		// Magmatic: the trim texture is the lava-driven recolor of this frame (palette-specific); else as below.
-		Optional<Object> lava = LavaTrims.magmatic(trim.style()).flatMap(effect ->
+		Optional<Object> lava = LavaTrims.animated(trim.style()).flatMap(effect ->
 			TrimOverlays.palette(trim, Optional.of(assetKey.identifier()))
 				.flatMap(palette -> LavaTrims.key(base, palette, effect))
 				.flatMap(lavaKey -> CustomTrimTextures.cache().getOrBuild(minecraft.getResourceManager(), lavaKey))

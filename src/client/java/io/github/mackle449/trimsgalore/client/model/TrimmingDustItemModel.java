@@ -66,7 +66,7 @@ public final class TrimmingDustItemModel extends WrapperBakedItemModel {
 		// Pulsing draws the icon with the palette slid toward its darkest color (see StyleRenderer#shiftPalette).
 		Optional<TrimPalette> shifted = palette.map(p -> StyleRenderer.shiftedPalette(
 			Optional.ofNullable(stack.get(TrimsGaloreComponents.STYLE)).map(TrimStyleComponent::style), p));
-		Optional<io.github.mackle449.trimsgalore.trim.StyleEffect.Magmatic> lava = LavaTrims.magmatic(
+		Optional<io.github.mackle449.trimsgalore.trim.StyleEffect.Animated> lava = LavaTrims.animated(
 			Optional.ofNullable(stack.get(TrimsGaloreComponents.STYLE)).map(TrimStyleComponent::style));
 		// Magmatic: the icon's pixels are recolored from the lava frame (alpha of the vanilla icon = the shape).
 		CustomTrimTextureCache.TextureKey key = palette.<CustomTrimTextureCache.TextureKey>map(p -> lava

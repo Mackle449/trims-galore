@@ -1,4 +1,4 @@
-# Portal styles: Nether Portal and End Portal (plan, after phase 4, before the dust separator)
+# Portal styles: Gateway and Voided (plan, after phase 4, before the dust separator)
 _Drafted 2026-11-10 against MC 26.3 / Fabric API 0.165.2. Builds on phase 3 styles (`phase-3-styles.md`,
 `docs/claude/architecture.md` "Styles" and "Rendering")._
 
@@ -22,13 +22,13 @@ like an end portal, animated on worn armor, icons, held/dropped items and the du
 - Styles are data, effects are code. One style per dust; an additive may not be a trim material or another
   style's additive (taken: glow ink sac, magma cream, blaze powder, glowstone dust).
 
-## Nether Portal style
+## Gateway style (nether portal look; done, `trimsgalore:gateway`)
 - **Look:** the trim is recolored per frame from vanilla `block/nether_portal` (read at runtime, its own animation
   frames and timing), like magmatic does with lava: value = the portal's luminance, shade from the trim's palette in
   OKLab, so a gold trim swirls gold and a diamond trim swirls cyan. Light (user): emissive like the portal block
   (block light 11 equivalent, not full-bright).
 - **Uncolored:** yes (`"uncolored": true`): uncolored dust shows the portal's own purple.
-- **Data route:** generalize magmatic's machinery into one `trimsgalore:animated_texture` effect with params
+- **Data route (shipped):** `trimsgalore:animated_texture` effect (`source`, `speed`, `light`) on the lava machinery, gateway as data; magmatic kept as its own effect (pixel-identical). Planned params were
   (`source` texture, `hot_color` optional, `light`), and express magmatic and nether portal as data on it. Magmatic's
   output must stay pixel-identical (client GameTest compares against the current shots); if that refactor costs
   more than it saves, ship `trimsgalore:nether_portal` as its own effect instead.
@@ -54,7 +54,7 @@ like an end portal, animated on worn armor, icons, held/dropped items and the du
   the texture-space drifting-stars approximation, but only after asking the user.
 
 ## Steps
-1. Nether Portal: effect (or `animated_texture` refactor), style JSON, lang, JUnit for the recolor math;
+1. Gateway: effect (or `animated_texture` refactor), style JSON, lang, JUnit for the recolor math;
    magmatic stays identical. Uncolored path.
 2. End Portal: spike first (end_portal render type on a per-texel trim mesh: worn, item, GUI); then the mesh
    builder (pure, JUnit: one quad per opaque texel, quads inside the right face, normal offset), effect, style

@@ -137,14 +137,24 @@ public final class LavaShading {
 	 * base alpha kept; everything else is copied unchanged. {@code base} and the result are row-major ARGB.
 	 */
 	public static int[] recolor(int[] base, int width, int height, TrimPalette palette, LavaAnimation animation, int frame) {
-		int hot = hotColor(palette);
+		return recolor(base, width, height, palette, animation, frame, true);
+	}
+
+	/** The palette-only shade of field value {@code v} (gateway: no hot spot): {@code shadeAt(palette, shadeIndex(v))}. */
+	public static int shade(TrimPalette palette, float v) {
+		return shadeAt(palette, shadeIndex(v));
+	}
+
+	/** As {@link #recolor(int[], int, int, TrimPalette, LavaAnimation, int)}; {@code withHot} false skips the hot glow. */
+	public static int[] recolor(int[] base, int width, int height, TrimPalette palette, LavaAnimation animation, int frame, boolean withHot) {
+		int hot = withHot ? hotColor(palette) : 0;
 		int[] out = new int[base.length];
 		for (int y = 0; y < height; y++) {
 			for (int x = 0; x < width; x++) {
 				int i = y * width + x;
 				int argb = base[i];
 				int alpha = argb >>> 24;
-				out[i] = alpha == 0 ? argb : (alpha << 24) | (color(palette, hot, animation.value(frame, x, y)) & 0xFFFFFF);
+				out[i] = alpha == 0 ? argb : (alpha << 24) | ((withHot ? color(palette, hot, animation.value(frame, x, y)) : shade(palette, animation.value(frame, x, y))) & 0xFFFFFF);
 			}
 		}
 		return out;

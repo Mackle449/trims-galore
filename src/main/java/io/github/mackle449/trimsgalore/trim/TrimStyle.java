@@ -51,6 +51,17 @@ public record TrimStyle(Ingredient additive, StyleEffect effect, Component descr
 	/** The material line of a trim with no palette (uncolored magma). */
 	public static final String UNCOLORED_MATERIAL_KEY = "item.trimsgalore.trim.uncolored";
 
+	/**
+	 * The material line key of an uncolored trim: {@code item.trimsgalore.trim.uncolored.<style path>} when the
+	 * language has it (Magma for magmatic, Portal for gateway), else the generic {@link #UNCOLORED_MATERIAL_KEY}.
+	 */
+	public static String uncoloredMaterialKey(java.util.Optional<net.minecraft.core.Holder<TrimStyle>> style) {
+		return style.flatMap(net.minecraft.core.Holder::unwrapKey)
+			.map(k -> UNCOLORED_MATERIAL_KEY + "." + k.identifier().getPath())
+			.filter(net.minecraft.locale.Language.getInstance()::has)
+			.orElse(UNCOLORED_MATERIAL_KEY);
+	}
+
 	public Component tooltipLine() {
 		return Component.translatable(TOOLTIP_KEY, description).withStyle(ChatFormatting.GRAY);
 	}

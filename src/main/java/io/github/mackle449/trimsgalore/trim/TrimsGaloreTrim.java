@@ -84,7 +84,7 @@ public record TrimsGaloreTrim(PatternSource pattern, PaletteSource palette, Opti
 			}
 			case PaletteSource.None none -> {
 				consumer.accept(patternLine(Optional.empty()));
-				consumer.accept(CommonComponents.space().append(Component.translatable(TrimStyle.UNCOLORED_MATERIAL_KEY).withStyle(ChatFormatting.GRAY)));
+				consumer.accept(CommonComponents.space().append(Component.translatable(TrimStyle.uncoloredMaterialKey(style)).withStyle(ChatFormatting.GRAY)));
 			}
 			case PaletteSource.Colors colors -> {
 				consumer.accept(patternLine(Optional.empty()));

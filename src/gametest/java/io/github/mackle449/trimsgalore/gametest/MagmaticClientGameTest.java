@@ -110,8 +110,8 @@ public class MagmaticClientGameTest implements FabricClientGameTest {
 		if (!(styles.still().value().effect() instanceof StyleEffect.Magmatic still) || still.source() != StyleEffect.Magmatic.Source.STILL) {
 			failures.add("trimsgalore:gametest_lava_still is not a lava_still style: " + styles.still().value().effect());
 		}
-		LavaAnimation flowAnimation = context.computeOnClient(mc -> LavaAnimations.get(StyleEffect.Magmatic.Source.FLOW).orElseThrow());
-		LavaAnimation stillAnimation = context.computeOnClient(mc -> LavaAnimations.get(StyleEffect.Magmatic.Source.STILL).orElseThrow());
+		LavaAnimation flowAnimation = context.computeOnClient(mc -> LavaAnimations.get(StyleEffect.Magmatic.Source.FLOW.texture()).orElseThrow());
+		LavaAnimation stillAnimation = context.computeOnClient(mc -> LavaAnimations.get(StyleEffect.Magmatic.Source.STILL.texture()).orElseThrow());
 		notes.add("lava_flow " + flowAnimation.width() + "x" + flowAnimation.height() + ", " + flowAnimation.frameCount() + " frames, "
 			+ flowAnimation.cycleTicks() + " ticks; lava_still " + stillAnimation.width() + "x" + stillAnimation.height() + ", "
 			+ stillAnimation.frameCount() + " frames, " + stillAnimation.cycleTicks() + " ticks");

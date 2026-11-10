@@ -101,7 +101,7 @@ public class UncoloredClientGameTest implements FabricClientGameTest {
 		if (!styles.magmatic().value().uncolored() || !(styles.magmatic().value().effect() instanceof StyleEffect.Magmatic)) {
 			failures.add("trimsgalore:magmatic is not uncolored-capable");
 		}
-		LavaAnimation flow = context.computeOnClient(mc -> LavaAnimations.get(StyleEffect.Magmatic.Source.FLOW).orElseThrow());
+		LavaAnimation flow = context.computeOnClient(mc -> LavaAnimations.get(StyleEffect.Magmatic.Source.FLOW.texture()).orElseThrow());
 		if (!flow.hasColors()) {
 			failures.add("the loaded lava animation has no colors");
 		}

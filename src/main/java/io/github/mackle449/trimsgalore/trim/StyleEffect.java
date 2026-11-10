@@ -27,6 +27,30 @@ public sealed interface StyleEffect {
 	}
 
 	/**
+	 * An effect that recolors the trim texture every frame from a vanilla animated texture (read at runtime, never
+	 * copied): value = the texture's luminance, shade from the trim's palette. Magmatic and animated_texture (gateway) share all of the
+	 * machinery ({@code LavaAnimations}, {@code LavaTrims}, {@code LavaShading}); they differ in these four answers.
+	 */
+	sealed interface Animated extends StyleEffect {
+		/** The animated texture id ({@code assets/<ns>/textures/<path>.png} plus its {@code .mcmeta}). */
+		Identifier texture();
+
+		/** Time multiplier (1 = the texture's own pace). */
+		float speed();
+
+		/** True if the brightest spots glow toward a hot color (magmatic); false = palette shades only. */
+		boolean hot();
+
+		/** How far the light is raised toward 15 (1 = full-bright, 11/15 = block light 11). */
+		float glow();
+
+		@Override
+		default boolean supportsUncolored() {
+			return true;
+		}
+	}
+
+	/**
 	 * Pulsing never touches light: the trim's palette slides. Brighter shades move down toward the darkest color
 	 * (index 7) by up to {@code depth} palette steps and back up over {@code periodTicks}.
 	 */
@@ -100,7 +124,7 @@ public sealed interface StyleEffect {
 	 * The trim itself becomes flowing lava: vanilla's animated lava texture, read at runtime, drives the trim's
 	 * shading (a glowing crack). {@code source} picks the texture, {@code speed} multiplies time (1 = vanilla pace).
 	 */
-	record Magmatic(Source source, float speed) implements StyleEffect {
+	record Magmatic(Source source, float speed) implements Animated {
 		public static final Source DEFAULT_SOURCE = Source.FLOW;
 		public static final float DEFAULT_SPEED = 1.0f;
 		public static final float MAX_SPEED = 16.0f;
@@ -149,14 +173,23 @@ public sealed interface StyleEffect {
 			this(DEFAULT_SOURCE, DEFAULT_SPEED);
 		}
 
-		private static boolean validSpeed(float speed) {
+		static boolean validSpeed(float speed) {
 			return speed > 0 && speed <= MAX_SPEED;
 		}
 
-		/** Magmatic takes its colors from the lava texture itself. */
 		@Override
-		public boolean supportsUncolored() {
+		public Identifier texture() {
+			return source.texture();
+		}
+
+		@Override
+		public boolean hot() {
 			return true;
+		}
+
+		@Override
+		public float glow() {
+			return 1f;
 		}
 
 		@Override
@@ -165,12 +198,59 @@ public sealed interface StyleEffect {
 		}
 	}
 
+	/**
+	 * The general animated-texture effect: the trim texture is recolored every frame from any animated texture
+	 * ({@code source}, read at runtime, never copied): value = the texture's luminance, shade from the trim's palette
+	 * in OKLab, the trim's own shades ignored. {@code light} is the block light the trim glows at (0-15, default 15);
+	 * {@code speed} multiplies time. Gateway (the nether portal) is this effect as data: {@code block/nether_portal},
+	 * light 11. Uncolored trims show the texture's own colors. Unlike {@link Magmatic} it has no hot spot.
+	 */
+	record AnimatedTexture(Identifier source, float speed, int light) implements Animated {
+		public static final int DEFAULT_LIGHT = 15;
+
+		public static final MapCodec<AnimatedTexture> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
+			Identifier.CODEC.fieldOf("source").forGetter(AnimatedTexture::source),
+			Codec.FLOAT.validate(v -> Magmatic.validSpeed(v)
+				? DataResult.success(v)
+				: DataResult.error(() -> "speed must be in (0, " + Magmatic.MAX_SPEED + "], got " + v))
+				.optionalFieldOf("speed", Magmatic.DEFAULT_SPEED).forGetter(AnimatedTexture::speed),
+			Codec.intRange(0, 15).optionalFieldOf("light", DEFAULT_LIGHT).forGetter(AnimatedTexture::light)
+		).apply(i, AnimatedTexture::new));
+
+		public AnimatedTexture {
+			require(source != null, "source must be set");
+			require(Magmatic.validSpeed(speed), "speed must be in (0, " + Magmatic.MAX_SPEED + "], got " + speed);
+			require(light >= 0 && light <= 15, "light must be 0-15, got " + light);
+		}
+
+		@Override
+		public Identifier texture() {
+			return source;
+		}
+
+		@Override
+		public boolean hot() {
+			return false;
+		}
+
+		@Override
+		public float glow() {
+			return light / 15f;
+		}
+
+		@Override
+		public Kind kind() {
+			return Kind.ANIMATED_TEXTURE;
+		}
+	}
+
 	/** The effect types, with their ids. */
 	enum Kind {
 		PULSING("pulsing", Pulsing.CODEC),
 		GLOWING("glowing", Glowing.CODEC),
 		TWINKLING("twinkling", Twinkling.CODEC),
-		MAGMATIC("magmatic", Magmatic.CODEC);
+		MAGMATIC("magmatic", Magmatic.CODEC),
+		ANIMATED_TEXTURE("animated_texture", AnimatedTexture.CODEC);
 
 		private final Identifier id;
 		private final MapCodec<? extends StyleEffect> codec;
