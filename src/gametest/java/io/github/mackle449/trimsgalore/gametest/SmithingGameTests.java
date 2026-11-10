@@ -4,6 +4,7 @@ import io.github.mackle449.trimsgalore.item.TrimsGaloreItems;
 import io.github.mackle449.trimsgalore.recipe.DustTrimRecipe;
 import io.github.mackle449.trimsgalore.trim.DustComposition;
 import io.github.mackle449.trimsgalore.trim.PaletteSource;
+import io.github.mackle449.trimsgalore.trim.PatternSource;
 import io.github.mackle449.trimsgalore.trim.TrimsGaloreComponents;
 import io.github.mackle449.trimsgalore.trim.TrimsGaloreTrim;
 import java.util.HashSet;
@@ -83,7 +84,7 @@ public class SmithingGameTests {
 		TrimsGaloreTrim trim = result.get(TrimsGaloreComponents.TRIM);
 		helper.assertTrue(trim != null, "result has no trimsgalore:trim");
 		helper.assertTrue(trim.palette().equals(new PaletteSource.Blend(goldDiamond())), "palette was " + trim.palette());
-		helper.assertTrue(trim.pattern().is(TrimPatterns.BOLT), "pattern was " + trim.pattern());
+		helper.assertTrue(trim.pattern() instanceof PatternSource.Vanilla v && v.pattern().is(TrimPatterns.BOLT), "pattern was " + trim.pattern());
 		helper.assertTrue(trim.style().isEmpty(), "style was " + trim.style());
 		helper.assertTrue(!result.has(DataComponents.TRIM), "result still has minecraft:trim");
 		helper.succeed();

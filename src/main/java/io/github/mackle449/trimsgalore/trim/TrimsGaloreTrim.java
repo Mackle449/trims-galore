@@ -28,18 +28,26 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.equipment.trim.TrimPattern;
 
 /** Value of the {@code trimsgalore:trim} component. {@code style} is serialized as a plain style id, as it always was. */
-public record TrimsGaloreTrim(Holder<TrimPattern> pattern, PaletteSource palette, Optional<Holder<TrimStyle>> style) implements TooltipProvider {
+public record TrimsGaloreTrim(PatternSource pattern, PaletteSource palette, Optional<Holder<TrimStyle>> style) implements TooltipProvider {
 	public static final Codec<TrimsGaloreTrim> CODEC = RecordCodecBuilder.create(i -> i.group(
-		TrimPattern.CODEC.fieldOf("pattern").forGetter(TrimsGaloreTrim::pattern),
+		PatternSource.CODEC.fieldOf("pattern").forGetter(TrimsGaloreTrim::pattern),
 		PaletteSource.CODEC.fieldOf("palette").forGetter(TrimsGaloreTrim::palette),
 		TrimStyle.CODEC.optionalFieldOf("style").forGetter(TrimsGaloreTrim::style)
 	).apply(i, TrimsGaloreTrim::new));
 
 	public static final StreamCodec<RegistryFriendlyByteBuf, TrimsGaloreTrim> STREAM_CODEC = StreamCodec.composite(
-		TrimPattern.STREAM_CODEC, TrimsGaloreTrim::pattern,
+		PatternSource.STREAM_CODEC, TrimsGaloreTrim::pattern,
 		PaletteSource.STREAM_CODEC, TrimsGaloreTrim::palette,
 		ByteBufCodecs.optional(TrimStyle.STREAM_CODEC), TrimsGaloreTrim::style,
 		TrimsGaloreTrim::new);
+
+	/** A trim with a registered pattern (the only kind before designs). */
+	public TrimsGaloreTrim(Holder<TrimPattern> pattern, PaletteSource palette, Optional<Holder<TrimStyle>> style) {
+		this(new PatternSource.Vanilla(pattern), palette, style);
+	}
+
+	/** Pattern line for a design without a name. */
+	public static final String DESIGN_KEY = "item.trimsgalore.trim.design";
 
 	/** Material line for a {@code Colors} palette. */
 	public static final String CUSTOM_KEY = "item.trimsgalore.trim.custom";
@@ -87,7 +95,13 @@ public record TrimsGaloreTrim(Holder<TrimPattern> pattern, PaletteSource palette
 	}
 
 	private Component patternLine(Optional<Holder<TrimMaterial>> material) {
-		Component name = material.map(pattern.value()::copyWithStyle).orElseGet(() -> pattern.value().description());
+		Component name = switch (pattern) {
+			case PatternSource.Vanilla v -> material.map(v.pattern().value()::copyWithStyle).orElseGet(() -> v.pattern().value().description());
+			case PatternSource.Design d -> {
+				Component title = d.design().name().<Component>map(Component::literal).orElseGet(() -> Component.translatable(DESIGN_KEY));
+				yield material.<Component>map(m -> title.copy().withStyle(m.value().description().getStyle())).orElse(title);
+			}
+		};
 		return CommonComponents.space().append(name);
 	}
 
