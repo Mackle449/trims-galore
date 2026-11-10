@@ -15,6 +15,7 @@ import io.github.mackle449.trimsgalore.client.render.StyleRenderer;
 import io.github.mackle449.trimsgalore.client.render.TrimOverlays;
 import io.github.mackle449.trimsgalore.trim.PatternSource;
 import io.github.mackle449.trimsgalore.trim.ResolvedTrim;
+import io.github.mackle449.trimsgalore.trim.TrimPalette;
 import io.github.mackle449.trimsgalore.trim.TrimResolver;
 import io.github.mackle449.trimsgalore.trim.TrimsGaloreComponents;
 import java.util.Optional;
@@ -37,6 +38,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.equipment.EquipmentAsset;
 import net.minecraft.world.item.equipment.trim.ArmorTrim;
 import net.minecraft.world.item.equipment.trim.TrimMaterial;
+import net.minecraft.world.item.equipment.trim.TrimPattern;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
@@ -46,7 +48,7 @@ import org.spongepowered.asm.mixin.injection.At;
  * MixinExtras wraps in {@code renderLayers} substitute our resolved trim. A third wrap, on the trim layer's
  * {@code submitModel}, applies the trim style's light and submits the style's overlay pass right after
  * the trim (no API exposes those per layer or adds a pass to it). Magmatic trims also swap the texture handle for
- * the lava-recolored frame in the texture wrap. Stacks without
+ * the lava-recolored frame in the texture wrap. A drawn design takes the same wraps with a generated base texture. Stacks without
  * our component never touch the shared ref, so they take the untouched vanilla path.
  */
 @Mixin(EquipmentLayerRenderer.class)
@@ -62,10 +64,9 @@ public class EquipmentLayerRendererMixin {
 
 	private static boolean loggedFallback;
 
-	/** Only vanilla patterns reach the shared ref (designs return early in the resolve wrap). */
-	private static Identifier assetId(ResolvedTrim trim) {
-		return ((PatternSource.Vanilla) trim.pattern()).pattern().value().assetId();
-	}
+	/** Pattern on the synthetic trim of a drawn design; its texture is never looked up (the texture wrap bypasses vanilla). */
+	private static final Holder<TrimPattern> SENTINEL_PATTERN =
+		Holder.direct(new TrimPattern(TrimsGalore.id("design"), Component.empty(), false));
 
 	@WrapOperation(
 		method = RENDER_LAYERS,
@@ -77,14 +78,13 @@ public class EquipmentLayerRendererMixin {
 	) {
 		if (type == DataComponents.TRIM && stack.has(TrimsGaloreComponents.TRIM)) {
 			ResolvedTrim trim = TrimResolver.resolve(stack).orElse(null);
-			if (trim != null && !(trim.pattern() instanceof PatternSource.Vanilla)) {
-				// Step 2 (render): a drawn design gets its generated base texture here. Until then it draws no trim
-				// (null = no trim layer), and ours winning over minecraft:trim means a vanilla trim doesn't show either.
-				return null;
-			}
 			if (trim != null) {
 				resolved.set(trim);
-				return new ArmorTrim(Holder.direct(SENTINEL_MATERIAL), ((PatternSource.Vanilla) trim.pattern()).pattern());
+				Holder<TrimPattern> pattern = switch (trim.pattern()) {
+					case PatternSource.Vanilla vanilla -> vanilla.pattern();
+					case PatternSource.Design design -> SENTINEL_PATTERN;
+				};
+				return new ArmorTrim(Holder.direct(SENTINEL_MATERIAL), pattern);
 			}
 		}
 		return original.call(stack, type);
@@ -106,7 +106,7 @@ public class EquipmentLayerRendererMixin {
 		}
 		Minecraft minecraft = Minecraft.getInstance();
 		PalettedTextureManager palettes = minecraft.getPalettedTextureManager();
-		var base = ArmorTrimTextures.baseTexture(assetId(trim), layerType.trimAssetPrefix());
+		Identifier base = ArmorTrimTextures.baseTexture(trim, layerType);
 		// Uncolored magma (palette None): the lava's own colors for this frame.
 		Optional<Object> raw = LavaTrims.uncolored(trim.palette(), trim.style())
 			.flatMap(effect -> LavaTrims.rawKey(base, effect))
@@ -133,6 +133,14 @@ public class EquipmentLayerRendererMixin {
 			: Optional.empty();
 		if (pulsed.isPresent()) {
 			return pulsed.get();
+		}
+		if (trim.pattern() instanceof PatternSource.Design) {
+			// A generated base has no resource texture, so vanilla's paletted manager can't map it: every palette kind
+			// is read as colors and goes through our cache (plain gray if the palette can't be read).
+			TrimPalette palette = TrimOverlays.palette(trim, Optional.of(assetKey.identifier())).orElse(ArmorTrimTextures.GRAY_PALETTE);
+			return CustomTrimTextures.cache().getOrBuild(minecraft.getResourceManager(), base, palette)
+				.<Object>map(entry -> entry)
+				.orElseGet(() -> original.call(lookup, key));
 		}
 		return ArmorTrimTextures.select(
 			trim.palette(),
@@ -173,7 +181,7 @@ public class EquipmentLayerRendererMixin {
 		original.call(collector, model, state, poseStack, renderType, packedLight, packedOverlay, color, uvMapping, outlineColor);
 		if (trim != null && trim.style().isPresent()) {
 			TrimOverlays.submitWorn(collector, model, state, poseStack, trim,
-				ArmorTrimTextures.baseTexture(assetId(trim), layerType.trimAssetPrefix()),
+				ArmorTrimTextures.baseTexture(trim, layerType),
 				Optional.of(assetKey.identifier()), outlineColor);
 		}
 	}

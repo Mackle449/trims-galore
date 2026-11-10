@@ -2,6 +2,7 @@ package io.github.mackle449.trimsgalore.client.render;
 
 import io.github.mackle449.trimsgalore.client.render.overlay.OverlayMask;
 import io.github.mackle449.trimsgalore.trim.PaletteSource;
+import io.github.mackle449.trimsgalore.trim.PatternSource;
 import io.github.mackle449.trimsgalore.trim.ResolvedTrim;
 import io.github.mackle449.trimsgalore.trim.TrimPalette;
 import io.github.mackle449.trimsgalore.trim.TrimResolver;
@@ -43,7 +44,8 @@ public final class ItemTrimLayers {
 			case PaletteSource.Colors colors -> Optional.of(colors.palette());
 			case PaletteSource.Blend blend -> BlendPaletteResolver.resolve(blend.composition(), equipmentAssetId(stack));
 			case PaletteSource.None none -> BlendPaletteResolver.palette(ArmorTrimTextures.BASE_PALETTE);
-			case PaletteSource.Ref ref -> trim.style().isPresent() ? BlendPaletteResolver.palette(ref.paletteId()) : Optional.empty();
+			case PaletteSource.Ref ref -> trim.style().isPresent() || trim.pattern() instanceof PatternSource.Design
+				? BlendPaletteResolver.palette(ref.paletteId()) : Optional.empty();
 		});
 	}
 

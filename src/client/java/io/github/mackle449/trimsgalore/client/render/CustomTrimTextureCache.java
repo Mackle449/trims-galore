@@ -4,7 +4,9 @@ import com.mojang.blaze3d.platform.NativeImage;
 import io.github.mackle449.trimsgalore.TrimsGalore;
 import io.github.mackle449.trimsgalore.client.render.lava.LavaAnimation;
 import io.github.mackle449.trimsgalore.client.render.lava.LavaShading;
+import io.github.mackle449.trimsgalore.client.render.design.DesignTextureCache;
 import io.github.mackle449.trimsgalore.client.render.overlay.OverlayMask;
+import io.github.mackle449.trimsgalore.trim.Cells;
 import io.github.mackle449.trimsgalore.trim.TrimPalette;
 import java.io.IOException;
 import java.io.InputStream;
@@ -138,6 +140,9 @@ public final class CustomTrimTextureCache {
 
 	/** The base texture's alpha channel (memoized until {@link #clear()}); empty if it can't be read. */
 	public Optional<AlphaMask> trimAlpha(ResourceManager resources, Identifier baseTexture) {
+		if (DesignTextureCache.shared().pixels(baseTexture).isPresent()) {
+			return readAlpha(resources, baseTexture); // generated bases are not memoized (their ids come and go)
+		}
 		Optional<AlphaMask> known = trimAlpha.get(baseTexture);
 		if (known == null) {
 			known = readAlpha(resources, baseTexture);
@@ -202,8 +207,19 @@ public final class CustomTrimTextureCache {
 		return baseTexture.withPath(p -> "textures/" + p + ".png");
 	}
 
+	/** A drawn design's generated base (see {@link DesignTextureCache}) as an image, or empty for a resource texture. */
+	private static Optional<NativeImage> generatedBase(Identifier baseTexture) {
+		return DesignTextureCache.shared().pixels(baseTexture).map(pixels -> {
+			NativeImage image = new NativeImage(Cells.WIDTH, Cells.HEIGHT, false);
+			for (int i = 0; i < pixels.length; i++) {
+				image.setPixel(i % Cells.WIDTH, i / Cells.WIDTH, pixels[i]);
+			}
+			return image;
+		});
+	}
+
 	private static Optional<AlphaMask> readAlpha(ResourceManager resources, Identifier baseTexture) {
-		try (InputStream in = resources.getResourceOrThrow(file(baseTexture)).open(); NativeImage image = NativeImage.read(in)) {
+		try (NativeImage image = openBase(resources, baseTexture)) {
 			int width = image.getWidth();
 			int height = image.getHeight();
 			int[] alpha = new int[width * height];
@@ -216,6 +232,16 @@ public final class CustomTrimTextureCache {
 		} catch (IOException | RuntimeException e) {
 			TrimsGalore.LOGGER.error("Failed to read trim texture {} for overlays", baseTexture, e);
 			return Optional.empty();
+		}
+	}
+
+	private static NativeImage openBase(ResourceManager resources, Identifier baseTexture) throws IOException {
+		Optional<NativeImage> generated = generatedBase(baseTexture);
+		if (generated.isPresent()) {
+			return generated.get();
+		}
+		try (InputStream in = resources.getResourceOrThrow(file(baseTexture)).open()) {
+			return NativeImage.read(in);
 		}
 	}
 
@@ -268,6 +294,14 @@ public final class CustomTrimTextureCache {
 
 	/** The texture for a trim or dust icon key: the base image recolored with the key's palette. */
 	private static NativeImage paletted(ResourceManager resources, Key key) throws IOException {
+		Optional<NativeImage> generated = generatedBase(key.baseTexture());
+		if (generated.isPresent()) {
+			// A design's base is in the plain trim_base grayscale (the vanilla base palette).
+			try (NativeImage base = generated.get()) {
+				Palette basePalette = Palette.load(resources.getResourceOrThrow(Palette.ID_CONVERTER.idToFile(ArmorTrimTextures.BASE_PALETTE)));
+				return base.mappedCopy(TrimPixelMapper.mapping(basePalette, key.palette()));
+			}
+		}
 		Identifier file = file(key.baseTexture());
 		Resource resource = resources.getResourceOrThrow(file);
 		try (InputStream in = resource.open(); NativeImage base = NativeImage.read(in)) {
