@@ -25,8 +25,8 @@ in game (#42 station test). Styles: Echoing (#46), Slime + rainbow Pulsing (#47)
   limits for edge-case testing. Style by style; Pulsing mocked (v66, no presets yet); extras (glow, per-piece...) decided per style.
 
 ## Done (newest first, keep the last few)
-- 2026-11-11 workbench v66: mixer "Dust: Tuned" feeds the Tuner palette to mixer/Worn/Styles; prose cut; Tuner
-  price map + base-cost/catalyst questions hidden (pricing deferred); Tuner scene picker removed (always daylight).
+- 2026-11-11 #49 dust tuner plan: per-style advanced Pulsing (slide / fade-between-colors with vanilla-shaped ramps,
+  loop past darkest). Workbench v66: Tuned dust in mixer/Worn, prose cut, Tuner 3D view + timeline.
 - 2026-11-11 #47 Slime (`client/render/slime`, slimeball) + rainbow uncolored Pulsing (`RainbowRamp`,
   `StyleRenderer.pulsedPalette`); `bodyY`/`bodyX` moved to `client/render/BodyMap`.
 
@@ -34,7 +34,7 @@ in game (#42 station test). Styles: Echoing (#46), Slime + rainbow Pulsing (#47)
 1. User to see Slime + rainbow Pulsing in game (only client GameTest screenshots so far).
 2. Gateway: user picks smooth/contrast (v34). Station polish: preview button text truncated; swatch digits 0/2 odd glyphs.
 3. Spec/dispatch phase 4 step 4 (3D viewer); shading prototype `<git dir>/lean/specs/design-shading-*.py`.
-4. Dust tuner: user to answer the Tuner tab's 3 open questions (v66). Then dust separator (`docs/plans/dust-separator.md`, decisions inside; user, 2026-11-10).
+4. Dust tuner: next style's advanced options (style by style, after Pulsing); 3 open questions on the Tuner tab. Then dust separator (`docs/plans/dust-separator.md`, decisions inside; user, 2026-11-10).
 5. Workbench artifact (v66; keep Station and Styles tabs in sync): https://claude.ai/artifact/GYzpwdBMmn2zx4cJGn34gx
 
 ## Gotchas / don'ts
