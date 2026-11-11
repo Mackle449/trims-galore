@@ -21,7 +21,9 @@ import java.util.function.IntPredicate;
  * <p>A sound within {@link #RANGE_BLOCKS} gives strength {@code 1 - 0.75 * distance / 8} (footsteps x 0.6; a crouching
  * source's steps are silent), accepted only {@link #REST_TICKS} after the last bloom. Attacks bloom at 1.3 and hits at
  * 1.15 (from the struck point, {@link #hitPoint}) regardless.
- * Every wearer also echoes faintly ({@link #PASSIVE}) every {@link #PASSIVE_EVERY} ticks, phase offset by its id.
+ * Every wearer also echoes faintly ({@link #PASSIVE}) every {@link #PASSIVE_EVERY} ticks in one of
+ * {@link #PASSIVE_GROUPS} shared phase groups (hash of its id, 20 ticks apart), so passive echoes need no per-wearer
+ * texture.
  * Render thread only.
  */
 public final class EchoBlooms {
@@ -51,6 +53,10 @@ public final class EchoBlooms {
 	public static final double PASSIVE = 0.35;
 	/** Passive echo period, ticks. */
 	public static final int PASSIVE_EVERY = 80;
+	/** Shared passive phase groups... */
+	public static final int PASSIVE_GROUPS = 4;
+	/** ...this many ticks apart. */
+	public static final int PASSIVE_GROUP_OFFSET = 20;
 	/** Stored blooms per wearer. */
 	public static final int KEEP = 4;
 	/** The arch's center sits this many model pixels below the soles. */
@@ -279,18 +285,29 @@ public final class EchoBlooms {
 		w.last = bloom.tick();
 	}
 
-	/** The passive echo phase of an entity, 0..79 ticks (hash of its id), so wearers don't echo in sync. */
-	public static int passivePhase(int entity) {
-		return (int) Math.floor(h01(entity, 0, 53) * PASSIVE_EVERY) % PASSIVE_EVERY;
+	/** The passive echo group of an entity, 0..3 (hash of its id): wearers of one group echo together. */
+	public static int passiveGroup(int entity) {
+		return Math.min(PASSIVE_GROUPS - 1, (int) Math.floor(h01(entity, 0, 53) * PASSIVE_GROUPS));
 	}
 
-	/** The passive echoes that can still be alive at {@code t}: every 80 ticks from the entity's phase. */
-	public static List<Bloom> passive(int entity, double t) {
-		int phase = passivePhase(entity);
+	/** A group's passive phase: {@code group * 20} ticks into the 80-tick period. */
+	public static int passivePhase(int group) {
+		return group * PASSIVE_GROUP_OFFSET;
+	}
+
+	/**
+	 * The passive echoes of a group alive at {@code t}: every 80 ticks from its phase, each from the origin hashed from
+	 * its tick (so per group and bloom index), the same for every wearer of the group.
+	 */
+	public static List<Bloom> passive(int group, double t) {
+		int phase = passivePhase(group);
 		long k = (long) Math.floor((t - phase) / PASSIVE_EVERY);
 		List<Bloom> out = new ArrayList<>();
-		for (int j = 0; (double) j * PASSIVE_EVERY <= LIFE_TICKS; j++) {
-			out.add(new Bloom((k - j) * PASSIVE_EVERY + phase, PASSIVE, false));
+		for (int j = (int) Math.ceil(LIFE_TICKS / PASSIVE_EVERY); j >= 0; j--) {
+			Bloom b = new Bloom((k - j) * PASSIVE_EVERY + phase, PASSIVE, false);
+			if (b.aliveAt(t)) {
+				out.add(b);
+			}
 		}
 		return out;
 	}
@@ -301,16 +318,28 @@ public final class EchoBlooms {
 		return w == null ? List.of() : List.copyOf(w.blooms);
 	}
 
-	/** Everything that shapes the wearer's field at {@code t}: stored blooms plus passive echoes. */
+	/** Everything that shapes the wearer's field at {@code t}: its live stored blooms plus its group's passive echoes. */
 	public List<Bloom> blooms(int entity, double t) {
-		List<Bloom> out = new ArrayList<>(stored(entity));
-		out.addAll(passive(entity, t));
+		List<Bloom> out = new ArrayList<>();
+		for (Bloom b : stored(entity)) {
+			if (b.aliveAt(t)) {
+				out.add(b);
+			}
+		}
+		out.addAll(passive(passiveGroup(entity), t));
 		return out;
 	}
 
-	/** True if any bloom (passive echoes included) is alive at {@code t}: the wearer needs its own overlay texture. */
-	public boolean blooming(int entity, double t) {
-		for (Bloom b : blooms(entity, t)) {
+	/**
+	 * True if a real trigger (sound, step, attack, hit) is alive at {@code t}: only then does the wearer need its own
+	 * overlay texture. Passive echoes alone draw from the shared frames of the wearer's group.
+	 */
+	public boolean triggered(int entity, double t) {
+		Wearer w = wearers.get(entity);
+		if (w == null) {
+			return false;
+		}
+		for (Bloom b : w.blooms) {
 			if (b.aliveAt(t)) {
 				return true;
 			}

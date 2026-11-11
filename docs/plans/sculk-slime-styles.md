@@ -20,16 +20,19 @@ _Drafted 2026-11-11 against MC 26.3. Builds on `portal-styles.md` and `phase-3-s
   Footsteps count, the wearer's own included; the wearer's own steps rise from the feet as a curved arch (user):
   distance = hypot(bodyX, 32 + 6 - bodyY) - 6 (+-0.5 texel jitter; bodyX = sideways distance from the body midline); sneaking entities make none (vanilla sensor rule). 10-tick rest after
   each accepted sound, so walking blooms on every other step.
-- Attack: the wearer attacking blooms at strength 1.3 (wider white-hot core), ignoring the rest. Local player: the
-  attack input; other wearers: their swing that lands a hit (spec picks the client signal). Implemented (2026-11-11):
-  the local player's attack input only; other wearers' attacks have no client signal without a mixin (their victims
+- Attack: the wearer attacking blooms at strength 1.3 (wider white-hot core), ignoring the rest. Local player: an
+  attack that hits an entity; other wearers: their swing that lands a hit (spec picks the client signal). Implemented (2026-11-11):
+  the local player's entity hits only; other wearers' attacks have no client signal without a mixin (their victims
   still get hit blooms).
 - Hit (user): when the wearer takes damage from a source with a position, a bloom (strength 1.15, ignores the rest)
   starts from the struck point: the face toward the source in the wearer's body yaw (or the head top if from above)
   at the source's height clamped to bodyY 0..32, on that face's horizontal centre. Projectiles (user): the arrow's
   own position gives the exact point, sideways offset included; melee (user): a ray from the attacker's eye along
   its view hits the wearer's box (miss = face-centre rule). Client trigger: `LivingEntity.handleDamageEvent`.
-- Passive echo every 80 ticks at strength 0.35 (faint; never the white-hot core).
+- Passive echo every 80 ticks at strength 0.35 (faint; never the white-hot core). Shared timings (user, 2026-11-11):
+  4 phase groups (hash of entity id mod 4, offset group x 20 ticks), origin hashed per group and bloom; a wearer with
+  only passive echoes draws its group's shared cached frames, and only real triggers (sound, step, attack, hit) give
+  it its own texture (which includes its group's echo) until they expire.
 - Hook: a client sound listener (sound position vs wearers in range); spec decides how per-entity bloom state reaches
   the trim texture (repaint only that wearer's texture, or a few shared bloom phases). Implemented: per-wearer overlay
   texture while blooming; the entity comes from the armor's render state (player id, else type + position).

@@ -1,6 +1,7 @@
 package io.github.mackle449.trimsgalore.client.render.echoing;
 
 import io.github.mackle449.trimsgalore.client.render.StyleRenderer;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
@@ -8,7 +9,7 @@ import java.util.OptionalDouble;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
-import net.fabricmc.fabric.api.event.client.player.ClientPreAttackCallback;
+import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.resources.sounds.SoundInstance;
@@ -17,6 +18,7 @@ import net.minecraft.client.sounds.WeighedSoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.projectile.Projectile;
@@ -27,8 +29,8 @@ import net.minecraft.world.phys.Vec3;
  * Echoing triggers, all client side (no packets): a {@link SoundEventListener} on the sound manager hears every
  * positional sound the client plays and blooms each Echoing wearer within 8 blocks ({@link EchoBlooms#soundStrength}).
  * Footsteps are sound ids ending in {@code .step}; their source is the nearest living entity within 1.5 blocks of the
- * sound, and a crouching source is silent. A wearer's own steps rise from its feet. The local player's attack input
- * ({@link ClientPreAttackCallback}) blooms at 1.3; a hit with a source position ({@link #onDamage}) at 1.15 from the
+ * sound, and a crouching source is silent. A wearer's own steps rise from its feet. The local player
+ * hitting an entity ({@link AttackEntityCallback}) blooms at 1.3; a hit with a source position ({@link #onDamage}) at 1.15 from the
  * struck point. Other players' attacks are not detected (no client signal without a
  * mixin). A client tick prunes the state.
  */
@@ -42,11 +44,12 @@ public final class EchoingSounds implements SoundEventListener {
 	/** Registers the sound listener, attack callback, tick pruning and disconnect reset. */
 	public static void register() {
 		ClientLifecycleEvents.CLIENT_STARTED.register(client -> client.getSoundManager().addListener(new EchoingSounds()));
-		ClientPreAttackCallback.EVENT.register((client, player, clicks) -> {
-			if (clicks > 0 && EchoingTrims.wears(player)) {
+		// Only an attack that hits an entity (Fabric fires this on the client too); air swings and mining don't bloom.
+		AttackEntityCallback.EVENT.register((player, level, hand, target, hit) -> {
+			if (level.isClientSide() && player == Minecraft.getInstance().player && EchoingTrims.isWearer(player)) {
 				EchoingTrims.blooms().attack(player.getId(), StyleRenderer.clientTime());
 			}
-			return false;
+			return InteractionResult.PASS;
 		});
 		ClientTickEvents.END_CLIENT_TICK.register(EchoingTrims::tick);
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(() -> EchoingTrims.reset(client)));
@@ -65,7 +68,7 @@ public final class EchoingSounds implements SoundEventListener {
 	 * ({@link EchoBlooms#hitPoint}). No position (falling, starving): no bloom.
 	 */
 	public static void onDamage(LivingEntity wearer, DamageSource source) {
-		if (!wearer.level().isClientSide() || !EchoingTrims.wears(wearer)) {
+		if (!wearer.level().isClientSide() || !EchoingTrims.isWearer(wearer)) {
 			return;
 		}
 		Entity direct = source.getDirectEntity();
@@ -101,9 +104,17 @@ public final class EchoingSounds implements SoundEventListener {
 			|| sound.getSource() == SoundSource.MUSIC || sound.getSource() == SoundSource.MASTER) {
 			return;
 		}
+		// Cheap gate: the per-tick wearer set, then distance; most sounds stop here.
+		if (EchoingTrims.wearers().isEmpty()) {
+			return;
+		}
 		Vec3 at = new Vec3(sound.getX(), sound.getY(), sound.getZ());
-		List<LivingEntity> wearers = level.getEntitiesOfClass(LivingEntity.class, new AABB(at, at).inflate(EchoBlooms.RANGE_BLOCKS),
-			EchoingTrims::wears);
+		List<LivingEntity> wearers = new ArrayList<>();
+		for (LivingEntity wearer : EchoingTrims.wearers()) {
+			if (!wearer.isRemoved() && wearer.position().distanceTo(at) <= EchoBlooms.RANGE_BLOCKS) {
+				wearers.add(wearer);
+			}
+		}
 		if (wearers.isEmpty()) {
 			return;
 		}

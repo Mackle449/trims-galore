@@ -164,6 +164,11 @@ public class EchoingClientGameTest implements FabricClientGameTest {
 		context.runOnClient(mc -> EchoingTrims.blooms().clear());
 		context.waitTicks(2);
 		PixelImage calm = shot(context, dir, "worn_red_echoing_night_no_bloom");
+		int calmTextures = context.computeOnClient(mc -> EchoingTrims.bloomTextureCount());
+		notes.add("per-wearer textures with passive echoes only: " + calmTextures);
+		if (calmTextures != 0) {
+			failures.add("passive only: " + calmTextures + " per-wearer textures (should draw the shared group frames)");
+		}
 		int standId = context.computeOnClient(mc ->
 			mc.level.getEntitiesOfClass(ArmorStand.class, mc.player.getBoundingBox().inflate(8)).get(0).getId());
 		context.runOnClient(mc -> {

@@ -2,6 +2,7 @@ package io.github.mackle449.trimsgalore.client.render;
 
 import com.mojang.blaze3d.platform.NativeImage;
 import io.github.mackle449.trimsgalore.TrimsGalore;
+import io.github.mackle449.trimsgalore.client.render.echoing.EchoBlooms;
 import io.github.mackle449.trimsgalore.client.render.echoing.EchoingAnimation;
 import io.github.mackle449.trimsgalore.client.render.echoing.EchoingShading;
 import io.github.mackle449.trimsgalore.client.render.lava.LavaAnimation;
@@ -55,7 +56,7 @@ public final class CustomTrimTextureCache {
 	}
 
 	/** Anything the cache can build a texture for; every key names the base texture it is derived from. */
-	public sealed interface TextureKey permits Key, OverlayKey, LavaKey, RawLavaKey, EchoKey {
+	public sealed interface TextureKey permits Key, OverlayKey, LavaKey, RawLavaKey, EchoKey, EchoPassiveKey {
 		Identifier baseTexture();
 	}
 
@@ -98,6 +99,15 @@ public final class CustomTrimTextureCache {
 	 * color and alpha from {@link EchoingShading#overlay} with no bloom). Uncolored trims pass the sculk's own palette.
 	 */
 	public record EchoKey(Identifier baseTexture, TrimPalette palette, EchoingAnimation animation, int frame, boolean glow)
+		implements TextureKey {
+	}
+
+	/**
+	 * The shared Echoing overlay of one passive echo group ({@code group} 0..3) at whole tick {@code tick}: specks plus
+	 * the group's passive echoes, for every wearer of that group with no trigger of its own. {@code frame} is the sculk
+	 * frame at that tick.
+	 */
+	public record EchoPassiveKey(Identifier baseTexture, TrimPalette palette, EchoingAnimation animation, int frame, int group, long tick)
 		implements TextureKey {
 	}
 
@@ -316,6 +326,16 @@ public final class CustomTrimTextureCache {
 		return image(base.width(), base.height(), out);
 	}
 
+	/** A passive group frame: specks plus that group's passive echoes at the key's tick. */
+	private static NativeImage echoPassiveFrame(AlphaMask base, EchoPassiveKey key) {
+		int w = base.width();
+		int h = base.height();
+		java.util.List<EchoBlooms.Bloom> passive = EchoBlooms.passive(key.group(), key.tick());
+		int[] out = EchoingShading.paintOverlay(base.alpha(), w, h, EchoingShading.shades(key.palette()), key.animation(), key.frame(),
+			(x, y) -> EchoBlooms.field(passive, x, y, w, h, key.tick()));
+		return image(w, h, out);
+	}
+
 	/** A new image holding row-major ARGB {@code pixels}. */
 	public static NativeImage image(int width, int height, int[] pixels) {
 		NativeImage image = new NativeImage(width, height, false);
@@ -374,6 +394,12 @@ public final class CustomTrimTextureCache {
 					return null;
 				}
 				mapped = echoFrame(base.get(), echo);
+			} else if (textureKey instanceof EchoPassiveKey passive) {
+				Optional<AlphaMask> base = trimAlpha(resources, passive.baseTexture());
+				if (base.isEmpty()) {
+					return null;
+				}
+				mapped = echoPassiveFrame(base.get(), passive);
 			} else if (textureKey instanceof RawLavaKey raw) {
 				Optional<AlphaMask> base = trimAlpha(resources, raw.baseTexture());
 				if (base.isEmpty()) {

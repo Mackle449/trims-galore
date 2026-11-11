@@ -58,8 +58,8 @@ Permanent decisions and gotchas; specs in `docs/plans/` hold the why (styles: `p
   - Echoing (`client/render/echoing`): `block/sculk`'s 8 colors ranked by luminance = palette shades (frames blend the
     index, 10 steps per frame). Lit base = the trim texture (`EchoKey`); specks and blooms = full-color frames in the
     twinkling overlay pass (base + overlay = the workbench formula, see `EchoingShading`). Blooms (`EchoBlooms`, pure):
-    client sound listener, attack input, hits (`LivingEntityDamageEventMixin`); a blooming wearer gets its own overlay
-    texture, the entity found from the armor render state (player id, else type + position). Items: no blooms.
+    sounds, entity hits, damage (`LivingEntityDamageEventMixin`); only a live trigger gives a wearer its own overlay
+    texture (entity from the armor render state: player id, else type + position); passive echoes use 4 shared groups.
 - Designs (`DesignShader`, pure): local shading per piece (`PieceSurface`), tuned by eye 2026-11-10; pinned cells exact.
 
 ## Mixins (5; data/API routes first, each documented in its file)

@@ -111,19 +111,36 @@ class EchoBloomsTest {
 	}
 
 	@Test
-	void passiveEchoesArePhaseOffsetPerEntityAndFaint() {
-		Set<Integer> phases = new HashSet<>();
-		for (int id = 0; id < 50; id++) {
-			int p = EchoBlooms.passivePhase(id);
-			assertTrue(p >= 0 && p < EchoBlooms.PASSIVE_EVERY);
-			phases.add(p);
-			for (EchoBlooms.Bloom b : EchoBlooms.passive(id, 12345)) {
-				assertEquals(p, Math.floorMod((long) b.tick(), EchoBlooms.PASSIVE_EVERY));
-				assertEquals(EchoBlooms.PASSIVE, b.strength());
-				assertTrue(b.tick() <= 12345 && 12345 - b.tick() < EchoBlooms.PASSIVE_EVERY + EchoBlooms.LIFE_TICKS + 1);
-			}
+	void passiveEchoesComeInFourSharedGroupsAndAreFaint() {
+		Set<Integer> groups = new HashSet<>();
+		for (int id = 0; id < 200; id++) {
+			int g = EchoBlooms.passiveGroup(id);
+			assertTrue(g >= 0 && g < EchoBlooms.PASSIVE_GROUPS);
+			groups.add(g);
+			assertEquals(g * 20, EchoBlooms.passivePhase(g));
 		}
-		assertTrue(phases.size() > 20, "wearers don't echo in sync: " + phases.size());
+		assertEquals(4, groups.size(), "all four groups are used");
+		for (int g = 0; g < 4; g++) {
+			for (double t = 1000; t < 1160; t += 0.5) {
+				List<EchoBlooms.Bloom> passive = EchoBlooms.passive(g, t);
+				for (EchoBlooms.Bloom b : passive) {
+					assertEquals(g * 20, Math.floorMod((long) b.tick(), EchoBlooms.PASSIVE_EVERY));
+					assertEquals(EchoBlooms.PASSIVE, b.strength());
+					assertTrue(b.aliveAt(t));
+				}
+			}
+			// One echo per period: alive for its 74.25-tick life, then a gap before the next.
+			assertEquals(1, EchoBlooms.passive(g, 8000 + g * 20 + 10).size());
+			assertEquals(0, EchoBlooms.passive(g, 8000 + g * 20 + 78).size());
+		}
+		// Wearers of one group share the echo (same ticks, so the same hashed origins); other groups are 20 ticks apart.
+		int a = 0;
+		int b = 1;
+		while (EchoBlooms.passiveGroup(b) != EchoBlooms.passiveGroup(a)) {
+			b++;
+		}
+		EchoBlooms state = new EchoBlooms();
+		assertEquals(state.blooms(a, 5000), state.blooms(b, 5000));
 		// Never the white-hot core (0.75).
 		double max = 0;
 		for (double age = 0; age <= EchoBlooms.life(EchoBlooms.PASSIVE); age += 0.5) {
@@ -132,6 +149,21 @@ class EchoBloomsTest {
 			}
 		}
 		assertTrue(max < 0.75, "passive peak " + max);
+	}
+
+	@Test
+	void onlyRealTriggersNeedAPerWearerTexture() {
+		EchoBlooms blooms = new EchoBlooms();
+		int id = 42;
+		int group = EchoBlooms.passiveGroup(id);
+		double t = 8000 + EchoBlooms.passivePhase(group) + 5; // inside the group's passive echo
+		assertFalse(EchoBlooms.passive(group, t).isEmpty(), "passive echo alive");
+		assertFalse(blooms.triggered(id, t), "passive only: the shared group frames, no own texture");
+		assertTrue(blooms.sound(id, t, 1, false));
+		assertTrue(blooms.triggered(id, t + 1), "a sound puts the wearer on its own texture");
+		// Its own field includes the group's passive echo.
+		assertTrue(blooms.blooms(id, t + 1).containsAll(EchoBlooms.passive(group, t + 1)));
+		assertFalse(blooms.triggered(id, t + EchoBlooms.life(1) + 1), "back to the shared frames once it expires");
 	}
 
 	@Test

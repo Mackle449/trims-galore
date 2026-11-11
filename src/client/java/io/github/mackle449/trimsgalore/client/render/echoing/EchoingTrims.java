@@ -12,7 +12,13 @@ import io.github.mackle449.trimsgalore.trim.StyleEffect;
 import io.github.mackle449.trimsgalore.trim.TrimPalette;
 import io.github.mackle449.trimsgalore.trim.TrimResolver;
 import io.github.mackle449.trimsgalore.trim.TrimStyle;
+import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.Optional;
 import java.util.OptionalInt;
 import net.minecraft.client.Minecraft;
@@ -23,6 +29,7 @@ import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.Holder;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
@@ -31,8 +38,9 @@ import net.minecraft.world.phys.AABB;
 /**
  * Glue for the Echoing style ({@link StyleEffect.Echoing}): cache keys for the lit base frame (the trim texture
  * itself, like magmatic) and the shared full-bright speck overlay (drawn in the twinkling overlay pass,
- * {@link TrimOverlays#wornRenderType}, with full-color frames instead of a white mask), and the worn overlay of a
- * blooming wearer, painted per wearer ({@link EchoBloomTextures}). Armor, icons and the dust icon share
+ * {@link TrimOverlays#wornRenderType}, with full-color frames instead of a white mask), and the worn overlay: a wearer
+ * with a live trigger (sound, step, attack, hit) gets its own texture ({@link EchoBloomTextures}); one with only passive
+ * echoes draws its group's shared frame ({@link CustomTrimTextureCache.EchoPassiveKey}). Armor, icons and the dust icon share
  * {@link StyleRenderer#clientTime}.
  *
  * <p>How the wearer reaches the armor render, with no new mixin: the armor's render state is the entity's
@@ -46,6 +54,11 @@ public final class EchoingTrims {
 	private static final EchoBloomTextures BLOOM_TEXTURES = new EchoBloomTextures();
 	/** How far a non-player render state may sit from its entity's current position (blocks). */
 	private static final double MATCH_DISTANCE = 1.0;
+
+	private static final List<LivingEntity> WEARERS = new ArrayList<>();
+	private static final Set<Integer> WEARER_IDS = new HashSet<>();
+	private static final Map<Integer, List<EchoBlooms.Bloom>> bloomsByEntity = new HashMap<>();
+	private static double bloomsTime = Double.NaN;
 
 	private static Object lastState;
 	private static double lastStateTime = Double.NaN;
@@ -105,7 +118,7 @@ public final class EchoingTrims {
 	}
 
 	/**
-	 * Submits the full-bright overlay of a worn Echoing trim layer (specks, and the wearer's blooms if it is blooming),
+	 * Submits the full-bright overlay of a worn Echoing trim layer (specks plus the wearer's or its group's blooms),
 	 * right after the trim's own submit. False if the trim is not Echoing; true if it is (even when nothing could draw).
 	 */
 	@SuppressWarnings({"unchecked", "rawtypes"})
@@ -125,10 +138,23 @@ public final class EchoingTrims {
 		int frame = animation.get().frameAt(t);
 		Optional<CustomTrimTextureCache.Entry> entry = Optional.empty();
 		OptionalInt entity = entityId(state, t);
-		if (entity.isPresent() && BLOOMS.blooming(entity.getAsInt(), t)) {
-			entry = CustomTrimTextures.cache().trimAlpha(minecraft.getResourceManager(), baseTexture).map(alpha ->
-				BLOOM_TEXTURES.texture(minecraft.getTextureManager(), entity.getAsInt(), baseTexture, palette.get(), animation.get(), alpha,
-					frame, t, BLOOMS.blooms(entity.getAsInt(), t)));
+		if (entity.isPresent()) {
+			int id = entity.getAsInt();
+			if (BLOOMS.triggered(id, t)) {
+				// A real trigger: this wearer's own texture (its blooms plus its group's passive echo).
+				List<EchoBlooms.Bloom> blooms = bloomsNow(id, t);
+				entry = CustomTrimTextures.cache().trimAlpha(minecraft.getResourceManager(), baseTexture).map(alpha ->
+					BLOOM_TEXTURES.texture(minecraft.getTextureManager(), id, baseTexture, palette.get(), animation.get(), alpha,
+						frame, t, blooms));
+			} else {
+				// Passive echoes only: the shared frame of the wearer's group, at whole ticks.
+				int group = EchoBlooms.passiveGroup(id);
+				long tick = (long) Math.floor(t);
+				if (!EchoBlooms.passive(group, tick).isEmpty()) {
+					entry = CustomTrimTextures.cache().getOrBuild(minecraft.getResourceManager(), new CustomTrimTextureCache.EchoPassiveKey(
+						baseTexture, palette.get(), animation.get(), animation.get().frameAt(tick), group, tick));
+				}
+			}
 		}
 		if (entry.isEmpty()) {
 			entry = CustomTrimTextures.cache().getOrBuild(minecraft.getResourceManager(),
@@ -176,21 +202,54 @@ public final class EchoingTrims {
 		return false;
 	}
 
-	/** Client tick: forgets wearers that left or stopped blooming and releases their textures. */
+	/**
+	 * The wearer's blooms at {@code t} (stored plus its group's passive echo), built once per wearer per frame: every
+	 * armor piece of the wearer shares the list.
+	 */
+	private static List<EchoBlooms.Bloom> bloomsNow(int entity, double t) {
+		if (t != bloomsTime) {
+			bloomsByEntity.clear();
+			bloomsTime = t;
+		}
+		return bloomsByEntity.computeIfAbsent(entity, id -> BLOOMS.blooms(id, t));
+	}
+
+	/** Echoing wearers in the level, refreshed each client tick (sounds and hits check only these). */
+	public static List<LivingEntity> wearers() {
+		return WEARERS;
+	}
+
+	/** True if the entity wore Echoing armor at the last client tick. */
+	public static boolean isWearer(LivingEntity entity) {
+		return WEARER_IDS.contains(entity.getId());
+	}
+
+	/** Client tick: refreshes the wearer set, forgets wearers that left or stopped blooming and releases their textures. */
 	public static void tick(Minecraft minecraft) {
 		if (minecraft.level == null) {
 			reset(minecraft);
 			return;
 		}
+		WEARERS.clear();
+		WEARER_IDS.clear();
+		for (Entity e : minecraft.level.entitiesForRendering()) {
+			if (e instanceof LivingEntity living && wears(living)) {
+				WEARERS.add(living);
+				WEARER_IDS.add(living.getId());
+			}
+		}
 		double t = StyleRenderer.clientTime();
 		BLOOMS.prune(t, id -> minecraft.level.getEntity(id) != null);
-		BLOOM_TEXTURES.prune(minecraft.getTextureManager(), t, id -> minecraft.level.getEntity(id) != null && BLOOMS.blooming(id, t));
+		BLOOM_TEXTURES.prune(minecraft.getTextureManager(), t, id -> minecraft.level.getEntity(id) != null && BLOOMS.triggered(id, t));
 	}
 
 	/** Drops all bloom state and per-wearer textures (disconnect, resource reload). */
 	public static void reset(Minecraft minecraft) {
 		BLOOMS.clear();
 		BLOOM_TEXTURES.clear(minecraft.getTextureManager());
+		WEARERS.clear();
+		WEARER_IDS.clear();
+		bloomsByEntity.clear();
 		lastState = null;
 		lastStateId = OptionalInt.empty();
 	}
