@@ -13,6 +13,8 @@ import io.github.mackle449.trimsgalore.client.render.CustomTrimTextures;
 import io.github.mackle449.trimsgalore.client.render.LavaTrims;
 import io.github.mackle449.trimsgalore.client.render.StyleRenderer;
 import io.github.mackle449.trimsgalore.client.render.TrimOverlays;
+import io.github.mackle449.trimsgalore.client.render.voided.VoidedRenderer;
+import io.github.mackle449.trimsgalore.trim.PaletteSource;
 import io.github.mackle449.trimsgalore.trim.PatternSource;
 import io.github.mackle449.trimsgalore.trim.ResolvedTrim;
 import io.github.mackle449.trimsgalore.trim.TrimPalette;
@@ -48,7 +50,8 @@ import org.spongepowered.asm.mixin.injection.At;
  * MixinExtras wraps in {@code renderLayers} substitute our resolved trim. A third wrap, on the trim layer's
  * {@code submitModel}, applies the trim style's light and submits the style's overlay pass right after
  * the trim (no API exposes those per layer or adds a pass to it). Magmatic trims also swap the texture handle for
- * the lava-recolored frame in the texture wrap. A drawn design takes the same wraps with a generated base texture. Stacks without
+ * the lava-recolored frame in the texture wrap. A drawn design takes the same wraps with a generated base texture. A Voided trim replaces the trim submit with its
+ * end-portal texel mesh ({@code VoidedRenderer}). Stacks without
  * our component never touch the shared ref, so they take the untouched vanilla path.
  */
 @Mixin(EquipmentLayerRenderer.class)
@@ -175,6 +178,12 @@ public class EquipmentLayerRendererMixin {
 		@Local(argsOnly = true) ResourceKey<EquipmentAsset> assetKey
 	) {
 		ResolvedTrim trim = resolved.get();
+		// Voided: the trim's texels become an end-portal mesh drawn instead of the trim layer (falls back if unavailable).
+		if (trim != null && VoidedRenderer.isVoided(trim.style()) && VoidedRenderer.submitWorn(collector, model, state, poseStack,
+			trim.palette() instanceof PaletteSource.None ? Optional.empty() : TrimOverlays.palette(trim, Optional.of(assetKey.identifier())),
+			VoidedRenderer.brightness(trim.style()), 			ArmorTrimTextures.baseTexture(trim, layerType))) {
+			return;
+		}
 		if (trim != null && trim.style().isPresent()) {
 			packedLight = StyleRenderer.look(trim.style()).light(packedLight);
 		}
