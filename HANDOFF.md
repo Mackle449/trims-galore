@@ -34,7 +34,7 @@ in game (#42 station test). Styles: Echoing (#46), Slime + rainbow Pulsing (#47)
 1. User to see Slime + rainbow Pulsing in game (only client GameTest screenshots so far).
 2. Gateway: user picks smooth/contrast (v34). Station polish: preview button text truncated; swatch digits 0/2 odd glyphs.
 3. Spec/dispatch phase 4 step 4 (3D viewer); shading prototype `<git dir>/lean/specs/design-shading-*.py`.
-4. Dust tuner mockups on the workbench Tuner tab (plan file uncommitted until the user asks). Then dust separator (`docs/plans/dust-separator.md`, decisions inside; user, 2026-11-10).
+4. Dust tuner mockups on the workbench Tuner tab (v50). Then dust separator (`docs/plans/dust-separator.md`, decisions inside; user, 2026-11-10).
 5. Workbench artifact (keep Station and Styles tabs in sync): https://claude.ai/artifact/GYzpwdBMmn2zx4cJGn34gx
 
 ## Gotchas / don'ts
