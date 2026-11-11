@@ -22,10 +22,10 @@ in game (#42 station test). Styles: Echoing (#46), Slime + rainbow Pulsing (#47)
 - Dust tuner (user, 2026-11-11; `docs/plans/dust-tuner.md`, workbench Tuner tab): pick each shade, station lists the
   materials; "tune armor" = a trimmed piece put back in, animation only. Pricing deferred ("worry about price later").
   Max customization (user): basic mode + per-style advanced options (no layer stack yet); "break-it" toggle lifts
-  limits for edge-case testing. Style by style; Pulsing mocked (v64, no presets yet); extras (glow, per-piece...) decided per style.
+  limits for edge-case testing. Style by style; Pulsing mocked (v66, no presets yet); extras (glow, per-piece...) decided per style.
 
 ## Done (newest first, keep the last few)
-- 2026-11-11 workbench v64: mixer "Dust: Tuned" feeds the Tuner palette to mixer/Worn/Styles; prose cut; Tuner
+- 2026-11-11 workbench v66: mixer "Dust: Tuned" feeds the Tuner palette to mixer/Worn/Styles; prose cut; Tuner
   price map + base-cost/catalyst questions hidden (pricing deferred); Tuner scene picker removed (always daylight).
 - 2026-11-11 #47 Slime (`client/render/slime`, slimeball) + rainbow uncolored Pulsing (`RainbowRamp`,
   `StyleRenderer.pulsedPalette`); `bodyY`/`bodyX` moved to `client/render/BodyMap`.
@@ -34,8 +34,8 @@ in game (#42 station test). Styles: Echoing (#46), Slime + rainbow Pulsing (#47)
 1. User to see Slime + rainbow Pulsing in game (only client GameTest screenshots so far).
 2. Gateway: user picks smooth/contrast (v34). Station polish: preview button text truncated; swatch digits 0/2 odd glyphs.
 3. Spec/dispatch phase 4 step 4 (3D viewer); shading prototype `<git dir>/lean/specs/design-shading-*.py`.
-4. Dust tuner: user to answer the Tuner tab's 3 open questions (v64). Then dust separator (`docs/plans/dust-separator.md`, decisions inside; user, 2026-11-10).
-5. Workbench artifact (v64; keep Station and Styles tabs in sync): https://claude.ai/artifact/GYzpwdBMmn2zx4cJGn34gx
+4. Dust tuner: user to answer the Tuner tab's 3 open questions (v66). Then dust separator (`docs/plans/dust-separator.md`, decisions inside; user, 2026-11-10).
+5. Workbench artifact (v66; keep Station and Styles tabs in sync): https://claude.ai/artifact/GYzpwdBMmn2zx4cJGn34gx
 
 ## Gotchas / don'ts
 - See `docs/claude/architecture.md` (data, wire ids, mixins, test notes); keep it at 80 lines or fewer.

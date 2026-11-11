@@ -27,13 +27,15 @@ mockup and rejected: a pure gold palette priced as five materials.)
 - Advanced = **per-style advanced options**: each style exposes far more of its own settings. A layer stack (combining
   effects, styles as presets) was proposed and set aside for now ("dont need them yet"). Decided style by style,
   Pulsing first.
-- **Pulsing advanced** (user, 2026-11-11; workbench v59): one palette only ("there has to be some limitations"), all
+- **Pulsing advanced** (user, 2026-11-11; workbench v66): one palette only ("there has to be some limitations"), all
   at once (no ripple). A looping timeline: a color timeline on top, a result strip, a brightness curve below. The palette
   works in one of two modes:
-  - **Slide** (color timeline unused): the old way; the curve slides each pixel through the palette's own shades
-    (bottom of the curve = 7 shades darker; no depth or dark-floor settings, user: "seems unnecessary"). The advanced curve only fades between
-    shades in both modes, never extra darkening (no dark floor; user). Basic Pulsing keeps its floor. Basic Pulsing stays exactly this (a brightness-only dim was
-    tried in v57 and rejected).
+  - **Slide** (color timeline unused): the old way; the curve slides each pixel through the palette's own shades.
+    Basic Pulsing stays exactly this, with its floor (a brightness-only dim was tried in v57 and rejected).
+  - In both modes the curve only fades between shades: bottom = 7 shades darker, no extra darkening, no depth or
+    dark-floor settings (user: "seems unnecessary"). "Past the darkest": hold on shade 7 (default) or loop back to the
+    brightest (modular; the bottom is then a full 8-shade trip back to the start). Looping replaced the shade-rotation
+    slider (user).
   - **Fade between colors**: color stops pick palette entries; at any moment the whole trim is one color (fading to the
     next), shaded with that color's generated 8-shade ramp, and the curve slides through that ramp. A ramp copies the
     shape (lightness steps, chroma ratio, hue drift around shade 2) of the vanilla material nearest in hue (grays: the
