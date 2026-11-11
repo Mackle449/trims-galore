@@ -1,9 +1,9 @@
 # Handoff
-_Updated: 2026-11-10 - at most 45 lines; update in place, don't append._
+_Updated: 2026-11-11 - at most 45 lines; update in place, don't append._
 
 ## Goal right now
 Phase 4 (trim designer) spec approved 2026-11-09 (`docs/plans/phase-4-designer.md`). Steps 1-3 merged and seen
-in game (#42 station test). Portal styles (#43, #45) and style recipes (#44) merged; next: small polish, then step 4.
+in game (#42 station test). Styles: Echoing merged (#46); Slime + rainbow Pulsing next, then polish and step 4.
 
 ## Decisions for this phase (and why)
 - Tests (user): few JUnit + one build; client GameTests only at milestones, never a debug loop (CLAUDE.md).
@@ -19,28 +19,26 @@ in game (#42 station test). Portal styles (#43, #45) and style recipes (#44) mer
   Trim texel shades ignored by both. Mockup: workbench v34.
 - Style recipes (user, 2026-11-10): mixing takes no additives; styling = mortar + 1 dust + 1 additive -> 1 dust
   (-1 durability, restyle replaces); milk bucket + 1 styled dust -> 1 uncolored dust (bucket back), the only uncolored route.
+- Next styles (user, 2026-11-11; all details in `docs/plans/sculk-slime-styles.md`, workbench v48): Echoing (echo
+  shard, sculk look, sculk-sensor sound blooms), Slime (scrolling body gradient), uncolored Pulsing = next rainbow color each pulse.
 
 ## Done (newest first, keep the last few)
+- 2026-11-11 #46 Echoing (`client/render/echoing`): sculk ranks -> palette, blooms on sounds/steps/attacks (entity
+  hits)/hits (projectile pos, melee aim ray); 4 shared passive groups; mixins 5 (`LivingEntityDamageEventMixin`).
 - 2026-11-10 #44 StyleDustRecipe (`style_dust`), UncoloredDustRecipe (`uncolored_dust`, milk); mixing keeps a style
   only if every part has it; static `TrimStyles.registries()` lets assemble() see styles (set on server start/join).
-- 2026-11-10 #45 Voided: runtime-patched vanilla end_portal shader + color strip (PipelineCache insert, recompile on
-  reload), per-texel mesh, Iris fallback = vanilla END_PORTAL (untested). architecture.md back to 80 lines.
-- 2026-11-10 #43 Gateway style (`trimsgalore:gateway`, nether star, uncolored); per-style uncolored keys
-  `item.trimsgalore.trim.uncolored.<style>` (trimsgalore namespace only); failed source draws unstyled.
 
 ## Next
-1. Ship `docs/plans/compat.md` (local, untracked) with the next PR.
-   Gateway follow-up: user to pick smooth/contrast in workbench v34, then a small worker change.
-2. Station polish (small): preview button text truncated ("Preview: Gold Mater..."); swatch digits 0 and 2 render
+1. Slime + rainbow Pulsing (`<git dir>/lean/specs/slime-rainbow-pulsing.md`) dispatched after #46; reuse
+   `EchoBlooms.bodyY`.
+2. Gateway follow-up: user to pick smooth/contrast (workbench v34). Station polish (small): preview button text truncated ("Preview: Gold Mater..."); swatch digits 0 and 2 render
    as odd glyphs; lang key `station.status.invalid` unused.
-3. Spec/dispatch phase 4 step 4 (3D viewer). Shading prototype: `<git dir>/lean/specs/design-shading-*.py`.
-4. Then dust separator (`docs/plans/dust-separator.md`; exact return via 840ths buffer, 1 ghast tear per
-   item out, partial buffers lost on break; user, 2026-11-10).
+3. Spec/dispatch phase 4 step 4 (3D viewer); shading prototype `<git dir>/lean/specs/design-shading-*.py`.
+4. Then dust separator (`docs/plans/dust-separator.md`, decisions inside; user, 2026-11-10).
 5. Workbench artifact (keep Station and Styles tabs in sync): https://claude.ai/artifact/GYzpwdBMmn2zx4cJGn34gx
 
 ## Gotchas / don'ts
 - See `docs/claude/architecture.md` (data, wire ids, mixins, test notes); keep it at 80 lines or fewer.
 - Client GameTest screenshots are wiped by the next run and live in the worker's worktree (removed at merge);
   review them there before merging, or re-run in the real checkout.
-- Stacked PRs: `ship merge` deletes the base branch, which closes the stacked PR; reopen it against main.
 - GitHub: push/gh need `GH_TOKEN=$(gh auth token -u Mackle449)` (account mismatch).
