@@ -5,6 +5,7 @@ import com.mojang.serialization.JsonOps;
 import io.github.mackle449.trimsgalore.TrimsGalore;
 import io.github.mackle449.trimsgalore.item.TrimsGaloreItems;
 import io.github.mackle449.trimsgalore.recipe.MortarBlendRecipe;
+import io.github.mackle449.trimsgalore.recipe.StyleDustRecipe;
 import io.github.mackle449.trimsgalore.trim.DustComposition;
 import io.github.mackle449.trimsgalore.trim.PaletteSource;
 import io.github.mackle449.trimsgalore.trim.ResolvedTrim;
@@ -46,9 +47,10 @@ import net.minecraft.world.item.equipment.trim.TrimMaterials;
 import net.minecraft.world.item.equipment.trim.TrimPattern;
 import net.minecraft.world.item.equipment.trim.TrimPatterns;
 
-/** Phase 3 step 1: style registry, mortar additive rules, smithing and tooltips. No rendering. */
+/** Style registry, the styling recipe (mortar + dust + additive), mixing rules, smithing and tooltips. No rendering. */
 public class StyleGameTests {
 	private final MortarBlendRecipe recipe = new MortarBlendRecipe();
+	private final StyleDustRecipe styling = new StyleDustRecipe();
 
 	private static ResourceKey<TrimStyle> key(String path) {
 		return ResourceKey.create(TrimStyle.KEY, TrimsGalore.id(path));
@@ -95,6 +97,11 @@ public class StyleGameTests {
 		return recipe.matches(input, helper.getLevel()) ? recipe.assemble(input) : ItemStack.EMPTY;
 	}
 
+	/** The styling recipe: mortar + dust + additive. */
+	private ItemStack styleCraft(GameTestHelper helper, CraftingInput input) {
+		return styling.matches(input, helper.getLevel()) ? styling.assemble(input) : ItemStack.EMPTY;
+	}
+
 	private static void assertStyle(GameTestHelper helper, ItemStack stack, String expected) {
 		TrimStyleComponent style = stack.get(TrimsGaloreComponents.STYLE);
 		if (expected == null) {
@@ -132,10 +139,10 @@ public class StyleGameTests {
 	@GameTest
 	public void datapackStyleWorksAsAdditive(GameTestHelper helper) {
 		// gametest_prismarine exists only in the gametest source set's data/, like a datapack would add it.
-		ItemStack out = craft(helper, mortarWith(new ItemStack(Items.DIAMOND), new ItemStack(Items.PRISMARINE_SHARD)));
+		ItemStack out = styleCraft(helper, mortarWith(goldDust(null), new ItemStack(Items.PRISMARINE_SHARD)));
 		helper.assertTrue(out.is(TrimsGaloreItems.TRIMMING_DUST) && out.getCount() == 1, "crafted " + out);
 		assertStyle(helper, out, "gametest_prismarine");
-		helper.assertTrue(DustComposition.of(TrimMaterials.DIAMOND).equals(out.get(TrimsGaloreComponents.DUST)), "composition changed");
+		helper.assertTrue(DustComposition.of(TrimMaterials.GOLD).equals(out.get(TrimsGaloreComponents.DUST)), "composition changed");
 		helper.assertTrue(style(helper, "gametest_prismarine").value().effect().equals(new StyleEffect.Twinkling(Identifier.withDefaultNamespace("gametest/stars"))), "effect params");
 		helper.succeed();
 	}
@@ -152,6 +159,8 @@ public class StyleGameTests {
 		ItemStack two = craft(helper, mortarWith(new ItemStack(Items.GOLD_INGOT), new ItemStack(Items.GOLD_INGOT)));
 		helper.assertTrue(two.getCount() == 2, "two golds crafted " + two);
 		assertStyle(helper, two, null);
+		// The material is not an additive for the styling recipe either.
+		helper.assertTrue(styleCraft(helper, mortarWith(goldDust(null), new ItemStack(Items.GOLD_INGOT))).isEmpty(), "gold styled dust");
 		helper.succeed();
 	}
 
@@ -163,83 +172,137 @@ public class StyleGameTests {
 		helper.succeed();
 	}
 
-	// ---- mortar rules ----
+	// ---- mixing and styling rules ----
 
 	@GameTest
-	public void goldAndBlazeMakeOnePulsingGoldDust(GameTestHelper helper) {
-		ItemStack out = craft(helper, mortarWith(new ItemStack(Items.GOLD_INGOT), new ItemStack(Items.BLAZE_POWDER)));
+	public void anAdditiveInAMixingGridDoesNotMatch(GameTestHelper helper) {
+		var level = helper.getLevel();
+		for (Item additive : new Item[] {Items.BLAZE_POWDER, Items.MAGMA_CREAM, Items.NETHER_STAR}) {
+			helper.assertFalse(recipe.matches(mortarWith(new ItemStack(Items.GOLD_INGOT), new ItemStack(additive)), level), additive + " + gold matched");
+			helper.assertFalse(recipe.matches(mortarWith(new ItemStack(additive)), level), additive + " alone matched");
+			helper.assertFalse(recipe.matches(mortarWith(goldDust(null), new ItemStack(additive)), level), additive + " + dust matched");
+		}
+		helper.assertTrue(recipe.assemble(mortarWith(new ItemStack(Items.GOLD_INGOT), new ItemStack(Items.BLAZE_POWDER))).isEmpty(), "assembled with an additive");
+		// Other non-parts still do not match.
+		helper.assertFalse(recipe.matches(mortarWith(new ItemStack(Items.GOLD_INGOT), new ItemStack(Items.STICK)), level), "stick matched");
+		helper.succeed();
+	}
+
+	@GameTest
+	public void dustPlusAdditiveGivesOneStyledDustWithTheSameComposition(GameTestHelper helper) {
+		DustComposition blend = DustComposition.blend(List.of(DustComposition.of(TrimMaterials.GOLD), DustComposition.of(TrimMaterials.DIAMOND)));
+		ItemStack out = styleCraft(helper, mortarWith(dust(blend, null), new ItemStack(Items.BLAZE_POWDER)));
 		helper.assertTrue(out.is(TrimsGaloreItems.TRIMMING_DUST) && out.getCount() == 1, "crafted " + out);
-		helper.assertTrue(DustComposition.of(TrimMaterials.GOLD).equals(out.get(TrimsGaloreComponents.DUST)), "composition " + out.get(TrimsGaloreComponents.DUST));
+		helper.assertTrue(blend.equals(out.get(TrimsGaloreComponents.DUST)), "composition " + out.get(TrimsGaloreComponents.DUST));
 		assertStyle(helper, out, "pulsing");
-		helper.succeed();
-	}
-
-	@GameTest
-	public void additiveCanBeAnywhereInTheGrid(GameTestHelper helper) {
-		ItemStack out = craft(helper, grid(
-			new ItemStack(Items.GLOW_INK_SAC), ItemStack.EMPTY, new ItemStack(Items.GOLD_INGOT),
+		// Any grid position works.
+		ItemStack anywhere = styleCraft(helper, grid(
+			new ItemStack(Items.GLOW_INK_SAC), ItemStack.EMPTY, goldDust(null),
 			ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY,
-			new ItemStack(Items.DIAMOND), ItemStack.EMPTY, mortar()));
-		helper.assertTrue(out.getCount() == 2, "crafted " + out);
-		assertStyle(helper, out, "glowing");
+			ItemStack.EMPTY, ItemStack.EMPTY, mortar()));
+		assertStyle(helper, anywhere, "glowing");
+		// The recipe costs the mortar exactly 1 damage and consumes dust and additive.
+		CraftingInput input = mortarWith(goldDust(null), new ItemStack(Items.GLOWSTONE_DUST));
+		helper.assertTrue(styling.matches(input, helper.getLevel()), "did not match");
+		var rest = styling.getRemainingItems(input);
+		helper.assertTrue(rest.get(0).is(TrimsGaloreItems.MORTAR_AND_PESTLE) && rest.get(0).getDamageValue() == 1, "mortar remainder " + rest.get(0));
+		helper.assertTrue(rest.get(1).isEmpty() && rest.get(2).isEmpty(), "inputs left remainders");
 		helper.succeed();
 	}
 
 	@GameTest
-	public void restyleDustWithGlowstoneGivesTwinkling(GameTestHelper helper) {
-		ItemStack out = craft(helper, mortarWith(goldDust(null), new ItemStack(Items.GLOWSTONE_DUST)));
+	public void restylingReplacesTheStyle(GameTestHelper helper) {
+		ItemStack out = styleCraft(helper, mortarWith(goldDust(style(helper, "pulsing")), new ItemStack(Items.GLOWSTONE_DUST)));
 		helper.assertTrue(out.getCount() == 1 && DustComposition.of(TrimMaterials.GOLD).equals(out.get(TrimsGaloreComponents.DUST)), "crafted " + out);
 		assertStyle(helper, out, "twinkling");
 		helper.succeed();
 	}
 
 	@GameTest
-	public void styledPlusUnstyledKeepsTheStyle(GameTestHelper helper) {
-		ItemStack out = craft(helper, mortarWith(goldDust(style(helper, "pulsing")), new ItemStack(Items.DIAMOND)));
-		helper.assertTrue(out.getCount() == 2, "crafted " + out);
-		assertStyle(helper, out, "pulsing");
-		// Two dusts with the same style share it too.
-		ItemStack same = craft(helper, mortarWith(goldDust(style(helper, "magmatic")), dust(DustComposition.of(TrimMaterials.IRON), style(helper, "magmatic"))));
-		assertStyle(helper, same, "magmatic");
-		// The additive may repeat the style of its inputs.
-		ItemStack again = craft(helper, mortarWith(goldDust(style(helper, "pulsing")), new ItemStack(Items.BLAZE_POWDER)));
-		helper.assertTrue(again.getCount() == 1, "same-style additive gave " + again);
-		assertStyle(helper, again, "pulsing");
+	public void stylingNeedsExactlyMortarDustAndAdditive(GameTestHelper helper) {
+		var level = helper.getLevel();
+		ItemStack blaze = new ItemStack(Items.BLAZE_POWDER);
+		helper.assertFalse(styling.matches(mortarWith(blaze), level), "additive alone matched");
+		helper.assertFalse(styling.matches(mortarWith(goldDust(null)), level), "dust alone matched");
+		helper.assertFalse(styling.matches(mortarWith(goldDust(null), blaze, new ItemStack(Items.GLOWSTONE_DUST)), level), "two additives matched");
+		helper.assertFalse(styling.matches(mortarWith(goldDust(null), goldDust(null), blaze), level), "two dusts matched");
+		helper.assertFalse(styling.matches(mortarWith(goldDust(null), blaze, new ItemStack(Items.STICK)), level), "extra item matched");
+		helper.assertFalse(styling.matches(mortarWith(goldDust(null), new ItemStack(Items.STICK)), level), "non-additive matched");
+		helper.assertFalse(styling.matches(grid(goldDust(null), blaze), level), "no mortar matched");
+		helper.assertFalse(styling.matches(mortarWith(new ItemStack(Items.GOLD_INGOT), blaze), level), "raw material (not dust) matched");
+		helper.assertFalse(styling.matches(mortarWith(new ItemStack(TrimsGaloreItems.TRIMMING_DUST), blaze), level), "empty dust matched");
+		helper.assertTrue(styling.assemble(mortarWith(blaze)).isEmpty(), "assembled an invalid grid");
 		helper.succeed();
 	}
 
 	@GameTest
-	public void conflictingStylesAreRejected(GameTestHelper helper) {
-		ItemStack pulsing = goldDust(style(helper, "pulsing"));
-		ItemStack glowing = goldDust(style(helper, "glowing"));
-		helper.assertFalse(recipe.matches(mortarWith(pulsing, glowing), helper.getLevel()), "two input styles matched");
-		helper.assertFalse(recipe.matches(mortarWith(new ItemStack(Items.GOLD_INGOT), new ItemStack(Items.BLAZE_POWDER),
-			new ItemStack(Items.GLOWSTONE_DUST)), helper.getLevel()), "two additives matched");
-		helper.assertFalse(recipe.matches(mortarWith(new ItemStack(Items.GOLD_INGOT), new ItemStack(Items.BLAZE_POWDER),
-			new ItemStack(Items.BLAZE_POWDER)), helper.getLevel()), "two of the same additive matched");
-		helper.assertFalse(recipe.matches(mortarWith(pulsing, new ItemStack(Items.GLOWSTONE_DUST)), helper.getLevel()),
-			"additive conflicting with an input style matched");
-		helper.assertFalse(recipe.matches(mortarWith(new ItemStack(Items.BLAZE_POWDER)), helper.getLevel()), "additive alone matched");
-		helper.assertFalse(recipe.matches(mortarWith(new ItemStack(Items.BLAZE_POWDER), new ItemStack(Items.STICK)), helper.getLevel()),
-			"additive with a non-part matched");
-		helper.assertTrue(recipe.assemble(mortarWith(new ItemStack(Items.BLAZE_POWDER))).isEmpty(), "assembled an additive alone");
+	public void mixingKeepsAStyleOnlyWhenEveryPartHasIt(GameTestHelper helper) {
+		var level = helper.getLevel();
+		Holder<TrimStyle> pulsing = style(helper, "pulsing");
+		// 4 pulsing dusts -> 4 pulsing dusts (also of different compositions).
+		ItemStack four = craft(helper, mortarWith(goldDust(pulsing), goldDust(pulsing),
+			dust(DustComposition.of(TrimMaterials.IRON), pulsing), dust(DustComposition.of(TrimMaterials.COPPER), pulsing)));
+		helper.assertTrue(four.getCount() == 4, "crafted " + four);
+		assertStyle(helper, four, "pulsing");
+		// Any unstyled part (material item or plain dust) drops the style: no 1 styled + 7 gold = 8 styled.
+		ItemStack[] eight = new ItemStack[8];
+		java.util.Arrays.fill(eight, new ItemStack(Items.GOLD_INGOT));
+		eight[0] = goldDust(pulsing);
+		ItemStack many = craft(helper, mortarWith(eight));
+		helper.assertTrue(many.getCount() == 8, "crafted " + many);
+		assertStyle(helper, many, null);
+		assertStyle(helper, craft(helper, mortarWith(goldDust(pulsing), new ItemStack(Items.DIAMOND))), null);
+		assertStyle(helper, craft(helper, mortarWith(goldDust(pulsing), goldDust(null))), null);
+		// A part with another style drops it too (the craft still matches).
+		ItemStack mixed = craft(helper, mortarWith(goldDust(pulsing), goldDust(style(helper, "glowing"))));
+		helper.assertTrue(mixed.getCount() == 2, "crafted " + mixed);
+		assertStyle(helper, mixed, null);
+		// Uncolored dust is not a part.
+		ItemStack uncolored = new ItemStack(TrimsGaloreItems.TRIMMING_DUST);
+		uncolored.set(TrimsGaloreComponents.STYLE, new TrimStyleComponent(style(helper, "magmatic")));
+		helper.assertFalse(recipe.matches(mortarWith(uncolored, goldDust(null)), level), "uncolored dust + dust matched");
+		helper.assertFalse(recipe.matches(mortarWith(uncolored, new ItemStack(Items.GOLD_INGOT)), level), "uncolored dust + gold matched");
 		helper.succeed();
 	}
 
 	@GameTest
-	public void additiveTakesASlotSoSevenPartsFit(GameTestHelper helper) {
-		ItemStack[] parts = new ItemStack[8];
-		for (int i = 0; i < 7; i++) {
-			parts[i] = new ItemStack(Items.GOLD_INGOT);
-		}
-		parts[7] = new ItemStack(Items.MAGMA_CREAM);
-		ItemStack out = craft(helper, mortarWith(parts));
-		helper.assertTrue(out.getCount() == 7, "7 parts + additive crafted " + out);
-		assertStyle(helper, out, "magmatic");
-		// Without an additive, 8 parts still fit.
-		ItemStack eight = craft(helper, mortarWith(new ItemStack(Items.GOLD_INGOT), new ItemStack(Items.GOLD_INGOT),
-			new ItemStack(Items.GOLD_INGOT), new ItemStack(Items.GOLD_INGOT), new ItemStack(Items.GOLD_INGOT),
-			new ItemStack(Items.GOLD_INGOT), new ItemStack(Items.GOLD_INGOT), new ItemStack(Items.GOLD_INGOT)));
+	public void stylingResolvesStatelesslyAndWithAnyLevel(GameTestHelper helper) {
+		CraftingInput input = mortarWith(goldDust(null), new ItemStack(Items.GLOWSTONE_DUST));
+		// No matches() call first: assemble and the registry-less remainders work from the input alone.
+		ItemStack out = styling.assemble(input);
+		helper.assertTrue(out.getCount() == 1 && out.get(TrimsGaloreComponents.STYLE) != null, "assembled " + out);
+		helper.assertTrue(styling.getRemainingItems(input).get(0).getDamageValue() == 1, "registry-less remainder");
+		// Interleaved grids on one thread do not mix up (no per-input memory).
+		CraftingInput other = mortarWith(goldDust(null), new ItemStack(Items.BLAZE_POWDER));
+		styling.matches(other, helper.getLevel());
+		assertStyle(helper, styling.assemble(input), "twinkling");
+		// With a level (the client's path) the remainder is predicted too: the mortar comes back damaged once.
+		var rest = styling.remainders(input, helper.getLevel());
+		helper.assertTrue(rest.get(0).is(TrimsGaloreItems.MORTAR_AND_PESTLE) && rest.get(0).getDamageValue() == 1, "level remainder " + rest.get(0));
+		helper.succeed();
+	}
+
+	@GameTest
+	public void stylingWithTheStyleItAlreadyHasDoesNotMatch(GameTestHelper helper) {
+		var level = helper.getLevel();
+		helper.assertFalse(styling.matches(mortarWith(goldDust(style(helper, "pulsing")), new ItemStack(Items.BLAZE_POWDER)), level),
+			"pulsing dust + blaze matched");
+		helper.assertFalse(styling.matches(mortarWith(uncolored(helper, "magmatic"), new ItemStack(Items.MAGMA_CREAM)), level),
+			"uncolored magmatic + magma cream matched");
+		helper.succeed();
+	}
+
+	private static ItemStack uncolored(GameTestHelper helper, String path) {
+		ItemStack dust = new ItemStack(TrimsGaloreItems.TRIMMING_DUST);
+		dust.set(TrimsGaloreComponents.STYLE, new TrimStyleComponent(style(helper, path)));
+		return dust;
+	}
+
+	@GameTest
+	public void eightPartsStillFit(GameTestHelper helper) {
+		ItemStack[] gold = new ItemStack[8];
+		java.util.Arrays.fill(gold, new ItemStack(Items.GOLD_INGOT));
+		ItemStack eight = craft(helper, mortarWith(gold));
 		helper.assertTrue(eight.getCount() == 8, "8 parts crafted " + eight);
 		helper.succeed();
 	}
@@ -255,21 +318,21 @@ public class StyleGameTests {
 	}
 
 	@GameTest
-	public void outputCountIgnoresAdditiveAndMortarIsDamagedOnce(GameTestHelper helper) {
+	public void stylingThroughTheMenuDamagesTheMortarOnce(GameTestHelper helper) {
 		ServerPlayer player = helper.makeMockServerPlayerInLevel();
 		CraftingMenu menu = menu(helper, player);
 		setGrid(menu, 0, mortar());
-		setGrid(menu, 1, new ItemStack(Items.GOLD_INGOT));
-		setGrid(menu, 2, new ItemStack(Items.DIAMOND));
-		setGrid(menu, 3, new ItemStack(Items.GLOWSTONE_DUST));
+		setGrid(menu, 1, goldDust(null));
+		setGrid(menu, 2, new ItemStack(Items.GLOWSTONE_DUST));
 		menu.clicked(CraftingMenu.RESULT_SLOT, 0, ContainerInput.PICKUP, player);
 		ItemStack crafted = menu.getCarried();
 		menu.setCarried(ItemStack.EMPTY);
-		helper.assertTrue(crafted.is(TrimsGaloreItems.TRIMMING_DUST) && crafted.getCount() == 2, "crafted " + crafted);
+		helper.assertTrue(crafted.is(TrimsGaloreItems.TRIMMING_DUST) && crafted.getCount() == 1, "crafted " + crafted);
+		helper.assertTrue(DustComposition.of(TrimMaterials.GOLD).equals(crafted.get(TrimsGaloreComponents.DUST)), "composition changed");
 		assertStyle(helper, crafted, "twinkling");
 		ItemStack left = menu.getInputGridSlots().get(0).getItem();
 		helper.assertTrue(left.is(TrimsGaloreItems.MORTAR_AND_PESTLE) && left.getDamageValue() == 1, "mortar left as " + left);
-		for (int i = 1; i <= 3; i++) {
+		for (int i = 1; i <= 2; i++) {
 			helper.assertTrue(menu.getInputGridSlots().get(i).getItem().isEmpty(), "slot " + i + " not consumed");
 		}
 		helper.succeed();
@@ -278,7 +341,7 @@ public class StyleGameTests {
 	@GameTest
 	public void remaindersWithoutALevelStillDamageTheMortarOnce(GameTestHelper helper) {
 		// The crafter block and the client ask for remainders without a level, right after matches.
-		CraftingInput input = mortarWith(new ItemStack(Items.GOLD_INGOT), new ItemStack(Items.BLAZE_POWDER));
+		CraftingInput input = mortarWith(new ItemStack(Items.GOLD_INGOT), new ItemStack(Items.DIAMOND));
 		helper.assertTrue(recipe.matches(input, helper.getLevel()), "did not match");
 		var rest = recipe.getRemainingItems(input);
 		helper.assertTrue(rest.get(0).is(TrimsGaloreItems.MORTAR_AND_PESTLE) && rest.get(0).getDamageValue() == 1, "mortar remainder " + rest.get(0));

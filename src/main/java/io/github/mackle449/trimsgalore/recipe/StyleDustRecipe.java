@@ -1,0 +1,121 @@
+package io.github.mackle449.trimsgalore.recipe;
+
+import com.mojang.serialization.MapCodec;
+import io.github.mackle449.trimsgalore.item.TrimsGaloreItems;
+import io.github.mackle449.trimsgalore.trim.TrimStyle;
+import io.github.mackle449.trimsgalore.trim.TrimStyleComponent;
+import io.github.mackle449.trimsgalore.trim.TrimStyles;
+import io.github.mackle449.trimsgalore.trim.TrimsGaloreComponents;
+import java.util.Optional;
+import net.minecraft.core.Holder;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.NonNullList;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.CraftingInput;
+import net.minecraft.world.item.crafting.CraftingRecipe;
+import net.minecraft.world.item.crafting.CustomRecipe;
+import net.minecraft.world.item.crafting.RecipeSerializer;
+import net.minecraft.world.level.Level;
+import org.jspecify.annotations.Nullable;
+
+/**
+ * Styling: the mortar, exactly 1 Trimming Dust and exactly 1 additive (some {@link TrimStyle}'s, never a trim
+ * material) and nothing else give 1 dust with the dust's composition (or none, if it is uncolored) and the additive's
+ * style, replacing any style it had. Uncolored dust only takes a style with {@code uncolored}. The additive is
+ * consumed; the mortar takes 1 damage like in {@link MortarBlendRecipe}.
+ * Dust that already has the additive's style does not match.
+ * <p>The additive lookup needs the style registry, which {@code assemble(CraftingInput)} is not given: {@code matches}
+ * and the level-aware remainders use the level's registries, the registry-less calls the last known ones
+ * ({@link TrimStyles#registries()}), so nothing depends on {@code matches} having run first.
+ */
+public class StyleDustRecipe extends CustomRecipe implements MortarRecipe {
+	public static final MapCodec<StyleDustRecipe> MAP_CODEC = MapCodec.unit(StyleDustRecipe::new);
+	public static final StreamCodec<RegistryFriendlyByteBuf, StyleDustRecipe> STREAM_CODEC = StreamCodec.unit(new StyleDustRecipe());
+	public static final RecipeSerializer<StyleDustRecipe> SERIALIZER = new RecipeSerializer<>(MAP_CODEC, STREAM_CODEC);
+
+	private record Resolved(int mortarSlot, ItemStack dust, Holder<TrimStyle> style) {
+	}
+
+	@Override
+	public boolean matches(CraftingInput input, Level level) {
+		return resolve(input, level.registryAccess()).isPresent();
+	}
+
+	/** Stateless: resolves from the input and the last known registries ({@link TrimStyles#registries()}). */
+	private static Optional<Resolved> resolve(CraftingInput input) {
+		HolderLookup.Provider registries = TrimStyles.registries();
+		return registries == null ? Optional.empty() : resolve(input, registries);
+	}
+
+	@Override
+	public ItemStack assemble(CraftingInput input) {
+		return resolve(input).map(r -> {
+			ItemStack out = new ItemStack(TrimsGaloreItems.TRIMMING_DUST);
+			out.set(TrimsGaloreComponents.DUST, r.dust().get(TrimsGaloreComponents.DUST));
+			out.set(TrimsGaloreComponents.STYLE, new TrimStyleComponent(r.style()));
+			return out;
+		}).orElse(ItemStack.EMPTY);
+	}
+
+	@Override
+	public NonNullList<ItemStack> getRemainingItems(CraftingInput input) {
+		return remainders(input, null);
+	}
+
+	@Override
+	public NonNullList<ItemStack> remainders(CraftingInput input, @Nullable Level level) {
+		Optional<Resolved> resolved = level == null ? resolve(input) : resolve(input, level.registryAccess());
+		return resolved.map(r -> MortarRecipe.withDamagedMortar(input, r.mortarSlot(), level))
+			.orElseGet(() -> CraftingRecipe.defaultCraftingReminder(input));
+	}
+
+	@Override
+	public int mortarSlot(CraftingInput input, Level level) {
+		return resolve(input, level.registryAccess()).map(Resolved::mortarSlot).orElse(-1);
+	}
+
+	private static Optional<Resolved> resolve(CraftingInput input, HolderLookup.Provider registries) {
+		if (input.ingredientCount() != 3) {
+			return Optional.empty();
+		}
+		int mortarSlot = -1;
+		ItemStack dust = null;
+		Holder<TrimStyle> style = null;
+		for (int i = 0; i < input.size(); i++) {
+			ItemStack stack = input.getItem(i);
+			if (stack.isEmpty()) {
+				continue;
+			}
+			if (stack.is(TrimsGaloreItems.MORTAR_AND_PESTLE) && mortarSlot < 0) {
+				mortarSlot = i;
+			} else if (stack.is(TrimsGaloreItems.TRIMMING_DUST) && dust == null) {
+				dust = stack;
+			} else if (style == null) {
+				style = TrimStyles.byAdditive(registries, stack).orElse(null);
+				if (style == null) {
+					return Optional.empty();
+				}
+			} else {
+				return Optional.empty();
+			}
+		}
+		if (mortarSlot < 0 || dust == null || style == null) {
+			return Optional.empty();
+		}
+		TrimStyleComponent current = dust.get(TrimsGaloreComponents.STYLE);
+		if (dust.get(TrimsGaloreComponents.DUST) == null && (current == null || !style.value().uncolored())) {
+			return Optional.empty(); // empty dust is not dust; uncolored dust only takes an uncolored-capable style
+		}
+		if (current != null && TrimStyles.same(current.style(), style)) {
+			return Optional.empty(); // already has this style: do not burn an additive and durability for nothing
+		}
+		return Optional.of(new Resolved(mortarSlot, dust, style));
+	}
+
+	@Override
+	public RecipeSerializer<StyleDustRecipe> getSerializer() {
+		return SERIALIZER;
+	}
+}

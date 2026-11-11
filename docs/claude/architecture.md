@@ -20,13 +20,13 @@ Permanent decisions and gotchas; specs in `docs/plans/` hold the why (styles: `p
   `effect`, `description`, params). Effects are code, styles are data. Dust carries it in `trimsgalore:style`;
   smithing copies it into `trimsgalore:trim.style` (wire = id). An additive may not be a trim material; an item matching
   two styles is a datapack error (log once, first by id wins).
-- Mortar (`MortarBlendRecipe`): mortar + 1-8 inputs (trim-material items or dust) gives that many dusts. One additive
-  per craft, consumed, not a part, styles every dust made. A shared style survives blending; two additives or
-  conflicting styles = no match. Restyle = mortar + dust + additive. Loses 1 of 64 durability per craft;
-  Unbreaking/Mending via `#minecraft:enchantable/durability`, no repair; Unbreaking needs a level (`ResultSlotMixin`).
-- Uncolored: a style may set `"uncolored": true` if its effect `supportsUncolored()` (magmatic, animated_texture,
-  end_portal). Mortar + such an additive and no parts = 1 dust with only `trimsgalore:style`; smithing gives
-  `{palette: None, style}`. Tooltips: dust "Uncolored", armor key `item.trimsgalore.trim.uncolored.<style>`.
+- Mixing (`MortarBlendRecipe`): mortar + 1-8 parts (materials or dust) = that many dusts; an additive = no match. A style
+  is kept only if every part is dust of it; uncolored dust = no match. Mortar: -1 of 64 durability per craft, Unbreaking/
+  Mending via `#minecraft:enchantable/durability`, no repair; Unbreaking needs a level (`ResultSlotMixin`).
+- Styling (`StyleDustRecipe`): mortar + 1 dust + 1 additive = 1 dust, same composition, the additive's style (replaces
+  any; same = no match; uncolored dust takes only `uncolored` styles). Uses level registries or `TrimStyles.registries()`.
+- Uncolored: `"uncolored": true` needs an effect with `supportsUncolored()` (magmatic, animated_texture, end_portal). Only source:
+  milk bucket + 1 colored dust of it (`UncoloredDustRecipe`) = dust with only `trimsgalore:style`; smithing gives `{palette: None, style}`.
 - Smithing: `DustTrimRecipe` (one JSON per vanilla pattern) writes `trimsgalore:trim` with `Blend` and removes
   `minecraft:trim`; a vanilla trim drops ours (`SmithingTrimRecipeMixin`).
 
