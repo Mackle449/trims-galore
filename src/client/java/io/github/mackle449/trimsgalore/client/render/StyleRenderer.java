@@ -193,7 +193,8 @@ public final class StyleRenderer {
 	 * not animated; the load error is logged once by {@link LavaAnimations}).
 	 */
 	public static Look look(StyleEffect effect) {
-		if (effect instanceof StyleEffect.AnimatedTexture texture && LavaAnimations.get(texture.source()).isEmpty()) {
+		if (effect instanceof StyleEffect.AnimatedTexture texture && LavaAnimations.get(texture.source()).isEmpty()
+			|| effect instanceof StyleEffect.Echoing echoing && LavaAnimations.echoing(echoing.source()).isEmpty()) {
 			return Look.NONE;
 		}
 		return designedLook(effect);
@@ -212,6 +213,8 @@ public final class StyleRenderer {
 			case StyleEffect.AnimatedTexture texture -> new Look(-1, texture.glow(), true, texture.light());
 			// end_portal (voided): drawn by its own shader on a per-texel mesh (see VoidedRenderer), animated.
 			case StyleEffect.EndPortal endPortal -> new Look(-1, 0f, true);
+			// echoing: the lit sculk base takes world light; its specks and blooms are a full-bright overlay (EchoingTrims).
+			case StyleEffect.Echoing echoing -> new Look(-1, 0f, true);
 		};
 	}
 
@@ -250,6 +253,7 @@ public final class StyleRenderer {
 			case StyleEffect.Pulsing pulsing -> Optional.empty();
 			case StyleEffect.Glowing glowing -> Optional.empty();
 			case StyleEffect.EndPortal endPortal -> Optional.empty();
+			case StyleEffect.Echoing echoing -> Optional.empty(); // full-color overlay frames, see EchoingTrims
 		};
 	}
 

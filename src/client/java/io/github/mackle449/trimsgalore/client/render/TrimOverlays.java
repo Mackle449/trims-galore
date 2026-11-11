@@ -2,6 +2,7 @@ package io.github.mackle449.trimsgalore.client.render;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import io.github.mackle449.trimsgalore.client.mixin.RenderTypeAccessor;
+import io.github.mackle449.trimsgalore.client.render.echoing.EchoingTrims;
 import io.github.mackle449.trimsgalore.client.render.overlay.OverlayMask;
 import io.github.mackle449.trimsgalore.trim.PaletteSource;
 import io.github.mackle449.trimsgalore.trim.ResolvedTrim;
@@ -86,6 +87,10 @@ public final class TrimOverlays {
 	@SuppressWarnings({"unchecked", "rawtypes"})
 	public static void submitWorn(OrderedSubmitNodeCollector collector, Model model, Object state, PoseStack poseStack,
 		ResolvedTrim trim, Identifier baseTexture, Optional<Identifier> equipmentAssetId, int outlineColor) {
+		// Echoing draws full-color speck/bloom frames in this same pass (per wearer while blooming).
+		if (EchoingTrims.submitWorn(collector, model, state, poseStack, trim, baseTexture, equipmentAssetId, outlineColor)) {
+			return;
+		}
 		Optional<OverlayMask> mask = StyleRenderer.overlay(trim.style());
 		if (mask.isEmpty()) {
 			return;

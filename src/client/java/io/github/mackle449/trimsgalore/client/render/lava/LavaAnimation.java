@@ -13,8 +13,11 @@ package io.github.mackle449.trimsgalore.client.render.lava;
  * 1:1 per texel with tiling, never stretched: {@code src[(y mod h) * w + (x mod w)]}.
  */
 public final class LavaAnimation {
-	/** Cross-fade sub-steps per entry of the frame order. */
+	/** Default cross-fade sub-steps per entry of the frame order. */
 	public static final int STEPS = 4;
+
+	/** This animation's cross-fade sub-steps per entry ({@link #STEPS} unless given). */
+	private final int steps;
 
 	private final int width;
 	private final int height;
@@ -39,6 +42,15 @@ public final class LavaAnimation {
 	 * so {@link #color} can return the lava's real colors.
 	 */
 	public LavaAnimation(int width, int height, float[][] luma, int[][] colors, int[] order, int[] durations) {
+		this(width, height, luma, colors, order, durations, STEPS);
+	}
+
+	/** As above with {@code steps} cross-fade sub-steps per entry (at least 1) instead of {@link #STEPS}. */
+	public LavaAnimation(int width, int height, float[][] luma, int[][] colors, int[] order, int[] durations, int steps) {
+		if (steps < 1) {
+			throw new IllegalArgumentException("steps must be at least 1");
+		}
+		this.steps = steps;
 		if (colors != null) {
 			if (colors.length != luma.length) {
 				throw new IllegalArgumentException("colors must have one array per luma frame");
@@ -86,11 +98,11 @@ public final class LavaAnimation {
 				frames[f][i] = span <= 0 ? 0f : (luma[f][i] - min) / span;
 			}
 		}
-		int count = order.length * STEPS;
+		int count = order.length * steps;
 		this.starts = new double[count + 1];
 		for (int e = 0; e < order.length; e++) {
-			for (int k = 0; k < STEPS; k++) {
-				starts[e * STEPS + k + 1] = starts[e * STEPS + k] + durations[e] / (double) STEPS;
+			for (int k = 0; k < steps; k++) {
+				starts[e * steps + k + 1] = starts[e * steps + k] + durations[e] / (double) steps;
 			}
 		}
 	}
@@ -110,7 +122,7 @@ public final class LavaAnimation {
 
 	/** Distinct mask frames in one loop. */
 	public int frameCount() {
-		return order.length * STEPS;
+		return order.length * steps;
 	}
 
 	/** Length of one loop in ticks at speed 1. */
@@ -120,7 +132,7 @@ public final class LavaAnimation {
 
 	/** The source frame index shown at the start of mask frame {@code frame} (frames wrap). */
 	public int sourceFrame(int frame) {
-		return order[Math.floorMod(frame, frameCount()) / STEPS];
+		return order[Math.floorMod(frame, frameCount()) / steps];
 	}
 
 	/**
@@ -153,8 +165,8 @@ public final class LavaAnimation {
 	 */
 	public float value(int frame, int x, int y) {
 		int f = Math.floorMod(frame, frameCount());
-		int entry = f / STEPS;
-		float t = (f % STEPS) / (float) STEPS;
+		int entry = f / steps;
+		float t = (f % steps) / (float) steps;
 		int i = Math.floorMod(y, height) * width + Math.floorMod(x, width);
 		float a = frames[order[entry]][i];
 		float b = frames[order[(entry + 1) % order.length]][i];
@@ -170,8 +182,8 @@ public final class LavaAnimation {
 			throw new IllegalStateException("this animation has no colors");
 		}
 		int f = Math.floorMod(frame, frameCount());
-		int entry = f / STEPS;
-		int t = f % STEPS;
+		int entry = f / steps;
+		int t = f % steps;
 		int i = Math.floorMod(y, height) * width + Math.floorMod(x, width);
 		int a = colors[order[entry]][i];
 		int b = colors[order[(entry + 1) % order.length]][i];
@@ -179,7 +191,7 @@ public final class LavaAnimation {
 		for (int shift = 16; shift >= 0; shift -= 8) {
 			int ca = (a >> shift) & 0xFF;
 			int cb = (b >> shift) & 0xFF;
-			rgb |= ((int) Math.round(ca + (cb - ca) * (t / (double) STEPS))) << shift;
+			rgb |= ((int) Math.round(ca + (cb - ca) * (t / (double) steps))) << shift;
 		}
 		return rgb;
 	}

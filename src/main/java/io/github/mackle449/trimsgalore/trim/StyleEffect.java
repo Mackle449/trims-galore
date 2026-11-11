@@ -285,6 +285,39 @@ public sealed interface StyleEffect {
 		}
 	}
 
+	/**
+	 * Living sculk (Echoing): the trim shows a vanilla animated texture ({@code source}, default {@code block/sculk},
+	 * read at runtime, never copied) whose distinct colors, ranked by luminance (lightest first), map one for one onto
+	 * the palette's shades; the trim's own shades are ignored. Light specks glow full-bright and nearby sounds set off
+	 * client-side blooms (looks only). Uncolored trims show the texture's own colors.
+	 */
+	record Echoing(Identifier source) implements StyleEffect {
+		public static final Identifier DEFAULT_SOURCE = Identifier.withDefaultNamespace("block/sculk");
+
+		public static final MapCodec<Echoing> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
+			Identifier.CODEC.optionalFieldOf("source", DEFAULT_SOURCE).forGetter(Echoing::source)
+		).apply(i, Echoing::new));
+
+		public Echoing {
+			require(source != null, "source must be set");
+		}
+
+		/** The default: {@code block/sculk}. */
+		public Echoing() {
+			this(DEFAULT_SOURCE);
+		}
+
+		@Override
+		public boolean supportsUncolored() {
+			return true;
+		}
+
+		@Override
+		public Kind kind() {
+			return Kind.ECHOING;
+		}
+	}
+
 	/** The effect types, with their ids. */
 	enum Kind {
 		PULSING("pulsing", Pulsing.CODEC),
@@ -292,7 +325,8 @@ public sealed interface StyleEffect {
 		TWINKLING("twinkling", Twinkling.CODEC),
 		MAGMATIC("magmatic", Magmatic.CODEC),
 		ANIMATED_TEXTURE("animated_texture", AnimatedTexture.CODEC),
-		END_PORTAL("end_portal", EndPortal.CODEC);
+		END_PORTAL("end_portal", EndPortal.CODEC),
+		ECHOING("echoing", Echoing.CODEC);
 
 		private final Identifier id;
 		private final MapCodec<? extends StyleEffect> codec;
