@@ -1,6 +1,7 @@
 package io.github.mackle449.trimsgalore.client.render;
 
 import io.github.mackle449.trimsgalore.client.render.design.DesignTextureCache;
+import io.github.mackle449.trimsgalore.client.render.voided.VoidedRenderer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
@@ -21,7 +22,7 @@ public final class CustomTrimTextures {
 
 	/**
 	 * Reload listener: drops every runtime texture (and memoized blend palette) so rebuilt resources are picked up,
-	 * reloads the twinkling sparkle animation and forgets the loaded lava.
+	 * reloads the twinkling sparkle animation, forgets the loaded lava and Voided's meshes.
 	 */
 	public static ResourceManagerReloadListener reloadListener() {
 		return (ResourceManager manager) -> {
@@ -34,6 +35,7 @@ public final class CustomTrimTextures {
 			BlendPaletteResolver.clear();
 			TwinklingAnimations.reload(manager);
 			LavaAnimations.reload();
+			VoidedRenderer.clearCaches();
 		};
 	}
 }

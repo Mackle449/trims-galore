@@ -210,6 +210,8 @@ public final class StyleRenderer {
 			case StyleEffect.Magmatic magmatic -> new Look(-1, 1f, true);
 			// animated_texture (gateway): a floor at its own block light (11 = the portal block), sky unchanged.
 			case StyleEffect.AnimatedTexture texture -> new Look(-1, texture.glow(), true, texture.light());
+			// end_portal (voided): drawn by its own shader on a per-texel mesh (see VoidedRenderer), animated.
+			case StyleEffect.EndPortal endPortal -> new Look(-1, 0f, true);
 		};
 	}
 
@@ -247,6 +249,7 @@ public final class StyleRenderer {
 			case StyleEffect.Animated animated -> Optional.empty();
 			case StyleEffect.Pulsing pulsing -> Optional.empty();
 			case StyleEffect.Glowing glowing -> Optional.empty();
+			case StyleEffect.EndPortal endPortal -> Optional.empty();
 		};
 	}
 
