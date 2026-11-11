@@ -1,0 +1,76 @@
+# Dust tuner (plan, unscheduled)
+_Drafted 2026-11-11 against MC 26.3 / Fabric API 0.165.2. Builds on phase 2 dust, phase 3 styles and the phase 4
+station screen (`docs/claude/architecture.md`). Not scheduled yet; the user picks when (after phase 4 at the earliest).
+Mockup: workbench artifact, "Tuner" tab (v49); its open-question toggles change the mockup live._
+
+Done when: at a new station block, a player designs a dust down to every palette shade with real color pickers, picks
+its style, sees the full bill of materials, puts those in, and gets tuned dust that trims armor like any dust; and a
+trimmed armor piece put back in later can have its animation tuned. It is expensive: total freedom, paid for.
+
+## Request (user, 2026-11-11)
+- A crafting station where you **design a dust**: each palette shade picked with actual color pickers; shades need not
+  differ in brightness.
+- The station **lists every material** to put in to craft that dust.
+- **Expensive**, in exchange for complete control of trim colors, styles "and whatever else".
+- **Armor piece tuning:** put an already-trimmed armor piece into the station afterwards to tune its animation (not
+  its colors).
+
+## The constraint (why pricing needs new data)
+The server has no palette colors (palettes are client PNGs), so it can't price a color by itself, and it must not trust
+a price the client computes. So the plan adds a small **server-side pigment table**: per trim material, its 8 shade
+colors as OKLab chroma (a, b), as datapack JSON (`data/<ns>/trimsgalore/pigment/<material>.json`). Packs add entries
+for modded materials; a material with no pigment is never asked for. (One average color per material was tried in the
+mockup and rejected: a pure gold palette priced as five materials.)
+
+## Defaults (proposed; change any)
+- **Block:** "Dust Tuner" (name open), its own block and screen; reuses the phase 4 preview widgets. Recipe: smithing
+  table + 2 amethyst shards + 1 diamond + 1 copper block (tune later).
+- **Design mode:**
+  - 8 swatches. The selected one is edited with a saturation/value square, a hue bar and a hex field; OKLab L/C/h is
+    shown. A lightness bar under the swatches shows each shade's brightness; no order is enforced.
+  - Starting points: load any vanilla material or the mixer's blend, ramp from one shade, flat (all one color),
+    reverse, rainbow.
+  - Style: any style (its additive goes on the bill), plus an optional glow add-on (open question).
+  - Live preview on armor and the dust icon, all styles animating; make 1-8 dusts.
+- **Pricing (server, pure, deterministic):** the client sends the design; the server computes the bill, and the screen
+  shows the server's answer (the client previews with the same function).
+  - Per shade: the nearest mix of 1-3 pigments in OKLab chroma (lightness is free), giving material weights. Material
+    items = the weights summed over shades, rounded up per material (8 gold shades cost 8 gold ingots).
+  - **Unreachable colors:** chroma distance from each shade to its nearest mix, summed, buys a catalyst (prismarine
+    crystals by default), 1 per 0.02, rounded up. Vanilla-like palettes pay nothing extra; a rainbow about 5; neon
+    green about 38.
+  - **Base cost per craft:** 1 diamond + 1 echo shard. A style adds its additive; glow adds a glow ink sac.
+  - Everything scales with the dust count. All numbers live in one recipe JSON (`trimsgalore:dust_tuning`).
+- **Inputs:** input slots plus an output slot; the bill shows have/need per row; Craft unlocks when every row is met and
+  consumes exactly the bill. Hoppers can fill the inputs.
+- **Tune mode (animation only):** a trimmed armor piece in the slot keeps its pattern, colors and style. The player sets
+  speed (x0.25-3), offset (a fraction of a cycle, so pieces of a set can run out of step) and the style's own numeric
+  params, stored as `style_params` on that piece's trim. Cost per tune: 1 of the style's additive + 2 catalyst. Glowing
+  has nothing to tune.
+- **Data:**
+  - Tuned dust carries its palette as the existing `PaletteSource.Colors` (wire id 1, 8 ARGB) plus the usual
+    `trimsgalore:style`; no new palette kind.
+  - `trimsgalore:trim` gains optional `style_params` (speed, offset, the style's numeric params), validated against
+    ranges declared in the style JSON. Absent on all existing trims, so saves stay compatible.
+- **Tuned dust is final:** the mortar, the styling recipe, milk and the dust separator all reject it (no composition).
+  It stacks only with identical tuning.
+- **Validation/limits:** alpha 255 only (no invisible trims); params in range; one craft or tune per second per player.
+
+## Steps (one PR each)
+1. **Data + pricing (server, JUnit):** pigment table + codec, `style_params` with range validation, the pricing
+   function and `dust_tuning` recipe JSON. JUnit: codecs, old saves decode, pricing cases (a vanilla palette costs only
+   its material, neon costs catalyst, linear in count).
+2. **Render:** `style_params` through the pipeline (every style reads params from the trim before the registry);
+   speed and offset on the shared clock. Workbench first, then one client GameTest at the step's end.
+3. **Block + screen:** pickers, bill panel, craft payload with server re-pricing and cooldown, tune mode. Matches the
+   approved workbench mockup. GameTests: exact consumption, under-paid rejection, tampered price ignored, tune keeps
+   pattern/colors/style.
+4. **Polish:** art, lang, advancement; phase-end client GameTest.
+
+## Open questions (for the user; each is a toggle on the Tuner tab)
+- Base cost: diamond + echo shard (default), netherite + echo shard, or diamond only?
+- Catalyst for unreachable colors: prismarine crystals (default), amethyst shards, or echo shards?
+- Pulsing on a free palette: slide by shade number (default) or by lightness?
+- Glow: an add-on to any style (+ glow ink sac), or only its own style?
+- One block, or a mode of the trimming station?
+- Pigment table: vanilla's palette values, or our own close values (no-copied-assets rule)?
