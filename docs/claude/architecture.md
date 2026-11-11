@@ -25,7 +25,7 @@ Permanent decisions and gotchas; specs in `docs/plans/` hold the why (styles: `p
   Mending via `#minecraft:enchantable/durability`, no repair; Unbreaking needs a level (`ResultSlotMixin`).
 - Styling (`StyleDustRecipe`): mortar + 1 dust + 1 additive = 1 dust, same composition, the additive's style (replaces
   any; same = no match; uncolored dust takes only `uncolored` styles). Uses level registries or `TrimStyles.registries()`.
-- Uncolored: `"uncolored": true` needs an effect with `supportsUncolored()` (magmatic, animated_texture, end_portal). Only source:
+- Uncolored: `"uncolored": true` needs an effect with `supportsUncolored()` (magmatic, animated_texture, end_portal, echoing). Only source:
   milk bucket + 1 colored dust of it (`UncoloredDustRecipe`) = dust with only `trimsgalore:style`; smithing gives `{palette: None, style}`.
 - Smithing: `DustTrimRecipe` (one JSON per vanilla pattern) writes `trimsgalore:trim` with `Blend` and removes
   `minecraft:trim`; a vanilla trim drops ours (`SmithingTrimRecipeMixin`).
@@ -51,20 +51,20 @@ Permanent decisions and gotchas; specs in `docs/plans/` hold the why (styles: `p
     and patched (`VoidedShaderPatch`): `COLORS` becomes a 32x1 color strip on `Sampler2` (16-bit per channel). Colors
     (`VoidedColors`): layer i = palette shade `round(7 - i*7/15)`, peak channel matched to vanilla's x brightness;
     uncolored = vanilla's colors (parsed from the same source; nothing Mojang is committed). Geometry is the mask:
-    `TrimTexelMesh`, one quad per opaque texel on the owning cube face (worn) or a texel slab with side faces (items,
-    special-model layer). Worn wins depth by view-offset layering strength 2 (armor uses 1), not a normal offset.
-  - Voided pipeline (`VoidedPipeline`, no mixin): compiled with our own `ShaderSource` and put in with the public
-    `PipelineCache.insert`. `RenderSystem` has no getter for the current cache, so `ensureCompiled` swaps it out and
-    back (`setCurrentPipelineCache` returns the old one) and recompiles when the instance changed (shader reload). Risk:
-    if vanilla adds side effects to that setter or builds pipelines per draw elsewhere, this breaks; a failed read,
-    patch or compile logs once and draws the ordinary trim. Under an Iris shader pack (reflective `IrisCompat`), the
-    mesh draws with vanilla's `END_PORTAL` pipeline instead (Iris ignores mod core shaders).
-- Designs (`DesignShader`, pure): local shading per piece on its folded cube (`PieceSurface`); constants tuned by eye
-  with the user (2026-11-10), steps documented in the class javadoc. Pinned cells exact.
+    `TrimTexelMesh`, a quad per opaque texel on its cube face (worn; view-offset layering 2) or a texel slab (items).
+  - Voided pipeline (`VoidedPipeline`, no mixin): public `PipelineCache.insert`; `ensureCompiled` swaps the current
+    cache out and back (no getter) and recompiles on shader reload. Any failure logs once and draws the ordinary trim;
+    under Iris (reflective `IrisCompat`) the mesh uses vanilla's `END_PORTAL` pipeline.
+  - Echoing (`client/render/echoing`): `block/sculk`'s 8 colors ranked by luminance = palette shades (frames blend the
+    index, 10 steps per frame). Lit base = the trim texture (`EchoKey`); specks and blooms = full-color frames in the
+    twinkling overlay pass (base + overlay = the workbench formula, see `EchoingShading`). Blooms (`EchoBlooms`, pure):
+    sounds, entity hits, damage (`LivingEntityDamageEventMixin`); only a live trigger gives a wearer its own overlay
+    texture (entity from the armor render state: player id, else type + position); passive echoes use 4 shared groups.
+- Designs (`DesignShader`, pure): local shading per piece (`PieceSurface`), tuned by eye 2026-11-10; pinned cells exact.
 
-## Mixins (4; data/API routes first, each documented in its file)
+## Mixins (5; data/API routes first, each documented in its file)
 - `EquipmentLayerRendererMixin`: armor trim; style light, texture swaps (pulsing, magmatic), the twinkling overlay pass,
-  and Voided's mesh submit in place of the trim layer.
+  and Voided's mesh submit in place of the trim layer. `LivingEntityDamageEventMixin`: Echoing hit blooms (client damage).
 - `RenderTypeAccessor`: invoker for package-private `RenderType.create` (overlay and Voided render types).
   `ResultSlotMixin`: mortar Unbreaking. `SmithingTrimRecipeMixin`: a vanilla trim drops ours.
 

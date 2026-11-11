@@ -13,6 +13,7 @@ import io.github.mackle449.trimsgalore.client.render.CustomTrimTextures;
 import io.github.mackle449.trimsgalore.client.render.LavaTrims;
 import io.github.mackle449.trimsgalore.client.render.StyleRenderer;
 import io.github.mackle449.trimsgalore.client.render.TrimOverlays;
+import io.github.mackle449.trimsgalore.client.render.echoing.EchoingTrims;
 import io.github.mackle449.trimsgalore.client.render.voided.VoidedRenderer;
 import io.github.mackle449.trimsgalore.trim.PaletteSource;
 import io.github.mackle449.trimsgalore.trim.PatternSource;
@@ -50,7 +51,8 @@ import org.spongepowered.asm.mixin.injection.At;
  * MixinExtras wraps in {@code renderLayers} substitute our resolved trim. A third wrap, on the trim layer's
  * {@code submitModel}, applies the trim style's light and submits the style's overlay pass right after
  * the trim (no API exposes those per layer or adds a pass to it). Magmatic trims also swap the texture handle for
- * the lava-recolored frame in the texture wrap. A drawn design takes the same wraps with a generated base texture. A Voided trim replaces the trim submit with its
+ * the lava-recolored frame in the texture wrap, Echoing trims for the sculk frame (its overlay goes through the same
+ * overlay call, which also receives the entity's render state, so no extra mixin finds the wearer). A drawn design takes the same wraps with a generated base texture. A Voided trim replaces the trim submit with its
  * end-portal texel mesh ({@code VoidedRenderer}). Stacks without
  * our component never touch the shared ref, so they take the untouched vanilla path.
  */
@@ -110,6 +112,13 @@ public class EquipmentLayerRendererMixin {
 		Minecraft minecraft = Minecraft.getInstance();
 		PalettedTextureManager palettes = minecraft.getPalettedTextureManager();
 		Identifier base = ArmorTrimTextures.baseTexture(trim, layerType);
+		// Echoing: the lit sculk frame (ranks onto the palette; the sculk's own colors when uncolored).
+		Optional<Object> echo = EchoingTrims.wornBaseKey(trim, base, Optional.of(assetKey.identifier()))
+			.flatMap(echoKey -> CustomTrimTextures.cache().getOrBuild(minecraft.getResourceManager(), echoKey))
+			.map(entry -> (Object) entry);
+		if (echo.isPresent()) {
+			return echo.get();
+		}
 		// Uncolored magma (palette None): the lava's own colors for this frame.
 		Optional<Object> raw = LavaTrims.uncolored(trim.palette(), trim.style())
 			.flatMap(effect -> LavaTrims.rawKey(base, effect))

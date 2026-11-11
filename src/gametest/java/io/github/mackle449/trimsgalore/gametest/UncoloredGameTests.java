@@ -335,4 +335,43 @@ public class UncoloredGameTests {
 		helper.assertTrue(armorText.contains("Material: Void") && armorText.contains("Style: Voided"), "armor tooltip:\n" + armorText);
 		helper.succeed();
 	}
+
+	@GameTest
+	public void echoShardStylesEchoingDustAndSmithingCopiesIt(GameTestHelper helper) {
+		// Echo shard styles gold dust through the styling recipe; milk then washes it to uncolored echoing dust.
+		ItemStack gold = styleCraft(helper, mortarWith(colored(helper, null), new ItemStack(Items.ECHO_SHARD)));
+		helper.assertTrue(craft(helper, mortarWith(new ItemStack(Items.GOLD_INGOT), new ItemStack(Items.ECHO_SHARD))).isEmpty(), "mixing took the shard");
+		ItemStack out = milkCraft(helper, new ItemStack(Items.MILK_BUCKET), gold);
+		helper.assertTrue(out.is(TrimsGaloreItems.TRIMMING_DUST) && out.getCount() == 1, "crafted " + out);
+		helper.assertTrue(out.get(TrimsGaloreComponents.DUST) == null, "uncolored echoing dust has a composition");
+		helper.assertTrue(out.get(TrimsGaloreComponents.STYLE).style().is(TrimsGalore.id("echoing")), "style " + out.get(TrimsGaloreComponents.STYLE));
+		helper.assertTrue(gold.getCount() == 1 && DustComposition.of(TrimMaterials.GOLD).equals(gold.get(TrimsGaloreComponents.DUST))
+			&& gold.get(TrimsGaloreComponents.STYLE).style().is(TrimsGalore.id("echoing")), "gold echoing " + gold);
+		// Effect is data: echoing on block/sculk.
+		StyleEffect effect = style(helper, "echoing").value().effect();
+		helper.assertTrue(effect.equals(new StyleEffect.Echoing()), "effect " + effect);
+		helper.assertTrue(style(helper, "echoing").value().uncolored(), "echoing is not uncolored");
+
+		// Smithing copies the style: uncolored dust gives palette None + echoing; colored dust keeps its palette.
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		for (ItemStack dust : new ItemStack[] {out, gold}) {
+			SmithingMenu menu = new SmithingMenu(1, player.getInventory(), ContainerLevelAccess.create(helper.getLevel(), BlockPos.ZERO));
+			menu.getSlot(SmithingMenu.TEMPLATE_SLOT).set(new ItemStack(Items.BOLT_ARMOR_TRIM_SMITHING_TEMPLATE));
+			menu.getSlot(SmithingMenu.BASE_SLOT).set(new ItemStack(Items.DIAMOND_CHESTPLATE));
+			menu.getSlot(SmithingMenu.ADDITIONAL_SLOT).set(dust);
+			menu.slotsChanged(menu.getSlot(SmithingMenu.BASE_SLOT).container);
+			TrimsGaloreTrim trim = menu.getSlot(SmithingMenu.RESULT_SLOT).getItem().get(TrimsGaloreComponents.TRIM);
+			helper.assertTrue(trim != null && trim.style().isPresent() && trim.style().get().is(TrimsGalore.id("echoing")), "smithing style " + trim);
+			helper.assertTrue(dust == out ? trim.palette() instanceof PaletteSource.None : trim.palette() instanceof PaletteSource.Blend, "palette " + trim.palette());
+		}
+		// Tooltips: dust says Uncolored, armor says Material: Sculk.
+		String dustText = tooltip(helper, out);
+		helper.assertTrue(dustText.contains("Uncolored") && dustText.contains("Style: Echoing"), "dust tooltip:\n" + dustText);
+		ItemStack armor = new ItemStack(Items.IRON_CHESTPLATE);
+		armor.set(TrimsGaloreComponents.TRIM, new TrimsGaloreTrim(pattern(helper.getLevel().registryAccess()), new PaletteSource.None(),
+			Optional.of(style(helper, "echoing"))));
+		String armorText = tooltip(helper, armor);
+		helper.assertTrue(armorText.contains("Material: Sculk") && armorText.contains("Style: Echoing"), "armor tooltip:\n" + armorText);
+		helper.succeed();
+	}
 }

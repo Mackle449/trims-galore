@@ -6,7 +6,11 @@ import io.github.mackle449.trimsgalore.client.render.ItemTrimLayers;
 import io.github.mackle449.trimsgalore.client.render.LavaTrims;
 import io.github.mackle449.trimsgalore.client.render.StyleRenderer;
 import io.github.mackle449.trimsgalore.client.render.TrimOverlays;
+import io.github.mackle449.trimsgalore.client.render.echoing.EchoingTrims;
 import io.github.mackle449.trimsgalore.client.render.overlay.OverlayMask;
+import io.github.mackle449.trimsgalore.trim.PaletteSource;
+import io.github.mackle449.trimsgalore.trim.TrimStyle;
+import net.minecraft.core.Holder;
 import io.github.mackle449.trimsgalore.client.render.voided.VoidedRenderer;
 import io.github.mackle449.trimsgalore.trim.DustComposition;
 import io.github.mackle449.trimsgalore.trim.TrimPalette;
@@ -71,6 +75,18 @@ public final class TrimmingDustItemModel extends WrapperBakedItemModel {
 			&& VoidedRenderer.appendItemLayer(state, SOURCE_TEXTURE, palette,
 				VoidedRenderer.brightness(Optional.of(styleComponent.style())), baseProperties, baseTransform, displayContext)) {
 			return;
+		}
+		// Echoing: the redstone shape shows the lit sculk frame plus its full-bright specks (the sculk's own colors when
+		// the dust is uncolored: a style, no composition).
+		if (styleComponent != null && (palette.isPresent() || stack.get(TrimsGaloreComponents.DUST) == null)) {
+			Optional<Holder<TrimStyle>> echoStyle = Optional.of(styleComponent.style());
+			PaletteSource echoSource = palette.<PaletteSource>map(PaletteSource.Colors::new).orElseGet(PaletteSource.None::new);
+			Optional<CustomTrimTextureCache.EchoKey> echoBase = EchoingTrims.key(SOURCE_TEXTURE, echoSource, echoStyle, palette, false);
+			if (echoBase.isPresent() && ItemTrimLayers.appendTexture(state, stack, echoBase.get(), iconLook(stack), baseProperties, baseTransform, displayContext)) {
+				EchoingTrims.key(SOURCE_TEXTURE, echoSource, echoStyle, palette, true).ifPresent(glow ->
+					ItemTrimLayers.appendOverlay(state, SOURCE_TEXTURE, glow, 0xFFFFFFFF, baseProperties, baseTransform, displayContext));
+				return;
+			}
 		}
 		// Pulsing draws the icon with the palette slid toward its darkest color (see StyleRenderer#shiftPalette).
 		Optional<TrimPalette> shifted = palette.map(p -> StyleRenderer.shiftedPalette(

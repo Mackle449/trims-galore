@@ -1,0 +1,11 @@
+{
+	"additive": "minecraft:echo_shard",
+	"uncolored": true,
+	"effect": {
+		"type": "trimsgalore:echoing",
+		"source": "minecraft:block/sculk"
+	},
+	"description": {
+		"translate": "trimsgalore.style.echoing"
+	}
+}

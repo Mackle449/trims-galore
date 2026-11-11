@@ -4,6 +4,7 @@ import io.github.mackle449.trimsgalore.TrimsGalore;
 import io.github.mackle449.trimsgalore.client.model.TrimmedArmorModels;
 import io.github.mackle449.trimsgalore.client.render.BlendPaletteResolver;
 import io.github.mackle449.trimsgalore.client.render.CustomTrimTextures;
+import io.github.mackle449.trimsgalore.client.render.echoing.EchoingSounds;
 import net.fabricmc.api.ClientModInitializer;
 import io.github.mackle449.trimsgalore.client.station.TrimmingStationScreen;
 import io.github.mackle449.trimsgalore.station.TrimmingStations;
@@ -24,6 +25,8 @@ public class TrimsGaloreClient implements ClientModInitializer {
 		// The styling recipe predicts its mortar remainder on the client from the joined world registries.
 		ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> TrimStyles.setRegistries(handler.registryAccess()));
 		TrimmedArmorModels.register();
+		// Echoing blooms: client sound listener, local attack input, hits, per-tick pruning (looks only, no packets).
+		EchoingSounds.register();
 		MenuScreens.register(TrimmingStations.MENU, TrimmingStationScreen::new);
 		TrimsGalore.LOGGER.info("Trims Galore client initialized");
 	}

@@ -1,5 +1,6 @@
 package io.github.mackle449.trimsgalore.client.render;
 
+import io.github.mackle449.trimsgalore.client.render.echoing.EchoingTrims;
 import io.github.mackle449.trimsgalore.client.render.overlay.OverlayMask;
 import io.github.mackle449.trimsgalore.client.render.voided.VoidedRenderer;
 import io.github.mackle449.trimsgalore.trim.PaletteSource;
@@ -111,11 +112,13 @@ public final class ItemTrimLayers {
 		// Magmatic swaps the palette-remapped texture for this frame's lava recolor of the same base.
 		// Uncolored magma (palette None) takes the lava's own colors instead.
 		Optional<ResolvedTrim> resolved = TrimResolver.resolve(stack);
+		// Echoing: the lit sculk frame (its own colors when uncolored); specks come in appendTrimOverlay.
 		CustomTrimTextureCache.TextureKey key = resolved
-			.flatMap(t -> LavaTrims.uncolored(t.palette(), t.style()))
+			.<CustomTrimTextureCache.TextureKey>flatMap(t -> EchoingTrims.key(base.get(), t.palette(), t.style(), Optional.of(palette), false))
+			.or(() -> resolved.flatMap(t -> LavaTrims.uncolored(t.palette(), t.style()))
 			.<CustomTrimTextureCache.TextureKey>flatMap(effect -> LavaTrims.rawKey(base.get(), effect).map(k -> k))
 			.or(() -> LavaTrims.animated(resolved.flatMap(ResolvedTrim::style))
-				.flatMap(effect -> LavaTrims.key(base.get(), palette, effect).map(k -> (CustomTrimTextureCache.TextureKey) k)))
+				.flatMap(effect -> LavaTrims.key(base.get(), palette, effect).map(k -> (CustomTrimTextureCache.TextureKey) k))))
 			.orElseGet(() -> new CustomTrimTextureCache.Key(base.get(),
 				StyleRenderer.shiftedPalette(resolved.flatMap(ResolvedTrim::style), palette)));
 		appendTexture(state, stack, key, look, properties, localTransform, displayContext);
@@ -180,7 +183,19 @@ public final class ItemTrimLayers {
 		ModelRenderProperties properties, Matrix4fc localTransform, ItemDisplayContext displayContext) {
 		Optional<OverlayMask> mask = trimOverlay(stack);
 		Equippable equippable = stack.get(DataComponents.EQUIPPABLE);
-		if (mask.isEmpty() || equippable == null) {
+		if (equippable == null) {
+			return;
+		}
+		// Echoing: the full-bright speck frame (full color, untinted) over the sculk base.
+		Optional<ResolvedTrim> resolved = TrimResolver.resolve(stack);
+		Optional<Identifier> echoBase = baseTexture(equippable.slot());
+		Optional<CustomTrimTextureCache.EchoKey> echo = resolved.flatMap(t -> echoBase.flatMap(b ->
+			EchoingTrims.key(b, t.palette(), t.style(), Optional.of(palette), true)));
+		if (echo.isPresent()) {
+			appendOverlay(state, echoBase.get(), echo.get(), 0xFFFFFFFF, properties, localTransform, displayContext);
+			return;
+		}
+		if (mask.isEmpty()) {
 			return;
 		}
 		baseTexture(equippable.slot()).ifPresent(base ->
@@ -195,14 +210,22 @@ public final class ItemTrimLayers {
 	 */
 	public static boolean appendOverlay(ItemStackRenderState state, Identifier baseTexture, OverlayMask mask, int color,
 		ModelRenderProperties properties, Matrix4fc localTransform, ItemDisplayContext displayContext) {
+		return appendOverlay(state, baseTexture, new CustomTrimTextureCache.OverlayKey(baseTexture, mask, TrimOverlays.frameNow(mask)),
+			color, properties, localTransform, displayContext);
+	}
+
+	/**
+	 * As above for any overlay frame key over {@code baseTexture}'s trim shape (a twinkling mask frame, tinted; or an
+	 * Echoing speck frame, full color with {@code color} white).
+	 */
+	public static boolean appendOverlay(ItemStackRenderState state, Identifier baseTexture, CustomTrimTextureCache.TextureKey key,
+		int color, ModelRenderProperties properties, Matrix4fc localTransform, ItemDisplayContext displayContext) {
 		Minecraft minecraft = Minecraft.getInstance();
 		CustomTrimTextureCache cache = CustomTrimTextures.cache();
 		Optional<CustomTrimTextureCache.AlphaMask> geometry = cache.trimAlpha(minecraft.getResourceManager(), baseTexture);
 		if (geometry.isEmpty()) {
 			return false;
 		}
-		CustomTrimTextureCache.OverlayKey key =
-			new CustomTrimTextureCache.OverlayKey(baseTexture, mask, TrimOverlays.frameNow(mask));
 		Optional<CustomTrimTextureCache.Entry> entry = cache.getOrBuild(minecraft.getResourceManager(), key);
 		if (entry.isEmpty()) {
 			return false;

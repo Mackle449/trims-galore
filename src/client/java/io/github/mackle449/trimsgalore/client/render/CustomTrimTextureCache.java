@@ -2,6 +2,9 @@ package io.github.mackle449.trimsgalore.client.render;
 
 import com.mojang.blaze3d.platform.NativeImage;
 import io.github.mackle449.trimsgalore.TrimsGalore;
+import io.github.mackle449.trimsgalore.client.render.echoing.EchoBlooms;
+import io.github.mackle449.trimsgalore.client.render.echoing.EchoingAnimation;
+import io.github.mackle449.trimsgalore.client.render.echoing.EchoingShading;
 import io.github.mackle449.trimsgalore.client.render.lava.LavaAnimation;
 import io.github.mackle449.trimsgalore.client.render.lava.LavaShading;
 import io.github.mackle449.trimsgalore.client.render.design.DesignTextureCache;
@@ -27,7 +30,7 @@ import net.minecraft.server.packs.resources.ResourceManager;
 
 /**
  * LRU cache of runtime trim textures: custom ({@code PaletteSource.Colors}) palettes, dust icons, style overlay
- * frames ({@link OverlayKey}) and magmatic lava frames ({@link LavaKey}). Vanilla's {@link PalettedTextureManager} only knows resource-pack palettes and never
+ * frames ({@link OverlayKey}), magmatic lava frames ({@link LavaKey}) and Echoing frames ({@link EchoKey}). Vanilla's {@link PalettedTextureManager} only knows resource-pack palettes and never
  * frees atlas slots, so each gets one {@link DynamicTexture}, released on eviction or {@link #clear()}.
  *
  * <p>Bounded in bytes ({@code width * height * 4} per texture, {@link #DEFAULT_MAX_BYTES} in total), because
@@ -53,7 +56,7 @@ public final class CustomTrimTextureCache {
 	}
 
 	/** Anything the cache can build a texture for; every key names the base texture it is derived from. */
-	public sealed interface TextureKey permits Key, OverlayKey, LavaKey, RawLavaKey {
+	public sealed interface TextureKey permits Key, OverlayKey, LavaKey, RawLavaKey, EchoKey, EchoPassiveKey {
 		Identifier baseTexture();
 	}
 
@@ -88,6 +91,24 @@ public final class CustomTrimTextureCache {
 	 * animation's own colors ({@link LavaShading#recolorRaw}). No palette.
 	 */
 	public record RawLavaKey(Identifier baseTexture, LavaAnimation animation, int frame) implements TextureKey {
+	}
+
+	/**
+	 * One frame of an Echoing trim over {@code baseTexture}'s trim pixels: the lit base ({@code glow} false: the sculk
+	 * ranks mapped onto {@code palette}, base alpha kept) or the shared full-bright speck overlay ({@code glow} true:
+	 * color and alpha from {@link EchoingShading#overlay} with no bloom). Uncolored trims pass the sculk's own palette.
+	 */
+	public record EchoKey(Identifier baseTexture, TrimPalette palette, EchoingAnimation animation, int frame, boolean glow)
+		implements TextureKey {
+	}
+
+	/**
+	 * The shared Echoing overlay of one passive echo group ({@code group} 0..3) at whole tick {@code tick}: specks plus
+	 * the group's passive echoes, for every wearer of that group with no trigger of its own. {@code frame} is the sculk
+	 * frame at that tick.
+	 */
+	public record EchoPassiveKey(Identifier baseTexture, TrimPalette palette, EchoingAnimation animation, int frame, int group, long tick)
+		implements TextureKey {
 	}
 
 	/** A base texture's per-pixel alpha (row-major); 0 = not trim. */
@@ -296,6 +317,36 @@ public final class CustomTrimTextureCache {
 		return image;
 	}
 
+	/** An Echoing frame (lit base or speck overlay) over the base alpha. */
+	private static NativeImage echoFrame(AlphaMask base, EchoKey key) {
+		EchoingShading.Shades shades = EchoingShading.shades(key.palette());
+		int[] out = key.glow()
+			? EchoingShading.paintOverlay(base.alpha(), base.width(), base.height(), shades, key.animation(), key.frame(), null)
+			: EchoingShading.paintBase(base.alpha(), base.width(), base.height(), shades, key.animation(), key.frame());
+		return image(base.width(), base.height(), out);
+	}
+
+	/** A passive group frame: specks plus that group's passive echoes at the key's tick. */
+	private static NativeImage echoPassiveFrame(AlphaMask base, EchoPassiveKey key) {
+		int w = base.width();
+		int h = base.height();
+		java.util.List<EchoBlooms.Bloom> passive = EchoBlooms.passive(key.group(), key.tick());
+		int[] out = EchoingShading.paintOverlay(base.alpha(), w, h, EchoingShading.shades(key.palette()), key.animation(), key.frame(),
+			(x, y) -> EchoBlooms.field(passive, x, y, w, h, key.tick()));
+		return image(w, h, out);
+	}
+
+	/** A new image holding row-major ARGB {@code pixels}. */
+	public static NativeImage image(int width, int height, int[] pixels) {
+		NativeImage image = new NativeImage(width, height, false);
+		for (int y = 0; y < height; y++) {
+			for (int x = 0; x < width; x++) {
+				image.setPixel(x, y, pixels[y * width + x]);
+			}
+		}
+		return image;
+	}
+
 	/** The texture for a trim or dust icon key: the base image recolored with the key's palette. */
 	private static NativeImage paletted(ResourceManager resources, Key key) throws IOException {
 		Optional<NativeImage> generated = generatedBase(key.baseTexture());
@@ -337,6 +388,18 @@ public final class CustomTrimTextureCache {
 					return null;
 				}
 				mapped = lavaFrame(base.get(), lava);
+			} else if (textureKey instanceof EchoKey echo) {
+				Optional<AlphaMask> base = trimAlpha(resources, echo.baseTexture());
+				if (base.isEmpty()) {
+					return null;
+				}
+				mapped = echoFrame(base.get(), echo);
+			} else if (textureKey instanceof EchoPassiveKey passive) {
+				Optional<AlphaMask> base = trimAlpha(resources, passive.baseTexture());
+				if (base.isEmpty()) {
+					return null;
+				}
+				mapped = echoPassiveFrame(base.get(), passive);
 			} else if (textureKey instanceof RawLavaKey raw) {
 				Optional<AlphaMask> base = trimAlpha(resources, raw.baseTexture());
 				if (base.isEmpty()) {

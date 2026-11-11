@@ -2,6 +2,7 @@ package io.github.mackle449.trimsgalore.client.render;
 
 import com.mojang.blaze3d.platform.NativeImage;
 import io.github.mackle449.trimsgalore.TrimsGalore;
+import io.github.mackle449.trimsgalore.client.render.echoing.EchoingAnimation;
 import io.github.mackle449.trimsgalore.client.render.lava.LavaAnimation;
 import java.io.IOException;
 import java.io.InputStream;
@@ -25,11 +26,18 @@ import net.minecraft.server.packs.resources.ResourceManager;
  * entry's {@code time} or the default {@code frametime} (default 1), like vanilla; {@code interpolate} is ignored
  * because magmatic always cross-fades.
  *
+ * <p>Echoing ({@link #echoing}) reads the same frames into an {@link EchoingAnimation} (color ranks, not luminance).
+ *
  * <p>Loaded on first use, dropped on resource reload. A missing or malformed texture is logged once and the style
  * draws unstyled. Render thread only.
  */
 public final class LavaAnimations {
 	private static final Map<Identifier, Optional<LavaAnimation>> LOADED = new HashMap<>();
+	private static final Map<Identifier, Optional<EchoingAnimation>> ECHOING = new HashMap<>();
+
+	/** A texture's frames as read: per-frame luminance and opaque ARGB, play order and per-entry ticks. */
+	private record Frames(int width, int height, float[][] luma, int[][] colors, int[] order, int[] durations) {
+	}
 
 	private LavaAnimations() {
 	}
@@ -38,8 +46,20 @@ public final class LavaAnimations {
 	public static synchronized Optional<LavaAnimation> get(Identifier source) {
 		Optional<LavaAnimation> known = LOADED.get(source);
 		if (known == null) {
-			known = load(Minecraft.getInstance().getResourceManager(), source);
+			known = read(Minecraft.getInstance().getResourceManager(), source)
+				.map(f -> new LavaAnimation(f.width(), f.height(), f.luma(), f.colors(), f.order(), f.durations()));
 			LOADED.put(source, known);
+		}
+		return known;
+	}
+
+	/** The Echoing animation (color ranks) for an animated texture id ({@code block/sculk}), loading it on first use. */
+	public static synchronized Optional<EchoingAnimation> echoing(Identifier source) {
+		Optional<EchoingAnimation> known = ECHOING.get(source);
+		if (known == null) {
+			known = read(Minecraft.getInstance().getResourceManager(), source)
+				.map(f -> EchoingAnimation.of(f.width(), f.height(), f.colors(), f.order(), f.durations()));
+			ECHOING.put(source, known);
 		}
 		return known;
 	}
@@ -47,9 +67,10 @@ public final class LavaAnimations {
 	/** Called on resource reload: forgets every loaded animation. */
 	public static synchronized void reload() {
 		LOADED.clear();
+		ECHOING.clear();
 	}
 
-	private static Optional<LavaAnimation> load(ResourceManager resources, Identifier texture) {
+	private static Optional<Frames> read(ResourceManager resources, Identifier texture) {
 		Identifier file = texture.withPath(p -> "textures/" + p + ".png");
 		try {
 			Resource resource = resources.getResourceOrThrow(file);
@@ -83,7 +104,7 @@ public final class LavaAnimations {
 					order[i] = listed.isEmpty() ? i : listed.get(i).index();
 					durations[i] = Math.max(1, listed.isEmpty() ? defaultTime : listed.get(i).timeOr(defaultTime));
 				}
-				return Optional.of(new LavaAnimation(fw, fh, luma, colors, order, durations));
+				return Optional.of(new Frames(fw, fh, luma, colors, order, durations));
 			}
 		} catch (IOException | RuntimeException e) {
 			TrimsGalore.LOGGER.error("Cannot load animated texture {} ({}); its trims draw unstyled", texture, file, e);
