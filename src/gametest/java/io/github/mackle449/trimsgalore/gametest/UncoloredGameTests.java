@@ -171,28 +171,11 @@ public class UncoloredGameTests {
 	}
 
 	@GameTest
-	public void uncoloredDustInMixingIsAStyleCarrierNotAPart(GameTestHelper helper) {
-		ItemStack out = craft(helper, mortarWith(new ItemStack(Items.GOLD_INGOT), uncolored(helper, "magmatic")));
-		helper.assertTrue(out.is(TrimsGaloreItems.TRIMMING_DUST) && out.getCount() == 1, "crafted " + out);
-		helper.assertTrue(DustComposition.of(TrimMaterials.GOLD).equals(out.get(TrimsGaloreComponents.DUST)),
-			"composition " + out.get(TrimsGaloreComponents.DUST));
-		helper.assertTrue(out.get(TrimsGaloreComponents.STYLE).style().is(TrimsGalore.id("magmatic")), "style");
-		// The carrier is not a part: gold + lapis + carrier makes 2 dusts, not 3.
-		ItemStack two = craft(helper, mortarWith(new ItemStack(Items.GOLD_INGOT), new ItemStack(Items.LAPIS_LAZULI), uncolored(helper, "magmatic")));
-		helper.assertTrue(two.getCount() == 2, "output count " + two.getCount());
-		// A carrier needs at least one part; alone, or with another carrier, it does not match.
+	public void uncoloredDustIsNotAMixingPart(GameTestHelper helper) {
+		helper.assertTrue(craft(helper, mortarWith(new ItemStack(Items.GOLD_INGOT), uncolored(helper, "magmatic"))).isEmpty(), "gold + uncolored matched");
+		helper.assertTrue(craft(helper, mortarWith(colored(helper, null), uncolored(helper, "magmatic"))).isEmpty(), "dust + uncolored matched");
 		helper.assertTrue(craft(helper, mortarWith(uncolored(helper, "magmatic"))).isEmpty(), "uncolored dust alone matched");
-		helper.assertTrue(craft(helper, mortarWith(new ItemStack(Items.GOLD_INGOT), uncolored(helper, "magmatic"), uncolored(helper, "magmatic"))).isEmpty(),
-			"two carriers matched");
-		// A styled, composition-less dust whose style is not uncolored-capable is not a carrier.
-		ItemStack bogus = new ItemStack(TrimsGaloreItems.TRIMMING_DUST);
-		bogus.set(TrimsGaloreComponents.STYLE, new TrimStyleComponent(style(helper, "pulsing")));
-		helper.assertTrue(craft(helper, mortarWith(new ItemStack(Items.GOLD_INGOT), bogus)).isEmpty(), "pulsing no-composition dust matched");
-		// A different style conflicts.
-		ItemStack pulsing = new ItemStack(TrimsGaloreItems.TRIMMING_DUST);
-		pulsing.set(TrimsGaloreComponents.DUST, DustComposition.of(TrimMaterials.GOLD));
-		pulsing.set(TrimsGaloreComponents.STYLE, new TrimStyleComponent(style(helper, "pulsing")));
-		helper.assertTrue(craft(helper, mortarWith(pulsing, uncolored(helper, "magmatic"))).isEmpty(), "conflicting styles matched");
+		helper.assertTrue(craft(helper, mortarWith(uncolored(helper, "magmatic"), uncolored(helper, "magmatic"))).isEmpty(), "two uncolored dusts matched");
 		helper.succeed();
 	}
 

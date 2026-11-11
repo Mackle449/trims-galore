@@ -211,8 +211,6 @@ public class StyleGameTests {
 		ItemStack out = styleCraft(helper, mortarWith(goldDust(style(helper, "pulsing")), new ItemStack(Items.GLOWSTONE_DUST)));
 		helper.assertTrue(out.getCount() == 1 && DustComposition.of(TrimMaterials.GOLD).equals(out.get(TrimsGaloreComponents.DUST)), "crafted " + out);
 		assertStyle(helper, out, "twinkling");
-		// The same style again is allowed too.
-		assertStyle(helper, styleCraft(helper, mortarWith(goldDust(style(helper, "pulsing")), new ItemStack(Items.BLAZE_POWDER))), "pulsing");
 		helper.succeed();
 	}
 
@@ -234,15 +232,66 @@ public class StyleGameTests {
 	}
 
 	@GameTest
-	public void mixingStylesCombine(GameTestHelper helper) {
-		ItemStack out = craft(helper, mortarWith(goldDust(style(helper, "pulsing")), new ItemStack(Items.DIAMOND)));
-		helper.assertTrue(out.getCount() == 2, "crafted " + out);
-		assertStyle(helper, out, "pulsing");
-		ItemStack same = craft(helper, mortarWith(goldDust(style(helper, "magmatic")), dust(DustComposition.of(TrimMaterials.IRON), style(helper, "magmatic"))));
-		assertStyle(helper, same, "magmatic");
-		helper.assertFalse(recipe.matches(mortarWith(goldDust(style(helper, "pulsing")), goldDust(style(helper, "glowing"))), helper.getLevel()),
-			"two input styles matched");
+	public void mixingKeepsAStyleOnlyWhenEveryPartHasIt(GameTestHelper helper) {
+		var level = helper.getLevel();
+		Holder<TrimStyle> pulsing = style(helper, "pulsing");
+		// 4 pulsing dusts -> 4 pulsing dusts (also of different compositions).
+		ItemStack four = craft(helper, mortarWith(goldDust(pulsing), goldDust(pulsing),
+			dust(DustComposition.of(TrimMaterials.IRON), pulsing), dust(DustComposition.of(TrimMaterials.COPPER), pulsing)));
+		helper.assertTrue(four.getCount() == 4, "crafted " + four);
+		assertStyle(helper, four, "pulsing");
+		// Any unstyled part (material item or plain dust) drops the style: no 1 styled + 7 gold = 8 styled.
+		ItemStack[] eight = new ItemStack[8];
+		java.util.Arrays.fill(eight, new ItemStack(Items.GOLD_INGOT));
+		eight[0] = goldDust(pulsing);
+		ItemStack many = craft(helper, mortarWith(eight));
+		helper.assertTrue(many.getCount() == 8, "crafted " + many);
+		assertStyle(helper, many, null);
+		assertStyle(helper, craft(helper, mortarWith(goldDust(pulsing), new ItemStack(Items.DIAMOND))), null);
+		assertStyle(helper, craft(helper, mortarWith(goldDust(pulsing), goldDust(null))), null);
+		// A part with another style drops it too (the craft still matches).
+		ItemStack mixed = craft(helper, mortarWith(goldDust(pulsing), goldDust(style(helper, "glowing"))));
+		helper.assertTrue(mixed.getCount() == 2, "crafted " + mixed);
+		assertStyle(helper, mixed, null);
+		// Uncolored dust is not a part.
+		ItemStack uncolored = new ItemStack(TrimsGaloreItems.TRIMMING_DUST);
+		uncolored.set(TrimsGaloreComponents.STYLE, new TrimStyleComponent(style(helper, "magmatic")));
+		helper.assertFalse(recipe.matches(mortarWith(uncolored, goldDust(null)), level), "uncolored dust + dust matched");
+		helper.assertFalse(recipe.matches(mortarWith(uncolored, new ItemStack(Items.GOLD_INGOT)), level), "uncolored dust + gold matched");
 		helper.succeed();
+	}
+
+	@GameTest
+	public void stylingResolvesStatelesslyAndWithAnyLevel(GameTestHelper helper) {
+		CraftingInput input = mortarWith(goldDust(null), new ItemStack(Items.GLOWSTONE_DUST));
+		// No matches() call first: assemble and the registry-less remainders work from the input alone.
+		ItemStack out = styling.assemble(input);
+		helper.assertTrue(out.getCount() == 1 && out.get(TrimsGaloreComponents.STYLE) != null, "assembled " + out);
+		helper.assertTrue(styling.getRemainingItems(input).get(0).getDamageValue() == 1, "registry-less remainder");
+		// Interleaved grids on one thread do not mix up (no per-input memory).
+		CraftingInput other = mortarWith(goldDust(null), new ItemStack(Items.BLAZE_POWDER));
+		styling.matches(other, helper.getLevel());
+		assertStyle(helper, styling.assemble(input), "twinkling");
+		// With a level (the client's path) the remainder is predicted too: the mortar comes back damaged once.
+		var rest = styling.remainders(input, helper.getLevel());
+		helper.assertTrue(rest.get(0).is(TrimsGaloreItems.MORTAR_AND_PESTLE) && rest.get(0).getDamageValue() == 1, "level remainder " + rest.get(0));
+		helper.succeed();
+	}
+
+	@GameTest
+	public void stylingWithTheStyleItAlreadyHasDoesNotMatch(GameTestHelper helper) {
+		var level = helper.getLevel();
+		helper.assertFalse(styling.matches(mortarWith(goldDust(style(helper, "pulsing")), new ItemStack(Items.BLAZE_POWDER)), level),
+			"pulsing dust + blaze matched");
+		helper.assertFalse(styling.matches(mortarWith(uncolored(helper, "magmatic"), new ItemStack(Items.MAGMA_CREAM)), level),
+			"uncolored magmatic + magma cream matched");
+		helper.succeed();
+	}
+
+	private static ItemStack uncolored(GameTestHelper helper, String path) {
+		ItemStack dust = new ItemStack(TrimsGaloreItems.TRIMMING_DUST);
+		dust.set(TrimsGaloreComponents.STYLE, new TrimStyleComponent(style(helper, path)));
+		return dust;
 	}
 
 	@GameTest

@@ -12,7 +12,6 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.CraftingRecipe;
@@ -26,10 +25,10 @@ import org.jspecify.annotations.Nullable;
  * material) and nothing else give 1 dust with the dust's composition (or none, if it is uncolored) and the additive's
  * style, replacing any style it had. Uncolored dust only takes a style with {@code uncolored}. The additive is
  * consumed; the mortar takes 1 damage like in {@link MortarBlendRecipe}.
- * <p><b>The additive lookup needs the level's registries, which {@code assemble(CraftingInput)} is not given.</b>
- * {@code matches} has them and vanilla calls it right before {@code assemble} with the same input object on the
- * same thread, so {@code matches} remembers its result per thread, keyed by input identity. An unseen input
- * re-resolves without registries and so never matches (an empty stack, never a wrong one).
+ * Dust that already has the additive's style does not match.
+ * <p>The additive lookup needs the style registry, which {@code assemble(CraftingInput)} is not given: {@code matches}
+ * and the level-aware remainders use the level's registries, the registry-less calls the last known ones
+ * ({@link TrimStyles#registries()}), so nothing depends on {@code matches} having run first.
  */
 public class StyleDustRecipe extends CustomRecipe implements MortarRecipe {
 	public static final MapCodec<StyleDustRecipe> MAP_CODEC = MapCodec.unit(StyleDustRecipe::new);
@@ -39,26 +38,20 @@ public class StyleDustRecipe extends CustomRecipe implements MortarRecipe {
 	private record Resolved(int mortarSlot, ItemStack dust, Holder<TrimStyle> style) {
 	}
 
-	private record Remembered(CraftingInput input, Optional<Resolved> resolved) {
-	}
-
-	private static final ThreadLocal<Remembered> REMEMBERED = new ThreadLocal<>();
-
 	@Override
 	public boolean matches(CraftingInput input, Level level) {
-		Optional<Resolved> resolved = resolve(input, level.registryAccess());
-		REMEMBERED.set(new Remembered(input, resolved));
-		return resolved.isPresent();
+		return resolve(input, level.registryAccess()).isPresent();
 	}
 
-	private static Optional<Resolved> remembered(CraftingInput input) {
-		Remembered remembered = REMEMBERED.get();
-		return remembered != null && remembered.input() == input ? remembered.resolved() : resolve(input, null);
+	/** Stateless: resolves from the input and the last known registries ({@link TrimStyles#registries()}). */
+	private static Optional<Resolved> resolve(CraftingInput input) {
+		HolderLookup.Provider registries = TrimStyles.registries();
+		return registries == null ? Optional.empty() : resolve(input, registries);
 	}
 
 	@Override
 	public ItemStack assemble(CraftingInput input) {
-		return remembered(input).map(r -> {
+		return resolve(input).map(r -> {
 			ItemStack out = new ItemStack(TrimsGaloreItems.TRIMMING_DUST);
 			out.set(TrimsGaloreComponents.DUST, r.dust().get(TrimsGaloreComponents.DUST));
 			out.set(TrimsGaloreComponents.STYLE, new TrimStyleComponent(r.style()));
@@ -72,8 +65,8 @@ public class StyleDustRecipe extends CustomRecipe implements MortarRecipe {
 	}
 
 	@Override
-	public NonNullList<ItemStack> remainders(CraftingInput input, @Nullable ServerLevel level) {
-		Optional<Resolved> resolved = level == null ? remembered(input) : resolve(input, level.registryAccess());
+	public NonNullList<ItemStack> remainders(CraftingInput input, @Nullable Level level) {
+		Optional<Resolved> resolved = level == null ? resolve(input) : resolve(input, level.registryAccess());
 		return resolved.map(r -> MortarRecipe.withDamagedMortar(input, r.mortarSlot(), level))
 			.orElseGet(() -> CraftingRecipe.defaultCraftingReminder(input));
 	}
@@ -83,9 +76,8 @@ public class StyleDustRecipe extends CustomRecipe implements MortarRecipe {
 		return resolve(input, level.registryAccess()).map(Resolved::mortarSlot).orElse(-1);
 	}
 
-	/** Null {@code registries} means no additive can be recognized. */
-	private static Optional<Resolved> resolve(CraftingInput input, HolderLookup.@Nullable Provider registries) {
-		if (registries == null || input.ingredientCount() != 3) {
+	private static Optional<Resolved> resolve(CraftingInput input, HolderLookup.Provider registries) {
+		if (input.ingredientCount() != 3) {
 			return Optional.empty();
 		}
 		int mortarSlot = -1;
@@ -112,9 +104,12 @@ public class StyleDustRecipe extends CustomRecipe implements MortarRecipe {
 		if (mortarSlot < 0 || dust == null || style == null) {
 			return Optional.empty();
 		}
-		if (dust.get(TrimsGaloreComponents.DUST) == null
-			&& (dust.get(TrimsGaloreComponents.STYLE) == null || !style.value().uncolored())) {
+		TrimStyleComponent current = dust.get(TrimsGaloreComponents.STYLE);
+		if (dust.get(TrimsGaloreComponents.DUST) == null && (current == null || !style.value().uncolored())) {
 			return Optional.empty(); // empty dust is not dust; uncolored dust only takes an uncolored-capable style
+		}
+		if (current != null && TrimStyles.same(current.style(), style)) {
+			return Optional.empty(); // already has this style: do not burn an additive and durability for nothing
 		}
 		return Optional.of(new Resolved(mortarSlot, dust, style));
 	}

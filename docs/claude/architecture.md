@@ -24,9 +24,9 @@ Permanent decisions and gotchas; specs in `docs/plans/` hold the why (styles: `p
   `trimsgalore:trim.style` (wire = id). An additive may not be a trim material; an item matching two styles is a
   datapack error (log once, first by id wins).
 - Mixing (`MortarBlendRecipe`): mortar + 1-8 parts (trim materials or dust) = that many dusts; any additive = no match.
-  Input styles: shared survives, styled + unstyled keeps it, conflict = no match. Uncolored dust is a style carrier.
-- Styling (`StyleDustRecipe`): mortar + exactly 1 dust + 1 additive = 1 dust, same composition, the additive's style
-  (replaces any); additive consumed; mortar -1 durability. Uncolored dust only takes an `uncolored` style.
+  Output keeps a style only if every part is dust of that style (any other part = unstyled); uncolored dust = no match.
+- Styling (`StyleDustRecipe`): mortar + 1 dust + 1 additive = 1 dust, same composition, the additive's style (replaces
+  any; same style = no match); mortar -1; uncolored dust takes only an `uncolored` style. Stateless: additives resolve via the level or `TrimStyles.registries()`.
 - Uncolored dust (only `trimsgalore:style`; smithing gives `{palette: None, style}`): a style may set `"uncolored": true`
   if its effect `supportsUncolored()` (codec rejects it elsewhere). Only source: milk bucket + 1 colored dust of such a
   style (`UncoloredDustRecipe`, no mortar, bucket returned). Tooltips: dust "Uncolored", armor "Material: Magma" / "Material: Portal" (key `item.trimsgalore.trim.uncolored.<style>`).

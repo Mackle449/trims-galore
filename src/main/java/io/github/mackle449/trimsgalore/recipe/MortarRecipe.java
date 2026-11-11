@@ -20,8 +20,11 @@ public interface MortarRecipe {
 	/** The mortar's grid slot if this recipe matches {@code input}, else -1. */
 	int mortarSlot(CraftingInput input, Level level);
 
-	/** The remainders with the mortar damaged by 1 (rolling Unbreaking if {@code level} is given). */
-	NonNullList<ItemStack> remainders(CraftingInput input, @Nullable ServerLevel level);
+	/**
+	 * The remainders with the mortar damaged by 1; Unbreaking rolls only on a {@link ServerLevel}. Any level (the
+	 * client's too) supplies the registries the style recipe needs; null (the registry-less API) uses the last known.
+	 */
+	NonNullList<ItemStack> remainders(CraftingInput input, @Nullable Level level);
 
 	/** A one-item copy with {@code amount} more damage; empty (broken) once it reaches max damage. */
 	static ItemStack damaged(ItemStack mortar, int amount) {
@@ -35,10 +38,10 @@ public interface MortarRecipe {
 	}
 
 	/** Default remainders with the mortar in {@code mortarSlot} damaged. */
-	static NonNullList<ItemStack> withDamagedMortar(CraftingInput input, int mortarSlot, @Nullable ServerLevel level) {
+	static NonNullList<ItemStack> withDamagedMortar(CraftingInput input, int mortarSlot, @Nullable Level level) {
 		NonNullList<ItemStack> result = CraftingRecipe.defaultCraftingReminder(input);
 		ItemStack mortar = input.getItem(mortarSlot);
-		int amount = level == null ? 1 : EnchantmentHelper.processDurabilityChange(level, mortar, 1);
+		int amount = level instanceof ServerLevel server ? EnchantmentHelper.processDurabilityChange(server, mortar, 1) : 1;
 		result.set(mortarSlot, damaged(mortar, amount));
 		return result;
 	}
@@ -58,7 +61,7 @@ public interface MortarRecipe {
 		}
 		for (MortarRecipe recipe : ALL) {
 			if (recipe.mortarSlot(input, level) >= 0) {
-				return recipe.remainders(input, null);
+				return recipe.remainders(input, level);
 			}
 		}
 		return original;
