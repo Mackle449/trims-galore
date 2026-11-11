@@ -1,0 +1,11 @@
+{
+	"additive": "minecraft:dragon_breath",
+	"uncolored": true,
+	"effect": {
+		"type": "trimsgalore:end_portal",
+		"brightness": 1.25
+	},
+	"description": {
+		"translate": "trimsgalore.style.voided"
+	}
+}

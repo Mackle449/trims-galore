@@ -244,13 +244,55 @@ public sealed interface StyleEffect {
 		}
 	}
 
+	/**
+	 * The end portal's starry sky (Voided): every trim texel shows vanilla's {@code end_portal} shader (read at
+	 * runtime), its 16 layer colors replaced by palette shades scaled to vanilla's peak channel per layer, times
+	 * {@code brightness} (vanilla's own colors when uncolored). Screen-fixed, ignores world light, the trim's own shades
+	 * ignored.
+	 */
+	record EndPortal(float brightness) implements StyleEffect {
+		public static final float DEFAULT_BRIGHTNESS = 1.25f;
+		public static final float MAX_BRIGHTNESS = 2.0f;
+
+		public static final MapCodec<EndPortal> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
+			Codec.FLOAT.validate(v -> validBrightness(v)
+				? DataResult.success(v)
+				: DataResult.error(() -> "brightness must be in (0, " + MAX_BRIGHTNESS + "], got " + v))
+				.optionalFieldOf("brightness", DEFAULT_BRIGHTNESS).forGetter(EndPortal::brightness)
+		).apply(i, EndPortal::new));
+
+		public EndPortal {
+			require(validBrightness(brightness), "brightness must be in (0, " + MAX_BRIGHTNESS + "], got " + brightness);
+		}
+
+		/** The default brightness (1.25, user 2026-11-10). */
+		public EndPortal() {
+			this(DEFAULT_BRIGHTNESS);
+		}
+
+		private static boolean validBrightness(float brightness) {
+			return brightness > 0 && brightness <= MAX_BRIGHTNESS;
+		}
+
+		@Override
+		public boolean supportsUncolored() {
+			return true;
+		}
+
+		@Override
+		public Kind kind() {
+			return Kind.END_PORTAL;
+		}
+	}
+
 	/** The effect types, with their ids. */
 	enum Kind {
 		PULSING("pulsing", Pulsing.CODEC),
 		GLOWING("glowing", Glowing.CODEC),
 		TWINKLING("twinkling", Twinkling.CODEC),
 		MAGMATIC("magmatic", Magmatic.CODEC),
-		ANIMATED_TEXTURE("animated_texture", AnimatedTexture.CODEC);
+		ANIMATED_TEXTURE("animated_texture", AnimatedTexture.CODEC),
+		END_PORTAL("end_portal", EndPortal.CODEC);
 
 		private final Identifier id;
 		private final MapCodec<? extends StyleEffect> codec;

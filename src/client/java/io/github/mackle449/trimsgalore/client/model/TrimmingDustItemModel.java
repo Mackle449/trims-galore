@@ -7,6 +7,7 @@ import io.github.mackle449.trimsgalore.client.render.LavaTrims;
 import io.github.mackle449.trimsgalore.client.render.StyleRenderer;
 import io.github.mackle449.trimsgalore.client.render.TrimOverlays;
 import io.github.mackle449.trimsgalore.client.render.overlay.OverlayMask;
+import io.github.mackle449.trimsgalore.client.render.voided.VoidedRenderer;
 import io.github.mackle449.trimsgalore.trim.DustComposition;
 import io.github.mackle449.trimsgalore.trim.TrimPalette;
 import io.github.mackle449.trimsgalore.trim.TrimStyleComponent;
@@ -63,6 +64,14 @@ public final class TrimmingDustItemModel extends WrapperBakedItemModel {
 	public void update(ItemStackRenderState state, ItemStack stack, ItemModelResolver resolver,
 		ItemDisplayContext displayContext, ClientLevel level, ItemOwner owner, int seed) {
 		Optional<TrimPalette> palette = iconPalette(stack);
+		// Voided: the redstone shape's texels show the end portal sky (palette shades; vanilla colors if uncolored).
+		TrimStyleComponent styleComponent = stack.get(TrimsGaloreComponents.STYLE);
+		if (styleComponent != null && VoidedRenderer.isVoided(Optional.of(styleComponent.style()))
+			&& (palette.isPresent() || stack.get(TrimsGaloreComponents.DUST) == null)
+			&& VoidedRenderer.appendItemLayer(state, SOURCE_TEXTURE, palette,
+				VoidedRenderer.brightness(Optional.of(styleComponent.style())), baseProperties, baseTransform, displayContext)) {
+			return;
+		}
 		// Pulsing draws the icon with the palette slid toward its darkest color (see StyleRenderer#shiftPalette).
 		Optional<TrimPalette> shifted = palette.map(p -> StyleRenderer.shiftedPalette(
 			Optional.ofNullable(stack.get(TrimsGaloreComponents.STYLE)).map(TrimStyleComponent::style), p));

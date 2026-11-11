@@ -39,6 +39,14 @@ class StyleEffectTest {
 	}
 
 	@Test
+	void endPortalTakesBrightnessDefaulting125() {
+		assertEquals(new StyleEffect.EndPortal(1.25f), ok("{\"type\":\"trimsgalore:end_portal\"}"));
+		assertEquals(new StyleEffect.EndPortal(0.5f), ok("{\"type\":\"trimsgalore:end_portal\",\"brightness\":0.5}"));
+		assertTrue(parse("{\"type\":\"trimsgalore:end_portal\",\"brightness\":2.5}").error().isPresent());
+		assertTrue(new StyleEffect.EndPortal().supportsUncolored());
+	}
+
+	@Test
 	void explicitValuesOverrideDefaults() {
 		assertEquals(new StyleEffect.Pulsing(100, 3.5f), ok("{\"type\":\"trimsgalore:pulsing\",\"period_ticks\":100,\"depth\":3.5}"));
 		assertEquals(new StyleEffect.Twinkling(Identifier.fromNamespaceAndPath("mypack", "overlay/stars")),

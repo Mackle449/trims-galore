@@ -1,0 +1,257 @@
+package io.github.mackle449.trimsgalore.client.render.voided;
+
+import com.mojang.blaze3d.pipeline.PipelineCache;
+import com.mojang.blaze3d.platform.NativeImage;
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.renderpearl.api.pipeline.ColorTargetState;
+import com.mojang.renderpearl.api.pipeline.CompiledRenderPipeline;
+import com.mojang.renderpearl.api.pipeline.DepthStencilState;
+import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
+import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import com.mojang.renderpearl.api.pipeline.ShaderSource;
+import com.mojang.renderpearl.api.pipeline.ShaderType;
+import io.github.mackle449.trimsgalore.TrimsGalore;
+import io.github.mackle449.trimsgalore.client.mixin.RenderTypeAccessor;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.Optional;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.BindGroupLayouts;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.ShaderManager;
+import net.minecraft.client.renderer.blockentity.AbstractEndPortalRenderer;
+import net.minecraft.client.renderer.rendertype.LayeringTransform;
+import net.minecraft.client.renderer.rendertype.RenderSetup;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.packs.resources.ResourceManager;
+import net.minecraft.util.Util;
+
+/**
+ * Voided's shader without committing Mojang's: vanilla's {@code rendertype_end_portal} fragment source is read from
+ * the client's resources, patched ({@link VoidedShaderPatch}) and compiled into our own pipeline, which is inserted
+ * into the game's current {@link PipelineCache}. No mixin: the pipeline is not one of vanilla's static pipelines, so
+ * nothing else compiles it; a shader reload replaces the cache, which {@link #ensureCompiled} notices and recompiles.
+ * The vertex shader is vanilla's own, by id. Render thread only.
+ */
+public final class VoidedPipeline {
+	/** Vanilla's shader (vertex and fragment), read at runtime. */
+	public static final Identifier VANILLA_SHADER = Identifier.withDefaultNamespace("core/rendertype_end_portal");
+	/** Our fragment shader id: only {@link Source} knows it, as the patched vanilla source. */
+	public static final Identifier FRAGMENT = TrimsGalore.id("core/voided");
+	/** The end portal's 15 star layers (vanilla's {@code pipeline/end_portal}; the gateway uses 16). */
+	public static final int PORTAL_LAYERS = 15;
+
+	public static final RenderPipeline PIPELINE = RenderPipeline.builder()
+		.withLocation(TrimsGalore.id("pipeline/voided"))
+		.withBindGroupLayout(BindGroupLayouts.GLOBALS)
+		.withBindGroupLayout(BindGroupLayouts.PROJECTION)
+		.withBindGroupLayout(BindGroupLayouts.DYNAMIC_TRANSFORMS)
+		.withBindGroupLayout(BindGroupLayouts.FOG)
+		.withVertexShader(VANILLA_SHADER)
+		.withFragmentShader(FRAGMENT)
+		.withBindGroupLayout(BindGroupLayouts.SAMPLER0_SAMPLER1_SAMPLER2)
+		.withShaderDefine("PORTAL_LAYERS", PORTAL_LAYERS)
+		.withVertexBinding(0, DefaultVertexFormat.POSITION)
+		.withPrimitiveTopology(PrimitiveTopology.QUADS)
+		.withColorTargetState(ColorTargetState.DEFAULT)
+		.withDepthStencilState(DepthStencilState.DEFAULT)
+		.build();
+
+	private static final int MAX_COLOR_TEXTURES = 64;
+
+	private static PipelineCache compiledInto;
+	private static boolean failed;
+	private static float[] vanillaColors;
+	/** Color strip textures by encoded colors, LRU; their ids are recycled so render types stay bounded. */
+	private static final Map<ColorsKey, Identifier> COLOR_TEXTURES = new LinkedHashMap<>(16, 0.75f, true);
+	private static final Map<Identifier, RenderType> WORN_TYPES = new HashMap<>();
+	private static final Map<Identifier, RenderType> ITEM_TYPES = new HashMap<>();
+	private static int nextColorId;
+	private static RenderType wornFallback;
+	private static RenderType itemFallback;
+
+	private VoidedPipeline() {
+	}
+
+	private record ColorsKey(int[] texels) {
+		@Override
+		public boolean equals(Object o) {
+			return o instanceof ColorsKey k && Arrays.equals(texels, k.texels);
+		}
+
+		@Override
+		public int hashCode() {
+			return Arrays.hashCode(texels);
+		}
+	}
+
+	/**
+	 * Compiles the pipeline into the current cache if it isn't there yet (first use, or after a shader reload). False if
+	 * the vanilla shader can't be read, patched or compiled; that is logged once per reload and the trim draws unstyled.
+	 */
+	public static boolean ensureCompiled() {
+		// RenderSystem has no getter for the current cache; the setter returns the old one, so swap it out and back.
+		PipelineCache current = RenderSystem.setCurrentPipelineCache(null);
+		RenderSystem.setCurrentPipelineCache(current);
+		if (current == null) {
+			return false;
+		}
+		if (current == compiledInto) {
+			return !failed;
+		}
+		compiledInto = current;
+		failed = true;
+		ResourceManager resources = Minecraft.getInstance().getResourceManager();
+		try (Source source = new Source(resources)) {
+			if (source.patched.isEmpty()) {
+				TrimsGalore.LOGGER.error("Voided: vanilla's end portal shader has an unexpected shape; Voided trims draw unstyled");
+				return false;
+			}
+			vanillaColors = VoidedShaderPatch.vanillaColors(source.vanilla).orElseThrow();
+			CompiledRenderPipeline compiled = RenderSystem.getDevice()
+				.compilePipeline(PIPELINE, source, Util.backgroundExecutor()).join().finishCompile();
+			if (compiled == null) {
+				TrimsGalore.LOGGER.error("Voided: the patched end portal shader failed to compile; Voided trims draw unstyled");
+				return false;
+			}
+			current.insert(PIPELINE, compiled);
+			failed = false;
+			return true;
+		} catch (IOException | RuntimeException e) {
+			TrimsGalore.LOGGER.error("Voided: cannot build the end portal pipeline; Voided trims draw unstyled", e);
+			return false;
+		}
+	}
+
+	/** Vanilla's 16 layer colors as read from its shader (48 floats); empty before the first successful compile. */
+	public static Optional<float[]> vanillaColors() {
+		return Optional.ofNullable(vanillaColors);
+	}
+
+	/**
+	 * Worn layering: armor and its trim draw with vanilla's view-offset layering at strength 1 (view space scaled toward
+	 * the camera by 1/4096); Voided's mesh replaces the trim at strength 2, so it wins the depth test against the armor
+	 * without a normal offset (which would widen it at silhouette edges). Screen positions are unchanged by the scaling.
+	 */
+	public static final LayeringTransform WORN_LAYERING = new LayeringTransform("trimsgalore_voided_layering",
+		matrix -> RenderSystem.getProjectionType().applyLayeringTransform(matrix, 2f));
+
+	/** The worn render type drawing with {@code colors} (48 floats); vanilla's end portal pipeline under an Iris pack. */
+	public static RenderType worn(float[] colors) {
+		if (IrisCompat.shaderPackInUse()) {
+			return wornFallback == null ? wornFallback = vanillaType("trimsgalore_voided_worn_vanilla", WORN_LAYERING) : wornFallback;
+		}
+		return WORN_TYPES.computeIfAbsent(colorTexture(colors), id -> create("trimsgalore_voided_worn", id, WORN_LAYERING));
+	}
+
+	/**
+	 * The item render type drawing with {@code colors} (48 floats): view-offset layering at strength 1 lifts it off the
+	 * coplanar item layer below. Vanilla's end portal pipeline under an Iris pack.
+	 */
+	public static RenderType item(float[] colors) {
+		if (IrisCompat.shaderPackInUse()) {
+			return itemFallback == null
+				? itemFallback = vanillaType("trimsgalore_voided_item_vanilla", LayeringTransform.VIEW_OFFSET_Z_LAYERING) : itemFallback;
+		}
+		return ITEM_TYPES.computeIfAbsent(colorTexture(colors), id -> create("trimsgalore_voided_item", id, LayeringTransform.VIEW_OFFSET_Z_LAYERING));
+	}
+
+	/**
+	 * Under an Iris shader pack our core shader is ignored (Iris docs, core-shaders.md), so the mesh draws with vanilla's
+	 * own end portal pipeline instead: vanilla's colors, which the pack may restyle.
+	 */
+	private static RenderType vanillaType(String name, LayeringTransform layering) {
+		return RenderTypeAccessor.trimsgalore$create(name, RenderSetup.builder(RenderPipelines.END_PORTAL)
+			.withTexture("Sampler0", AbstractEndPortalRenderer.END_SKY_LOCATION)
+			.withTexture("Sampler1", AbstractEndPortalRenderer.END_PORTAL_LOCATION)
+			.setLayeringTransform(layering)
+			.setOutline(RenderSetup.OutlineProperty.AFFECTS_OUTLINE)
+			.createRenderSetup());
+	}
+
+	private static RenderType create(String name, Identifier colors, LayeringTransform layering) {
+		return RenderTypeAccessor.trimsgalore$create(name, RenderSetup.builder(PIPELINE)
+			.withTexture("Sampler0", AbstractEndPortalRenderer.END_SKY_LOCATION)
+			.withTexture("Sampler1", AbstractEndPortalRenderer.END_PORTAL_LOCATION)
+			.withTexture(VoidedShaderPatch.COLORS_SAMPLER, colors)
+			.setLayeringTransform(layering)
+			.setOutline(RenderSetup.OutlineProperty.AFFECTS_OUTLINE)
+			.createRenderSetup());
+	}
+
+	private static Identifier colorTexture(float[] colors) {
+		ColorsKey key = new ColorsKey(VoidedColors.encode(colors));
+		Identifier known = COLOR_TEXTURES.get(key);
+		if (known != null) {
+			return known;
+		}
+		Identifier id;
+		if (COLOR_TEXTURES.size() >= MAX_COLOR_TEXTURES) {
+			// Reuse the least recently used id: rewrite its texture in place, so its render types stay valid.
+			var eldest = COLOR_TEXTURES.entrySet().iterator().next();
+			id = eldest.getValue();
+			COLOR_TEXTURES.remove(eldest.getKey());
+		} else {
+			id = TrimsGalore.id("voided_colors/" + nextColorId++);
+		}
+		NativeImage image = new NativeImage(VoidedColors.TEXELS, 1, false);
+		for (int x = 0; x < VoidedColors.TEXELS; x++) {
+			image.setPixel(x, 0, key.texels()[x]);
+		}
+		DynamicTexture texture = new DynamicTexture(id::toString, image);
+		Minecraft.getInstance().getTextureManager().register(id, texture);
+		COLOR_TEXTURES.put(key, id);
+		return id;
+	}
+
+	/** Our shader plus vanilla's, from resources; our fragment is the patched vanilla source. */
+	private static final class Source implements ShaderSource {
+		private final ResourceManager resources;
+		private final Map<Identifier, CachedIncludeSource> includes;
+		final String vanilla;
+		final Optional<String> patched;
+
+		Source(ResourceManager resources) throws IOException {
+			this.resources = resources;
+			this.vanilla = read(VANILLA_SHADER, ShaderType.FRAGMENT);
+			this.patched = VoidedShaderPatch.patch(vanilla);
+			this.includes = ShaderManager.listAllIncludes(resources);
+		}
+
+		private String read(Identifier id, ShaderType type) throws IOException {
+			try (InputStream in = resources.getResourceOrThrow(type.idConverter().idToFile(id)).open()) {
+				return new String(in.readAllBytes(), StandardCharsets.UTF_8);
+			}
+		}
+
+		@Override
+		public String getShader(Identifier id, ShaderType type) {
+			if (id.equals(FRAGMENT) && type == ShaderType.FRAGMENT) {
+				return patched.orElse(null);
+			}
+			try {
+				return read(id, type);
+			} catch (IOException e) {
+				return null;
+			}
+		}
+
+		@Override
+		public CachedIncludeSource getInclude(Identifier id) {
+			return includes.get(id);
+		}
+
+		@Override
+		public void close() {
+			includes.values().forEach(CachedIncludeSource::close);
+		}
+	}
+}

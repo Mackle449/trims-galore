@@ -296,4 +296,43 @@ public class UncoloredGameTests {
 		helper.assertTrue(armorText.contains("Material: Portal") && armorText.contains("Style: Gateway"), "armor tooltip:\n" + armorText);
 		helper.succeed();
 	}
+
+	@GameTest
+	public void dragonBreathStylesVoidedDustAndSmithingCopiesIt(GameTestHelper helper) {
+		// Dragon's breath styles gold dust through the styling recipe; milk then washes it to uncolored voided dust.
+		ItemStack gold = styleCraft(helper, mortarWith(colored(helper, null), new ItemStack(Items.DRAGON_BREATH)));
+		helper.assertTrue(craft(helper, mortarWith(new ItemStack(Items.GOLD_INGOT), new ItemStack(Items.DRAGON_BREATH))).isEmpty(), "mixing took the breath");
+		ItemStack out = milkCraft(helper, new ItemStack(Items.MILK_BUCKET), gold);
+		helper.assertTrue(out.is(TrimsGaloreItems.TRIMMING_DUST) && out.getCount() == 1, "crafted " + out);
+		helper.assertTrue(out.get(TrimsGaloreComponents.DUST) == null, "uncolored voided dust has a composition");
+		helper.assertTrue(out.get(TrimsGaloreComponents.STYLE).style().is(TrimsGalore.id("voided")), "style " + out.get(TrimsGaloreComponents.STYLE));
+		helper.assertTrue(gold.getCount() == 1 && DustComposition.of(TrimMaterials.GOLD).equals(gold.get(TrimsGaloreComponents.DUST))
+			&& gold.get(TrimsGaloreComponents.STYLE).style().is(TrimsGalore.id("voided")), "gold voided " + gold);
+		// Effect is data: end_portal at brightness 1.25.
+		StyleEffect effect = style(helper, "voided").value().effect();
+		helper.assertTrue(effect.equals(new StyleEffect.EndPortal(1.25f)), "effect " + effect);
+		helper.assertTrue(style(helper, "voided").value().uncolored(), "voided is not uncolored");
+
+		// Smithing copies the style: uncolored dust gives palette None + voided; colored dust keeps its palette.
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		for (ItemStack dust : new ItemStack[] {out, gold}) {
+			SmithingMenu menu = new SmithingMenu(1, player.getInventory(), ContainerLevelAccess.create(helper.getLevel(), BlockPos.ZERO));
+			menu.getSlot(SmithingMenu.TEMPLATE_SLOT).set(new ItemStack(Items.BOLT_ARMOR_TRIM_SMITHING_TEMPLATE));
+			menu.getSlot(SmithingMenu.BASE_SLOT).set(new ItemStack(Items.DIAMOND_CHESTPLATE));
+			menu.getSlot(SmithingMenu.ADDITIONAL_SLOT).set(dust);
+			menu.slotsChanged(menu.getSlot(SmithingMenu.BASE_SLOT).container);
+			TrimsGaloreTrim trim = menu.getSlot(SmithingMenu.RESULT_SLOT).getItem().get(TrimsGaloreComponents.TRIM);
+			helper.assertTrue(trim != null && trim.style().isPresent() && trim.style().get().is(TrimsGalore.id("voided")), "smithing style " + trim);
+			helper.assertTrue(dust == out ? trim.palette() instanceof PaletteSource.None : trim.palette() instanceof PaletteSource.Blend, "palette " + trim.palette());
+		}
+		// Tooltips: dust says Uncolored, armor says Material: Void.
+		String dustText = tooltip(helper, out);
+		helper.assertTrue(dustText.contains("Uncolored") && dustText.contains("Style: Voided"), "dust tooltip:\n" + dustText);
+		ItemStack armor = new ItemStack(Items.IRON_CHESTPLATE);
+		armor.set(TrimsGaloreComponents.TRIM, new TrimsGaloreTrim(pattern(helper.getLevel().registryAccess()), new PaletteSource.None(),
+			Optional.of(style(helper, "voided"))));
+		String armorText = tooltip(helper, armor);
+		helper.assertTrue(armorText.contains("Material: Void") && armorText.contains("Style: Voided"), "armor tooltip:\n" + armorText);
+		helper.succeed();
+	}
 }

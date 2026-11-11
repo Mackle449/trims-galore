@@ -1,0 +1,236 @@
+package io.github.mackle449.trimsgalore.client.render.voided;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import io.github.mackle449.trimsgalore.client.render.CustomTrimTextures;
+import io.github.mackle449.trimsgalore.client.render.LruCache;
+import io.github.mackle449.trimsgalore.trim.StyleEffect;
+import io.github.mackle449.trimsgalore.trim.TrimPalette;
+import io.github.mackle449.trimsgalore.trim.TrimStyle;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.IdentityHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.function.Consumer;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.model.Model;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.renderer.OrderedSubmitNodeCollector;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.item.ItemStackRenderState;
+import net.minecraft.client.renderer.item.ModelRenderProperties;
+import net.minecraft.client.renderer.special.SpecialModelRenderer;
+import net.minecraft.core.Holder;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.item.ItemStack;
+import org.joml.Matrix4fc;
+import org.joml.Vector3f;
+import org.joml.Vector3fc;
+
+/**
+ * Draws Voided trims: the trim's opaque texels as a {@link TrimTexelMesh} with {@link VoidedPipeline}'s render type,
+ * in place of the trim layer. Worn armor walks the armor model's visible cubes (posed by the model's own
+ * {@code setupAnim}); item icons, held, dropped and framed items and the dust icon add a special-model layer with the
+ * item slab mesh. Meshes are cached per base texture (worn: per cube of the model too; cubes are stable within a baked
+ * model), bounded, and cleared on resource reload; a drawn design's generated base is just another base texture.
+ * Render thread only.
+ */
+public final class VoidedRenderer {
+	/** Base textures with cached meshes (vanilla patterns x 2 layers fit; designs come and go). */
+	private static final int MAX_BASE_TEXTURES = 96;
+	/** Generated items are 1/16 block thick, centered: the layer slab spans z 7.5/16 to 8.5/16. */
+	private static final float ITEM_Z_BACK = 7.5f / 16, ITEM_Z_FRONT = 8.5f / 16;
+
+	private static final LruCache<Identifier, Map<ModelPart.Cube, float[]>> WORN_MESHES = new LruCache<>(MAX_BASE_TEXTURES, m -> { });
+	private static final LruCache<Identifier, float[]> ITEM_MESHES = new LruCache<>(MAX_BASE_TEXTURES, m -> { });
+
+	/** Quads drawn by the last worn submit, per equipment model (for the client GameTest's mesh stats). */
+	public static final Map<String, Integer> LAST_WORN_QUADS = new HashMap<>();
+
+	private VoidedRenderer() {
+	}
+
+	/** True if the style is Voided (the end_portal effect). */
+	public static boolean isVoided(Optional<Holder<TrimStyle>> style) {
+		return style.isPresent() && style.get().value().effect() instanceof StyleEffect.EndPortal;
+	}
+
+	/** The style's brightness (Voided's, else the default). */
+	public static float brightness(Optional<Holder<TrimStyle>> style) {
+		return style.isPresent() && style.get().value().effect() instanceof StyleEffect.EndPortal e
+			? e.brightness() : StyleEffect.EndPortal.DEFAULT_BRIGHTNESS;
+	}
+
+	/**
+	 * The 16 layer colors for a palette and brightness (vanilla's when {@code palette} is empty: uncolored); empty if the
+	 * pipeline can't be built. Under an Iris shader pack the colors are unused (vanilla's end portal type draws).
+	 */
+	public static Optional<float[]> colors(Optional<TrimPalette> palette, float brightness) {
+		if (IrisCompat.shaderPackInUse()) {
+			return Optional.of(new float[VoidedColors.LAYERS * 3]);
+		}
+		if (!VoidedPipeline.ensureCompiled()) {
+			return Optional.empty();
+		}
+		return VoidedPipeline.vanillaColors().map(vanilla -> palette.map(p -> VoidedColors.layerColors(p, vanilla, brightness)).orElse(vanilla));
+	}
+
+	public static void clearCaches() {
+		WORN_MESHES.clear();
+		ITEM_MESHES.clear();
+	}
+
+	private static Optional<TrimTexelMesh.Mask> mask(Identifier baseTexture) {
+		return CustomTrimTextures.cache().trimAlpha(Minecraft.getInstance().getResourceManager(), baseTexture)
+			.map(alpha -> TrimTexelMesh.Mask.ofAlpha(alpha.width(), alpha.height(), alpha.alpha()));
+	}
+
+	// ---- worn ------------------------------------------------------------------------------------------------
+
+	/**
+	 * Submits a worn Voided trim layer in place of the normal trim submit. False (nothing submitted) if the pipeline or
+	 * the base texture isn't available; the caller then draws the ordinary trim.
+	 */
+	@SuppressWarnings({"unchecked", "rawtypes"})
+	public static boolean submitWorn(OrderedSubmitNodeCollector collector, Model model, Object state, PoseStack poseStack,
+		Optional<TrimPalette> palette, float brightness, Identifier baseTexture) {
+		Optional<float[]> colors = colors(palette, brightness);
+		if (colors.isEmpty()) {
+			return false;
+		}
+		Map<ModelPart.Cube, float[]> meshes = WORN_MESHES.getOrCreate(baseTexture, id -> new IdentityHashMap<>());
+		if (meshes.isEmpty() && mask(baseTexture).isEmpty()) {
+			return false;
+		}
+		collector.submitCustomGeometry(poseStack, VoidedPipeline.worn(colors.get()), (pose, consumer) -> {
+			model.setupAnim(state);
+			PoseStack stack = new PoseStack();
+			stack.last().set(pose);
+			ModelPart root = model.root();
+			Optional<TrimTexelMesh.Mask>[] mask = new Optional[1];
+			int[] quads = {0};
+			root.visit(stack, (cubePose, path, index, cube) -> {
+				if (!drawn(root, path)) {
+					return;
+				}
+				float[] mesh = meshes.get(cube);
+				if (mesh == null) {
+					if (mask[0] == null) {
+						mask[0] = mask(baseTexture);
+					}
+					mesh = mask[0].map(m -> TrimTexelMesh.build(faces(cube), m, 0f)).orElse(new float[0]);
+					meshes.put(cube, mesh);
+				}
+				emit(cubePose, consumer, mesh, 1f / 16f);
+				quads[0] += TrimTexelMesh.quadCount(mesh);
+			});
+			LAST_WORN_QUADS.put(baseTexture.getPath() + "@" + Integer.toHexString(System.identityHashCode(model)), quads[0]);
+		});
+		return true;
+	}
+
+	/** Whether the part at {@code path} (as {@link ModelPart#visit} names it) and all its ancestors render. */
+	private static boolean drawn(ModelPart root, String path) {
+		ModelPart part = root;
+		if (!part.visible) {
+			return false;
+		}
+		for (String name : path.split("/")) {
+			if (name.isEmpty()) {
+				continue;
+			}
+			part = part.getChild(name);
+			if (!part.visible) {
+				return false;
+			}
+		}
+		return !part.skipDraw;
+	}
+
+	/** A cube's faces as plain arrays (positions in model pixels, as the polygons store them). */
+	static List<TrimTexelMesh.Face> faces(ModelPart.Cube cube) {
+		List<TrimTexelMesh.Face> faces = new ArrayList<>(cube.polygons.length);
+		for (ModelPart.Polygon polygon : cube.polygons) {
+			ModelPart.Vertex[] v = polygon.vertices();
+			if (v.length != 4) {
+				continue;
+			}
+			float[] xyz = new float[12];
+			float[] uv = new float[8];
+			for (int k = 0; k < 4; k++) {
+				xyz[k * 3] = v[k].x();
+				xyz[k * 3 + 1] = v[k].y();
+				xyz[k * 3 + 2] = v[k].z();
+				uv[k * 2] = v[k].u();
+				uv[k * 2 + 1] = v[k].v();
+			}
+			Vector3fc n = polygon.normal();
+			faces.add(new TrimTexelMesh.Face(xyz, uv, n.x(), n.y(), n.z()));
+		}
+		return faces;
+	}
+
+	private static void emit(PoseStack.Pose pose, VertexConsumer consumer, float[] mesh, float scale) {
+		Matrix4fc matrix = pose.pose();
+		for (int i = 0; i < mesh.length; i += 3) {
+			consumer.addVertex(matrix, mesh[i] * scale, mesh[i + 1] * scale, mesh[i + 2] * scale);
+		}
+	}
+
+	// ---- items -----------------------------------------------------------------------------------------------
+
+	/** The special-model argument: the mesh to draw (an item slab) and its colors. */
+	public record ItemArgument(float[] mesh, float[] colors) {
+	}
+
+	/** Draws an item's Voided layer in item model space, after the layer's item and local transforms. */
+	public static final SpecialModelRenderer<ItemArgument> ITEM_RENDERER = new SpecialModelRenderer<>() {
+		@Override
+		public void submit(ItemArgument argument, PoseStack poseStack, SubmitNodeCollector collector, int light, int overlay,
+			boolean foil, int outlineColor) {
+			collector.submitCustomGeometry(poseStack, VoidedPipeline.item(argument.colors()),
+				(pose, consumer) -> emit(pose, consumer, argument.mesh(), 1f));
+		}
+
+		@Override
+		public void getExtents(Consumer<Vector3fc> output) {
+			output.accept(new Vector3f(0, 0, ITEM_Z_BACK));
+			output.accept(new Vector3f(1, 1, ITEM_Z_FRONT));
+		}
+
+		@Override
+		public ItemArgument extractArgument(ItemStack stack) {
+			return null; // never baked from an item model JSON; ItemTrimLayers supplies the argument
+		}
+	};
+
+	/**
+	 * Appends the Voided layer for {@code baseTexture}'s opaque texels (an armor icon's trim layer or the dust icon). The
+	 * render is marked animated (GUI items redraw every frame) and keyed by texture and colors for the GUI item cache.
+	 * False (nothing appended) if the pipeline or texture isn't available.
+	 */
+	public static boolean appendItemLayer(ItemStackRenderState state, Identifier baseTexture, Optional<TrimPalette> palette,
+		float brightness, ModelRenderProperties properties, Matrix4fc localTransform, ItemDisplayContext displayContext) {
+		Optional<float[]> colors = colors(palette, brightness);
+		if (colors.isEmpty()) {
+			return false;
+		}
+		float[] mesh = ITEM_MESHES.getOrCreate(baseTexture, id -> mask(id).map(m -> TrimTexelMesh.itemSlab(m, ITEM_Z_BACK, ITEM_Z_FRONT)).orElse(null));
+		if (mesh == null) {
+			return false;
+		}
+		state.appendModelIdentityElement(baseTexture);
+		state.appendModelIdentityElement(Arrays.hashCode(colors.get()));
+		state.setAnimated();
+		ItemStackRenderState.LayerRenderState layer = state.newLayer();
+		layer.setLocalTransform(localTransform);
+		properties.applyToLayer(layer, displayContext);
+		layer.setExtents(() -> new Vector3fc[] {new Vector3f(0, 0, ITEM_Z_BACK), new Vector3f(1, 1, ITEM_Z_FRONT)});
+		layer.setupSpecialModel(ITEM_RENDERER, new ItemArgument(mesh, colors.get()));
+		return true;
+	}
+}

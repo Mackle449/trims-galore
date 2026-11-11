@@ -1,6 +1,7 @@
 package io.github.mackle449.trimsgalore.client.render;
 
 import io.github.mackle449.trimsgalore.client.render.overlay.OverlayMask;
+import io.github.mackle449.trimsgalore.client.render.voided.VoidedRenderer;
 import io.github.mackle449.trimsgalore.trim.PaletteSource;
 import io.github.mackle449.trimsgalore.trim.PatternSource;
 import io.github.mackle449.trimsgalore.trim.ResolvedTrim;
@@ -99,6 +100,12 @@ public final class ItemTrimLayers {
 		}
 		Optional<Identifier> base = baseTexture(equippable.slot());
 		if (base.isEmpty()) {
+			return;
+		}
+		Optional<ResolvedTrim> voided = TrimResolver.resolve(stack).filter(t -> VoidedRenderer.isVoided(t.style()));
+		if (voided.isPresent() && VoidedRenderer.appendItemLayer(state, base.get(),
+			voided.get().palette() instanceof PaletteSource.None ? Optional.empty() : Optional.of(palette),
+			VoidedRenderer.brightness(voided.get().style()), 			properties, localTransform, displayContext)) {
 			return;
 		}
 		// Magmatic swaps the palette-remapped texture for this frame's lava recolor of the same base.
