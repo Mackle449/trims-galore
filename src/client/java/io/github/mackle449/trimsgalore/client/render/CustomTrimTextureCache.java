@@ -6,6 +6,8 @@ import io.github.mackle449.trimsgalore.client.render.echoing.EchoBlooms;
 import io.github.mackle449.trimsgalore.client.render.echoing.EchoingAnimation;
 import io.github.mackle449.trimsgalore.client.render.echoing.EchoingShading;
 import io.github.mackle449.trimsgalore.client.render.lava.LavaAnimation;
+import io.github.mackle449.trimsgalore.client.render.slime.SlimeShading;
+import io.github.mackle449.trimsgalore.trim.StyleEffect;
 import io.github.mackle449.trimsgalore.client.render.lava.LavaShading;
 import io.github.mackle449.trimsgalore.client.render.design.DesignTextureCache;
 import io.github.mackle449.trimsgalore.client.render.overlay.OverlayMask;
@@ -30,7 +32,7 @@ import net.minecraft.server.packs.resources.ResourceManager;
 
 /**
  * LRU cache of runtime trim textures: custom ({@code PaletteSource.Colors}) palettes, dust icons, style overlay
- * frames ({@link OverlayKey}), magmatic lava frames ({@link LavaKey}) and Echoing frames ({@link EchoKey}). Vanilla's {@link PalettedTextureManager} only knows resource-pack palettes and never
+ * frames ({@link OverlayKey}), magmatic lava frames ({@link LavaKey}) Echoing frames ({@link EchoKey}) and Slime frames ({@link SlimeKey}). Vanilla's {@link PalettedTextureManager} only knows resource-pack palettes and never
  * frees atlas slots, so each gets one {@link DynamicTexture}, released on eviction or {@link #clear()}.
  *
  * <p>Bounded in bytes ({@code width * height * 4} per texture, {@link #DEFAULT_MAX_BYTES} in total), because
@@ -56,7 +58,7 @@ public final class CustomTrimTextureCache {
 	}
 
 	/** Anything the cache can build a texture for; every key names the base texture it is derived from. */
-	public sealed interface TextureKey permits Key, OverlayKey, LavaKey, RawLavaKey, EchoKey, EchoPassiveKey {
+	public sealed interface TextureKey permits Key, OverlayKey, LavaKey, RawLavaKey, EchoKey, EchoPassiveKey, SlimeKey {
 		Identifier baseTexture();
 	}
 
@@ -108,6 +110,15 @@ public final class CustomTrimTextureCache {
 	 * frame at that tick.
 	 */
 	public record EchoPassiveKey(Identifier baseTexture, TrimPalette palette, EchoingAnimation animation, int frame, int group, long tick)
+		implements TextureKey {
+	}
+
+	/**
+	 * One frame of a Slime trim: {@code baseTexture} (a trim texture, or the dust icon with {@code kind} DUST_ICON)
+	 * recolored by {@link SlimeShading#paint} at the quantized time {@code phase} (0..31 of a period). {@code palette}
+	 * null = uncolored (the rainbow). The effect's numbers are part of the key.
+	 */
+	public record SlimeKey(Identifier baseTexture, TrimPalette palette, StyleEffect.Slime effect, int phase, Kind kind)
 		implements TextureKey {
 	}
 
@@ -336,6 +347,39 @@ public final class CustomTrimTextureCache {
 		return image(w, h, out);
 	}
 
+	/** A Slime frame: each texel's own shade (base palette index, or dust-icon rank) mixed into the scrolling gradient. */
+	private static NativeImage slimeFrame(ResourceManager resources, SlimeKey key) throws IOException {
+		Identifier basePaletteId = ArmorTrimTextures.BASE_PALETTE;
+		NativeImage base;
+		Optional<NativeImage> generated = generatedBase(key.baseTexture());
+		if (generated.isPresent()) {
+			base = generated.get();
+		} else {
+			Resource resource = resources.getResourceOrThrow(file(key.baseTexture()));
+			try (InputStream in = resource.open()) {
+				base = NativeImage.read(in);
+			}
+			basePaletteId = resource.metadata().getSection(PaletteMetadataSection.TYPE)
+				.map(PaletteMetadataSection::basePalette).orElse(basePaletteId);
+		}
+		try (base) {
+			int[] argb = base.getPixels();
+			int[] shades;
+			if (key.kind() == Kind.DUST_ICON) {
+				shades = SlimeShading.dustShades(argb);
+			} else {
+				Palette basePalette = Palette.load(resources.getResourceOrThrow(Palette.ID_CONVERTER.idToFile(basePaletteId)));
+				int[] colors = new int[basePalette.size()];
+				for (int i = 0; i < colors.length; i++) {
+					colors[i] = basePalette.get(i);
+				}
+				shades = SlimeShading.trimShades(argb, colors);
+			}
+			return image(base.getWidth(), base.getHeight(),
+				SlimeShading.paint(argb, shades, base.getWidth(), base.getHeight(), key.palette(), key.effect(), key.phase()));
+		}
+	}
+
 	/** A new image holding row-major ARGB {@code pixels}. */
 	public static NativeImage image(int width, int height, int[] pixels) {
 		NativeImage image = new NativeImage(width, height, false);
@@ -400,6 +444,8 @@ public final class CustomTrimTextureCache {
 					return null;
 				}
 				mapped = echoPassiveFrame(base.get(), passive);
+			} else if (textureKey instanceof SlimeKey slime) {
+				mapped = slimeFrame(resources, slime);
 			} else if (textureKey instanceof RawLavaKey raw) {
 				Optional<AlphaMask> base = trimAlpha(resources, raw.baseTexture());
 				if (base.isEmpty()) {

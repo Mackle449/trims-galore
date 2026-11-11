@@ -76,6 +76,12 @@ public sealed interface StyleEffect {
 			return depth > 0 && depth <= MAX_DEPTH;
 		}
 
+		/** Uncolored dust pulses through the rainbow (each pulse comes back as the next color). */
+		@Override
+		public boolean supportsUncolored() {
+			return true;
+		}
+
 		@Override
 		public Kind kind() {
 			return Kind.PULSING;
@@ -318,6 +324,44 @@ public sealed interface StyleEffect {
 		}
 	}
 
+	/**
+	 * Slime: a gradient through the palette scrolls down the wearer's body, head to boots. Shade = triangle wave of
+	 * {@code bodyY / band_px - t / period_ticks} over the palette, mixed with the texel's own shade by {@code mix}
+	 * (0 = only the gradient, 1 = no gradient). Uncolored trims scroll a rainbow instead. No lighting change.
+	 */
+	record Slime(int periodTicks, float bandPx, float mix) implements StyleEffect {
+		public static final int DEFAULT_PERIOD_TICKS = 80;
+		public static final float DEFAULT_BAND_PX = 16f;
+		public static final float DEFAULT_MIX = 0.3f;
+
+		public static final MapCodec<Slime> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
+			ExtraCodecs.POSITIVE_INT.optionalFieldOf("period_ticks", DEFAULT_PERIOD_TICKS).forGetter(Slime::periodTicks),
+			ExtraCodecs.POSITIVE_FLOAT.optionalFieldOf("band_px", DEFAULT_BAND_PX).forGetter(Slime::bandPx),
+			Codec.FLOAT.optionalFieldOf("mix", DEFAULT_MIX).forGetter(Slime::mix)
+		).apply(i, Slime::new));
+
+		public Slime {
+			require(periodTicks > 0, "period_ticks must be > 0, got " + periodTicks);
+			require(bandPx > 0, "band_px must be > 0, got " + bandPx);
+			require(mix >= 0 && mix <= 1, "mix must be in [0, 1], got " + mix);
+		}
+
+		/** The defaults: period 80 ticks, band 16 px, mix 0.3. */
+		public Slime() {
+			this(DEFAULT_PERIOD_TICKS, DEFAULT_BAND_PX, DEFAULT_MIX);
+		}
+
+		@Override
+		public boolean supportsUncolored() {
+			return true;
+		}
+
+		@Override
+		public Kind kind() {
+			return Kind.SLIME;
+		}
+	}
+
 	/** The effect types, with their ids. */
 	enum Kind {
 		PULSING("pulsing", Pulsing.CODEC),
@@ -326,7 +370,8 @@ public sealed interface StyleEffect {
 		MAGMATIC("magmatic", Magmatic.CODEC),
 		ANIMATED_TEXTURE("animated_texture", AnimatedTexture.CODEC),
 		END_PORTAL("end_portal", EndPortal.CODEC),
-		ECHOING("echoing", Echoing.CODEC);
+		ECHOING("echoing", Echoing.CODEC),
+		SLIME("slime", Slime.CODEC);
 
 		private final Identifier id;
 		private final MapCodec<? extends StyleEffect> codec;

@@ -38,7 +38,7 @@ _Drafted 2026-11-11 against MC 26.3. Builds on `portal-styles.md` and `phase-3-s
   texture while blooming; the entity comes from the armor's render state (player id, else type + position).
 - Uncolored: vanilla sculk colors exactly.
 
-## Slime (`trimsgalore:slime`, additive `minecraft:slime_ball`, uncolored: yes)
+## Slime (`trimsgalore:slime`, additive `minecraft:slime_ball`, uncolored: yes) - DONE (2026-11-11)
 - Look: shade = triangle wave of `bodyY / band_px - t / period_ticks` over shades 0..7, mixed with the trim's own
   shade (`mix` 0.3). Defaults: period 80 ticks, band 16 px. No lighting change.
 - `bodyY` = height on the player in model pixels (0 head top .. 32 soles), from a fixed table of the 64x32 humanoid
@@ -47,7 +47,7 @@ _Drafted 2026-11-11 against MC 26.3. Builds on `portal-styles.md` and `phase-3-s
 - Uncolored (user): a scrolling rainbow gradient: same phase, hue = phase x 360 (one wheel per band, seamless),
   lightness/chroma from the trim's own shade on the rainbow ramp (L 0.93..0.29, chroma 0.07-0.16).
 
-## Rainbow uncolored Pulsing
+## Rainbow uncolored Pulsing - DONE (2026-11-11)
 - Pulsing joins the milk list. Uncolored (user, 2026-11-11: the step version): it pulses as usual and returns from
   each dark trough as the next rainbow color in order (OKLab hues 29, 60, 105, 145, 200, 262, 320); the color swaps
   at the darkest point (half a period in). Palette per hue: OKLab lightness ramp L = 0.93..0.29, chroma 0.07-0.16,

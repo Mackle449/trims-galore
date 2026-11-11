@@ -26,6 +26,7 @@
 			"io.github.mackle449.trimsgalore.gametest.GatewayClientGameTest",
 			"io.github.mackle449.trimsgalore.gametest.VoidedClientGameTest",
 			"io.github.mackle449.trimsgalore.gametest.EchoingClientGameTest",
+			"io.github.mackle449.trimsgalore.gametest.SlimeClientGameTest",
 			"io.github.mackle449.trimsgalore.gametest.DesignClientGameTest",
 			"io.github.mackle449.trimsgalore.gametest.StationClientGameTest"
 		]

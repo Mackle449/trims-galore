@@ -14,6 +14,7 @@ import io.github.mackle449.trimsgalore.client.render.LavaTrims;
 import io.github.mackle449.trimsgalore.client.render.StyleRenderer;
 import io.github.mackle449.trimsgalore.client.render.TrimOverlays;
 import io.github.mackle449.trimsgalore.client.render.echoing.EchoingTrims;
+import io.github.mackle449.trimsgalore.client.render.slime.SlimeTrims;
 import io.github.mackle449.trimsgalore.client.render.voided.VoidedRenderer;
 import io.github.mackle449.trimsgalore.trim.PaletteSource;
 import io.github.mackle449.trimsgalore.trim.PatternSource;
@@ -119,6 +120,14 @@ public class EquipmentLayerRendererMixin {
 		if (echo.isPresent()) {
 			return echo.get();
 		}
+		// Slime: the trim texture recolored by the scrolling gradient (rainbow when uncolored).
+		Optional<Object> slime = SlimeTrims.key(base, trim.palette(), trim.style(),
+				TrimOverlays.palette(trim, Optional.of(assetKey.identifier())), io.github.mackle449.trimsgalore.client.render.CustomTrimTextureCache.Kind.TRIM)
+			.flatMap(slimeKey -> CustomTrimTextures.cache().getOrBuild(minecraft.getResourceManager(), slimeKey))
+			.map(entry -> (Object) entry);
+		if (slime.isPresent()) {
+			return slime.get();
+		}
 		// Uncolored magma (palette None): the lava's own colors for this frame.
 		Optional<Object> raw = LavaTrims.uncolored(trim.palette(), trim.style())
 			.flatMap(effect -> LavaTrims.rawKey(base, effect))
@@ -139,7 +148,7 @@ public class EquipmentLayerRendererMixin {
 		// Pulsing: the palette read as colors (a Ref too), slid toward its darkest color for now.
 		Optional<Object> pulsed = StyleRenderer.isPulsing(trim.style())
 			? TrimOverlays.palette(trim, Optional.of(assetKey.identifier()))
-				.map(palette -> StyleRenderer.shiftedPalette(trim.style(), palette))
+				.map(palette -> StyleRenderer.pulsedPalette(trim.style(), trim.palette(), palette))
 				.flatMap(shifted -> CustomTrimTextures.cache().getOrBuild(minecraft.getResourceManager(), base, shifted))
 				.map(entry -> (Object) entry)
 			: Optional.empty();

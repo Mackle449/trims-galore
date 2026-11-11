@@ -1,6 +1,7 @@
 package io.github.mackle449.trimsgalore.client.render;
 
 import io.github.mackle449.trimsgalore.client.render.overlay.OverlayMask;
+import io.github.mackle449.trimsgalore.trim.PaletteSource;
 import io.github.mackle449.trimsgalore.trim.StyleEffect;
 import io.github.mackle449.trimsgalore.trim.TrimPalette;
 import io.github.mackle449.trimsgalore.trim.TrimStyle;
@@ -168,6 +169,29 @@ public final class StyleRenderer {
 		return palette;
 	}
 
+	/**
+	 * The uncolored Pulsing palette at {@code timeTicks}: the rainbow ramp of the current hue
+	 * ({@link RainbowRamp#pulseHueIndex}, swapping at the darkest point of the pulse), then the normal pulse shift
+	 * ({@link #shift}, {@link #shiftPalette}).
+	 */
+	public static TrimPalette rainbowPulsePalette(StyleEffect.Pulsing effect, double timeTicks) {
+		long whole = (long) Math.floor(timeTicks);
+		TrimPalette rainbow = RainbowRamp.pulsePalette(RainbowRamp.pulseHueIndex(timeTicks, effect.periodTicks()));
+		return shiftPalette(rainbow, shift(effect, whole, (float) (timeTicks - whole)));
+	}
+
+	/**
+	 * As {@link #shiftedPalette(Optional, TrimPalette)}, but a Pulsing trim with no palette ({@code source} None) on an
+	 * {@code uncolored} style pulses the rainbow instead ({@link #rainbowPulsePalette}); {@code palette} is ignored then.
+	 */
+	public static TrimPalette pulsedPalette(Optional<Holder<TrimStyle>> style, PaletteSource source, TrimPalette palette) {
+		if (source instanceof PaletteSource.None && style.isPresent() && style.get().value().uncolored()
+			&& style.get().value().effect() instanceof StyleEffect.Pulsing pulsing) {
+			return rainbowPulsePalette(pulsing, clientTime());
+		}
+		return shiftedPalette(style, palette);
+	}
+
 	/** True if the style's effect pulses (palette shift), which GUI item renders must redraw every frame. */
 	public static boolean isPulsing(Optional<Holder<TrimStyle>> style) {
 		return style.isPresent() && style.get().value().effect() instanceof StyleEffect.Pulsing;
@@ -215,6 +239,8 @@ public final class StyleRenderer {
 			case StyleEffect.EndPortal endPortal -> new Look(-1, 0f, true);
 			// echoing: the lit sculk base takes world light; its specks and blooms are a full-bright overlay (EchoingTrims).
 			case StyleEffect.Echoing echoing -> new Look(-1, 0f, true);
+			// slime: the trim texture is recolored per phase step (see SlimeTrims); world light as usual, animated.
+			case StyleEffect.Slime slime -> new Look(-1, 0f, true);
 		};
 	}
 
@@ -254,6 +280,7 @@ public final class StyleRenderer {
 			case StyleEffect.Glowing glowing -> Optional.empty();
 			case StyleEffect.EndPortal endPortal -> Optional.empty();
 			case StyleEffect.Echoing echoing -> Optional.empty(); // full-color overlay frames, see EchoingTrims
+			case StyleEffect.Slime slime -> Optional.empty(); // a recolored trim texture, no overlay
 		};
 	}
 
