@@ -1,6 +1,7 @@
 package io.github.mackle449.trimsgalore.client.render;
 
 import io.github.mackle449.trimsgalore.client.render.echoing.EchoingTrims;
+import io.github.mackle449.trimsgalore.client.render.slime.SlimeTrims;
 import io.github.mackle449.trimsgalore.client.render.overlay.OverlayMask;
 import io.github.mackle449.trimsgalore.client.render.voided.VoidedRenderer;
 import io.github.mackle449.trimsgalore.trim.PaletteSource;
@@ -115,12 +116,15 @@ public final class ItemTrimLayers {
 		// Echoing: the lit sculk frame (its own colors when uncolored); specks come in appendTrimOverlay.
 		CustomTrimTextureCache.TextureKey key = resolved
 			.<CustomTrimTextureCache.TextureKey>flatMap(t -> EchoingTrims.key(base.get(), t.palette(), t.style(), Optional.of(palette), false))
+			.or(() -> resolved.flatMap(t -> SlimeTrims.key(base.get(), t.palette(), t.style(), Optional.of(palette), CustomTrimTextureCache.Kind.TRIM))
+				.map(k -> (CustomTrimTextureCache.TextureKey) k))
 			.or(() -> resolved.flatMap(t -> LavaTrims.uncolored(t.palette(), t.style()))
 			.<CustomTrimTextureCache.TextureKey>flatMap(effect -> LavaTrims.rawKey(base.get(), effect).map(k -> k))
 			.or(() -> LavaTrims.animated(resolved.flatMap(ResolvedTrim::style))
 				.flatMap(effect -> LavaTrims.key(base.get(), palette, effect).map(k -> (CustomTrimTextureCache.TextureKey) k))))
-			.orElseGet(() -> new CustomTrimTextureCache.Key(base.get(),
-				StyleRenderer.shiftedPalette(resolved.flatMap(ResolvedTrim::style), palette)));
+			.orElseGet(() -> new CustomTrimTextureCache.Key(base.get(), resolved
+				.map(t -> StyleRenderer.pulsedPalette(t.style(), t.palette(), palette))
+				.orElse(palette)));
 		appendTexture(state, stack, key, look, properties, localTransform, displayContext);
 	}
 

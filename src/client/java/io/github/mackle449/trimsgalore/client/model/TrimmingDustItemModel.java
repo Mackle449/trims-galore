@@ -1,5 +1,6 @@
 package io.github.mackle449.trimsgalore.client.model;
 
+import io.github.mackle449.trimsgalore.client.render.ArmorTrimTextures;
 import io.github.mackle449.trimsgalore.client.render.BlendPaletteResolver;
 import io.github.mackle449.trimsgalore.client.render.CustomTrimTextureCache;
 import io.github.mackle449.trimsgalore.client.render.ItemTrimLayers;
@@ -7,6 +8,7 @@ import io.github.mackle449.trimsgalore.client.render.LavaTrims;
 import io.github.mackle449.trimsgalore.client.render.StyleRenderer;
 import io.github.mackle449.trimsgalore.client.render.TrimOverlays;
 import io.github.mackle449.trimsgalore.client.render.echoing.EchoingTrims;
+import io.github.mackle449.trimsgalore.client.render.slime.SlimeTrims;
 import io.github.mackle449.trimsgalore.client.render.overlay.OverlayMask;
 import io.github.mackle449.trimsgalore.trim.PaletteSource;
 import io.github.mackle449.trimsgalore.trim.TrimStyle;
@@ -88,6 +90,15 @@ public final class TrimmingDustItemModel extends WrapperBakedItemModel {
 				return;
 			}
 		}
+		// Slime: the redstone shape recolored by the scrolling gradient (rainbow when the dust is uncolored).
+		if (styleComponent != null && (palette.isPresent() || stack.get(TrimsGaloreComponents.DUST) == null)) {
+			PaletteSource slimeSource = palette.<PaletteSource>map(PaletteSource.Colors::new).orElseGet(PaletteSource.None::new);
+			Optional<CustomTrimTextureCache.SlimeKey> slime = SlimeTrims.key(SOURCE_TEXTURE, slimeSource,
+				Optional.of(styleComponent.style()), palette, CustomTrimTextureCache.Kind.DUST_ICON);
+			if (slime.isPresent() && ItemTrimLayers.appendTexture(state, stack, slime.get(), iconLook(stack), baseProperties, baseTransform, displayContext)) {
+				return;
+			}
+		}
 		// Pulsing draws the icon with the palette slid toward its darkest color (see StyleRenderer#shiftPalette).
 		Optional<TrimPalette> shifted = palette.map(p -> StyleRenderer.shiftedPalette(
 			Optional.ofNullable(stack.get(TrimsGaloreComponents.STYLE)).map(TrimStyleComponent::style), p));
@@ -103,6 +114,12 @@ public final class TrimmingDustItemModel extends WrapperBakedItemModel {
 			key = lava.filter(effect -> stack.get(TrimsGaloreComponents.STYLE).style().value().uncolored())
 				.flatMap(effect -> LavaTrims.rawKey(SOURCE_TEXTURE, effect))
 				.orElse(null);
+		}
+		// Uncolored pulsing dust: the rainbow of the current hue, pulsed.
+		if (key == null && stack.get(TrimsGaloreComponents.DUST) == null && styleComponent != null
+			&& StyleRenderer.isPulsing(Optional.of(styleComponent.style())) && styleComponent.style().value().uncolored()) {
+			key = new CustomTrimTextureCache.Key(SOURCE_TEXTURE, StyleRenderer.pulsedPalette(Optional.of(styleComponent.style()),
+				new PaletteSource.None(), ArmorTrimTextures.GRAY_PALETTE), CustomTrimTextureCache.Kind.DUST_ICON);
 		}
 		if (key != null && ItemTrimLayers.appendTexture(state, stack, key,
 			iconLook(stack), baseProperties, baseTransform, displayContext)) {

@@ -131,7 +131,7 @@ public class UncoloredGameTests {
 	public void milkNeedsExactlyOneStyledDustThatSupportsUncolored(GameTestHelper helper) {
 		ItemStack bucket = new ItemStack(Items.MILK_BUCKET);
 		helper.assertTrue(milkCraft(helper, bucket, colored(helper, null)).isEmpty(), "milk + plain dust matched");
-		helper.assertTrue(milkCraft(helper, bucket, colored(helper, "pulsing")).isEmpty(), "milk + pulsing dust matched");
+		helper.assertTrue(milkCraft(helper, bucket, colored(helper, "glowing")).isEmpty(), "milk + glowing dust matched");
 		helper.assertTrue(milkCraft(helper, bucket, uncolored(helper, "magmatic")).isEmpty(), "milk + uncolored dust matched");
 		helper.assertTrue(milkCraft(helper, bucket, colored(helper, "magmatic"), colored(helper, "magmatic")).isEmpty(), "milk + two dusts matched");
 		helper.assertTrue(milkCraft(helper, bucket, colored(helper, "magmatic"), new ItemStack(Items.STICK)).isEmpty(), "extra item matched");
@@ -157,9 +157,9 @@ public class UncoloredGameTests {
 		ItemStack out = styleCraft(helper, mortarWith(uncolored(helper, "magmatic"), new ItemStack(Items.NETHER_STAR)));
 		helper.assertTrue(out.getCount() == 1 && out.get(TrimsGaloreComponents.DUST) == null
 			&& out.get(TrimsGaloreComponents.STYLE).style().is(TrimsGalore.id("gateway")), "restyled uncolored dust " + out);
-		// Pulsing (not uncolored-capable) cannot style uncolored dust.
-		helper.assertTrue(styleCraft(helper, mortarWith(uncolored(helper, "magmatic"), new ItemStack(Items.BLAZE_POWDER))).isEmpty(),
-			"uncolored + pulsing additive matched");
+		// Glowing (not uncolored-capable) cannot style uncolored dust.
+		helper.assertTrue(styleCraft(helper, mortarWith(uncolored(helper, "magmatic"), new ItemStack(Items.GLOW_INK_SAC))).isEmpty(),
+			"uncolored + glowing additive matched");
 		// A composition-less dust with no style at all is not dust.
 		helper.assertTrue(styleCraft(helper, mortarWith(new ItemStack(TrimsGaloreItems.TRIMMING_DUST), new ItemStack(Items.MAGMA_CREAM))).isEmpty(),
 			"empty dust matched");
@@ -372,6 +372,36 @@ public class UncoloredGameTests {
 			Optional.of(style(helper, "echoing"))));
 		String armorText = tooltip(helper, armor);
 		helper.assertTrue(armorText.contains("Material: Sculk") && armorText.contains("Style: Echoing"), "armor tooltip:\n" + armorText);
+		helper.succeed();
+	}
+
+	@GameTest
+	public void slimeBallStylesSlimeDustAndMilkWashesSlimeAndPulsingToUncolored(GameTestHelper helper) {
+		// Mortar + dust + slimeball = slime dust (styling recipe); milk washes slime and pulsing dust to uncolored dust.
+		ItemStack slime = styleCraft(helper, mortarWith(colored(helper, null), new ItemStack(Items.SLIME_BALL)));
+		helper.assertTrue(slime.is(TrimsGaloreItems.TRIMMING_DUST) && slime.get(TrimsGaloreComponents.STYLE).style().is(TrimsGalore.id("slime")),
+			"slime dust " + slime);
+		helper.assertTrue(craft(helper, mortarWith(new ItemStack(Items.GOLD_INGOT), new ItemStack(Items.SLIME_BALL))).isEmpty(), "mixing took the slimeball");
+		StyleEffect effect = style(helper, "slime").value().effect();
+		helper.assertTrue(effect.equals(new StyleEffect.Slime(80, 16f, 0.3f)), "slime defaults " + effect);
+		helper.assertTrue(style(helper, "slime").value().uncolored(), "slime is not uncolored");
+		helper.assertTrue(style(helper, "pulsing").value().uncolored(), "pulsing is not uncolored");
+
+		ItemStack pulsing = styleCraft(helper, mortarWith(colored(helper, null), new ItemStack(Items.BLAZE_POWDER)));
+		for (ItemStack dust : new ItemStack[] {slime, pulsing}) {
+			ItemStack out = milkCraft(helper, new ItemStack(Items.MILK_BUCKET), dust);
+			helper.assertTrue(out.is(TrimsGaloreItems.TRIMMING_DUST) && out.getCount() == 1 && out.get(TrimsGaloreComponents.DUST) == null,
+				"uncolored dust " + out);
+			helper.assertTrue(out.get(TrimsGaloreComponents.STYLE).style().equals(dust.get(TrimsGaloreComponents.STYLE).style()),
+				"style kept " + out.get(TrimsGaloreComponents.STYLE));
+		}
+		ItemStack armor = new ItemStack(Items.IRON_CHESTPLATE);
+		for (String[] e : new String[][] {{"slime", "Material: Slime"}, {"pulsing", "Material: Rainbow"}}) {
+			armor.set(TrimsGaloreComponents.TRIM, new TrimsGaloreTrim(pattern(helper.getLevel().registryAccess()), new PaletteSource.None(),
+				Optional.of(style(helper, e[0]))));
+			String text = tooltip(helper, armor);
+			helper.assertTrue(text.contains(e[1]), e[0] + " armor tooltip:\n" + text);
+		}
 		helper.succeed();
 	}
 }

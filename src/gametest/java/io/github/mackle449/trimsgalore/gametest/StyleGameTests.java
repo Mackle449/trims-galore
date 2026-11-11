@@ -116,7 +116,7 @@ public class StyleGameTests {
 	@GameTest
 	public void starterStylesAreLoadedWithTheirAdditives(GameTestHelper helper) {
 		String[][] expected = {
-			{"pulsing", "blaze_powder"}, {"glowing", "glow_ink_sac"}, {"twinkling", "glowstone_dust"}, {"magmatic", "magma_cream"}, {"gateway", "nether_star"}, {"voided", "dragon_breath"}, {"echoing", "echo_shard"}};
+			{"pulsing", "blaze_powder"}, {"glowing", "glow_ink_sac"}, {"twinkling", "glowstone_dust"}, {"magmatic", "magma_cream"}, {"gateway", "nether_star"}, {"voided", "dragon_breath"}, {"echoing", "echo_shard"}, {"slime", "slime_ball"}};
 		for (String[] e : expected) {
 			TrimStyle style = style(helper, e[0]).value();
 			helper.assertTrue(style.effect().kind().id().equals(TrimsGalore.id(switch (e[0]) {

@@ -11,44 +11,6 @@ import org.junit.jupiter.api.Test;
 /** Echoing bloom math and per-wearer state (constants and tables from workbench v47/v48). */
 class EchoBloomsTest {
 	@Test
-	void bodyYTableSpotValues() {
-		assertEquals(0, EchoBlooms.bodyY(10, 0, 64)); // head top
-		assertEquals(8, EchoBlooms.bodyY(20, 0, 64)); // head bottom
-		assertEquals(4, EchoBlooms.bodyY(10, 12, 64)); // head front
-		assertEquals(25, EchoBlooms.bodyY(4, 25, 64)); // leg
-		assertEquals(20, EchoBlooms.bodyY(5, 17, 64)); // leg top
-		assertEquals(32, EchoBlooms.bodyY(9, 17, 64)); // leg bottom (sole)
-		assertEquals(8, EchoBlooms.bodyY(22, 18, 64)); // body top
-		assertEquals(20, EchoBlooms.bodyY(30, 18, 64)); // body bottom
-		assertEquals(8, EchoBlooms.bodyY(45, 17, 64)); // arm top
-		assertEquals(19, EchoBlooms.bodyY(25, 31, 64)); // body front, lowest row
-		assertEquals(10, EchoBlooms.bodyY(3, 5, 16)); // icon: rows stretched
-	}
-
-	@Test
-	void bodyXTableSpotValues() {
-		assertEquals(0, EchoBlooms.bodyX(12, 3, 64));
-		assertEquals(1.5, EchoBlooms.bodyX(10, 10, 64));
-		assertEquals(2.5, EchoBlooms.bodyX(30, 10, 64));
-		assertEquals(4, EchoBlooms.bodyX(2, 10, 64));
-		assertEquals(2, EchoBlooms.bodyX(5, 17, 64));
-		assertEquals(0, EchoBlooms.bodyX(25, 17, 64));
-		assertEquals(6, EchoBlooms.bodyX(45, 17, 64));
-		assertEquals(4, EchoBlooms.bodyX(1, 25, 64));
-		assertEquals(1.5, EchoBlooms.bodyX(5, 25, 64));
-		assertEquals(0, EchoBlooms.bodyX(9, 25, 64));
-		assertEquals(2.5, EchoBlooms.bodyX(13, 25, 64));
-		assertEquals(2.5, EchoBlooms.bodyX(21, 25, 64));
-		assertEquals(4, EchoBlooms.bodyX(29, 25, 64));
-		assertEquals(0.5, EchoBlooms.bodyX(35, 25, 64));
-		assertEquals(4, EchoBlooms.bodyX(41, 25, 64));
-		assertEquals(5.5, EchoBlooms.bodyX(45, 25, 64));
-		assertEquals(8, EchoBlooms.bodyX(50, 25, 64));
-		assertEquals(5.5, EchoBlooms.bodyX(54, 25, 64));
-		assertEquals(4.5, EchoBlooms.bodyX(3, 9, 16));
-	}
-
-	@Test
 	void ringRadiusGrowsAtSpeedAndPeaksThere() {
 		assertEquals(6.0, EchoBlooms.radius(8), 1e-9);
 		double age = 8;

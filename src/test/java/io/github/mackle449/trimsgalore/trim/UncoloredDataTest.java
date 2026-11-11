@@ -33,9 +33,10 @@ class UncoloredDataTest {
 	}
 
 	@Test
-	void onlyMagmaticSupportsUncolored() {
+	void onlyEffectsWithTheirOwnColorsSupportUncolored() {
 		assertTrue(new StyleEffect.Magmatic().supportsUncolored());
-		assertFalse(new StyleEffect.Pulsing(40, 7f).supportsUncolored());
+		assertTrue(new StyleEffect.Pulsing(40, 7f).supportsUncolored()); // the rainbow
+		assertTrue(new StyleEffect.Slime().supportsUncolored());
 		assertFalse(new StyleEffect.Glowing().supportsUncolored());
 		assertFalse(new StyleEffect.Twinkling().supportsUncolored());
 	}
