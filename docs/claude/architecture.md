@@ -60,8 +60,7 @@ Permanent decisions and gotchas; specs in `docs/plans/` hold the why (styles: `p
     back (no getter), recompiles on shader reload; failure logs once and draws the ordinary trim; Iris uses `END_PORTAL`.
   - Echoing (`client/render/echoing`): `block/sculk`'s 8 colors ranked by luminance = palette shades. Lit base = the trim
     texture (`EchoKey`); specks and blooms = full-color frames in the twinkling overlay pass (`EchoingShading`). Blooms
-    (`EchoBlooms`, pure): sounds, entity hits, damage (`LivingEntityDamageEventMixin`); a live trigger gives a wearer its
-    own overlay texture (entity from the armor render state), passive echoes use 4 shared groups.
+    (`EchoBlooms`, pure): sounds, entity hits, damage; a live trigger gives a wearer its own overlay, passive echoes 4 groups.
 - Designs (`DesignShader`, pure): local shading per piece (`PieceSurface`), tuned by eye 2026-11-10; pinned cells exact.
 
 ## Mixins (5; data/API routes first, each documented in its file)
