@@ -143,7 +143,7 @@ public class StyleGameTests {
 		helper.assertTrue(out.is(TrimsGaloreItems.TRIMMING_DUST) && out.getCount() == 1, "crafted " + out);
 		assertStyle(helper, out, "gametest_prismarine");
 		helper.assertTrue(DustComposition.of(TrimMaterials.GOLD).equals(out.get(TrimsGaloreComponents.DUST)), "composition changed");
-		helper.assertTrue(style(helper, "gametest_prismarine").value().effect().equals(new StyleEffect.Twinkling(Identifier.withDefaultNamespace("gametest/stars"))), "effect params");
+		helper.assertTrue(style(helper, "gametest_prismarine").value().effect().equals(new StyleEffect.Twinkling(6f, 12)), "effect params");
 		helper.succeed();
 	}
 

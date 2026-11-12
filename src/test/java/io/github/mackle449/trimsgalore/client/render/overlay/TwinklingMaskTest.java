@@ -3,195 +3,140 @@ package io.github.mackle449.trimsgalore.client.render.overlay;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import io.github.mackle449.trimsgalore.client.render.StyleRenderer;
-import io.github.mackle449.trimsgalore.tools.TwinklingAnimationGenerator;
 import io.github.mackle449.trimsgalore.trim.StyleEffect;
+import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Optional;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 
 class TwinklingMaskTest {
-	/** 2x2 tiles, 3 frames: frame f, pixel p has intensity 10 * f + p + 1 (all distinct, never 0). */
-	private static TwinklingMask tiny(int frameTime) {
-		int[][] frames = new int[3][4];
-		for (int f = 0; f < 3; f++) {
-			for (int p = 0; p < 4; p++) {
-				frames[f][p] = 10 * f + p + 1;
-			}
-		}
-		return new TwinklingMask("tiny", 2, frameTime, frames);
+	private static final TwinklingMask DEFAULT = new TwinklingMask();
+
+	@Test
+	void defaultsAreTheStandardStyle() {
+		assertEquals(StyleEffect.Twinkling.DEFAULT_SPARKLES_PER_TICK, (float) TwinklingParams.DEFAULT.sparklesPerTick());
+		assertEquals(StyleEffect.Twinkling.DEFAULT_SPARKLE_TICKS, TwinklingParams.DEFAULT.sparkleTicks());
+		assertEquals(1.0, TwinklingParams.DEFAULT.peak());
+		assertEquals(DEFAULT, TwinklingMask.of(StyleEffect.Twinkling.DEFAULT_SPARKLES_PER_TICK, 8));
+		assertThrows(IllegalArgumentException.class, () -> TwinklingMask.of(0, 8));
+		assertThrows(IllegalArgumentException.class, () -> TwinklingMask.of(10, 0));
+		assertThrows(IllegalArgumentException.class, () -> new TwinklingParams(10, 8, 1.5));
 	}
 
-	/** The shipped loop as the client loads it (its .mcmeta says interpolate). */
-	private static TwinklingMask shipped() {
-		int[][] frames = TwinklingAnimationGenerator.generate(TwinklingAnimationGenerator.TILE, TwinklingAnimationGenerator.FRAMES,
-			TwinklingAnimationGenerator.DENSITY, TwinklingAnimationGenerator.DURATION_FRAMES, TwinklingAnimationGenerator.SEED);
-		return new TwinklingMask("shipped", TwinklingAnimationGenerator.TILE, TwinklingAnimationGenerator.FRAME_TIME, frames, true);
+	/**
+	 * Pinned values for checking the workbench's JS port (default params: R = Math.fround(32 / 3), D = 8, P = 1; tile
+	 * 64; t in ticks). Computed by an independent Python port of the same algorithm.
+	 */
+	@Test
+	void pinnedAlphaValues() {
+		double[][] pins = {
+			// x, y, t, alpha
+			{0, 0, 0.0, 0.008105738239128392},
+			{5, 7, 3.5, 0.18292160896332457},
+			{31, 40, 10.0, 0.18439719424546194},
+			{63, 63, 123.5, 0.04541613156391863},
+			{17, 2, 1000.0, 0.04773958900701108},
+			{40, 20, 77.5, 0.44723033975048115},
+			{28, 0, 2.5, 0.46342813324989257},
+		};
+		for (double[] pin : pins) {
+			assertEquals(pin[3], DEFAULT.alpha((int) pin[0], (int) pin[1], pin[2]), 1e-9, Arrays.toString(pin));
+		}
+		assertEquals(0.8282043328712614, DEFAULT.source(40, 20, 77.5), 1e-9);
 	}
 
 	@Test
-	void samplesTheTileAtXModTileYModTile() {
-		TwinklingMask mask = tiny(1);
-		int w = 5;
-		int h = 3;
-		int[] trim = new int[w * h];
-		Arrays.fill(trim, 255);
-		int[] out = new int[w * h];
-		mask.fill(1, w, h, trim, out);
-		for (int y = 0; y < h; y++) {
-			for (int x = 0; x < w; x++) {
-				int tilePixel = (y % 2) * 2 + x % 2;
-				assertEquals(10 + tilePixel + 1, out[y * w + x], "pixel " + x + "," + y);
-			}
-		}
-	}
-
-	@Test
-	void nonTrimPixelsAreAlwaysZero() {
-		TwinklingMask mask = shipped();
-		int w = 64;
-		int h = 32;
+	void sameInputsGiveTheSameOutputAndFillTilesOnlyTrimPixels() {
+		long step = 12_345;
+		assertArrayEquals(DEFAULT.tile(step), new TwinklingMask().tile(step));
+		int w = 130;
+		int h = 70;
 		int[] trim = new int[w * h];
 		for (int i = 0; i < trim.length; i++) {
-			trim[i] = i % 3 == 0 ? (i % 2 == 0 ? 255 : 128) : 0;
+			trim[i] = i % 3 == 0 ? 0 : 255;
 		}
 		int[] out = new int[w * h];
-		boolean sawLit = false;
-		for (int f = 0; f < mask.frameCount(); f++) {
-			Arrays.fill(out, -7); // every pixel must be written
-			mask.fill(f, w, h, trim, out);
-			for (int p = 0; p < out.length; p++) {
-				if (trim[p] == 0) {
-					assertEquals(0, out[p], "non-trim pixel " + p + " frame " + f);
-				} else {
-					assertTrue(out[p] >= 0 && out[p] <= 255);
-					sawLit |= out[p] > 0;
+		DEFAULT.fill(step, w, h, trim, out);
+		int[] tile = DEFAULT.tile(step);
+		boolean any = false;
+		for (int y = 0; y < h; y++) {
+			for (int x = 0; x < w; x++) {
+				int p = y * w + x;
+				assertEquals(trim[p] == 0 ? 0 : tile[(y % TwinklingMask.TILE) * TwinklingMask.TILE + x % TwinklingMask.TILE], out[p]);
+				any |= out[p] > 0;
+			}
+		}
+		assertTrue(any, "something sparkles");
+		// the tile's alpha is the exact algorithm at the step's time (half ticks)
+		assertEquals(Math.round(DEFAULT.alpha(3, 4, step / 2.0) * 255), tile[4 * TwinklingMask.TILE + 3]);
+	}
+
+	@Test
+	void litShareIsAboutSparkleTicksOverCycleTicks() {
+		for (double rate : new double[] {3, 32f / 3f, 20}) {
+			TwinklingMask mask = TwinklingMask.of(rate, 8);
+			double expected = 8 / mask.cycleTicks();
+			long lit = 0;
+			long total = 0;
+			for (int x = 0; x < 64; x += 3) {
+				for (int y = 0; y < 64; y += 5) {
+					for (double t = 0; t < 2000; t += 0.5) {
+						total++;
+						if (mask.source(x, y, t) > 0) {
+							lit++;
+						}
+					}
 				}
 			}
+			assertEquals(expected, lit / (double) total, 0.02, "rate " + rate);
 		}
-		assertTrue(sawLit);
 	}
 
 	@Test
-	void frameAtUsesFrameTimeAndWraps() {
-		TwinklingMask mask = tiny(2);
-		assertEquals(3, mask.frameCount());
-		assertEquals(6, mask.loopTicks());
-		assertEquals(0, mask.frameAt(0));
-		assertEquals(0, mask.frameAt(1.99));
-		assertEquals(1, mask.frameAt(2));
-		assertEquals(2, mask.frameAt(5.5));
-		assertEquals(0, mask.frameAt(6));
-		assertEquals(2, mask.frameAt(-0.5));
-		assertEquals(0, mask.frameAt(Double.NaN));
-		for (double t = -100; t < 100; t += 0.37) {
-			int f = mask.frameAt(t);
-			assertTrue(f >= 0 && f < 3, "frame " + f + " at " + t);
-			assertEquals(f, mask.frameAt(t + mask.loopTicks()), "periodic at " + t);
+	void aPixelsSparklesNeverRepeatWithAPeriodUpToTenCycles() {
+		List<Double> offsets = new ArrayList<>(); // where in its cycle each sparkle starts
+		for (int n = -50; n < 300; n++) {
+			offsets.add(TwinklingMask.hash(11, 29, n, 2));
 		}
-		assertTrue(mask.frameAt(1e15) >= 0);
-		// fill accepts any frame number and wraps it.
-		int[] trim = {255, 255, 255, 255};
-		int[] a = new int[4];
-		int[] b = new int[4];
-		mask.fill(4, 2, 2, trim, a);
-		mask.fill(1, 2, 2, trim, b);
-		assertArrayEquals(b, a);
-	}
-
-	@Test
-	void framesOfTheShippedLoopDiffer() {
-		TwinklingMask mask = shipped();
-		int[] trim = new int[64 * 32];
-		Arrays.fill(trim, 255);
-		int[] previous = null;
-		for (int f = 0; f <= mask.frameCount(); f++) {
-			int[] out = new int[trim.length];
-			mask.fill(f, 64, 32, trim, out);
-			if (previous != null) {
-				assertFalse(Arrays.equals(previous, out), "frame " + f + " equals the previous one");
+		for (int period = 1; period <= 10; period++) {
+			boolean repeats = true;
+			for (int i = 0; i + period < offsets.size() && repeats; i++) {
+				repeats = offsets.get(i).equals(offsets.get(i + period));
 			}
-			previous = out;
+			assertFalse(repeats, "repeats with period " + period);
 		}
 	}
 
 	@Test
-	void interpolationCrossFadesInSubStepsAndWraps() {
-		TwinklingMask mask = new TwinklingMask("fade", 1, 2, new int[][] {{0}, {200}, {100}}, true);
-		assertEquals(3 * TwinklingMask.SUB_STEPS, mask.frameCount());
-		assertEquals(6, mask.loopTicks());
-		int[] expected = {0, 50, 100, 150, 200, 175, 150, 125, 100, 75, 50, 25}; // 100 -> 0 across the wrap
-		for (int f = 0; f < expected.length; f++) {
-			int[] out = new int[1];
-			mask.fill(f, 1, 1, new int[] {255}, out);
-			assertEquals(expected[f], out[0], "sub-frame " + f);
+	void sparklesStartAndEndDark() {
+		double d = DEFAULT.params().sparkleTicks();
+		for (int n = 0; n < 20; n++) {
+			double start = DEFAULT.sparkleStart(9, 13, n);
+			assertEquals(0, DEFAULT.source(9, 13, start), 1e-9, "start");
+			assertTrue(DEFAULT.source(9, 13, start + 1) > 0, "rises");
+			assertTrue(DEFAULT.source(9, 13, start + d / 2) > 0.99, "peaks at the middle");
+			assertEquals(0, DEFAULT.source(9, 13, start + d), 1e-9, "end");
 		}
-		// frameAt picks the sub-step from the fractional time: 2 ticks per frame, 4 steps = a step per half tick.
-		assertEquals(0, mask.frameAt(0.49));
-		assertEquals(1, mask.frameAt(0.5));
-		assertEquals(5, mask.frameAt(2.5));
-		assertEquals(11, mask.frameAt(5.99));
-		assertEquals(0, mask.frameAt(6));
-		assertEquals(11, mask.frameAt(-0.1));
 	}
 
 	@Test
-	void interpolatedShippedLoopIsSmooth() {
-		TwinklingMask mask = shipped();
-		assertEquals(TwinklingAnimationGenerator.FRAMES * TwinklingMask.SUB_STEPS, mask.frameCount());
-		int w = 32;
-		int[] trim = new int[w * w];
-		Arrays.fill(trim, 255);
-		int[] previous = new int[trim.length];
-		mask.fill(mask.frameCount() - 1, w, w, trim, previous);
-		int maxDelta = 0;
-		for (int f = 0; f < mask.frameCount(); f++) { // includes the wrap from the last sub-frame to frame 0
-			int[] out = new int[trim.length];
-			mask.fill(f, w, w, trim, out);
-			for (int p = 0; p < out.length; p++) {
-				maxDelta = Math.max(maxDelta, Math.abs(out[p] - previous[p]));
-			}
-			previous = out;
-		}
-		assertTrue(maxDelta <= 64, "max per-pixel step between consecutive frames " + maxDelta + "/255");
+	void alwaysLitWhenTheSparkleOutlastsTheCycle() {
+		TwinklingMask dense = TwinklingMask.of(256, 8); // cycle 1 tick < 8
+		assertEquals(1.0, dense.source(3, 3, 17.5));
+		assertEquals(0.54, dense.alpha(3, 3, 17.5), 1e-12);
 	}
 
 	@Test
-	void parsesAVerticalStripOfSquareFrames() {
-		int[] strip = new int[2 * 6];
-		for (int i = 0; i < strip.length; i++) {
-			strip[i] = i * 20;
-		}
-		TwinklingMask mask = TwinklingMask.fromStrip("strip", 2, 6, strip, 3, false);
-		assertEquals(3, mask.frameCount());
-		assertEquals(2, mask.tile());
-		int[] out = new int[4];
-		mask.fill(2, 2, 2, new int[] {1, 1, 1, 1}, out);
-		assertArrayEquals(new int[] {160, 180, 200, 220}, out);
-		assertThrows(IllegalArgumentException.class, () -> TwinklingMask.fromStrip("bad", 2, 5, new int[10], 1, false));
-		assertThrows(IllegalArgumentException.class, () -> TwinklingMask.fromStrip("wide", 4, 2, new int[8], 1, false));
-		assertThrows(IllegalArgumentException.class, () -> TwinklingMask.fromStrip("short", 2, 4, new int[7], 1, false));
-		assertThrows(IllegalArgumentException.class, () -> new TwinklingMask("t", 2, 0, new int[1][4]));
-		assertThrows(IllegalArgumentException.class, () -> mask.fill(0, 4, 4, new int[15], new int[16]));
-	}
-
-	@Test
-	void identityEqualitySoReloadedAnimationsNeverShareFrames() {
-		TwinklingMask a = tiny(1);
-		assertEquals(a, a);
-		assertNotEquals(a, tiny(1));
-	}
-
-	@Test
-	void styleRendererGivesNoOverlayForNonTwinklingEffects() {
-		// Twinkling's mask comes from the resource manager; the client GameTest covers it.
-		assertEquals(Optional.empty(), StyleRenderer.overlay(new StyleEffect.Pulsing(40, 7f)));
-		assertEquals(Optional.empty(), StyleRenderer.overlay(new StyleEffect.Glowing()));
-		assertEquals(Optional.empty(), StyleRenderer.overlay(new StyleEffect.Magmatic()));
-		assertEquals(Optional.empty(), StyleRenderer.overlay(Optional.empty()));
+	void frameAtMovesInHalfTickSteps() {
+		assertEquals(0, DEFAULT.frameAt(0));
+		assertEquals(0, DEFAULT.frameAt(0.49));
+		assertEquals(1, DEFAULT.frameAt(0.5));
+		assertEquals(20, DEFAULT.frameAt(10.0));
+		assertEquals(-1, DEFAULT.frameAt(-0.1));
+		assertEquals(0, DEFAULT.frameAt(Double.NaN));
+		assertTrue(DEFAULT.frameAt(1e12) > DEFAULT.frameAt(1e12 - 1)); // keeps growing, no wrap
 	}
 }

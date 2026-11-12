@@ -17,9 +17,12 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.Iterator;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Consumer;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.client.renderer.texture.TextureManager;
@@ -70,10 +73,10 @@ public final class CustomTrimTextureCache {
 
 	/**
 	 * One overlay frame over {@code baseTexture}: white, alpha = {@code mask}'s intensity for {@code frame} over
-	 * the base's trim pixels. Keyed by the mask's own equality (value equality for records, identity for
-	 * {@code TwinklingMask}, which is one instance per animation per reload).
+	 * the base's trim pixels. Keyed by the mask's own equality (value equality for records, as {@code TwinklingMask}).
+	 * {@code frame} is a step that grows without bound; only a few recent steps per (base, mask) stay cached.
 	 */
-	public record OverlayKey(Identifier baseTexture, OverlayMask mask, int frame) implements TextureKey {
+	public record OverlayKey(Identifier baseTexture, OverlayMask mask, long frame) implements TextureKey {
 	}
 
 	/**
@@ -123,6 +126,12 @@ public final class CustomTrimTextureCache {
 	}
 
 	/** A base texture's per-pixel alpha (row-major); 0 = not trim. */
+	private record OverlayStream(Identifier baseTexture, OverlayMask mask) {
+	}
+
+	/** Overlay steps (half a tick each) kept per base and mask: a few ticks of slack for clock jitter and wearers. */
+	public static final int LIVE_OVERLAY_STEPS = 6;
+
 	public record AlphaMask(int width, int height, int[] alpha) {
 	}
 
@@ -147,6 +156,8 @@ public final class CustomTrimTextureCache {
 	private final LruCache<TextureKey, Entry> cache;
 	/** Base textures' alpha channels (one per base: a handful, a few KiB each), for building overlay frames. */
 	private final Map<Identifier, Optional<AlphaMask>> trimAlpha = new HashMap<>();
+	/** Overlay steps held per (base, mask) stream, least recently used first (see {@link #trimOverlaySteps}). */
+	private final Map<OverlayStream, Set<Long>> overlaySteps = new HashMap<>();
 	private final IdPool ids = new IdPool();
 	private final Map<Identifier, Integer> slots = new HashMap<>();
 	private final List<Consumer<Identifier>> releaseListeners = new ArrayList<>();
@@ -171,7 +182,27 @@ public final class CustomTrimTextureCache {
 
 	/** As {@link #getOrBuild(ResourceManager, Identifier, TrimPalette)} for an explicit key (trim, dust icon or overlay frame). */
 	public Optional<Entry> getOrBuild(ResourceManager resources, TextureKey key) {
-		return Optional.ofNullable(cache.getOrCreate(key, k -> build(resources, k)));
+		Entry entry = cache.getOrCreate(key, k -> build(resources, k));
+		if (entry != null && key instanceof OverlayKey overlay) {
+			trimOverlaySteps(overlay);
+		}
+		return Optional.ofNullable(entry);
+	}
+
+	/**
+	 * Overlay steps never repeat, so they would fill the whole byte budget and push out the trim textures: per
+	 * (base, mask) only the {@link #LIVE_OVERLAY_STEPS} most recently used steps stay cached (the current one is the
+	 * most recent, so it is never the one dropped).
+	 */
+	private void trimOverlaySteps(OverlayKey used) {
+		Set<Long> steps = overlaySteps.computeIfAbsent(new OverlayStream(used.baseTexture(), used.mask()), s -> new LinkedHashSet<>());
+		steps.remove(used.frame());
+		steps.add(used.frame()); // most recently used last
+		Iterator<Long> eldest = steps.iterator();
+		while (steps.size() > LIVE_OVERLAY_STEPS) {
+			cache.remove(new OverlayKey(used.baseTexture(), used.mask(), eldest.next()));
+			eldest.remove();
+		}
 	}
 
 	/** The base texture's alpha channel (memoized until {@link #clear()}); empty if it can't be read. */
@@ -212,6 +243,7 @@ public final class CustomTrimTextureCache {
 
 	/** Releases every texture (called on resource reload). */
 	public void clear() {
+		overlaySteps.clear();
 		cache.clear();
 		trimAlpha.clear();
 	}
@@ -282,7 +314,7 @@ public final class CustomTrimTextureCache {
 	}
 
 	/** White pixels with alpha = the mask's intensity for one frame (only trim pixels can be non-zero). */
-	private static NativeImage overlayFrame(AlphaMask base, OverlayMask mask, int frame) {
+	private static NativeImage overlayFrame(AlphaMask base, OverlayMask mask, long frame) {
 		int[] alpha = new int[base.alpha().length];
 		mask.fill(frame, base.width(), base.height(), base.alpha(), alpha);
 		NativeImage image = new NativeImage(base.width(), base.height(), false);
