@@ -40,8 +40,8 @@ Permanent decisions and gotchas; specs in `docs/plans/` hold the why (styles: `p
 - Style effects share one clock (`StyleRenderer`, game time; tests pin it with `overrideClock`). No custom shaders except
   Voided's (below). All effects animate on armor, icons, held/dropped items and the dust icon.
   - Glowing: full-bright (armor: the mixin's light argument; items: quad emission; GUI is always full-bright).
-  - Pulsing: palette shift, never light; bright shades slide toward index 7 in OKLab, quantized to 1/4 steps; palettes
-    lighter than OKLab L 0.25 at index 7 also lose `(s/7)(L7 - 0.25)` so they pulse to near-black. Uncolored: the
+  - Pulsing: palette shift, never light; bright shades slide toward index 7 in OKLab, quantized to 1/4 steps; no dark
+    floor (a pale palette fades to its own darkest shade and stops). Uncolored: the
     `RainbowRamp` palette (L 0.93..0.29) of OKLab hue 29/60/105/145/200/262/320, index `floor(t/period+0.5) mod 7`
     (swaps at the darkest point), then the same shift (`StyleRenderer.pulsedPalette`).
   - Slime (`client/render/slime`): trim texture recolored per frame (`SlimeKey`: base, palette/uncolored, 32 phases per
