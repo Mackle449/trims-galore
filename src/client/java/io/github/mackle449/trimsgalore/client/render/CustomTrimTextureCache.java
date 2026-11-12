@@ -190,6 +190,8 @@ public final class CustomTrimTextureCache {
 		Entry entry = cache.getOrCreate(key, k -> build(resources, k));
 		if (entry != null && key instanceof OverlayKey overlay) {
 			trimOverlaySteps(overlay);
+		} else if (entry != null && key instanceof SlimeKey slime) {
+			trimSlimeSteps(slime);
 		}
 		return Optional.ofNullable(entry);
 	}
@@ -262,6 +264,7 @@ public final class CustomTrimTextureCache {
 	/** Releases every texture (called on resource reload). */
 	public void clear() {
 		overlaySteps.clear();
+		slimeSteps.clear();
 		cache.clear();
 		trimAlpha.clear();
 	}
