@@ -383,7 +383,7 @@ public class UncoloredGameTests {
 			"slime dust " + slime);
 		helper.assertTrue(craft(helper, mortarWith(new ItemStack(Items.GOLD_INGOT), new ItemStack(Items.SLIME_BALL))).isEmpty(), "mixing took the slimeball");
 		StyleEffect effect = style(helper, "slime").value().effect();
-		helper.assertTrue(effect.equals(new StyleEffect.Slime(80, 16f, 0.3f)), "slime defaults " + effect);
+		helper.assertTrue(effect.equals(new StyleEffect.Slime(60, 24f, 0.3f)), "slime defaults " + effect);
 		helper.assertTrue(style(helper, "slime").value().uncolored(), "slime is not uncolored");
 		helper.assertTrue(style(helper, "pulsing").value().uncolored(), "pulsing is not uncolored");
 

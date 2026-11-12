@@ -118,7 +118,7 @@ public final class CustomTrimTextureCache {
 
 	/**
 	 * One frame of a Slime trim: {@code baseTexture} (a trim texture, or the dust icon with {@code kind} DUST_ICON)
-	 * recolored by {@link SlimeShading#paint} at the quantized time {@code phase} (0..31 of a period). {@code palette}
+	 * recolored by {@link SlimeShading#paint} at the tick step {@code phase} (0..period-1). {@code palette}
 	 * null = uncolored (the rainbow). The effect's numbers are part of the key.
 	 */
 	public record SlimeKey(Identifier baseTexture, TrimPalette palette, StyleEffect.Slime effect, int phase, Kind kind)
@@ -131,6 +131,9 @@ public final class CustomTrimTextureCache {
 
 	/** Overlay steps (half a tick each) kept per base and mask: a few ticks of slack for clock jitter and wearers. */
 	public static final int LIVE_OVERLAY_STEPS = 6;
+
+	/** Slime steps (one per tick) kept per stream (same base, palette, effect, kind): a few ticks of slack, not a period. */
+	public static final int LIVE_SLIME_STEPS = 4;
 
 	public record AlphaMask(int width, int height, int[] alpha) {
 	}
@@ -158,6 +161,8 @@ public final class CustomTrimTextureCache {
 	private final Map<Identifier, Optional<AlphaMask>> trimAlpha = new HashMap<>();
 	/** Overlay steps held per (base, mask) stream, least recently used first (see {@link #trimOverlaySteps}). */
 	private final Map<OverlayStream, Set<Long>> overlaySteps = new HashMap<>();
+	/** Slime steps held per stream (the key with phase 0), least recently used first (see {@link #trimSlimeSteps}). */
+	private final Map<SlimeKey, Set<Integer>> slimeSteps = new HashMap<>();
 	private final IdPool ids = new IdPool();
 	private final Map<Identifier, Integer> slots = new HashMap<>();
 	private final List<Consumer<Identifier>> releaseListeners = new ArrayList<>();
@@ -185,6 +190,8 @@ public final class CustomTrimTextureCache {
 		Entry entry = cache.getOrCreate(key, k -> build(resources, k));
 		if (entry != null && key instanceof OverlayKey overlay) {
 			trimOverlaySteps(overlay);
+		} else if (entry != null && key instanceof SlimeKey slime) {
+			trimSlimeSteps(slime);
 		}
 		return Optional.ofNullable(entry);
 	}
@@ -201,6 +208,19 @@ public final class CustomTrimTextureCache {
 		Iterator<Long> eldest = steps.iterator();
 		while (steps.size() > LIVE_OVERLAY_STEPS) {
 			cache.remove(new OverlayKey(used.baseTexture(), used.mask(), eldest.next()));
+			eldest.remove();
+		}
+	}
+
+	/** Slime steps cycle through a whole period: per stream only the {@link #LIVE_SLIME_STEPS} most recently used stay cached. */
+	private void trimSlimeSteps(SlimeKey used) {
+		Set<Integer> steps = slimeSteps.computeIfAbsent(
+			new SlimeKey(used.baseTexture(), used.palette(), used.effect(), 0, used.kind()), s -> new LinkedHashSet<>());
+		steps.remove(used.phase());
+		steps.add(used.phase()); // most recently used last
+		Iterator<Integer> eldest = steps.iterator();
+		while (steps.size() > LIVE_SLIME_STEPS) {
+			cache.remove(new SlimeKey(used.baseTexture(), used.palette(), used.effect(), eldest.next(), used.kind()));
 			eldest.remove();
 		}
 	}
@@ -244,6 +264,7 @@ public final class CustomTrimTextureCache {
 	/** Releases every texture (called on resource reload). */
 	public void clear() {
 		overlaySteps.clear();
+		slimeSteps.clear();
 		cache.clear();
 		trimAlpha.clear();
 	}

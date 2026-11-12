@@ -40,7 +40,7 @@ _Drafted 2026-11-11 against MC 26.3. Builds on `portal-styles.md` and `phase-3-s
 
 ## Slime (`trimsgalore:slime`, additive `minecraft:slime_ball`, uncolored: yes) - DONE (2026-11-11)
 - Look: shade = triangle wave of `bodyY / band_px - t / period_ticks` over shades 0..7, mixed with the trim's own
-  shade (`mix` 0.3). Defaults: period 80 ticks, band 16 px. No lighting change.
+  shade (`mix` 0.3). Defaults: period 60 ticks, band 24 px, one step per tick (user, 2026-11-12). No lighting change.
 - `bodyY` = height on the player in model pixels (0 head top .. 32 soles), from a fixed table of the 64x32 humanoid
   armor sheet (head 0-8, body and arms 8-20, legs and boots 20-32; top faces = part top, bottom faces = part
   bottom). Same table for both layers. Items and the dust icon: the icon row stretched to 0-32.

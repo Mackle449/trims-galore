@@ -13,18 +13,15 @@ import java.util.Map;
  * {@code fract(bodyY / band - t / period)}; colored: shade = {@code tri(phase) * 7 * (1 - mix) + own * mix} through the
  * palette (OKLab between shades), {@code tri} the triangle wave 0..1..0; uncolored: hue = phase x 360 degrees (one wheel
  * per band, seamless) with lightness/chroma from the texel's own shade on the {@link RainbowRamp} ramp.
- * Time is quantized to {@link #STEPS} per period for the texture cache ({@link #step}).
+ * Time advances one step per tick: {@code period} steps per period ({@link #step}), the cache's frames.
  */
 public final class SlimeShading {
-	/** Cached frames per period (the time phase is quantized to 1/32). */
-	public static final int STEPS = 32;
-
 	private SlimeShading() {
 	}
 
-	/** The cache phase of {@code timeTicks}: {@code round(t / period * 32) mod 32}. */
+	/** The step of {@code timeTicks}: {@code round(t) mod period} (one per tick; the workbench does the same). */
 	public static int step(double timeTicks, int periodTicks) {
-		return (int) Math.floorMod(Math.round(timeTicks / periodTicks * STEPS), (long) STEPS);
+		return (int) Math.floorMod(Math.round(timeTicks), (long) periodTicks);
 	}
 
 	/** Position in the band cycle, 0..1 (wraps seamlessly), for a body height and a time phase (0..1 of a period). */
@@ -74,10 +71,10 @@ public final class SlimeShading {
 
 	/**
 	 * The Slime frame: {@code alpha} is the base's ARGB (alpha says which texels are trim), {@code shades} each texel's
-	 * own shade; {@code palette} null = uncolored rainbow. {@code step} is the quantized time phase.
+	 * own shade; {@code palette} null = uncolored rainbow. {@code step} is the tick step 0..period-1 ({@link #step}).
 	 */
 	public static int[] paint(int[] alpha, int[] shades, int width, int height, TrimPalette palette, StyleEffect.Slime effect, int step) {
-		double timePhase = step / (double) STEPS;
+		double timePhase = step / (double) Math.max(1, effect.periodTicks());
 		int[] out = new int[alpha.length];
 		for (int i = 0; i < out.length; i++) {
 			int a = alpha[i] >>> 24;

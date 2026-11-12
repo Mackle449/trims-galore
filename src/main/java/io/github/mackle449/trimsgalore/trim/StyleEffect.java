@@ -351,11 +351,12 @@ public sealed interface StyleEffect {
 	/**
 	 * Slime: a gradient through the palette scrolls down the wearer's body, head to boots. Shade = triangle wave of
 	 * {@code bodyY / band_px - t / period_ticks} over the palette, mixed with the texel's own shade by {@code mix}
-	 * (0 = only the gradient, 1 = no gradient). Uncolored trims scroll a rainbow instead. No lighting change.
+	 * (0 = only the gradient, 1 = no gradient). Uncolored trims scroll a rainbow instead. No lighting change. Standard style: period 60 ticks (one step
+	 * per tick), band 24 px, mix 0.3.
 	 */
 	record Slime(int periodTicks, float bandPx, float mix) implements StyleEffect {
-		public static final int DEFAULT_PERIOD_TICKS = 80;
-		public static final float DEFAULT_BAND_PX = 16f;
+		public static final int DEFAULT_PERIOD_TICKS = 60;
+		public static final float DEFAULT_BAND_PX = 24f;
 		public static final float DEFAULT_MIX = 0.3f;
 
 		public static final MapCodec<Slime> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(

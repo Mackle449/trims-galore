@@ -38,6 +38,17 @@ class SlimeShadingTest {
 	}
 
 	@Test
+	void standardSlimeIsSixtyTicksBand24Mix03() {
+		assertEquals(60, SLIME.periodTicks());
+		assertEquals(24f, SLIME.bandPx());
+		assertEquals(0.3f, SLIME.mix());
+		// Step 15 of 60 is a quarter period: bodyY 0 sits at phase 0.75 (triangle 0.5) -> index 7 x 0.5 x 0.7.
+		double phase = SlimeShading.phase(0, SLIME.bandPx(), 15 / 60.0);
+		assertEquals(0.75, phase, 1e-9);
+		assertEquals(2.45, SlimeShading.shadeIndex(phase, 0, SLIME.mix()), 1e-6);
+	}
+
+	@Test
 	void helmetAndBootsShowDifferentShadesAtTheSameTime() {
 		// Head (bodyY 4) and boots (bodyY 28) at the same moment sit at different points of the wave.
 		int head = SlimeShading.color(GOLD, 3, 4, SLIME, 0.1);
@@ -47,10 +58,12 @@ class SlimeShadingTest {
 
 	@Test
 	void wrapIsSeamFree() {
-		assertEquals(0, SlimeShading.step(0, 80));
-		assertEquals(0, SlimeShading.step(80, 80)); // step 32 is step 0
-		assertEquals(16, SlimeShading.step(40, 80));
-		assertEquals(0, SlimeShading.step(79.9, 80));
+		assertEquals(0, SlimeShading.step(0, 60));
+		assertEquals(0, SlimeShading.step(60, 60)); // step 60 is step 0
+		assertEquals(30, SlimeShading.step(30, 60));
+		assertEquals(0, SlimeShading.step(59.6, 60));
+		assertEquals(59, SlimeShading.step(59.4, 60));
+		assertEquals(59, SlimeShading.step(-1, 60)); // before 0 it wraps, never negative
 		assertEquals(SlimeShading.color(GOLD, 2, 5, SLIME, 0.0), SlimeShading.color(GOLD, 2, 5, SLIME, 1.0));
 		double below = SlimeShading.shadeIndex(SlimeShading.phase(16 - 1e-7, 16f, 0), 2, 0.3f);
 		double above = SlimeShading.shadeIndex(SlimeShading.phase(16 + 1e-7, 16f, 0), 2, 0.3f);
@@ -61,10 +74,10 @@ class SlimeShadingTest {
 	@Test
 	void rainbowTurnsOnceAroundTheWheelPerBandAndKeepsTheOwnShadeRamp() {
 		int a = SlimeShading.rainbow(0, 0, SLIME, 0);
-		int b = SlimeShading.rainbow(0, 4, SLIME, 0);
-		assertNotEquals(a, b); // a quarter wheel apart
-		assertEquals(a, SlimeShading.rainbow(0, 16, SLIME, 0)); // one band later: the same hue
-		assertTrue(lightness(SlimeShading.rainbow(0, 4, SLIME, 0)) > lightness(SlimeShading.rainbow(7, 4, SLIME, 0)));
+		int b = SlimeShading.rainbow(0, 6, SLIME, 0);
+		assertNotEquals(a, b); // a quarter wheel apart (band 24 px)
+		assertEquals(a, SlimeShading.rainbow(0, 24, SLIME, 0)); // one band later: the same hue
+		assertTrue(lightness(SlimeShading.rainbow(0, 6, SLIME, 0)) > lightness(SlimeShading.rainbow(7, 6, SLIME, 0)));
 	}
 
 	@Test
