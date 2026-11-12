@@ -6,36 +6,36 @@ Phase 4 (trim designer) spec approved 2026-11-09 (`docs/plans/phase-4-designer.m
 in game (#42 station test). Styles: Echoing (#46), Slime + rainbow Pulsing (#47) merged; next polish and step 4.
 
 ## Decisions for this phase (and why)
-- Phase 4 (user, 2026-11-09): see the spec; per-piece editor, procedural shades, advanced mode pins shades,
-  written template consumed per use but copyable, inline storage + validation + write cooldown.
-- Design shading (user, 2026-11-10, tuned by eye vs vanilla): local ramps + bevel + face light + noise/glints;
-  constants tuned together (change one, re-render the vanilla comparison). CNN rejected.
-- Style tuning (user): pulsing depth 7, twinkling 60%, pulse floor OKLab L 0.25 (slide kept; v57 dim rejected). Cosmetics (user, 2026-11-10):
+- Phase 4 (user, 2026-11-09): see the spec.
+- Design shading (user, 2026-11-10): local ramps + bevel + face light + noise/glints, constants tuned together vs vanilla.
+- Style tuning (user): pulsing depth 7, twinkling halo 60%; pulse floor dropped (2026-11-11, not yet in game). Cosmetics (user, 2026-11-10):
   every look change goes to the workbench artifact before any in-game test; mockups artifact-only; trim it as we go.
   Workbench (user, 2026-11-11, v53): visuals + controls only, no prose ("i dont really read any of the text");
   OKLab-only mixer, no Data tab, no status list, no reach/gamut/tray. Ask decisions as real questions, not lists.
-- Portal styles (user, 2026-11-10; mockup v34): Gateway (nether star) = grayscale nether portal anim recolored by
-  palette (block-light floor 11). Voided (dragon's breath) = exact end portal look via patched shader (only
-  no-custom-shaders exception; shader-free alts rejected), layers recolored by palette (peak-channel x 1.25). Both ignore trim texel shades.
-- Style recipes (user, 2026-11-10): mixing takes no additives; styling = mortar + 1 dust + 1 additive -> 1 dust
-  (-1 durability, restyle replaces); milk bucket + 1 styled dust -> 1 uncolored dust (bucket back), the only uncolored route.
+- Portal styles (user, 2026-11-10; v34): Gateway = grayscale nether portal anim recolored by palette (light 11);
+  Voided = exact end portal via patched shader (only custom-shader exception), layers recolored. Both ignore texel shades.
+- Style recipes (user, 2026-11-10): see architecture.md (mixing, styling, milk = the only uncolored route).
 - Dust tuner (user, 2026-11-11; `docs/plans/dust-tuner.md`, workbench Tuner tab): pick each shade, station lists the
   materials; "tune armor" = a trimmed piece put back in, animation only. Pricing deferred ("worry about price later").
   Max customization (user): basic mode + per-style advanced options (no layer stack yet); "break-it" toggle lifts
-  limits for edge-case testing. Style by style; Pulsing mocked (v66, no presets yet); extras (glow, per-piece...) decided per style.
+  limits for edge-case testing. Style by style; Pulsing (v66) and Twinkling (v70) mocked; discuss a style's options before mocking.
+- Rule (user, 2026-11-11): every standard style = its tuner style at default settings; the workbench runs the game's exact
+  algorithm (specify JS-identical math, pin values in JUnit). Twinkling: procedural, never repeats, lightest shade, equal peaks.
 
 ## Done (newest first, keep the last few)
-- 2026-11-11 #49 dust tuner plan: per-style advanced Pulsing (slide / fade-between-colors with vanilla-shaped ramps,
-  loop past darkest). Workbench v66: Tuned dust in mixer/Worn, prose cut, Tuner 3D view + timeline.
-- 2026-11-11 #47 Slime (`client/render/slime`, slimeball) + rainbow uncolored Pulsing (`RainbowRamp`,
-  `StyleRenderer.pulsedPalette`); `bodyY`/`bodyX` moved to `client/render/BodyMap`.
+- 2026-11-11 #50 procedural Twinkling: `TwinklingMask` exact shared algorithm (`TwinklingParams` sparkles_per_tick
+  fround(32/3)/sparkle_ticks 8/peak; hash+stagger+per-cycle start+sin^2+3x3 halo x0.54, tile 64, half-tick steps);
+  OverlayMask frames are long steps, cache keeps 6 live steps; loop PNG/generator/`animation` deleted. Workbench v73 matches pins.
+- 2026-11-11 #49 dust tuner plan: per-style advanced Pulsing; workbench Tuner 3D view + timeline.
 
 ## Next
-1. User to see Slime + rainbow Pulsing in game (only client GameTest screenshots so far).
-2. Gateway: user picks smooth/contrast (v34). Station polish: preview button text truncated; swatch digits 0/2 odd glyphs.
-3. Spec/dispatch phase 4 step 4 (3D viewer); shading prototype `<git dir>/lean/specs/design-shading-*.py`.
-4. Dust tuner: next style's advanced options (style by style, after Pulsing); 3 open questions on the Tuner tab. Then dust separator (`docs/plans/dust-separator.md`, decisions inside; user, 2026-11-10).
-5. Workbench artifact (v66; keep Station and Styles tabs in sync): https://claude.ai/artifact/GYzpwdBMmn2zx4cJGn34gx
+1. Dispatch: drop the Pulsing dark floor in game (`StyleRenderer.shiftPalette`, tests); workbench already dropped it (v72).
+   Uncommitted: `docs/plans/dust-tuner.md` (Twinkling decisions + the standard=tuner rule) in the coordinator; commit when asked.
+2. User to see Slime, rainbow Pulsing and the new Twinkling in game (GameTest screenshots only so far).
+3. Gateway: user picks smooth/contrast (v34). Station polish: preview button text truncated; swatch digits 0/2 odd glyphs.
+4. Spec/dispatch phase 4 step 4 (3D viewer); shading prototype `<git dir>/lean/specs/design-shading-*.py`.
+5. Dust tuner: next style's advanced options (discuss first); 3 open questions on the Tuner tab. Then dust separator (`docs/plans/dust-separator.md`, decisions inside; user, 2026-11-10).
+6. Workbench artifact (v73; keep Station and Styles tabs in sync): https://claude.ai/artifact/GYzpwdBMmn2zx4cJGn34gx
 
 ## Gotchas / don'ts
 - See `docs/claude/architecture.md` (data, wire ids, mixins, test notes); keep it at 80 lines or fewer.
