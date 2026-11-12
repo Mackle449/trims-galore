@@ -1,5 +1,5 @@
 # Handoff
-_Updated: 2026-11-11 - at most 45 lines; update in place, don't append._
+_Updated: 2026-11-12 - at most 45 lines; update in place, don't append._
 
 ## Goal right now
 Phase 4 (trim designer) spec approved 2026-11-09 (`docs/plans/phase-4-designer.md`). Steps 1-3 merged and seen
@@ -23,19 +23,19 @@ in game (#42 station test). Styles: Echoing (#46), Slime + rainbow Pulsing (#47)
   algorithm (JS-identical math, pinned JUnit values). Twinkling: procedural, lightest shade, no uncolored mode.
 
 ## Done (newest first, keep the last few)
+- 2026-11-12 #52 Slime: period 60 / band 24 / mix 0.3, one step per tick (`step = floorMod(round(t), period)`, STEPS
+  removed, = workbench); Slime cache keeps 4 live steps per stream (`LIVE_SLIME_STEPS`).
 - 2026-11-12 #51 Pulsing dark floor dropped in game; milk rainbow Pulsing bottoms out ~0.04 L lighter.
-- 2026-11-11 #50 procedural Twinkling: `TwinklingMask` exact shared algorithm (`TwinklingParams` sparkles_per_tick
-  fround(32/3)/sparkle_ticks 8/peak; hash+stagger+per-cycle start+sin^2+3x3 halo x0.54, tile 64, half-tick steps);
-  OverlayMask frames are long steps, cache keeps 6 live steps; loop PNG/generator/`animation` deleted. Workbench v73 matches pins.
 
 ## Next
-1. Slime advanced (v76: period/direction/band, triangle/smooth/drip, shade range, mix): user to trim, then record in
-   the plan. Uncommitted: `docs/plans/dust-tuner.md` (Twinkling decisions + rule) in the coordinator; commit when asked.
-2. User to see Slime, rainbow Pulsing and the new Twinkling in game (GameTest screenshots only so far).
-3. Gateway: user picks smooth/contrast (v34). Station polish: preview button text truncated; swatch digits 0/2 odd glyphs.
-4. Spec/dispatch phase 4 step 4 (3D viewer); shading prototype `<git dir>/lean/specs/design-shading-*.py`.
-5. Dust tuner: next style after Slime (discuss first); 3 open questions on the Tuner tab. Then dust separator (`docs/plans/dust-separator.md`, decisions inside; user, 2026-11-10).
-6. Workbench artifact (v76; keep Station and Styles tabs in sync): https://claude.ai/artifact/GYzpwdBMmn2zx4cJGn34gx
+1. Uncommitted: `docs/plans/dust-tuner.md` (Twinkling, Slime advanced decisions + rule) in the coordinator; commit when asked.
+2. Magmatic advanced mocked (v82; user picked speed+source, hot spots, darkness range): lava flow/still, speed,
+   hot spots (share 0.2), hot color (orange / palette shade / picked), darkest shade (5). User to trim, then plan.
+3. User to see Slime, rainbow Pulsing and the new Twinkling in game (GameTest screenshots only so far).
+4. Gateway: user picks smooth/contrast (v34). Station polish: preview button text truncated; swatch digits 0/2 odd glyphs.
+5. Spec/dispatch phase 4 step 4 (3D viewer); shading prototype `<git dir>/lean/specs/design-shading-*.py`.
+6. Dust tuner: next style after Magmatic (discuss first); 3 open questions on the Tuner tab. Then dust separator (`docs/plans/dust-separator.md`, decisions inside; user, 2026-11-10).
+7. Workbench artifact (v82; keep Station and Styles tabs in sync): https://claude.ai/artifact/GYzpwdBMmn2zx4cJGn34gx
 
 ## Gotchas / don'ts
 - See `docs/claude/architecture.md` (data, wire ids, mixins, test notes); keep it at 80 lines or fewer.
