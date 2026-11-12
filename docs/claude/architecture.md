@@ -44,8 +44,8 @@ Permanent decisions and gotchas; specs in `docs/plans/` hold the why (styles: `p
     floor (a pale palette fades to its own darkest shade and stops). Uncolored: the
     `RainbowRamp` palette (L 0.93..0.29) of OKLab hue 29/60/105/145/200/262/320, index `floor(t/period+0.5) mod 7`
     (swaps at the darkest point), then the same shift (`StyleRenderer.pulsedPalette`).
-  - Slime (`client/render/slime`): trim texture recolored per frame (`SlimeKey`: base, palette/uncolored, 32 phases per
-    period): triangle wave of `BodyMap.bodyY/band - t/period` mixed with the texel's own shade; uncolored = rainbow hue.
+  - Slime (`client/render/slime`): trim texture recolored per frame (`SlimeKey`: base, palette/uncolored, one step per
+    tick): triangle wave of `BodyMap.bodyY/band - t/period` mixed with the texel's own shade; uncolored = rainbow hue.
   - Twinkling (`client/render/overlay`): second full-bright translucent pass, a white alpha mask computed from `sparkles_per_tick`/
     `sparkle_ticks` (`TwinklingMask`: seeded by pixel + cycle, never repeats). Frame keys are `long` steps; cache keeps few.
   - Magmatic / animated_texture (`client/render/lava`): the trim texture recolored per frame from a vanilla animated

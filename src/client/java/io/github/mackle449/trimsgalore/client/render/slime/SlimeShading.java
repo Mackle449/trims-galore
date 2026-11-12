@@ -74,10 +74,10 @@ public final class SlimeShading {
 
 	/**
 	 * The Slime frame: {@code alpha} is the base's ARGB (alpha says which texels are trim), {@code shades} each texel's
-	 * own shade; {@code palette} null = uncolored rainbow. {@code step} is the quantized time phase.
+	 * own shade; {@code palette} null = uncolored rainbow. {@code step} is the tick step 0..period-1 ({@link #step}).
 	 */
 	public static int[] paint(int[] alpha, int[] shades, int width, int height, TrimPalette palette, StyleEffect.Slime effect, int step) {
-		double timePhase = step / (double) STEPS;
+		double timePhase = step / (double) Math.max(1, effect.periodTicks());
 		int[] out = new int[alpha.length];
 		for (int i = 0; i < out.length; i++) {
 			int a = alpha[i] >>> 24;

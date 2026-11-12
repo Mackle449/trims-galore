@@ -3,8 +3,8 @@
 	"uncolored": true,
 	"effect": {
 		"type": "trimsgalore:slime",
-		"period_ticks": 80,
-		"band_px": 16,
+		"period_ticks": 60,
+		"band_px": 24,
 		"mix": 0.3
 	},
 	"description": {

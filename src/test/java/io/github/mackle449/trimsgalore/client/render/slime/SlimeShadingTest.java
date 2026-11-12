@@ -61,10 +61,10 @@ class SlimeShadingTest {
 	@Test
 	void rainbowTurnsOnceAroundTheWheelPerBandAndKeepsTheOwnShadeRamp() {
 		int a = SlimeShading.rainbow(0, 0, SLIME, 0);
-		int b = SlimeShading.rainbow(0, 4, SLIME, 0);
-		assertNotEquals(a, b); // a quarter wheel apart
-		assertEquals(a, SlimeShading.rainbow(0, 16, SLIME, 0)); // one band later: the same hue
-		assertTrue(lightness(SlimeShading.rainbow(0, 4, SLIME, 0)) > lightness(SlimeShading.rainbow(7, 4, SLIME, 0)));
+		int b = SlimeShading.rainbow(0, 6, SLIME, 0);
+		assertNotEquals(a, b); // a quarter wheel apart (band 24 px)
+		assertEquals(a, SlimeShading.rainbow(0, 24, SLIME, 0)); // one band later: the same hue
+		assertTrue(lightness(SlimeShading.rainbow(0, 6, SLIME, 0)) > lightness(SlimeShading.rainbow(7, 6, SLIME, 0)));
 	}
 
 	@Test
