@@ -275,7 +275,7 @@ public final class StyleRenderer {
 	 */
 	public static Optional<OverlayMask> overlay(StyleEffect effect) {
 		return switch (effect) {
-			case StyleEffect.Twinkling twinkling -> Optional.of(new TwinklingMask(twinkling.sparklesPerTick(), twinkling.sparkleTicks()));
+			case StyleEffect.Twinkling twinkling -> Optional.of(TwinklingMask.of(twinkling.sparklesPerTick(), twinkling.sparkleTicks()));
 			case StyleEffect.Animated animated -> Optional.empty();
 			case StyleEffect.Pulsing pulsing -> Optional.empty();
 			case StyleEffect.Glowing glowing -> Optional.empty();

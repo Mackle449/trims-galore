@@ -103,8 +103,8 @@ public class TwinklingClientGameTest implements FabricClientGameTest {
 		if (!(styles.twinkling().value().effect() instanceof StyleEffect.Twinkling effect) || !effect.equals(new StyleEffect.Twinkling())) {
 			throw new AssertionError("trimsgalore:twinkling is not the default procedural twinkling: " + styles.twinkling().value().effect());
 		}
-		TwinklingMask mask = new TwinklingMask(effect.sparklesPerTick(), effect.sparkleTicks());
-		notes.add("mask: " + mask + ", cycle " + mask.cycleSteps() + " steps");
+		TwinklingMask mask = TwinklingMask.of(effect.sparklesPerTick(), effect.sparkleTicks());
+		notes.add("mask: " + mask + ", cycle " + mask.cycleTicks() + " ticks");
 		Optional<Holder<TrimStyle>> none = Optional.empty();
 		Optional<Holder<TrimStyle>> twinkling = Optional.of(styles.twinkling());
 		Function<Optional<Holder<TrimStyle>>, Function<ItemStack, ItemStack>> trim = style -> stack -> {
