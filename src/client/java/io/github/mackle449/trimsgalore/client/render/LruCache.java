@@ -99,6 +99,15 @@ public final class LruCache<K, V> {
 		releaser.accept(slot.value());
 	}
 
+	/** Releases and forgets the entry for {@code key}, if cached; true if it was. */
+	public boolean remove(K key) {
+		Slot<V> slot = map.remove(key);
+		if (slot != null) {
+			release(slot);
+		}
+		return slot != null;
+	}
+
 	public int size() {
 		return map.size();
 	}

@@ -1,139 +1,151 @@
 package io.github.mackle449.trimsgalore.client.render.overlay;
 
 /**
- * The twinkling style's overlay: samples a loaded, looping sparkle animation (the style's {@code animation}
- * texture, {@code trimsgalore:overlay/twinkling} by default; generated once by {@code TwinklingAnimationGenerator}).
- * The animation is {@code frameCount} square {@code tile x tile} intensity frames; it tiles across the trim texture,
- * so a trim pixel at (x, y) shows {@code frame[(y mod tile) * tile + x mod tile]}, and non-trim pixels are 0.
+ * The twinkling style's overlay, computed from numbers and never repeating. Time is cut into steps (two per tick, so
+ * the sparkles move in half-tick steps, as smooth as the old cross-faded loop). Each pixel of a {@link #TILE} tile
+ * (wrapping at its edges; the tile repeats across the trim texture) lives in cycles of {@link #cycleSteps()}, offset
+ * by a per-pixel hash so cycles don't line up. In each (pixel, cycle) a hash of (pixel, cycle number) decides whether
+ * a sparkle fires, the step of the cycle it starts on and its peak, so every sparkle lands on a new random spot and
+ * no loop exists.
  *
- * <p>Each animation frame lasts {@code frameTime} ticks (the texture's {@code .mcmeta} {@code frametime}). With
- * {@code interpolate} (the {@code .mcmeta} flag, as vanilla's), each gap between consecutive frames, including last
- * to first, is cross-faded in {@link #SUB_STEPS} precomputed steps, so the mask has {@code frames * SUB_STEPS}
- * frames and {@code frameAt(t) = floor(t / frameTime * SUB_STEPS) mod frameCount}; without it,
- * {@code frameAt(t) = floor(t / frameTime) mod frames}. Sub-steps (not a continuous blend) keep the overlay texture
- * cache bounded: 4 per 2-tick frame is a step every half tick, smooth at 20 TPS.
+ * <p>A sparkle lasts {@code sparkleTicks} and eases as {@code sin^2(pi k / L)} (k = 0..L-1 steps in, L = its length in
+ * steps) up to the same peak every time: exactly 0 at its start and its end. {@code sparklesPerTick} is the number of
+ * new sparkle centres per tick per 16x16 texels; cycles are sized so each pixel starts {@code sparklesPerTick / 256}
+ * sparkles per tick (a cycle fires in about half the cases, more for very high rates; the rate tops out at one
+ * sparkle after another, 2 / L per step). The centres are then softened by a 3x3 halo (centre 1, orthogonal 0.35, diagonal 0.15,
+ * all x {@link #HALO_SCALE}), the values of the old generated loop.
  *
- * <p>Equality is identity: the loader makes one instance per animation per resource reload, and the overlay texture
- * cache (keyed by this mask) is cleared on reload too, so frames of a replaced animation are never reused.
+ * <p>Pure and deterministic: the same inputs give the same output, so tests and every viewer agree. Equality is by
+ * value, so the overlay texture cache keys it directly.
  */
-public final class TwinklingMask implements OverlayMask {
-	/** Cross-fade steps per frame gap when interpolating. */
-	public static final int SUB_STEPS = 4;
+public record TwinklingMask(float sparklesPerTick, int sparkleTicks) implements OverlayMask {
+	public static final int TILE = 64;
+	public static final int STEPS_PER_TICK = 2;
+	public static final double HALO_ORTHOGONAL = 0.35;
+	public static final double HALO_DIAGONAL = 0.15;
+	public static final double HALO_SCALE = 0.54; // (user, 2026-11-09: 60% strength, was 0.9)
+	/** Texels the rate is counted over (16x16). */
+	public static final int RATE_TEXELS = 256;
+	/** Share of cycles that fire a sparkle, unless the rate needs more. */
+	public static final double FIRE_CHANCE = 0.5;
+	private static final long SEED = 0x7472_696D_5F67_616CL; // "trim_gal"
 
-	private final String name;
-	private final int tile;
-	private final int frameTime;
-	private final int[][] frames;
-	private final int subSteps;
-
-	/**
-	 * @param name      for logs ({@link #toString()})
-	 * @param tile      frame width and height
-	 * @param frameTime ticks per frame, >= 1
-	 * @param frames    at least one frame of {@code tile * tile} intensities (row-major), clamped to [0, 255]
-	 */
-	public TwinklingMask(String name, int tile, int frameTime, int[][] frames) {
-		this(name, tile, frameTime, frames, false);
+	/** What a (pixel, cycle) holds: whether it fires and the step of the cycle it starts on. */
+	public record Sparkle(boolean fires, int start) {
 	}
 
-	/** As above; {@code interpolate} cross-fades consecutive frames in {@link #SUB_STEPS} steps. */
-	public TwinklingMask(String name, int tile, int frameTime, int[][] frames, boolean interpolate) {
-		if (tile < 1 || frameTime < 1 || frames.length < 1) {
-			throw new IllegalArgumentException("need tile, frameTime and frame count >= 1, got " + tile + ", " + frameTime + ", " + frames.length);
-		}
-		this.name = name;
-		this.tile = tile;
-		this.frameTime = frameTime;
-		this.subSteps = interpolate ? SUB_STEPS : 1;
-		this.frames = new int[frames.length][];
-		for (int f = 0; f < frames.length; f++) {
-			if (frames[f].length != tile * tile) {
-				throw new IllegalArgumentException("frame " + f + " has " + frames[f].length + " pixels, expected " + tile * tile);
-			}
-			this.frames[f] = new int[tile * tile];
-			for (int p = 0; p < tile * tile; p++) {
-				this.frames[f][p] = Math.clamp(frames[f][p], 0, 255);
-			}
+	public TwinklingMask {
+		if (!(sparklesPerTick > 0) || !Float.isFinite(sparklesPerTick) || sparkleTicks < 1) {
+			throw new IllegalArgumentException("need sparklesPerTick > 0 and sparkleTicks >= 1, got " + sparklesPerTick + ", " + sparkleTicks);
 		}
 	}
 
-	/**
-	 * Parses a vertical strip of square frames ({@code width x width} each, {@code height} a multiple of
-	 * {@code width}) given as one intensity per pixel, row-major.
-	 */
-	public static TwinklingMask fromStrip(String name, int width, int height, int[] intensity, int frameTime, boolean interpolate) {
-		if (width < 1 || height < width || height % width != 0) {
-			throw new IllegalArgumentException(name + ": a sparkle animation is a vertical strip of square frames, got "
-				+ width + "x" + height);
-		}
-		if (intensity.length != width * height) {
-			throw new IllegalArgumentException(name + ": expected " + width * height + " pixels, got " + intensity.length);
-		}
-		int[][] frames = new int[height / width][width * width];
-		for (int f = 0; f < frames.length; f++) {
-			System.arraycopy(intensity, f * width * width, frames[f], 0, width * width);
-		}
-		return new TwinklingMask(name, width, frameTime, frames, interpolate);
+	/** Steps in one sparkle. */
+	public int sparkleSteps() {
+		return sparkleTicks * STEPS_PER_TICK;
 	}
 
-	public int tile() {
-		return tile;
+	/** New sparkle centres per texel per step. */
+	private double ratePerStep() {
+		return sparklesPerTick / RATE_TEXELS / STEPS_PER_TICK;
 	}
 
-	public int frameTime() {
-		return frameTime;
+	/** Chance that a cycle fires a sparkle (a cycle must be at least one sparkle long). */
+	public double fireChance() {
+		return Math.min(1.0, Math.max(FIRE_CHANCE, ratePerStep() * sparkleSteps()));
 	}
 
-	/** Mask frames per animation frame: {@link #SUB_STEPS} when interpolating, else 1. */
-	public int subSteps() {
-		return subSteps;
-	}
-
-	/** Ticks in one loop. */
-	public int loopTicks() {
-		return frames.length * frameTime;
+	/** Steps in one cycle (at least one sparkle long): {@code fireChance / ratePerStep}, so the rate is as asked. */
+	public int cycleSteps() {
+		return Math.max(sparkleSteps(), (int) Math.round(fireChance() / ratePerStep()));
 	}
 
 	@Override
-	public int frameCount() {
-		return frames.length * subSteps;
+	public long frameAt(double timeTicks) {
+		return Double.isFinite(timeTicks) ? (long) Math.floor(timeTicks * STEPS_PER_TICK) : 0;
 	}
 
-	@Override
-	public int frameAt(double timeTicks) {
-		if (!Double.isFinite(timeTicks)) {
+	/** What pixel {@code px} (0..TILE*TILE-1) does in its cycle number {@code cycle}. */
+	public Sparkle sparkle(int px, long cycle) {
+		long h = mix(mix(px + SEED) + cycle);
+		boolean fires = unit(h) < fireChance();
+		int start = (int) Long.remainderUnsigned(mix(h ^ 0x1234_5678_9ABCL), cycleSteps() - sparkleSteps() + 1);
+		return new Sparkle(fires, start);
+	}
+
+	/** Pixel {@code px}'s time offset in steps (its cycle k covers steps k * cycleSteps - offset onward). */
+	public int cycleOffset(int px) {
+		return (int) Long.remainderUnsigned(mix(px ^ (SEED << 1)), cycleSteps());
+	}
+
+	/** The sparkle centre intensity (0..255, before the halo) of pixel {@code px} at {@code step}. */
+	public int centre(int px, long step) {
+		int cycleSteps = cycleSteps();
+		long t = step + cycleOffset(px);
+		Sparkle sparkle = sparkle(px, Math.floorDiv(t, cycleSteps));
+		if (!sparkle.fires()) {
 			return 0;
 		}
-		return (int) Math.floorMod((long) Math.floor(timeTicks / frameTime * subSteps), (long) frameCount());
+		int k = (int) Math.floorMod(t, cycleSteps) - sparkle.start();
+		return k < 0 || k >= sparkleSteps() ? 0 : envelope(k);
+	}
+
+	/** {@code 255 * sin^2(pi k / L)} for a sparkle {@code k} steps in: 0 at k = 0 and k = L. */
+	public int envelope(int k) {
+		int length = sparkleSteps();
+		int half = Math.min(k, length - k); // exact symmetry (sin(pi - x) rounds differently in floating point)
+		double s = Math.sin(Math.PI * half / length);
+		return (int) Math.clamp(Math.round(255 * s * s), 0, 255);
+	}
+
+	/** One step's tile after the halo: each pixel = {@code HALO_SCALE * max(weight * neighbour centre)}, wrapping at the edges. */
+	public int[] tile(long step) {
+		int[] centres = new int[TILE * TILE];
+		for (int p = 0; p < centres.length; p++) {
+			centres[p] = centre(p, step);
+		}
+		int[] out = new int[centres.length];
+		for (int y = 0; y < TILE; y++) {
+			for (int x = 0; x < TILE; x++) {
+				double best = 0;
+				for (int dy = -1; dy <= 1; dy++) {
+					for (int dx = -1; dx <= 1; dx++) {
+						double weight = dx == 0 && dy == 0 ? 1.0 : (dx == 0 || dy == 0 ? HALO_ORTHOGONAL : HALO_DIAGONAL);
+						best = Math.max(best, centres[Math.floorMod(y + dy, TILE) * TILE + Math.floorMod(x + dx, TILE)] * weight);
+					}
+				}
+				out[y * TILE + x] = (int) Math.clamp(Math.round(best * HALO_SCALE), 0, 255);
+			}
+		}
+		return out;
 	}
 
 	@Override
-	public void fill(int frame, int width, int height, int[] trimAlpha, int[] outAlpha) {
+	public void fill(long frame, int width, int height, int[] trimAlpha, int[] outAlpha) {
 		int n = width * height;
 		if (trimAlpha.length < n || outAlpha.length < n) {
 			throw new IllegalArgumentException("arrays must hold width * height = " + n + " pixels");
 		}
-		int f = Math.floorMod(frame, frameCount());
-		int[] from = frames[f / subSteps];
-		int[] to = frames[(f / subSteps + 1) % frames.length];
-		int step = f % subSteps; // 0 = exactly frame `from`
+		int[] tile = tile(frame);
 		for (int y = 0; y < height; y++) {
-			int row = (y % tile) * tile;
+			int row = (y % TILE) * TILE;
 			for (int x = 0; x < width; x++) {
 				int p = y * width + x;
-				if (trimAlpha[p] == 0) {
-					outAlpha[p] = 0;
-				} else {
-					int t = row + x % tile;
-					outAlpha[p] = from[t] + Math.round((to[t] - from[t]) * step / (float) subSteps);
-				}
+				outAlpha[p] = trimAlpha[p] == 0 ? 0 : tile[row + x % TILE];
 			}
 		}
 	}
 
-	@Override
-	public String toString() {
-		return "TwinklingMask[" + name + ", " + tile + "x" + tile + " x " + frames.length + " frames, " + frameTime + " ticks/frame"
-			+ (subSteps > 1 ? ", interpolated x" + subSteps : "") + "]";
+	/** A 64-bit avalanche hash (splitmix64's finalizer). */
+	private static long mix(long z) {
+		z += 0x9E37_79B9_7F4A_7C15L;
+		z = (z ^ (z >>> 30)) * 0xBF58_476D_1CE4_E5B9L;
+		z = (z ^ (z >>> 27)) * 0x94D0_49BB_1331_11EBL;
+		return z ^ (z >>> 31);
+	}
+
+	/** The top 53 bits of a hash as a double in [0, 1). */
+	private static double unit(long hash) {
+		return (hash >>> 11) * 0x1.0p-53;
 	}
 }

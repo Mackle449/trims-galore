@@ -23,8 +23,8 @@ class StyleEffectTest {
 	void defaultsApplyWhenFieldsAreOmitted() {
 		assertEquals(new StyleEffect.Pulsing(40, 7f), ok("{\"type\":\"trimsgalore:pulsing\"}"));
 		assertEquals(new StyleEffect.Glowing(), ok("{\"type\":\"trimsgalore:glowing\"}"));
-		assertEquals(new StyleEffect.Twinkling(Identifier.fromNamespaceAndPath("trimsgalore", "overlay/twinkling")),
-			ok("{\"type\":\"trimsgalore:twinkling\"}"));
+		assertEquals(new StyleEffect.Twinkling(32f / 3f, 8), ok("{\"type\":\"trimsgalore:twinkling\"}"));
+		assertEquals(new StyleEffect.Twinkling(), ok("{\"type\":\"trimsgalore:twinkling\"}"));
 		assertEquals(new StyleEffect.Magmatic(StyleEffect.Magmatic.Source.FLOW, 1f), ok("{\"type\":\"trimsgalore:magmatic\"}"));
 	}
 
@@ -49,8 +49,9 @@ class StyleEffectTest {
 	@Test
 	void explicitValuesOverrideDefaults() {
 		assertEquals(new StyleEffect.Pulsing(100, 3.5f), ok("{\"type\":\"trimsgalore:pulsing\",\"period_ticks\":100,\"depth\":3.5}"));
-		assertEquals(new StyleEffect.Twinkling(Identifier.fromNamespaceAndPath("mypack", "overlay/stars")),
-			ok("{\"type\":\"trimsgalore:twinkling\",\"animation\":\"mypack:overlay/stars\"}"));
+		assertEquals(new StyleEffect.Twinkling(5f, 3),
+			ok("{\"type\":\"trimsgalore:twinkling\",\"sparkles_per_tick\":5,\"sparkle_ticks\":3}"));
+		assertEquals(new StyleEffect.Twinkling(5f, 8), ok("{\"type\":\"trimsgalore:twinkling\",\"sparkles_per_tick\":5}"));
 		assertEquals(new StyleEffect.Magmatic(StyleEffect.Magmatic.Source.STILL, 2.5f),
 			ok("{\"type\":\"trimsgalore:magmatic\",\"source\":\"still\",\"speed\":2.5}"));
 		assertEquals(new StyleEffect.Magmatic(StyleEffect.Magmatic.Source.STILL, 1f), ok("{\"type\":\"trimsgalore:magmatic\",\"source\":\"still\"}"));
@@ -81,11 +82,17 @@ class StyleEffectTest {
 	}
 
 	@Test
-	void twinklingAnimationIsValidated() {
-		assertTrue(parse("{\"type\":\"trimsgalore:twinkling\",\"animation\":\"Not An Id\"}").isError());
-		assertTrue(parse("{\"type\":\"trimsgalore:twinkling\",\"animation\":5}").isError());
-		// The pre-asset params are no longer read; old style JSONs still load with the default loop.
-		assertEquals(new StyleEffect.Twinkling(), ok("{\"type\":\"trimsgalore:twinkling\",\"density\":0.5,\"duration_ticks\":3}"));
+	void twinklingParamsAreValidated() {
+		assertEquals(new StyleEffect.Twinkling(), ok("{\"type\":\"trimsgalore:twinkling\"}"));
+		assertTrue(parse("{\"type\":\"trimsgalore:twinkling\",\"sparkles_per_tick\":0}").isError());
+		assertTrue(parse("{\"type\":\"trimsgalore:twinkling\",\"sparkles_per_tick\":-0.1}").isError());
+		assertTrue(parse("{\"type\":\"trimsgalore:twinkling\",\"sparkles_per_tick\":257}").isError());
+		assertTrue(parse("{\"type\":\"trimsgalore:twinkling\",\"sparkles_per_tick\":256}").isSuccess());
+		assertTrue(parse("{\"type\":\"trimsgalore:twinkling\",\"sparkle_ticks\":0}").isError());
+		assertTrue(parse("{\"type\":\"trimsgalore:twinkling\",\"sparkle_ticks\":201}").isError());
+		assertTrue(parse("{\"type\":\"trimsgalore:twinkling\",\"sparkle_ticks\":\"x\"}").isError());
+		// The old loop field is gone: ignored like any unknown field.
+		assertEquals(new StyleEffect.Twinkling(), ok("{\"type\":\"trimsgalore:twinkling\",\"animation\":\"mypack:overlay/stars\"}"));
 	}
 
 	@Test
@@ -105,7 +112,7 @@ class StyleEffectTest {
 		assertThrows(IllegalArgumentException.class, () -> new StyleEffect.Pulsing(10, Float.NaN));
 		assertThrows(IllegalArgumentException.class, () -> new StyleEffect.Pulsing(10, 0f));
 		assertThrows(IllegalArgumentException.class, () -> new StyleEffect.Pulsing(10, 7.01f));
-		assertThrows(IllegalArgumentException.class, () -> new StyleEffect.Twinkling(null));
+		assertThrows(IllegalArgumentException.class, () -> new StyleEffect.Twinkling(0f, 8));
 		assertThrows(IllegalArgumentException.class, () -> new StyleEffect.Magmatic(StyleEffect.Magmatic.Source.FLOW, 0f));
 	}
 
@@ -113,7 +120,7 @@ class StyleEffectTest {
 	void roundTripKeepsTypeAndValues() {
 		for (StyleEffect effect : new StyleEffect[] {
 			new StyleEffect.Pulsing(12, 2.5f), new StyleEffect.Glowing(),
-			new StyleEffect.Twinkling(Identifier.fromNamespaceAndPath("mypack", "overlay/stars")), new StyleEffect.Magmatic(StyleEffect.Magmatic.Source.STILL, 0.75f)}) {
+			new StyleEffect.Twinkling(5f, 3), new StyleEffect.Magmatic(StyleEffect.Magmatic.Source.STILL, 0.75f)}) {
 			JsonElement json = StyleEffect.CODEC.encodeStart(JsonOps.INSTANCE, effect).getOrThrow();
 			assertEquals("trimsgalore:" + effect.kind().id().getPath(), json.getAsJsonObject().get("type").getAsString());
 			assertEquals(effect, StyleEffect.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow());

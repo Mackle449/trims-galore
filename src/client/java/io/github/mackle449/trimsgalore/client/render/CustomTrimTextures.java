@@ -23,7 +23,7 @@ public final class CustomTrimTextures {
 
 	/**
 	 * Reload listener: drops every runtime texture (and memoized blend palette) so rebuilt resources are picked up,
-	 * reloads the twinkling sparkle animation, forgets the loaded lava and Voided's meshes.
+	 * forgets the loaded lava and Voided's meshes.
 	 */
 	public static ResourceManagerReloadListener reloadListener() {
 		return (ResourceManager manager) -> {
@@ -34,7 +34,6 @@ public final class CustomTrimTextures {
 			}
 			DesignTextureCache.shared().clear();
 			BlendPaletteResolver.clear();
-			TwinklingAnimations.reload(manager);
 			LavaAnimations.reload();
 			VoidedRenderer.clearCaches();
 			EchoingTrims.reset(Minecraft.getInstance());

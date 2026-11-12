@@ -26,7 +26,7 @@ import net.minecraft.util.ARGB;
 /**
  * Draws a style's {@link OverlayMask} as a second pass over the trim, everywhere the trim draws. The overlay frame
  * texture (white, alpha = intensity; see {@link CustomTrimTextureCache.OverlayKey}) is tinted by
- * {@link StyleRenderer#overlayTint} (twinkling: near-white with a hint of the palette's hue; other overlays: palette
+ * {@link StyleRenderer#overlayTint} (twinkling: the palette's lightest shade; other overlays: palette
  * index 0) and drawn full-bright with translucent blending.
  *
  * <p>Render type: translucent, no custom shader. Items use {@code RenderTypes.itemTranslucent} (with light emission
@@ -61,7 +61,7 @@ public final class TrimOverlays {
 	}
 
 	/** The frame of {@code mask} to show now. */
-	public static int frameNow(OverlayMask mask) {
+	public static long frameNow(OverlayMask mask) {
 		return mask.frameAt(StyleRenderer.clientTime());
 	}
 

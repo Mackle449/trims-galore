@@ -6,7 +6,6 @@ import io.github.mackle449.trimsgalore.client.render.CustomTrimTextureCache;
 import io.github.mackle449.trimsgalore.client.render.CustomTrimTextures;
 import io.github.mackle449.trimsgalore.client.render.PixelImage;
 import io.github.mackle449.trimsgalore.client.render.StyleRenderer;
-import io.github.mackle449.trimsgalore.client.render.TwinklingAnimations;
 import io.github.mackle449.trimsgalore.client.render.overlay.TwinklingMask;
 import io.github.mackle449.trimsgalore.item.TrimsGaloreItems;
 import io.github.mackle449.trimsgalore.trim.DustComposition;
@@ -51,8 +50,8 @@ import net.minecraft.world.item.equipment.trim.TrimPatterns;
 import net.minecraft.world.level.block.Blocks;
 
 /**
- * Phase 3 step 3a acceptance: the twinkling overlay pass (sampling the shipped sparkle loop
- * {@code trimsgalore:overlay/twinkling}), at midnight with no block light.
+ * Acceptance of the procedural twinkling overlay pass ({@code TwinklingMask}, never repeating), at midnight with no
+ * block light.
  *
  * <ul>
  *   <li>Worn (armor stand, a vivid red {@code Colors} trim on iron so trim pixels stand out): twinkling shots at
@@ -60,9 +59,9 @@ import net.minecraft.world.level.block.Blocks;
  *       trim (where the unstyled trim differs from untrimmed armor).</li>
  *   <li>Item frame (the FIXED item path held and dropped items share) and inventory icons: twinkling chestplate and
  *       dust differ between two times (the GUI item cache must redraw them).</li>
- *   <li>No texture leak: after rendering well over a full loop the cache holds at most one loop of overlay frames
- *       (and never more than its byte budget); after a resource reload it holds 0 bytes and 0 texture ids, and
- *       the sparkle animation was reloaded (a new mask instance).</li>
+ *   <li>No texture leak: after rendering many hundreds of steps (nothing repeats) the cache holds only a few recent
+ *       steps ({@code LIVE_OVERLAY_STEPS}) of overlay frames, far under its byte budget; after a resource reload it
+ *       holds 0 bytes and 0 texture ids.</li>
  * </ul>
  * Screenshots go to {@code twinkling-screenshots/}. Local only, like the other client GameTests.
  */
@@ -101,12 +100,11 @@ public class TwinklingClientGameTest implements FabricClientGameTest {
 		Styles styles = world.getServer().computeOnServer(s -> new Styles(
 			s.registryAccess().lookupOrThrow(Registries.TRIM_PATTERN).getOrThrow(TrimPatterns.SENTRY),
 			s.registryAccess().lookupOrThrow(TrimStyle.KEY).getOrThrow(ResourceKey.create(TrimStyle.KEY, TrimsGalore.id("twinkling")))));
-		if (!(styles.twinkling().value().effect() instanceof StyleEffect.Twinkling effect)
-			|| !effect.animation().equals(StyleEffect.Twinkling.DEFAULT_ANIMATION)) {
-			failures.add("trimsgalore:twinkling is not the shipped twinkling loop: " + styles.twinkling().value().effect());
+		if (!(styles.twinkling().value().effect() instanceof StyleEffect.Twinkling effect) || !effect.equals(new StyleEffect.Twinkling())) {
+			throw new AssertionError("trimsgalore:twinkling is not the default procedural twinkling: " + styles.twinkling().value().effect());
 		}
-		TwinklingMask mask = context.computeOnClient(mc -> TwinklingAnimations.get(StyleEffect.Twinkling.DEFAULT_ANIMATION).orElseThrow());
-		notes.add("animation: " + mask);
+		TwinklingMask mask = new TwinklingMask(effect.sparklesPerTick(), effect.sparkleTicks());
+		notes.add("mask: " + mask + ", cycle " + mask.cycleSteps() + " steps");
 		Optional<Holder<TrimStyle>> none = Optional.empty();
 		Optional<Holder<TrimStyle>> twinkling = Optional.of(styles.twinkling());
 		Function<Optional<Holder<TrimStyle>>, Function<ItemStack, ItemStack>> trim = style -> stack -> {
@@ -162,26 +160,26 @@ public class TwinklingClientGameTest implements FabricClientGameTest {
 		}
 		requireDiffers("worn: twinkling t=0 vs t=3", stand, sequence.get(0), sequence.get(1));
 		requireDiffers("worn: twinkling t=3 vs t=6", stand, sequence.get(1), sequence.get(2));
-		// Same frame, same picture: the overlay depends only on the clock.
-		StyleRenderer.overrideClock(mask.loopTicks() + 0.0);
-		requireIdentical("worn: twinkling t=0 vs one loop later", stand, sequence.get(0),
-			wornShot(context, world, dir, "worn_red_twinkling_loop", trim.apply(twinkling)));
+		// Same step, same picture: the overlay depends only on the clock (every viewer sees the same sparkles).
+		StyleRenderer.overrideClock(0.0);
+		requireIdentical("worn: twinkling t=0 again", stand, sequence.get(0),
+			wornShot(context, world, dir, "worn_red_twinkling_again", trim.apply(twinkling)));
 
-		// ---- no frame leak: render well over a full loop, then check the cache ----
-		int ticks = (mask.loopTicks() * 2 + 10) * 2; // half-tick clock steps: every interpolated sub-frame is drawn
+		// ---- no frame leak: nothing repeats, so step through many hundreds of steps, then check the cache ----
+		int ticks = 600; // half-tick clock steps, each a new overlay frame
 		for (int t = 0; t < ticks; t++) {
-			StyleRenderer.overrideClock(t * 0.5);
+			StyleRenderer.overrideClock(100 + t * 0.5);
 			context.waitTick();
 		}
 		long[] afterFrames = cacheStats(context);
-		notes.add("cache after " + ticks + " ticks: " + afterFrames[0] + " B in " + afterFrames[1]
+		notes.add("cache after " + ticks + " new steps: " + afterFrames[0] + " B in " + afterFrames[1]
 			+ " textures (budget " + afterFrames[2] + " B)");
-		long loopBound = mask.frameCount() * WORN_FRAME_BYTES + 64 * 1024; // one loop of frames + the trim textures
-		if (afterFrames[0] > afterFrames[2] || afterFrames[0] > loopBound) {
-			failures.add("cache grew past one loop: " + afterFrames[0] + " B (loop bound " + loopBound + ", budget " + afterFrames[2] + ")");
+		long liveBound = (CustomTrimTextureCache.LIVE_OVERLAY_STEPS + 2) * WORN_FRAME_BYTES + 128 * 1024; // recent steps + trim textures
+		if (afterFrames[0] > afterFrames[2] || afterFrames[0] > liveBound) {
+			failures.add("cache not bounded over many steps: " + afterFrames[0] + " B (bound " + liveBound + ", budget " + afterFrames[2] + ")");
 		}
-		if (afterFrames[0] < mask.frameCount() / 2 * WORN_FRAME_BYTES) {
-			failures.add("cache holds too few frames for a loop: " + afterFrames[0] + " B");
+		if (afterFrames[0] < 2 * WORN_FRAME_BYTES) {
+			failures.add("cache holds too few overlay frames: " + afterFrames[0] + " B");
 		}
 
 		// ---- in the world: item frame (the FIXED item path held and dropped items share) ----
@@ -234,11 +232,6 @@ public class TwinklingClientGameTest implements FabricClientGameTest {
 		CompletableFuture<Void> reload = context.computeOnClient(Minecraft::reloadResourcePacks);
 		context.waitFor(mc -> reload.isDone(), 20 * 120);
 		long[] afterReload = cacheStats(context);
-		boolean reloadedAnimation = context.computeOnClient(mc ->
-			TwinklingAnimations.get(StyleEffect.Twinkling.DEFAULT_ANIMATION).map(m -> m != mask).orElse(false));
-		if (!reloadedAnimation) {
-			failures.add("the sparkle animation was not reloaded with the resources");
-		}
 		notes.add("cache before reload " + beforeReload[0] + " B / " + beforeReload[1] + " textures, after "
 			+ afterReload[0] + " B / " + afterReload[1] + " textures / " + afterReload[3] + " ids");
 		if (beforeReload[0] == 0) {
