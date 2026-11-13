@@ -26,8 +26,8 @@ class GatewayShadingTest {
 		// Two bases with different RGB but the same alpha give identical output.
 		int[] light = {0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF};
 		int[] dark = {0xFF000000, 0xFF000000, 0xFF000000, 0xFF000000};
-		int[] out = LavaShading.recolor(light, 2, 2, BLUE, a, 0, false);
-		assertArrayEquals(out, LavaShading.recolor(dark, 2, 2, BLUE, a, 0, false));
+		int[] out = LavaShading.recolor(light, 2, 2, BLUE, a, 0);
+		assertArrayEquals(out, LavaShading.recolor(dark, 2, 2, BLUE, a, 0));
 		for (int i = 0; i < 4; i++) {
 			assertEquals(LavaShading.shade(BLUE, a.value(0, i % 2, i / 2)) & 0xFFFFFF, out[i] & 0xFFFFFF);
 			assertEquals(0xFF, out[i] >>> 24);
@@ -38,8 +38,6 @@ class GatewayShadingTest {
 	void brightestPortalIsPaletteIndexZeroAndNothingGlowsHot() {
 		assertEquals(BLUE.color(0), LavaShading.shade(BLUE, 1f));
 		assertEquals(BLUE.color(5), LavaShading.shade(BLUE, 0f));
-		// Magmatic would replace v = 1 with the hot color; gateway never does.
-		assertNotEquals(LavaShading.hotColor(BLUE), LavaShading.shade(BLUE, 1f));
 		double last = 2;
 		for (double v = 1; v >= 0; v -= 0.05) {
 			double l = LavaShading.lab(LavaShading.shade(BLUE, (float) v))[0];
@@ -49,15 +47,13 @@ class GatewayShadingTest {
 	}
 
 	@Test
-	void transparentPixelsAndAlphaAreKeptAndHotPathIsUnchanged() {
+	void transparentPixelsAndAlphaAreKept() {
 		LavaAnimation a = portal();
 		int[] base = {0, 0x80FFFFFF, 0, 0xFF123456};
-		int[] out = LavaShading.recolor(base, 2, 2, BLUE, a, 1, false);
+		int[] out = LavaShading.recolor(base, 2, 2, BLUE, a, 1);
 		assertEquals(0, out[0]);
 		assertEquals(0x80, out[1] >>> 24);
 		assertEquals(0xFF, out[3] >>> 24);
-		// The default overload is still the hot (magmatic) recolor.
-		assertArrayEquals(LavaShading.recolor(base, 2, 2, BLUE, a, 1, true), LavaShading.recolor(base, 2, 2, BLUE, a, 1));
 	}
 
 	@Test
@@ -74,8 +70,7 @@ class GatewayShadingTest {
 	void gatewayEffectGlowsAtBlockLightEleven() {
 		StyleEffect.AnimatedTexture gateway = new StyleEffect.AnimatedTexture(Identifier.withDefaultNamespace("block/nether_portal"), 1f, 11);
 		assertTrue(gateway.supportsUncolored());
-		assertFalse(gateway.hot());
-		StyleRenderer.Look look = StyleRenderer.designedLook(gateway);
+				StyleRenderer.Look look = StyleRenderer.designedLook(gateway);
 		assertTrue(look.animated());
 		assertEquals(11, look.lightEmission());
 		// Armor: block light is a floor at 11, sky light is not touched, in dark and lit areas alike.
