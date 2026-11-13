@@ -20,7 +20,10 @@ import java.util.Set;
  * texture's own colors in rank order, so integer indices give its exact pixels.
  */
 public final class EchoingAnimation {
-	/** Cross-fade sub-steps per source frame (sculk: 20 ticks per frame, so a step every 2 ticks). */
+	/** Playback speed relative to the texture's mcmeta durations (user, 2026-11-12: twice vanilla). Applied to time. */
+	public static final double SPEED = 2.0;
+
+	/** Cross-fade sub-steps per source frame (sculk: 20 ticks per frame at {@link #SPEED} 2 = 10 ticks, so a step every tick). */
 	public static final int STEPS = 10;
 
 	private final LavaAnimation ranks;
@@ -109,7 +112,7 @@ public final class EchoingAnimation {
 
 	/** The frame at a client time in ticks (periodic, deterministic). */
 	public int frameAt(double timeTicks) {
-		return ranks.frameAt(timeTicks, 1.0);
+		return ranks.frameAt(timeTicks, SPEED);
 	}
 
 	/** The fractional palette index (0 = lightest, 7 = darkest) at texel (x, y) of {@code frame}, tiled. */

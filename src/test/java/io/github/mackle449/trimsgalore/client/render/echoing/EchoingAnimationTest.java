@@ -41,8 +41,14 @@ class EchoingAnimationTest {
 	void framesBlendByInterpolatingTheIndex() {
 		EchoingAnimation a = sculk();
 		assertEquals(2 * EchoingAnimation.STEPS, a.frameCount());
-		// Halfway into frame 0 (tick 10): texel 0 goes from index 7 toward 0 (frame 1 holds the lightest there).
-		int half = a.frameAt(10.0);
+		// Twice vanilla: a 20-tick source frame lasts 10 ticks. Tick 0 = frame 0, tick 5 = halfway, tick 10 = frame 1 start.
+		assertEquals(0, a.frameAt(0.0));
+		assertEquals(EchoingAnimation.STEPS, a.frameAt(10.0));
+		assertEquals(0, a.frameAt(20.0), "loop of 2 frames = 20 ticks");
+		// One cross-fade step per tick at most.
+		assertEquals(1, a.frameAt(1.0));
+		// Halfway into frame 0 (tick 5): texel 0 goes from index 7 toward 0 (frame 1 holds the lightest there).
+		int half = a.frameAt(5.0);
 		assertEquals(EchoingAnimation.STEPS / 2, half);
 		assertEquals(3.5, a.index(half, 0, 0), 1e-5);
 		// Tiling 1:1.
