@@ -19,7 +19,7 @@ public record TwinklingMask(TwinklingParams params) implements OverlayMask {
 	public static final int STEPS_PER_TICK = 2;
 	public static final double HALO_ORTHOGONAL = 0.35;
 	public static final double HALO_DIAGONAL = 0.15;
-	public static final double HALO_SCALE = 0.54; // (user, 2026-11-09: 60% strength, was 0.9)
+	public static final double HALO_SCALE = 1.0; // (user, 2026-11-12: was 0.54)
 
 	/** The standard Twinkling style's mask. */
 	public TwinklingMask() {

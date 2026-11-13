@@ -38,9 +38,6 @@ public sealed interface StyleEffect {
 		/** Time multiplier (1 = the texture's own pace). */
 		float speed();
 
-		/** True if the brightest spots glow toward a hot color (magmatic); false = palette shades only. */
-		boolean hot();
-
 		/** How far the light is raised toward 15 (1 = full-bright, 11/15 = block light 11). */
 		float glow();
 
@@ -213,11 +210,6 @@ public sealed interface StyleEffect {
 		}
 
 		@Override
-		public boolean hot() {
-			return true;
-		}
-
-		@Override
 		public float glow() {
 			return 1f;
 		}
@@ -233,7 +225,7 @@ public sealed interface StyleEffect {
 	 * ({@code source}, read at runtime, never copied): value = the texture's luminance, shade from the trim's palette
 	 * in OKLab, the trim's own shades ignored. {@code light} is the block light the trim glows at (0-15, default 15);
 	 * {@code speed} multiplies time. Gateway (the nether portal) is this effect as data: {@code block/nether_portal},
-	 * light 11. Uncolored trims show the texture's own colors. Unlike {@link Magmatic} it has no hot spot.
+	 * light 11. Uncolored trims show the texture's own colors. Like {@link Magmatic} it is palette shades only.
 	 */
 	record AnimatedTexture(Identifier source, float speed, int light) implements Animated {
 		public static final int DEFAULT_LIGHT = 15;
@@ -256,11 +248,6 @@ public sealed interface StyleEffect {
 		@Override
 		public Identifier texture() {
 			return source;
-		}
-
-		@Override
-		public boolean hot() {
-			return false;
 		}
 
 		@Override

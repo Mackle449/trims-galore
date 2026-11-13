@@ -10,15 +10,6 @@ class LavaShadingTest {
 	private static final TrimPalette BLUE = TrimPalette.of(
 		0xFFD8E6FF, 0xFFA8C4F2, 0xFF7BA0E0, 0xFF557FC8, 0xFF3A62AA, 0xFF284A8C, 0xFF1B336B, 0xFF10204A);
 
-	private static double hue(double[] lab) {
-		return Math.atan2(lab[2], lab[1]);
-	}
-
-	private static double hueDistance(double a, double b) {
-		double d = Math.abs(a - b) % (2 * Math.PI);
-		return d > Math.PI ? 2 * Math.PI - d : d;
-	}
-
 	@Test
 	void shadeMappingRunsFromLightestToIndexFiveNeverTheDarkest() {
 		assertEquals(0.0, LavaShading.shadeIndex(1), 1e-12);
@@ -48,56 +39,16 @@ class LavaShadingTest {
 	}
 
 	@Test
-	void glowCurveIsASmoothstepFromPointEightToOne() {
-		assertEquals(0.0, LavaShading.glow(0), 1e-12);
-		assertEquals(0.0, LavaShading.glow(0.8), 1e-12);
-		assertEquals(1.0, LavaShading.glow(1), 1e-12);
-		assertEquals(0.5, LavaShading.glow(0.9), 1e-12);
-		assertEquals(0.0, LavaShading.glow(-1), 1e-12);
-		assertEquals(1.0, LavaShading.glow(2), 1e-12);
-		double last = -1;
-		for (double v = 0; v <= 1.0001; v += 0.01) {
-			double g = LavaShading.glow(v);
-			assertTrue(g >= last - 1e-12);
-			last = g;
+	void pixelColorsAreThePaletteShadeWithNoHotSpot() {
+		// Pinned: pixel = shadeAt(palette, (1 - v) * 5); v = 0.9 and 1 used to glow toward the hot color.
+		float[] vs = {0f, 0.5f, 0.9f, 1f};
+		double[] index = {5.0, 2.5, 0.5, 0.0};
+		for (int i = 0; i < 4; i++) {
+			assertEquals(LavaShading.shadeAt(BLUE, (1 - vs[i]) * 5), LavaShading.shade(BLUE, vs[i]), "v=" + vs[i]);
+			assertEquals(LavaShading.shadeAt(BLUE, index[i]), LavaShading.shade(BLUE, vs[i]), "v=" + vs[i]);
 		}
-		// smoothstep flattens at both ends: tiny slope near 0.8 and 1.0.
-		assertTrue(LavaShading.glow(0.81) < 0.01);
-		assertTrue(LavaShading.glow(0.99) > 0.99);
-	}
-
-	@Test
-	void hotColorIsBrightAndLeansTowardOrange() {
-		for (TrimPalette palette : new TrimPalette[] {BLUE,
-			TrimPalette.of(0xFFFFE9A0, 0xFFF5D060, 0xFFE0B040, 0xFFC09030, 0xFF9A7020, 0xFF705018, 0xFF503810, 0xFF30200A),
-			TrimPalette.of(0xFF404040, 0xFF383838, 0xFF303030, 0xFF282828, 0xFF202020, 0xFF181818, 0xFF101010, 0xFF080808)}) {
-			int hot = LavaShading.hotColor(palette);
-			assertEquals(0xFF, hot >>> 24, "opaque");
-			assertTrue(LavaShading.lab(hot)[0] >= LavaShading.HOT_MIN_LIGHTNESS - 0.01, "L=" + LavaShading.lab(hot)[0]);
-		}
-		double orange = hue(LavaShading.lab(LavaShading.LAVA_ORANGE));
-		int hot = LavaShading.hotColor(BLUE);
-		assertTrue(hueDistance(hue(LavaShading.lab(hot)), orange) < hueDistance(hue(LavaShading.lab(BLUE.color(0))), orange),
-			"hue moves toward orange");
-		assertTrue(hueDistance(hue(LavaShading.lab(hot)), orange) < 0.6, "and ends up warm");
-		int r = hot >> 16 & 0xFF, b = hot & 0xFF;
-		assertTrue(r > b, "warmer than blue: r=" + r + " b=" + b);
-		// A dark palette is lifted to a light, hot color.
-		assertTrue(LavaShading.lab(LavaShading.hotColor(TrimPalette.of(0xFF404040, 0xFF383838, 0xFF303030, 0xFF282828,
-			0xFF202020, 0xFF181818, 0xFF101010, 0xFF080808)))[0] >= 0.84);
-	}
-
-	@Test
-	void pixelColorsFollowTheCurves() {
-		int hot = LavaShading.hotColor(BLUE);
-		assertEquals(hot, LavaShading.color(BLUE, hot, 1f));
-		assertEquals(hot, LavaShading.color(BLUE, 1f));
-		assertEquals(BLUE.color(5), LavaShading.color(BLUE, hot, 0f));
-		assertEquals(LavaShading.shadeAt(BLUE, LavaShading.shadeIndex(0.6)), LavaShading.color(BLUE, hot, 0.6f));
-		// Between 0.8 and 1 it blends shade toward hot (OKLab lightness rises).
-		double l85 = LavaShading.lab(LavaShading.color(BLUE, hot, 0.85f))[0];
-		double l95 = LavaShading.lab(LavaShading.color(BLUE, hot, 0.95f))[0];
-		assertTrue(l95 >= l85 - 0.01);
+		assertEquals(BLUE.color(5) & 0xFFFFFF, LavaShading.shade(BLUE, 0f) & 0xFFFFFF);
+		assertEquals(BLUE.color(0) & 0xFFFFFF, LavaShading.shade(BLUE, 1f) & 0xFFFFFF, "brightest lava = shade 0, no hot color");
 	}
 
 	@Test
@@ -109,10 +60,9 @@ class LavaShadingTest {
 		assertEquals(base[3], out[3]);
 		assertEquals(0x80, out[0] >>> 24, "trim alpha kept");
 		assertEquals(0xFF, out[2] >>> 24);
-		int hot = LavaShading.hotColor(BLUE);
 		for (int i : new int[] {0, 2}) {
 			float v = a.value(1, i % 2, i / 2);
-			assertEquals(LavaShading.color(BLUE, hot, v) & 0xFFFFFF, out[i] & 0xFFFFFF);
+			assertEquals(LavaShading.shade(BLUE, v) & 0xFFFFFF, out[i] & 0xFFFFFF);
 		}
 	}
 }

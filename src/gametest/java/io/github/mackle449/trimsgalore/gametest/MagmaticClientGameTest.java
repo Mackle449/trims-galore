@@ -61,7 +61,7 @@ import net.minecraft.world.level.block.Blocks;
  *   <li>Worn (armor stand): shots at different times differ; against the unstyled trim only trim pixels change;
  *       the trim is as bright at midnight as at noon (full-bright) while the unstyled trim is darker at night.</li>
  *   <li>A trim texture frame (opaque base, so every texel is trim): a texel whose lava value is exactly 1 equals the
- *       palette hot color, and every texel equals {@link LavaShading#color}.</li>
+ *       palette shade 0 (no hot color), and every texel equals {@link LavaShading#shade}.</li>
  *   <li>Item frame (the FIXED item path held and dropped items share) and inventory icons: magmatic chestplate and
  *       dust differ between times (the GUI cache must redraw them); {@code lava_still} works too.</li>
  *   <li>Cache: bytes for a full loop of worn textures, chestplate icons and dust icons are reported.</li>
@@ -129,7 +129,7 @@ public class MagmaticClientGameTest implements FabricClientGameTest {
 			return stack;
 		};
 
-		// ---- one lava frame as a texture: v = 1 texels are the hot color ----
+		// ---- one lava frame as a texture: v = 1 texels are palette shade 0 ----
 		checkLavaTexture(context, flowAnimation, "lava_flow");
 		checkLavaTexture(context, stillAnimation, "lava_still");
 
@@ -292,7 +292,7 @@ public class MagmaticClientGameTest implements FabricClientGameTest {
 
 	/**
 	 * Builds the real cache texture of an opaque base at a source-frame boundary and checks every texel against
-	 * {@link LavaShading}: a texel at v = 1 is exactly the hot color.
+	 * {@link LavaShading}: a texel at v = 1 is exactly palette shade 0.
 	 */
 	private void checkLavaTexture(ClientGameTestContext context, LavaAnimation animation, String name) {
 		int frame = 0;
@@ -300,7 +300,7 @@ public class MagmaticClientGameTest implements FabricClientGameTest {
 		int[] result = context.computeOnClient(mc -> {
 			CustomTrimTextureCache cache = CustomTrimTextures.cache();
 			CustomTrimTextureCache.AlphaMask base = cache.trimAlpha(mc.getResourceManager(), OPAQUE_BASE).orElseThrow();
-			int hot = LavaShading.hotColor(RED);
+			int top = LavaShading.shade(RED, 1f);
 			// A source-frame boundary holding the brightest texel (v = 1 exactly).
 			for (int f = 0; f < animation.frameCount(); f += LavaAnimation.STEPS) {
 				boolean found = false;
@@ -321,14 +321,14 @@ public class MagmaticClientGameTest implements FabricClientGameTest {
 				for (int y = 0; y < base.height(); y++) {
 					for (int x = 0; x < base.width(); x++) {
 						float v = animation.value(f, x, y);
-						int expected = LavaShading.color(RED, hot, v) & 0xFFFFFF;
+						int expected = LavaShading.shade(RED, v) & 0xFFFFFF;
 						int actual = pixels.getPixel(x, y);
 						if ((actual & 0xFFFFFF) != expected || actual >>> 24 != 0xFF) {
 							wrong++;
 						}
 						if (v >= 1f) {
 							hotCount++;
-							if ((actual & 0xFFFFFF) != (hot & 0xFFFFFF)) {
+							if ((actual & 0xFFFFFF) != (top & 0xFFFFFF)) {
 								wrong++;
 							}
 						}
@@ -343,7 +343,7 @@ public class MagmaticClientGameTest implements FabricClientGameTest {
 		notes.add(name + " texture check: frame " + frame + ", " + hotTexels + " texels at v=1 on a " + result[3] + "x" + result[4]
 			+ " base, " + result[2] + " wrong");
 		if (frame < 0 || hotTexels == 0) {
-			failures.add(name + ": no v=1 texel found to check the hot color");
+			failures.add(name + ": no v=1 texel found to check shade 0");
 		}
 		if (result[2] != 0) {
 			failures.add(name + ": " + result[2] + " texels differ from LavaShading in the built texture");

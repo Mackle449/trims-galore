@@ -49,7 +49,7 @@ Permanent decisions and gotchas; specs in `docs/plans/` hold the why (styles: `p
   - Twinkling (`client/render/overlay`): second full-bright translucent pass, a white alpha mask computed from `sparkles_per_tick`/
     `sparkle_ticks` (`TwinklingMask`: seeded by pixel + cycle, never repeats). Frame keys are `long` steps; cache keeps few.
   - Magmatic / animated_texture (`client/render/lava`): the trim texture recolored per frame from a vanilla animated
-    texture read at runtime (value = luminance, shade from the palette in OKLab; magmatic adds hot spots). Gateway =
+    texture read at runtime (value = luminance, shade from the palette in OKLab; magmatic and gateway are both palette shades only). Gateway =
     `animated_texture` on `block/nether_portal`, block-light floor 11. Uncolored = the texture's own colors.
   - Voided (`client/render/voided`, end_portal): vanilla's `rendertype_end_portal.fsh` is read from resources at runtime
     and patched (`VoidedShaderPatch`): `COLORS` becomes a 32x1 color strip on `Sampler2` (16-bit per channel). Colors

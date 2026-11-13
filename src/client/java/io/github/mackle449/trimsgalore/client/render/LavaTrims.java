@@ -48,7 +48,7 @@ public final class LavaTrims {
 	 */
 	public static Optional<CustomTrimTextureCache.LavaKey> key(Identifier base, TrimPalette palette, StyleEffect.Animated effect) {
 		return LavaAnimations.get(effect.texture()).map(animation ->
-			new CustomTrimTextureCache.LavaKey(base, palette, animation, frame(animation, effect, StyleRenderer.clientTime()), effect.hot()));
+			new CustomTrimTextureCache.LavaKey(base, palette, animation, frame(animation, effect, StyleRenderer.clientTime())));
 	}
 
 	/** The lava mask frame for a time in ticks (in range, periodic, deterministic). */

@@ -82,13 +82,9 @@ public final class CustomTrimTextureCache {
 	/**
 	 * One frame of a magmatic trim: {@code baseTexture} (its alpha says which pixels are trim) recolored from the
 	 * lava animation by {@link LavaShading#recolor}. Keyed by the animation instance (one per source per reload).
-	 * Unlike overlay frames these are palette-specific, full textures. {@code hot} is false for gateway (palette shades only).
+	 * Unlike overlay frames these are palette-specific, full textures.
 	 */
-	public record LavaKey(Identifier baseTexture, TrimPalette palette, LavaAnimation animation, int frame, boolean hot) implements TextureKey {
-		/** A magmatic frame (with the hot glow). */
-		public LavaKey(Identifier baseTexture, TrimPalette palette, LavaAnimation animation, int frame) {
-			this(baseTexture, palette, animation, frame, true);
-		}
+	public record LavaKey(Identifier baseTexture, TrimPalette palette, LavaAnimation animation, int frame) implements TextureKey {
 	}
 
 	/**
@@ -355,7 +351,7 @@ public final class CustomTrimTextureCache {
 		for (int i = 0; i < argb.length; i++) {
 			argb[i] = base.alpha()[i] << 24;
 		}
-		int[] out = LavaShading.recolor(argb, base.width(), base.height(), key.palette(), key.animation(), key.frame(), key.hot());
+		int[] out = LavaShading.recolor(argb, base.width(), base.height(), key.palette(), key.animation(), key.frame());
 		NativeImage image = new NativeImage(base.width(), base.height(), false);
 		for (int y = 0; y < base.height(); y++) {
 			for (int x = 0; x < base.width(); x++) {

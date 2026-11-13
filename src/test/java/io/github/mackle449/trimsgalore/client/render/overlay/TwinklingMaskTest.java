@@ -27,20 +27,20 @@ class TwinklingMaskTest {
 	}
 
 	/**
-	 * Pinned values for checking the workbench's JS port (default params: R = Math.fround(32 / 3), D = 8, P = 1; tile
+	 * Pinned values for checking the workbench's JS port (default params, HALO_SCALE 1.0: R = Math.fround(32 / 3), D = 8, P = 1; tile
 	 * 64; t in ticks). Computed by an independent Python port of the same algorithm.
 	 */
 	@Test
 	void pinnedAlphaValues() {
 		double[][] pins = {
 			// x, y, t, alpha
-			{0, 0, 0.0, 0.008105738239128392},
-			{5, 7, 3.5, 0.18292160896332457},
-			{31, 40, 10.0, 0.18439719424546194},
-			{63, 63, 123.5, 0.04541613156391863},
-			{17, 2, 1000.0, 0.04773958900701108},
-			{40, 20, 77.5, 0.44723033975048115},
-			{28, 0, 2.5, 0.46342813324989257},
+			{0, 0, 0.0, 0.01501062636875628},
+			{5, 7, 3.5, 0.33874372030245287},
+			{31, 40, 10.0, 0.3414762856397443},
+			{63, 63, 123.5, 0.08410394734059005},
+			{17, 2, 1000.0, 0.08840664630927977},
+			{40, 20, 77.5, 0.8282043328712614},
+			{28, 0, 2.5, 0.8582002467590603},
 		};
 		for (double[] pin : pins) {
 			assertEquals(pin[3], DEFAULT.alpha((int) pin[0], (int) pin[1], pin[2]), 1e-9, Arrays.toString(pin));
@@ -126,7 +126,7 @@ class TwinklingMaskTest {
 	void alwaysLitWhenTheSparkleOutlastsTheCycle() {
 		TwinklingMask dense = TwinklingMask.of(256, 8); // cycle 1 tick < 8
 		assertEquals(1.0, dense.source(3, 3, 17.5));
-		assertEquals(0.54, dense.alpha(3, 3, 17.5), 1e-12);
+		assertEquals(1.0, dense.alpha(3, 3, 17.5), 1e-12);
 	}
 
 	@Test
