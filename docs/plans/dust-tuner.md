@@ -31,7 +31,7 @@ mockup and rejected: a pure gold palette priced as five materials.)
   at once (no ripple). A looping timeline: a color timeline on top, a result strip, a brightness curve below. The palette
   works in one of two modes:
   - **Slide** (color timeline unused): the old way; the curve slides each pixel through the palette's own shades.
-    Basic Pulsing stays exactly this, with its floor (a brightness-only dim was tried in v57 and rejected).
+    Basic Pulsing is this at default settings; its dark floor is dropped everywhere (user, 2026-11-11).
   - In both modes the curve only fades between shades: bottom = 7 shades darker, no extra darkening, no depth or
     dark-floor settings (user: "seems unnecessary"). "Past the darkest": hold on shade 7 (default) or loop back to the
     brightest (modular; the bottom is then a full 8-shade trip back to the start). Looping replaced the shade-rotation
@@ -41,9 +41,26 @@ mockup and rejected: a pure gold palette priced as five materials.)
     shape (lightness steps, chroma ratio, hue drift around shade 2) of the vanilla material nearest in hue (grays: the
     nearest gray material by lightness), with the picked color as the main shade (index 2).
   - The milk rainbow = a "fade between colors" preset over rainbow colors; a milked dust put in the tuner loads it.
+- **Twinkling** (user, 2026-11-11): standard sparkles are the palette's lightest shade, all equally bright, rendered
+  procedurally (never repeating). **Advanced** (workbench v75): sparkles per tick (per 16x16 texels), sparkle length,
+  shape (smooth / blink), size (1 pixel / soft halo / cross / big bloom), color (lightest shade, a picked palette
+  shade, random shade per sparkle), peak, glow on/off. No timeline graph. Dropped: near-white + hue hint, peak
+  variation, share of pixels, own-shade-lighter, flash/double shapes, sweeps, shade mask, trim dimming, rainbow.
+- **Slime** (user, 2026-11-12; workbench v81): standard = period 60, band 24, down, triangle, mix 0.3, one time step
+  per tick (32 per period read steppy). **Advanced:** period, band, direction (down / up), wave shape (triangle / smooth / sawtooth dark-to-light), own-shade mix.
+  Dropped: sideways, diagonals, drip, shade range (always all 8 shades).
+- **Magmatic** (user, 2026-11-12; workbench v83, game #53): standard = lava value straight onto the palette, brightest =
+  shade 0, darkest = shade 5; no hot spots, no hot color. **Advanced:** lava (flowing / still), speed, lightest shade,
+  darkest shade.
+- **Echoing** (user, 2026-11-12; workbench v87): standard breathing is twice vanilla sculk speed (a frame every 10
+  ticks). **Advanced:** breathing speed, bloom speed, bloom life, bloom color (lightest = standard / a palette shade),
+  idle pulse interval (0 = off), blooms on footsteps / sounds / attacks / getting hit. Dropped: speck glow, picked color, shade remap.
 - **No presets** in the tuner yet (user, 2026-11-11: "we'll get there"); only a milked dust loads its rainbow settings.
 - A **break-it toggle** lifts every limit in the mockup and flags what the server would clamp or reject.
 - Extra controls (per-shade glow, per-piece palettes, animated palettes, timing curves) are decided style by style.
+
+- **Rule (user, 2026-11-11):** every standard style is its tuner style at default settings (one parameterized
+  renderer per style), and the workbench always runs the game's exact algorithm.
 
 ## Defaults (proposed; change any)
 - **Block:** "Dust Tuner" (name open), its own block and screen; reuses the phase 4 preview widgets. Recipe: smithing
