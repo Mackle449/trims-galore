@@ -39,11 +39,23 @@ class StyleEffectTest {
 	}
 
 	@Test
-	void endPortalTakesBrightnessDefaulting125() {
-		assertEquals(new StyleEffect.EndPortal(1.25f), ok("{\"type\":\"trimsgalore:end_portal\"}"));
+	void endPortalTakesBrightnessDefaulting2UpTo8() {
+		assertEquals(new StyleEffect.EndPortal(2f), ok("{\"type\":\"trimsgalore:end_portal\"}"));
 		assertEquals(new StyleEffect.EndPortal(0.5f), ok("{\"type\":\"trimsgalore:end_portal\",\"brightness\":0.5}"));
-		assertTrue(parse("{\"type\":\"trimsgalore:end_portal\",\"brightness\":2.5}").error().isPresent());
+		assertEquals(new StyleEffect.EndPortal(8f), ok("{\"type\":\"trimsgalore:end_portal\",\"brightness\":8}"));
+		assertTrue(parse("{\"type\":\"trimsgalore:end_portal\",\"brightness\":8.5}").error().isPresent());
 		assertTrue(new StyleEffect.EndPortal().supportsUncolored());
+	}
+
+	@Test
+	void slimeTakesOptionalShapeAndTrimBrightness() {
+		assertEquals(new StyleEffect.Slime(), ok("{\"type\":\"trimsgalore:slime\"}"));
+		assertEquals(new StyleEffect.Slime(60, 24f, 0.3f, StyleEffect.Slime.Shape.TRI, 0f), ok("{\"type\":\"trimsgalore:slime\"}"));
+		assertEquals(new StyleEffect.Slime(60, 24f, 0f, StyleEffect.Slime.Shape.SAW, 1f),
+			ok("{\"type\":\"trimsgalore:slime\",\"mix\":0,\"shape\":\"saw\",\"trim_brightness\":1}"));
+		assertEquals(StyleEffect.Slime.Shape.SINE, ((StyleEffect.Slime) ok("{\"type\":\"trimsgalore:slime\",\"shape\":\"sine\"}")).shape());
+		assertTrue(parse("{\"type\":\"trimsgalore:slime\",\"shape\":\"drip\"}").error().isPresent());
+		assertTrue(parse("{\"type\":\"trimsgalore:slime\",\"trim_brightness\":1.5}").error().isPresent());
 	}
 
 	@Test

@@ -139,7 +139,7 @@ public class GatewayClientGameTest implements FabricClientGameTest {
 		requireOnlyOnTrim("worn: colored gateway t=5", stand, trimMask, plain, red5);
 		requireDiffers("worn: colored gateway t=0 vs t=5", stand, red0, red5);
 
-		// ---- worn: uncolored (the portal's own colors) ----
+		// ---- worn: uncolored (the preset: the portal's own colors as a palette) ----
 		StyleRenderer.overrideClock(0.0);
 		PixelImage raw0 = wornShot(context, world, dir, "worn_uncolored_gateway_night_t00", trim.apply(uncolored).apply(style));
 		StyleRenderer.overrideClock(5.0);

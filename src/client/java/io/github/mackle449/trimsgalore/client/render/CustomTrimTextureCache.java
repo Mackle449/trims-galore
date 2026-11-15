@@ -61,7 +61,7 @@ public final class CustomTrimTextureCache {
 	}
 
 	/** Anything the cache can build a texture for; every key names the base texture it is derived from. */
-	public sealed interface TextureKey permits Key, OverlayKey, LavaKey, RawLavaKey, EchoKey, EchoPassiveKey, SlimeKey {
+	public sealed interface TextureKey permits Key, OverlayKey, LavaKey, EchoKey, EchoPassiveKey, SlimeKey {
 		Identifier baseTexture();
 	}
 
@@ -80,18 +80,12 @@ public final class CustomTrimTextureCache {
 	}
 
 	/**
-	 * One frame of a magmatic trim: {@code baseTexture} (its alpha says which pixels are trim) recolored from the
-	 * lava animation by {@link LavaShading#recolor}. Keyed by the animation instance (one per source per reload).
-	 * Unlike overlay frames these are palette-specific, full textures.
+	 * One frame of a magmatic or gateway trim: {@code baseTexture} (its alpha says which pixels are trim) recolored from
+	 * the animation by {@link LavaShading#recolor} over {@code range}. Keyed by the animation instance (one per source per
+	 * reload). Unlike overlay frames these are palette-specific, full textures.
 	 */
-	public record LavaKey(Identifier baseTexture, TrimPalette palette, LavaAnimation animation, int frame) implements TextureKey {
-	}
-
-	/**
-	 * One frame of an uncolored magmatic trim: {@code baseTexture}'s alpha marks the trim pixels, which take the lava
-	 * animation's own colors ({@link LavaShading#recolorRaw}). No palette.
-	 */
-	public record RawLavaKey(Identifier baseTexture, LavaAnimation animation, int frame) implements TextureKey {
+	public record LavaKey(Identifier baseTexture, TrimPalette palette, LavaShading.Range range, LavaAnimation animation, int frame)
+		implements TextureKey {
 	}
 
 	/**
@@ -114,8 +108,8 @@ public final class CustomTrimTextureCache {
 
 	/**
 	 * One frame of a Slime trim: {@code baseTexture} (a trim texture, or the dust icon with {@code kind} DUST_ICON)
-	 * recolored by {@link SlimeShading#paint} at the tick step {@code phase} (0..period-1). {@code palette}
-	 * null = uncolored (the rainbow). The effect's numbers are part of the key.
+	 * recolored by {@link SlimeShading#paint} at the tick step {@code phase} (0..period-1) with {@code palette}
+	 * (an uncolored trim's preset palette and settings). The effect's numbers are part of the key.
 	 */
 	public record SlimeKey(Identifier baseTexture, TrimPalette palette, StyleEffect.Slime effect, int phase, Kind kind)
 		implements TextureKey {
@@ -351,23 +345,7 @@ public final class CustomTrimTextureCache {
 		for (int i = 0; i < argb.length; i++) {
 			argb[i] = base.alpha()[i] << 24;
 		}
-		int[] out = LavaShading.recolor(argb, base.width(), base.height(), key.palette(), key.animation(), key.frame());
-		NativeImage image = new NativeImage(base.width(), base.height(), false);
-		for (int y = 0; y < base.height(); y++) {
-			for (int x = 0; x < base.width(); x++) {
-				image.setPixel(x, y, out[y * base.width() + x]);
-			}
-		}
-		return image;
-	}
-
-	/** An uncolored magmatic frame: the base alpha (the trim pixels) filled with the lava's own colors. */
-	private static NativeImage rawLavaFrame(AlphaMask base, RawLavaKey key) {
-		int[] argb = new int[base.alpha().length];
-		for (int i = 0; i < argb.length; i++) {
-			argb[i] = base.alpha()[i] << 24;
-		}
-		int[] out = LavaShading.recolorRaw(argb, base.width(), base.height(), key.animation(), key.frame());
+		int[] out = LavaShading.recolor(argb, base.width(), base.height(), key.palette(), key.range(), key.animation(), key.frame());
 		NativeImage image = new NativeImage(base.width(), base.height(), false);
 		for (int y = 0; y < base.height(); y++) {
 			for (int x = 0; x < base.width(); x++) {
@@ -495,12 +473,6 @@ public final class CustomTrimTextureCache {
 				mapped = echoPassiveFrame(base.get(), passive);
 			} else if (textureKey instanceof SlimeKey slime) {
 				mapped = slimeFrame(resources, slime);
-			} else if (textureKey instanceof RawLavaKey raw) {
-				Optional<AlphaMask> base = trimAlpha(resources, raw.baseTexture());
-				if (base.isEmpty()) {
-					return null;
-				}
-				mapped = rawLavaFrame(base.get(), raw);
 			} else {
 				mapped = paletted(resources, (Key) textureKey);
 			}

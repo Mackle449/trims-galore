@@ -37,7 +37,7 @@ public final class ItemTrimLayers {
 
 	/**
 	 * The custom palette to draw if the stack's resolved trim is {@link PaletteSource.Colors},
-	 * {@link PaletteSource.None} (the trim_base gray; the uncolored style supplies the colors) or
+	 * {@link PaletteSource.None} (an uncolored trim's preset palette, {@link UncoloredPresets}; else trim_base) or
 	 * {@link PaletteSource.Blend} (blended for the item's {@code minecraft:equippable} asset, so gold dust on gold
 	 * armor takes the darker palette as vanilla's icon {@code select} does), or a styled {@link PaletteSource.Ref}
 	 * (its palette as is: the style needs our layer); else vanilla handles it.
@@ -46,7 +46,8 @@ public final class ItemTrimLayers {
 		return TrimResolver.resolve(stack).flatMap(trim -> switch (trim.palette()) {
 			case PaletteSource.Colors colors -> Optional.of(colors.palette());
 			case PaletteSource.Blend blend -> BlendPaletteResolver.resolve(blend.composition(), equipmentAssetId(stack));
-			case PaletteSource.None none -> BlendPaletteResolver.palette(ArmorTrimTextures.BASE_PALETTE);
+			case PaletteSource.None none -> UncoloredPresets.palette(none, trim.style())
+				.or(() -> BlendPaletteResolver.palette(ArmorTrimTextures.BASE_PALETTE));
 			case PaletteSource.Ref ref -> trim.style().isPresent() || trim.pattern() instanceof PatternSource.Design
 				? BlendPaletteResolver.palette(ref.paletteId()) : Optional.empty();
 		});
@@ -104,24 +105,22 @@ public final class ItemTrimLayers {
 		if (base.isEmpty()) {
 			return;
 		}
-		Optional<ResolvedTrim> voided = TrimResolver.resolve(stack).filter(t -> VoidedRenderer.isVoided(t.style()));
-		if (voided.isPresent() && VoidedRenderer.appendItemLayer(state, base.get(),
-			voided.get().palette() instanceof PaletteSource.None ? Optional.empty() : Optional.of(palette),
-			VoidedRenderer.brightness(voided.get().style()), 			properties, localTransform, displayContext)) {
+		// Every palette kind arrives as colors: an uncolored trim's is its preset palette (see customPalette).
+		Optional<ResolvedTrim> resolved = TrimResolver.resolve(stack);
+		Optional<ResolvedTrim> voided = resolved.filter(t -> VoidedRenderer.isVoided(t.style()));
+		if (voided.isPresent() && VoidedRenderer.appendItemLayer(state, base.get(), palette,
+			VoidedRenderer.brightness(voided.get().palette(), voided.get().style()), properties, localTransform, displayContext)) {
 			return;
 		}
-		// Magmatic swaps the palette-remapped texture for this frame's lava recolor of the same base.
-		// Uncolored magma (palette None) takes the lava's own colors instead.
-		Optional<ResolvedTrim> resolved = TrimResolver.resolve(stack);
-		// Echoing: the lit sculk frame (its own colors when uncolored); specks come in appendTrimOverlay.
+		// Echoing: the lit sculk frame (specks come in appendTrimOverlay); Slime: the scrolling gradient; magmatic and
+		// gateway: this frame's recolor of the same base; else the (pulsed) palette.
 		CustomTrimTextureCache.TextureKey key = resolved
-			.<CustomTrimTextureCache.TextureKey>flatMap(t -> EchoingTrims.key(base.get(), t.palette(), t.style(), Optional.of(palette), false))
+			.<CustomTrimTextureCache.TextureKey>flatMap(t -> EchoingTrims.key(base.get(), t.style(), Optional.of(palette), false))
 			.or(() -> resolved.flatMap(t -> SlimeTrims.key(base.get(), t.palette(), t.style(), Optional.of(palette), CustomTrimTextureCache.Kind.TRIM))
 				.map(k -> (CustomTrimTextureCache.TextureKey) k))
-			.or(() -> resolved.flatMap(t -> LavaTrims.uncolored(t.palette(), t.style()))
-			.<CustomTrimTextureCache.TextureKey>flatMap(effect -> LavaTrims.rawKey(base.get(), effect).map(k -> k))
-			.or(() -> LavaTrims.animated(resolved.flatMap(ResolvedTrim::style))
-				.flatMap(effect -> LavaTrims.key(base.get(), palette, effect).map(k -> (CustomTrimTextureCache.TextureKey) k))))
+			.or(() -> resolved.flatMap(t -> LavaTrims.animated(t.style())
+				.flatMap(effect -> LavaTrims.key(base.get(), palette, LavaTrims.range(effect, t.palette(), t.style()), effect))
+				.map(k -> (CustomTrimTextureCache.TextureKey) k)))
 			.orElseGet(() -> new CustomTrimTextureCache.Key(base.get(), resolved
 				.map(t -> StyleRenderer.pulsedPalette(t.style(), t.palette(), palette))
 				.orElse(palette)));
@@ -194,7 +193,7 @@ public final class ItemTrimLayers {
 		Optional<ResolvedTrim> resolved = TrimResolver.resolve(stack);
 		Optional<Identifier> echoBase = baseTexture(equippable.slot());
 		Optional<CustomTrimTextureCache.EchoKey> echo = resolved.flatMap(t -> echoBase.flatMap(b ->
-			EchoingTrims.key(b, t.palette(), t.style(), Optional.of(palette), true)));
+			EchoingTrims.key(b, t.style(), Optional.of(palette), true)));
 		if (echo.isPresent()) {
 			appendOverlay(state, echoBase.get(), echo.get(), 0xFFFFFFFF, properties, localTransform, displayContext);
 			return;

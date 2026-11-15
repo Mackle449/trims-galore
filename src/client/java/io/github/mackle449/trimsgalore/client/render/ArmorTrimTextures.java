@@ -49,13 +49,16 @@ public final class ArmorTrimTextures {
 	/**
 	 * Picks the handle for a palette source: {@code Ref} goes through {@code refLookup} (vanilla's paletted
 	 * manager), {@code Colors} through {@code colorsLookup}, {@code Blend} through {@code blendResolver} (for the
-	 * equipment asset being rendered) and then {@code colorsLookup}; an empty result uses {@code fallback}.
+	 * equipment asset being rendered) and then {@code colorsLookup}, {@code None} takes {@code nonePalette} (an uncolored
+	 * trim's preset palette, {@link UncoloredPresets}) through {@code colorsLookup}; an empty result uses
+	 * {@code fallback} (trim_base).
 	 */
 	public static PalettedTextureManager.Handle select(
 		PaletteSource source,
 		Function<Identifier, PalettedTextureManager.Handle> refLookup,
 		Function<TrimPalette, Optional<? extends PalettedTextureManager.Handle>> colorsLookup,
 		Function<DustComposition, Optional<TrimPalette>> blendResolver,
+		Optional<TrimPalette> nonePalette,
 		Supplier<PalettedTextureManager.Handle> fallback
 	) {
 		return switch (source) {
@@ -63,7 +66,9 @@ public final class ArmorTrimTextures {
 			case PaletteSource.Colors colors -> colorsLookup.apply(colors.palette())
 				.<PalettedTextureManager.Handle>map(h -> h)
 				.orElseGet(fallback);
-			case PaletteSource.None none -> fallback.get(); // no palette: only an uncolored style draws it, else trim_base
+			case PaletteSource.None none -> nonePalette.flatMap(colorsLookup)
+				.<PalettedTextureManager.Handle>map(h -> h)
+				.orElseGet(fallback);
 			case PaletteSource.Blend blend -> blendResolver.apply(blend.composition())
 				.flatMap(colorsLookup)
 				.<PalettedTextureManager.Handle>map(h -> h)

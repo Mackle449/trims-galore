@@ -1,5 +1,7 @@
 package io.github.mackle449.trimsgalore.client.render.lava;
 
+import io.github.mackle449.trimsgalore.trim.TrimPalette;
+
 /**
  * A looping lava animation as a luminance field {@code v} in [0, 1], pure data (no Minecraft or GL classes). A client
  * loader reads vanilla's animated lava texture at runtime and hands over its frames (never copied into this repo).
@@ -23,8 +25,10 @@ public final class LavaAnimation {
 	private final int height;
 	private final float[][] frames;
 	private final int[] order;
-	/** The source frames' own RGB (row-major, alpha ignored), for uncolored trims; null if not supplied. */
+	/** The source frames' own RGB (row-major, alpha ignored), for the uncolored preset palette; null if not supplied. */
 	private final int[][] colors;
+	/** {@link #texturePalette}, computed on first use. */
+	private TrimPalette texturePalette;
 	/** Start tick of each mask frame within the cycle, plus the cycle length at the end. */
 	private final double[] starts;
 
@@ -39,7 +43,7 @@ public final class LavaAnimation {
 
 	/**
 	 * As above, also keeping the source frames' ARGB {@code colors} (one array per frame, same shape as {@code luma})
-	 * so {@link #color} can return the lava's real colors.
+	 * so {@link #texturePalette} can take the texture's own colors.
 	 */
 	public LavaAnimation(int width, int height, float[][] luma, int[][] colors, int[] order, int[] durations) {
 		this(width, height, luma, colors, order, durations, STEPS);
@@ -107,7 +111,7 @@ public final class LavaAnimation {
 		}
 	}
 
-	/** True if the real source colors are available ({@link #color}). */
+	/** True if the real source colors are available ({@link #texturePalette}). */
 	public boolean hasColors() {
 		return colors != null;
 	}
@@ -174,25 +178,24 @@ public final class LavaAnimation {
 	}
 
 	/**
-	 * The lava's own opaque color at texel (x, y) of mask frame {@code frame}: the same cross-fade and 1:1 tiled
-	 * sampling as {@link #value}, interpolating each sRGB channel linearly (rounded). Requires {@link #hasColors}.
+	 * The uncolored preset palette of this texture (workbench {@code texPal}): every texel of every entry of the play
+	 * order, binned by its field value {@code v} (the same value the shading uses), shade = OKLab mean of its bin
+	 * ({@link io.github.mackle449.trimsgalore.client.render.UncoloredPresets#texturePalette}). Memoized (one animation
+	 * per source per reload). Requires {@link #hasColors}.
 	 */
-	public int color(int frame, int x, int y) {
+	public synchronized TrimPalette texturePalette() {
 		if (colors == null) {
 			throw new IllegalStateException("this animation has no colors");
 		}
-		int f = Math.floorMod(frame, frameCount());
-		int entry = f / steps;
-		int t = f % steps;
-		int i = Math.floorMod(y, height) * width + Math.floorMod(x, width);
-		int a = colors[order[entry]][i];
-		int b = colors[order[(entry + 1) % order.length]][i];
-		int rgb = 0xFF000000;
-		for (int shift = 16; shift >= 0; shift -= 8) {
-			int ca = (a >> shift) & 0xFF;
-			int cb = (b >> shift) & 0xFF;
-			rgb |= ((int) Math.round(ca + (cb - ca) * (t / (double) steps))) << shift;
+		if (texturePalette == null) {
+			int[][] entryColors = new int[order.length][];
+			float[][] entryValues = new float[order.length][];
+			for (int e = 0; e < order.length; e++) {
+				entryColors[e] = colors[order[e]];
+				entryValues[e] = frames[order[e]];
+			}
+			texturePalette = io.github.mackle449.trimsgalore.client.render.UncoloredPresets.texturePalette(entryColors, entryValues);
 		}
-		return rgb;
+		return texturePalette;
 	}
 }

@@ -4,6 +4,8 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import io.github.mackle449.trimsgalore.client.render.CustomTrimTextures;
 import io.github.mackle449.trimsgalore.client.render.LruCache;
+import io.github.mackle449.trimsgalore.client.render.UncoloredPresets;
+import io.github.mackle449.trimsgalore.trim.PaletteSource;
 import io.github.mackle449.trimsgalore.trim.StyleEffect;
 import io.github.mackle449.trimsgalore.trim.TrimPalette;
 import io.github.mackle449.trimsgalore.trim.TrimStyle;
@@ -59,24 +61,35 @@ public final class VoidedRenderer {
 		return style.isPresent() && style.get().value().effect() instanceof StyleEffect.EndPortal;
 	}
 
-	/** The style's brightness (Voided's, else the default). */
-	public static float brightness(Optional<Holder<TrimStyle>> style) {
-		return style.isPresent() && style.get().value().effect() instanceof StyleEffect.EndPortal e
+	/** The brightness to draw with: the uncolored preset's for an uncolored trim, else the style's (else the default). */
+	public static float brightness(PaletteSource source, Optional<Holder<TrimStyle>> style) {
+		return UncoloredPresets.effect(source, style).orElse(null) instanceof StyleEffect.EndPortal e
 			? e.brightness() : StyleEffect.EndPortal.DEFAULT_BRIGHTNESS;
 	}
 
 	/**
-	 * The 16 layer colors for a palette and brightness (vanilla's when {@code palette} is empty: uncolored); empty if the
-	 * pipeline can't be built. Under an Iris shader pack the colors are unused (vanilla's end portal type draws).
+	 * Vanilla's 16 layer colors (for the uncolored preset palette), compiling the pipeline if needed; empty if it can't
+	 * be built or an Iris shader pack draws vanilla's end portal instead.
 	 */
-	public static Optional<float[]> colors(Optional<TrimPalette> palette, float brightness) {
+	public static Optional<float[]> vanillaColors() {
+		if (IrisCompat.shaderPackInUse() || !VoidedPipeline.ensureCompiled()) {
+			return Optional.empty();
+		}
+		return VoidedPipeline.vanillaColors();
+	}
+
+	/**
+	 * The 16 layer colors for a palette (an uncolored trim's preset palette) and brightness; empty if the pipeline can't
+	 * be built. Under an Iris shader pack the colors are unused (vanilla's end portal type draws).
+	 */
+	public static Optional<float[]> colors(TrimPalette palette, float brightness) {
 		if (IrisCompat.shaderPackInUse()) {
 			return Optional.of(new float[VoidedColors.LAYERS * 3]);
 		}
 		if (!VoidedPipeline.ensureCompiled()) {
 			return Optional.empty();
 		}
-		return VoidedPipeline.vanillaColors().map(vanilla -> palette.map(p -> VoidedColors.layerColors(p, vanilla, brightness)).orElse(vanilla));
+		return VoidedPipeline.vanillaColors().map(vanilla -> VoidedColors.layerColors(palette, vanilla, brightness));
 	}
 
 	public static void clearCaches() {
@@ -97,7 +110,7 @@ public final class VoidedRenderer {
 	 */
 	@SuppressWarnings({"unchecked", "rawtypes"})
 	public static boolean submitWorn(OrderedSubmitNodeCollector collector, Model model, Object state, PoseStack poseStack,
-		Optional<TrimPalette> palette, float brightness, Identifier baseTexture) {
+		TrimPalette palette, float brightness, Identifier baseTexture) {
 		Optional<float[]> colors = colors(palette, brightness);
 		if (colors.isEmpty()) {
 			return false;
@@ -213,7 +226,7 @@ public final class VoidedRenderer {
 	 * render is marked animated (GUI items redraw every frame) and keyed by texture and colors for the GUI item cache.
 	 * False (nothing appended) if the pipeline or texture isn't available.
 	 */
-	public static boolean appendItemLayer(ItemStackRenderState state, Identifier baseTexture, Optional<TrimPalette> palette,
+	public static boolean appendItemLayer(ItemStackRenderState state, Identifier baseTexture, TrimPalette palette,
 		float brightness, ModelRenderProperties properties, Matrix4fc localTransform, ItemDisplayContext displayContext) {
 		Optional<float[]> colors = colors(palette, brightness);
 		if (colors.isEmpty()) {

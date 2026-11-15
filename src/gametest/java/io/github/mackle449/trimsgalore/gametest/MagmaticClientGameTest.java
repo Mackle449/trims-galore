@@ -300,7 +300,7 @@ public class MagmaticClientGameTest implements FabricClientGameTest {
 		int[] result = context.computeOnClient(mc -> {
 			CustomTrimTextureCache cache = CustomTrimTextures.cache();
 			CustomTrimTextureCache.AlphaMask base = cache.trimAlpha(mc.getResourceManager(), OPAQUE_BASE).orElseThrow();
-			int top = LavaShading.shade(RED, 1f);
+			int top = LavaShading.shade(RED, 1f, LavaShading.Range.MAGMATIC);
 			// A source-frame boundary holding the brightest texel (v = 1 exactly).
 			for (int f = 0; f < animation.frameCount(); f += LavaAnimation.STEPS) {
 				boolean found = false;
@@ -313,7 +313,7 @@ public class MagmaticClientGameTest implements FabricClientGameTest {
 					continue;
 				}
 				CustomTrimTextureCache.Entry entry = cache.getOrBuild(mc.getResourceManager(),
-					new CustomTrimTextureCache.LavaKey(OPAQUE_BASE, RED, animation, f)).orElseThrow();
+					new CustomTrimTextureCache.LavaKey(OPAQUE_BASE, RED, LavaShading.Range.MAGMATIC, animation, f)).orElseThrow();
 				AbstractTexture texture = mc.getTextureManager().getTexture(entry.textureLocation());
 				NativeImage pixels = ((DynamicTexture) texture).getPixels();
 				int hotCount = 0;
@@ -321,7 +321,7 @@ public class MagmaticClientGameTest implements FabricClientGameTest {
 				for (int y = 0; y < base.height(); y++) {
 					for (int x = 0; x < base.width(); x++) {
 						float v = animation.value(f, x, y);
-						int expected = LavaShading.shade(RED, v) & 0xFFFFFF;
+						int expected = LavaShading.shade(RED, v, LavaShading.Range.MAGMATIC) & 0xFFFFFF;
 						int actual = pixels.getPixel(x, y);
 						if ((actual & 0xFFFFFF) != expected || actual >>> 24 != 0xFF) {
 							wrong++;

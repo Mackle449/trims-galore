@@ -2,10 +2,11 @@ package io.github.mackle449.trimsgalore.client.render.slime;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.mackle449.trimsgalore.client.render.BlendPaletteResolver;
-import io.github.mackle449.trimsgalore.client.render.RainbowRamp;
+import io.github.mackle449.trimsgalore.client.render.UncoloredPresets;
 import io.github.mackle449.trimsgalore.client.render.StyleRenderer;
 import io.github.mackle449.trimsgalore.trim.StyleEffect;
 import io.github.mackle449.trimsgalore.trim.TrimPalette;
@@ -13,6 +14,7 @@ import org.junit.jupiter.api.Test;
 
 class SlimeShadingTest {
 	private static final StyleEffect.Slime SLIME = new StyleEffect.Slime();
+	private static final StyleEffect.Slime.Shape TRI = StyleEffect.Slime.Shape.TRI;
 	private static final TrimPalette GOLD = TrimPalette.of(
 		0xFFFFF4B0, 0xFFF5D76A, 0xFFE6B93A, 0xFFCF9A22, 0xFFB5801A, 0xFF8F6314, 0xFF6B490E, 0xFF45300A);
 
@@ -24,17 +26,17 @@ class SlimeShadingTest {
 	@Test
 	void shadeIsATriangleWaveOfBodyHeightAndTime() {
 		// bodyY 0, t 0: phase 0 -> the gradient is at index 0 (lightest); mixed 0.3 with the texel's own shade.
-		assertEquals(0.0, SlimeShading.shadeIndex(SlimeShading.phase(0, 16f, 0), 0, 0.3f), 1e-9);
+		assertEquals(0.0, SlimeShading.shadeIndex(TRI, SlimeShading.phase(0, 16f, 0), 0, 0.3f), 1e-9);
 		// bodyY 8 (half a band): phase 0.5 -> index 7 x 0.7 = 4.9 (+ own 0).
-		assertEquals(4.9, SlimeShading.shadeIndex(SlimeShading.phase(8, 16f, 0), 0, 0.3f), 1e-6);
+		assertEquals(4.9, SlimeShading.shadeIndex(TRI, SlimeShading.phase(8, 16f, 0), 0, 0.3f), 1e-6);
 		// Own shade 4 adds 1.2.
-		assertEquals(6.1, SlimeShading.shadeIndex(SlimeShading.phase(8, 16f, 0), 4, 0.3f), 1e-6);
+		assertEquals(6.1, SlimeShading.shadeIndex(TRI, SlimeShading.phase(8, 16f, 0), 4, 0.3f), 1e-6);
 		// A quarter period later the bands have scrolled down: bodyY 0 now sits at phase 0.75 (triangle 0.5).
 		assertEquals(0.75, SlimeShading.phase(0, 16f, 0.25), 1e-9);
-		assertEquals(0.5, SlimeShading.triangle(0.75), 1e-9);
+		assertEquals(0.5, TRI.at(0.75), 1e-9);
 		// mix 1 = the texel's own shade only; mix 0 = the gradient only.
-		assertEquals(5.0, SlimeShading.shadeIndex(0.5, 5, 1f), 1e-9);
-		assertEquals(7.0, SlimeShading.shadeIndex(0.5, 5, 0f), 1e-9);
+		assertEquals(5.0, SlimeShading.shadeIndex(TRI, 0.5, 5, 1f), 1e-9);
+		assertEquals(7.0, SlimeShading.shadeIndex(TRI, 0.5, 5, 0f), 1e-9);
 	}
 
 	@Test
@@ -45,7 +47,7 @@ class SlimeShadingTest {
 		// Step 15 of 60 is a quarter period: bodyY 0 sits at phase 0.75 (triangle 0.5) -> index 7 x 0.5 x 0.7.
 		double phase = SlimeShading.phase(0, SLIME.bandPx(), 15 / 60.0);
 		assertEquals(0.75, phase, 1e-9);
-		assertEquals(2.45, SlimeShading.shadeIndex(phase, 0, SLIME.mix()), 1e-6);
+		assertEquals(2.45, SlimeShading.shadeIndex(TRI, phase, 0, SLIME.mix()), 1e-6);
 	}
 
 	@Test
@@ -65,19 +67,58 @@ class SlimeShadingTest {
 		assertEquals(59, SlimeShading.step(59.4, 60));
 		assertEquals(59, SlimeShading.step(-1, 60)); // before 0 it wraps, never negative
 		assertEquals(SlimeShading.color(GOLD, 2, 5, SLIME, 0.0), SlimeShading.color(GOLD, 2, 5, SLIME, 1.0));
-		double below = SlimeShading.shadeIndex(SlimeShading.phase(16 - 1e-7, 16f, 0), 2, 0.3f);
-		double above = SlimeShading.shadeIndex(SlimeShading.phase(16 + 1e-7, 16f, 0), 2, 0.3f);
+		double below = SlimeShading.shadeIndex(TRI, SlimeShading.phase(16 - 1e-7, 16f, 0), 2, 0.3f);
+		double above = SlimeShading.shadeIndex(TRI, SlimeShading.phase(16 + 1e-7, 16f, 0), 2, 0.3f);
 		assertEquals(below, above, 1e-5);
-		assertEquals(SlimeShading.rainbow(3, 7, SLIME, 0.0), SlimeShading.rainbow(3, 7, SLIME, 1.0));
 	}
 
 	@Test
-	void rainbowTurnsOnceAroundTheWheelPerBandAndKeepsTheOwnShadeRamp() {
-		int a = SlimeShading.rainbow(0, 0, SLIME, 0);
-		int b = SlimeShading.rainbow(0, 6, SLIME, 0);
-		assertNotEquals(a, b); // a quarter wheel apart (band 24 px)
-		assertEquals(a, SlimeShading.rainbow(0, 24, SLIME, 0)); // one band later: the same hue
-		assertTrue(lightness(SlimeShading.rainbow(0, 6, SLIME, 0)) > lightness(SlimeShading.rainbow(7, 6, SLIME, 0)));
+	void shapesAreTriSineAndSaw() {
+		// Workbench SL_SHAPE: tri 1 - |2p - 1|, sine 0.5 - 0.5 cos 2 pi p, saw 1 - p.
+		for (double p : new double[] {0, 0.1, 0.25, 0.5, 0.75, 0.9}) {
+			assertEquals(1 - Math.abs(2 * p - 1), StyleEffect.Slime.Shape.TRI.at(p), 1e-12);
+			assertEquals(0.5 - 0.5 * Math.cos(2 * Math.PI * p), StyleEffect.Slime.Shape.SINE.at(p), 1e-12);
+			assertEquals(1 - p, StyleEffect.Slime.Shape.SAW.at(p), 1e-12);
+		}
+		assertEquals(7 * 0.7, SlimeShading.shadeIndex(StyleEffect.Slime.Shape.SAW, 0, 0, 0.3f), 1e-6);
+		assertEquals(TRI, SLIME.shape());
+		assertEquals(0f, SLIME.trimBrightness());
+	}
+
+	/** Workbench values (sRGB) for uncolored Slime: RAINBOW8, saw, mix 0, trim brightness 1. */
+	@Test
+	void uncoloredSlimeMatchesTheWorkbench() {
+		StyleEffect.Slime preset = UncoloredPresets.slime(SLIME);
+		assertEquals(new StyleEffect.Slime(60, 24f, 0f, StyleEffect.Slime.Shape.SAW, 1f), preset);
+		TrimPalette rainbow = UncoloredPresets.RAINBOW8;
+		assertRgb(new int[] {255, 192, 174}, SlimeShading.colorAtPhase(rainbow, 0, 0, preset));
+		assertRgb(new int[] {188, 74, 62}, SlimeShading.colorAtPhase(rainbow, 4, 0, preset));
+		assertRgb(new int[] {98, 0, 0}, SlimeShading.colorAtPhase(rainbow, 7, 0, preset));
+		assertRgb(new int[] {216, 220, 255}, SlimeShading.colorAtPhase(rainbow, 0, 0.3, preset));
+		assertRgb(new int[] {104, 102, 199}, SlimeShading.colorAtPhase(rainbow, 4, 0.3, preset));
+		assertRgb(new int[] {38, 19, 112}, SlimeShading.colorAtPhase(rainbow, 7, 0.3, preset));
+		assertRgb(new int[] {221, 245, 136}, SlimeShading.colorAtPhase(rainbow, 0, 0.75, preset));
+		assertRgb(new int[] {108, 127, 0}, SlimeShading.colorAtPhase(rainbow, 4, 0.75, preset));
+		assertRgb(new int[] {38, 50, 0}, SlimeShading.colorAtPhase(rainbow, 7, 0.75, preset));
+		// Blend 0: the plain palette color, e.g. index 3.5 (saw at p = 0.5, mix 0).
+		StyleEffect.Slime noBlend = new StyleEffect.Slime(60, 24f, 0f, StyleEffect.Slime.Shape.SAW, 0f);
+		assertRgb(new int[] {0, 180, 203}, SlimeShading.colorAtPhase(rainbow, 2, 0.5, noBlend));
+	}
+
+	@Test
+	void trimBrightnessBlendsTowardTheOwnShadeLightness() {
+		StyleEffect.Slime half = new StyleEffect.Slime(60, 24f, 0.3f, TRI, 0.5f);
+		double plain = lightness(SlimeShading.colorAtPhase(GOLD, 6, 0.2, SLIME));
+		double blended = lightness(SlimeShading.colorAtPhase(GOLD, 6, 0.2, half));
+		assertEquals(plain * 0.5 + SlimeShading.RB_L[6] * 0.5, blended, 0.01);
+		assertThrows(IllegalArgumentException.class, () -> new StyleEffect.Slime(60, 24f, 0.3f, TRI, 1.5f));
+	}
+
+	private static void assertRgb(int[] expected, int argb) {
+		int[] actual = {(argb >> 16) & 0xFF, (argb >> 8) & 0xFF, argb & 0xFF};
+		for (int c = 0; c < 3; c++) {
+			assertEquals(expected[c], actual[c], 1, "channel " + c + " of " + java.util.Arrays.toString(actual));
+		}
 	}
 
 	@Test
@@ -88,9 +129,6 @@ class SlimeShadingTest {
 		assertEquals(0x00000000, out[1]);
 		assertEquals(0xFF, out[0] >>> 24);
 		assertEquals(0x80, out[2] >>> 24);
-		int[] rainbow = SlimeShading.paint(base, shades, 2, 2, null, SLIME, 0);
-		assertEquals(0x80, rainbow[2] >>> 24);
-		assertEquals(0x00000000, rainbow[1]);
 	}
 
 	@Test
@@ -101,48 +139,6 @@ class SlimeShadingTest {
 		assertEquals(2, shades[1]);
 		assertEquals(2, shades[2]);
 		assertEquals(-1, shades[3]);
-	}
-
-	// ---- rainbow Pulsing ----
-
-	@Test
-	void rainbowHueSwapsAtHalfAPeriodAndCyclesInOrder() {
-		int period = 40;
-		assertEquals(0, RainbowRamp.pulseHueIndex(0, period));
-		assertEquals(0, RainbowRamp.pulseHueIndex(period / 2.0 - 0.01, period));
-		assertEquals(1, RainbowRamp.pulseHueIndex(period / 2.0, period)); // the darkest point of the pulse
-		assertEquals(1, RainbowRamp.pulseHueIndex(period * 1.49, period));
-		assertEquals(2, RainbowRamp.pulseHueIndex(period * 1.5, period));
-		for (int pulse = 0; pulse < 21; pulse++) {
-			// Pulse k (its light half, just after the swap at k * period - period / 2) shows hue k mod 7, in order.
-			assertEquals(pulse % 7, RainbowRamp.pulseHueIndex(pulse * period + 1, period), "pulse " + pulse);
-		}
-		assertEquals(6, RainbowRamp.pulseHueIndex(-30, period)); // before 0 it wraps, never negative
-		assertEquals(7, RainbowRamp.PULSE_HUES.length);
-		assertEquals(29, RainbowRamp.PULSE_HUES[0]);
-		assertEquals(320, RainbowRamp.PULSE_HUES[6]);
-	}
-
-	@Test
-	void uncoloredPulsePaletteIsALightnessRampThatDarkensOnTheBeat() {
-		StyleEffect.Pulsing pulsing = new StyleEffect.Pulsing(40, 7.0f);
-		TrimPalette rainbow = RainbowRamp.pulsePalette(0);
-		for (int i = 1; i < TrimPalette.SIZE; i++) {
-			assertTrue(lightness(rainbow.color(i)) < lightness(rainbow.color(i - 1)), "ramp " + i);
-		}
-		assertEquals(0.93, lightness(rainbow.color(0)), 0.02);
-		assertEquals(0.29, lightness(rainbow.color(7)), 0.02);
-		// t = 0: the unshifted rainbow of hue 0; at the trough (t = 20) everything is dark (the swap hides there).
-		assertEquals(rainbow, StyleRenderer.rainbowPulsePalette(pulsing, 0));
-		TrimPalette trough = StyleRenderer.rainbowPulsePalette(pulsing, 19.99);
-		for (int i = 0; i < TrimPalette.SIZE; i++) {
-			assertTrue(lightness(trough.color(i)) < 0.31, "trough " + i + " " + lightness(trough.color(i)));
-		}
-		// One period later it comes back as a different hue.
-		assertNotEquals(StyleRenderer.rainbowPulsePalette(pulsing, 0), StyleRenderer.rainbowPulsePalette(pulsing, 40));
-		// Mid-pulse the ramp still runs light to dark.
-		TrimPalette mid = StyleRenderer.rainbowPulsePalette(pulsing, 10);
-		assertTrue(lightness(mid.color(0)) > lightness(mid.color(7)));
 	}
 
 	@Test

@@ -11,7 +11,7 @@ Permanent decisions and gotchas; specs in `docs/plans/` hold the why (styles: `p
   `minecraft:trim`; ours is added only when vanilla can't express it, and wins when both exist.
   `TrimResolver.resolve(stack)` is the one entry point; render code only sees `ResolvedTrim`.
 - `PaletteSource` wire ids are fixed forever: `Ref(paletteId)` 0, `Colors(TrimPalette)` 1 (8 ARGB), `Blend` 2,
-  `None` 3 (no palette: only an `uncolored` style draws it, else trim_base gray). A bare id string decodes to `Ref`.
+  `None` 3 (no palette: an `uncolored` style's client preset, else trim_base gray). A bare id string decodes to `Ref`.
 - Dust: `trimsgalore:dust` = `DustComposition`, a sorted map `ResourceKey<TrimMaterial> -> weight`: 1-16 entries,
   weights > 0, sum exactly 840 (LCM of 1..8). `blend` counts each input as one part, rounds by largest remainder,
   caps at 16 by dropping the smallest. It stores a composition, never a palette: **the server has no palette
@@ -27,6 +27,8 @@ Permanent decisions and gotchas; specs in `docs/plans/` hold the why (styles: `p
   any; same = no match; uncolored dust takes only `uncolored` styles). Uses level registries or `TrimStyles.registries()`.
 - Uncolored: `"uncolored": true` needs an effect with `supportsUncolored()` (magmatic, animated_texture, end_portal, echoing, slime, pulsing). Only source:
   milk bucket + 1 colored dust of it (`UncoloredDustRecipe`) = dust with only `trimsgalore:style`; smithing gives `{palette: None, style}`.
+  Client: a tuner preset (`UncoloredPresets`, user 2026-11-13): palette + style settings, resolved where palettes are read
+  (`TrimOverlays.palette`, `ItemTrimLayers.customPalette`, dust `iconPalette`); nothing draws without a palette.
 - Smithing: `DustTrimRecipe` (one JSON per vanilla pattern) writes `trimsgalore:trim` with `Blend` and removes
   `minecraft:trim`; a vanilla trim drops ours (`SmithingTrimRecipeMixin`).
 
@@ -39,22 +41,20 @@ Permanent decisions and gotchas; specs in `docs/plans/` hold the why (styles: `p
   read at runtime (never copied), shades ranked by Rec.709 luminance.
 - Style effects share one clock (`StyleRenderer`, game time; tests pin it with `overrideClock`). No custom shaders except
   Voided's (below). All effects animate on armor, icons, held/dropped items and the dust icon.
-  - Glowing: full-bright (armor: the mixin's light argument; items: quad emission; GUI is always full-bright).
-  - Pulsing: palette shift, never light; bright shades slide toward index 7 in OKLab, quantized to 1/4 steps; no dark
-    floor (a pale palette fades to its own darkest shade and stops). Uncolored: the
-    `RainbowRamp` palette (L 0.93..0.29) of OKLab hue 29/60/105/145/200/262/320, index `floor(t/period+0.5) mod 7`
-    (swaps at the darkest point), then the same shift (`StyleRenderer.pulsedPalette`).
-  - Slime (`client/render/slime`): trim texture recolored per frame (`SlimeKey`: base, palette/uncolored, one step per
-    tick): triangle wave of `BodyMap.bodyY/band - t/period` mixed with the texel's own shade; uncolored = rainbow hue.
+  - Glowing: full-bright (armor: the mixin's light argument; items: quad emission; GUI full-bright).
+  - Pulsing: palette shift, never light; shades slide toward 7 in OKLab (1/4 steps, no dark floor). Uncolored: `RAINBOW8`
+    via `RainbowPulse` (tuner "colors" mode, loop 280, ramps like the nearest vanilla material; half-tick steps).
+  - Slime (`client/render/slime`): trim texture recolored per frame (`SlimeKey`, one step per tick): `shape` (tri/sine/saw)
+    of `BodyMap.bodyY/band - t/period` mixed with the own shade; `trim_brightness` pulls L to `RB_L[own]`. Uncolored: RAINBOW8, saw, mix 0, 1.
   - Twinkling (`client/render/overlay`): second full-bright translucent pass, a white alpha mask computed from `sparkles_per_tick`/
     `sparkle_ticks` (`TwinklingMask`: seeded by pixel + cycle, never repeats). Frame keys are `long` steps; cache keeps few.
   - Magmatic / animated_texture (`client/render/lava`): the trim texture recolored per frame from a vanilla animated
-    texture read at runtime (value = luminance, shade from the palette in OKLab; magmatic and gateway are both palette shades only). Gateway =
-    `animated_texture` on `block/nether_portal`, block-light floor 11. Uncolored = the texture's own colors.
+    texture read at runtime (v = luminance; `shadeAt(pal, light + (1-v)*(dark-light))`, `LavaShading.Range` Magmatic 0/5, Gateway
+    and uncolored Magmatic 0/7). Gateway = `block/nether_portal`, light 11; uncolored palette = `texturePalette` (band means).
   - Voided (`client/render/voided`, end_portal): vanilla's `rendertype_end_portal.fsh` is read from resources at runtime
-    and patched (`VoidedShaderPatch`): `COLORS` becomes a 32x1 color strip on `Sampler2` (16-bit per channel). Colors
-    (`VoidedColors`): layer i = palette shade `round(7 - i*7/15)`, peak channel matched to vanilla's x brightness;
-    uncolored = vanilla's colors (parsed from the same source; nothing Mojang is committed). Geometry is the mask:
+    and patched (`VoidedShaderPatch`): `COLORS` becomes a 32x1 color strip on `Sampler2` (16-bit per channel, range 8). Colors
+    (`VoidedColors`): layer i = palette shade `round(7 - i*7/15)`, peak channel matched to vanilla's x brightness (default 2,
+    max 8); uncolored preset = vanilla's colors normalized (parsed from the same source; nothing Mojang committed). Mask:
     `TrimTexelMesh`, a quad per opaque texel on its cube face (worn; view-offset layering 2) or a texel slab (items).
   - Voided pipeline (`VoidedPipeline`, no mixin): public `PipelineCache.insert`; `ensureCompiled` swaps the cache out and
     back (no getter), recompiles on shader reload; failure logs once and draws the ordinary trim; Iris uses `END_PORTAL`.

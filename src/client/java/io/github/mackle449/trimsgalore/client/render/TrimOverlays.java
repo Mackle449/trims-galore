@@ -70,13 +70,18 @@ public final class TrimOverlays {
 		return style.map(s -> StyleRenderer.overlayTint(s.value().effect(), palette)).orElse(ARGB.opaque(palette.color(0)));
 	}
 
-	/** The palette a worn trim draws with, for the overlay color (Ref palettes are read from resources). */
+	/**
+	 * The palette a worn trim draws with, read as colors (Ref palettes are read from resources): an uncolored trim
+	 * ({@code None} on an uncolored style) takes its preset palette ({@link UncoloredPresets}); any other {@code None}
+	 * (or a preset that can't be read) takes trim_base.
+	 */
 	public static Optional<TrimPalette> palette(ResolvedTrim trim, Optional<Identifier> equipmentAssetId) {
 		return switch (trim.palette()) {
 			case PaletteSource.Ref ref -> BlendPaletteResolver.palette(ref.paletteId());
 			case PaletteSource.Colors colors -> Optional.of(colors.palette());
 			case PaletteSource.Blend blend -> BlendPaletteResolver.resolve(blend.composition(), equipmentAssetId);
-			case PaletteSource.None none -> BlendPaletteResolver.palette(ArmorTrimTextures.BASE_PALETTE);
+			case PaletteSource.None none -> UncoloredPresets.palette(none, trim.style())
+				.or(() -> BlendPaletteResolver.palette(ArmorTrimTextures.BASE_PALETTE));
 		};
 	}
 

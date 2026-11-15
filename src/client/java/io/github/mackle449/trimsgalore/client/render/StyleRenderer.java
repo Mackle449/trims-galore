@@ -142,25 +142,18 @@ public final class StyleRenderer {
 		return palette;
 	}
 
-	/**
-	 * The uncolored Pulsing palette at {@code timeTicks}: the rainbow ramp of the current hue
-	 * ({@link RainbowRamp#pulseHueIndex}, swapping at the darkest point of the pulse), then the normal pulse shift
-	 * ({@link #shift}, {@link #shiftPalette}).
-	 */
-	public static TrimPalette rainbowPulsePalette(StyleEffect.Pulsing effect, double timeTicks) {
-		long whole = (long) Math.floor(timeTicks);
-		TrimPalette rainbow = RainbowRamp.pulsePalette(RainbowRamp.pulseHueIndex(timeTicks, effect.periodTicks()));
-		return shiftPalette(rainbow, shift(effect, whole, (float) (timeTicks - whole)));
-	}
+	/** The rainbow pulse's time step: half a tick, so the texture cache sees a bounded set of palettes per loop. */
+	public static final double RAINBOW_PULSE_STEP = 0.5;
 
 	/**
-	 * As {@link #shiftedPalette(Optional, TrimPalette)}, but a Pulsing trim with no palette ({@code source} None) on an
-	 * {@code uncolored} style pulses the rainbow instead ({@link #rainbowPulsePalette}); {@code palette} is ignored then.
+	 * As {@link #shiftedPalette(Optional, TrimPalette)}, but an uncolored Pulsing trim ({@code source} None on an
+	 * {@code uncolored} style; {@code palette} is then its preset palette, {@link UncoloredPresets#RAINBOW8}) pulses
+	 * through the rainbow preset ({@link RainbowPulse}) on the client clock, quantized to {@link #RAINBOW_PULSE_STEP}.
 	 */
 	public static TrimPalette pulsedPalette(Optional<Holder<TrimStyle>> style, PaletteSource source, TrimPalette palette) {
-		if (source instanceof PaletteSource.None && style.isPresent() && style.get().value().uncolored()
-			&& style.get().value().effect() instanceof StyleEffect.Pulsing pulsing) {
-			return rainbowPulsePalette(pulsing, clientTime());
+		if (UncoloredPresets.isUncolored(source, style) && style.get().value().effect() instanceof StyleEffect.Pulsing) {
+			double t = Math.round(clientTime() / RAINBOW_PULSE_STEP) * RAINBOW_PULSE_STEP;
+			return UncoloredPresets.rainbowPulse().palette(palette, t);
 		}
 		return shiftedPalette(style, palette);
 	}

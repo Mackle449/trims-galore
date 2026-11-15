@@ -1,21 +1,25 @@
 package io.github.mackle449.trimsgalore.client.render.slime;
 
 import io.github.mackle449.trimsgalore.client.render.BodyMap;
+import io.github.mackle449.trimsgalore.client.render.BlendPaletteResolver;
 import io.github.mackle449.trimsgalore.client.render.DustIconMapper;
-import io.github.mackle449.trimsgalore.client.render.RainbowRamp;
 import io.github.mackle449.trimsgalore.client.render.lava.LavaShading;
 import io.github.mackle449.trimsgalore.trim.StyleEffect;
 import io.github.mackle449.trimsgalore.trim.TrimPalette;
 import java.util.Map;
 
 /**
- * Slime's colors (pure; ported from the workbench {@code slimeColor} and {@code slimeRainbow}). A texel's phase is
- * {@code fract(bodyY / band - t / period)}; colored: shade = {@code tri(phase) * 7 * (1 - mix) + own * mix} through the
- * palette (OKLab between shades), {@code tri} the triangle wave 0..1..0; uncolored: hue = phase x 360 degrees (one wheel
- * per band, seamless) with lightness/chroma from the texel's own shade on the {@link RainbowRamp} ramp.
- * Time advances one step per tick: {@code period} steps per period ({@link #step}), the cache's frames.
+ * Slime's colors (pure; ported from the workbench {@code slimeColor}, {@code SL_SHAPE}). A texel's phase is
+ * {@code fract(bodyY / band - t / period)}; its color is the palette (OKLab between shades) at
+ * {@code shape(phase) * 7 * (1 - mix) + own * mix}. With {@code trim_brightness} k above 0 that color's OKLab lightness
+ * becomes {@code L * (1 - k) + RB_L[own] * k}, so the trim's own shading shows on any palette (uncolored Slime: the
+ * rainbow preset, saw, mix 0, k 1). Time advances one step per tick: {@code period} steps per period ({@link #step}),
+ * the cache's frames.
  */
 public final class SlimeShading {
+	/** OKLab lightness per own shade that {@code trim_brightness} blends toward (the workbench {@code RB_L}). */
+	public static final double[] RB_L = {0.93, 0.84, 0.75, 0.65, 0.56, 0.47, 0.38, 0.29};
+
 	private SlimeShading() {
 	}
 
@@ -30,24 +34,27 @@ public final class SlimeShading {
 		return p - Math.floor(p);
 	}
 
-	/** Triangle wave of a phase: 0 at 0, 1 at 0.5, back to 0 at 1. */
-	public static double triangle(double phase) {
-		return 1 - Math.abs(2 * phase - 1);
+	/** The (continuous) shade index 0..7 a texel takes: the wave over the palette mixed with its own shade. */
+	public static double shadeIndex(StyleEffect.Slime.Shape shape, double phase, double ownShade, float mix) {
+		return shape.at(phase) * (TrimPalette.SIZE - 1) * (1 - mix) + ownShade * mix;
 	}
 
-	/** The (continuous) shade index 0..7 a colored texel takes: gradient mixed with its own shade. */
-	public static double shadeIndex(double phase, double ownShade, float mix) {
-		return triangle(phase) * (TrimPalette.SIZE - 1) * (1 - mix) + ownShade * mix;
+	/** An opaque Slime texel at a band phase (0..1) for its own shade. */
+	public static int colorAtPhase(TrimPalette palette, int ownShade, double phase, StyleEffect.Slime effect) {
+		int c = LavaShading.shadeAt(palette, shadeIndex(effect.shape(), phase, ownShade, effect.mix()));
+		float k = effect.trimBrightness();
+		if (k <= 0) {
+			return c;
+		}
+		double[] q = LavaShading.lab(c);
+		double[] rgb = BlendPaletteResolver.oklabToLinear(q[0] * (1 - k) + RB_L[ownShade] * k, q[1], q[2]);
+		return 0xFF000000 | BlendPaletteResolver.linearToSrgb(rgb[0]) << 16
+			| BlendPaletteResolver.linearToSrgb(rgb[1]) << 8 | BlendPaletteResolver.linearToSrgb(rgb[2]);
 	}
 
-	/** An opaque colored Slime texel. */
+	/** An opaque Slime texel. */
 	public static int color(TrimPalette palette, int ownShade, double bodyY, StyleEffect.Slime effect, double timePhase) {
-		return LavaShading.shadeAt(palette, shadeIndex(phase(bodyY, effect.bandPx(), timePhase), ownShade, effect.mix()));
-	}
-
-	/** An opaque uncolored (rainbow) Slime texel. */
-	public static int rainbow(int ownShade, double bodyY, StyleEffect.Slime effect, double timePhase) {
-		return RainbowRamp.color(ownShade, phase(bodyY, effect.bandPx(), timePhase) * 2 * Math.PI);
+		return colorAtPhase(palette, ownShade, phase(bodyY, effect.bandPx(), timePhase), effect);
 	}
 
 	/** Each texel's own shade 0..7 of a trim texture: the nearest of {@code basePalette} (-1 where alpha is 0). */
@@ -71,7 +78,8 @@ public final class SlimeShading {
 
 	/**
 	 * The Slime frame: {@code alpha} is the base's ARGB (alpha says which texels are trim), {@code shades} each texel's
-	 * own shade; {@code palette} null = uncolored rainbow. {@code step} is the tick step 0..period-1 ({@link #step}).
+	 * own shade; uncolored trims pass the preset palette and settings. {@code step} is the tick step 0..period-1
+	 * ({@link #step}).
 	 */
 	public static int[] paint(int[] alpha, int[] shades, int width, int height, TrimPalette palette, StyleEffect.Slime effect, int step) {
 		double timePhase = step / (double) Math.max(1, effect.periodTicks());
@@ -83,9 +91,7 @@ public final class SlimeShading {
 				continue;
 			}
 			double bodyY = BodyMap.bodyY(i % width, i / width, width);
-			int c = palette == null
-				? rainbow(shades[i], bodyY, effect, timePhase)
-				: color(palette, shades[i], bodyY, effect, timePhase);
+			int c = color(palette, shades[i], bodyY, effect, timePhase);
 			out[i] = a << 24 | (c & 0xFFFFFF); // the base's alpha is kept
 		}
 		return out;
