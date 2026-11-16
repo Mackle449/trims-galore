@@ -21,20 +21,21 @@ in game (#42 station test). Styles: Echoing (#46), Slime + rainbow Pulsing (#47)
 - Rule (user, 2026-11-11): standard = tuner defaults; workbench = game's exact math (pinned JUnit).
 
 ## Done (newest first, keep the last few)
-- 2026-11-15 #56 Glow = on/off flag (`trim.glow`, `style.glow`; `GlowDustRecipe`: dust + glow ink sac, full 15/15 light);
-  Glowing style removed, old glowing ids load as glow + no style; a blend glows only if every part does.
-- 2026-11-15 #55 Uncolored = tuner presets (`UncoloredPresets`, `RainbowPulse`; raw paths + `RainbowRamp` gone);
-  Gateway shades 0-7; Voided brightness 2 (max 8); Slime JSON `shape` + `trim_brightness`. User to see uncolored in game.
-- 2026-11-13 #54 Echoing breathes 2x vanilla (`EchoingAnimation.SPEED = 2`, a sculk frame every 10 ticks); blooms unchanged.
+- 2026-11-15 #57 Twinkling sparkle lift 0.5 fixed (`StyleRenderer.liftSparkle`); uncolored Twinkling = opal preset
+  (`UncoloredPresets.OPAL`, random lifted shade per sparkle). User to see both in game.
+- 2026-11-15 #56 Glow = on/off flag (`GlowDustRecipe`: dust + glow ink sac); Glowing style removed (old ids -> glow).
+- 2026-11-15 #55 Uncolored = tuner presets (`UncoloredPresets`); Gateway 0-7; Voided 2; Slime `shape` + `trim_brightness`.
 
 ## Next
 1. Dust tuner (decisions in `docs/plans/dust-tuner.md`): Gateway full range + all options kept (v88/v97); Voided advanced (all kept),
    Twinkling sparkle lift 0.5, milk Twinkling = opal (v99-101). Uncolored = tuner preset (palette + settings).
-   Next spec: Twinkling sparkle lift fixed 0.5 (no slider, v102) + opal preset. No catalyst: approximate craft.
+   Workbench menus look exactly in-game (user 2026-11-15): Station done (v103, vanilla font/sprites); Tuner screen
+   next (palette left, bill right; Advanced = page 2), after the tuner workflow discussion the user asked for.
 2. User to see Slime, rainbow Pulsing, Twinkling, Magmatic in game (GameTest screenshots only so far).
 3. Station polish (preview button text, swatch digit glyphs); then step 4 (3D viewer; `<git dir>/lean/specs/design-shading-*.py`).
-4. Tuner: 1 open (Pulsing on a free palette) questions on the Tuner tab. Then dust separator (`docs/plans/dust-separator.md`).
-   Workbench (v101; keep Station and Styles tabs in sync): https://claude.ai/artifact/GYzpwdBMmn2zx4cJGn34gx
+4. Tuner questions settled (own block, vanilla pigments, no base cost yet, no catalyst). Drafts to discuss (uncommitted):
+   `docs/plans/trim-removal.md`, `docs/plans/trimming-journal.md`. Then dust separator (`docs/plans/dust-separator.md`).
+   Workbench (v103; keep Station and Styles tabs in sync): https://claude.ai/artifact/GYzpwdBMmn2zx4cJGn34gx
 
 ## Gotchas / don'ts
 - See `docs/claude/architecture.md` (data, wire ids, mixins, test notes); keep it at 80 lines or fewer.
