@@ -65,6 +65,17 @@ mockup and rejected: a pure gold palette priced as five materials.)
 - **Echoing** (user, 2026-11-12; workbench v87): standard breathing is twice vanilla sculk speed (a frame every 10
   ticks). **Advanced:** breathing speed, bloom speed, bloom life, bloom color (lightest = standard / a palette shade),
   idle pulse interval (0 = off), blooms on footsteps / sounds / attacks / getting hit. Dropped: speck glow, picked color, shade remap.
+- Gateway (user, 2026-11-15; v88, v97): standard = full range (brightest swirl shade 0, darkest 7, smooth, light 11;
+  contrast dropped). Advanced, all kept: speed, swirl shades (palette picker, two markers, either order = inverted
+  swirl), light level, smoothing.
+- Voided (user, 2026-11-15; v99): standard brightness 2 (uncolored too). Advanced: brightness (to 8), star speed,
+  layer shades (palette picker: nearest/farthest layer, standard 0/7, either order), star layers (1-15), stars fixed
+  to the screen (standard) or to the armor. All kept, nothing added (user, 2026-11-15).
+- Twinkling sparkle lift (user, 2026-11-15: "more apparent, especially on darker palettes like netherite"; v99):
+  the sparkle color's OKLab L moves halfway to white (fixed 0.5; slider removed, user 2026-11-15). Netherite sparkle 90 -> 170.
+- Uncolored Twinkling = opal (user, 2026-11-15; v101; replaced v100's glitter, which needed an extra setting): only
+  standard Twinkling settings. Palette = pale pastel rainbow, OKLab L 0.95 - 0.05k, C 0.05, hue 0.5 + k/7 turns;
+  sparkle color = random shade.
 - **No presets** in the tuner yet (user, 2026-11-11: "we'll get there"), except the uncolored ones below.
 - **Uncolored = presets** (user, 2026-11-13: "uncolored settings should be fully reproducible in the tuner"): a milked
   trim is a palette that reproduces the style's own look plus that style's settings, and a milked dust put in the tuner
@@ -93,16 +104,15 @@ mockup and rejected: a pure gold palette priced as five materials.)
   shows the server's answer (the client previews with the same function).
   - Per shade: the nearest mix of 1-3 pigments in OKLab chroma (lightness is free), giving material weights. Material
     items = the weights summed over shades, rounded up per material (8 gold shades cost 8 gold ingots).
-  - **Unreachable colors:** chroma distance from each shade to its nearest mix, summed, buys a catalyst (prismarine
-    crystals by default), 1 per 0.02, rounded up. Vanilla-like palettes pay nothing extra; a rainbow about 5; neon
-    green about 38.
+  - **Unreachable colors (user, 2026-11-15: "no catalyst, just an approximate craft"):** no extra item. A shade no
+    pigment mix reaches is crafted as its nearest reachable color, and the preview shows that approximation.
   - **Base cost per craft:** 1 diamond + 1 echo shard. A style adds its additive; glow adds a glow ink sac.
   - Everything scales with the dust count. All numbers live in one recipe JSON (`trimsgalore:dust_tuning`).
 - **Inputs:** input slots plus an output slot; the bill shows have/need per row; Craft unlocks when every row is met and
   consumes exactly the bill. Hoppers can fill the inputs.
 - **Tune mode (animation only):** a trimmed armor piece in the slot keeps its pattern, colors and style. The player sets
   speed (x0.25-3), offset (a fraction of a cycle, so pieces of a set can run out of step) and the style's own numeric
-  params, stored as `style_params` on that piece's trim. Cost per tune: 1 of the style's additive + 2 catalyst. Glow is
+  params, stored as `style_params` on that piece's trim. Cost per tune: 1 of the style's additive. Glow is
   an on/off flag (no levels), nothing to tune.
 - **Data:**
   - Tuned dust carries its palette as the existing `PaletteSource.Colors` (wire id 1, 8 ARGB) plus the usual
@@ -116,7 +126,7 @@ mockup and rejected: a pure gold palette priced as five materials.)
 ## Steps (one PR each)
 1. **Data + pricing (server, JUnit):** pigment table + codec, `style_params` with range validation, the pricing
    function and `dust_tuning` recipe JSON. JUnit: codecs, old saves decode, pricing cases (a vanilla palette costs only
-   its material, neon costs catalyst, linear in count).
+   its material, neon is approximated to its nearest reachable color, linear in count).
 2. **Render:** `style_params` through the pipeline (every style reads params from the trim before the registry);
    speed and offset on the shared clock. Workbench first, then one client GameTest at the step's end.
 3. **Block + screen:** pickers, bill panel, craft payload with server re-pricing and cooldown, tune mode. Matches the
@@ -126,8 +136,12 @@ mockup and rejected: a pure gold palette priced as five materials.)
 
 ## Open questions (for the user; each is a toggle on the Tuner tab)
 - Base cost: diamond + echo shard (default), netherite + echo shard, or diamond only?
-- Catalyst for unreachable colors: prismarine crystals (default), amethyst shards, or echo shards?
 - Pulsing on a free palette: slide by shade number (default) or by lightness?
-- Glow: decided 2026-11-15, an on/off add-on for any trim (glow ink sac on the dust); the Glowing style is gone.
 - One block, or a mode of the trimming station?
 - Pigment table: vanilla's palette values, or our own close values (no-copied-assets rule)?
+
+## Glow (user, 2026-11-15; workbench v98)
+- Glowing is no longer a style: it felt insignificant as the only non-animated one. Glow is an on/off add-on for
+  any trim: a glow ink sac on the dust (the dust keeps its style), and the trim is drawn full bright.
+- Self-lit styles keep their own light (Magmatic full bright, Gateway light 11, Voided ignores light); glow raises
+  them to full bright where they aren't already (Gateway 11 -> 15).
