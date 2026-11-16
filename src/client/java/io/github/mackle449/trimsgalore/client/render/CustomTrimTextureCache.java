@@ -324,16 +324,21 @@ public final class CustomTrimTextureCache {
 		}
 	}
 
-	/** White pixels with alpha = the mask's intensity for one frame (only trim pixels can be non-zero). */
+	/** White (or the mask's own colors) pixels with alpha = the mask's intensity for one frame (only trim pixels can be non-zero). */
 	private static NativeImage overlayFrame(AlphaMask base, OverlayMask mask, long frame) {
 		int[] alpha = new int[base.alpha().length];
 		mask.fill(frame, base.width(), base.height(), base.alpha(), alpha);
+		int[] rgb = new int[alpha.length];
+		java.util.Arrays.fill(rgb, 0xFFFFFF);
+		if (mask.colored()) {
+			mask.fillColors(frame, base.width(), base.height(), rgb);
+		}
 		NativeImage image = new NativeImage(base.width(), base.height(), false);
 		for (int y = 0; y < base.height(); y++) {
 			for (int x = 0; x < base.width(); x++) {
 				int i = y * base.width() + x;
 				int a = base.alpha()[i] == 0 ? 0 : Math.clamp(alpha[i], 0, 255);
-				image.setPixel(x, y, (a << 24) | 0xFFFFFF);
+				image.setPixel(x, y, (a << 24) | (rgb[i] & 0xFFFFFF));
 			}
 		}
 		return image;

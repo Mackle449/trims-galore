@@ -1,5 +1,6 @@
 {
 	"additive": "minecraft:glowstone_dust",
+	"uncolored": true,
 	"effect": {
 		"type": "trimsgalore:twinkling"
 	},

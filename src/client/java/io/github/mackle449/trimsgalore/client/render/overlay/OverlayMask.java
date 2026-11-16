@@ -15,4 +15,13 @@ public interface OverlayMask {
 	 * {@code trimAlpha} is the base trim texture's alpha per pixel: pixels with trimAlpha 0 are not trim and must get 0.
 	 */
 	void fill(long frame, int width, int height, int[] trimAlpha, int[] outAlpha);
+
+	/** True if the frame carries its own colors ({@link #fillColors}) and is drawn untinted; else white, tinted at draw. */
+	default boolean colored() {
+		return false;
+	}
+
+	/** Fills {@code outRgb} (width * height, 0xRRGGBB) with this step's colors; only called when {@link #colored}. */
+	default void fillColors(long frame, int width, int height, int[] outRgb) {
+	}
 }

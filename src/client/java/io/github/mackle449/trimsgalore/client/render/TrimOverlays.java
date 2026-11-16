@@ -66,7 +66,10 @@ public final class TrimOverlays {
 	}
 
 	/** The overlay's vertex color for a style and palette ({@link StyleRenderer#overlayTint}); index 0 if unstyled. */
-	public static int color(Optional<Holder<TrimStyle>> style, TrimPalette palette) {
+	public static int color(OverlayMask mask, Optional<Holder<TrimStyle>> style, TrimPalette palette) {
+		if (mask.colored()) {
+			return 0xFFFFFFFF; // the frame carries its own colors
+		}
 		return style.map(s -> StyleRenderer.overlayTint(s.value().effect(), palette)).orElse(ARGB.opaque(palette.color(0)));
 	}
 
@@ -96,7 +99,7 @@ public final class TrimOverlays {
 		if (EchoingTrims.submitWorn(collector, model, state, poseStack, trim, baseTexture, equipmentAssetId, outlineColor)) {
 			return;
 		}
-		Optional<OverlayMask> mask = StyleRenderer.overlay(trim.style());
+		Optional<OverlayMask> mask = StyleRenderer.overlay(trim.palette(), trim.style());
 		if (mask.isEmpty()) {
 			return;
 		}
@@ -113,6 +116,6 @@ public final class TrimOverlays {
 		}
 		RenderType renderType = wornRenderType(entry.get().textureLocation());
 		collector.submitModel(model, state, poseStack, renderType, StyleRenderer.FULL_BRIGHT, OverlayTexture.NO_OVERLAY,
-			color(trim.style(), palette.get()), entry.get(), outlineColor);
+			color(mask.get(), trim.style(), palette.get()), entry.get(), outlineColor);
 	}
 }

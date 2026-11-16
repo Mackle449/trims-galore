@@ -73,7 +73,8 @@ public final class TrimmingDustItemModel extends WrapperBakedItemModel {
 	/** The dust's style overlay (twinkling), drawn over the whole icon; empty if none. */
 	public static Optional<OverlayMask> iconOverlay(ItemStack stack) {
 		TrimStyleComponent style = stack.get(TrimsGaloreComponents.STYLE);
-		return StyleRenderer.overlay(style == null ? Optional.empty() : style.style());
+		PaletteSource source = stack.get(TrimsGaloreComponents.DUST) == null ? new PaletteSource.None() : new PaletteSource.Colors(TrimPalette.of(new int[8]));
+		return StyleRenderer.overlay(source, style == null ? Optional.empty() : style.style());
 	}
 
 	@Override
@@ -114,7 +115,7 @@ public final class TrimmingDustItemModel extends WrapperBakedItemModel {
 				CustomTrimTextureCache.Kind.DUST_ICON));
 		if (ItemTrimLayers.appendTexture(state, stack, key, iconLook(stack), baseProperties, baseTransform, displayContext)) {
 			iconOverlay(stack).ifPresent(mask -> ItemTrimLayers.appendOverlay(state, SOURCE_TEXTURE, mask,
-				TrimOverlays.color(style, colors), baseProperties, baseTransform, displayContext));
+				TrimOverlays.color(mask, style, colors), baseProperties, baseTransform, displayContext));
 			return;
 		}
 		wrapped.update(state, stack, resolver, displayContext, level, owner, seed);
