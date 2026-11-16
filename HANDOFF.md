@@ -32,9 +32,9 @@ in game (#42 station test). Styles: Echoing (#46), Slime + rainbow Pulsing (#47)
    Workbench menus look exactly in-game (user 2026-11-15): Station done (v103, vanilla font/sprites); Tuner screen
    next (palette left, bill right; Advanced = page 2), after the tuner workflow discussion the user asked for.
 2. User to see Slime, rainbow Pulsing, Twinkling, Magmatic in game (GameTest screenshots only so far).
-3. Station polish (preview button text, swatch digit glyphs); then step 4 (3D viewer; `<git dir>/lean/specs/design-shading-*.py`).
+3. Station polish (preview button text; dark swatch digits drawn without shadow, `TrimmingStationScreen:499`); then step 4 (3D viewer; `<git dir>/lean/specs/design-shading-*.py`).
 4. Tuner questions settled (own block, vanilla pigments, no base cost yet, no catalyst). Drafts to discuss (uncommitted):
-   `docs/plans/trim-removal.md`, `docs/plans/trimming-journal.md`. Then dust separator (`docs/plans/dust-separator.md`).
+   `docs/plans/trim-removal.md`, `docs/plans/trimming-journal.md` (per-player knowledge from templates gates crafts; journal = its view). Then dust separator (`docs/plans/dust-separator.md`).
    Workbench (v103; keep Station and Styles tabs in sync): https://claude.ai/artifact/GYzpwdBMmn2zx4cJGn34gx
 
 ## Gotchas / don'ts

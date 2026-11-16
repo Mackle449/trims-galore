@@ -106,7 +106,7 @@ mockup and rejected: a pure gold palette priced as five materials.)
     items = the weights summed over shades, rounded up per material (8 gold shades cost 8 gold ingots).
   - **Unreachable colors (user, 2026-11-15: "no catalyst, just an approximate craft"):** no extra item. A shade no
     pigment mix reaches is crafted as its nearest reachable color, and the preview shows that approximation.
-  - **Base cost per craft:** 1 diamond + 1 echo shard. A style adds its additive; glow adds a glow ink sac.
+  - **Base cost per craft:** none for now (user, 2026-11-15). A style adds its additive; glow adds a glow ink sac.
   - Everything scales with the dust count. All numbers live in one recipe JSON (`trimsgalore:dust_tuning`).
 - **Inputs:** input slots plus an output slot; the bill shows have/need per row; Craft unlocks when every row is met and
   consumes exactly the bill. Hoppers can fill the inputs.
@@ -134,14 +134,15 @@ mockup and rejected: a pure gold palette priced as five materials.)
    pattern/colors/style.
 4. **Polish:** art, lang, advancement; phase-end client GameTest.
 
-## Open questions (for the user; each is a toggle on the Tuner tab)
-- Base cost: diamond + echo shard (default), netherite + echo shard, or diamond only?
-- Pulsing on a free palette: slide by shade number (default) or by lightness?
-- One block, or a mode of the trimming station?
-- Pigment table: vanilla's palette values, or our own close values (no-copied-assets rule)?
+## Settled questions (user, 2026-11-15)
+- Base cost: none for now ("ill think about it later"); a craft costs the color materials + the style's additive
+  (+ glow ink sac). Revisit with pricing.
+- Its own block ("Dust Tuner"), not a trimming station mode.
+- Pigment table: vanilla's trim palette values, read at runtime (no copied files).
 
 ## Glow (user, 2026-11-15; workbench v98)
 - Glowing is no longer a style: it felt insignificant as the only non-animated one. Glow is an on/off add-on for
   any trim: a glow ink sac on the dust (the dust keeps its style), and the trim is drawn full bright.
 - Self-lit styles keep their own light (Magmatic full bright, Gateway light 11, Voided ignores light); glow raises
   them to full bright where they aren't already (Gateway 11 -> 15).
+- Pulsing on a free palette (user, 2026-11-15): slides by shade number, whatever the colors' lightness order.
