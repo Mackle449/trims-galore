@@ -13,7 +13,7 @@ import net.minecraft.util.ARGB;
 import net.minecraft.util.LightCoordsUtil;
 
 /**
- * How a trim style changes the trim layer, without shaders. Glowing only touches the layer's light ({@link Look});
+ * How a trim style changes the trim layer, without shaders. Glow (a flag on the trim, not a style) only touches the layer's light ({@link Look#glowing});
  * pulsing swaps its palette ({@link #shiftPalette}); twinkling and magmatic (phase 3 step 3) will add an overlay pass driven by the same clock,
  * so they plug in next to {@link Look} rather than into it. Everything but {@link #look(Optional)},
  * {@link #clientTime()} is pure.
@@ -25,7 +25,7 @@ import net.minecraft.util.LightCoordsUtil;
  * quantized to quarter steps so the texture cache sees a bounded set of palettes.
  */
 public final class StyleRenderer {
-	/** Full block and sky light: what glowing trims draw with. */
+	/** Full block and sky light: what trims with glow on draw with. */
 	public static final int FULL_BRIGHT = LightCoordsUtil.FULL_BRIGHT;
 	/** The highest light level (and quad light emission). */
 	public static final int MAX_LIGHT = 15;
@@ -51,6 +51,14 @@ public final class StyleRenderer {
 
 		public boolean isNone() {
 			return equals(NONE);
+		}
+
+		/**
+		 * This look with glow on: full-bright light (block and sky 15) on top of the style's own color and animation.
+		 * Gateway's block-light floor of 11 gives way to full bright; Magmatic is already full-bright.
+		 */
+		public Look glowing() {
+			return new Look(color, 1f, animated, -1);
 		}
 
 		/**
@@ -194,7 +202,6 @@ public final class StyleRenderer {
 	public static Look designedLook(StyleEffect effect) {
 		return switch (effect) {
 			case StyleEffect.Pulsing pulsing -> new Look(-1, 0f, true);
-			case StyleEffect.Glowing glowing -> new Look(-1, 1f, false);
 			case StyleEffect.Twinkling twinkling -> Look.NONE; // an overlay pass, see overlay()
 			// Magmatic recolors the trim texture per lava frame (see LavaTrims) and draws it full-bright; it is
 			// animated, so GUI item renders redraw it every frame.
@@ -213,6 +220,12 @@ public final class StyleRenderer {
 	/** The look of an optional style ({@link Look#NONE} if unstyled). */
 	public static Look look(Optional<Holder<TrimStyle>> style) {
 		return style.map(s -> look(s.value().effect())).orElse(Look.NONE);
+	}
+
+	/** The look of an optional style, full-bright if {@code glow} (a trim with glow but no style is just full-bright). */
+	public static Look look(Optional<Holder<TrimStyle>> style, boolean glow) {
+		Look look = look(style);
+		return glow ? look.glowing() : look;
 	}
 
 	/** The client level's game time plus partial tick (0 without a level), or the test override. */
@@ -235,7 +248,7 @@ public final class StyleRenderer {
 
 	/**
 	 * The overlay pass an effect draws over the trim (phase 3 step 3): twinkling computes its sparkles
-	 * procedurally ({@link TwinklingMask}); magmatic is added by its own change; pulsing and glowing have none
+	 * procedurally ({@link TwinklingMask}); magmatic is added by its own change; pulsing has none
 	 * (they only change the trim layer's {@link Look}).
 	 */
 	public static Optional<OverlayMask> overlay(StyleEffect effect) {
@@ -243,7 +256,6 @@ public final class StyleRenderer {
 			case StyleEffect.Twinkling twinkling -> Optional.of(TwinklingMask.of(twinkling.sparklesPerTick(), twinkling.sparkleTicks()));
 			case StyleEffect.Animated animated -> Optional.empty();
 			case StyleEffect.Pulsing pulsing -> Optional.empty();
-			case StyleEffect.Glowing glowing -> Optional.empty();
 			case StyleEffect.EndPortal endPortal -> Optional.empty();
 			case StyleEffect.Echoing echoing -> Optional.empty(); // full-color overlay frames, see EchoingTrims
 			case StyleEffect.Slime slime -> Optional.empty(); // a recolored trim texture, no overlay

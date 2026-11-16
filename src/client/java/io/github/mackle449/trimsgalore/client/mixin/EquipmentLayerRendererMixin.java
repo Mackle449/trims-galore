@@ -174,7 +174,7 @@ public class EquipmentLayerRendererMixin {
 
 	/**
 	 * The trim layer's submit ({@code submitModel} ordinal 1 in {@code renderLayers}: 0 is the armor layers' loop,
-	 * 2 the trim glint). A glowing trim draws full-bright; pulsing changes the palette in the texture wrap, not here. Then its overlay pass, if it has one (twinkling). Unstyled trims pass their arguments
+	 * 2 the trim glint). A trim with glow on draws full-bright, over its style's own look; pulsing changes the palette in the texture wrap, not here. Then its overlay pass, if it has one (twinkling). Unstyled trims pass their arguments
 	 * through unchanged.
 	 */
 	@WrapOperation(
@@ -199,8 +199,8 @@ public class EquipmentLayerRendererMixin {
 				return;
 			}
 		}
-		if (trim != null && trim.style().isPresent()) {
-			packedLight = StyleRenderer.look(trim.style()).light(packedLight);
+		if (trim != null && (trim.style().isPresent() || trim.glow())) {
+			packedLight = StyleRenderer.look(trim.style(), trim.glow()).light(packedLight);
 		}
 		original.call(collector, model, state, poseStack, renderType, packedLight, packedOverlay, color, uvMapping, outlineColor);
 		if (trim != null && trim.style().isPresent()) {

@@ -16,7 +16,7 @@ A trim on an item = **pattern** x **palette** x **style**, stored in our own dat
   (pattern, palette), cached by key, with a bounded cache (eviction) for servers with many custom designs.
 - Render on: worn armor, the item icon (inventory/GUI), dropped/held items.
 - Styles avoid custom GPU shaders where possible (Iris/shaderpack compatibility): time-varying brightness,
-  full-bright light for glowing styles, CPU-animated texture frames, particles. A shader only if a style truly
+  full-bright light for glow, CPU-animated texture frames, particles. A shader only if a style truly
   needs it.
 - Render code lives in its own isolated package so a NeoForge port stays possible.
 
@@ -32,8 +32,7 @@ it. Done when vanilla trims look identical via our path and a hard-coded test pa
   lands, style). The client derives the palette (the server has no palette colors). Spec: `phase-2-dust.md`.
 
 ## Phase 3 - styles
-- Additive in the mortar grid sets the dust's style (one per dust): blaze powder -> pulsing, glow ink sac ->
-  glowing, glowstone dust -> twinkling, magma cream -> magmatic. Spec: `phase-3-styles.md`.
+- Additive in the mortar grid sets the dust's style (one per dust): blaze powder -> pulsing, glowstone dust -> twinkling, magma cream -> magmatic. Spec: `phase-3-styles.md`.
 
 ## Phase 4 - custom trim template and trimming station
 - Custom trim template + new trimming station block with its own menu/screen.

@@ -22,7 +22,6 @@ class StyleEffectTest {
 	@Test
 	void defaultsApplyWhenFieldsAreOmitted() {
 		assertEquals(new StyleEffect.Pulsing(40, 7f), ok("{\"type\":\"trimsgalore:pulsing\"}"));
-		assertEquals(new StyleEffect.Glowing(), ok("{\"type\":\"trimsgalore:glowing\"}"));
 		assertEquals(new StyleEffect.Twinkling(32f / 3f, 8), ok("{\"type\":\"trimsgalore:twinkling\"}"));
 		assertEquals(new StyleEffect.Twinkling(), ok("{\"type\":\"trimsgalore:twinkling\"}"));
 		assertEquals(new StyleEffect.Magmatic(StyleEffect.Magmatic.Source.FLOW, 1f), ok("{\"type\":\"trimsgalore:magmatic\"}"));
@@ -129,9 +128,14 @@ class StyleEffectTest {
 	}
 
 	@Test
+	void glowingIsNoLongerAnEffectType() {
+		assertTrue(parse("{\"type\":\"trimsgalore:glowing\"}").error().isPresent());
+	}
+
+	@Test
 	void roundTripKeepsTypeAndValues() {
 		for (StyleEffect effect : new StyleEffect[] {
-			new StyleEffect.Pulsing(12, 2.5f), new StyleEffect.Glowing(),
+			new StyleEffect.Pulsing(12, 2.5f),
 			new StyleEffect.Twinkling(5f, 3), new StyleEffect.Magmatic(StyleEffect.Magmatic.Source.STILL, 0.75f)}) {
 			JsonElement json = StyleEffect.CODEC.encodeStart(JsonOps.INSTANCE, effect).getOrThrow();
 			assertEquals("trimsgalore:" + effect.kind().id().getPath(), json.getAsJsonObject().get("type").getAsString());

@@ -80,7 +80,9 @@ public class DustTrimRecipe extends SimpleSmithingRecipe {
 	/** The trim this dust makes with {@code pattern}: its composition as a Blend palette (or None for uncolored dust) and its style; empty if it has neither. */
 	public static Optional<TrimsGaloreTrim> dustTrim(ItemStack dust, PatternSource pattern) {
 		DustComposition composition = dust.get(TrimsGaloreComponents.DUST);
-		Optional<Holder<TrimStyle>> style = Optional.ofNullable(dust.get(TrimsGaloreComponents.STYLE)).map(TrimStyleComponent::style);
+		TrimStyleComponent component = dust.get(TrimsGaloreComponents.STYLE);
+		Optional<Holder<TrimStyle>> style = component == null ? Optional.empty() : component.style();
+		boolean glow = component != null && component.glow();
 		PaletteSource palette;
 		if (composition != null) {
 			palette = new PaletteSource.Blend(composition);
@@ -89,7 +91,7 @@ public class DustTrimRecipe extends SimpleSmithingRecipe {
 		} else {
 			return Optional.empty();
 		}
-		return Optional.of(new TrimsGaloreTrim(pattern, palette, style));
+		return Optional.of(new TrimsGaloreTrim(pattern, palette, style, glow)); // style and glow both copy from the dust
 	}
 
 	/** A one-item copy of {@code base} wearing {@code trim} (never {@code minecraft:trim}); EMPTY if it already has exactly this trim. */

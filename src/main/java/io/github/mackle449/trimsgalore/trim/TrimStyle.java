@@ -1,5 +1,7 @@
 package io.github.mackle449.trimsgalore.trim;
 
+import com.mojang.datafixers.util.Either;
+import com.mojang.datafixers.util.Unit;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -13,6 +15,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.crafting.Ingredient;
 
@@ -42,6 +45,28 @@ public record TrimStyle(Ingredient additive, StyleEffect effect, Component descr
 	/** A style by registry id: a plain id string on disk, which is what the trim and dust components store. */
 	public static final Codec<Holder<TrimStyle>> CODEC = RegistryFixedCodec.create(KEY);
 	public static final StreamCodec<RegistryFriendlyByteBuf, Holder<TrimStyle>> STREAM_CODEC = ByteBufCodecs.holderRegistry(KEY);
+
+	/**
+	 * The removed Glowing style's id. Old items and saves may still name it; it now reads as "glow on, no style"
+	 * (migration in {@link #LENIENT} and {@link TrimStyleComponent#CODEC}; see architecture.md).
+	 */
+	public static final Identifier LEGACY_GLOWING_ID = TrimsGalore.id("glowing");
+
+	/** Decodes only {@link #LEGACY_GLOWING_ID} (to unit); encodes it back. */
+	public static final Codec<Unit> LEGACY_GLOWING = Identifier.CODEC
+		.validate(id -> id.equals(LEGACY_GLOWING_ID) ? DataResult.success(id) : DataResult.error(() -> "not the legacy glowing style"))
+		.xmap(id -> Unit.INSTANCE, unit -> LEGACY_GLOWING_ID);
+
+	/** A style id as stored: left = the legacy glowing marker, right = a real style. */
+	public static final Codec<Either<Unit, Holder<TrimStyle>>> LENIENT = Codec.either(LEGACY_GLOWING, CODEC);
+
+	/** The "Glow" line on dust and trimmed armor with glow on. */
+	public static final String GLOW_KEY = "item.trimsgalore.glow";
+
+	/** The tooltip line for glow on. */
+	public static Component glowLine() {
+		return Component.translatable(GLOW_KEY).withStyle(ChatFormatting.GRAY);
+	}
 
 	/** The "Style: ..." line on dust and trimmed armor. */
 	public static final String TOOLTIP_KEY = "item.trimsgalore.style";

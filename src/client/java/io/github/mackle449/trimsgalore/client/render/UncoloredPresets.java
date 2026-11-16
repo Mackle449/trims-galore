@@ -79,7 +79,6 @@ public final class UncoloredPresets {
 				.map(LavaAnimation::texturePalette);
 			case StyleEffect.Echoing echoing -> LavaAnimations.echoing(echoing.source()).map(a -> a.palette());
 			case StyleEffect.EndPortal endPortal -> VoidedRenderer.vanillaColors().map(UncoloredPresets::voidedPalette);
-			case StyleEffect.Glowing glowing -> Optional.empty();
 			case StyleEffect.Twinkling twinkling -> Optional.empty();
 		};
 		return palette.map(p -> new Preset(p, settings(effect)));

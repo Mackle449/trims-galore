@@ -8,6 +8,7 @@ import io.github.mackle449.trimsgalore.client.render.StyleRenderer;
 import io.github.mackle449.trimsgalore.item.TrimsGaloreItems;
 import io.github.mackle449.trimsgalore.trim.DustComposition;
 import io.github.mackle449.trimsgalore.trim.PaletteSource;
+import io.github.mackle449.trimsgalore.trim.PatternSource;
 import io.github.mackle449.trimsgalore.trim.StyleEffect;
 import io.github.mackle449.trimsgalore.trim.TrimStyle;
 import io.github.mackle449.trimsgalore.trim.TrimStyleComponent;
@@ -47,12 +48,13 @@ import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.block.Blocks;
 
 /**
- * Glowing acceptance: the glowing trim style renders through the real paths (armor mixin, icon wrappers), and
- * unstyled trims are untouched. All shots are at midnight with no block light.
+ * Glow acceptance: a trim with glow on (a flag, any style or none) renders through the real paths (armor mixin, icon
+ * wrappers), and unstyled trims are untouched. All shots are at midnight with no block light.
  *
  * <ul>
  *   <li>Worn (armor stand, gold dust on iron) and in the world (item frame, FIXED item path shared with held and
- *       dropped items): glowing armor and dust read back brighter than unstyled, and only trim pixels change.</li>
+ *       dropped items): glowing armor and dust read back brighter than unstyled, and only trim pixels change. Glowing Pulsing and
+ *       glowing Gateway (light 11 to 15) read back brighter than their non-glowing selves.</li>
  *   <li>Inventory (GUI): items are always full-bright, so a glowing icon equals unstyled (asserted).</li>
  * </ul>
  * Pulsing (palette shift, {@code StyleRenderer.shiftPalette}): worn at shift 0 equals unstyled, differs at half period.
@@ -61,7 +63,7 @@ import net.minecraft.world.level.block.Blocks;
  */
 public class StyleClientGameTest implements FabricClientGameTest {
 	private static final DustComposition GOLD = DustComposition.of(TrimMaterials.GOLD);
-	/** The style clock is pinned here (glowing does not depend on it). */
+	/** The style clock is pinned here (glow does not depend on it). */
 	private static final double PEAK = 0;
 	/** A brighter shot must have at least this many brighter pixels in the region (and a larger luminance sum). */
 	private static final long MIN_BRIGHTER = 50;
@@ -69,7 +71,7 @@ public class StyleClientGameTest implements FabricClientGameTest {
 	private final List<String> failures = new ArrayList<>();
 	private final List<String> notes = new ArrayList<>();
 
-	private record Styles(Holder<TrimPattern> sentry, Holder<TrimStyle> glowing, Holder<TrimStyle> pulsing, int pulsePeriod) {
+	private record Styles(Holder<TrimPattern> sentry, Holder<TrimStyle> gateway, Holder<TrimStyle> pulsing, int pulsePeriod) {
 	}
 
 	@Override
@@ -93,12 +95,16 @@ public class StyleClientGameTest implements FabricClientGameTest {
 		Path dir = FabricLoader.getInstance().getGameDir().resolve("style-screenshots");
 		Styles styles = world.getServer().computeOnServer(s -> new Styles(
 			s.registryAccess().lookupOrThrow(Registries.TRIM_PATTERN).getOrThrow(TrimPatterns.SENTRY),
-			s.registryAccess().lookupOrThrow(TrimStyle.KEY).getOrThrow(ResourceKey.create(TrimStyle.KEY, TrimsGalore.id("glowing"))),
+			s.registryAccess().lookupOrThrow(TrimStyle.KEY).getOrThrow(ResourceKey.create(TrimStyle.KEY, TrimsGalore.id("gateway"))),
 			s.registryAccess().lookupOrThrow(TrimStyle.KEY).getOrThrow(ResourceKey.create(TrimStyle.KEY, TrimsGalore.id("pulsing"))),
 			((StyleEffect.Pulsing) s.registryAccess().lookupOrThrow(TrimStyle.KEY)
 				.getOrThrow(ResourceKey.create(TrimStyle.KEY, TrimsGalore.id("pulsing"))).value().effect()).periodTicks()));
 		Function<Optional<Holder<TrimStyle>>, Function<ItemStack, ItemStack>> trim = style -> stack -> {
 			stack.set(TrimsGaloreComponents.TRIM, new TrimsGaloreTrim(styles.sentry(), new PaletteSource.Blend(GOLD), style));
+			return stack;
+		};
+		Function<Optional<Holder<TrimStyle>>, Function<ItemStack, ItemStack>> glowTrim = style -> stack -> {
+			stack.set(TrimsGaloreComponents.TRIM, new TrimsGaloreTrim(new PatternSource.Vanilla(styles.sentry()), new PaletteSource.Blend(GOLD), style, true));
 			return stack;
 		};
 		Function<Optional<Holder<TrimStyle>>, ItemStack> dust = style -> {
@@ -107,8 +113,14 @@ public class StyleClientGameTest implements FabricClientGameTest {
 			style.ifPresent(s -> stack.set(TrimsGaloreComponents.STYLE, new TrimStyleComponent(s)));
 			return stack;
 		};
+		Function<Optional<Holder<TrimStyle>>, ItemStack> glowDust = style -> {
+			ItemStack stack = new ItemStack(TrimsGaloreItems.TRIMMING_DUST);
+			stack.set(TrimsGaloreComponents.DUST, GOLD);
+			stack.set(TrimsGaloreComponents.STYLE, new TrimStyleComponent(style, true));
+			return stack;
+		};
 		Optional<Holder<TrimStyle>> none = Optional.empty();
-		Optional<Holder<TrimStyle>> glowing = Optional.of(styles.glowing());
+		Optional<Holder<TrimStyle>> gateway = Optional.of(styles.gateway());
 		Optional<Holder<TrimStyle>> pulsing = Optional.of(styles.pulsing());
 
 		// Dark scene: midnight, clear, no light sources. Spectator keeps hands out of the picture.
@@ -144,11 +156,20 @@ public class StyleClientGameTest implements FabricClientGameTest {
 		int[] stand = {untrimmed.width() * 38 / 100, untrimmed.height() * 30 / 100, untrimmed.width() * 24 / 100, untrimmed.height() * 52 / 100};
 		PixelImage plain = wornShot(context, world, dir, "worn_dust_gold_unstyled", trim.apply(none));
 		requireChanged("worn: gold dust trim vs untrimmed", stand, untrimmed, plain);
-		PixelImage glow = wornShot(context, world, dir, "worn_dust_gold_glowing_dark", trim.apply(glowing));
+		PixelImage glow = wornShot(context, world, dir, "worn_dust_gold_glowing_dark", glowTrim.apply(none));
 		requireBrighter("worn: glowing vs unstyled", stand, glow, plain);
 		// Only trim pixels may change with style: wherever the unstyled trim equals the untrimmed armor, every style must too.
 		requireOnlyTrimChanged("worn: glowing", stand, untrimmed, plain, glow);
 		StyleRenderer.overrideClock(PEAK);
+		// Glow over a style: Pulsing (palette shift, light was untouched) and Gateway (block light 11, now 15).
+		PixelImage pulseDark = wornShot(context, world, dir, "worn_pulsing_dark", trim.apply(pulsing));
+		PixelImage pulseGlow = wornShot(context, world, dir, "worn_pulsing_glowing_dark", glowTrim.apply(pulsing));
+		requireBrighter("worn: glowing pulsing vs pulsing", stand, pulseGlow, pulseDark);
+		requireOnlyTrimChanged("worn: glowing pulsing", stand, untrimmed, pulseDark, pulseGlow);
+		PixelImage gatewayDark = wornShot(context, world, dir, "worn_gateway_dark", trim.apply(gateway));
+		PixelImage gatewayGlow = wornShot(context, world, dir, "worn_gateway_glowing_dark", glowTrim.apply(gateway));
+		requireBrighter("worn: glowing gateway vs gateway", stand, gatewayGlow, gatewayDark);
+		requireOnlyTrimChanged("worn: glowing gateway", stand, untrimmed, gatewayDark, gatewayGlow);
 
 		// ---- pulsing (palette shift): shift 0 equals unstyled; half a period later the palette has slid ----
 		PixelImage pulseStart = wornShot(context, world, dir, "worn_pulsing_shift0", trim.apply(pulsing));
@@ -171,12 +192,12 @@ public class StyleClientGameTest implements FabricClientGameTest {
 		PixelImage frameBare = frameShot(context, world, dir, "frame_chestplate_untrimmed", new ItemStack(Items.IRON_CHESTPLATE));
 		PixelImage frameArmor = frameShot(context, world, dir, "frame_chestplate_unstyled", trim.apply(none).apply(new ItemStack(Items.IRON_CHESTPLATE)));
 		PixelImage frameArmorGlow = frameShot(context, world, dir, "frame_chestplate_glowing_dark",
-			trim.apply(glowing).apply(new ItemStack(Items.IRON_CHESTPLATE)));
+			glowTrim.apply(none).apply(new ItemStack(Items.IRON_CHESTPLATE)));
 		requireBrighter("item frame: glowing chestplate vs unstyled", center, frameArmorGlow, frameArmor);
 		requireOnlyTrimChanged("item frame: glowing chestplate", center, frameBare, frameArmor, frameArmorGlow);
 		StyleRenderer.overrideClock(PEAK);
 		PixelImage frameDust = frameShot(context, world, dir, "frame_dust_unstyled", dust.apply(none));
-		PixelImage frameDustGlow = frameShot(context, world, dir, "frame_dust_glowing_dark", dust.apply(glowing));
+		PixelImage frameDustGlow = frameShot(context, world, dir, "frame_dust_glowing_dark", glowDust.apply(none));
 		requireBrighter("item frame: glowing dust vs unstyled", center, frameDustGlow, frameDust);
 
 		// ---- inventory icons ----
@@ -191,7 +212,7 @@ public class StyleClientGameTest implements FabricClientGameTest {
 		});
 		PixelImage guiPlain = guiShot(context, world, dir, "inventory_unstyled", trim.apply(none), dust.apply(none));
 		StyleRenderer.overrideClock(PEAK);
-		PixelImage guiGlow = guiShot(context, world, dir, "inventory_glowing", trim.apply(glowing), dust.apply(glowing));
+		PixelImage guiGlow = guiShot(context, world, dir, "inventory_glowing", glowTrim.apply(none), glowDust.apply(none));
 		requireIdentical("inventory: glowing vs unstyled (GUI items are already full-bright)", slots, guiGlow, guiPlain);
 		context.setScreen(() -> null);
 		notes.add("screenshots in " + dir);

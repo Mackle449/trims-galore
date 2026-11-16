@@ -41,7 +41,7 @@ public class MortarBlendRecipe extends CustomRecipe implements MortarRecipe {
 	public static final RecipeSerializer<MortarBlendRecipe> SERIALIZER = new RecipeSerializer<>(MAP_CODEC, STREAM_CODEC);
 
 	/** The grid slot of the mortar, the parts' compositions and the style of the dusts. */
-	private record Resolved(int mortarSlot, List<DustComposition> inputs, Optional<Holder<TrimStyle>> style) {
+	private record Resolved(int mortarSlot, List<DustComposition> inputs, Optional<Holder<TrimStyle>> style, boolean glow) {
 	}
 
 	@Override
@@ -55,7 +55,9 @@ public class MortarBlendRecipe extends CustomRecipe implements MortarRecipe {
 			.map(r -> {
 				ItemStack dust = new ItemStack(TrimsGaloreItems.TRIMMING_DUST, r.inputs().size());
 				dust.set(TrimsGaloreComponents.DUST, DustComposition.blend(r.inputs()));
-				r.style().ifPresent(style -> dust.set(TrimsGaloreComponents.STYLE, new TrimStyleComponent(style)));
+				if (r.style().isPresent() || r.glow()) {
+					dust.set(TrimsGaloreComponents.STYLE, new TrimStyleComponent(r.style(), r.glow()));
+				}
 				return dust;
 			})
 			.orElse(ItemStack.EMPTY);
@@ -83,6 +85,7 @@ public class MortarBlendRecipe extends CustomRecipe implements MortarRecipe {
 		List<DustComposition> parts = new ArrayList<>();
 		Holder<TrimStyle> shared = null;
 		boolean allSameStyle = true;
+		boolean allGlow = true;
 		for (int i = 0; i < input.size(); i++) {
 			ItemStack stack = input.getItem(i);
 			if (stack.isEmpty()) {
@@ -100,17 +103,20 @@ public class MortarBlendRecipe extends CustomRecipe implements MortarRecipe {
 				return Optional.empty(); // not a part (additives, uncolored dust, other items), or a ninth part
 			}
 			TrimStyleComponent style = stack.get(TrimsGaloreComponents.STYLE);
-			if (style == null || shared != null && !TrimStyles.same(shared, style.style())) {
+			if (style == null || !style.glow()) {
+				allGlow = false; // glow is kept only if every part glows, like the style
+			}
+			if (style == null || style.style().isEmpty() || shared != null && !TrimStyles.same(shared, style.style().get())) {
 				allSameStyle = false;
 			} else {
-				shared = style.style();
+				shared = style.style().get();
 			}
 			parts.add(composition);
 		}
 		if (mortarSlot < 0 || parts.isEmpty()) {
 			return Optional.empty();
 		}
-		return Optional.of(new Resolved(mortarSlot, parts, Optional.ofNullable(allSameStyle ? shared : null)));
+		return Optional.of(new Resolved(mortarSlot, parts, Optional.ofNullable(allSameStyle ? shared : null), allGlow));
 	}
 
 	private static @Nullable DustComposition composition(ItemStack stack) {

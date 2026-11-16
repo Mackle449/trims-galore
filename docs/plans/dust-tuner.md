@@ -87,7 +87,7 @@ mockup and rejected: a pure gold palette priced as five materials.)
     shown. A lightness bar under the swatches shows each shade's brightness; no order is enforced.
   - Starting points: load any vanilla material or the mixer's blend, ramp from one shade, flat (all one color),
     reverse, rainbow.
-  - Style: any style (its additive goes on the bill), plus an optional glow add-on (open question).
+  - Style: any style (its additive goes on the bill), plus an optional glow add-on (decided 2026-11-15: glow is an on/off flag, see `architecture.md`).
   - Live preview on armor and the dust icon, all styles animating; make 1-8 dusts.
 - **Pricing (server, pure, deterministic):** the client sends the design; the server computes the bill, and the screen
   shows the server's answer (the client previews with the same function).
@@ -102,8 +102,8 @@ mockup and rejected: a pure gold palette priced as five materials.)
   consumes exactly the bill. Hoppers can fill the inputs.
 - **Tune mode (animation only):** a trimmed armor piece in the slot keeps its pattern, colors and style. The player sets
   speed (x0.25-3), offset (a fraction of a cycle, so pieces of a set can run out of step) and the style's own numeric
-  params, stored as `style_params` on that piece's trim. Cost per tune: 1 of the style's additive + 2 catalyst. Glowing
-  has nothing to tune.
+  params, stored as `style_params` on that piece's trim. Cost per tune: 1 of the style's additive + 2 catalyst. Glow is
+  an on/off flag (no levels), nothing to tune.
 - **Data:**
   - Tuned dust carries its palette as the existing `PaletteSource.Colors` (wire id 1, 8 ARGB) plus the usual
     `trimsgalore:style`; no new palette kind.
@@ -128,6 +128,6 @@ mockup and rejected: a pure gold palette priced as five materials.)
 - Base cost: diamond + echo shard (default), netherite + echo shard, or diamond only?
 - Catalyst for unreachable colors: prismarine crystals (default), amethyst shards, or echo shards?
 - Pulsing on a free palette: slide by shade number (default) or by lightness?
-- Glow: an add-on to any style (+ glow ink sac), or only its own style?
+- Glow: decided 2026-11-15, an on/off add-on for any trim (glow ink sac on the dust); the Glowing style is gone.
 - One block, or a mode of the trimming station?
 - Pigment table: vanilla's palette values, or our own close values (no-copied-assets rule)?

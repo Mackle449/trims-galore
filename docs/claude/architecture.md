@@ -23,14 +23,15 @@ Permanent decisions and gotchas; specs in `docs/plans/` hold the why (styles: `p
 - Mixing (`MortarBlendRecipe`): mortar + 1-8 parts (materials or dust) = that many dusts; an additive = no match. A style
   is kept only if every part is dust of it; uncolored dust = no match. Mortar: -1 of 64 durability per craft, Unbreaking/
   Mending via `#minecraft:enchantable/durability`, no repair; Unbreaking needs a level (`ResultSlotMixin`).
-- Styling (`StyleDustRecipe`): mortar + 1 dust + 1 additive = 1 dust, same composition, the additive's style (replaces
-  any; same = no match; uncolored dust takes only `uncolored` styles). Uses level registries or `TrimStyles.registries()`.
+- Styling (`StyleDustRecipe`): mortar + 1 dust + 1 additive = 1 dust, same composition, the additive's style (replaces any; same = no match;
+  uncolored dust takes only `uncolored` styles; glow stays). Uses level registries or `TrimStyles.registries()`.
 - Uncolored: `"uncolored": true` needs an effect with `supportsUncolored()` (magmatic, animated_texture, end_portal, echoing, slime, pulsing). Only source:
-  milk bucket + 1 colored dust of it (`UncoloredDustRecipe`) = dust with only `trimsgalore:style`; smithing gives `{palette: None, style}`.
-  Client: a tuner preset (`UncoloredPresets`, user 2026-11-13): palette + style settings, resolved where palettes are read
-  (`TrimOverlays.palette`, `ItemTrimLayers.customPalette`, dust `iconPalette`); nothing draws without a palette.
-- Smithing: `DustTrimRecipe` (one JSON per vanilla pattern) writes `trimsgalore:trim` with `Blend` and removes
-  `minecraft:trim`; a vanilla trim drops ours (`SmithingTrimRecipeMixin`).
+  milk bucket + 1 colored dust of it (`UncoloredDustRecipe`) = dust with only `trimsgalore:style`; smithing gives `{palette: None, style}`. Client: a tuner
+  preset (`UncoloredPresets`, user 2026-11-13): palette + style settings, resolved where palettes are read (`TrimOverlays.palette`, `ItemTrimLayers.customPalette`, dust `iconPalette`).
+- Glow (user, 2026-11-15; replaces the Glowing style): an on/off flag. `trimsgalore:trim.glow` and a dust's `trimsgalore:style` = `{style?, glow?}` (bare id when
+  glow is off); missing = false. `GlowDustRecipe`: 1 dust + 1 glow ink sac = that dust with glow (1 per craft; already glowing = no match). Smithing copies style and
+  glow; milk and restyling keep it; a blend keeps it only if every part glows. Migration is in the codecs (no data fix): style id `trimsgalore:glowing` = glow, no style.
+- Smithing: `DustTrimRecipe` (one JSON per vanilla pattern) writes `trimsgalore:trim` with `Blend`, removes `minecraft:trim`; a vanilla trim drops ours (`SmithingTrimRecipeMixin`).
 
 ## Rendering (client)
 - `Ref` palettes use vanilla `PalettedTextureManager`; `Colors`/`Blend` use our LRU `CustomTrimTextureCache` (vanilla's
@@ -41,7 +42,7 @@ Permanent decisions and gotchas; specs in `docs/plans/` hold the why (styles: `p
   read at runtime (never copied), shades ranked by Rec.709 luminance.
 - Style effects share one clock (`StyleRenderer`, game time; tests pin it with `overrideClock`). No custom shaders except
   Voided's (below). All effects animate on armor, icons, held/dropped items and the dust icon.
-  - Glowing: full-bright (armor: the mixin's light argument; items: quad emission; GUI full-bright).
+  - Glow (`ResolvedTrim.glow`, dust `glow`): `Look.glowing()` = light 15/15 over any style's look (armor: mixin light; items: quad emission). Gateway 11 -> 15.
   - Pulsing: palette shift, never light; shades slide toward 7 in OKLab (1/4 steps, no dark floor). Uncolored: `RAINBOW8`
     via `RainbowPulse` (tuner "colors" mode, loop 280, ramps like the nearest vanilla material; half-tick steps).
   - Slime (`client/render/slime`): trim texture recolored per frame (`SlimeKey`, one step per tick): `shape` (tri/sine/saw)
@@ -76,5 +77,4 @@ Permanent decisions and gotchas; specs in `docs/plans/` hold the why (styles: `p
   thread, then `waitFor`); icon comparisons ignore RGB at alpha 0; call `world.getConnection().waitForChunksRender()`
   before a world shot; compare trimmed shots against an untrimmed one. Screenshots land in `build/run/clientGameTest/`
   and are wiped by the next run (don't run it from a shell whose cwd is inside that folder).
-- Tools: `javap` in `C:\Program Files\Java\jdk-25.0.2\bin`; MC jars under `~/.gradle/caches/fabric-loom/minecraftMaven`.
-  Tooltips: Fabric `ItemComponentTooltipProviderRegistry.addLast` (26.3 shows only vanilla components).
+- Tools: `javap` in `C:\Program Files\Java\jdk-25.0.2\bin`; MC jars under `~/.gradle/caches/fabric-loom/minecraftMaven`. Tooltips: Fabric `ItemComponentTooltipProviderRegistry.addLast`.

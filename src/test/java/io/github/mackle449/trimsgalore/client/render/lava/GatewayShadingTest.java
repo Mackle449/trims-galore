@@ -86,8 +86,19 @@ class GatewayShadingTest {
 		int lit = LightCoordsUtil.pack(13, 14);
 		assertEquals(lit, look.light(lit));
 		assertEquals(LightCoordsUtil.pack(11, 15), look.light(LightCoordsUtil.pack(5, 15)));
-		// Magmatic and glowing stay full-bright.
+		// Magmatic stays full-bright.
 		assertEquals(LightCoordsUtil.FULL_BRIGHT, StyleRenderer.look(new StyleEffect.Magmatic()).light(dark));
-		assertEquals(LightCoordsUtil.FULL_BRIGHT, StyleRenderer.look(new StyleEffect.Glowing()).light(dark));
+	}
+
+	@Test
+	void glowRaisesGatewayFromBlockLight11To15() {
+		StyleEffect.AnimatedTexture gateway = new StyleEffect.AnimatedTexture(Identifier.withDefaultNamespace("block/nether_portal"), 1f, 11);
+		StyleRenderer.Look glowing = StyleRenderer.designedLook(gateway).glowing();
+		assertTrue(glowing.animated()); // still animated
+		assertEquals(15, glowing.lightEmission());
+		int dark = LightCoordsUtil.pack(0, 3);
+		assertEquals(LightCoordsUtil.FULL_BRIGHT, glowing.light(dark));
+		assertEquals(15, LightCoordsUtil.block(glowing.light(dark)));
+		assertEquals(LightCoordsUtil.FULL_BRIGHT, glowing.light(LightCoordsUtil.pack(11, 3)));
 	}
 }

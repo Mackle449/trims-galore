@@ -55,7 +55,8 @@ public final class ItemTrimLayers {
 
 	/** The style look for a trimmed stack's icon layer, now ({@link StyleRenderer.Look#NONE} if unstyled). */
 	public static StyleRenderer.Look trimLook(ItemStack stack) {
-		return StyleRenderer.look(TrimResolver.resolve(stack).flatMap(ResolvedTrim::style));
+		Optional<ResolvedTrim> trim = TrimResolver.resolve(stack);
+		return StyleRenderer.look(trim.flatMap(ResolvedTrim::style), trim.map(ResolvedTrim::glow).orElse(false));
 	}
 
 	/** The overlay pass of a trimmed stack's style (twinkling), if any. */
