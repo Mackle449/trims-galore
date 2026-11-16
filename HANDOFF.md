@@ -27,15 +27,15 @@ in game (#42 station test). Styles: Echoing (#46), Slime + rainbow Pulsing (#47)
 - 2026-11-15 #55 Uncolored = tuner presets (`UncoloredPresets`); Gateway 0-7; Voided 2; Slime `shape` + `trim_brightness`.
 
 ## Next
-1. Dust tuner (decisions in `docs/plans/dust-tuner.md`): Gateway full range + all options kept (v88/v97); Voided advanced (all kept),
-   Twinkling sparkle lift 0.5, milk Twinkling = opal (v99-101). Uncolored = tuner preset (palette + settings).
+1. Dust tuner (decisions in `docs/plans/dust-tuner.md`, per-style options all settled; uncolored = palette + settings).
    Workbench menus look exactly in-game (user 2026-11-15): Station done (v103, vanilla font/sprites); Tuner screen
-   being built (palette left, bill right; Advanced = page 2; journal Save/list; needs knowledge 12).
+   mocked v108 (adjacent-chest crafting, tune mode = palette locked); essence base cost idea to discuss.
 2. User to see Slime, rainbow Pulsing, Twinkling, Magmatic in game (GameTest screenshots only so far).
-3. Station polish (preview button text; dark swatch digits drawn without shadow, `TrimmingStationScreen:499`); then step 4 (3D viewer; `<git dir>/lean/specs/design-shading-*.py`).
+3. Station polish (user 2026-11-15, mocked v106): no swatch digits; "Shades" grayscale preview option; armor and
+   preview material switched by < > arrows. Then step 4 (3D viewer).
 4. Tuner questions settled (own block, vanilla pigments, no base cost yet, no catalyst). Drafts to discuss (#58):
    `docs/plans/trim-removal.md`, `docs/plans/trimming-journal.md` (per-player knowledge from templates gates crafts; journal = its view). Then dust separator (`docs/plans/dust-separator.md`).
-   Workbench (v105; keep Station and Styles tabs in sync): https://claude.ai/artifact/GYzpwdBMmn2zx4cJGn34gx
+   Workbench (v108; keep Station and Styles tabs in sync): https://claude.ai/artifact/GYzpwdBMmn2zx4cJGn34gx
 
 ## Gotchas / don'ts
 - See `docs/claude/architecture.md` (data, wire ids, mixins, test notes); keep it at 80 lines or fewer.

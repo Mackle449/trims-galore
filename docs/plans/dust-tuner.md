@@ -146,3 +146,25 @@ mockup and rejected: a pure gold palette priced as five materials.)
 - Self-lit styles keep their own light (Magmatic full bright, Gateway light 11, Voided ignores light); glow raises
   them to full bright where they aren't already (Gateway 11 -> 15).
 - Pulsing on a free palette (user, 2026-11-15): slides by shade number, whatever the colors' lightness order.
+
+## Workflow (user, 2026-11-15; workbench v106)
+- **Materials come from an adjacent inventory:** "it should pull the materials from an adjacent inventory as long as
+  they are sufficient". No input slots. Craft takes the whole bill from a container next to the tuner, and only
+  when it holds enough of everything. The screen shows ready / N missing / no chest.
+- **Tune armor = the dust-tuning settings on an existing piece:** "you should not be able to change the palette".
+  The piece goes in its slot. Style, glow and the advanced settings are editable, and the palette, picker and Load
+  are locked. Apply costs 1 of the style's additive.
+- **Screen (v108):** palette + picker left; previews, armor/count arrows, Style, Glow, Advanced right; Needs ->
+  Craft -> output beside the inventory. Advanced is a second page with game sliders and cycle
+  buttons beside a 3D preview.
+- **Base cost idea (user, 2026-11-15): trimming essence,** "a user could create some sort of mystical trimming
+  essence/substance by grinding up trims". It ties in with the grindstone removal in `trim-removal.md`, so grinding
+  a trim off armor yields essence.
+  - **Yield (user):** more for fancier trims. Proposed: 1 for a plain vanilla trim, +1 for a style, +1 for glow, and
+    +1 for a custom station design (numbers to tune).
+  - **Uses (user):** tuner crafts, tune armor (Apply), station writes, and style dusts (dust + additive) all cost
+    essence. Proposed: 1 each per craft or apply (to tune; the station write may cost more).
+  - This loop makes collecting and grinding trims feed the creative tools.
+- **Uncolored stays an easter egg (user, 2026-11-15):** "the uncolored options should be sorta easter eggs we'll expand
+  on later". The tuner has no Uncolored button and no milk load. Milk on dust remains the only route, and the presets
+  behind it are unchanged.
