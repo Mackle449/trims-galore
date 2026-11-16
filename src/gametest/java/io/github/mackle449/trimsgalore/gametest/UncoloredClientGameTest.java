@@ -7,7 +7,9 @@ import io.github.mackle449.trimsgalore.client.render.CustomTrimTextures;
 import io.github.mackle449.trimsgalore.client.render.LavaAnimations;
 import io.github.mackle449.trimsgalore.client.render.PixelImage;
 import io.github.mackle449.trimsgalore.client.render.StyleRenderer;
+import io.github.mackle449.trimsgalore.client.render.UncoloredPresets;
 import io.github.mackle449.trimsgalore.client.render.lava.LavaAnimation;
+import io.github.mackle449.trimsgalore.client.render.lava.LavaShading;
 import io.github.mackle449.trimsgalore.item.TrimsGaloreItems;
 import io.github.mackle449.trimsgalore.trim.DustComposition;
 import io.github.mackle449.trimsgalore.trim.PaletteSource;
@@ -49,14 +51,17 @@ import net.minecraft.world.item.equipment.trim.TrimPattern;
 import net.minecraft.world.item.equipment.trim.TrimPatterns;
 
 /**
- * Uncolored magma acceptance ({@code PaletteSource.None} + magmatic): the trim shows the lava texture's own colors.
+ * Uncolored magma acceptance ({@code PaletteSource.None} + magmatic): the trim draws its tuner preset (user,
+ * 2026-11-13), a palette taken from the lava's own colors by brightness, shaded over the whole palette (0 to 7).
  *
  * <ul>
- *   <li>Texture level (exact): on an opaque base every texel of a built frame equals the lava animation's color,
- *       including cross-fade sub-frames (checked against the neighbouring source frames); on a real trim base alpha-0
- *       texels stay clear and alpha is kept.</li>
+ *   <li>Preset palettes from the vanilla textures in game: Magmatic (lava_flow) and Gateway (nether_portal) match the
+ *       workbench within 3 levels per channel; the resolved uncolored palette is that palette.</li>
+ *   <li>Texture level (exact): on an opaque base every texel of a built frame equals {@code LavaShading.shade} of the
+ *       preset palette over 0..7, cross-fade sub-frames included; on a real trim base alpha-0 texels stay clear and
+ *       alpha is kept.</li>
  *   <li>Worn (armor stand): the trim pixels match within 3 levels per channel at midnight and noon (full-bright), non-trim pixels equal
- *       the untrimmed armor's, and the mean color of the worn trim pixels matches the lava texture's mean color.</li>
+ *       the untrimmed armor's, and the mean color of the worn trim pixels matches the preset's mean over a lava frame.</li>
  *   <li>None without a style falls back to the trim_base gray: identical to {@code Ref(trim_base)}.</li>
  *   <li>Inventory icons (armor, uncolored dust) animate and differ from unstyled ones.</li>
  * </ul>
@@ -68,6 +73,11 @@ public class UncoloredClientGameTest implements FabricClientGameTest {
 	/** A large, fully opaque vanilla texture (read at runtime, never copied): every texel is "trim". */
 	private static final Identifier OPAQUE_BASE = Identifier.withDefaultNamespace("colormap/grass");
 	private static final Identifier ICON_BASE = Identifier.withDefaultNamespace("trims/items/chestplate_trim");
+	/** The workbench's texPal of the vanilla lava_flow and nether_portal frames (v96). */
+	private static final int[][] MAGMATIC_PRESET = {{240, 202, 91}, {234, 181, 76}, {229, 162, 63}, {223, 142, 49}, {218, 122, 36},
+		{211, 102, 23}, {205, 82, 14}, {200, 69, 9}};
+	private static final int[][] GATEWAY_PRESET = {{172, 87, 231}, {162, 74, 228}, {152, 60, 224}, {139, 45, 219}, {124, 31, 214},
+		{107, 18, 206}, {85, 6, 193}, {63, 0, 174}};
 
 	private final List<String> failures = new ArrayList<>();
 	private final List<String> notes = new ArrayList<>();
@@ -106,8 +116,11 @@ public class UncoloredClientGameTest implements FabricClientGameTest {
 			failures.add("the loaded lava animation has no colors");
 		}
 
-		// ---- texture level ----
-		checkTexture(context, flow);
+		// ---- preset palettes (in game, from the vanilla textures) and the texture level ----
+		checkPresetPalettes(context, flow, styles.magmatic());
+		TrimPalette preset = context.computeOnClient(mc ->
+			UncoloredPresets.palette(new PaletteSource.None(), Optional.of(styles.magmatic())).orElseThrow());
+		checkTexture(context, flow, preset);
 
 		Optional<Holder<TrimStyle>> none = Optional.empty();
 		Optional<Holder<TrimStyle>> magmatic = Optional.of(styles.magmatic());
@@ -188,12 +201,12 @@ public class UncoloredClientGameTest implements FabricClientGameTest {
 		if (dayNightDiffOnTrim > trimPixels / 50) {
 			failures.add("uncolored trim is not full-bright: " + dayNightDiffOnTrim + " of " + trimPixels + " trim px differ between night and noon");
 		}
-		// Colors: the mean of the worn trim pixels matches the lava texture's mean color.
+		// Colors: the mean of the worn trim pixels matches the preset's mean over a lava frame.
 		double[] wornNight = meanRgb(stand, trimMask, lavaNight);
 		notes.add(String.format("mean color at night (%.0f, %.0f, %.0f)", wornNight[0], wornNight[1], wornNight[2]));
 		double[] worn = meanRgb(stand, trimMask, lavaDay);
-		double[] lava = lavaMean(flow);
-		notes.add(String.format("mean color: worn trim (%.0f, %.0f, %.0f), lava texture (%.0f, %.0f, %.0f)",
+		double[] lava = presetMean(flow, preset);
+		notes.add(String.format("mean color: worn trim (%.0f, %.0f, %.0f), preset over the lava (%.0f, %.0f, %.0f)",
 			worn[0], worn[1], worn[2], lava[0], lava[1], lava[2]));
 		for (int c = 0; c < 3; c++) {
 			if (Math.abs(worn[c] - lava[c]) > 0.3 * Math.max(lava[c], 40)) {
@@ -213,7 +226,7 @@ public class UncoloredClientGameTest implements FabricClientGameTest {
 		PixelImage nonePulsing = wornShot(context, world, dir, "worn_none_pulsing_day",
 			trim.apply(new PaletteSource.None()).apply(Optional.of(styles.pulsing())));
 		long pulsingMismatches = count(and(differing(stand, nonePulsing, baseRef), stableDay));
-		notes.add("worn: None + pulsing vs trim_base: " + pulsingMismatches + " px differ (pulsing may add its own glow)");
+		notes.add("worn: None + pulsing (the rainbow pulse preset) vs trim_base: " + pulsingMismatches + " px differ");
 		world.getServer().runCommand("time set midnight");
 		StyleRenderer.overrideClock(0.0);
 
@@ -230,7 +243,7 @@ public class UncoloredClientGameTest implements FabricClientGameTest {
 		int third = slots[2] / 3;
 		int[] armorSlot = {slots[0], slots[1], third, slots[3]};
 		int[] uncoloredDustSlot = {slots[0] + third, slots[1], third, slots[3]};
-				StyleRenderer.overrideClock(0.0);
+		StyleRenderer.overrideClock(0.0);
 		PixelImage gui0 = guiShot(context, world, dir, "inventory_uncolored_t00", uncolored, uncoloredDust, goldMagmaDust);
 		StyleRenderer.overrideClock(5.0);
 		PixelImage gui5 = guiShot(context, world, dir, "inventory_uncolored_t05", uncolored, uncoloredDust, goldMagmaDust);
@@ -243,12 +256,51 @@ public class UncoloredClientGameTest implements FabricClientGameTest {
 		notes.add("screenshots in " + dir);
 	}
 
+	/** The in-game preset palettes (Magmatic, Gateway) against the workbench, within 3 levels per channel. */
+	private void checkPresetPalettes(ClientGameTestContext context, LavaAnimation flow, Holder<TrimStyle> magmatic) {
+		TrimPalette lava = context.computeOnClient(mc -> flow.texturePalette());
+		TrimPalette portal = context.computeOnClient(mc ->
+			LavaAnimations.get(Identifier.withDefaultNamespace("block/nether_portal")).orElseThrow().texturePalette());
+		TrimPalette resolved = context.computeOnClient(mc ->
+			UncoloredPresets.palette(new PaletteSource.None(), Optional.of(magmatic)).orElseThrow());
+		notes.add("presets: magmatic " + hexes(lava) + ", gateway " + hexes(portal));
+		comparePalette("magmatic preset", MAGMATIC_PRESET, lava);
+		comparePalette("gateway preset", GATEWAY_PRESET, portal);
+		if (!resolved.equals(lava)) {
+			failures.add("the resolved uncolored magmatic palette " + hexes(resolved) + " is not the lava's texture palette");
+		}
+		if (!LavaShading.Range.FULL.equals(UncoloredPresets.range((StyleEffect.Animated) magmatic.value().effect(), true))) {
+			failures.add("uncolored magmatic must shade over 0..7");
+		}
+	}
+
+	private void comparePalette(String what, int[][] expected, TrimPalette actual) {
+		for (int k = 0; k < 8; k++) {
+			int argb = actual.color(k);
+			int[] rgb = {(argb >> 16) & 0xFF, (argb >> 8) & 0xFF, argb & 0xFF};
+			for (int c = 0; c < 3; c++) {
+				if (Math.abs(rgb[c] - expected[k][c]) > 3) {
+					failures.add(what + " shade " + k + " channel " + c + " is " + rgb[c] + ", the workbench's " + expected[k][c]);
+				}
+			}
+		}
+	}
+
+	private static String hexes(TrimPalette palette) {
+		List<String> out = new ArrayList<>();
+		for (int k = 0; k < 8; k++) {
+			out.add(PixelImage.hex(palette.color(k)));
+		}
+		return String.join(" ", out);
+	}
+
 	/**
-	 * Builds real cache textures: on an opaque base every texel equals the animation color (exact), cross-fade
-	 * sub-frames equal the rounded blend of the neighbouring source frames, and on a real trim base clear texels
-	 * stay clear while trim texels get the lava color with the base alpha.
+	 * Builds real cache textures: on an opaque base every texel equals the preset palette's shade of the lava value over
+	 * 0..7 (exact, cross-fade sub-frames included), and on a real trim base clear texels stay clear while trim texels get
+	 * that color with the base alpha.
 	 */
-	private void checkTexture(ClientGameTestContext context, LavaAnimation animation) {
+	private void checkTexture(ClientGameTestContext context, LavaAnimation animation, TrimPalette preset) {
+		LavaShading.Range range = LavaShading.Range.FULL;
 		int[] result = context.computeOnClient(mc -> {
 			CustomTrimTextureCache cache = CustomTrimTextures.cache();
 			int wrong = 0;
@@ -257,25 +309,12 @@ public class UncoloredClientGameTest implements FabricClientGameTest {
 			CustomTrimTextureCache.AlphaMask opaque = cache.trimAlpha(mc.getResourceManager(), OPAQUE_BASE).orElseThrow();
 			for (int f : frames) {
 				CustomTrimTextureCache.Entry entry = cache.getOrBuild(mc.getResourceManager(),
-					new CustomTrimTextureCache.RawLavaKey(OPAQUE_BASE, animation, f)).orElseThrow();
+					new CustomTrimTextureCache.LavaKey(OPAQUE_BASE, preset, range, animation, f)).orElseThrow();
 				NativeImage pixels = ((DynamicTexture) mc.getTextureManager().getTexture(entry.textureLocation())).getPixels();
-				int stepsIn = f % LavaAnimation.STEPS;
-				int entryFrame = f - stepsIn;
-				int nextFrame = (entryFrame + LavaAnimation.STEPS) % animation.frameCount();
 				for (int y = 0; y < opaque.height(); y += 3) {
 					for (int x = 0; x < opaque.width(); x += 3) {
-						int actual = pixels.getPixel(x, y);
-						int expected = animation.color(f, x, y);
-						int a = animation.color(entryFrame, x, y);
-						int b = animation.color(nextFrame, x, y);
-						int independent = 0xFF000000;
-						for (int shift = 16; shift >= 0; shift -= 8) {
-							int ca = (a >> shift) & 0xFF;
-							int cb = (b >> shift) & 0xFF;
-							independent |= ((int) Math.round(ca + (cb - ca) * (stepsIn / (double) LavaAnimation.STEPS))) << shift;
-						}
 						checked++;
-						if (actual != expected || actual != independent) {
+						if ((pixels.getPixel(x, y) & 0xFFFFFF) != (LavaShading.shade(preset, animation.value(f, x, y), range) & 0xFFFFFF)) {
 							wrong++;
 						}
 					}
@@ -285,7 +324,7 @@ public class UncoloredClientGameTest implements FabricClientGameTest {
 			int trimTexels = 0;
 			CustomTrimTextureCache.AlphaMask base = cache.trimAlpha(mc.getResourceManager(), ICON_BASE).orElseThrow();
 			CustomTrimTextureCache.Entry entry = cache.getOrBuild(mc.getResourceManager(),
-				new CustomTrimTextureCache.RawLavaKey(ICON_BASE, animation, 5)).orElseThrow();
+				new CustomTrimTextureCache.LavaKey(ICON_BASE, preset, range, animation, 5)).orElseThrow();
 			NativeImage pixels = ((DynamicTexture) mc.getTextureManager().getTexture(entry.textureLocation())).getPixels();
 			for (int y = 0; y < base.height(); y++) {
 				for (int x = 0; x < base.width(); x++) {
@@ -297,7 +336,8 @@ public class UncoloredClientGameTest implements FabricClientGameTest {
 						}
 					} else {
 						trimTexels++;
-						if (actual >>> 24 != alpha || (actual & 0xFFFFFF) != (animation.color(5, x, y) & 0xFFFFFF)) {
+						if (actual >>> 24 != alpha
+							|| (actual & 0xFFFFFF) != (LavaShading.shade(preset, animation.value(5, x, y), range) & 0xFFFFFF)) {
 							trimWrong++;
 						}
 					}
@@ -308,19 +348,20 @@ public class UncoloredClientGameTest implements FabricClientGameTest {
 		notes.add("texture check: " + result[0] + " opaque-base texels (" + result[1] + " wrong); chestplate trim base " + result[2]
 			+ " trim texels (" + result[3] + " wrong)");
 		if (result[1] != 0) {
-			failures.add(result[1] + " texels differ from the interpolated lava colors in the built texture");
+			failures.add(result[1] + " texels differ from the preset shade of the lava value in the built texture");
 		}
 		if (result[2] == 0 || result[3] != 0) {
 			failures.add("chestplate trim base: " + result[3] + " wrong texels of " + result[2] + " trim texels");
 		}
 	}
 
-	private static double[] lavaMean(LavaAnimation animation) {
+	/** The mean sRGB of the preset palette over lava frame 0 (what an uncolored trim shows at t = 0). */
+	private static double[] presetMean(LavaAnimation animation, TrimPalette preset) {
 		double[] sum = new double[3];
 		long n = 0;
 		for (int y = 0; y < animation.height(); y++) {
 			for (int x = 0; x < animation.width(); x++) {
-				int argb = animation.color(0, x, y);
+				int argb = LavaShading.shade(preset, animation.value(0, x, y), LavaShading.Range.FULL);
 				sum[0] += (argb >> 16) & 0xFF;
 				sum[1] += (argb >> 8) & 0xFF;
 				sum[2] += argb & 0xFF;

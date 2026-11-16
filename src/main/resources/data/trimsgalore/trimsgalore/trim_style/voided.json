@@ -3,7 +3,7 @@
 	"uncolored": true,
 	"effect": {
 		"type": "trimsgalore:end_portal",
-		"brightness": 1.25
+		"brightness": 2
 	},
 	"description": {
 		"translate": "trimsgalore.style.voided"

@@ -40,22 +40,39 @@ mockup and rejected: a pure gold palette priced as five materials.)
     next), shaded with that color's generated 8-shade ramp, and the curve slides through that ramp. A ramp copies the
     shape (lightness steps, chroma ratio, hue drift around shade 2) of the vanilla material nearest in hue (grays: the
     nearest gray material by lightness), with the picked color as the main shade (index 2).
-  - The milk rainbow = a "fade between colors" preset over rainbow colors; a milked dust put in the tuner loads it.
+  - The milk rainbow = a "fade between colors" preset over `RAINBOW8`: loop 280, a stop on each brightness peak
+    ((k+0.5)/7, shade k), curve points (k/7, -1) and ((k+0.5)/7, 0), smooth, hold (game: `RainbowPulse`, 2026-11-15).
+    A milked dust put in the tuner loads it.
 - **Twinkling** (user, 2026-11-11): standard sparkles are the palette's lightest shade, all equally bright, rendered
   procedurally (never repeating). **Advanced** (workbench v75): sparkles per tick (per 16x16 texels), sparkle length,
   shape (smooth / blink), size (1 pixel / soft halo / cross / big bloom), color (lightest shade, a picked palette
   shade, random shade per sparkle), peak, glow on/off. No timeline graph. Dropped: near-white + hue hint, peak
   variation, share of pixels, own-shade-lighter, flash/double shapes, sweeps, shade mask, trim dimming, rainbow.
 - **Slime** (user, 2026-11-12; workbench v81): standard = period 60, band 24, down, triangle, mix 0.3, one time step
-  per tick (32 per period read steppy). **Advanced:** period, band, direction (down / up), wave shape (triangle / smooth / sawtooth dark-to-light), own-shade mix.
+  per tick (32 per period read steppy). **Advanced:** period, band, direction (down / up), wave shape (triangle / smooth / sawtooth dark-to-light), own-shade mix,
+  trim brightness blend (user, 2026-11-14: 0..1, OKLab lightness pulled toward the texel's own shade; standard 0, so flat
+  palettes can still show the trim's shading). Game (2026-11-15): `shape` (tri / sine / saw) and `trim_brightness` are
+  optional style JSON fields.
   Dropped: sideways, diagonals, drip, shade range (always all 8 shades).
 - **Magmatic** (user, 2026-11-12; workbench v83, game #53): standard = lava value straight onto the palette, brightest =
   shade 0, darkest = shade 5; no hot spots, no hot color. **Advanced:** lava (flowing / still), speed, lightest shade,
   darkest shade.
+- **Gateway** (user, 2026-11-13/15; workbench v96, game 2026-11-15): standard = portal shading over the whole palette
+  (brightest swirl = shade 0, darkest = shade 7), light 11, frame smoothing on (4 sub-steps per frame). **Advanced:**
+  speed, swirl shades (lightest and darkest, either order: light above dark inverts the swirl), light level, smoothing.
+- **Voided** (user, 2026-11-14): standard and uncolored brightness 2; the tuner goes up to 8 (game: `MAX_BRIGHTNESS` 8,
+  color strip range 8). Other options still to discuss.
 - **Echoing** (user, 2026-11-12; workbench v87): standard breathing is twice vanilla sculk speed (a frame every 10
   ticks). **Advanced:** breathing speed, bloom speed, bloom life, bloom color (lightest = standard / a palette shade),
   idle pulse interval (0 = off), blooms on footsteps / sounds / attacks / getting hit. Dropped: speck glow, picked color, shade remap.
-- **No presets** in the tuner yet (user, 2026-11-11: "we'll get there"); only a milked dust loads its rainbow settings.
+- **No presets** in the tuner yet (user, 2026-11-11: "we'll get there"), except the uncolored ones below.
+- **Uncolored = presets** (user, 2026-11-13: "uncolored settings should be fully reproducible in the tuner"): a milked
+  trim is a palette that reproduces the style's own look plus that style's settings, and a milked dust put in the tuner
+  loads it. Texture styles take 8 shades from their texture by brightness (OKLab mean of each brightness band, brightest
+  = shade 0); rainbow styles use `RAINBOW8` (OKLab L 0.7, C 0.15, hue 0.5 + k/7 turns). Magmatic: lava palette, shades
+  0 to 7. Gateway: portal palette, standard settings. Echoing: the sculk's 8 colors. Voided: vanilla's layer colors
+  normalized, brightness 2. Slime: `RAINBOW8`, saw, mix 0, trim brightness 1. Pulsing: the rainbow preset above. Game
+  (2026-11-15): `UncoloredPresets`; the wire stays `PaletteSource.None` + an uncolored style.
 - A **break-it toggle** lifts every limit in the mockup and flags what the server would clamp or reject.
 - Extra controls (per-shade glow, per-piece palettes, animated palettes, timing curves) are decided style by style.
 

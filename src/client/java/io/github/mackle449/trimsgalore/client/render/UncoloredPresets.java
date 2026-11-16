@@ -1,0 +1,212 @@
+package io.github.mackle449.trimsgalore.client.render;
+
+import io.github.mackle449.trimsgalore.client.render.lava.LavaAnimation;
+import io.github.mackle449.trimsgalore.client.render.lava.LavaShading;
+import io.github.mackle449.trimsgalore.client.render.voided.VoidedColors;
+import io.github.mackle449.trimsgalore.client.render.voided.VoidedRenderer;
+import io.github.mackle449.trimsgalore.trim.PaletteSource;
+import io.github.mackle449.trimsgalore.trim.StyleEffect;
+import io.github.mackle449.trimsgalore.trim.TrimPalette;
+import io.github.mackle449.trimsgalore.trim.TrimStyle;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import net.minecraft.core.Holder;
+import net.minecraft.resources.Identifier;
+
+/**
+ * Uncolored (milk) trims are tuner presets (user, 2026-11-13; workbench {@code uncPreset}): a palette that reproduces
+ * the style's own look plus that style's settings, drawn through the normal palette path. A trim is uncolored when its
+ * palette is {@link PaletteSource.None} and its style is {@code uncolored}; the client resolves it here and never draws
+ * a trim without a palette.
+ * <ul>
+ *   <li>Magmatic: {@link #texturePalette} of the lava frames, shades 0 to 7 ({@link #range}).</li>
+ *   <li>Gateway (animated_texture): {@link #texturePalette} of the portal frames, the standard settings.</li>
+ *   <li>Echoing: the sculk's own 8 colors ({@code EchoingAnimation.palette}).</li>
+ *   <li>Voided: {@link #voidedPalette} of vanilla's layer colors, brightness 2.</li>
+ *   <li>Slime: {@link #RAINBOW8}, saw wave, mix 0, trim brightness 1 ({@link #slime}).</li>
+ *   <li>Pulsing: {@link #RAINBOW8} through the rainbow pulse ({@link RainbowPulse}).</li>
+ * </ul>
+ * The constants and {@code texturePalette}, {@code voidedPalette}, {@code slime} are pure; {@link #preset} reads vanilla
+ * textures through the client (render thread).
+ */
+public final class UncoloredPresets {
+	/** Eight rainbow shades: shade k is OKLab (0.7, 0.15 cos h, 0.15 sin h) with h = 0.5 + k/7 * 2 pi (k = 7 wraps to 0). */
+	public static final TrimPalette RAINBOW8 = rainbow8();
+	/** The uncolored Voided brightness. */
+	public static final float VOIDED_BRIGHTNESS = 2f;
+	/** Vanilla trim materials in the workbench's order ({@code M}); the rainbow pulse's ramps copy their shapes. */
+	public static final List<String> MATERIALS =
+		List.of("quartz", "iron", "netherite", "redstone", "copper", "gold", "emerald", "diamond", "lapis", "amethyst", "resin");
+
+	private static RainbowPulse rainbowPulse;
+
+	private UncoloredPresets() {
+	}
+
+	/** A resolved uncolored look: the preset palette and the effect to draw it with (the style's, with preset settings). */
+	public record Preset(TrimPalette palette, StyleEffect effect) {
+	}
+
+	/** True if the trim is uncolored: palette None on an {@code uncolored} style whose effect has a preset. */
+	public static boolean isUncolored(PaletteSource source, Optional<Holder<TrimStyle>> style) {
+		return source instanceof PaletteSource.None && style.isPresent() && style.get().value().uncolored()
+			&& style.get().value().effect().supportsUncolored();
+	}
+
+	/** The preset of an uncolored trim; empty if the trim is not uncolored or the preset's textures can't be read. */
+	public static Optional<Preset> preset(PaletteSource source, Optional<Holder<TrimStyle>> style) {
+		return isUncolored(source, style) ? preset(style.get().value().effect()) : Optional.empty();
+	}
+
+	/** The preset palette of an uncolored trim (see {@link #preset(PaletteSource, Optional)}). */
+	public static Optional<TrimPalette> palette(PaletteSource source, Optional<Holder<TrimStyle>> style) {
+		return preset(source, style).map(Preset::palette);
+	}
+
+	/** The effect to draw a trim with: the preset's for an uncolored trim, else the style's own (empty if unstyled). */
+	public static Optional<StyleEffect> effect(PaletteSource source, Optional<Holder<TrimStyle>> style) {
+		Optional<StyleEffect> own = style.map(s -> s.value().effect());
+		return isUncolored(source, style) ? own.map(UncoloredPresets::settings) : own;
+	}
+
+	/** The preset of an effect (client: reads vanilla textures and shaders); empty if it has none or they can't be read. */
+	public static Optional<Preset> preset(StyleEffect effect) {
+		Optional<TrimPalette> palette = switch (effect) {
+			case StyleEffect.Pulsing pulsing -> Optional.of(RAINBOW8);
+			case StyleEffect.Slime slime -> Optional.of(RAINBOW8);
+			case StyleEffect.Animated animated -> LavaAnimations.get(animated.texture()).filter(LavaAnimation::hasColors)
+				.map(LavaAnimation::texturePalette);
+			case StyleEffect.Echoing echoing -> LavaAnimations.echoing(echoing.source()).map(a -> a.palette());
+			case StyleEffect.EndPortal endPortal -> VoidedRenderer.vanillaColors().map(UncoloredPresets::voidedPalette);
+			case StyleEffect.Glowing glowing -> Optional.empty();
+			case StyleEffect.Twinkling twinkling -> Optional.empty();
+		};
+		return palette.map(p -> new Preset(p, settings(effect)));
+	}
+
+	/** The preset's settings for an effect (pure): Slime {@link #slime}, Voided brightness 2, others unchanged. */
+	public static StyleEffect settings(StyleEffect effect) {
+		return switch (effect) {
+			case StyleEffect.Slime slime -> slime(slime);
+			case StyleEffect.EndPortal endPortal -> new StyleEffect.EndPortal(VOIDED_BRIGHTNESS);
+			default -> effect;
+		};
+	}
+
+	/** The uncolored Slime settings: the style's period and band, saw wave, mix 0, trim brightness 1. */
+	public static StyleEffect.Slime slime(StyleEffect.Slime standard) {
+		return new StyleEffect.Slime(standard.periodTicks(), standard.bandPx(), 0f, StyleEffect.Slime.Shape.SAW, 1f);
+	}
+
+	/** The shade range of an animated-texture trim: uncolored Magmatic spans the whole palette, else the style's standard. */
+	public static LavaShading.Range range(StyleEffect.Animated effect, boolean uncolored) {
+		return uncolored && effect instanceof StyleEffect.Magmatic ? LavaShading.Range.FULL : LavaShading.Range.of(effect);
+	}
+
+	/**
+	 * A texture's own colors as 8 shades by brightness (workbench {@code texPal}): every texel of every frame goes to
+	 * band {@code k = clamp(round((1 - v) * 7), 0, 7)} ({@code v} its field value, the one the shading uses); a band's
+	 * shade is the OKLab mean of its texels; an empty band copies the nearest filled band below it (lower index), else
+	 * the one above; then back to sRGB. {@code frames} are opaque ARGB, {@code values} the same shape.
+	 */
+	public static TrimPalette texturePalette(int[][] frames, float[][] values) {
+		double[][] sums = new double[TrimPalette.SIZE][4];
+		for (int f = 0; f < frames.length; f++) {
+			for (int i = 0; i < frames[f].length; i++) {
+				int k = (int) Math.min(7, Math.max(0, Math.round((1 - values[f][i]) * 7.0)));
+				double[] q = oklab(frames[f][i]);
+				sums[k][0] += q[0];
+				sums[k][1] += q[1];
+				sums[k][2] += q[2];
+				sums[k][3]++;
+			}
+		}
+		double[][] bands = new double[TrimPalette.SIZE][];
+		for (int k = 0; k < bands.length; k++) {
+			double n = sums[k][3];
+			bands[k] = n > 0 ? new double[] {sums[k][0] / n, sums[k][1] / n, sums[k][2] / n} : null;
+		}
+		int[] out = new int[TrimPalette.SIZE];
+		for (int k = 0; k < out.length; k++) {
+			double[] q = bands[k];
+			if (q == null) {
+				int below = k - 1;
+				while (below >= 0 && bands[below] == null) {
+					below--;
+				}
+				int above = k + 1;
+				while (above < bands.length && bands[above] == null) {
+					above++;
+				}
+				q = below >= 0 ? bands[below] : above < bands.length ? bands[above] : new double[] {0.5, 0, 0};
+			}
+			out[k] = fromOklab(q[0], q[1], q[2]);
+		}
+		return TrimPalette.of(out);
+	}
+
+	/**
+	 * Voided's preset palette from vanilla's 16 layer colors (48 floats, linear): shade j takes the first layer i with
+	 * {@code round(7 - i*7/15) == j}, each channel divided by that color's largest channel, then to sRGB.
+	 */
+	public static TrimPalette voidedPalette(float[] vanilla) {
+		int[] out = new int[TrimPalette.SIZE];
+		for (int j = 0; j < out.length; j++) {
+			int i = 0;
+			while (VoidedColors.shadeIndex(i) != j) {
+				i++;
+			}
+			double r = vanilla[i * 3];
+			double g = vanilla[i * 3 + 1];
+			double b = vanilla[i * 3 + 2];
+			double m = Math.max(r, Math.max(g, b));
+			out[j] = 0xFF000000 | BlendPaletteResolver.linearToSrgb(r / m) << 16
+				| BlendPaletteResolver.linearToSrgb(g / m) << 8 | BlendPaletteResolver.linearToSrgb(b / m);
+		}
+		return TrimPalette.of(out);
+	}
+
+	/**
+	 * The shared rainbow pulse, its ramps copied from the vanilla material palettes in the active resource packs (the
+	 * game's own copies, {@link #MATERIALS}); built on first use, dropped on reload. Render thread only.
+	 */
+	public static synchronized RainbowPulse rainbowPulse() {
+		if (rainbowPulse == null) {
+			List<TrimPalette> materials = new ArrayList<>();
+			for (String material : MATERIALS) {
+				BlendPaletteResolver.palette(Identifier.withDefaultNamespace("trim/" + material)).ifPresent(materials::add);
+			}
+			rainbowPulse = new RainbowPulse(materials.isEmpty() ? List.of(ArmorTrimTextures.GRAY_PALETTE) : materials);
+		}
+		return rainbowPulse;
+	}
+
+	/** Called on resource reload (texture palettes live on their animations, which reload separately). */
+	public static synchronized void reload() {
+		rainbowPulse = null;
+	}
+
+	private static TrimPalette rainbow8() {
+		int[] out = new int[TrimPalette.SIZE];
+		for (int k = 0; k < out.length; k++) {
+			double h = 0.5 + k / 7.0 * 2 * Math.PI;
+			out[k] = fromOklab(0.7, 0.15 * Math.cos(h), 0.15 * Math.sin(h));
+		}
+		return TrimPalette.of(out);
+	}
+
+	static double[] oklab(int argb) {
+		return BlendPaletteResolver.linearToOklab(
+			BlendPaletteResolver.srgbToLinear((argb >> 16) & 0xFF),
+			BlendPaletteResolver.srgbToLinear((argb >> 8) & 0xFF),
+			BlendPaletteResolver.srgbToLinear(argb & 0xFF));
+	}
+
+	/** OKLab to opaque sRGB, each linear channel clamped to [0, 1] (the workbench {@code okRgb}). */
+	static int fromOklab(double lightness, double a, double b) {
+		double[] rgb = BlendPaletteResolver.oklabToLinear(lightness, a, b);
+		return 0xFF000000 | BlendPaletteResolver.linearToSrgb(rgb[0]) << 16
+			| BlendPaletteResolver.linearToSrgb(rgb[1]) << 8 | BlendPaletteResolver.linearToSrgb(rgb[2]);
+	}
+}

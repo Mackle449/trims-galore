@@ -13,10 +13,10 @@ import io.github.mackle449.trimsgalore.client.render.CustomTrimTextures;
 import io.github.mackle449.trimsgalore.client.render.LavaTrims;
 import io.github.mackle449.trimsgalore.client.render.StyleRenderer;
 import io.github.mackle449.trimsgalore.client.render.TrimOverlays;
+import io.github.mackle449.trimsgalore.client.render.UncoloredPresets;
 import io.github.mackle449.trimsgalore.client.render.echoing.EchoingTrims;
 import io.github.mackle449.trimsgalore.client.render.slime.SlimeTrims;
 import io.github.mackle449.trimsgalore.client.render.voided.VoidedRenderer;
-import io.github.mackle449.trimsgalore.trim.PaletteSource;
 import io.github.mackle449.trimsgalore.trim.PatternSource;
 import io.github.mackle449.trimsgalore.trim.ResolvedTrim;
 import io.github.mackle449.trimsgalore.trim.TrimPalette;
@@ -52,7 +52,7 @@ import org.spongepowered.asm.mixin.injection.At;
  * MixinExtras wraps in {@code renderLayers} substitute our resolved trim. A third wrap, on the trim layer's
  * {@code submitModel}, applies the trim style's light and submits the style's overlay pass right after
  * the trim (no API exposes those per layer or adds a pass to it). Magmatic trims also swap the texture handle for
- * the lava-recolored frame in the texture wrap, Echoing trims for the sculk frame (its overlay goes through the same
+ * the lava-recolored frame in the texture wrap (an uncolored trim draws its preset palette), Echoing trims for the sculk frame (its overlay goes through the same
  * overlay call, which also receives the entity's render state, so no extra mixin finds the wearer). A drawn design takes the same wraps with a generated base texture. A Voided trim replaces the trim submit with its
  * end-portal texel mesh ({@code VoidedRenderer}). Stacks without
  * our component never touch the shared ref, so they take the untouched vanilla path.
@@ -113,41 +113,35 @@ public class EquipmentLayerRendererMixin {
 		Minecraft minecraft = Minecraft.getInstance();
 		PalettedTextureManager palettes = minecraft.getPalettedTextureManager();
 		Identifier base = ArmorTrimTextures.baseTexture(trim, layerType);
-		// Echoing: the lit sculk frame (ranks onto the palette; the sculk's own colors when uncolored).
+		// Styles and designs read every palette kind as colors; an uncolored trim's is its preset palette (UncoloredPresets).
+		Optional<TrimPalette> colors = trim.style().isPresent() || trim.pattern() instanceof PatternSource.Design
+			? TrimOverlays.palette(trim, Optional.of(assetKey.identifier())) : Optional.empty();
+		// Echoing: the lit sculk frame (ranks onto the palette).
 		Optional<Object> echo = EchoingTrims.wornBaseKey(trim, base, Optional.of(assetKey.identifier()))
 			.flatMap(echoKey -> CustomTrimTextures.cache().getOrBuild(minecraft.getResourceManager(), echoKey))
 			.map(entry -> (Object) entry);
 		if (echo.isPresent()) {
 			return echo.get();
 		}
-		// Slime: the trim texture recolored by the scrolling gradient (rainbow when uncolored).
-		Optional<Object> slime = SlimeTrims.key(base, trim.palette(), trim.style(),
-				TrimOverlays.palette(trim, Optional.of(assetKey.identifier())), io.github.mackle449.trimsgalore.client.render.CustomTrimTextureCache.Kind.TRIM)
+		// Slime: the trim texture recolored by the scrolling gradient.
+		Optional<Object> slime = SlimeTrims.key(base, trim.palette(), trim.style(), colors,
+				io.github.mackle449.trimsgalore.client.render.CustomTrimTextureCache.Kind.TRIM)
 			.flatMap(slimeKey -> CustomTrimTextures.cache().getOrBuild(minecraft.getResourceManager(), slimeKey))
 			.map(entry -> (Object) entry);
 		if (slime.isPresent()) {
 			return slime.get();
 		}
-		// Uncolored magma (palette None): the lava's own colors for this frame.
-		Optional<Object> raw = LavaTrims.uncolored(trim.palette(), trim.style())
-			.flatMap(effect -> LavaTrims.rawKey(base, effect))
-			.flatMap(rawKey -> CustomTrimTextures.cache().getOrBuild(minecraft.getResourceManager(), rawKey))
-			.map(entry -> (Object) entry);
-		if (raw.isPresent()) {
-			return raw.get();
-		}
-		// Magmatic: the trim texture is the lava-driven recolor of this frame (palette-specific); else as below.
-		Optional<Object> lava = LavaTrims.animated(trim.style()).flatMap(effect ->
-			TrimOverlays.palette(trim, Optional.of(assetKey.identifier()))
-				.flatMap(palette -> LavaTrims.key(base, palette, effect))
-				.flatMap(lavaKey -> CustomTrimTextures.cache().getOrBuild(minecraft.getResourceManager(), lavaKey))
-				.map(entry -> (Object) entry));
+		// Magmatic / gateway: the trim texture is this frame's recolor (palette-specific); else as below.
+		Optional<Object> lava = LavaTrims.animated(trim.style()).flatMap(effect -> colors
+			.flatMap(palette -> LavaTrims.key(base, palette, LavaTrims.range(effect, trim.palette(), trim.style()), effect))
+			.flatMap(lavaKey -> CustomTrimTextures.cache().getOrBuild(minecraft.getResourceManager(), lavaKey))
+			.map(entry -> (Object) entry));
 		if (lava.isPresent()) {
 			return lava.get();
 		}
 		// Pulsing: the palette read as colors (a Ref too), slid toward its darkest color for now.
 		Optional<Object> pulsed = StyleRenderer.isPulsing(trim.style())
-			? TrimOverlays.palette(trim, Optional.of(assetKey.identifier()))
+			? colors
 				.map(palette -> StyleRenderer.pulsedPalette(trim.style(), trim.palette(), palette))
 				.flatMap(shifted -> CustomTrimTextures.cache().getOrBuild(minecraft.getResourceManager(), base, shifted))
 				.map(entry -> (Object) entry)
@@ -158,7 +152,7 @@ public class EquipmentLayerRendererMixin {
 		if (trim.pattern() instanceof PatternSource.Design) {
 			// A generated base has no resource texture, so vanilla's paletted manager can't map it: every palette kind
 			// is read as colors and goes through our cache (plain gray if the palette can't be read).
-			TrimPalette palette = TrimOverlays.palette(trim, Optional.of(assetKey.identifier())).orElse(ArmorTrimTextures.GRAY_PALETTE);
+			TrimPalette palette = colors.orElse(ArmorTrimTextures.GRAY_PALETTE);
 			return CustomTrimTextures.cache().getOrBuild(minecraft.getResourceManager(), base, palette)
 				.<Object>map(entry -> entry)
 				.orElseGet(() -> original.call(lookup, key));
@@ -166,8 +160,9 @@ public class EquipmentLayerRendererMixin {
 		return ArmorTrimTextures.select(
 			trim.palette(),
 			paletteId -> palettes.getOrPrepare(base, paletteId),
-			colors -> CustomTrimTextures.cache().getOrBuild(minecraft.getResourceManager(), base, colors),
+			custom -> CustomTrimTextures.cache().getOrBuild(minecraft.getResourceManager(), base, custom),
 			composition -> BlendPaletteResolver.resolve(composition, Optional.of(assetKey.identifier())),
+			UncoloredPresets.palette(trim.palette(), trim.style()),
 			() -> {
 				if (!loggedFallback) {
 					loggedFallback = true;
@@ -197,10 +192,12 @@ public class EquipmentLayerRendererMixin {
 	) {
 		ResolvedTrim trim = resolved.get();
 		// Voided: the trim's texels become an end-portal mesh drawn instead of the trim layer (falls back if unavailable).
-		if (trim != null && VoidedRenderer.isVoided(trim.style()) && VoidedRenderer.submitWorn(collector, model, state, poseStack,
-			trim.palette() instanceof PaletteSource.None ? Optional.empty() : TrimOverlays.palette(trim, Optional.of(assetKey.identifier())),
-			VoidedRenderer.brightness(trim.style()), 			ArmorTrimTextures.baseTexture(trim, layerType))) {
-			return;
+		if (trim != null && VoidedRenderer.isVoided(trim.style())) {
+			Optional<TrimPalette> palette = TrimOverlays.palette(trim, Optional.of(assetKey.identifier()));
+			if (palette.isPresent() && VoidedRenderer.submitWorn(collector, model, state, poseStack, palette.get(),
+				VoidedRenderer.brightness(trim.palette(), trim.style()), ArmorTrimTextures.baseTexture(trim, layerType))) {
+				return;
+			}
 		}
 		if (trim != null && trim.style().isPresent()) {
 			packedLight = StyleRenderer.look(trim.style()).light(packedLight);

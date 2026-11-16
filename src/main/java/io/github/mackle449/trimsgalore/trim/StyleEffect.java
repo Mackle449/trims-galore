@@ -19,8 +19,9 @@ public sealed interface StyleEffect {
 	Kind kind();
 
 	/**
-	 * True if the effect can render a trim with no palette ({@link PaletteSource.None}) because it supplies its own
-	 * colors; a style may set {@code "uncolored": true} only on such an effect.
+	 * True if the effect has an uncolored preset (client {@code UncoloredPresets}: a palette reproducing the style's own
+	 * look plus its settings) to draw a trim with no palette ({@link PaletteSource.None}); a style may set
+	 * {@code "uncolored": true} only on such an effect.
 	 */
 	default boolean supportsUncolored() {
 		return false;
@@ -73,7 +74,7 @@ public sealed interface StyleEffect {
 			return depth > 0 && depth <= MAX_DEPTH;
 		}
 
-		/** Uncolored dust pulses through the rainbow (each pulse comes back as the next color). */
+		/** Uncolored = a preset: the rainbow pulse (client {@code RainbowPulse}), each pulse coming back as the next color. */
 		@Override
 		public boolean supportsUncolored() {
 			return true;
@@ -149,7 +150,9 @@ public sealed interface StyleEffect {
 
 	/**
 	 * The trim itself becomes flowing lava: vanilla's animated lava texture, read at runtime, drives the trim's
-	 * shading (a glowing crack). {@code source} picks the texture, {@code speed} multiplies time (1 = vanilla pace).
+	 * shading (a glowing crack): bright lava = palette shade 0, dark lava = shade 5. {@code source} picks the texture,
+	 * {@code speed} multiplies time (1 = vanilla pace). Uncolored = a preset palette taken from the lava's own colors by
+	 * brightness, shaded over the whole palette (0 to 7).
 	 */
 	record Magmatic(Source source, float speed) implements Animated {
 		public static final Source DEFAULT_SOURCE = Source.FLOW;
@@ -225,7 +228,8 @@ public sealed interface StyleEffect {
 	 * ({@code source}, read at runtime, never copied): value = the texture's luminance, shade from the trim's palette
 	 * in OKLab, the trim's own shades ignored. {@code light} is the block light the trim glows at (0-15, default 15);
 	 * {@code speed} multiplies time. Gateway (the nether portal) is this effect as data: {@code block/nether_portal},
-	 * light 11. Uncolored trims show the texture's own colors. Like {@link Magmatic} it is palette shades only.
+	 * light 11, shading over the whole palette (lightest 0, darkest 7). Uncolored = a preset palette taken from the
+	 * texture's own colors by brightness. Like {@link Magmatic} it is palette shades only.
 	 */
 	record AnimatedTexture(Identifier source, float speed, int light) implements Animated {
 		public static final int DEFAULT_LIGHT = 15;
@@ -264,12 +268,12 @@ public sealed interface StyleEffect {
 	/**
 	 * The end portal's starry sky (Voided): every trim texel shows vanilla's {@code end_portal} shader (read at
 	 * runtime), its 16 layer colors replaced by palette shades scaled to vanilla's peak channel per layer, times
-	 * {@code brightness} (vanilla's own colors when uncolored). Screen-fixed, ignores world light, the trim's own shades
-	 * ignored.
+	 * {@code brightness} (default 2, up to 8). Uncolored = a preset palette of vanilla's own layer colors at brightness 2
+	 * (client {@code UncoloredPresets}). Screen-fixed, ignores world light, the trim's own shades ignored.
 	 */
 	record EndPortal(float brightness) implements StyleEffect {
-		public static final float DEFAULT_BRIGHTNESS = 1.25f;
-		public static final float MAX_BRIGHTNESS = 2.0f;
+		public static final float DEFAULT_BRIGHTNESS = 2.0f;
+		public static final float MAX_BRIGHTNESS = 8.0f;
 
 		public static final MapCodec<EndPortal> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
 			Codec.FLOAT.validate(v -> validBrightness(v)
@@ -282,7 +286,7 @@ public sealed interface StyleEffect {
 			require(validBrightness(brightness), "brightness must be in (0, " + MAX_BRIGHTNESS + "], got " + brightness);
 		}
 
-		/** The default brightness (1.25, user 2026-11-10). */
+		/** The default brightness (2, user 2026-11-14). */
 		public EndPortal() {
 			this(DEFAULT_BRIGHTNESS);
 		}
@@ -306,7 +310,7 @@ public sealed interface StyleEffect {
 	 * Living sculk (Echoing): the trim shows a vanilla animated texture ({@code source}, default {@code block/sculk},
 	 * read at runtime, never copied) whose distinct colors, ranked by luminance (lightest first), map one for one onto
 	 * the palette's shades; the trim's own shades are ignored. Light specks glow full-bright and nearby sounds set off
-	 * client-side blooms (looks only). Uncolored trims show the texture's own colors.
+	 * client-side blooms (looks only). Uncolored = a preset palette of the texture's own 8 colors.
 	 */
 	record Echoing(Identifier source) implements StyleEffect {
 		public static final Identifier DEFAULT_SOURCE = Identifier.withDefaultNamespace("block/sculk");
@@ -336,29 +340,72 @@ public sealed interface StyleEffect {
 	}
 
 	/**
-	 * Slime: a gradient through the palette scrolls down the wearer's body, head to boots. Shade = triangle wave of
-	 * {@code bodyY / band_px - t / period_ticks} over the palette, mixed with the texel's own shade by {@code mix}
-	 * (0 = only the gradient, 1 = no gradient). Uncolored trims scroll a rainbow instead. No lighting change. Standard style: period 60 ticks (one step
-	 * per tick), band 24 px, mix 0.3.
+	 * Slime: a gradient through the palette scrolls down the wearer's body, head to boots. Shade =
+	 * {@code shape(bodyY / band_px - t / period_ticks) * 7} over the palette, mixed with the texel's own shade by
+	 * {@code mix} (0 = only the gradient, 1 = no gradient). {@code shape} is the wave ({@code tri} 0..1..0, {@code sine},
+	 * {@code saw} 1..0 dark to light). {@code trim_brightness} (0..1) moves each color's OKLab lightness toward the texel's
+	 * own shade lightness, so flat palettes still show the trim's shading. No lighting change. Standard style: period 60
+	 * ticks (one step per tick), band 24 px, tri, mix 0.3, trim brightness 0. Uncolored = a preset (rainbow, saw, mix 0,
+	 * trim brightness 1; client {@code UncoloredPresets}).
 	 */
-	record Slime(int periodTicks, float bandPx, float mix) implements StyleEffect {
+	record Slime(int periodTicks, float bandPx, float mix, Shape shape, float trimBrightness) implements StyleEffect {
 		public static final int DEFAULT_PERIOD_TICKS = 60;
 		public static final float DEFAULT_BAND_PX = 24f;
 		public static final float DEFAULT_MIX = 0.3f;
+		public static final Shape DEFAULT_SHAPE = Shape.TRI;
+		public static final float DEFAULT_TRIM_BRIGHTNESS = 0f;
+
+		/** The wave over one band: {@code tri} 1 - |2p - 1|, {@code sine} 0.5 - 0.5 cos 2 pi p, {@code saw} 1 - p. */
+		public enum Shape implements StringRepresentable {
+			TRI("tri"),
+			SINE("sine"),
+			SAW("saw");
+
+			public static final Codec<Shape> CODEC = StringRepresentable.fromEnum(Shape::values);
+
+			private final String name;
+
+			Shape(String name) {
+				this.name = name;
+			}
+
+			@Override
+			public String getSerializedName() {
+				return name;
+			}
+
+			/** The wave at phase {@code p} in [0, 1): 0..1. */
+			public double at(double p) {
+				return switch (this) {
+					case TRI -> 1 - Math.abs(2 * p - 1);
+					case SINE -> 0.5 - 0.5 * Math.cos(2 * Math.PI * p);
+					case SAW -> 1 - p;
+				};
+			}
+		}
 
 		public static final MapCodec<Slime> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
 			ExtraCodecs.POSITIVE_INT.optionalFieldOf("period_ticks", DEFAULT_PERIOD_TICKS).forGetter(Slime::periodTicks),
 			ExtraCodecs.POSITIVE_FLOAT.optionalFieldOf("band_px", DEFAULT_BAND_PX).forGetter(Slime::bandPx),
-			Codec.FLOAT.optionalFieldOf("mix", DEFAULT_MIX).forGetter(Slime::mix)
+			Codec.FLOAT.optionalFieldOf("mix", DEFAULT_MIX).forGetter(Slime::mix),
+			Shape.CODEC.optionalFieldOf("shape", DEFAULT_SHAPE).forGetter(Slime::shape),
+			Codec.floatRange(0f, 1f).optionalFieldOf("trim_brightness", DEFAULT_TRIM_BRIGHTNESS).forGetter(Slime::trimBrightness)
 		).apply(i, Slime::new));
 
 		public Slime {
 			require(periodTicks > 0, "period_ticks must be > 0, got " + periodTicks);
 			require(bandPx > 0, "band_px must be > 0, got " + bandPx);
 			require(mix >= 0 && mix <= 1, "mix must be in [0, 1], got " + mix);
+			require(shape != null, "shape must be set");
+			require(trimBrightness >= 0 && trimBrightness <= 1, "trim_brightness must be in [0, 1], got " + trimBrightness);
 		}
 
-		/** The defaults: period 80 ticks, band 16 px, mix 0.3. */
+		/** Triangle wave, no trim brightness blend. */
+		public Slime(int periodTicks, float bandPx, float mix) {
+			this(periodTicks, bandPx, mix, DEFAULT_SHAPE, DEFAULT_TRIM_BRIGHTNESS);
+		}
+
+		/** The defaults: period 60 ticks, band 24 px, mix 0.3, tri, trim brightness 0. */
 		public Slime() {
 			this(DEFAULT_PERIOD_TICKS, DEFAULT_BAND_PX, DEFAULT_MIX);
 		}

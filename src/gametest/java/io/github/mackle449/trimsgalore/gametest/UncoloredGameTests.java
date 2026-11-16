@@ -310,7 +310,7 @@ public class UncoloredGameTests {
 			&& gold.get(TrimsGaloreComponents.STYLE).style().is(TrimsGalore.id("voided")), "gold voided " + gold);
 		// Effect is data: end_portal at brightness 1.25.
 		StyleEffect effect = style(helper, "voided").value().effect();
-		helper.assertTrue(effect.equals(new StyleEffect.EndPortal(1.25f)), "effect " + effect);
+		helper.assertTrue(effect.equals(new StyleEffect.EndPortal(2f)), "effect " + effect);
 		helper.assertTrue(style(helper, "voided").value().uncolored(), "voided is not uncolored");
 
 		// Smithing copies the style: uncolored dust gives palette None + voided; colored dust keeps its palette.

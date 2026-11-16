@@ -1,36 +1,59 @@
 package io.github.mackle449.trimsgalore.client.render.lava;
 
 import io.github.mackle449.trimsgalore.client.render.BlendPaletteResolver;
+import io.github.mackle449.trimsgalore.trim.StyleEffect;
 import io.github.mackle449.trimsgalore.trim.TrimPalette;
 
 /**
- * The magmatic recolor of one trim pixel, from the lava field value {@code v} in [0, 1] (pure; OKLab like the dust
- * blend). Palette shades only, no hot spot: bright lava gives the palette's lightest shade, dark lava darker ones
- * (never quite the darkest):
+ * The magmatic and gateway recolor of one trim pixel, from the texture's field value {@code v} in [0, 1] (pure; OKLab
+ * like the dust blend; the workbench {@code trimColor}, magmatic and gateway lines). Palette shades only, no hot spot:
  * <pre>
- *   rgb = shadeAt(palette, (1 - v) * 5)        fractional index, interpolated in OKLab
+ *   rgb = shadeAt(palette, light + (1 - v) * (dark - light))        fractional index, interpolated in OKLab
  * </pre>
- * The output is opaque RGB; the caller keeps the base texture alpha.
+ * {@link Range}: Magmatic 0 to 5, Gateway (any animated_texture) 0 to 7, uncolored Magmatic 0 to 7. Light above dark
+ * inverts the swirl. The output is opaque RGB; the caller keeps the base texture alpha.
  */
 public final class LavaShading {
-	/** How far down the palette dark lava reaches (index 5 of 0..7: never the darkest). */
-	public static final double SHADE_RANGE = 5.0;
-
 	private LavaShading() {
 	}
 
-	/** The fractional palette index for lava value {@code v}: 0 (lightest) at v = 1, {@link #SHADE_RANGE} at v = 0. */
-	public static double shadeIndex(double v) {
-		return (1 - Math.clamp(v, 0.0, 1.0)) * SHADE_RANGE;
+	/**
+	 * The palette span the field covers: the shade of the brightest texels ({@code light}) and of the darkest
+	 * ({@code dark}), each 0..7, in either order.
+	 */
+	public record Range(float light, float dark) {
+		/** Standard Magmatic: lightest shade 0, darkest 5 (never quite the darkest). */
+		public static final Range MAGMATIC = new Range(0f, 5f);
+		/** The whole palette: standard Gateway, uncolored Magmatic. */
+		public static final Range FULL = new Range(0f, 7f);
+
+		public Range {
+			if (!(light >= 0 && light <= 7 && dark >= 0 && dark <= 7)) {
+				throw new IllegalArgumentException("light and dark must be in [0, 7], got " + light + ", " + dark);
+			}
+		}
+
+		/** A style's standard range: Magmatic {@link #MAGMATIC}, any other animated texture (Gateway) {@link #FULL}. */
+		public static Range of(StyleEffect.Animated effect) {
+			return effect instanceof StyleEffect.Magmatic ? MAGMATIC : FULL;
+		}
 	}
 
-	/** The palette color at a fractional index, interpolated in OKLab (opaque); clamps to the palette. */
+	/** The fractional palette index for field value {@code v}: {@code light} at v = 1, {@code dark} at v = 0. */
+	public static double shadeIndex(double v, Range range) {
+		return range.light() + (1 - Math.clamp(v, 0.0, 1.0)) * (range.dark() - range.light());
+	}
+
+	/**
+	 * The palette color at a fractional index, interpolated in OKLab (opaque); clamps to the palette. A fraction under
+	 * 0.001 takes the lower shade as is (the workbench {@code shadeAt}).
+	 */
 	public static int shadeAt(TrimPalette palette, double index) {
 		double i = Math.clamp(index, 0.0, TrimPalette.SIZE - 1.0);
 		int lo = (int) Math.floor(i);
 		int hi = Math.min(lo + 1, TrimPalette.SIZE - 1);
 		double f = i - lo;
-		if (f == 0) {
+		if (f < 1e-3) {
 			return opaque(palette.color(lo));
 		}
 		return fromLab(mix(lab(palette.color(lo)), lab(palette.color(hi)), f));
@@ -59,41 +82,24 @@ public final class LavaShading {
 	}
 
 	/**
-	 * Recolors a base texture frame: trim pixels (alpha != 0) get {@link #shade} from the lava field with the base
-	 * alpha kept; everything else is copied unchanged. {@code base} and the result are row-major ARGB.
+	 * Recolors a base texture frame: trim pixels (alpha != 0) get {@link #shade} from the field with the base alpha kept;
+	 * everything else is copied unchanged. {@code base} and the result are row-major ARGB.
 	 */
-	public static int[] recolor(int[] base, int width, int height, TrimPalette palette, LavaAnimation animation, int frame) {
+	public static int[] recolor(int[] base, int width, int height, TrimPalette palette, Range range, LavaAnimation animation, int frame) {
 		int[] out = new int[base.length];
 		for (int y = 0; y < height; y++) {
 			for (int x = 0; x < width; x++) {
 				int i = y * width + x;
 				int argb = base[i];
 				int alpha = argb >>> 24;
-				out[i] = alpha == 0 ? argb : (alpha << 24) | (shade(palette, animation.value(frame, x, y)) & 0xFFFFFF);
+				out[i] = alpha == 0 ? argb : (alpha << 24) | (shade(palette, animation.value(frame, x, y), range) & 0xFFFFFF);
 			}
 		}
 		return out;
 	}
 
-	/** The palette shade of field value {@code v}: {@code shadeAt(palette, shadeIndex(v))}. */
-	public static int shade(TrimPalette palette, float v) {
-		return shadeAt(palette, shadeIndex(v));
-	}
-
-	/**
-	 * The uncolored recolor: trim pixels (alpha != 0) take the lava texture's own color for this frame (opaque RGB,
-	 * base alpha kept), with no palette or shading; everything else is copied unchanged.
-	 */
-	public static int[] recolorRaw(int[] base, int width, int height, LavaAnimation animation, int frame) {
-		int[] out = new int[base.length];
-		for (int y = 0; y < height; y++) {
-			for (int x = 0; x < width; x++) {
-				int i = y * width + x;
-				int argb = base[i];
-				int alpha = argb >>> 24;
-				out[i] = alpha == 0 ? argb : (alpha << 24) | (animation.color(frame, x, y) & 0xFFFFFF);
-			}
-		}
-		return out;
+	/** The palette shade of field value {@code v}: {@code shadeAt(palette, shadeIndex(v, range))}. */
+	public static int shade(TrimPalette palette, float v, Range range) {
+		return shadeAt(palette, shadeIndex(v, range));
 	}
 }

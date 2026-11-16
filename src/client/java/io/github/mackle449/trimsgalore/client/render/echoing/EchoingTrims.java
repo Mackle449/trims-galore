@@ -6,7 +6,6 @@ import io.github.mackle449.trimsgalore.client.render.CustomTrimTextures;
 import io.github.mackle449.trimsgalore.client.render.LavaAnimations;
 import io.github.mackle449.trimsgalore.client.render.StyleRenderer;
 import io.github.mackle449.trimsgalore.client.render.TrimOverlays;
-import io.github.mackle449.trimsgalore.trim.PaletteSource;
 import io.github.mackle449.trimsgalore.trim.ResolvedTrim;
 import io.github.mackle449.trimsgalore.trim.StyleEffect;
 import io.github.mackle449.trimsgalore.trim.TrimPalette;
@@ -87,26 +86,19 @@ public final class EchoingTrims {
 		return LavaAnimations.echoing(effect.source());
 	}
 
-	/**
-	 * The palette an Echoing trim draws with: the texture's own colors if it is uncolored (palette None and an
-	 * {@code uncolored} style), else {@code colors} (the trim's palette read as colors).
-	 */
-	public static Optional<TrimPalette> palette(EchoingAnimation animation, PaletteSource source, Optional<Holder<TrimStyle>> style,
-		Optional<TrimPalette> colors) {
-		boolean uncolored = source instanceof PaletteSource.None && style.map(s -> s.value().uncolored()).orElse(false);
-		return uncolored ? Optional.of(animation.palette()) : colors;
-	}
-
 	/** The Echoing frame key of {@code base} now: lit base ({@code glow} false) or speck overlay. */
 	public static CustomTrimTextureCache.EchoKey key(Identifier base, TrimPalette palette, EchoingAnimation animation, boolean glow) {
 		return new CustomTrimTextureCache.EchoKey(base, palette, animation, animation.frameAt(StyleRenderer.clientTime()), glow);
 	}
 
-	/** The key of an Echoing trim's frame over {@code base}, or empty if the trim is not Echoing or can't draw. */
-	public static Optional<CustomTrimTextureCache.EchoKey> key(Identifier base, PaletteSource source, Optional<Holder<TrimStyle>> style,
+	/**
+	 * The key of an Echoing trim's frame over {@code base}, or empty if the trim is not Echoing or can't draw.
+	 * {@code colors} is the palette read as colors (an uncolored trim's preset palette: the sculk's own colors).
+	 */
+	public static Optional<CustomTrimTextureCache.EchoKey> key(Identifier base, Optional<Holder<TrimStyle>> style,
 		Optional<TrimPalette> colors, boolean glow) {
 		return echoing(style).flatMap(EchoingTrims::animation)
-			.flatMap(animation -> palette(animation, source, style, colors).map(p -> key(base, p, animation, glow)));
+			.flatMap(animation -> colors.map(p -> key(base, p, animation, glow)));
 	}
 
 	/** The lit base key of a worn Echoing trim (what the armor texture wrap swaps in). */
@@ -114,7 +106,7 @@ public final class EchoingTrims {
 		if (!isEchoing(trim.style())) {
 			return Optional.empty();
 		}
-		return key(base, trim.palette(), trim.style(), TrimOverlays.palette(trim, equipmentAssetId), false);
+		return key(base, trim.style(), TrimOverlays.palette(trim, equipmentAssetId), false);
 	}
 
 	/**
@@ -129,7 +121,7 @@ public final class EchoingTrims {
 			return false;
 		}
 		Optional<EchoingAnimation> animation = animation(effect.get());
-		Optional<TrimPalette> palette = animation.flatMap(a -> palette(a, trim.palette(), trim.style(), TrimOverlays.palette(trim, equipmentAssetId)));
+		Optional<TrimPalette> palette = animation.flatMap(a -> TrimOverlays.palette(trim, equipmentAssetId));
 		if (palette.isEmpty()) {
 			return true;
 		}

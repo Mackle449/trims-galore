@@ -222,7 +222,7 @@ public class BlendTrimClientGameTest implements FabricClientGameTest {
 						id -> mc.getPalettedTextureManager().getOrPrepare(combo.base(), id),
 						colors -> CustomTrimTextures.cache().getOrBuild(mc.getResourceManager(), combo.base(), colors),
 						composition -> BlendPaletteResolver.resolve(composition, Optional.of(combo.asset())),
-						() -> null);
+						Optional.empty(), () -> null);
 					textures.add(handle instanceof CustomTrimTextureCache.Entry entry
 						? mc.getTextureManager().getTexture(entry.textureLocation()).getTexture() : null);
 				}

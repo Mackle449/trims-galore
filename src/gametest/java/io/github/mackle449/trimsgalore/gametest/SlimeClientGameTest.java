@@ -47,7 +47,7 @@ import net.minecraft.world.level.block.Blocks;
 /**
  * Slime ({@code trimsgalore:slime}, scrolling body gradient) and uncolored rainbow Pulsing: worn slime, colored and
  * uncolored, differs between two times, the helmet and the boots show different shades at the same moment, an item
- * frame shows it on armor and dust; uncolored pulsing shows two hues one period apart. Screenshots go to
+ * frame shows it on armor and dust; uncolored pulsing shows two hues 40 ticks apart. Screenshots go to
  * {@code slime-screenshots/}. Local only, like the other client GameTests.
  */
 public class SlimeClientGameTest implements FabricClientGameTest {
@@ -156,7 +156,7 @@ public class SlimeClientGameTest implements FabricClientGameTest {
 			}
 		}
 
-		// ---- uncolored pulsing: two hues one period (40 ticks) apart, at the same point of the pulse ----
+		// ---- uncolored pulsing (the rainbow preset, loop 280): two hues 40 ticks apart, at the same point of the curve ----
 		StyleRenderer.overrideClock(10.0);
 		PixelImage pulse10 = wornShot(context, world, dir, "worn_uncolored_pulsing_night_t10", trim.apply(uncolored).apply(Optional.of(pulsing)));
 		StyleRenderer.overrideClock(50.0);
