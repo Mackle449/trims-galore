@@ -1,5 +1,6 @@
 package io.github.mackle449.trimsgalore.trim;
 
+import com.mojang.datafixers.util.Either;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.ArrayList;
@@ -28,22 +29,33 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.equipment.trim.TrimPattern;
 
 /** Value of the {@code trimsgalore:trim} component. {@code style} is serialized as a plain style id, as it always was. */
-public record TrimsGaloreTrim(PatternSource pattern, PaletteSource palette, Optional<Holder<TrimStyle>> style) implements TooltipProvider {
+public record TrimsGaloreTrim(PatternSource pattern, PaletteSource palette, Optional<Holder<TrimStyle>> style, boolean glow) implements TooltipProvider {
+	/** {@code glow} is optional (missing = false); the removed Glowing style's id reads as glow true with no style. */
 	public static final Codec<TrimsGaloreTrim> CODEC = RecordCodecBuilder.create(i -> i.group(
 		PatternSource.CODEC.fieldOf("pattern").forGetter(TrimsGaloreTrim::pattern),
 		PaletteSource.CODEC.fieldOf("palette").forGetter(TrimsGaloreTrim::palette),
-		TrimStyle.CODEC.optionalFieldOf("style").forGetter(TrimsGaloreTrim::style)
-	).apply(i, TrimsGaloreTrim::new));
+		TrimStyle.LENIENT.optionalFieldOf("style").forGetter(t -> t.style().map(Either::right)),
+		Codec.BOOL.optionalFieldOf("glow", false).forGetter(TrimsGaloreTrim::glow)
+	).apply(i, (pattern, palette, style, glow) -> {
+		TrimStyleComponent stored = TrimStyleComponent.fromStored(style, glow);
+		return new TrimsGaloreTrim(pattern, palette, stored.style(), stored.glow());
+	}));
 
 	public static final StreamCodec<RegistryFriendlyByteBuf, TrimsGaloreTrim> STREAM_CODEC = StreamCodec.composite(
 		PatternSource.STREAM_CODEC, TrimsGaloreTrim::pattern,
 		PaletteSource.STREAM_CODEC, TrimsGaloreTrim::palette,
 		ByteBufCodecs.optional(TrimStyle.STREAM_CODEC), TrimsGaloreTrim::style,
+		ByteBufCodecs.BOOL, TrimsGaloreTrim::glow,
 		TrimsGaloreTrim::new);
 
-	/** A trim with a registered pattern (the only kind before designs). */
+	/** A trim with glow off. */
+	public TrimsGaloreTrim(PatternSource pattern, PaletteSource palette, Optional<Holder<TrimStyle>> style) {
+		this(pattern, palette, style, false);
+	}
+
+	/** A trim with a registered pattern (the only kind before designs), glow off. */
 	public TrimsGaloreTrim(Holder<TrimPattern> pattern, PaletteSource palette, Optional<Holder<TrimStyle>> style) {
-		this(new PatternSource.Vanilla(pattern), palette, style);
+		this(new PatternSource.Vanilla(pattern), palette, style, false);
 	}
 
 	/** Pattern line for a design without a name. */
@@ -92,6 +104,9 @@ public record TrimsGaloreTrim(PatternSource pattern, PaletteSource palette, Opti
 			}
 		}
 		style.ifPresent(s -> consumer.accept(s.value().tooltipLine()));
+		if (glow) {
+			consumer.accept(TrimStyle.glowLine());
+		}
 	}
 
 	private Component patternLine(Optional<Holder<TrimMaterial>> material) {

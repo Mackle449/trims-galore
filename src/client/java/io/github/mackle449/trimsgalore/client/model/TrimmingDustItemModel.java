@@ -61,18 +61,19 @@ public final class TrimmingDustItemModel extends WrapperBakedItemModel {
 	}
 
 	private static Optional<Holder<TrimStyle>> style(ItemStack stack) {
-		return Optional.ofNullable(stack.get(TrimsGaloreComponents.STYLE)).map(TrimStyleComponent::style);
+		return Optional.ofNullable(stack.get(TrimsGaloreComponents.STYLE)).flatMap(TrimStyleComponent::style);
 	}
 
 	/** The dust's style look (the whole icon takes it); {@link StyleRenderer.Look#NONE} if unstyled. */
 	public static StyleRenderer.Look iconLook(ItemStack stack) {
-		return StyleRenderer.look(Optional.ofNullable(stack.get(TrimsGaloreComponents.STYLE)).map(TrimStyleComponent::style));
+		TrimStyleComponent style = stack.get(TrimsGaloreComponents.STYLE);
+		return style == null ? StyleRenderer.Look.NONE : StyleRenderer.look(style.style(), style.glow());
 	}
 
 	/** The dust's style overlay (twinkling), drawn over the whole icon; empty if none. */
 	public static Optional<OverlayMask> iconOverlay(ItemStack stack) {
 		TrimStyleComponent style = stack.get(TrimsGaloreComponents.STYLE);
-		return StyleRenderer.overlay(Optional.ofNullable(style).map(TrimStyleComponent::style));
+		return StyleRenderer.overlay(style == null ? Optional.empty() : style.style());
 	}
 
 	@Override

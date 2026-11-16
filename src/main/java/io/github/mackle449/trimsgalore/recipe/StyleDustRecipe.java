@@ -54,7 +54,8 @@ public class StyleDustRecipe extends CustomRecipe implements MortarRecipe {
 		return resolve(input).map(r -> {
 			ItemStack out = new ItemStack(TrimsGaloreItems.TRIMMING_DUST);
 			out.set(TrimsGaloreComponents.DUST, r.dust().get(TrimsGaloreComponents.DUST));
-			out.set(TrimsGaloreComponents.STYLE, new TrimStyleComponent(r.style()));
+			TrimStyleComponent current = r.dust().get(TrimsGaloreComponents.STYLE);
+			out.set(TrimsGaloreComponents.STYLE, new TrimStyleComponent(Optional.of(r.style()), current != null && current.glow())); // glow stays
 			return out;
 		}).orElse(ItemStack.EMPTY);
 	}
@@ -105,10 +106,10 @@ public class StyleDustRecipe extends CustomRecipe implements MortarRecipe {
 			return Optional.empty();
 		}
 		TrimStyleComponent current = dust.get(TrimsGaloreComponents.STYLE);
-		if (dust.get(TrimsGaloreComponents.DUST) == null && (current == null || !style.value().uncolored())) {
+		if (dust.get(TrimsGaloreComponents.DUST) == null && (current == null || current.style().isEmpty() || !style.value().uncolored())) {
 			return Optional.empty(); // empty dust is not dust; uncolored dust only takes an uncolored-capable style
 		}
-		if (current != null && TrimStyles.same(current.style(), style)) {
+		if (current != null && current.style().isPresent() && TrimStyles.same(current.style().get(), style)) {
 			return Optional.empty(); // already has this style: do not burn an additive and durability for nothing
 		}
 		return Optional.of(new Resolved(mortarSlot, dust, style));

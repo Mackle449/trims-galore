@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import io.github.mackle449.trimsgalore.trim.StyleEffect;
 import io.github.mackle449.trimsgalore.trim.TrimPalette;
 import net.minecraft.util.LightCoordsUtil;
+import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
 class StyleRendererTest {
@@ -98,8 +99,8 @@ class StyleRendererTest {
 	// ---- looks ----
 
 	@Test
-	void looksKeepLightForGlowingAndNeverTouchLightForPulsing() {
-		StyleRenderer.Look glowing = StyleRenderer.look(new StyleEffect.Glowing());
+	void looksKeepLightForGlowAndNeverTouchLightForPulsing() {
+		StyleRenderer.Look glowing = StyleRenderer.look(Optional.empty(), true); // glow without a style
 		assertEquals(LightCoordsUtil.FULL_BRIGHT, glowing.light(SOME_LIGHT));
 		assertEquals(15, glowing.lightEmission());
 		StyleRenderer.Look pulsing = StyleRenderer.look(PULSE);
@@ -112,5 +113,21 @@ class StyleRendererTest {
 		assertEquals(SOME_LIGHT, StyleRenderer.Look.NONE.light(SOME_LIGHT));
 		assertEquals(ItemTrimQuads.Variant.PLAIN, ItemTrimQuads.Variant.of(StyleRenderer.Look.NONE));
 		assertEquals(new ItemTrimQuads.Variant(false, 15), ItemTrimQuads.Variant.of(glowing));
+	}
+
+	@Test
+	void glowIsFullBrightOverEveryStylesOwnLook() {
+		assertEquals(StyleRenderer.Look.NONE, StyleRenderer.look(Optional.empty(), false));
+		// Pulsing, Slime, Echoing: their animation flag stays, the light goes full-bright.
+		for (StyleEffect effect : new StyleEffect[] {PULSE, new StyleEffect.Slime(), new StyleEffect.Echoing(), new StyleEffect.Twinkling(), new StyleEffect.Magmatic()}) {
+			StyleRenderer.Look plain = StyleRenderer.designedLook(effect);
+			StyleRenderer.Look lit = plain.glowing();
+			assertEquals(plain.animated(), lit.animated(), effect.kind().toString());
+			assertEquals(LightCoordsUtil.FULL_BRIGHT, lit.light(SOME_LIGHT), effect.kind().toString());
+			assertEquals(15, lit.lightEmission(), effect.kind().toString());
+		}
+		// Magmatic is already full-bright: glow changes nothing.
+		StyleRenderer.Look lava = StyleRenderer.designedLook(new StyleEffect.Magmatic());
+		assertEquals(lava, lava.glowing());
 	}
 }

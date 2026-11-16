@@ -1,9 +1,0 @@
-{
-	"additive": "minecraft:glow_ink_sac",
-	"effect": {
-		"type": "trimsgalore:glowing"
-	},
-	"description": {
-		"translate": "trimsgalore.style.glowing"
-	}
-}

@@ -86,16 +86,6 @@ public sealed interface StyleEffect {
 		}
 	}
 
-	/** Full-bright. */
-	record Glowing() implements StyleEffect {
-		public static final MapCodec<Glowing> CODEC = MapCodec.unit(Glowing::new);
-
-		@Override
-		public Kind kind() {
-			return Kind.GLOWING;
-		}
-	}
-
 	/**
 	 * Random pixels sparkle, computed at runtime and never repeating: every sparkle lands on a new random spot
 	 * (seeded by position and cycle number). {@code sparklesPerTick} is how many new sparkle centres start per tick
@@ -424,7 +414,6 @@ public sealed interface StyleEffect {
 	/** The effect types, with their ids. */
 	enum Kind {
 		PULSING("pulsing", Pulsing.CODEC),
-		GLOWING("glowing", Glowing.CODEC),
 		TWINKLING("twinkling", Twinkling.CODEC),
 		MAGMATIC("magmatic", Magmatic.CODEC),
 		ANIMATED_TEXTURE("animated_texture", AnimatedTexture.CODEC),

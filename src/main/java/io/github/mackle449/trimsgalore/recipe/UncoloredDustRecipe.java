@@ -16,7 +16,7 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * Milk washes the color out: a milk bucket and exactly 1 colored dust whose style is {@code uncolored}-capable give
- * 1 uncolored dust of that style (only {@code trimsgalore:style}). The empty bucket stays in the grid (vanilla
+ * 1 uncolored dust of that style (only {@code trimsgalore:style}; glow stays). The empty bucket stays in the grid (vanilla
  * remainder). No mortar. Plain dust, uncolored dust and other styles do not match.
  */
 public class UncoloredDustRecipe extends CustomRecipe {
@@ -41,7 +41,7 @@ public class UncoloredDustRecipe extends CustomRecipe {
 			if (stack.is(Items.MILK_BUCKET) && !milk) {
 				milk = true;
 			} else if (stack.is(TrimsGaloreItems.TRIMMING_DUST) && dust == null && style != null
-				&& stack.get(TrimsGaloreComponents.DUST) != null && style.style().value().uncolored()) {
+				&& stack.get(TrimsGaloreComponents.DUST) != null && style.style().isPresent() && style.style().get().value().uncolored()) {
 				dust = stack;
 			} else {
 				return null;

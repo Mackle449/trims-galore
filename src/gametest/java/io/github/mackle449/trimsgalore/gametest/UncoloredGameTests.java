@@ -117,12 +117,12 @@ public class UncoloredGameTests {
 		helper.assertTrue(out.is(TrimsGaloreItems.TRIMMING_DUST) && out.getCount() == 1, "crafted " + out);
 		helper.assertTrue(out.get(TrimsGaloreComponents.DUST) == null, "uncolored dust has a composition");
 		TrimStyleComponent style = out.get(TrimsGaloreComponents.STYLE);
-		helper.assertTrue(style != null && style.style().is(TrimsGalore.id("magmatic")), "style " + style);
+		helper.assertTrue(style != null && style.style().get().is(TrimsGalore.id("magmatic")), "style " + style);
 		var rest = milk.getRemainingItems(grid(colored(helper, "magmatic"), bucket));
 		helper.assertTrue(rest.get(1).is(Items.BUCKET) && rest.get(0).isEmpty(), "remainders " + rest);
 		// Gateway works the same, in any grid position.
 		ItemStack gateway = milkCraft(helper, ItemStack.EMPTY, colored(helper, "gateway"), ItemStack.EMPTY, ItemStack.EMPTY, bucket);
-		helper.assertTrue(gateway.get(TrimsGaloreComponents.DUST) == null && gateway.get(TrimsGaloreComponents.STYLE).style().is(TrimsGalore.id("gateway")),
+		helper.assertTrue(gateway.get(TrimsGaloreComponents.DUST) == null && gateway.get(TrimsGaloreComponents.STYLE).style().get().is(TrimsGalore.id("gateway")),
 			"gateway " + gateway);
 		helper.succeed();
 	}
@@ -131,7 +131,9 @@ public class UncoloredGameTests {
 	public void milkNeedsExactlyOneStyledDustThatSupportsUncolored(GameTestHelper helper) {
 		ItemStack bucket = new ItemStack(Items.MILK_BUCKET);
 		helper.assertTrue(milkCraft(helper, bucket, colored(helper, null)).isEmpty(), "milk + plain dust matched");
-		helper.assertTrue(milkCraft(helper, bucket, colored(helper, "glowing")).isEmpty(), "milk + glowing dust matched");
+		ItemStack glowOnly = colored(helper, null);
+		glowOnly.set(TrimsGaloreComponents.STYLE, new TrimStyleComponent(java.util.Optional.empty(), true));
+		helper.assertTrue(milkCraft(helper, bucket, glowOnly).isEmpty(), "milk + glow-only dust matched");
 		helper.assertTrue(milkCraft(helper, bucket, uncolored(helper, "magmatic")).isEmpty(), "milk + uncolored dust matched");
 		helper.assertTrue(milkCraft(helper, bucket, colored(helper, "magmatic"), colored(helper, "magmatic")).isEmpty(), "milk + two dusts matched");
 		helper.assertTrue(milkCraft(helper, bucket, colored(helper, "magmatic"), new ItemStack(Items.STICK)).isEmpty(), "extra item matched");
@@ -156,17 +158,17 @@ public class UncoloredGameTests {
 	public void stylingUncoloredDustKeepsItUncoloredAndNeedsAnUncoloredStyle(GameTestHelper helper) {
 		ItemStack out = styleCraft(helper, mortarWith(uncolored(helper, "magmatic"), new ItemStack(Items.NETHER_STAR)));
 		helper.assertTrue(out.getCount() == 1 && out.get(TrimsGaloreComponents.DUST) == null
-			&& out.get(TrimsGaloreComponents.STYLE).style().is(TrimsGalore.id("gateway")), "restyled uncolored dust " + out);
-		// Glowing (not uncolored-capable) cannot style uncolored dust.
+			&& out.get(TrimsGaloreComponents.STYLE).style().get().is(TrimsGalore.id("gateway")), "restyled uncolored dust " + out);
+		// A glow ink sac is no style additive: it cannot style uncolored dust.
 		helper.assertTrue(styleCraft(helper, mortarWith(uncolored(helper, "magmatic"), new ItemStack(Items.GLOW_INK_SAC))).isEmpty(),
-			"uncolored + glowing additive matched");
+			"uncolored + glow ink sac matched");
 		// A composition-less dust with no style at all is not dust.
 		helper.assertTrue(styleCraft(helper, mortarWith(new ItemStack(TrimsGaloreItems.TRIMMING_DUST), new ItemStack(Items.MAGMA_CREAM))).isEmpty(),
 			"empty dust matched");
 		// Colored dust takes the uncolored-capable styles as usual (and keeps its composition).
 		ItemStack gold = styleCraft(helper, mortarWith(colored(helper, null), new ItemStack(Items.MAGMA_CREAM)));
 		helper.assertTrue(DustComposition.of(TrimMaterials.GOLD).equals(gold.get(TrimsGaloreComponents.DUST))
-			&& gold.get(TrimsGaloreComponents.STYLE).style().is(TrimsGalore.id("magmatic")), "gold magmatic " + gold);
+			&& gold.get(TrimsGaloreComponents.STYLE).style().get().is(TrimsGalore.id("magmatic")), "gold magmatic " + gold);
 		helper.succeed();
 	}
 
@@ -266,9 +268,9 @@ public class UncoloredGameTests {
 		ItemStack out = milkCraft(helper, new ItemStack(Items.MILK_BUCKET), gold);
 		helper.assertTrue(out.is(TrimsGaloreItems.TRIMMING_DUST) && out.getCount() == 1, "crafted " + out);
 		helper.assertTrue(out.get(TrimsGaloreComponents.DUST) == null, "uncolored gateway dust has a composition");
-		helper.assertTrue(out.get(TrimsGaloreComponents.STYLE).style().is(TrimsGalore.id("gateway")), "style " + out.get(TrimsGaloreComponents.STYLE));
+		helper.assertTrue(out.get(TrimsGaloreComponents.STYLE).style().get().is(TrimsGalore.id("gateway")), "style " + out.get(TrimsGaloreComponents.STYLE));
 		helper.assertTrue(gold.getCount() == 1 && DustComposition.of(TrimMaterials.GOLD).equals(gold.get(TrimsGaloreComponents.DUST))
-			&& gold.get(TrimsGaloreComponents.STYLE).style().is(TrimsGalore.id("gateway")), "gold gateway " + gold);
+			&& gold.get(TrimsGaloreComponents.STYLE).style().get().is(TrimsGalore.id("gateway")), "gold gateway " + gold);
 		// Effect is data: animated_texture on the portal, light 11.
 		StyleEffect effect = style(helper, "gateway").value().effect();
 		helper.assertTrue(effect.equals(new StyleEffect.AnimatedTexture(Identifier.withDefaultNamespace("block/nether_portal"), 1f, 11)), "effect " + effect);
@@ -305,9 +307,9 @@ public class UncoloredGameTests {
 		ItemStack out = milkCraft(helper, new ItemStack(Items.MILK_BUCKET), gold);
 		helper.assertTrue(out.is(TrimsGaloreItems.TRIMMING_DUST) && out.getCount() == 1, "crafted " + out);
 		helper.assertTrue(out.get(TrimsGaloreComponents.DUST) == null, "uncolored voided dust has a composition");
-		helper.assertTrue(out.get(TrimsGaloreComponents.STYLE).style().is(TrimsGalore.id("voided")), "style " + out.get(TrimsGaloreComponents.STYLE));
+		helper.assertTrue(out.get(TrimsGaloreComponents.STYLE).style().get().is(TrimsGalore.id("voided")), "style " + out.get(TrimsGaloreComponents.STYLE));
 		helper.assertTrue(gold.getCount() == 1 && DustComposition.of(TrimMaterials.GOLD).equals(gold.get(TrimsGaloreComponents.DUST))
-			&& gold.get(TrimsGaloreComponents.STYLE).style().is(TrimsGalore.id("voided")), "gold voided " + gold);
+			&& gold.get(TrimsGaloreComponents.STYLE).style().get().is(TrimsGalore.id("voided")), "gold voided " + gold);
 		// Effect is data: end_portal at brightness 1.25.
 		StyleEffect effect = style(helper, "voided").value().effect();
 		helper.assertTrue(effect.equals(new StyleEffect.EndPortal(2f)), "effect " + effect);
@@ -344,9 +346,9 @@ public class UncoloredGameTests {
 		ItemStack out = milkCraft(helper, new ItemStack(Items.MILK_BUCKET), gold);
 		helper.assertTrue(out.is(TrimsGaloreItems.TRIMMING_DUST) && out.getCount() == 1, "crafted " + out);
 		helper.assertTrue(out.get(TrimsGaloreComponents.DUST) == null, "uncolored echoing dust has a composition");
-		helper.assertTrue(out.get(TrimsGaloreComponents.STYLE).style().is(TrimsGalore.id("echoing")), "style " + out.get(TrimsGaloreComponents.STYLE));
+		helper.assertTrue(out.get(TrimsGaloreComponents.STYLE).style().get().is(TrimsGalore.id("echoing")), "style " + out.get(TrimsGaloreComponents.STYLE));
 		helper.assertTrue(gold.getCount() == 1 && DustComposition.of(TrimMaterials.GOLD).equals(gold.get(TrimsGaloreComponents.DUST))
-			&& gold.get(TrimsGaloreComponents.STYLE).style().is(TrimsGalore.id("echoing")), "gold echoing " + gold);
+			&& gold.get(TrimsGaloreComponents.STYLE).style().get().is(TrimsGalore.id("echoing")), "gold echoing " + gold);
 		// Effect is data: echoing on block/sculk.
 		StyleEffect effect = style(helper, "echoing").value().effect();
 		helper.assertTrue(effect.equals(new StyleEffect.Echoing()), "effect " + effect);
@@ -379,7 +381,7 @@ public class UncoloredGameTests {
 	public void slimeBallStylesSlimeDustAndMilkWashesSlimeAndPulsingToUncolored(GameTestHelper helper) {
 		// Mortar + dust + slimeball = slime dust (styling recipe); milk washes slime and pulsing dust to uncolored dust.
 		ItemStack slime = styleCraft(helper, mortarWith(colored(helper, null), new ItemStack(Items.SLIME_BALL)));
-		helper.assertTrue(slime.is(TrimsGaloreItems.TRIMMING_DUST) && slime.get(TrimsGaloreComponents.STYLE).style().is(TrimsGalore.id("slime")),
+		helper.assertTrue(slime.is(TrimsGaloreItems.TRIMMING_DUST) && slime.get(TrimsGaloreComponents.STYLE).style().get().is(TrimsGalore.id("slime")),
 			"slime dust " + slime);
 		helper.assertTrue(craft(helper, mortarWith(new ItemStack(Items.GOLD_INGOT), new ItemStack(Items.SLIME_BALL))).isEmpty(), "mixing took the slimeball");
 		StyleEffect effect = style(helper, "slime").value().effect();
