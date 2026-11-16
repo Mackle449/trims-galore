@@ -37,6 +37,6 @@ class UncoloredDataTest {
 		assertTrue(new StyleEffect.Magmatic().supportsUncolored());
 		assertTrue(new StyleEffect.Pulsing(40, 7f).supportsUncolored()); // the rainbow
 		assertTrue(new StyleEffect.Slime().supportsUncolored());
-		assertFalse(new StyleEffect.Twinkling().supportsUncolored());
+		assertTrue(new StyleEffect.Twinkling().supportsUncolored()); // the opal
 	}
 }

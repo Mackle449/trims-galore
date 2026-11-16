@@ -25,6 +25,7 @@ import net.minecraft.resources.Identifier;
  *   <li>Echoing: the sculk's own 8 colors ({@code EchoingAnimation.palette}).</li>
  *   <li>Voided: {@link #voidedPalette} of vanilla's layer colors, brightness 2.</li>
  *   <li>Slime: {@link #RAINBOW8}, saw wave, mix 0, trim brightness 1 ({@link #slime}).</li>
+ *   <li>Twinkling: {@link #OPAL}, each sparkle a random shade ({@link #opalSparkles}), the standard settings.</li>
  *   <li>Pulsing: {@link #RAINBOW8} through the rainbow pulse ({@link RainbowPulse}).</li>
  * </ul>
  * The constants and {@code texturePalette}, {@code voidedPalette}, {@code slime} are pure; {@link #preset} reads vanilla
@@ -33,6 +34,8 @@ import net.minecraft.resources.Identifier;
 public final class UncoloredPresets {
 	/** Eight rainbow shades: shade k is OKLab (0.7, 0.15 cos h, 0.15 sin h) with h = 0.5 + k/7 * 2 pi (k = 7 wraps to 0). */
 	public static final TrimPalette RAINBOW8 = rainbow8();
+	/** Eight opal shades: shade k is OKLab (0.95 - 0.05k, 0.05 cos h, 0.05 sin h) with h = 0.5 + k/7 * 2 pi. */
+	public static final TrimPalette OPAL = opal();
 	/** The uncolored Voided brightness. */
 	public static final float VOIDED_BRIGHTNESS = 2f;
 	/** Vanilla trim materials in the workbench's order ({@code M}); the rainbow pulse's ramps copy their shapes. */
@@ -79,7 +82,7 @@ public final class UncoloredPresets {
 				.map(LavaAnimation::texturePalette);
 			case StyleEffect.Echoing echoing -> LavaAnimations.echoing(echoing.source()).map(a -> a.palette());
 			case StyleEffect.EndPortal endPortal -> VoidedRenderer.vanillaColors().map(UncoloredPresets::voidedPalette);
-			case StyleEffect.Twinkling twinkling -> Optional.empty();
+			case StyleEffect.Twinkling twinkling -> Optional.of(OPAL);
 		};
 		return palette.map(p -> new Preset(p, settings(effect)));
 	}
@@ -184,6 +187,24 @@ public final class UncoloredPresets {
 	/** Called on resource reload (texture palettes live on their animations, which reload separately). */
 	public static synchronized void reload() {
 		rainbowPulse = null;
+	}
+
+	/** The shades uncolored Twinkling sparkles pick from: {@link #OPAL} with each shade lifted ({@link StyleRenderer#liftSparkle}). */
+	public static TrimPalette opalSparkles() {
+		int[] out = new int[TrimPalette.SIZE];
+		for (int k = 0; k < out.length; k++) {
+			out[k] = StyleRenderer.liftSparkle(OPAL.color(k));
+		}
+		return TrimPalette.of(out);
+	}
+
+	private static TrimPalette opal() {
+		int[] out = new int[TrimPalette.SIZE];
+		for (int k = 0; k < out.length; k++) {
+			double h = 0.5 + k / 7.0 * 2 * Math.PI;
+			out[k] = fromOklab(0.95 - 0.05 * k, 0.05 * Math.cos(h), 0.05 * Math.sin(h));
+		}
+		return TrimPalette.of(out);
 	}
 
 	private static TrimPalette rainbow8() {

@@ -262,17 +262,29 @@ public final class StyleRenderer {
 		};
 	}
 
-	/** The overlay of an optional style (empty if unstyled). */
-	public static Optional<OverlayMask> overlay(Optional<Holder<TrimStyle>> style) {
-		return style.flatMap(s -> overlay(s.value().effect()));
+	/** The overlay of an optional style (empty if unstyled) on a trim with the given palette source. */
+	public static Optional<OverlayMask> overlay(PaletteSource source, Optional<Holder<TrimStyle>> style) {
+		Optional<OverlayMask> mask = style.flatMap(s -> overlay(s.value().effect()));
+		// Uncolored Twinkling is the opal preset: each sparkle a random (lifted) opal shade.
+		return mask.map(m -> m instanceof TwinklingMask t && UncoloredPresets.isUncolored(source, style)
+			? new TwinklingMask(t.params(), UncoloredPresets.opalSparkles()) : m);
+	}
+
+	/** How far a sparkle's color is moved to white in OKLab lightness (user, 2026-11-15; fixed, not a setting). */
+	public static final double SPARKLE_LIFT = 0.5;
+
+	/** A sparkle color moved halfway to white: {@code L' = L + (1 - L) * 0.5}, a and b unchanged, linear channels clamped. */
+	public static int liftSparkle(int argb) {
+		double[] lab = UncoloredPresets.oklab(argb);
+		return ARGB.opaque(UncoloredPresets.fromOklab(lab[0] + (1 - lab[0]) * SPARKLE_LIFT, lab[1], lab[2]));
 	}
 
 	/**
 	 * The opaque vertex color an effect's overlay is tinted with: twinkling uses the palette's lightest shade
-	 * ({@link #lightestShade}) as is; other overlays (magmatic) use palette index 0.
+	 * ({@link #lightestShade}) lifted halfway to white ({@link #liftSparkle}); other overlays (magmatic) use palette index 0.
 	 */
 	public static int overlayTint(StyleEffect effect, TrimPalette palette) {
-		return ARGB.opaque(effect instanceof StyleEffect.Twinkling ? lightestShade(palette) : palette.color(0));
+		return effect instanceof StyleEffect.Twinkling ? liftSparkle(lightestShade(palette)) : ARGB.opaque(palette.color(0));
 	}
 
 	/** The palette color with the highest OKLab lightness (the first of the 8 on ties). */

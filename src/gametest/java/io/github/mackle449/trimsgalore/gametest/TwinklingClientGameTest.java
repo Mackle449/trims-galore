@@ -165,6 +165,22 @@ public class TwinklingClientGameTest implements FabricClientGameTest {
 		requireIdentical("worn: twinkling t=0 again", stand, sequence.get(0),
 			wornShot(context, world, dir, "worn_red_twinkling_again", trim.apply(twinkling)));
 
+		// ---- lifted sparkles on a dark palette (netherite) and uncolored (opal) Twinkling, for review ----
+		for (int t : new int[] {0, 3, 6}) {
+			StyleRenderer.overrideClock((double) t);
+			for (Object[] look : new Object[][] {
+				{"netherite", new PaletteSource.Ref(net.minecraft.resources.Identifier.withDefaultNamespace("trim/netherite"))},
+				{"opal", new PaletteSource.None()}}) {
+				PaletteSource source = (PaletteSource) look[1];
+				PixelImage shot = wornShot(context, world, dir, "worn_" + look[0] + "_twinkling_t" + String.format("%02d", t), stack -> {
+					stack.set(TrimsGaloreComponents.TRIM, new TrimsGaloreTrim(styles.sentry(), source, twinkling));
+					return stack;
+				});
+				requireOnlyOnTrim("worn: " + look[0] + " twinkling t=" + t, stand, trimMask, plain, shot);
+			}
+		}
+		StyleRenderer.overrideClock(0.0);
+
 		// ---- no frame leak: nothing repeats, so step through many hundreds of steps, then check the cache ----
 		int ticks = 600; // half-tick clock steps, each a new overlay frame
 		for (int t = 0; t < ticks; t++) {

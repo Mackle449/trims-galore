@@ -61,7 +61,7 @@ public final class ItemTrimLayers {
 
 	/** The overlay pass of a trimmed stack's style (twinkling), if any. */
 	public static Optional<OverlayMask> trimOverlay(ItemStack stack) {
-		return StyleRenderer.overlay(TrimResolver.resolve(stack).flatMap(ResolvedTrim::style));
+		return TrimResolver.resolve(stack).flatMap(trim -> StyleRenderer.overlay(trim.palette(), trim.style()));
 	}
 
 	/** The id of the stack's {@code minecraft:equippable} asset, if any. */
@@ -203,7 +203,7 @@ public final class ItemTrimLayers {
 			return;
 		}
 		baseTexture(equippable.slot()).ifPresent(base ->
-			appendOverlay(state, base, mask.get(), TrimOverlays.color(TrimResolver.resolve(stack).flatMap(ResolvedTrim::style), palette),
+			appendOverlay(state, base, mask.get(), TrimOverlays.color(mask.get(), TrimResolver.resolve(stack).flatMap(ResolvedTrim::style), palette),
 				properties, localTransform, displayContext));
 	}
 

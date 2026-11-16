@@ -90,7 +90,7 @@ public sealed interface StyleEffect {
 	 * Random pixels sparkle, computed at runtime and never repeating: every sparkle lands on a new random spot
 	 * (seeded by position and cycle number). {@code sparklesPerTick} is how many new sparkle centres start per tick
 	 * per 16x16 texels, {@code sparkleTicks} how long one sparkle lasts. Both are optional in JSON. A sparkle is drawn
-	 * in the palette's lightest shade.
+	 * in the palette's lightest shade, lifted halfway to white.
 	 */
 	record Twinkling(float sparklesPerTick, int sparkleTicks) implements StyleEffect {
 		/**
@@ -122,6 +122,12 @@ public sealed interface StyleEffect {
 		/** The defaults. */
 		public Twinkling() {
 			this(DEFAULT_SPARKLES_PER_TICK, DEFAULT_SPARKLE_TICKS);
+		}
+
+		/** Uncolored = the opal preset (client {@code UncoloredPresets}): random opal shade per sparkle. */
+		@Override
+		public boolean supportsUncolored() {
+			return true;
 		}
 
 		private static boolean validRate(float rate) {

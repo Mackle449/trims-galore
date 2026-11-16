@@ -14,10 +14,10 @@ class OverlayTintTest {
 	}
 
 	@Test
-	void twinklingUsesTheLightestShadeAsIs() {
-		// Not always index 0: the highest OKLab lightness wins, drawn untouched and opaque.
+	void twinklingUsesTheLightestShadeLifted() {
+		// Not always index 0: the highest OKLab lightness wins, then lifted halfway to white, opaque.
 		TrimPalette odd = TrimPalette.of(0xFF303030, 0xFF404040, 0xFFFFE090, 0xFF505050, 0xFF606060, 0xFF707070, 0xFF808080, 0xFF202020);
-		assertEquals(0xFFFFE090, StyleRenderer.overlayTint(new StyleEffect.Twinkling(), odd));
+		assertEquals(StyleRenderer.liftSparkle(0xFFFFE090), StyleRenderer.overlayTint(new StyleEffect.Twinkling(), odd));
 		assertEquals(0xFFFFE090, StyleRenderer.lightestShade(odd));
 	}
 
