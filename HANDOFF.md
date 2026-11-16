@@ -1,12 +1,11 @@
 # Handoff
-_Updated: 2026-11-12 - at most 45 lines; update in place, don't append._
+_Updated: 2026-11-15 - at most 45 lines; update in place, don't append._
 
 ## Goal right now
 Phase 4 (trim designer) spec approved 2026-11-09 (`docs/plans/phase-4-designer.md`). Steps 1-3 merged and seen
 in game (#42 station test). Styles: Echoing (#46), Slime + rainbow Pulsing (#47) merged; next polish and step 4.
 
 ## Decisions for this phase (and why)
-- Phase 4 (user, 2026-11-09): see the spec.
 - Design shading (user, 2026-11-10): local ramps + bevel + face light + noise/glints, constants tuned together vs vanilla.
 - Style tuning (user): pulsing depth 7, twinkling strength 1.0 (2026-11-12); pulse floor dropped (#51). Cosmetics (user, 2026-11-10):
   every look change goes to the workbench artifact before any in-game test; mockups artifact-only; trim it as we go.
@@ -18,22 +17,25 @@ in game (#42 station test). Styles: Echoing (#46), Slime + rainbow Pulsing (#47)
 - Dust tuner (user, 2026-11-11; `docs/plans/dust-tuner.md`, workbench Tuner tab): pick each shade, station lists the
   materials; "tune armor" = a trimmed piece put back in, animation only. Pricing deferred ("worry about price later").
   Max customization (user): basic mode + per-style advanced options (no layer stack yet); "break-it" toggle lifts
-  limits for edge-case testing. Style by style; Pulsing, Twinkling, Slime, Magmatic, Echoing mocked; discuss options before mocking.
-- Rule (user, 2026-11-11): standard style = its tuner style at defaults; workbench runs the game's exact math (pinned JUnit).
+  limits for edge-case testing. Style by style (Pulsing..Gateway mocked); discuss options before mocking.
+- Rule (user, 2026-11-11): standard = tuner defaults; workbench = game's exact math (pinned JUnit).
 
 ## Done (newest first, keep the last few)
+- 2026-11-15 #55 Uncolored = tuner presets (`UncoloredPresets`, `RainbowPulse`; raw paths + `RainbowRamp` gone);
+  Gateway shades 0-7; Voided brightness 2 (max 8); Slime JSON `shape` + `trim_brightness`. User to see uncolored in game.
 - 2026-11-13 #54 Echoing breathes 2x vanilla (`EchoingAnimation.SPEED = 2`, a sculk frame every 10 ticks); blooms unchanged.
 - 2026-11-12 #53 Magmatic and Gateway are palette shades only (`LavaShading.hotColor`, `LavaKey.hot`, `Animated.hot()`
   removed): lava v -> `shadeAt(pal, (1-v)*5)`. Twinkling `HALO_SCALE` 0.54 -> 1.0 ("twice as apparent").
 
 ## Next
-1. Dust tuner: Gateway advanced options next (user, 2026-11-13; discuss options, then mock), then Voided / Glowing.
-   Decisions per style in `docs/plans/dust-tuner.md`; advanced options are mock-only until tuner phase 2.
-2. User to see Slime, rainbow Pulsing, Twinkling 1.0 and hot-spot-free Magmatic in game (GameTest screenshots only so far).
-3. Gateway: user picks smooth/contrast (v34). Station polish: preview button text truncated; swatch digits 0/2 odd glyphs.
-4. Spec/dispatch phase 4 step 4 (3D viewer); shading prototype `<git dir>/lean/specs/design-shading-*.py`.
-5. Tuner: 3 open questions on the Tuner tab. Then dust separator (`docs/plans/dust-separator.md`).
-   Workbench (v87; keep Station and Styles tabs in sync): https://claude.ai/artifact/GYzpwdBMmn2zx4cJGn34gx
+1. Dust tuner (decisions in `docs/plans/dust-tuner.md`): Gateway full range + all options kept (v88/v97); Voided advanced (being discussed),
+   Twinkling sparkle lift 0.5, milk Twinkling = prismatic glitter (v99-100). Uncolored = tuner preset (palette + settings).
+   Glow (v98): Glowing style dropped, glow = on/off add-on; spec `<git dir>/lean/specs/glow-addon.md`, ready to dispatch.
+   Then a spec for sparkle lift + glitter.
+2. User to see Slime, rainbow Pulsing, Twinkling, Magmatic in game (GameTest screenshots only so far).
+3. Station polish (preview button text, swatch digit glyphs); then step 4 (3D viewer; `<git dir>/lean/specs/design-shading-*.py`).
+4. Tuner: 2 open questions on the Tuner tab. Then dust separator (`docs/plans/dust-separator.md`).
+   Workbench (v100; keep Station and Styles tabs in sync): https://claude.ai/artifact/GYzpwdBMmn2zx4cJGn34gx
 
 ## Gotchas / don'ts
 - See `docs/claude/architecture.md` (data, wire ids, mixins, test notes); keep it at 80 lines or fewer.
