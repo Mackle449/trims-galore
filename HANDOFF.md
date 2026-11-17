@@ -27,17 +27,13 @@ in game (#42 station test). Styles: Echoing (#46), Slime + rainbow Pulsing (#47)
   (`UncoloredPresets.OPAL`, random lifted shade per sparkle). User to see both in game.
 
 ## Next
-1. Dust tuner (decisions in `docs/plans/dust-tuner.md`, per-style options all settled; uncolored = palette + settings).
-   Workbench menus look exactly in-game (user 2026-11-15): Station done (v103, vanilla font/sprites); Tuner screen
-   v112: essence 1 per craft/apply, red missing slots, no Advanced toggle (opening = on); tune = advanced page only.
-2. User to see Slime, rainbow Pulsing, Twinkling, Magmatic in game. 3. Station polish (user 2026-11-15, mocked v106): no swatch digits; "Shades" grayscale preview option; armor and
-   preview material switched by < > arrows. Then step 4 (3D viewer).
-4. Knowledge gate in review: PR #61 (worker `knowledge-gate`): attachment `trimsgalore:knowledge`,
-   `knowledge_levels.json`, crafting/smithing/station gates, `/trimsgalore knowledge`; review fixes + Crafter block
-   gate (user: Crafters make only level-0 recipes) sent back. Then journal item/screen, advancements, Dust Tuner.
-   Plans: `docs/plans/progression-roadmap.md` (levels, gate, advancements), `trimming-journal.md`, `trim-removal.md`,
-   `dust-separator.md`. Textures: user drew the mortar (2026-11-16, uncommitted); templates, station, dust, essence,
-   journal, tuner still to draw.
+1. Knowledge gate in review: PR #61 (worker `knowledge-gate`; attachment `trimsgalore:knowledge`, `knowledge_levels.json`,
+   crafting/smithing/station gates, `/trimsgalore knowledge`); review fixes + Crafter gate (user: level-0 only) sent back.
+   Then journal item/screen, advancements, Dust Tuner (`docs/plans/progression-roadmap.md`, `trimming-journal.md`,
+   `dust-tuner.md`; tuner screen mocked v112, per-style options settled).
+2. User to see Slime, rainbow Pulsing, Twinkling, Magmatic in game. Station polish (mocked v106): no swatch digits,
+   "Shades" preview, < > arrows; then step 4 (3D viewer). Drafts: `trim-removal.md`, `dust-separator.md`.
+3. Textures (user draws): mortar done 2026-11-16 (uncommitted); templates, station, dust, essence, journal, tuner left.
    Workbench (v133; keep Station and Styles tabs in sync): https://claude.ai/artifact/GYzpwdBMmn2zx4cJGn34gx
 
 ## Gotchas / don'ts
