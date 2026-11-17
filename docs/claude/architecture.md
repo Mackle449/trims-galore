@@ -64,11 +64,11 @@ Permanent decisions and gotchas; specs in `docs/plans/` hold the why (styles: `p
     (`EchoBlooms`, pure): sounds, entity hits, damage; a live trigger gives a wearer its own overlay, passive echoes 4 groups.
 - Designs (`DesignShader`, pure): local shading per piece (`PieceSurface`), tuned by eye 2026-11-10; pinned cells exact.
 
-## Mixins (7; data/API routes first, each documented in its file)
+## Mixins (8; data/API routes first, each documented in its file)
 - `EquipmentLayerRendererMixin`: armor trim; style light, texture swaps (pulsing, slime, magmatic), the twinkling overlay
   pass, Voided's mesh. `LivingEntityDamageEventMixin`: Echoing hit blooms. `RenderTypeAccessor`: invoker for package-private
   `RenderType.create`. `ResultSlotMixin`: mortar Unbreaking. `SmithingTrimRecipeMixin`: a vanilla trim drops ours.
-  `CraftingMenuMixin`/`SmithingMenuMixin`: knowledge gate. Access widener: `SmithingTrimRecipe.pattern`.
+  `CraftingMenuMixin`/`SmithingMenuMixin`/`CrafterBlockMixin`: knowledge gate (Crafters only craft level-0 recipes). Access widener: `SmithingTrimRecipe.pattern`.
 
 ## Testing notes
 - Client classes and the MC client jar's assets are on the JUnit classpath: pure render logic is tested in `src/test`.

@@ -25,6 +25,13 @@ public class CraftingMenuMixin {
 		at = @At(value = "INVOKE", target = "Lnet/minecraft/world/inventory/ResultContainer;setRecipeUsed(Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/world/item/crafting/RecipeHolder;)Z"))
 	private static boolean trimsgalore$knowledgeGate(ResultContainer results, ServerPlayer player, RecipeHolder<?> holder,
 			Operation<Boolean> original, @Local(argsOnly = true) CraftingContainer container) {
-		return original.call(results, player, holder) && KnowledgeGate.allowCraft(player, holder, container.asCraftInput());
+		if (!original.call(results, player, holder)) {
+			return false;
+		}
+		if (!KnowledgeGate.allowCraft(player, holder, container.asCraftInput())) {
+			results.setRecipeUsed(null); // a denied recipe must never be awarded or unlocked later
+			return false;
+		}
+		return true;
 	}
 }

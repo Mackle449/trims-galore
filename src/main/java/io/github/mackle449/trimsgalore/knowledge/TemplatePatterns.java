@@ -1,9 +1,12 @@
 package io.github.mackle449.trimsgalore.knowledge;
 
 import io.github.mackle449.trimsgalore.recipe.DustTrimRecipe;
+import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
@@ -58,7 +61,9 @@ public final class TemplatePatterns {
 	/** Template items of every smithing trim recipe in {@code recipes}; a template used by two patterns keeps the first. */
 	public static Map<Item, Identifier> build(Collection<? extends RecipeHolder<?>> recipes) {
 		Map<Item, Identifier> out = new HashMap<>();
-		for (RecipeHolder<?> holder : recipes) {
+		List<RecipeHolder<?>> sorted = new ArrayList<>(recipes);
+		sorted.sort(Comparator.comparing(h -> h.id().identifier().toString())); // deterministic "first wins"
+		for (RecipeHolder<?> holder : sorted) {
 			Recipe<?> recipe = holder.value();
 			Optional<Ingredient> template;
 			Holder<TrimPattern> pattern;

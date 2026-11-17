@@ -157,4 +157,19 @@ public class KnowledgeGameTests {
 		helper.assertTrue(!smith(helper, Knows.player(helper, 0), goldDust()).isEmpty(), "plain dust trim blocked at 0");
 		helper.succeed();
 	}
+
+	@GameTest
+	public void crafterCraftsOnlyUngatedRecipes(GameTestHelper helper) {
+		ItemStack mortar = new ItemStack(TrimsGaloreItems.MORTAR_AND_PESTLE);
+		var plain = net.minecraft.world.level.block.CrafterBlock.getPotentialResults(helper.getLevel(), net.minecraft.world.item.crafting.CraftingInput.of(3, 3,
+			List.of(mortar, new ItemStack(Items.GOLD_INGOT), new ItemStack(Items.DIAMOND), ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY)));
+		helper.assertTrue(plain.isPresent(), "plain dust did not autocraft");
+		var styled = net.minecraft.world.level.block.CrafterBlock.getPotentialResults(helper.getLevel(), net.minecraft.world.item.crafting.CraftingInput.of(3, 3,
+			List.of(mortar, goldDust(), new ItemStack(Items.SLIME_BALL), ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY)));
+		helper.assertTrue(styled.isEmpty(), "styled dust autocrafted");
+		var glow = net.minecraft.world.level.block.CrafterBlock.getPotentialResults(helper.getLevel(), net.minecraft.world.item.crafting.CraftingInput.of(3, 3,
+			List.of(goldDust(), new ItemStack(Items.GLOW_INK_SAC), ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY)));
+		helper.assertTrue(glow.isEmpty(), "glow dust autocrafted");
+		helper.succeed();
+	}
 }

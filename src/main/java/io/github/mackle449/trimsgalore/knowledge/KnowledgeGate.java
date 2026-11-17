@@ -8,7 +8,10 @@ import io.github.mackle449.trimsgalore.trim.TrimStyle;
 import io.github.mackle449.trimsgalore.trim.TrimStyleComponent;
 import io.github.mackle449.trimsgalore.trim.TrimsGaloreComponents;
 import io.github.mackle449.trimsgalore.trim.TrimsGaloreTrim;
+import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.core.Holder;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundContainerSetSlotPacket;
@@ -34,6 +37,10 @@ public final class KnowledgeGate {
 	public static final Identifier TRIMMING_STATION = TrimsGalore.id("trimming_station");
 	/** Reserved for the Dust Tuner (not built yet). */
 	public static final Identifier DUST_TUNER = TrimsGalore.id("dust_tuner");
+
+	/** At most one refusal message + sound per player per this many ticks. */
+	private static final int REFUSAL_COOLDOWN_TICKS = 20;
+	private static final Map<UUID, Long> LAST_REFUSAL = new ConcurrentHashMap<>();
 
 	private KnowledgeGate() {
 	}
@@ -95,6 +102,12 @@ public final class KnowledgeGate {
 		if (Knowledge.has(player, needed)) {
 			return true;
 		}
+		long now = player.level().getGameTime();
+		Long last = LAST_REFUSAL.get(player.getUUID());
+		if (last != null && now - last >= 0 && now - last < REFUSAL_COOLDOWN_TICKS) {
+			return false; // recipe-book fills, shift-click loops and onTake recompute the result many times
+		}
+		LAST_REFUSAL.put(player.getUUID(), now);
 		player.sendOverlayMessage(Component.translatable("trimsgalore.knowledge.needed", needed));
 		player.connection.send(new ClientboundSoundPacket(Holder.direct(SoundEvents.DISPENSER_FAIL), SoundSource.PLAYERS,
 			player.getX(), player.getY(), player.getZ(), 0.5F, 0.8F, player.getRandom().nextLong()));
@@ -104,6 +117,16 @@ public final class KnowledgeGate {
 	/** A block or feature gated by {@code trimsgalore:knowledge_levels} {@code features}. */
 	public static boolean allowFeature(ServerPlayer player, Identifier feature) {
 		return allow(player, KnowledgeLevels.current().feature(feature));
+	}
+
+	/** Crafters have no player, so they craft only ungated recipes: false if the recipe or its dust result needs any level. */
+	public static boolean crafterMayCraft(RecipeHolder<?> holder, CraftingInput input) {
+		Identifier id = holder.id().identifier();
+		ItemStack result = ItemStack.EMPTY;
+		if (TrimsGalore.MOD_ID.equals(id.getNamespace()) && holder.value() instanceof CraftingRecipe recipe) {
+			result = recipe.assemble(input);
+		}
+		return craftLevel(id, result) <= 0;
 	}
 
 	/** Whether {@code player} may craft {@code holder}'s result from {@code input} (the result slot stays empty if not). */
