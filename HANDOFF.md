@@ -1,5 +1,5 @@
 # Handoff
-_Updated: 2026-11-15 - at most 45 lines; update in place, don't append._
+_Updated: 2026-11-16 - at most 45 lines; update in place, don't append._
 
 ## Goal right now
 Phase 4 (trim designer) spec approved 2026-11-09 (`docs/plans/phase-4-designer.md`). Steps 1-3 merged and seen
@@ -21,21 +21,24 @@ in game (#42 station test). Styles: Echoing (#46), Slime + rainbow Pulsing (#47)
 - Rule (user, 2026-11-11): standard = tuner defaults; workbench = game's exact math (pinned JUnit).
 
 ## Done (newest first, keep the last few)
+- 2026-11-16 #60 Plans: progression roadmap (approved levels, knowledge gate, advancement tree), journal screen,
+  tuner decisions.
 - 2026-11-15 #57 Twinkling sparkle lift 0.5 fixed (`StyleRenderer.liftSparkle`); uncolored Twinkling = opal preset
   (`UncoloredPresets.OPAL`, random lifted shade per sparkle). User to see both in game.
-- 2026-11-15 #56 Glow = on/off flag (`GlowDustRecipe`: dust + glow ink sac); Glowing style removed (old ids -> glow).
 
 ## Next
 1. Dust tuner (decisions in `docs/plans/dust-tuner.md`, per-style options all settled; uncolored = palette + settings).
    Workbench menus look exactly in-game (user 2026-11-15): Station done (v103, vanilla font/sprites); Tuner screen
    v112: essence 1 per craft/apply, red missing slots, no Advanced toggle (opening = on); tune = advanced page only.
-2. User to see Slime, rainbow Pulsing, Twinkling, Magmatic in game (GameTest screenshots only so far).
-3. Station polish (user 2026-11-15, mocked v106): no swatch digits; "Shades" grayscale preview option; armor and
+2. User to see Slime, rainbow Pulsing, Twinkling, Magmatic in game. 3. Station polish (user 2026-11-15, mocked v106): no swatch digits; "Shades" grayscale preview option; armor and
    preview material switched by < > arrows. Then step 4 (3D viewer).
-4. Tuner questions settled (own block, vanilla pigments, no base cost yet, no catalyst). Drafts to discuss (#58):
-   `docs/plans/trim-removal.md`, `docs/plans/trimming-journal.md` (per-player knowledge from templates gates crafts; journal = its view). Then dust separator (`docs/plans/dust-separator.md`).
-   Journal tab mocked v120 (tuner side panel loads saved dusts; chapters gated by knowledge, each ending in its recipes (??? above knowledge); saved from the offhand, no paper/sheets; crafting trees; real vanilla textures).
-   Progression approved; gate = no use below the level (action bar). Workbench (v130, Roadmap + Advancements tabs; roadmap draft `docs/plans/progression-roadmap.md`; keep Station and Styles tabs in sync): https://claude.ai/artifact/GYzpwdBMmn2zx4cJGn34gx
+4. Knowledge gate in review: PR #61 (worker `knowledge-gate`): attachment `trimsgalore:knowledge`,
+   `knowledge_levels.json`, crafting/smithing/station gates, `/trimsgalore knowledge`; review fixes + Crafter block
+   gate (user: Crafters make only level-0 recipes) sent back. Then journal item/screen, advancements, Dust Tuner.
+   Plans: `docs/plans/progression-roadmap.md` (levels, gate, advancements), `trimming-journal.md`, `trim-removal.md`,
+   `dust-separator.md`. Textures: user drew the mortar (2026-11-16, uncommitted); templates, station, dust, essence,
+   journal, tuner still to draw.
+   Workbench (v133; keep Station and Styles tabs in sync): https://claude.ai/artifact/GYzpwdBMmn2zx4cJGn34gx
 
 ## Gotchas / don'ts
 - See `docs/claude/architecture.md` (data, wire ids, mixins, test notes); keep it at 80 lines or fewer.
