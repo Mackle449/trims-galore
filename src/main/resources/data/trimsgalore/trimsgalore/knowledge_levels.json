@@ -1,0 +1,22 @@
+{
+	"recipes": {
+		"trimsgalore:blank_trim_template": 11,
+		"trimsgalore:copy_written_trim_template": 11,
+		"trimsgalore:design_trim": 11
+	},
+	"styles": {
+		"trimsgalore:slime": 6,
+		"trimsgalore:pulsing": 10,
+		"trimsgalore:twinkling": 10,
+		"trimsgalore:magmatic": 10,
+		"trimsgalore:echoing": 12,
+		"trimsgalore:gateway": 15,
+		"trimsgalore:voided": 15
+	},
+	"glow": 2,
+	"uncolored": 2,
+	"features": {
+		"trimsgalore:trimming_station": 11,
+		"trimsgalore:dust_tuner": 12
+	}
+}

@@ -1,6 +1,7 @@
 package io.github.mackle449.trimsgalore;
 
 import io.github.mackle449.trimsgalore.command.TrimsGaloreCommands;
+import io.github.mackle449.trimsgalore.knowledge.Knowledge;
 import io.github.mackle449.trimsgalore.item.TrimsGaloreItems;
 import io.github.mackle449.trimsgalore.recipe.TrimsGaloreRecipes;
 import io.github.mackle449.trimsgalore.station.TrimmingStations;
@@ -26,6 +27,7 @@ public class TrimsGalore implements ModInitializer {
 		TrimsGaloreItems.register();
 		TrimmingStations.register();
 		TrimsGaloreRecipes.register();
+		Knowledge.register();
 		TrimsGaloreCommands.register();
 		LOGGER.info("Trims Galore initialized");
 	}

@@ -19,15 +19,21 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.equipment.trim.TrimPattern;
 
-/** Dev-only {@code /trimsgalore trim <pattern> <palette|test>}; registered only in a development environment. */
+/**
+ * {@code /trimsgalore knowledge get|set <n>|record <pattern>|reset [player]} (op level 2; for testing), and the dev-only
+ * {@code /trimsgalore trim <pattern> <palette|test>}, registered only in a development environment.
+ */
 public final class TrimsGaloreCommands {
 	private TrimsGaloreCommands() {
 	}
 
 	public static void register() {
-		if (FabricLoader.getInstance().isDevelopmentEnvironment()) {
-			CommandRegistrationCallback.EVENT.register((dispatcher, context, environment) -> build(dispatcher, context));
-		}
+		CommandRegistrationCallback.EVENT.register((dispatcher, context, environment) -> {
+			KnowledgeCommand.register(dispatcher, context);
+			if (FabricLoader.getInstance().isDevelopmentEnvironment()) {
+				build(dispatcher, context);
+			}
+		});
 	}
 
 	private static void build(CommandDispatcher<CommandSourceStack> dispatcher, CommandBuildContext context) {

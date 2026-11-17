@@ -92,10 +92,10 @@ public class DesignGameTests {
 
 	@GameTest
 	public void blankRecipeCrafts(GameTestHelper helper) {
-		ItemStack u = new ItemStack(Items.NETHERITE_UPGRADE_SMITHING_TEMPLATE);
+		ItemStack u = new ItemStack(Items.COAST_ARMOR_TRIM_SMITHING_TEMPLATE);
 		ItemStack c = new ItemStack(Items.CRYING_OBSIDIAN);
-		ItemStack o = new ItemStack(Items.POPPED_CHORUS_FRUIT);
-		List<ItemStack> items = List.of(c, o, c.copy(), o.copy(), u, o.copy(), c.copy(), o.copy(), c.copy());
+		ItemStack o = ItemStack.EMPTY;
+		List<ItemStack> items = List.of(o, c, o, c.copy(), u, c.copy(), o, c.copy(), o);
 		CraftingInput input = CraftingInput.of(3, 3, items);
 		RecipeHolder<CraftingRecipe> holder = helper.getLevel().recipeAccess()
 			.getRecipeFor(RecipeType.CRAFTING, input, helper.getLevel()).orElse(null);
@@ -104,7 +104,7 @@ public class DesignGameTests {
 		helper.assertTrue(out.is(TrimsGaloreItems.BLANK_TRIM_TEMPLATE) && out.getCount() == 1, "crafted " + out);
 		// A swapped corner/edge does not match.
 		List<ItemStack> wrong = new ArrayList<>(items);
-		wrong.set(0, o.copy());
+		wrong.set(0, c.copy());
 		helper.assertTrue(helper.getLevel().recipeAccess().getRecipeFor(RecipeType.CRAFTING, CraftingInput.of(3, 3, wrong), helper.getLevel()).isEmpty(),
 			"wrong layout matched");
 		helper.succeed();
@@ -112,7 +112,7 @@ public class DesignGameTests {
 
 	@GameTest
 	public void copyGivesTwoIdenticalWrittenTemplates(GameTestHelper helper) {
-		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		ServerPlayer player = Knows.player(helper);
 		CraftingMenu menu = craftingMenu(helper, player);
 		for (int i = 0; i < 9; i++) {
 			setGrid(menu, i, i == 1 ? written() : i == 4 ? blank() : new ItemStack(Items.DIAMOND));
@@ -146,7 +146,7 @@ public class DesignGameTests {
 
 	@GameTest
 	public void smithingDesignWithDustGivesTrimAndConsumesTemplate(GameTestHelper helper) {
-		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		ServerPlayer player = Knows.player(helper);
 		ItemStack armor = new ItemStack(Items.IRON_CHESTPLATE);
 		SmithingMenu menu = smithing(helper, player, written().copyWithCount(2), armor, dust());
 		ItemStack result = menu.getSlot(SmithingMenu.RESULT_SLOT).getItem();
@@ -168,7 +168,7 @@ public class DesignGameTests {
 
 	@GameTest
 	public void smithingDesignWithMaterialGivesRefPalette(GameTestHelper helper) {
-		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		ServerPlayer player = Knows.player(helper);
 		SmithingMenu menu = smithing(helper, player, written(), new ItemStack(Items.DIAMOND_HELMET), new ItemStack(Items.GOLD_INGOT));
 		ItemStack result = menu.getSlot(SmithingMenu.RESULT_SLOT).getItem();
 		helper.assertTrue(!result.isEmpty(), "no result for design + helmet + gold");
@@ -183,7 +183,7 @@ public class DesignGameTests {
 
 	@GameTest
 	public void emptyDesignPartDoesNotMatch(GameTestHelper helper) {
-		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		ServerPlayer player = Knows.player(helper);
 		// The design has nothing on the leggings or boots.
 		for (Item armor : new Item[] {Items.IRON_LEGGINGS, Items.IRON_BOOTS}) {
 			SmithingMenu menu = smithing(helper, player, written(), new ItemStack(armor), dust());

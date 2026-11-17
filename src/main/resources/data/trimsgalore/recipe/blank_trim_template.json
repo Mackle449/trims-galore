@@ -2,14 +2,13 @@
 	"type": "minecraft:crafting_shaped",
 	"category": "misc",
 	"pattern": [
-		"COC",
-		"OUO",
-		"COC"
+		" C ",
+		"CTC",
+		" C "
 	],
 	"key": {
 		"C": "minecraft:crying_obsidian",
-		"O": "minecraft:popped_chorus_fruit",
-		"U": "minecraft:netherite_upgrade_smithing_template"
+		"T": "#trimsgalore:trim_templates"
 	},
 	"result": {
 		"id": "trimsgalore:blank_trim_template"

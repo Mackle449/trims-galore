@@ -1,0 +1,4 @@
+accessWidener v2 official
+
+# TemplatePatterns reads the pattern of vanilla smithing trim recipes (no getter).
+accessible field net/minecraft/world/item/crafting/SmithingTrimRecipe pattern Lnet/minecraft/core/Holder;

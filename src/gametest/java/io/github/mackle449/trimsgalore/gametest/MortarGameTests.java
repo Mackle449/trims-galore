@@ -167,7 +167,7 @@ public class MortarGameTests {
 
 	@GameTest
 	public void craftingMenuDamagesMortarOnce(GameTestHelper helper) {
-		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		ServerPlayer player = Knows.player(helper);
 		CraftingMenu menu = menu(helper, player);
 		setGrid(menu, 0, mortar());
 		setGrid(menu, 1, new ItemStack(Items.GOLD_INGOT));
@@ -182,7 +182,7 @@ public class MortarGameTests {
 
 	@GameTest
 	public void craftingMenuBreaksMortarOnLastUse(GameTestHelper helper) {
-		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		ServerPlayer player = Knows.player(helper);
 		CraftingMenu menu = menu(helper, player);
 		ItemStack last = mortar();
 		last.setDamageValue(last.getMaxDamage() - 1);
@@ -195,7 +195,7 @@ public class MortarGameTests {
 
 	@GameTest
 	public void shiftClickCostsOneDurabilityPerCraft(GameTestHelper helper) {
-		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		ServerPlayer player = Knows.player(helper);
 		CraftingMenu menu = menu(helper, player);
 		setGrid(menu, 0, mortar());
 		setGrid(menu, 1, new ItemStack(Items.GOLD_INGOT, 5));
@@ -219,7 +219,7 @@ public class MortarGameTests {
 	@GameTest
 	public void unbreakingReducesMortarDamage(GameTestHelper helper) {
 		ServerLevel level = helper.getLevel();
-		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		ServerPlayer player = Knows.player(helper);
 		CraftingMenu menu = menu(helper, player);
 		ItemStack tool = mortar();
 		tool.set(DataComponents.MAX_DAMAGE, 100_000);
@@ -243,8 +243,8 @@ public class MortarGameTests {
 		CraftingRecipe craft = (CraftingRecipe) holder.get().value();
 		CraftingInput pattern = grid(
 			ItemStack.EMPTY, new ItemStack(Items.FLINT), ItemStack.EMPTY,
-			new ItemStack(Items.BLACKSTONE), new ItemStack(Items.BOWL), new ItemStack(Items.BLACKSTONE),
-			new ItemStack(Items.BLACKSTONE), new ItemStack(Items.BLACKSTONE), new ItemStack(Items.BLACKSTONE));
+			new ItemStack(Items.DEEPSLATE), new ItemStack(Items.BOWL), new ItemStack(Items.DEEPSLATE),
+			new ItemStack(Items.DEEPSLATE), new ItemStack(Items.DEEPSLATE), new ItemStack(Items.DEEPSLATE));
 		helper.assertTrue(craft.matches(pattern, level), "mortar recipe does not match its pattern");
 		helper.assertTrue(craft.assemble(pattern).is(TrimsGaloreItems.MORTAR_AND_PESTLE), "mortar recipe made the wrong item");
 		var blend = level.recipeAccess().byKey(ResourceKey.create(Registries.RECIPE, TrimsGalore.id("mortar_blend")));

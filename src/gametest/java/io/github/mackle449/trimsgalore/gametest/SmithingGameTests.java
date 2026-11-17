@@ -77,7 +77,7 @@ public class SmithingGameTests {
 
 	@GameTest
 	public void smithingDustGivesBlendTrim(GameTestHelper helper) {
-		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		ServerPlayer player = Knows.player(helper);
 		SmithingMenu menu = menu(helper, player, template(), new ItemStack(Items.DIAMOND_CHESTPLATE), dust(goldDiamond()));
 		ItemStack result = menu.getSlot(SmithingMenu.RESULT_SLOT).getItem();
 		helper.assertTrue(!result.isEmpty(), "no smithing result for dust");
@@ -102,7 +102,7 @@ public class SmithingGameTests {
 
 	@GameTest
 	public void takingResultConsumesOneDustAndOneTemplate(GameTestHelper helper) {
-		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		ServerPlayer player = Knows.player(helper);
 		SmithingMenu menu = menu(helper, player, template().copyWithCount(3), new ItemStack(Items.IRON_CHESTPLATE),
 			dust(goldDiamond()).copyWithCount(5));
 		menu.clicked(SmithingMenu.RESULT_SLOT, 0, ContainerInput.PICKUP, player);
@@ -118,7 +118,7 @@ public class SmithingGameTests {
 
 	@GameTest
 	public void dustWithoutComponentIsRejected(GameTestHelper helper) {
-		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		ServerPlayer player = Knows.player(helper);
 		SmithingMenu menu = menu(helper, player, template(), new ItemStack(Items.IRON_CHESTPLATE),
 			new ItemStack(TrimsGaloreItems.TRIMMING_DUST));
 		helper.assertTrue(menu.getSlot(SmithingMenu.RESULT_SLOT).getItem().isEmpty(), "result for dust with no composition");
@@ -127,7 +127,7 @@ public class SmithingGameTests {
 
 	@GameTest
 	public void identicalDustTrimIsRejected(GameTestHelper helper) {
-		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		ServerPlayer player = Knows.player(helper);
 		SmithingMenu menu = menu(helper, player, template(), dustTrimmed(helper, goldDiamond()), dust(goldDiamond()));
 		helper.assertTrue(menu.getSlot(SmithingMenu.RESULT_SLOT).getItem().isEmpty(), "identical trim produced a result");
 		SmithingMenu different = menu(helper, player, template(), dustTrimmed(helper, goldDiamond()),
@@ -138,7 +138,7 @@ public class SmithingGameTests {
 
 	@GameTest
 	public void vanillaTrimDropsDustTrim(GameTestHelper helper) {
-		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		ServerPlayer player = Knows.player(helper);
 		SmithingMenu menu = menu(helper, player, template(), dustTrimmed(helper, goldDiamond()), new ItemStack(Items.GOLD_INGOT));
 		ItemStack result = menu.getSlot(SmithingMenu.RESULT_SLOT).getItem();
 		helper.assertTrue(!result.isEmpty(), "no vanilla result");

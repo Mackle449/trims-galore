@@ -1,0 +1,136 @@
+package io.github.mackle449.trimsgalore.knowledge;
+
+import io.github.mackle449.trimsgalore.TrimsGalore;
+import io.github.mackle449.trimsgalore.item.TrimsGaloreItems;
+import io.github.mackle449.trimsgalore.recipe.DustTrimRecipe;
+import io.github.mackle449.trimsgalore.trim.PaletteSource;
+import io.github.mackle449.trimsgalore.trim.TrimStyle;
+import io.github.mackle449.trimsgalore.trim.TrimStyleComponent;
+import io.github.mackle449.trimsgalore.trim.TrimsGaloreComponents;
+import io.github.mackle449.trimsgalore.trim.TrimsGaloreTrim;
+import java.util.Optional;
+import net.minecraft.core.Holder;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ClientboundContainerSetSlotPacket;
+import net.minecraft.network.protocol.game.ClientboundSoundPacket;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.ResultContainer;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.CraftingInput;
+import net.minecraft.world.item.crafting.CraftingRecipe;
+import net.minecraft.world.item.crafting.RecipeHolder;
+
+/**
+ * The knowledge gate: what level a craft, smithing result or block needs, and the refusal feedback (action bar
+ * "Needs knowledge N" plus a soft fail sound). Levels come from {@link KnowledgeLevels}; missing = 0 = ungated.
+ */
+public final class KnowledgeGate {
+	public static final Identifier TRIMMING_STATION = TrimsGalore.id("trimming_station");
+	/** Reserved for the Dust Tuner (not built yet). */
+	public static final Identifier DUST_TUNER = TrimsGalore.id("dust_tuner");
+
+	private KnowledgeGate() {
+	}
+
+	/** Level a style needs (0 if none). */
+	public static int styleLevel(Optional<Holder<TrimStyle>> style) {
+		return style.flatMap(Holder::unwrapKey).map(ResourceKey::identifier)
+			.map(id -> KnowledgeLevels.current().style(id)).orElse(0);
+	}
+
+	/** Level for dust: its style, glow and (no composition) uncolored. */
+	public static int dustLevel(ItemStack dust) {
+		KnowledgeLevels levels = KnowledgeLevels.current();
+		TrimStyleComponent style = dust.get(TrimsGaloreComponents.STYLE);
+		int needed = 0;
+		if (style != null) {
+			needed = styleLevel(style.style());
+			if (style.glow()) {
+				needed = Math.max(needed, levels.glowLevel());
+			}
+		}
+		if (dust.get(TrimsGaloreComponents.DUST) == null && style != null && style.style().isPresent()) {
+			needed = Math.max(needed, levels.uncoloredLevel());
+		}
+		return needed;
+	}
+
+	/** Level for a trim a smithing recipe applied: its style, glow and (palette None) uncolored. */
+	public static int trimLevel(TrimsGaloreTrim trim) {
+		KnowledgeLevels levels = KnowledgeLevels.current();
+		int needed = styleLevel(trim.style());
+		if (trim.glow()) {
+			needed = Math.max(needed, levels.glowLevel());
+		}
+		if (trim.palette() instanceof PaletteSource.None) {
+			needed = Math.max(needed, levels.uncoloredLevel());
+		}
+		return needed;
+	}
+
+	/** Level a crafting recipe's result needs: the recipe's own level, and a dust result's style/glow/uncolored. */
+	public static int craftLevel(Identifier recipeId, ItemStack result) {
+		int needed = KnowledgeLevels.current().recipe(recipeId);
+		return result.is(TrimsGaloreItems.TRIMMING_DUST) ? Math.max(needed, dustLevel(result)) : needed;
+	}
+
+	/** Level a smithing result needs: the recipe's own level, and a dust-trim result's style/glow/uncolored. */
+	public static int smithingLevel(RecipeHolder<?> holder, ItemStack result) {
+		int needed = KnowledgeLevels.current().recipe(holder.id().identifier());
+		TrimsGaloreTrim trim = result.get(TrimsGaloreComponents.TRIM);
+		if (holder.value() instanceof DustTrimRecipe && trim != null) {
+			needed = Math.max(needed, trimLevel(trim));
+		}
+		return needed;
+	}
+
+	/** True if {@code player} may use something needing {@code needed}; else shows the refusal and returns false. */
+	public static boolean allow(ServerPlayer player, int needed) {
+		if (Knowledge.has(player, needed)) {
+			return true;
+		}
+		player.sendOverlayMessage(Component.translatable("trimsgalore.knowledge.needed", needed));
+		player.connection.send(new ClientboundSoundPacket(Holder.direct(SoundEvents.DISPENSER_FAIL), SoundSource.PLAYERS,
+			player.getX(), player.getY(), player.getZ(), 0.5F, 0.8F, player.getRandom().nextLong()));
+		return false;
+	}
+
+	/** A block or feature gated by {@code trimsgalore:knowledge_levels} {@code features}. */
+	public static boolean allowFeature(ServerPlayer player, Identifier feature) {
+		return allow(player, KnowledgeLevels.current().feature(feature));
+	}
+
+	/** Whether {@code player} may craft {@code holder}'s result from {@code input} (the result slot stays empty if not). */
+	public static boolean allowCraft(ServerPlayer player, RecipeHolder<?> holder, CraftingInput input) {
+		Identifier id = holder.id().identifier();
+		ItemStack result = ItemStack.EMPTY;
+		if (TrimsGalore.MOD_ID.equals(id.getNamespace()) && holder.value() instanceof CraftingRecipe recipe) {
+			result = recipe.assemble(input); // only our recipes can have a gated result style; vanilla's are not assembled twice
+		}
+		return allow(player, craftLevel(id, result));
+	}
+
+	/**
+	 * After a smithing menu computed its result: if the player may not make it, empty the slot and tell the owning
+	 * client (it computed the result itself and would otherwise keep showing it). Server side only.
+	 */
+	public static void gateSmithing(AbstractContainerMenu menu, Player player, ResultContainer results, int resultSlot) {
+		if (!(player instanceof ServerPlayer server)) {
+			return;
+		}
+		ItemStack result = results.getItem(0);
+		RecipeHolder<?> holder = results.getRecipeUsed();
+		if (result.isEmpty() || holder == null || allow(server, smithingLevel(holder, result))) {
+			return;
+		}
+		results.setItem(0, ItemStack.EMPTY);
+		menu.setRemoteSlot(resultSlot, ItemStack.EMPTY);
+		server.connection.send(new ClientboundContainerSetSlotPacket(menu.containerId, menu.incrementStateId(), resultSlot, ItemStack.EMPTY));
+	}
+}

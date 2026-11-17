@@ -1,0 +1,109 @@
+package io.github.mackle449.trimsgalore.knowledge;
+
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.JsonOps;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import io.github.mackle449.trimsgalore.TrimsGalore;
+import java.io.Reader;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Optional;
+import net.fabricmc.fabric.api.resource.v1.ResourceLoader;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.packs.PackType;
+import net.minecraft.server.packs.resources.Resource;
+import net.minecraft.server.packs.resources.ResourceManager;
+import net.minecraft.server.packs.resources.SimplePreparableReloadListener;
+import net.minecraft.util.GsonHelper;
+import net.minecraft.util.profiling.ProfilerFiller;
+
+/**
+ * The knowledge level each gated thing needs, from {@code data/trimsgalore/trimsgalore/knowledge_levels.json}
+ * (merged across packs, later packs win per key; reloaded with datapacks). A missing entry is level 0 (ungated).
+ *
+ * @param recipes   recipe id -> level
+ * @param styles    trim style id -> level
+ * @param glow      level for glow dust
+ * @param uncolored level for uncolored (milk) dust
+ * @param features  block or feature id (e.g. {@code trimsgalore:trimming_station}) -> level
+ */
+public record KnowledgeLevels(Map<Identifier, Integer> recipes, Map<Identifier, Integer> styles,
+		Optional<Integer> glow, Optional<Integer> uncolored, Map<Identifier, Integer> features) {
+	private static final Codec<Integer> LEVEL = Codec.intRange(0, 1000);
+	private static final Codec<Map<Identifier, Integer>> LEVELS = Codec.unboundedMap(Identifier.CODEC, LEVEL);
+
+	public static final Codec<KnowledgeLevels> CODEC = RecordCodecBuilder.create(i -> i.group(
+		LEVELS.optionalFieldOf("recipes", Map.of()).forGetter(KnowledgeLevels::recipes),
+		LEVELS.optionalFieldOf("styles", Map.of()).forGetter(KnowledgeLevels::styles),
+		LEVEL.optionalFieldOf("glow").forGetter(KnowledgeLevels::glow),
+		LEVEL.optionalFieldOf("uncolored").forGetter(KnowledgeLevels::uncolored),
+		LEVELS.optionalFieldOf("features", Map.of()).forGetter(KnowledgeLevels::features)
+	).apply(i, KnowledgeLevels::new));
+
+	public static final KnowledgeLevels EMPTY = new KnowledgeLevels(Map.of(), Map.of(), Optional.empty(), Optional.empty(), Map.of());
+
+	private static final Identifier FILE = TrimsGalore.id("trimsgalore/knowledge_levels.json");
+	private static volatile KnowledgeLevels current = EMPTY;
+
+	public static KnowledgeLevels current() {
+		return current;
+	}
+
+	public int recipe(Identifier id) {
+		return recipes.getOrDefault(id, 0);
+	}
+
+	public int style(Identifier id) {
+		return styles.getOrDefault(id, 0);
+	}
+
+	public int glowLevel() {
+		return glow.orElse(0);
+	}
+
+	public int uncoloredLevel() {
+		return uncolored.orElse(0);
+	}
+
+	public int feature(Identifier id) {
+		return features.getOrDefault(id, 0);
+	}
+
+	/** This with {@code higher}'s entries taking priority (a pack loaded later). */
+	public KnowledgeLevels overlay(KnowledgeLevels higher) {
+		return new KnowledgeLevels(merge(recipes, higher.recipes), merge(styles, higher.styles),
+			higher.glow.isPresent() ? higher.glow : glow, higher.uncolored.isPresent() ? higher.uncolored : uncolored,
+			merge(features, higher.features));
+	}
+
+	private static Map<Identifier, Integer> merge(Map<Identifier, Integer> low, Map<Identifier, Integer> high) {
+		Map<Identifier, Integer> out = new HashMap<>(low);
+		out.putAll(high);
+		return Map.copyOf(out);
+	}
+
+	/** Registers the datapack reload listener that fills {@link #current()}. */
+	public static void register() {
+		ResourceLoader.get(PackType.SERVER_DATA).registerReloadListener(TrimsGalore.id("knowledge_levels"), new Loader());
+	}
+
+	private static final class Loader extends SimplePreparableReloadListener<KnowledgeLevels> {
+		@Override
+		protected KnowledgeLevels prepare(ResourceManager manager, ProfilerFiller profiler) {
+			KnowledgeLevels merged = EMPTY;
+			for (Resource resource : manager.getResourceStack(FILE)) { // lowest priority first
+				try (Reader reader = resource.openAsReader()) {
+					merged = merged.overlay(CODEC.parse(JsonOps.INSTANCE, GsonHelper.parse(reader)).getOrThrow());
+				} catch (Exception e) {
+					TrimsGalore.LOGGER.error("Bad {} in pack {}: {}", FILE, resource.sourcePackId(), e.toString());
+				}
+			}
+			return merged;
+		}
+
+		@Override
+		protected void apply(KnowledgeLevels levels, ResourceManager manager, ProfilerFiller profiler) {
+			current = levels;
+		}
+	}
+}

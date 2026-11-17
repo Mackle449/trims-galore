@@ -1,5 +1,6 @@
 package io.github.mackle449.trimsgalore.station;
 
+import io.github.mackle449.trimsgalore.knowledge.KnowledgeGate;
 import net.fabricmc.fabric.api.menu.v1.ExtendedMenuProvider;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -31,7 +32,7 @@ public class TrimmingStationBlock extends Block {
 
 	@Override
 	protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-		if (!level.isClientSide()) {
+		if (!level.isClientSide() && player instanceof ServerPlayer server && KnowledgeGate.allowFeature(server, KnowledgeGate.TRIMMING_STATION)) {
 			player.openMenu(getMenuProvider(state, level, pos));
 		}
 		return InteractionResult.SUCCESS;
