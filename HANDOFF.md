@@ -24,18 +24,18 @@ in game (#42 station test). Styles: Echoing (#46), Slime + rainbow Pulsing (#47)
 - 2026-11-15 #57 Twinkling sparkle lift 0.5 fixed (`StyleRenderer.liftSparkle`); uncolored Twinkling = opal preset
   (`UncoloredPresets.OPAL`, random lifted shade per sparkle). User to see both in game.
 - 2026-11-15 #56 Glow = on/off flag (`GlowDustRecipe`: dust + glow ink sac); Glowing style removed (old ids -> glow).
-- 2026-11-15 #55 Uncolored = tuner presets (`UncoloredPresets`); Gateway 0-7; Voided 2; Slime `shape` + `trim_brightness`.
 
 ## Next
 1. Dust tuner (decisions in `docs/plans/dust-tuner.md`, per-style options all settled; uncolored = palette + settings).
    Workbench menus look exactly in-game (user 2026-11-15): Station done (v103, vanilla font/sprites); Tuner screen
-   mocked v108 (adjacent-chest crafting, tune mode = palette locked); essence base cost idea to discuss.
+   v112: essence 1 per craft/apply, red missing slots, no Advanced toggle (opening = on); tune = advanced page only.
 2. User to see Slime, rainbow Pulsing, Twinkling, Magmatic in game (GameTest screenshots only so far).
 3. Station polish (user 2026-11-15, mocked v106): no swatch digits; "Shades" grayscale preview option; armor and
    preview material switched by < > arrows. Then step 4 (3D viewer).
 4. Tuner questions settled (own block, vanilla pigments, no base cost yet, no catalyst). Drafts to discuss (#58):
    `docs/plans/trim-removal.md`, `docs/plans/trimming-journal.md` (per-player knowledge from templates gates crafts; journal = its view). Then dust separator (`docs/plans/dust-separator.md`).
-   Workbench (v108; keep Station and Styles tabs in sync): https://claude.ai/artifact/GYzpwdBMmn2zx4cJGn34gx
+   Journal tab mocked v120 (tuner side panel loads saved dusts; chapters gated by knowledge, each ending in its recipes (??? above knowledge); saved from the offhand, no paper/sheets; crafting trees; real vanilla textures).
+   Progression approved; gate = no use below the level (action bar). Workbench (v130, Roadmap + Advancements tabs; roadmap draft `docs/plans/progression-roadmap.md`; keep Station and Styles tabs in sync): https://claude.ai/artifact/GYzpwdBMmn2zx4cJGn34gx
 
 ## Gotchas / don'ts
 - See `docs/claude/architecture.md` (data, wire ids, mixins, test notes); keep it at 80 lines or fewer.
