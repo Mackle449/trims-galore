@@ -168,3 +168,9 @@ mockup and rejected: a pure gold palette priced as five materials.)
 - **Uncolored stays an easter egg (user, 2026-11-15):** "the uncolored options should be sorta easter eggs we'll expand
   on later". The tuner has no Uncolored button and no milk load. Milk on dust remains the only route, and the presets
   behind it are unchanged.
+- **Settled (user, 2026-11-15; workbench v109-v112):**
+  - Essence base cost: 1 trimming essence per craft and per Apply, nothing else scales it (yet).
+  - Tune armor: no speed or offset; it is the style's advanced page and nothing else.
+  - Materials: every adjacent container (all 6 sides) is combined to meet the bill.
+  - Needs: a short item's slot turns red and shows how many are missing; Craft stays greyed out.
+  - No Advanced on/off button: opening the Advanced page turns advanced on for that style.

@@ -47,22 +47,52 @@ be locked behind certain knowledge levels").
   - Vanilla recipe matching has no player, so this needs the existing `ResultSlotMixin` (or a Fabric hook) to read the
     player.
   - The station and tuner screens refuse to work below their level.
-- **Already-made things keep working (user):** only crafting is gated. Existing trims, dusts and placed blocks
-  behave normally.
+- **No interaction without knowledge (user, 2026-11-16; replaces "only crafting is gated"):** a player below an
+  item's or block's level can't use it (scope settled by the user; feedback = action bar "Needs knowledge N" plus a
+  soft fail sound):
+  - Blocks: using the Trimming Station (11) or Dust Tuner (12) doesn't open it; the action bar says
+    "Needs knowledge N".
+  - Smithing: a dust whose style (or glow) is above the player's level, or a blank/written template below 11, gives
+    no result.
+  - Mortar, glow and milk recipes: no result for a style the player can't use yet (as above).
+  - Tuner: locked journal entries, styles and tune armor can't be picked.
+  - Still allowed: holding, trading, dropping, placing and breaking the items/blocks, and wearing or seeing armor
+    that is already trimmed (user: nothing else is blocked).
 - **The journal item (user):** a book + any armor trim template, with the template returned. That template is the
   player's first recorded pattern. Using the journal opens the knowledge and designs screen.
-- **Levels (user picked the draft; tune numbers later):**
+- **Levels (reworked 2026-11-16 to match ingredients, see `progression-roadmap.md`; awaiting user review):**
 
   | Knowledge | Unlocks |
   |---|---|
   | 0 | Journal, mortar and pestle, material dust |
-  | 2 | Uncolored (milk) dust |
-  | 4 | Pulsing, Twinkling, glow add-on |
-  | 6 | Trimming Station (custom designs) |
-  | 9 | Slime, Magmatic, Echoing |
-  | 12 | Dust Tuner (free palettes) |
+  | 2 | Glow add-on; Uncolored (milk) dust |
+  | 6 | Slime |
+  | 10 | Pulsing, Twinkling, Magmatic |
+  | 11 | Trimming Station and blank templates (custom designs) |
+  | 12 | Echoing; Dust Tuner (free palettes and tune armor) |
   | 15 | Gateway, Voided; tuner advanced options |
-  | 18 | (all templates) tuner "tune armor" mode |
+
+## Journal screen (user, 2026-11-15)
+- A two-page book spread like modded guide books (< > page corners).
+- **Guide chapters** describe the mod's modules (dust, styles, station, tuner, ...). Each chapter unlocks at its
+  module's knowledge level; locked ones show as ??? in the contents.
+- **Recipes (user, 2026-11-16):** each chapter ends with its own recipe pages (crafting grid, smithing or grindstone),
+  two per spread. A recipe above the player's knowledge shows as ??? with its level. Mockup v116: the Styles chapter
+  holds all seven style recipes (so Living and Portal styles appear there locked); Living/Portal/Tuning Armor have none.
+- **Saved dusts only** (no armor or pattern entries; user 2026-11-15), as pages in the same book.
+- **Saving (user, 2026-11-16):** books have no slots, so the journal saves from the offhand: open it holding a dust
+  or a trimmed armor piece (its dust is saved) in the offhand and press "Save held dust". Nothing is consumed.
+- **Sharing (user, 2026-11-16):** paper export and design sheets are scrapped. Sharing = handing over the dust or
+  armor, which the other player saves from their offhand. An entry the player lacks the knowledge for is saved but
+  shown locked until they reach that level. Open: also a text share code (`tg1:`) for out-of-game sharing?
+- **Crafting tree (user):** a dust made the traditional way (mortar parts, additive) shows how to reproduce it:
+  parts -> mortar -> dust, + additive -> mortar -> styled dust. Tuner-made dusts show their palette instead.
+  So saved entries keep their mortar parts when they have them.
+- **Loading at the tuner (user, 2026-11-16; mocked v120):** a book tab on the tuner's left edge opens a
+  recipe-book-style panel (the screen shifts right) with the saved dusts. Designs are player data, so no journal item
+  is needed. Click = load palette + style into Design mode (Tune armor: style only); Needs updates and Craft still
+  pays. Entries above the player's knowledge show red and don't load. Hover shows name, palette, style, origin.
+- Echoing dust previews show no footstep blooms (no one is walking); only worn armor walks.
 
 ## Open questions
 - Entry cap: 32, or unlimited within the item size limit?
