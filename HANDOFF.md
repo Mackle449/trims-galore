@@ -1,5 +1,5 @@
 # Handoff
-_Updated: 2026-11-16 - at most 45 lines; update in place, don't append._
+_Updated: 2026-11-18 - at most 45 lines; update in place, don't append._
 
 ## Goal right now
 Phase 4 (trim designer) spec approved 2026-11-09 (`docs/plans/phase-4-designer.md`). Steps 1-3 merged and seen
@@ -21,11 +21,10 @@ in game (#42 station test). Styles: Echoing (#46), Slime + rainbow Pulsing (#47)
 - Rule (user, 2026-11-11): standard = tuner defaults; workbench = game's exact math (pinned JUnit).
 
 ## Done (newest first, keep the last few)
+- 2026-11-18 #62 Written template always glints; its item name is the design name (`WrittenTrimTemplateItem`,
+  not CUSTOM_NAME); `TrimDesign.cleanName` is the one name rule (strip, no control chars/section signs, 32 max).
 - 2026-11-16 #60 Plans: progression roadmap (approved levels, knowledge gate, advancement tree), journal screen,
   tuner decisions.
-- 2026-11-15 #57 Twinkling sparkle lift 0.5 fixed (`StyleRenderer.liftSparkle`); uncolored Twinkling = opal preset
-  (`UncoloredPresets.OPAL`, random lifted shade per sparkle). User to see both in game.
-
 ## Next
 1. Knowledge gate in review: PR #61 (worker `knowledge-gate`; attachment `trimsgalore:knowledge`, `knowledge_levels.json`,
    crafting/smithing/station gates, `/trimsgalore knowledge`); review fixes + Crafter gate (user: level-0 only) sent back.
@@ -33,8 +32,10 @@ in game (#42 station test). Styles: Echoing (#46), Slime + rainbow Pulsing (#47)
    `dust-tuner.md`; tuner screen mocked v112, per-style options settled).
 2. User to see Slime, rainbow Pulsing, Twinkling, Magmatic in game. Station polish (mocked v106): no swatch digits,
    "Shades" preview, < > arrows; then step 4 (3D viewer). Drafts: `trim-removal.md`, `dust-separator.md`.
-3. Textures (user draws): mortar done 2026-11-16 (uncommitted); templates, station, dust, essence, journal, tuner left.
-   Workbench (v133; keep Station and Styles tabs in sync): https://claude.ai/artifact/GYzpwdBMmn2zx4cJGn34gx
+3. Textures (user draws in workbench Paint; db `sprites`, pulled to repo): mortar, station (6 faces, cube model),
+   blank (written reuses it) done, uncommitted with the config plan (`docs/plans/config.md`, 4 open questions) and
+   the vanilla-derived rule; ship as one PR on request. Next: dust, essence, journal, tuner.
+   Workbench (v144): https://claude.ai/artifact/GYzpwdBMmn2zx4cJGn34gx
 
 ## Gotchas / don'ts
 - See `docs/claude/architecture.md` (data, wire ids, mixins, test notes); keep it at 80 lines or fewer.
