@@ -53,7 +53,7 @@ public final class DesignWriter {
 			blanks.shrink(1);
 			menu.setInput(blanks.isEmpty() ? ItemStack.EMPTY : blanks);
 			ItemStack written = new ItemStack(TrimsGaloreItems.WRITTEN_TRIM_TEMPLATE);
-			written.set(TrimsGaloreComponents.DESIGN, design);
+			written.set(TrimsGaloreComponents.DESIGN, design.withCleanName());
 			menu.setOutput(written);
 			LAST_WRITE.put(player.getUUID(), tick);
 		} else if (LOGGED.add(player.getUUID() + "/" + result)) {

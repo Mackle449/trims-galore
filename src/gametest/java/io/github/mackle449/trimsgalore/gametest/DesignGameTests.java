@@ -121,6 +121,8 @@ public class DesignGameTests {
 		ItemStack crafted = menu.getCarried();
 		helper.assertTrue(crafted.is(TrimsGaloreItems.WRITTEN_TRIM_TEMPLATE) && crafted.getCount() == 2, "crafted " + crafted);
 		helper.assertTrue(design().equals(crafted.get(TrimsGaloreComponents.DESIGN)), "design changed by copy");
+		helper.assertTrue(crafted.getHoverName().getString().equals("Test"), "copy lost the name: " + crafted.getHoverName().getString());
+		helper.assertTrue(Boolean.TRUE.equals(crafted.get(net.minecraft.core.component.DataComponents.ENCHANTMENT_GLINT_OVERRIDE)), "copy lost the glint");
 		for (int i = 0; i < 9; i++) {
 			helper.assertTrue(menu.getInputGridSlots().get(i).getItem().isEmpty(), "grid slot " + i + " not consumed");
 		}

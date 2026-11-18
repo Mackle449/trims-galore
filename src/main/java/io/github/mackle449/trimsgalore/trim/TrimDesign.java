@@ -96,6 +96,28 @@ public record TrimDesign(Optional<String> name, Cells layer1, Cells layer2) impl
 		return new TrimDesign(Optional.empty(), layer1, layer2);
 	}
 
+	/**
+	 * A typed name made storable: control characters and section signs are dropped, the text is stripped and cut to
+	 * {@link #MAX_NAME_LENGTH}; nothing left means no name.
+	 */
+	public static Optional<String> cleanName(String text) {
+		if (text == null) {
+			return Optional.empty();
+		}
+		StringBuilder sb = new StringBuilder(text.length());
+		text.codePoints().filter(c -> !Character.isISOControl(c) && c != '\u00a7').forEach(sb::appendCodePoint);
+		String cleaned = sb.toString().strip();
+		if (cleaned.length() > MAX_NAME_LENGTH) {
+			cleaned = cleaned.substring(0, MAX_NAME_LENGTH).stripTrailing();
+		}
+		return cleaned.isEmpty() ? Optional.empty() : Optional.of(cleaned);
+	}
+
+	/** This design with its name passed through {@link #cleanName}. */
+	public TrimDesign withCleanName() {
+		return new TrimDesign(name.flatMap(TrimDesign::cleanName), layer1, layer2);
+	}
+
 	/** Ok if this design may exist: name length, cell values, something drawn in a piece region, payload cap. */
 	public DataResult<TrimDesign> validate() {
 		if (name.isPresent() && name.get().length() > MAX_NAME_LENGTH) {
