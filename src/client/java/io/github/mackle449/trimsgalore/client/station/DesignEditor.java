@@ -95,11 +95,7 @@ public final class DesignEditor {
 
 	/** Blank or whitespace-only text means no name; longer text is cut to {@link TrimDesign#MAX_NAME_LENGTH}. */
 	public void setName(String text) {
-		String trimmed = text == null ? "" : text.strip();
-		if (trimmed.length() > TrimDesign.MAX_NAME_LENGTH) {
-			trimmed = trimmed.substring(0, TrimDesign.MAX_NAME_LENGTH);
-		}
-		name = trimmed.isEmpty() ? Optional.empty() : Optional.of(trimmed);
+		name = TrimDesign.cleanName(text);
 	}
 
 	/** The design as drawn (not necessarily valid: an empty drawing fails {@link TrimDesign#validate()}). */

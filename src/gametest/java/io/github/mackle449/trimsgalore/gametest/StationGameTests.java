@@ -85,6 +85,32 @@ public class StationGameTests {
 	}
 
 	@GameTest
+	public void writtenTemplateIsTitledByNameAndGlints(GameTestHelper helper) {
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		TrimmingStationMenu menu = open(helper, player, blank(2));
+		TrimDesign named = new TrimDesign(Optional.of("  Sunburst\u00a7 "), design().layer1(), Cells.empty());
+		helper.assertTrue(DesignWriter.handle(player, named, 100) == Result.WRITTEN, "named write refused");
+		ItemStack out = menu.getOutput();
+		helper.assertTrue(out.getHoverName().getString().equals("Sunburst"), "hover name: " + out.getHoverName().getString());
+		helper.assertTrue(!out.has(net.minecraft.core.component.DataComponents.CUSTOM_NAME), "name must not be CUSTOM_NAME");
+		helper.assertTrue(Boolean.TRUE.equals(out.get(net.minecraft.core.component.DataComponents.ENCHANTMENT_GLINT_OVERRIDE)), "no glint");
+		java.util.List<net.minecraft.network.chat.Component> lines = out.getTooltipLines(
+			net.minecraft.world.item.Item.TooltipContext.of(helper.getLevel()), null, net.minecraft.world.item.TooltipFlag.NORMAL);
+		helper.assertTrue(lines.size() >= 2 && lines.get(1).getString().equals("Written Trim Template"), "tooltip: " + lines);
+		helper.assertTrue(lines.stream().noneMatch(l -> l.getString().contains("\"")), "name line not hidden: " + lines);
+
+		// Unnamed (and whitespace-only) keeps the item's own name, still glints.
+		menu.getSlot(TrimmingStationMenu.OUTPUT_SLOT).set(ItemStack.EMPTY);
+		TrimDesign blankName = new TrimDesign(Optional.of("   "), design().layer1(), Cells.empty());
+		helper.assertTrue(DesignWriter.handle(player, blankName, 200) == Result.WRITTEN, "unnamed write refused");
+		ItemStack plain = menu.getOutput();
+		helper.assertTrue(plain.getHoverName().getString().equals("Written Trim Template"), "plain name: " + plain.getHoverName().getString());
+		helper.assertTrue(plain.get(TrimsGaloreComponents.DESIGN).name().isEmpty(), "blank name was stored");
+		helper.assertTrue(Boolean.TRUE.equals(plain.get(net.minecraft.core.component.DataComponents.ENCHANTMENT_GLINT_OVERRIDE)), "plain has no glint");
+		helper.succeed();
+	}
+
+	@GameTest
 	public void inputAcceptsOnlyTemplates(GameTestHelper helper) {
 		ServerPlayer player = helper.makeMockServerPlayerInLevel();
 		TrimmingStationMenu menu = open(helper, player, ItemStack.EMPTY);

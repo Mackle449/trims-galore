@@ -28,6 +28,17 @@ class TrimDesignTest {
 	}
 
 	@Test
+	void cleanNameTrimsStripsAndCuts() {
+		assertEquals(Optional.of("Sunburst"), TrimDesign.cleanName("  Sunburst \n"));
+		assertEquals(Optional.empty(), TrimDesign.cleanName("   "));
+		assertEquals(Optional.empty(), TrimDesign.cleanName(""));
+		assertEquals(Optional.empty(), TrimDesign.cleanName(null));
+		assertEquals(Optional.of("cRed Moon"), TrimDesign.cleanName("\u00a7cRed\u0007 Moon"));
+		assertEquals(Optional.empty(), TrimDesign.cleanName("\u00a7\u00a7 \t"));
+		assertEquals(TrimDesign.MAX_NAME_LENGTH, TrimDesign.cleanName("x".repeat(40)).orElseThrow().length());
+	}
+
+	@Test
 	void cellsPackAndUnpack() {
 		Cells cells = Cells.empty().with(0, 0, 9).with(1, 0, 7).with(63, 31, 5).with(62, 31, 2);
 		assertEquals(9, cells.get(0, 0));
