@@ -21,21 +21,19 @@ in game (#42 station test). Styles: Echoing (#46), Slime + rainbow Pulsing (#47)
 - Rule (user, 2026-11-11): standard = tuner defaults; workbench = game's exact math (pinned JUnit).
 
 ## Done (newest first, keep the last few)
+- 2026-11-18 #63 Textures (user-drawn in workbench Paint): mortar, station 6 faces (cube model), blank (written
+  reuses it); dust fallback model = vanilla redstone, no mod PNG. Config plan decided (`docs/plans/config.md`).
 - 2026-11-18 #62 Written template always glints; its item name is the design name (`WrittenTrimTemplateItem`,
   not CUSTOM_NAME); `TrimDesign.cleanName` is the one name rule (strip, no control chars/section signs, 32 max).
-- 2026-11-16 #60 Plans: progression roadmap (approved levels, knowledge gate, advancement tree), journal screen,
-  tuner decisions.
 ## Next
-1. Knowledge gate in review: PR #61 (worker `knowledge-gate`; attachment `trimsgalore:knowledge`, `knowledge_levels.json`,
-   crafting/smithing/station gates, `/trimsgalore knowledge`); review fixes + Crafter gate (user: level-0 only) sent back.
+1. Knowledge gate PR #61 ready to merge (worker `knowledge-gate`; attachment `trimsgalore:knowledge`, `knowledge_levels.json`,
+   crafting/smithing/station gates incl. designs, Crafter level-0 only, `/trimsgalore knowledge` op 2); round-2 fixes in.
    Then journal item/screen, advancements, Dust Tuner (`docs/plans/progression-roadmap.md`, `trimming-journal.md`,
    `dust-tuner.md`; tuner screen mocked v112, per-style options settled).
 2. User to see Slime, rainbow Pulsing, Twinkling, Magmatic in game. Station polish (mocked v106): no swatch digits,
    "Shades" preview, < > arrows; then step 4 (3D viewer). Drafts: `trim-removal.md`, `dust-separator.md`.
-3. Textures (user draws in workbench Paint; db `sprites`, pulled to repo): mortar, station (6 faces, cube model),
-   blank (written reuses it) done, uncommitted with the config plan (`docs/plans/config.md`, 4 open questions) and
-   the vanilla-derived rule; ship as one PR on request. Next: dust, essence, journal, tuner.
-   Workbench (v144): https://claude.ai/artifact/GYzpwdBMmn2zx4cJGn34gx
+3. Textures (user draws in workbench Paint; db `sprites`, pulled to repo): next essence, journal, tuner faces.
+   Workbench (v145): https://claude.ai/artifact/GYzpwdBMmn2zx4cJGn34gx
 
 ## Gotchas / don'ts
 - See `docs/claude/architecture.md` (data, wire ids, mixins, test notes); keep it at 80 lines or fewer.
