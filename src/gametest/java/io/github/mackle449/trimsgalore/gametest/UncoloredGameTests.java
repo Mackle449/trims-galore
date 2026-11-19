@@ -183,7 +183,7 @@ public class UncoloredGameTests {
 
 	@GameTest
 	public void smithingGivesPaletteNoneAndMagmatic(GameTestHelper helper) {
-		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		ServerPlayer player = Knows.player(helper);
 		SmithingMenu menu = new SmithingMenu(1, player.getInventory(), ContainerLevelAccess.create(helper.getLevel(), BlockPos.ZERO));
 		menu.getSlot(SmithingMenu.TEMPLATE_SLOT).set(new ItemStack(Items.BOLT_ARMOR_TRIM_SMITHING_TEMPLATE));
 		ItemStack base = new ItemStack(Items.DIAMOND_CHESTPLATE);
@@ -277,7 +277,7 @@ public class UncoloredGameTests {
 		helper.assertTrue(style(helper, "gateway").value().uncolored(), "gateway is not uncolored");
 
 		// Smithing copies the style: uncolored dust gives palette None + gateway; colored dust keeps its palette.
-		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		ServerPlayer player = Knows.player(helper);
 		for (ItemStack dust : new ItemStack[] {out, gold}) {
 			SmithingMenu menu = new SmithingMenu(1, player.getInventory(), ContainerLevelAccess.create(helper.getLevel(), BlockPos.ZERO));
 			menu.getSlot(SmithingMenu.TEMPLATE_SLOT).set(new ItemStack(Items.BOLT_ARMOR_TRIM_SMITHING_TEMPLATE));
@@ -316,7 +316,7 @@ public class UncoloredGameTests {
 		helper.assertTrue(style(helper, "voided").value().uncolored(), "voided is not uncolored");
 
 		// Smithing copies the style: uncolored dust gives palette None + voided; colored dust keeps its palette.
-		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		ServerPlayer player = Knows.player(helper);
 		for (ItemStack dust : new ItemStack[] {out, gold}) {
 			SmithingMenu menu = new SmithingMenu(1, player.getInventory(), ContainerLevelAccess.create(helper.getLevel(), BlockPos.ZERO));
 			menu.getSlot(SmithingMenu.TEMPLATE_SLOT).set(new ItemStack(Items.BOLT_ARMOR_TRIM_SMITHING_TEMPLATE));
@@ -355,7 +355,7 @@ public class UncoloredGameTests {
 		helper.assertTrue(style(helper, "echoing").value().uncolored(), "echoing is not uncolored");
 
 		// Smithing copies the style: uncolored dust gives palette None + echoing; colored dust keeps its palette.
-		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		ServerPlayer player = Knows.player(helper);
 		for (ItemStack dust : new ItemStack[] {out, gold}) {
 			SmithingMenu menu = new SmithingMenu(1, player.getInventory(), ContainerLevelAccess.create(helper.getLevel(), BlockPos.ZERO));
 			menu.getSlot(SmithingMenu.TEMPLATE_SLOT).set(new ItemStack(Items.BOLT_ARMOR_TRIM_SMITHING_TEMPLATE));

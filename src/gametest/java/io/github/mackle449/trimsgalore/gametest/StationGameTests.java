@@ -61,7 +61,7 @@ public class StationGameTests {
 
 	@GameTest
 	public void writeFromBlankConsumesOneBlankAndOutputsTheDesign(GameTestHelper helper) {
-		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		ServerPlayer player = Knows.player(helper);
 		TrimmingStationMenu menu = open(helper, player, blank(3));
 		helper.assertTrue(DesignWriter.handle(player, design(), 100) == Result.WRITTEN, "write was not accepted");
 		helper.assertTrue(menu.getInput().is(TrimsGaloreItems.BLANK_TRIM_TEMPLATE) && menu.getInput().getCount() == 2,
@@ -76,7 +76,7 @@ public class StationGameTests {
 
 	@GameTest
 	public void writeUsesTheLastBlank(GameTestHelper helper) {
-		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		ServerPlayer player = Knows.player(helper);
 		TrimmingStationMenu menu = open(helper, player, blank(1));
 		helper.assertTrue(DesignWriter.handle(player, design(), 100) == Result.WRITTEN, "write was not accepted");
 		helper.assertTrue(menu.getInput().isEmpty(), "input should be empty, was " + menu.getInput());
@@ -112,7 +112,7 @@ public class StationGameTests {
 
 	@GameTest
 	public void inputAcceptsOnlyTemplates(GameTestHelper helper) {
-		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		ServerPlayer player = Knows.player(helper);
 		TrimmingStationMenu menu = open(helper, player, ItemStack.EMPTY);
 		var input = menu.getSlot(TrimmingStationMenu.INPUT_SLOT);
 		helper.assertTrue(input.mayPlace(blank(1)) && input.mayPlace(written()), "templates not accepted");
@@ -123,7 +123,7 @@ public class StationGameTests {
 
 	@GameTest
 	public void writeRejectedWithoutABlank(GameTestHelper helper) {
-		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		ServerPlayer player = Knows.player(helper);
 		TrimmingStationMenu menu = open(helper, player, ItemStack.EMPTY);
 		helper.assertTrue(DesignWriter.handle(player, design(), 100) == Result.NO_BLANK, "empty input accepted");
 		helper.assertTrue(menu.getInput().isEmpty() && menu.getOutput().isEmpty(), "empty write had side effects");
@@ -132,7 +132,7 @@ public class StationGameTests {
 
 	@GameTest
 	public void writeRejectedWithAWrittenTemplateInTheInput(GameTestHelper helper) {
-		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		ServerPlayer player = Knows.player(helper);
 		TrimmingStationMenu menu = open(helper, player, written());
 		helper.assertTrue(DesignWriter.handle(player, design(), 100) == Result.NO_BLANK, "written input accepted");
 		helper.assertTrue(menu.getInput().is(TrimsGaloreItems.WRITTEN_TRIM_TEMPLATE) && menu.getInput().getCount() == 1,
@@ -143,7 +143,7 @@ public class StationGameTests {
 
 	@GameTest
 	public void writeRejectedWithoutAnOpenStation(GameTestHelper helper) {
-		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		ServerPlayer player = Knows.player(helper);
 		player.getInventory().add(blank(2));
 		helper.assertTrue(DesignWriter.handle(player, design(), 100) == Result.NOT_OPEN, "accepted without a menu");
 		helper.assertTrue(count(player, TrimsGaloreItems.BLANK_TRIM_TEMPLATE) == 2, "inventory changed");
@@ -156,7 +156,7 @@ public class StationGameTests {
 
 	@GameTest
 	public void writeRejectsMalformedAndEmptyDesigns(GameTestHelper helper) {
-		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		ServerPlayer player = Knows.player(helper);
 		TrimmingStationMenu menu = open(helper, player, blank(2));
 		helper.assertTrue(DesignWriter.handle(player, malformed(), 100) == Result.INVALID, "malformed cell value accepted");
 		TrimDesign empty = new TrimDesign(Optional.empty(), Cells.empty(), Cells.empty());
@@ -171,7 +171,7 @@ public class StationGameTests {
 
 	@GameTest
 	public void writeRejectedWhileTheOutputIsFull(GameTestHelper helper) {
-		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		ServerPlayer player = Knows.player(helper);
 		TrimmingStationMenu menu = open(helper, player, blank(3));
 		helper.assertTrue(DesignWriter.handle(player, design(), 100) == Result.WRITTEN, "first write refused");
 		// Well past the cooldown, but the output has not been taken.
@@ -182,7 +182,7 @@ public class StationGameTests {
 
 	@GameTest
 	public void cooldownRejectsASecondWriteWithinASecondAndAcceptsAfter(GameTestHelper helper) {
-		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		ServerPlayer player = Knows.player(helper);
 		TrimmingStationMenu menu = open(helper, player, blank(5));
 		helper.assertTrue(DesignWriter.handle(player, design(), 1000) == Result.WRITTEN, "first write refused");
 		menu.getSlot(TrimmingStationMenu.OUTPUT_SLOT).set(ItemStack.EMPTY);
@@ -197,8 +197,8 @@ public class StationGameTests {
 
 	@GameTest
 	public void cooldownIsPerPlayer(GameTestHelper helper) {
-		ServerPlayer a = helper.makeMockServerPlayerInLevel();
-		ServerPlayer b = helper.makeMockServerPlayerInLevel();
+		ServerPlayer a = Knows.player(helper);
+		ServerPlayer b = Knows.player(helper);
 		open(helper, a, blank(1));
 		open(helper, b, blank(1));
 		helper.assertTrue(DesignWriter.handle(a, design(), 2000) == Result.WRITTEN, "a refused");
@@ -208,7 +208,7 @@ public class StationGameTests {
 
 	@GameTest
 	public void loadingAWrittenTemplateDoesNotConsumeIt(GameTestHelper helper) {
-		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		ServerPlayer player = Knows.player(helper);
 		TrimmingStationMenu menu = open(helper, player, written());
 		// The editor reads the design straight from the input stack; the server never touches it.
 		helper.assertTrue(design().equals(menu.getInput().get(TrimsGaloreComponents.DESIGN)), "design not readable from the input");
@@ -222,7 +222,7 @@ public class StationGameTests {
 
 	@GameTest
 	public void inputAndOutputReturnToThePlayerOnClose(GameTestHelper helper) {
-		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		ServerPlayer player = Knows.player(helper);
 		TrimmingStationMenu menu = open(helper, player, blank(3));
 		helper.assertTrue(DesignWriter.handle(player, design(), 100) == Result.WRITTEN, "write refused");
 		menu.removed(player);
@@ -234,7 +234,7 @@ public class StationGameTests {
 
 	@GameTest
 	public void writtenTemplateInTheInputReturnsOnClose(GameTestHelper helper) {
-		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		ServerPlayer player = Knows.player(helper);
 		TrimmingStationMenu menu = open(helper, player, written());
 		menu.removed(player);
 		helper.assertTrue(menu.getInput().isEmpty(), "input not emptied");
@@ -244,7 +244,7 @@ public class StationGameTests {
 
 	@GameTest
 	public void quickMoveSendsTemplatesToTheInput(GameTestHelper helper) {
-		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		ServerPlayer player = Knows.player(helper);
 		TrimmingStationMenu menu = open(helper, player, ItemStack.EMPTY);
 		player.getInventory().setItem(0, blank(2));
 		player.getInventory().setItem(1, new ItemStack(Items.DIAMOND));

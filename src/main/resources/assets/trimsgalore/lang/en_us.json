@@ -1,5 +1,9 @@
 {
 	"trimsgalore.name": "Trims Galore",
+	"trimsgalore.knowledge.needed": "Needs knowledge %s",
+	"trimsgalore.knowledge.recorded": "Recorded: %s (%s/%s)",
+	"tag.item.trimsgalore.mortar_stone": "Mortar Stone",
+	"tag.item.trimsgalore.trim_templates": "Armor Trim Templates",
 	"item.trimsgalore.mortar_and_pestle": "Mortar and Pestle",
 	"item.trimsgalore.trimming_dust": "Trimming Dust",
 	"item.trimsgalore.blank_trim_template": "Blank Trim Template",

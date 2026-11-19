@@ -9,7 +9,7 @@
 	"key": {
 		"F": "minecraft:flint",
 		"B": "minecraft:bowl",
-		"K": "minecraft:blackstone"
+		"K": "#trimsgalore:mortar_stone"
 	},
 	"result": {
 		"id": "trimsgalore:mortar_and_pestle"

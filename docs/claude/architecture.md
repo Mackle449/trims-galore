@@ -2,9 +2,8 @@
 Permanent decisions and gotchas; specs in `docs/plans/` hold the why (styles: `phase-3-styles.md`, `portal-styles.md`).
 
 ## Platform
-- MC 26.3, Fabric Loader 0.20.1, Fabric API 0.165.2+26.3, Loom 1.19 (non-remap), Java 25. Mod id `trimsgalore`,
-  package `io.github.mackle449.trimsgalore`, MIT. Repo `Mackle449/trims-galore` (private).
-- Fabric (Sodium/Iris audience); render code stays in `client/render`, `client/model` (NeoForge port).
+- MC 26.3, Fabric Loader 0.20.1, Fabric API 0.165.2+26.3, Loom 1.19 (non-remap), Java 25. Mod id `trimsgalore`, package
+  `io.github.mackle449.trimsgalore`, MIT. Fabric (Sodium/Iris audience); render code stays in `client/render`, `client/model` (NeoForge port).
 
 ## Data (common)
 - A trim is `trimsgalore:trim` = `{pattern, palette: PaletteSource, style: optional holder}`. Vanilla items keep
@@ -31,20 +30,21 @@ Permanent decisions and gotchas; specs in `docs/plans/` hold the why (styles: `p
 - Glow (user, 2026-11-15; replaces the Glowing style): an on/off flag. `trimsgalore:trim.glow` and a dust's `trimsgalore:style` = `{style?, glow?}` (bare id when
   glow is off); missing = false. `GlowDustRecipe`: 1 dust + 1 glow ink sac = that dust with glow (1 per craft; already glowing = no match). Smithing copies style and
   glow; milk and restyling keep it; a blend keeps it only if every part glows. Migration is in the codecs (no data fix): style id `trimsgalore:glowing` = glow, no style.
+- Knowledge (user, 2026-11-16; `knowledge/`): a player's recorded trim patterns (attachment `trimsgalore:knowledge`, persistent, kept on death, synced to the owner;
+  level = count, 18 vanilla). Recording: a 10-tick server scan of inventory + cursor maps template -> pattern (`TemplatePatterns`, from smithing trim recipes, rebuilt on reload).
+  Levels are data: `trimsgalore/knowledge_levels.json` (recipes, styles, `glow`, `uncolored`, `features`; missing = 0; `KnowledgeLevels`). `KnowledgeGate`: below the level a
+  craft/smithing result is empty and the station won't open (action bar + fail sound); dust results check style/glow/uncolored. `/trimsgalore knowledge get|set|record|reset`
+  (op 2). Tags `#trimsgalore:trim_templates` (blank recipe), `#trimsgalore:mortar_stone`.
 - Smithing: `DustTrimRecipe` (one JSON per vanilla pattern) writes `trimsgalore:trim` with `Blend`, removes `minecraft:trim`; a vanilla trim drops ours (`SmithingTrimRecipeMixin`).
 
 ## Rendering (client)
-- `Ref` palettes use vanilla `PalettedTextureManager`; `Colors`/`Blend` use our LRU `CustomTrimTextureCache` (vanilla's
-  atlas can't evict), keyed by kind (`TRIM` | `DUST_ICON`), base texture and palette (or style frame keys), 32 MiB,
-  cleared on reload. `BlendPaletteResolver`: vanilla `Palette.load`, per-index OKLab blend (one material = its palette),
-  material-only `trim_overrides`, own `EquipmentAssetManager` copy; memoized, cleared on reload.
-- Armor: `EquipmentLayerRendererMixin`; icons: Fabric model wrappers in `client/model`. Dust icon: vanilla `item/redstone`
-  read at runtime (never copied), shades ranked by Rec.709 luminance.
-- Style effects share one clock (`StyleRenderer`, game time; tests pin it with `overrideClock`). No custom shaders except
-  Voided's (below). All effects animate on armor, icons, held/dropped items and the dust icon.
+- `Ref` palettes use vanilla `PalettedTextureManager`; `Colors`/`Blend` use our LRU `CustomTrimTextureCache` (vanilla's atlas can't evict),
+  keyed by kind (`TRIM` | `DUST_ICON`), base texture and palette (or style frame keys), 32 MiB, cleared on reload. `BlendPaletteResolver`: vanilla
+  `Palette.load`, per-index OKLab blend (one material = its palette), material-only `trim_overrides`, own `EquipmentAssetManager` copy; memoized.
+- Armor: `EquipmentLayerRendererMixin`; icons: Fabric model wrappers in `client/model`. Dust icon: vanilla `item/redstone` read at runtime (never copied), shades by Rec.709 luminance.
+- Style effects share one clock (`StyleRenderer`, game time; tests pin `overrideClock`). No custom shaders except Voided's. All animate on armor, icons, held/dropped items and the dust icon.
   - Glow (`ResolvedTrim.glow`, dust `glow`): `Look.glowing()` = light 15/15 over any style's look (armor: mixin light; items: quad emission). Gateway 11 -> 15.
-  - Pulsing: palette shift, never light; shades slide toward 7 in OKLab (1/4 steps, no dark floor). Uncolored: `RAINBOW8`
-    via `RainbowPulse` (tuner "colors" mode, loop 280, ramps like the nearest vanilla material; half-tick steps).
+  - Pulsing: palette shift, never light; shades slide toward 7 in OKLab (1/4 steps, no dark floor). Uncolored: `RAINBOW8` via `RainbowPulse` (tuner "colors" mode, loop 280, half-tick steps).
   - Slime (`client/render/slime`): trim texture recolored per frame (`SlimeKey`, one step per tick): `shape` (tri/sine/saw)
     of `BodyMap.bodyY/band - t/period` mixed with the own shade; `trim_brightness` pulls L to `RB_L[own]`. Uncolored: RAINBOW8, saw, mix 0, 1.
   - Twinkling (`client/render/overlay`): second full-bright translucent pass, a white alpha mask computed from `sparkles_per_tick`/
@@ -64,17 +64,17 @@ Permanent decisions and gotchas; specs in `docs/plans/` hold the why (styles: `p
     (`EchoBlooms`, pure): sounds, entity hits, damage; a live trigger gives a wearer its own overlay, passive echoes 4 groups.
 - Designs (`DesignShader`, pure): local shading per piece (`PieceSurface`), tuned by eye 2026-11-10; pinned cells exact.
 
-## Mixins (5; data/API routes first, each documented in its file)
+## Mixins (8; data/API routes first, each documented in its file)
 - `EquipmentLayerRendererMixin`: armor trim; style light, texture swaps (pulsing, slime, magmatic), the twinkling overlay
   pass, Voided's mesh. `LivingEntityDamageEventMixin`: Echoing hit blooms. `RenderTypeAccessor`: invoker for package-private
   `RenderType.create`. `ResultSlotMixin`: mortar Unbreaking. `SmithingTrimRecipeMixin`: a vanilla trim drops ours.
+  `CraftingMenuMixin`/`SmithingMenuMixin`/`CrafterBlockMixin`: knowledge gate (Crafters only craft level-0 recipes). Access widener: `SmithingTrimRecipe.pattern`.
 
 ## Testing notes
 - Client classes and the MC client jar's assets are on the JUnit classpath: pure render logic is tested in `src/test`.
 - GameTests: assert with `helper.assertTrue`/`fail`; craft via `CraftingMenu` + `ContainerLevelAccess.create`
-  (`NULL` never recalculates); shift-click via `clicked(QUICK_MOVE)`.
+  (`NULL` never recalculates); shift-click via `clicked(QUICK_MOVE)`. Players come from `Knows.player(helper, level)` (the gate is on).
 - Client GameTests (`./gradlew runClientGameTest`, local, not in `build`): GPU readback is async (start on the render
   thread, then `waitFor`); icon comparisons ignore RGB at alpha 0; call `world.getConnection().waitForChunksRender()`
-  before a world shot; compare trimmed shots against an untrimmed one. Screenshots land in `build/run/clientGameTest/`
-  and are wiped by the next run (don't run it from a shell whose cwd is inside that folder).
+  before a world shot; compare trimmed shots against an untrimmed one. Screenshots: `build/run/clientGameTest/` (wiped each run).
 - Tools: `javap` in `C:\Program Files\Java\jdk-25.0.2\bin`; MC jars under `~/.gradle/caches/fabric-loom/minecraftMaven`. Tooltips: Fabric `ItemComponentTooltipProviderRegistry.addLast`.

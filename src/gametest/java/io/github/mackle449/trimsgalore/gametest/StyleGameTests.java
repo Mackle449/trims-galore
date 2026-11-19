@@ -322,7 +322,7 @@ public class StyleGameTests {
 
 	@GameTest
 	public void stylingThroughTheMenuDamagesTheMortarOnce(GameTestHelper helper) {
-		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		ServerPlayer player = Knows.player(helper);
 		CraftingMenu menu = menu(helper, player);
 		setGrid(menu, 0, mortar());
 		setGrid(menu, 1, goldDust(null));
@@ -376,7 +376,7 @@ public class StyleGameTests {
 
 	@GameTest
 	public void smithingCarriesTheStyle(GameTestHelper helper) {
-		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		ServerPlayer player = Knows.player(helper);
 		Holder<TrimStyle> pulsing = style(helper, "pulsing");
 		SmithingMenu menu = smithing(helper, player, new ItemStack(Items.DIAMOND_CHESTPLATE), goldDust(pulsing));
 		ItemStack result = menu.getSlot(SmithingMenu.RESULT_SLOT).getItem();
@@ -394,7 +394,7 @@ public class StyleGameTests {
 
 	@GameTest
 	public void identicalStyledTrimIsRejectedButAnyDifferenceIsNot(GameTestHelper helper) {
-		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		ServerPlayer player = Knows.player(helper);
 		Holder<TrimStyle> pulsing = style(helper, "pulsing");
 		ItemStack same = smithing(helper, player, trimmedArmor(helper, Optional.of(pulsing)), goldDust(pulsing))
 			.getSlot(SmithingMenu.RESULT_SLOT).getItem();
@@ -534,7 +534,7 @@ public class StyleGameTests {
 
 	@GameTest
 	public void glowCarriesFromDustToTrimAndSurvivesStylingAndMilk(GameTestHelper helper) {
-		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		ServerPlayer player = Knows.player(helper);
 		Holder<TrimStyle> pulsing = style(helper, "pulsing");
 		ItemStack sac = new ItemStack(Items.GLOW_INK_SAC);
 		// Dust -> armor: the trim has the style and the glow.

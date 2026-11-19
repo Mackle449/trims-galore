@@ -43,9 +43,8 @@ Done when:
     distinct designs on one server evict instead of growing.
   - No per-world design count (inline storage needs none). Revisit if servers ask.
 - **Items and recipes (original art; recipes are data and can be retuned):**
-  - Blank Trim Template (user): a netherite upgrade template in the center, surrounded by later-game materials,
-    so it needs Nether and End progression: 4 crying obsidian (corners) + 4 popped chorus fruit (edges), makes 1.
-    Chorus grows only on the outer End islands, so it is gated behind the dragon but renewable once reached.
+  - Blank Trim Template (user, 2026-11-16): plus shape, any armor trim template (`#trimsgalore:trim_templates`) in the
+    center and 4 crying obsidian on the edges (corners empty); makes 1, the template is used up. Needs knowledge 11.
   - Written Trim Template: produced only by the station from a blank. Tooltip shows the design's name (optional,
     set in the station).
   - Copy (user): the vanilla template duplication shape, with a blank template as the material block: written
