@@ -33,7 +33,7 @@ import net.minecraft.world.item.equipment.trim.TrimMaterials;
 import net.minecraft.world.item.equipment.trim.TrimPattern;
 import net.minecraft.world.item.equipment.trim.TrimPatterns;
 
-/** Grindstone trim removal and trimming essence: vanilla and custom trims, enchantments, untrimmed items, merging. */
+/** Grindstone trim removal and trim shards: vanilla and custom trims, enchantments, untrimmed items, merging. */
 public class GrindstoneGameTests {
 	private static ItemStack vanillaTrimmed(GameTestHelper helper, ItemStack stack) {
 		var access = helper.getLevel().registryAccess();
@@ -72,8 +72,8 @@ public class GrindstoneGameTests {
 		return stack;
 	}
 
-	private static int essence(ServerPlayer player) {
-		return player.getInventory().countItem(TrimsGaloreItems.TRIMMING_ESSENCE);
+	private static int shards(ServerPlayer player) {
+		return player.getInventory().countItem(TrimsGaloreItems.TRIM_SHARDS);
 	}
 
 	private static boolean trimless(ItemStack stack) {
@@ -81,40 +81,40 @@ public class GrindstoneGameTests {
 	}
 
 	@GameTest
-	public void vanillaTrimmedPieceComesOutPlainWithOneEssence(GameTestHelper helper) {
+	public void vanillaTrimmedPieceComesOutPlainWithOneShards(GameTestHelper helper) {
 		ServerPlayer player = Knows.player(helper, 0);
 		GrindstoneMenu menu = menu(helper, player, vanillaTrimmed(helper, new ItemStack(Items.IRON_CHESTPLATE)), ItemStack.EMPTY);
 		ItemStack result = menu.getSlot(GrindstoneMenu.RESULT_SLOT).getItem();
 		helper.assertTrue(result.is(Items.IRON_CHESTPLATE) && trimless(result), "result was " + result);
-		helper.assertTrue(essence(player) == 0, "essence before taking");
+		helper.assertTrue(shards(player) == 0, "shards before taking");
 		menu.clicked(GrindstoneMenu.RESULT_SLOT, 0, ContainerInput.PICKUP, player);
 		helper.assertTrue(menu.getCarried().is(Items.IRON_CHESTPLATE) && trimless(menu.getCarried()), "took " + menu.getCarried());
-		helper.assertTrue(essence(player) == 1, "essence " + essence(player));
+		helper.assertTrue(shards(player) == 1, "shards " + shards(player));
 		helper.assertTrue(menu.getSlot(GrindstoneMenu.INPUT_SLOT).getItem().isEmpty(), "input was kept");
 		helper.succeed();
 	}
 
 	@GameTest
-	public void styledGlowingDesignPieceGivesFourEssence(GameTestHelper helper) {
+	public void styledGlowingDesignPieceGivesFourShards(GameTestHelper helper) {
 		ServerPlayer player = Knows.player(helper, 0);
 		ItemStack piece = customTrimmed(helper, new ItemStack(Items.DIAMOND_CHESTPLATE), true, true, true);
 		GrindstoneMenu menu = menu(helper, player, ItemStack.EMPTY, piece); // either input slot works
 		helper.assertTrue(trimless(menu.getSlot(GrindstoneMenu.RESULT_SLOT).getItem()), "trim kept: " + menu.getSlot(GrindstoneMenu.RESULT_SLOT).getItem());
 		menu.clicked(GrindstoneMenu.RESULT_SLOT, 0, ContainerInput.QUICK_MOVE, player);
-		helper.assertTrue(essence(player) == 4, "essence " + essence(player));
+		helper.assertTrue(shards(player) == 4, "shards " + shards(player));
 		helper.assertTrue(player.getInventory().countItem(Items.DIAMOND_CHESTPLATE) == 1, "piece not moved to the inventory");
 		helper.succeed();
 	}
 
 	@GameTest
-	public void essenceCountsOnlyTheExtrasThePieceHas(GameTestHelper helper) {
+	public void shardsCountsOnlyTheExtrasThePieceHas(GameTestHelper helper) {
 		boolean[][] flags = {{false, false, false}, {false, true, false}, {false, false, true}, {true, false, false}, {true, true, false}};
 		int[] expected = {1, 2, 2, 2, 3};
 		for (int i = 0; i < flags.length; i++) {
 			ServerPlayer player = Knows.player(helper, 0);
 			ItemStack piece = customTrimmed(helper, new ItemStack(Items.GOLDEN_HELMET), flags[i][0], flags[i][1], flags[i][2]);
 			menu(helper, player, piece, ItemStack.EMPTY).clicked(GrindstoneMenu.RESULT_SLOT, 0, ContainerInput.PICKUP, player);
-			helper.assertTrue(essence(player) == expected[i], "case " + i + " gave " + essence(player));
+			helper.assertTrue(shards(player) == expected[i], "case " + i + " gave " + shards(player));
 		}
 		helper.succeed();
 	}
@@ -135,7 +135,7 @@ public class GrindstoneGameTests {
 			helper.assertTrue(ItemStack.isSameItemSameComponents(result, vanilla) || result.getDamageValue() == vanilla.getDamageValue(),
 				"result differs from vanilla beyond the trim");
 			menu.clicked(GrindstoneMenu.RESULT_SLOT, 0, ContainerInput.PICKUP, player);
-			helper.assertTrue(essence(player) == 1, "custom=" + custom + " essence " + essence(player));
+			helper.assertTrue(shards(player) == 1, "custom=" + custom + " shards " + shards(player));
 		}
 		helper.succeed();
 	}
@@ -150,12 +150,12 @@ public class GrindstoneGameTests {
 		ItemStack result = disenchant.getSlot(GrindstoneMenu.RESULT_SLOT).getItem();
 		helper.assertTrue(result.is(Items.IRON_CHESTPLATE) && result.get(DataComponents.ENCHANTMENTS).size() == 1, "disenchant gave " + result);
 		disenchant.clicked(GrindstoneMenu.RESULT_SLOT, 0, ContainerInput.PICKUP, player);
-		helper.assertTrue(essence(player) == 0, "essence for an untrimmed item: " + essence(player));
+		helper.assertTrue(shards(player) == 0, "shards for an untrimmed item: " + shards(player));
 		helper.succeed();
 	}
 
 	@GameTest
-	public void mergingTwoPiecesIsVanillaAndGivesNoEssence(GameTestHelper helper) {
+	public void mergingTwoPiecesIsVanillaAndGivesNoShards(GameTestHelper helper) {
 		ServerPlayer player = Knows.player(helper, 0);
 		ItemStack a = vanillaTrimmed(helper, new ItemStack(Items.IRON_CHESTPLATE));
 		a.setDamageValue(100);
@@ -165,7 +165,7 @@ public class GrindstoneGameTests {
 		ItemStack result = menu.getSlot(GrindstoneMenu.RESULT_SLOT).getItem();
 		helper.assertTrue(result.is(Items.IRON_CHESTPLATE) && result.has(DataComponents.TRIM), "merge changed: " + result);
 		menu.clicked(GrindstoneMenu.RESULT_SLOT, 0, ContainerInput.PICKUP, player);
-		helper.assertTrue(essence(player) == 0, "essence for a merge: " + essence(player));
+		helper.assertTrue(shards(player) == 0, "shards for a merge: " + shards(player));
 		helper.succeed();
 	}
 }

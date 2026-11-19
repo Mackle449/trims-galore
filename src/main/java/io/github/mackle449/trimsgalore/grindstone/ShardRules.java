@@ -20,7 +20,7 @@ import net.minecraft.util.profiling.ProfilerFiller;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * Trimming essence a grindstone gives for one ground trim, from {@code data/trimsgalore/trimsgalore/essence.json}
+ * Trimming shards a grindstone gives for one ground trim, from {@code data/trimsgalore/trimsgalore/shards.json}
  * (the highest-priority pack's file wins whole; reloaded with datapacks).
  *
  * @param base   any trim (vanilla or ours)
@@ -28,24 +28,24 @@ import net.minecraft.world.item.ItemStack;
  * @param glow   extra if the trim glows
  * @param design extra if the pattern is a custom station design
  */
-public record EssenceRules(int base, int style, int glow, int design) {
+public record ShardRules(int base, int style, int glow, int design) {
 	private static final Codec<Integer> COUNT = Codec.intRange(0, 64);
 
-	public static final Codec<EssenceRules> CODEC = RecordCodecBuilder.create(i -> i.group(
-		COUNT.optionalFieldOf("base", 1).forGetter(EssenceRules::base),
-		COUNT.optionalFieldOf("style", 1).forGetter(EssenceRules::style),
-		COUNT.optionalFieldOf("glow", 1).forGetter(EssenceRules::glow),
-		COUNT.optionalFieldOf("design", 1).forGetter(EssenceRules::design)
-	).apply(i, EssenceRules::new));
+	public static final Codec<ShardRules> CODEC = RecordCodecBuilder.create(i -> i.group(
+		COUNT.optionalFieldOf("base", 1).forGetter(ShardRules::base),
+		COUNT.optionalFieldOf("style", 1).forGetter(ShardRules::style),
+		COUNT.optionalFieldOf("glow", 1).forGetter(ShardRules::glow),
+		COUNT.optionalFieldOf("design", 1).forGetter(ShardRules::design)
+	).apply(i, ShardRules::new));
 
-	private static final Identifier FILE = TrimsGalore.id("trimsgalore/essence.json");
-	private static volatile EssenceRules current = new EssenceRules(1, 1, 1, 1);
+	private static final Identifier FILE = TrimsGalore.id("trimsgalore/shards.json");
+	private static volatile ShardRules current = new ShardRules(1, 1, 1, 1);
 
-	public static EssenceRules current() {
+	public static ShardRules current() {
 		return current;
 	}
 
-	/** Essence for grinding the trim off {@code stack}; 0 if it has no trim. Our trim's extras count; a vanilla trim is just {@code base}. */
+	/** Shards for grinding the trim off {@code stack}; 0 if it has no trim. Our trim's extras count; a vanilla trim is just {@code base}. */
 	public int amount(ItemStack stack) {
 		TrimsGaloreTrim ours = stack.get(TrimsGaloreComponents.TRIM);
 		if (ours == null) {
@@ -57,13 +57,13 @@ public record EssenceRules(int base, int style, int glow, int design) {
 
 	/** Registers the datapack reload listener that fills {@link #current()}. */
 	public static void register() {
-		ResourceLoader.get(PackType.SERVER_DATA).registerReloadListener(TrimsGalore.id("essence"), new Loader());
+		ResourceLoader.get(PackType.SERVER_DATA).registerReloadListener(TrimsGalore.id("shards"), new Loader());
 	}
 
-	private static final class Loader extends SimplePreparableReloadListener<EssenceRules> {
+	private static final class Loader extends SimplePreparableReloadListener<ShardRules> {
 		@Override
-		protected EssenceRules prepare(ResourceManager manager, ProfilerFiller profiler) {
-			EssenceRules rules = new EssenceRules(1, 1, 1, 1);
+		protected ShardRules prepare(ResourceManager manager, ProfilerFiller profiler) {
+			ShardRules rules = new ShardRules(1, 1, 1, 1);
 			Resource top = manager.getResource(FILE).orElse(null);
 			if (top != null) {
 				try (Reader reader = top.openAsReader()) {
@@ -76,7 +76,7 @@ public record EssenceRules(int base, int style, int glow, int design) {
 		}
 
 		@Override
-		protected void apply(EssenceRules rules, ResourceManager manager, ProfilerFiller profiler) {
+		protected void apply(ShardRules rules, ResourceManager manager, ProfilerFiller profiler) {
 			current = rules;
 		}
 	}

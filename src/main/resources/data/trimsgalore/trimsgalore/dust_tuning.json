@@ -5,6 +5,6 @@
 	"additive_count": 1,
 	"glow_item": "minecraft:glow_ink_sac",
 	"glow_count": 1,
-	"essence_item": "trimsgalore:trimming_essence",
-	"essence_count": 1
+	"shards_item": "trimsgalore:trim_shards",
+	"shards_count": 1
 }

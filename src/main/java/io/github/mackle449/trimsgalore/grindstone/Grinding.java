@@ -10,7 +10,7 @@ import net.minecraft.world.item.ItemStack;
 
 /**
  * Grindstone trim removal. A trimmed piece alone in the grindstone (one item, no second input) comes out without
- * either trim component; the enchantment handling stays vanilla's. Taking the result also gives trimming essence,
+ * either trim component; the enchantment handling stays vanilla's. Taking the result also gives trim shards,
  * put into the player's inventory (dropped at their feet if it is full), and nothing else (no XP).
  * Merging two pieces is untouched, so a merged result keeps its trim.
  */
@@ -46,16 +46,16 @@ public final class Grinding {
 		return out;
 	}
 
-	/** Gives the essence for the grindstone's current inputs (call before they are cleared); a no-op without a trim. */
-	public static void giveEssence(Player player, Container inputs) {
+	/** Gives the shards for the grindstone's current inputs (call before they are cleared); a no-op without a trim. */
+	public static void giveShards(Player player, Container inputs) {
 		ItemStack only = onlyInput(inputs.getItem(0), inputs.getItem(1));
-		int amount = only.isEmpty() ? 0 : EssenceRules.current().amount(only);
+		int amount = only.isEmpty() ? 0 : ShardRules.current().amount(only);
 		while (amount > 0) {
-			ItemStack essence = new ItemStack(TrimsGaloreItems.TRIMMING_ESSENCE, Math.min(amount, 64));
-			amount -= essence.getCount();
-			player.getInventory().add(essence);
-			if (!essence.isEmpty()) {
-				player.drop(essence, false, Prediction.SERVER_ONLY);
+			ItemStack shards = new ItemStack(TrimsGaloreItems.TRIM_SHARDS, Math.min(amount, 64));
+			amount -= shards.getCount();
+			player.getInventory().add(shards);
+			if (!shards.isEmpty()) {
+				player.drop(shards, false, Prediction.SERVER_ONLY);
 			}
 		}
 	}

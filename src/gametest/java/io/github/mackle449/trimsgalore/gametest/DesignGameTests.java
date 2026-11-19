@@ -1,5 +1,6 @@
 package io.github.mackle449.trimsgalore.gametest;
 
+import io.github.mackle449.trimsgalore.TrimsGalore;
 import io.github.mackle449.trimsgalore.item.TrimsGaloreItems;
 import io.github.mackle449.trimsgalore.trim.Cells;
 import io.github.mackle449.trimsgalore.trim.DustComposition;
@@ -115,7 +116,7 @@ public class DesignGameTests {
 		ServerPlayer player = Knows.player(helper);
 		CraftingMenu menu = craftingMenu(helper, player);
 		for (int i = 0; i < 9; i++) {
-			setGrid(menu, i, i == 1 ? written() : i == 4 ? blank() : new ItemStack(Items.DIAMOND));
+			setGrid(menu, i, i == 1 ? written() : i == 4 ? new ItemStack(Items.CRYING_OBSIDIAN) : new ItemStack(Items.DIAMOND));
 		}
 		menu.clicked(CraftingMenu.RESULT_SLOT, 0, ContainerInput.PICKUP, player);
 		ItemStack crafted = menu.getCarried();
@@ -129,20 +130,77 @@ public class DesignGameTests {
 		helper.succeed();
 	}
 
+	private static List<ItemStack> copyGrid(ItemStack top, ItemStack middle) {
+		List<ItemStack> grid = new ArrayList<>();
+		for (int i = 0; i < 9; i++) {
+			grid.add(i == 1 ? top : i == 4 ? middle : new ItemStack(Items.DIAMOND));
+		}
+		return grid;
+	}
+
+	private static boolean matchesCrafting(GameTestHelper helper, List<ItemStack> grid) {
+		return helper.getLevel().recipeAccess().getRecipeFor(RecipeType.CRAFTING, CraftingInput.of(3, 3, grid), helper.getLevel()).isPresent();
+	}
+
 	@GameTest
-	public void copyNeedsBlankAndDesign(GameTestHelper helper) {
-		List<ItemStack> noBlank = new ArrayList<>();
+	public void copyOfABlankGivesTwoBlanks(GameTestHelper helper) {
+		ServerPlayer player = Knows.player(helper);
+		CraftingMenu menu = craftingMenu(helper, player);
+		List<ItemStack> grid = copyGrid(blank(), new ItemStack(Items.CRYING_OBSIDIAN));
 		for (int i = 0; i < 9; i++) {
-			noBlank.add(i == 1 ? written() : new ItemStack(Items.DIAMOND));
+			setGrid(menu, i, grid.get(i));
 		}
-		helper.assertTrue(helper.getLevel().recipeAccess().getRecipeFor(RecipeType.CRAFTING, CraftingInput.of(3, 3, noBlank), helper.getLevel()).isEmpty(),
-			"copied without a blank");
-		List<ItemStack> noDesign = new ArrayList<>();
+		menu.clicked(CraftingMenu.RESULT_SLOT, 0, ContainerInput.PICKUP, player);
+		ItemStack crafted = menu.getCarried();
+		helper.assertTrue(crafted.is(TrimsGaloreItems.BLANK_TRIM_TEMPLATE) && crafted.getCount() == 2, "crafted " + crafted);
 		for (int i = 0; i < 9; i++) {
-			noDesign.add(i == 1 ? new ItemStack(TrimsGaloreItems.WRITTEN_TRIM_TEMPLATE) : i == 4 ? blank() : new ItemStack(Items.DIAMOND));
+			helper.assertTrue(menu.getInputGridSlots().get(i).getItem().isEmpty(), "grid slot " + i + " not consumed");
 		}
-		helper.assertTrue(helper.getLevel().recipeAccess().getRecipeFor(RecipeType.CRAFTING, CraftingInput.of(3, 3, noDesign), helper.getLevel()).isEmpty(),
+		helper.succeed();
+	}
+
+	@GameTest
+	public void copyNeedsObsidianAndADesign(GameTestHelper helper) {
+		ItemStack obsidian = new ItemStack(Items.CRYING_OBSIDIAN);
+		// The old layout (a blank template as the middle block) gives nothing, for a written or a blank template on top.
+		helper.assertTrue(!matchesCrafting(helper, copyGrid(written(), blank())), "old layout copied a written template");
+		helper.assertTrue(!matchesCrafting(helper, copyGrid(blank(), blank())), "old layout copied a blank");
+		helper.assertTrue(!matchesCrafting(helper, copyGrid(written(), new ItemStack(Items.DIAMOND))), "copied without obsidian");
+		helper.assertTrue(!matchesCrafting(helper, copyGrid(new ItemStack(TrimsGaloreItems.WRITTEN_TRIM_TEMPLATE), obsidian)),
 			"copied a template with no design");
+		helper.assertTrue(!matchesCrafting(helper, copyGrid(new ItemStack(Items.COAST_ARMOR_TRIM_SMITHING_TEMPLATE), obsidian)),
+			"copied a vanilla template");
+		helper.assertTrue(matchesCrafting(helper, copyGrid(written(), obsidian)), "written copy did not match");
+		helper.assertTrue(matchesCrafting(helper, copyGrid(blank(), obsidian)), "blank copy did not match");
+		helper.succeed();
+	}
+
+	@GameTest
+	public void stationRecipeTakesAnyMixOfTemplates(GameTestHelper helper) {
+		ServerPlayer player = Knows.player(helper);
+		ItemStack shards = new ItemStack(TrimsGaloreItems.TRIM_SHARDS);
+		ItemStack table = new ItemStack(Items.SMITHING_TABLE);
+		ItemStack[] templates = {new ItemStack(Items.COAST_ARMOR_TRIM_SMITHING_TEMPLATE), blank(), written(), new ItemStack(Items.BOLT_ARMOR_TRIM_SMITHING_TEMPLATE)};
+		CraftingMenu menu = craftingMenu(helper, player);
+		for (int i = 0; i < 9; i++) {
+			// S T S / T B T / S T S, the four T slots take the four different kinds of template.
+			ItemStack stack = i == 4 ? table.copy() : i % 2 == 0 ? shards.copy() : templates[i / 2].copy();
+			setGrid(menu, i, stack);
+		}
+		menu.clicked(CraftingMenu.RESULT_SLOT, 0, ContainerInput.PICKUP, player);
+		ItemStack crafted = menu.getCarried();
+		helper.assertTrue(crafted.is(net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(TrimsGalore.id("trimming_station"))), "crafted " + crafted);
+		// A non-template in a T slot, or a missing shard, does not match.
+		List<ItemStack> grid = new ArrayList<>();
+		for (int i = 0; i < 9; i++) {
+			grid.add(i == 4 ? table.copy() : i % 2 == 0 ? shards.copy() : new ItemStack(Items.COAST_ARMOR_TRIM_SMITHING_TEMPLATE));
+		}
+		helper.assertTrue(matchesCrafting(helper, grid), "plain vanilla templates did not match");
+		grid.set(3, new ItemStack(Items.PAPER));
+		helper.assertTrue(!matchesCrafting(helper, grid), "paper matched as a template");
+		grid.set(3, new ItemStack(Items.COAST_ARMOR_TRIM_SMITHING_TEMPLATE));
+		grid.set(0, ItemStack.EMPTY);
+		helper.assertTrue(!matchesCrafting(helper, grid), "matched without a shard");
 		helper.succeed();
 	}
 

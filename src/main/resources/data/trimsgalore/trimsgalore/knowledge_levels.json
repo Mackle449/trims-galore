@@ -1,7 +1,7 @@
 {
 	"recipes": {
 		"trimsgalore:blank_trim_template": 11,
-		"trimsgalore:copy_written_trim_template": 11,
+		"trimsgalore:copy_trim_template": 11,
 		"trimsgalore:design_trim": 11
 	},
 	"styles": {

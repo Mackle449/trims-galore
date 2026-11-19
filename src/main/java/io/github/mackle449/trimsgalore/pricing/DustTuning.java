@@ -24,11 +24,11 @@ import net.minecraft.util.profiling.ProfilerFiller;
  * @param additiveCount style additive items per dust
  * @param glowItem      the glow add-on's item
  * @param glowCount     of that item per dust, when glowing
- * @param essenceItem   the base cost item
- * @param essenceCount  of that item per dust
+ * @param shardsItem   the base cost item
+ * @param shardsCount  of that item per dust
  */
 public record DustTuning(double itemsPerShade, int maxPigments, int maxCount, int additiveCount,
-		Identifier glowItem, int glowCount, Identifier essenceItem, int essenceCount) {
+		Identifier glowItem, int glowCount, Identifier shardsItem, int shardsCount) {
 	public static final Identifier ID = TrimsGalore.id("dust_tuning");
 	private static final Identifier FILE = TrimsGalore.id("trimsgalore/dust_tuning.json");
 
@@ -39,8 +39,8 @@ public record DustTuning(double itemsPerShade, int maxPigments, int maxCount, in
 		Codec.intRange(0, 64).optionalFieldOf("additive_count", 1).forGetter(DustTuning::additiveCount),
 		Identifier.CODEC.optionalFieldOf("glow_item", Identifier.withDefaultNamespace("glow_ink_sac")).forGetter(DustTuning::glowItem),
 		Codec.intRange(0, 64).optionalFieldOf("glow_count", 1).forGetter(DustTuning::glowCount),
-		Identifier.CODEC.optionalFieldOf("essence_item", TrimsGalore.id("trimming_essence")).forGetter(DustTuning::essenceItem),
-		Codec.intRange(0, 64).optionalFieldOf("essence_count", 1).forGetter(DustTuning::essenceCount)
+		Identifier.CODEC.optionalFieldOf("shards_item", TrimsGalore.id("trim_shards")).forGetter(DustTuning::shardsItem),
+		Codec.intRange(0, 64).optionalFieldOf("shards_count", 1).forGetter(DustTuning::shardsCount)
 	).apply(i, DustTuning::new));
 
 	/** What the JSON says when every field is left out (and what a server uses before the first load). */

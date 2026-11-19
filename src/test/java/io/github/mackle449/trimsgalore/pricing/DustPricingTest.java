@@ -83,7 +83,7 @@ class DustPricingTest {
 		assertEquals(gold, bill.approximated());
 		assertEquals(0, bill.additive());
 		assertEquals(0, bill.glowInk());
-		assertEquals(1, bill.essence());
+		assertEquals(1, bill.shards());
 	}
 
 	@Test
@@ -168,7 +168,7 @@ class DustPricingTest {
 
 	@Test
 	void oneColorPerShadeModeSnapsToTheNearestPigmentColor() throws IOException {
-		DustTuning one = new DustTuning(1, 1, 8, 1, DustTuning.DEFAULT.glowItem(), 1, DustTuning.DEFAULT.essenceItem(), 1);
+		DustTuning one = new DustTuning(1, 1, 8, 1, DustTuning.DEFAULT.glowItem(), 1, DustTuning.DEFAULT.shardsItem(), 1);
 		List<Integer> gold = palette("gold");
 		double[] a = Oklab.fromArgb(gold.get(3));
 		double[] b = Oklab.fromArgb(gold.get(5));
@@ -184,7 +184,7 @@ class DustPricingTest {
 		assertEquals(price(d, 3), price(d, 3));
 	}
 
-	// ---- count, style, glow, essence ---------------------------------------------------------------------
+	// ---- count, style, glow, shards ---------------------------------------------------------------------
 
 	@Test
 	void theBillIsLinearInTheCount() {
@@ -198,7 +198,7 @@ class DustPricingTest {
 			one.materials().forEach((m, items) -> assertEquals(items * n, bill.materials().get(m), m + " x" + n));
 			assertEquals(one.additive() * n, bill.additive());
 			assertEquals(one.glowInk() * n, bill.glowInk());
-			assertEquals(one.essence() * n, bill.essence());
+			assertEquals(one.shards() * n, bill.shards());
 			assertEquals(one.approximated(), bill.approximated());
 		}
 		assertThrows(IllegalArgumentException.class, () -> price(d, 0));
@@ -206,7 +206,7 @@ class DustPricingTest {
 	}
 
 	@Test
-	void aStyleAddsItsAdditiveGlowAddsAnInkSacAndEveryCraftNeedsEssence() throws IOException {
+	void aStyleAddsItsAdditiveGlowAddsAnInkSacAndEveryCraftNeedsShards() throws IOException {
 		List<Integer> gold = palette("gold");
 		DustBill plain = price(new DustDesign(gold, Optional.empty(), false), 2);
 		DustBill styled = price(new DustDesign(gold, Optional.of(style), false), 2);
@@ -220,20 +220,20 @@ class DustPricingTest {
 		assertEquals(2, both.additive());
 		assertEquals(2, both.glowInk());
 		for (DustBill bill : List.of(plain, styled, glowing, both)) {
-			assertEquals(2, bill.essence());
+			assertEquals(2, bill.shards());
 			assertEquals(Map.of(id("gold"), 16), bill.materials());
 		}
 	}
 
 	@Test
 	void everyNumberComesFromTheTuning() throws IOException {
-		DustTuning tuned = new DustTuning(2, 3, 4, 3, id("ink_sac"), 5, Identifier.parse("t:essence"), 7);
+		DustTuning tuned = new DustTuning(2, 3, 4, 3, id("ink_sac"), 5, Identifier.parse("t:shards"), 7);
 		DustDesign d = new DustDesign(palette("gold"), Optional.of(style), true);
 		DustBill bill = DustPricing.price(d, 4, vanilla, tuned);
 		assertEquals(Map.of(id("gold"), 8 * 2 * 4), bill.materials());
 		assertEquals(3 * 4, bill.additive());
 		assertEquals(5 * 4, bill.glowInk());
-		assertEquals(7 * 4, bill.essence());
+		assertEquals(7 * 4, bill.shards());
 		assertThrows(IllegalArgumentException.class, () -> DustPricing.price(d, 5, vanilla, tuned));
 	}
 
