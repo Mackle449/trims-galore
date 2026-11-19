@@ -32,8 +32,7 @@ gem (#68), trim shards (#69), journal designs (#70) merged. Next: user checks st
 - 2026-11-19 #68 `stylish_gem` replaces milk; "uncolored" -> "special" (old name read by KnowledgeLevels/TrimStyle).
 ## Next
 0. User checks in game: station Journal popup + Write onto blank, journal designs page, recipes (#69/#70).
-1. Tuner step 2 (render `style_params`) and step 3 (block + screen; must
-   sync pigments + tuning to clients, map the bill to items, cap/cache `nearest()` (O(n^3)), lenient param names).
+1. Tuner step 2 (render `style_params`) and step 3 (block + screen; must sync pigments + tuning to clients, map the bill to items, cap/cache `nearest()` (O(n^3)), lenient param names).
    Journal gaps: tuner loading, tuned-palette dust preview, nothing writes mortar parts yet. Advancements last.
 2. User to see Slime, rainbow Pulsing, Twinkling, Magmatic in game. Station polish (mocked v106): no swatch digits,
    "Shades" preview, < > arrows; then step 4 (3D viewer). Drafts: `trim-removal.md`, `dust-separator.md`.
