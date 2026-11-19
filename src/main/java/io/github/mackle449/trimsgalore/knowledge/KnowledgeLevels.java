@@ -45,8 +45,19 @@ public record KnowledgeLevels(Map<Identifier, Integer> recipes, Map<Identifier, 
 	private static final Identifier FILE = TrimsGalore.id("trimsgalore/knowledge_levels.json");
 	private static volatile KnowledgeLevels current = EMPTY;
 
+	/** The levels the connected server last sent (client side; what the journal screen shows). */
+	private static volatile KnowledgeLevels synced = EMPTY;
+
 	public static KnowledgeLevels current() {
 		return current;
+	}
+
+	public static KnowledgeLevels synced() {
+		return synced;
+	}
+
+	public static void setSynced(KnowledgeLevels levels) {
+		synced = levels;
 	}
 
 	public int recipe(Identifier id) {

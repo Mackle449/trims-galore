@@ -38,6 +38,9 @@ public final class TrimsGaloreItems {
 			.component(DataComponents.TOOLTIP_DISPLAY,
 				new TooltipDisplay(false, new LinkedHashSet<>(List.of(TrimsGaloreComponents.DESIGN)))));
 
+	/** A view of the player's knowledge and saved dusts (never carried state); using it opens the screen on the client. */
+	public static final Item TRIMMING_JOURNAL = register("trimming_journal", TrimmingJournalItem::new, new Item.Properties().stacksTo(1));
+
 	private TrimsGaloreItems() {
 	}
 
@@ -59,6 +62,9 @@ public final class TrimsGaloreItems {
 			.register(entries -> entries.accept(TRIMMING_ESSENCE));
 		CreativeModeTabEvents.modifyOutputEvent(
 			ResourceKey.create(Registries.CREATIVE_MODE_TAB, Identifier.withDefaultNamespace("tools_and_utilities")))
-			.register(entries -> entries.accept(MORTAR_AND_PESTLE));
+			.register(entries -> {
+				entries.accept(MORTAR_AND_PESTLE);
+				entries.accept(TRIMMING_JOURNAL);
+			});
 	}
 }

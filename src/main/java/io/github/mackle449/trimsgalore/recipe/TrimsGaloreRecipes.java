@@ -17,5 +17,6 @@ public final class TrimsGaloreRecipes {
 		Registry.register(BuiltInRegistries.RECIPE_SERIALIZER, TrimsGalore.id("smithing_dust_trim"), DustTrimRecipe.SERIALIZER);
 		Registry.register(BuiltInRegistries.RECIPE_SERIALIZER, TrimsGalore.id("smithing_design_trim"), DesignTrimRecipe.SERIALIZER);
 		Registry.register(BuiltInRegistries.RECIPE_SERIALIZER, TrimsGalore.id("copy_written_template"), CopyWrittenTemplateRecipe.SERIALIZER);
+		Registry.register(BuiltInRegistries.RECIPE_SERIALIZER, TrimsGalore.id("trimming_journal"), TrimmingJournalRecipe.SERIALIZER);
 	}
 }

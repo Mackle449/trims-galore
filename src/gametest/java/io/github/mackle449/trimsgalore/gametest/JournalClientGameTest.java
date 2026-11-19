@@ -1,0 +1,187 @@
+package io.github.mackle449.trimsgalore.gametest;
+
+import com.mojang.blaze3d.platform.NativeImage;
+import io.github.mackle449.trimsgalore.TrimsGalore;
+import io.github.mackle449.trimsgalore.client.journal.JournalScreen;
+import io.github.mackle449.trimsgalore.client.render.PixelImage;
+import io.github.mackle449.trimsgalore.item.TrimmingJournalItem;
+import io.github.mackle449.trimsgalore.item.TrimsGaloreItems;
+import io.github.mackle449.trimsgalore.journal.Journal;
+import io.github.mackle449.trimsgalore.journal.JournalData;
+import io.github.mackle449.trimsgalore.journal.JournalEntry;
+import io.github.mackle449.trimsgalore.knowledge.Knowledge;
+import io.github.mackle449.trimsgalore.knowledge.KnowledgeLevels;
+import io.github.mackle449.trimsgalore.trim.DustComposition;
+import io.github.mackle449.trimsgalore.trim.PaletteSource;
+import io.github.mackle449.trimsgalore.trim.TrimPalette;
+import io.github.mackle449.trimsgalore.trim.TrimsGaloreComponents;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.fabricmc.fabric.api.client.gametest.v1.screenshot.TestScreenshotOptions;
+import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.equipment.trim.TrimMaterials;
+
+/**
+ * Screenshots of the trimming journal for review by eye: the contents spread, a recipe spread, the saved-dust spread
+ * and two entry pages (a mortar-made dust's crafting tree, and a tuned palette above the player's knowledge).
+ * Assertions are light: the item's use opens a {@link JournalScreen}, the synced levels reach the client, the saved
+ * dust reaches the client, "Save held dust" really saves on the server, and the shots differ from one another.
+ * Written to {@code build/run/clientGameTest/journal-screenshots}. Local only (not part of {@code ./gradlew build}).
+ */
+public class JournalClientGameTest implements FabricClientGameTest {
+	private static final int WINDOW_W = 1920;
+	private static final int WINDOW_H = 1080;
+	private static final int GUI_SCALE = 4;
+	private static final int KNOWLEDGE = 11;
+
+	private final List<String> failures = new ArrayList<>();
+	private final List<String> notes = new ArrayList<>();
+
+	@Override
+	public void runTest(ClientGameTestContext context) {
+		try (TestSingleplayerContext world = context.worldBuilder().create()) {
+			try {
+				run(context, world);
+			} finally {
+				context.runOnClient(mc -> mc.options.guiScale().set(0));
+			}
+		}
+		String report = String.join("; ", notes);
+		System.out.println("[Journal] " + report);
+		if (!failures.isEmpty()) {
+			throw new AssertionError("Journal FAILED: " + failures.size() + " problem(s). " + report + "\n  " + String.join("\n  ", failures));
+		}
+	}
+
+	private static ItemStack dust(java.util.Map<net.minecraft.resources.ResourceKey<net.minecraft.world.item.equipment.trim.TrimMaterial>, Integer> weights) {
+		ItemStack dust = new ItemStack(TrimsGaloreItems.TRIMMING_DUST);
+		dust.set(TrimsGaloreComponents.DUST, DustComposition.create(weights).getOrThrow());
+		return dust;
+	}
+
+	private static JournalEntry entry(String name, PaletteSource palette, String style, boolean glow, List<Identifier> parts, String additive) {
+		return new JournalEntry(name, palette, Optional.ofNullable(style).map(TrimsGalore::id), glow, parts,
+			Optional.ofNullable(additive).map(Identifier::withDefaultNamespace));
+	}
+
+	private void run(ClientGameTestContext context, TestSingleplayerContext world) {
+		Path dir = FabricLoader.getInstance().getGameDir().resolve("journal-screenshots");
+		world.getServer().runCommand("gamemode survival @p");
+		context.runOnClient(mc -> {
+			if (!mc.gui.hud.isHidden()) {
+				mc.gui.hud.toggle();
+			}
+		});
+
+		// Saved dusts: some written straight into the attachment (with mortar parts, a tuned palette and a portal style
+		// above the player's knowledge), the rest through the real save path.
+		world.getServer().runOnServer(server -> {
+			ServerPlayer player = server.getPlayerList().getPlayers().get(0);
+			Knowledge.setLevel(player, KNOWLEDGE);
+			player.getInventory().add(new ItemStack(TrimsGaloreItems.TRIMMING_JOURNAL));
+			Identifier gold = Identifier.withDefaultNamespace("gold_ingot");
+			Identifier redstone = Identifier.withDefaultNamespace("redstone");
+			Identifier lapis = Identifier.withDefaultNamespace("lapis_lazuli");
+			DustComposition mixed = DustComposition.create(java.util.Map.of(TrimMaterials.GOLD, 280, TrimMaterials.REDSTONE, 560)).getOrThrow();
+			JournalData data = JournalData.EMPTY
+				.with(entry("Ember", new PaletteSource.Blend(mixed), "magmatic", false, List.of(), null))
+				.with(entry("Sunset Mix", new PaletteSource.Blend(mixed), null, false, List.of(gold, redstone, redstone), null))
+				.with(entry("Slime Gold", new PaletteSource.Blend(DustComposition.of(TrimMaterials.GOLD)), "slime", false,
+					List.of(gold), "slime_ball"))
+				.with(entry("Tuned Lapis", new PaletteSource.Colors(TrimPalette.of(0xFFE8F0FF, 0xFFB5C8F5, 0xFF8AA6EA, 0xFF5E80D6, 0xFF3F5FBA,
+					0xFF2B4596, 0xFF1D3073, 0xFF121E4D)), "twinkling", false, List.of(), null))
+				.with(entry("Portal Glow", new PaletteSource.Blend(DustComposition.of(TrimMaterials.AMETHYST)), "gateway", true, List.of(), null));
+			player.setAttached(Journal.ATTACHMENT, data);
+			player.setItemInHand(InteractionHand.OFF_HAND, dust(java.util.Map.of(TrimMaterials.DIAMOND, 840)));
+		});
+		context.waitTicks(10);
+
+		// Opening: the item's client hook, as using the journal runs it.
+		context.runOnClient(mc -> TrimmingJournalItem.clientOpener.run());
+		context.waitForScreen(JournalScreen.class);
+		context.getInput().resizeWindow(WINDOW_W, WINDOW_H);
+		context.runOnClient(mc -> mc.options.guiScale().set(GUI_SCALE));
+		context.waitTicks(10);
+		context.runOnClient(mc -> mc.resizeGui());
+		context.waitTicks(5);
+		if (!context.computeOnClient(mc -> mc.gui.screen() instanceof JournalScreen)) {
+			failures.add("using the journal did not open a JournalScreen");
+			return;
+		}
+		int slimeLevel = context.computeOnClient(mc -> KnowledgeLevels.synced().style(TrimsGalore.id("slime")));
+		notes.add("synced slime level " + slimeLevel);
+		if (slimeLevel != 6) {
+			failures.add("the knowledge levels were not synced to the client (slime " + slimeLevel + ")");
+		}
+		int clientSaved = context.computeOnClient(mc -> Journal.data(mc.player).size());
+		if (clientSaved != 5) {
+			failures.add("saved dusts did not sync to the client: " + clientSaved);
+		}
+
+		PixelImage contents = shot(context, dir, "journal_contents", s -> s.goContents());
+		shot(context, dir, "journal_chapter_dust", s -> s.goChapter("dust"));
+		shot(context, dir, "journal_recipes", s -> s.goRecipes("dust"));
+		shot(context, dir, "journal_recipes_nether", s -> s.goRecipes("nether"));
+		PixelImage dusts = shot(context, dir, "journal_saved_dusts", s -> s.goDusts());
+		shot(context, dir, "journal_entry_tree", s -> {
+			s.goDusts();
+			s.openEntry(1);
+		});
+		shot(context, dir, "journal_entry_mortar_styled", s -> {
+			s.goDusts();
+			s.openEntry(2);
+		});
+		shot(context, dir, "journal_entry_tuned_locked", s -> {
+			s.goDusts();
+			s.openEntry(3);
+		});
+
+		long differing = PixelImage.compareRegion(contents, 0, 0, dusts, 0, 0, Math.min(contents.width(), dusts.width()), Math.min(contents.height(), dusts.height())).mismatches();
+		notes.add("contents vs saved dusts: " + differing + " px differ");
+		if (differing <= 0) {
+			failures.add("the contents and saved-dust spreads look the same");
+		}
+
+		// "Save held dust" through the screen: the diamond dust in the offhand is saved on the server, nothing consumed.
+		context.runOnClient(mc -> ((JournalScreen) mc.gui.screen()).goDusts());
+		context.runOnClient(mc -> ((JournalScreen) mc.gui.screen()).pressSave());
+		context.waitTicks(10);
+		int serverSaved = world.getServer().computeOnServer(server -> Journal.data(server.getPlayerList().getPlayers().get(0)).size());
+		int offhand = world.getServer().computeOnServer(server -> server.getPlayerList().getPlayers().get(0).getItemInHand(InteractionHand.OFF_HAND).getCount());
+		notes.add("saved after the button: " + serverSaved);
+		if (serverSaved != 6 || offhand != 1) {
+			failures.add("Save held dust: server journal " + serverSaved + " (want 6), offhand count " + offhand + " (want 1)");
+		}
+		shot(context, dir, "journal_saved_dusts_after_save", s -> s.goDusts());
+		notes.add("screenshots in " + dir);
+	}
+
+	private PixelImage shot(ClientGameTestContext context, Path dir, String name, java.util.function.Consumer<JournalScreen> navigate) {
+		context.runOnClient(mc -> navigate.accept((JournalScreen) mc.gui.screen()));
+		context.waitTicks(8);
+		Path file = context.takeScreenshot(TestScreenshotOptions.of(name).disableCounterPrefix().withDestinationDir(dir));
+		try (InputStream in = Files.newInputStream(file); NativeImage image = NativeImage.read(in)) {
+			int[] argb = new int[image.getWidth() * image.getHeight()];
+			for (int y = 0; y < image.getHeight(); y++) {
+				for (int x = 0; x < image.getWidth(); x++) {
+					argb[y * image.getWidth() + x] = image.getPixel(x, y);
+				}
+			}
+			return new PixelImage(image.getWidth(), image.getHeight(), argb);
+		} catch (IOException e) {
+			throw new IllegalStateException("Cannot read screenshot " + file, e);
+		}
+	}
+}

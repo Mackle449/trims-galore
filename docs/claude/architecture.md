@@ -32,8 +32,9 @@ Permanent decisions and gotchas; specs in `docs/plans/` hold the why (styles: `p
   `GlowDustRecipe`: 1 dust + 1 glow ink sac = glowing dust (already glowing = no match). Smithing copies style and glow; milk and restyling keep it; a blend keeps it only if every part glows. Style id `trimsgalore:glowing` migrates in the codecs.
 - Knowledge (user, 2026-11-16; `knowledge/`): recorded trim patterns per player (attachment `trimsgalore:knowledge`, persistent, kept on death, synced; level = count, 18 vanilla).
   A 10-tick server scan of inventory + cursor maps template -> pattern (`TemplatePatterns`, rebuilt on reload). Levels are data: `trimsgalore/knowledge_levels.json` (recipes, styles,
-  `glow`, `uncolored`, `features`; missing = 0; `KnowledgeLevels`). `KnowledgeGate`: below the level a craft/smithing result is empty and the station won't open (action bar + fail
+  `glow`, `uncolored`, `features`; missing = 0; `KnowledgeLevels`; synced to clients by `KnowledgeLevelsPayload`). `KnowledgeGate`: below the level a craft/smithing result is empty and the station won't open (action bar + fail
   sound); dust results check style/glow/uncolored. `/trimsgalore knowledge get|set|record|reset` (op 2). Tags `#trimsgalore:trim_templates`, `#trimsgalore:mortar_stone`.
+- Journal (`journal/`): item opens a client screen only. Saved dusts: attachment `trimsgalore:journal` (as knowledge), <= 32 `JournalEntry` (lenient load); C2S save held (offhand, consumes nothing)/rename/delete.
 - Grinding (user, 2026-11-18; `grindstone/`): a lone trimmed piece in a grindstone loses both trims; taking it gives `trimming_essence` (inventory, dropped if full; no XP): `essence.json` 1 + 1 each style/glow/design.
 - Smithing: `DustTrimRecipe` (one JSON per vanilla pattern) writes `trimsgalore:trim` with `Blend`, removes `minecraft:trim`; a vanilla trim drops ours (`SmithingTrimRecipeMixin`).
 
