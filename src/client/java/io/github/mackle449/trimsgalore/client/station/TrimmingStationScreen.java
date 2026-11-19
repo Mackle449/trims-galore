@@ -322,6 +322,7 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 			tabs[i].active = DesignEditor.PIECES[i] != editor.piece();
 		}
 		advancedButton.setMessage(Component.translatable("screen.trimsgalore.station." + (editor.advanced() ? "advanced.on" : "advanced.off")));
+		advancedButton.visible = !popupOpen; // under the popup
 		undoButton.active = editor.canUndo();
 		redoButton.active = editor.canRedo();
 		armorButton.setMessage(Component.translatable("screen.trimsgalore.station.armor." + ARMORS[armorIndex]));
@@ -462,6 +463,9 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 	}
 
 	private int swatchAt(double mx, double my) {
+		if (popupOpen) {
+			return -1;
+		}
 		for (int i = 0; i < 8; i++) {
 			int sx = leftPos + SWATCH_X + i * SWATCH_STEP;
 			int sy = topPos + SWATCH_Y;
@@ -496,12 +500,12 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 		syncWidgets();
 		drawPanel(g);
 		drawNet(g, mouseX, mouseY);
-		if (popupOpen) {
-			drawPopup(g);
-		}
 		drawSwatches(g);
 		drawPreview(g);
 		drawSlots(g);
+		if (popupOpen) {
+			drawPopup(g); // after the swatches it covers; its buttons are widgets, which draw after the background
+		}
 		g.textWithWordWrap(font, Component.translatable("screen.trimsgalore.station.status." + status().key),
 			leftPos + PREVIEW_X, topPos + 136, PREVIEW_W, TEXT_GRAY, false);
 		g.textWithWordWrap(font, Component.translatable("screen.trimsgalore.station.help"),
