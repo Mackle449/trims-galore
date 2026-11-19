@@ -2,8 +2,8 @@
 _Updated: 2026-11-18 - at most 45 lines; update in place, don't append._
 
 ## Goal right now
-Progression (`docs/plans/progression-roadmap.md`): tuner step 1 (#64) and grindstone + essence (#65) merged; journal
-#66 re-merging main. Then tuner steps 2-4, advancements last.
+Progression (`docs/plans/progression-roadmap.md`): tuner step 1 (#64), grindstone + essence (#65), journal (#66)
+merged. Next tuner steps 2-4, advancements last.
 
 ## Decisions for this phase (and why)
 - Design shading (user, 2026-11-10): local ramps + bevel + face light + noise/glints, constants tuned together vs vanilla.
@@ -21,16 +21,17 @@ Progression (`docs/plans/progression-roadmap.md`): tuner step 1 (#64) and grinds
   built now as the only essence source (1 + style + glow + design); journal holds at most 32 saved dusts.
 
 ## Done (newest first, keep the last few)
+- 2026-11-18 #66 Journal: item (book + template, template returned), attachment `trimsgalore:journal` (32 entries,
+  lenient load), offhand save/rename/delete payloads, `KnowledgeLevelsPayload` sync, `client/journal/JournalScreen`.
 - 2026-11-18 #65 Grindstone removes both trim components and gives `trimsgalore:trimming_essence` (user texture) to
   the inventory: 1 + style + glow + design (`essence.json`); GrindstoneMenuMixin + GrindstoneResultSlotMixin.
 - 2026-11-18 #64 Tuner step 1: pigment JSON (`data/minecraft/trimsgalore/pigment/`, regen
   `TRIMSGALORE_REGEN_PIGMENTS=1 ./gradlew test --tests '*PigmentGeneratorTest'`), `style_params` on trims (clamped,
   ranges in trim_style JSON), `DustPricing.price` -> `DustBill`; `dust_tuning.json` beside knowledge_levels.json.
-- 2026-11-18 #61 Knowledge gate (attachment `trimsgalore:knowledge`, `knowledge_levels.json`; see architecture.md).
 ## Next
-1. Merge #66 once re-merged. Then tuner step 2 (render `style_params`) and step 3 (block + screen; must
+1. Tuner step 2 (render `style_params`) and step 3 (block + screen; must
    sync pigments + tuning to clients, map the bill to items, cap/cache `nearest()` (O(n^3)), lenient param names).
-   Advancements last (need grind/write/tune/save triggers).
+   Journal gaps: tuner loading, tuned-palette dust preview, nothing writes mortar parts yet. Advancements last.
 2. User to see Slime, rainbow Pulsing, Twinkling, Magmatic in game. Station polish (mocked v106): no swatch digits,
    "Shades" preview, < > arrows; then step 4 (3D viewer). Drafts: `trim-removal.md`, `dust-separator.md`.
 3. Textures (user draws in workbench Paint; db `sprites`, pulled to repo): next journal, tuner faces.
