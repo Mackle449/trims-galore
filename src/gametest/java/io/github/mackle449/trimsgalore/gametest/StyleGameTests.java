@@ -572,7 +572,7 @@ public class StyleGameTests {
 		helper.assertFalse(tooltip(helper, goldDust(null)).contains("Glow"), "plain dust tooltip shows Glow");
 		ItemStack armor = trimmedArmor(helper, Optional.empty());
 		TrimsGaloreTrim t = armor.get(TrimsGaloreComponents.TRIM);
-		armor.set(TrimsGaloreComponents.TRIM, new TrimsGaloreTrim(t.pattern(), t.palette(), t.style(), true));
+		armor.set(TrimsGaloreComponents.TRIM, new TrimsGaloreTrim(t.pattern(), t.palette(), t.style(), true, t.styleParams()));
 		helper.assertTrue(tooltip(helper, armor).contains("Glow"), "armor tooltip:\n" + tooltip(helper, armor));
 		// Old data naming the removed style reads as glow with no style (dust and trim; the unit test covers the codec alone).
 		RegistryOps<Tag> ops = helper.getLevel().registryAccess().createSerializationContext(NbtOps.INSTANCE);

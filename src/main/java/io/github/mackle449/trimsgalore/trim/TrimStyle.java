@@ -6,6 +6,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.mackle449.trimsgalore.TrimsGalore;
+import java.util.Map;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
@@ -24,9 +25,11 @@ import net.minecraft.world.item.crafting.Ingredient;
  * {@link #KEY}. {@code additive} is the item(s) that give dust this style at the mortar; {@code effect} is how it
  * looks (code, see {@link StyleEffect}); {@code description} names it in tooltips. {@code uncolored} (optional,
  * default false; the effect must support it) means the additive alone, with no material, makes an uncolored dust
- * whose trim takes its colors from the effect ({@link PaletteSource.None}).
+ * whose trim takes its colors from the effect ({@link PaletteSource.None}). {@code params} (optional) declares the
+ * ranges of the style's advanced options a trim may set in {@code style_params} ({@link StyleParams}).
  */
-public record TrimStyle(Ingredient additive, StyleEffect effect, Component description, boolean uncolored) {
+public record TrimStyle(Ingredient additive, StyleEffect effect, Component description, boolean uncolored,
+		Map<String, StyleParamSpec> params) {
 	public static final ResourceKey<Registry<TrimStyle>> KEY = ResourceKey.createRegistryKey(TrimsGalore.id("trim_style"));
 
 	public static final Codec<TrimStyle> DIRECT_CODEC = RecordCodecBuilder.<TrimStyle>create(i -> i.group(
@@ -37,6 +40,14 @@ public record TrimStyle(Ingredient additive, StyleEffect effect, Component descr
 	).apply(i, (additive, effect, description, uncolored) -> new TrimStyle(additive, effect, description, uncolored))).validate(style -> !style.uncolored() || style.effect().supportsUncolored()
 		? DataResult.success(style)
 		: DataResult.error(() -> "uncolored is not supported by effect " + style.effect().kind().id()));
+
+	public TrimStyle {
+		params = Map.copyOf(params);
+	}
+
+	public TrimStyle(Ingredient additive, StyleEffect effect, Component description, boolean uncolored) {
+		this(additive, effect, description, uncolored, Map.of());
+	}
 
 	public TrimStyle(Ingredient additive, StyleEffect effect, Component description) {
 		this(additive, effect, description, false);
