@@ -13,7 +13,7 @@ after_merge_skip = ["*.md", "docs/**"] # skip after_merge when every changed fil
 worker_model = "claude-sonnet-5-5"     # Orca workers always run Claude Code
 worker_effort = "medium"
 safety_rules = [
-  "Never commit copied Mojang/vanilla assets or textures; all art is original",
+  "Never commit untouched copies of Mojang/vanilla assets; textures edited from vanilla ones are allowed (user, 2026-11-17)",
   "Prefer data-driven registries and JSON over mixins; any mixin needs a one-line comment saying why",
   "Gradle runs and GameTests have timeouts; never leave a runClient/runServer process running",
 ]

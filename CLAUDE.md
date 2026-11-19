@@ -15,7 +15,8 @@ how trims render, and more trim functionality (scope being designed; see HANDOFF
 ## Non-negotiables
 - Data-driven first: new patterns/materials go through vanilla registries and datapack/resource-pack JSON
   where possible; mixins only when no data or API route exists, and each mixin is minimal and documented.
-- Never ship copied Mojang assets or textures; all art is original.
+- Never ship untouched copies of Mojang assets or textures. Textures edited from vanilla ones are allowed
+  (user, 2026-11-17: common modding practice); runtime reads of vanilla assets stay preferred where they fit.
 - Workflow (HANDOFF, delegation, shipping): lean-project skill; this project's values are in
   `docs/claude/workflow.md`.
 
