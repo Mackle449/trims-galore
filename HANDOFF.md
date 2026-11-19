@@ -34,7 +34,7 @@ merged. Next tuner steps 2-4, advancements last.
    Journal gaps: tuner loading, tuned-palette dust preview, nothing writes mortar parts yet. Advancements last.
 2. User to see Slime, rainbow Pulsing, Twinkling, Magmatic in game. Station polish (mocked v106): no swatch digits,
    "Shades" preview, < > arrows; then step 4 (3D viewer). Drafts: `trim-removal.md`, `dust-separator.md`.
-3. Textures (user draws in workbench Paint; db `sprites`, pulled to repo): next journal, tuner faces.
+3. Textures (user draws in workbench Paint; db `sprites`, pulled to repo): next journal (tuner done: `dust_tuner_side`/`_bottom`, top = vanilla).
    Workbench (v146): https://claude.ai/artifact/GYzpwdBMmn2zx4cJGn34gx
 
 ## Gotchas / don'ts
