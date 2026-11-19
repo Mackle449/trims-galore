@@ -125,11 +125,26 @@ class JournalTest {
 
 		entries.add(blend("Dust 33", 33));
 		JournalData over = new JournalData(entries);
-		assertTrue(JournalData.CODEC.parse(JsonOps.INSTANCE, JournalEntry.CODEC.listOf().encodeStart(JsonOps.INSTANCE, entries).getOrThrow()).isError(), "33 on disk");
+		assertEquals(full, JournalData.CODEC.parse(JsonOps.INSTANCE, JournalEntry.CODEC.listOf().encodeStart(JsonOps.INSTANCE, entries).getOrThrow())
+			.getOrThrow(), "33 on disk keeps the first 32");
 		assertThrows(RuntimeException.class, () -> JournalData.STREAM_CODEC.encode(buf(), over));
 		ByteBuf forged = buf();
 		ByteBufCodecs.VAR_INT.encode(forged, 33);
 		assertThrows(DecoderException.class, () -> JournalData.STREAM_CODEC.decode(forged));
+	}
+
+	@Test
+	void aBadStoredEntryIsDroppedAndTheRestLoad() {
+		JournalEntry a = blend("A", 1);
+		JournalEntry c = colors("C");
+		var list = new com.google.gson.JsonArray();
+		list.add(JournalEntry.CODEC.encodeStart(JsonOps.INSTANCE, a).getOrThrow());
+		var bad = JournalEntry.CODEC.encodeStart(JsonOps.INSTANCE, blend("B", 2)).getOrThrow().getAsJsonObject();
+		bad.addProperty("name", "   "); // fails validation
+		list.add(bad);
+		list.add(new com.google.gson.JsonPrimitive(5)); // not even an entry
+		list.add(JournalEntry.CODEC.encodeStart(JsonOps.INSTANCE, c).getOrThrow());
+		assertEquals(List.of(a, c), JournalData.CODEC.parse(JsonOps.INSTANCE, list).getOrThrow().entries());
 	}
 
 	@Test

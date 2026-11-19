@@ -1,7 +1,8 @@
 package io.github.mackle449.trimsgalore.journal;
 
 import com.mojang.serialization.Codec;
-import com.mojang.serialization.DataResult;
+import com.mojang.serialization.Dynamic;
+import io.github.mackle449.trimsgalore.TrimsGalore;
 import io.netty.buffer.ByteBuf;
 import java.util.ArrayList;
 import java.util.List;
@@ -17,11 +18,30 @@ public record JournalData(List<JournalEntry> entries) {
 		entries = List.copyOf(entries);
 	}
 
-	public static final Codec<JournalData> CODEC = JournalEntry.CODEC.listOf().comapFlatMap(
-		list -> list.size() > MAX_ENTRIES
-			? DataResult.<JournalData>error(() -> "A journal holds at most " + MAX_ENTRIES + " dusts, got " + list.size())
-			: DataResult.success(new JournalData(list)),
-		JournalData::entries);
+	/**
+	 * Strict when writing; lenient when reading: an entry that no longer validates (a style or palette that became
+	 * invalid) is dropped and the rest are kept, with one log line per load. More than {@link #MAX_ENTRIES} keeps the first 32.
+	 */
+	public static final Codec<JournalData> CODEC = Codec.of(
+		JournalEntry.CODEC.listOf().comap(JournalData::entries),
+		Codec.PASSTHROUGH.listOf().map(JournalData::lenient));
+
+	private static JournalData lenient(List<? extends Dynamic<?>> stored) {
+		List<JournalEntry> kept = new ArrayList<>();
+		int dropped = 0;
+		for (Dynamic<?> dynamic : stored) {
+			var parsed = JournalEntry.CODEC.parse(dynamic);
+			if (parsed.result().isPresent() && kept.size() < MAX_ENTRIES) {
+				kept.add(parsed.result().get());
+			} else {
+				dropped++;
+			}
+		}
+		if (dropped > 0) {
+			TrimsGalore.LOGGER.warn("Dropped {} invalid or surplus journal entries while loading a player's journal", dropped);
+		}
+		return new JournalData(kept);
+	}
 
 	public static final StreamCodec<ByteBuf, JournalData> STREAM_CODEC =
 		JournalEntry.STREAM_CODEC.apply(ByteBufCodecs.list(MAX_ENTRIES)).map(JournalData::new, JournalData::entries);
