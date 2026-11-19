@@ -29,16 +29,22 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.equipment.trim.TrimPattern;
 
 /** Value of the {@code trimsgalore:trim} component. {@code style} is serialized as a plain style id, as it always was. */
-public record TrimsGaloreTrim(PatternSource pattern, PaletteSource palette, Optional<Holder<TrimStyle>> style, boolean glow) implements TooltipProvider {
-	/** {@code glow} is optional (missing = false); the removed Glowing style's id reads as glow true with no style. */
+public record TrimsGaloreTrim(PatternSource pattern, PaletteSource palette, Optional<Holder<TrimStyle>> style, boolean glow,
+		Optional<StyleParams> styleParams) implements TooltipProvider {
+	/**
+	 * {@code glow} is optional (missing = false); the removed Glowing style's id reads as glow true with no style.
+	 * {@code style_params} is optional (missing = the style's defaults) and is clamped to the style's declared ranges
+	 * on decode ({@link #sanitized()}), so old trims decode unchanged.
+	 */
 	public static final Codec<TrimsGaloreTrim> CODEC = RecordCodecBuilder.create(i -> i.group(
 		PatternSource.CODEC.fieldOf("pattern").forGetter(TrimsGaloreTrim::pattern),
 		PaletteSource.CODEC.fieldOf("palette").forGetter(TrimsGaloreTrim::palette),
 		TrimStyle.LENIENT.optionalFieldOf("style").forGetter(t -> t.style().map(Either::right)),
-		Codec.BOOL.optionalFieldOf("glow", false).forGetter(TrimsGaloreTrim::glow)
-	).apply(i, (pattern, palette, style, glow) -> {
+		Codec.BOOL.optionalFieldOf("glow", false).forGetter(TrimsGaloreTrim::glow),
+		StyleParams.CODEC.optionalFieldOf("style_params").forGetter(TrimsGaloreTrim::styleParams)
+	).apply(i, (pattern, palette, style, glow, params) -> {
 		TrimStyleComponent stored = TrimStyleComponent.fromStored(style, glow);
-		return new TrimsGaloreTrim(pattern, palette, stored.style(), stored.glow());
+		return new TrimsGaloreTrim(pattern, palette, stored.style(), stored.glow(), params).sanitized();
 	}));
 
 	public static final StreamCodec<RegistryFriendlyByteBuf, TrimsGaloreTrim> STREAM_CODEC = StreamCodec.composite(
@@ -46,7 +52,32 @@ public record TrimsGaloreTrim(PatternSource pattern, PaletteSource palette, Opti
 		PaletteSource.STREAM_CODEC, TrimsGaloreTrim::palette,
 		ByteBufCodecs.optional(TrimStyle.STREAM_CODEC), TrimsGaloreTrim::style,
 		ByteBufCodecs.BOOL, TrimsGaloreTrim::glow,
-		TrimsGaloreTrim::new);
+		ByteBufCodecs.optional(StyleParams.STREAM_CODEC), TrimsGaloreTrim::styleParams,
+		(pattern, palette, style, glow, params) -> new TrimsGaloreTrim(pattern, palette, style, glow, params).sanitized());
+
+	/** A trim with default style settings. */
+	public TrimsGaloreTrim(PatternSource pattern, PaletteSource palette, Optional<Holder<TrimStyle>> style, boolean glow) {
+		this(pattern, palette, style, glow, Optional.empty());
+	}
+
+	/**
+	 * This with {@code style_params} clamped to the style's declared ranges (dropped without a style). Params of a style
+	 * that is not resolved yet (a bare registry reference during early loading) are kept as they are.
+	 */
+	public TrimsGaloreTrim sanitized() {
+		if (styleParams.isEmpty()) {
+			return this;
+		}
+		Optional<StyleParams> clean;
+		if (style.isEmpty()) {
+			clean = Optional.empty();
+		} else if (!style.get().isBound()) {
+			return this;
+		} else {
+			clean = StyleParams.sanitize(styleParams, style.get().value().params());
+		}
+		return clean.equals(styleParams) ? this : new TrimsGaloreTrim(pattern, palette, style, glow, clean);
+	}
 
 	/** A trim with glow off. */
 	public TrimsGaloreTrim(PatternSource pattern, PaletteSource palette, Optional<Holder<TrimStyle>> style) {
