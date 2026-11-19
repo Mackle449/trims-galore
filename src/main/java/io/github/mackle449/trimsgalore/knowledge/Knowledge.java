@@ -11,6 +11,7 @@ import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentSyncPredicate;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -43,6 +44,7 @@ public final class Knowledge {
 	public static void register() {
 		TemplatePatterns.register();
 		KnowledgeLevels.register();
+		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> KnowledgeGate.forget(handler.getPlayer()));
 		ServerTickEvents.END_SERVER_TICK.register(server -> {
 			for (ServerPlayer player : server.getPlayerList().getPlayers()) {
 				if ((server.getTickCount() + player.getId()) % SCAN_INTERVAL == 0) {

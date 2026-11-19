@@ -22,8 +22,8 @@ final class KnowledgeCommand {
 
 	static void register(CommandDispatcher<CommandSourceStack> dispatcher, CommandBuildContext context) {
 		dispatcher.register(Commands.literal("trimsgalore")
-			.requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
 			.then(Commands.literal("knowledge")
+				.requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
 				.then(Commands.literal("get").executes(c -> get(c.getSource())))
 				.then(Commands.literal("set").then(Commands.argument("n", IntegerArgumentType.integer(0))
 					.executes(c -> set(c.getSource(), IntegerArgumentType.getInteger(c, "n")))))

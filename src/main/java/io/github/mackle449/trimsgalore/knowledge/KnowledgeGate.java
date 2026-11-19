@@ -2,7 +2,6 @@ package io.github.mackle449.trimsgalore.knowledge;
 
 import io.github.mackle449.trimsgalore.TrimsGalore;
 import io.github.mackle449.trimsgalore.item.TrimsGaloreItems;
-import io.github.mackle449.trimsgalore.recipe.DustTrimRecipe;
 import io.github.mackle449.trimsgalore.trim.PaletteSource;
 import io.github.mackle449.trimsgalore.trim.TrimStyle;
 import io.github.mackle449.trimsgalore.trim.TrimStyleComponent;
@@ -87,11 +86,11 @@ public final class KnowledgeGate {
 		return result.is(TrimsGaloreItems.TRIMMING_DUST) ? Math.max(needed, dustLevel(result)) : needed;
 	}
 
-	/** Level a smithing result needs: the recipe's own level, and a dust-trim result's style/glow/uncolored. */
+	/** Level a smithing result needs: the recipe's own level, and its trim's style/glow/uncolored. */
 	public static int smithingLevel(RecipeHolder<?> holder, ItemStack result) {
 		int needed = KnowledgeLevels.current().recipe(holder.id().identifier());
 		TrimsGaloreTrim trim = result.get(TrimsGaloreComponents.TRIM);
-		if (holder.value() instanceof DustTrimRecipe && trim != null) {
+		if (trim != null) { // any recipe that writes a trimsgalore:trim (dust trims, designs) is checked for style/glow/uncolored
 			needed = Math.max(needed, trimLevel(trim));
 		}
 		return needed;
@@ -119,24 +118,33 @@ public final class KnowledgeGate {
 		return allow(player, KnowledgeLevels.current().feature(feature));
 	}
 
-	/** Crafters have no player, so they craft only ungated recipes: false if the recipe or its dust result needs any level. */
-	public static boolean crafterMayCraft(RecipeHolder<?> holder, CraftingInput input) {
+	/**
+	 * The level a crafting recipe's result needs. Only our recipes can have a gated result style, so only they are
+	 * assembled here (a second assemble: the vanilla one happens after the wrapped call, and the mixin's capture point
+	 * has no result yet; hooking assemble instead would lose the recipe id).
+	 */
+	private static int requiredCraftLevel(RecipeHolder<?> holder, CraftingInput input) {
 		Identifier id = holder.id().identifier();
 		ItemStack result = ItemStack.EMPTY;
 		if (TrimsGalore.MOD_ID.equals(id.getNamespace()) && holder.value() instanceof CraftingRecipe recipe) {
 			result = recipe.assemble(input);
 		}
-		return craftLevel(id, result) <= 0;
+		return craftLevel(id, result);
+	}
+
+	/** Crafters have no player, so they craft only ungated recipes: false if the recipe or its dust result needs any level. */
+	public static boolean crafterMayCraft(RecipeHolder<?> holder, CraftingInput input) {
+		return requiredCraftLevel(holder, input) <= 0;
 	}
 
 	/** Whether {@code player} may craft {@code holder}'s result from {@code input} (the result slot stays empty if not). */
 	public static boolean allowCraft(ServerPlayer player, RecipeHolder<?> holder, CraftingInput input) {
-		Identifier id = holder.id().identifier();
-		ItemStack result = ItemStack.EMPTY;
-		if (TrimsGalore.MOD_ID.equals(id.getNamespace()) && holder.value() instanceof CraftingRecipe recipe) {
-			result = recipe.assemble(input); // only our recipes can have a gated result style; vanilla's are not assembled twice
-		}
-		return allow(player, craftLevel(id, result));
+		return allow(player, requiredCraftLevel(holder, input));
+	}
+
+	/** Forgets a player's refusal cooldown (on disconnect). */
+	public static void forget(ServerPlayer player) {
+		LAST_REFUSAL.remove(player.getUUID());
 	}
 
 	/**
@@ -153,6 +161,7 @@ public final class KnowledgeGate {
 			return;
 		}
 		results.setItem(0, ItemStack.EMPTY);
+		results.setRecipeUsed(null); // a denied recipe must never be awarded
 		menu.setRemoteSlot(resultSlot, ItemStack.EMPTY);
 		server.connection.send(new ClientboundContainerSetSlotPacket(menu.containerId, menu.incrementStateId(), resultSlot, ItemStack.EMPTY));
 	}

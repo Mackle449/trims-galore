@@ -12,6 +12,10 @@ import net.minecraft.resources.Identifier;
 
 /** The trim patterns a player has recorded (their ids); the size is their knowledge level. Immutable. */
 public record KnowledgeData(Set<Identifier> patterns) {
+	public KnowledgeData {
+		patterns = Collections.unmodifiableSet(new LinkedHashSet<>(patterns));
+	}
+
 	public static final KnowledgeData EMPTY = new KnowledgeData(Set.of());
 
 	public static final Codec<KnowledgeData> CODEC = Identifier.CODEC.listOf().xmap(KnowledgeData::of, data -> new ArrayList<>(data.patterns()));

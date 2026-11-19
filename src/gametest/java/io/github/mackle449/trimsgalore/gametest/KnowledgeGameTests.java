@@ -172,4 +172,25 @@ public class KnowledgeGameTests {
 		helper.assertTrue(glow.isEmpty(), "glow dust autocrafted");
 		helper.succeed();
 	}
+
+	@GameTest
+	public void designSmithingChecksTheDustStyle(GameTestHelper helper) {
+		ItemStack written = new ItemStack(TrimsGaloreItems.WRITTEN_TRIM_TEMPLATE);
+		written.set(TrimsGaloreComponents.DESIGN, new io.github.mackle449.trimsgalore.trim.TrimDesign(java.util.Optional.of("Test"),
+			io.github.mackle449.trimsgalore.trim.Cells.empty().with(22, 24, io.github.mackle449.trimsgalore.trim.Cells.DRAWN), io.github.mackle449.trimsgalore.trim.Cells.empty()));
+		ItemStack voided = goldDust();
+		voided.set(TrimsGaloreComponents.STYLE, new TrimStyleComponent(helper.getLevel().registryAccess().lookupOrThrow(TrimStyle.KEY)
+			.getOrThrow(ResourceKey.create(TrimStyle.KEY, TrimsGalore.id("voided")))));
+		for (int[] c : new int[][] {{11, 0}, {15, 1}}) {
+			ServerPlayer player = Knows.player(helper, c[0]);
+			SmithingMenu menu = new SmithingMenu(1, player.getInventory(), ContainerLevelAccess.create(helper.getLevel(), BlockPos.ZERO));
+			menu.getSlot(SmithingMenu.TEMPLATE_SLOT).set(written.copy());
+			menu.getSlot(SmithingMenu.BASE_SLOT).set(new ItemStack(Items.IRON_CHESTPLATE));
+			menu.getSlot(SmithingMenu.ADDITIONAL_SLOT).set(voided.copy());
+			menu.slotsChanged(menu.getSlot(SmithingMenu.BASE_SLOT).container);
+			boolean has = !menu.getSlot(SmithingMenu.RESULT_SLOT).getItem().isEmpty();
+			helper.assertTrue(has == (c[1] == 1), "design + voided dust at level " + c[0] + ": result " + has);
+		}
+		helper.succeed();
+	}
 }
