@@ -3,7 +3,7 @@ _Updated: 2026-11-19 - at most 45 lines; update in place, don't append._
 
 ## Goal right now
 Progression (`docs/plans/progression-roadmap.md`): tuner step 1 (#64), grindstone (#65), journal (#66), stylish
-gem (#68) merged. Worker `trim-shards` running; station journal-design list being mocked. Then tuner steps 2-4.
+gem (#68), trim shards (#69) merged. Worker `journal-designs` running (mock v161). Then tuner steps 2-4.
 
 ## Decisions for this phase (and why)
 - Design shading (user, 2026-11-10): local ramps + bevel + face light + noise/glints, constants tuned together vs vanilla.
@@ -18,25 +18,26 @@ gem (#68) merged. Worker `trim-shards` running; station journal-design list bein
   break-it toggle for edge cases; settled style by style; discuss options before mocking.
 - Rule (user, 2026-11-11): standard = tuner defaults; workbench = game's exact math (pinned JUnit).
 - 2026-11-18 (user): pigments = generated JSON from the client jar (servers lack palette PNGs); grindstone removal
-  built now as the only essence source (1 + style + glow + design); journal holds at most 32 saved dusts.
+  built now as the only shards source (1 + style + glow + design); journal holds at most 32 saved dusts.
 - 2026-11-19 (user): essence -> trim shards; station = smithing table + 4 shards (corners) + 4 any templates (edges);
   copy = 7 diamonds + crying obsidian + written/blank -> 2; station writes journal-saved designs onto a blank
   (designs saved offhand like dusts, own list); Dust Tuner recipe + gradient palette (pins) in `dust-tuner.md`.
 
 ## Done (newest first, keep the last few)
-- 2026-11-18 #65 grindstone essence, #66 journal (attachment `trimsgalore:journal`, offhand payloads), #67 tuner textures.
-- 2026-11-19 #68 `trimsgalore:stylish_gem` (diamond + 4 essence, placeholder texture): gem + styled dust = special
+- 2026-11-19 #69 `trimsgalore:trim_shards` (was trimming_essence; no item alias, old stacks vanish; `shards.json`,
+  `ShardRules`, tuning keys `shards_item/_count`); station recipe uses `#trimsgalore:any_trim_templates`;
+  `copy_template` replaces copy_written_template; blank/written textures split.
+- 2026-11-19 #68 `trimsgalore:stylish_gem` (diamond + 4 shards, placeholder texture): gem + styled dust = special
   dust, gem consumed; "uncolored" -> "special" everywhere, old name read only by KnowledgeLevels + TrimStyle codecs.
 ## Next
-0. Review/merge `trim-shards` PR (spec `.git/lean/specs/trim-shards.md`). Mock station design list (Station tab),
-   then dispatch journal designs + station write (offhand save, own list, cap 32 assumed).
+0. Review/merge `journal-designs` PR (spec `.git/lean/specs/journal-designs.md`); user checks station in game.
 1. Tuner step 2 (render `style_params`) and step 3 (block + screen; must
    sync pigments + tuning to clients, map the bill to items, cap/cache `nearest()` (O(n^3)), lenient param names).
    Journal gaps: tuner loading, tuned-palette dust preview, nothing writes mortar parts yet. Advancements last.
 2. User to see Slime, rainbow Pulsing, Twinkling, Magmatic in game. Station polish (mocked v106): no swatch digits,
    "Shades" preview, < > arrows; then step 4 (3D viewer). Drafts: `trim-removal.md`, `dust-separator.md`.
 3. Textures (user draws in workbench Paint; db `sprites`, pulled to repo): next journal.
-   Workbench (v160; Paint: stylish_gem, trim shards may be redrawn): https://claude.ai/artifact/GYzpwdBMmn2zx4cJGn34gx
+   Workbench (v161; Paint: stylish_gem, trim shards may be redrawn): https://claude.ai/artifact/GYzpwdBMmn2zx4cJGn34gx
 
 ## Gotchas / don'ts
 - See `docs/claude/architecture.md` (data, wire ids, mixins, test notes); keep it at 80 lines or fewer.
