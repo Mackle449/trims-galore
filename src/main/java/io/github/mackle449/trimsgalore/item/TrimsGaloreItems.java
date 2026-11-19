@@ -22,6 +22,9 @@ public final class TrimsGaloreItems {
 	public static final Item MORTAR_AND_PESTLE =
 		register("mortar_and_pestle", Item::new, new Item.Properties().stacksTo(1).durability(64).enchantable(10));
 
+	/** Only source: grinding a trim off armor at a grindstone (see {@code Grinding}). */
+	public static final Item TRIMMING_ESSENCE = register("trimming_essence", Item::new, new Item.Properties());
+
 	/** Crafted from a netherite upgrade template and later-game materials; the trimming station (step 3) writes it. */
 	public static final Item BLANK_TRIM_TEMPLATE = register("blank_trim_template", Item::new, new Item.Properties());
 	/**
@@ -51,6 +54,9 @@ public final class TrimsGaloreItems {
 		CreativeModeTabEvents.modifyOutputEvent(
 			ResourceKey.create(Registries.CREATIVE_MODE_TAB, Identifier.withDefaultNamespace("ingredients")))
 			.register(entries -> entries.accept(BLANK_TRIM_TEMPLATE));
+		CreativeModeTabEvents.modifyOutputEvent(
+			ResourceKey.create(Registries.CREATIVE_MODE_TAB, Identifier.withDefaultNamespace("ingredients")))
+			.register(entries -> entries.accept(TRIMMING_ESSENCE));
 		CreativeModeTabEvents.modifyOutputEvent(
 			ResourceKey.create(Registries.CREATIVE_MODE_TAB, Identifier.withDefaultNamespace("tools_and_utilities")))
 			.register(entries -> entries.accept(MORTAR_AND_PESTLE));
