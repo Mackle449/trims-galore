@@ -35,6 +35,7 @@ Permanent decisions and gotchas; specs in `docs/plans/` hold the why (styles: `p
   Levels are data: `trimsgalore/knowledge_levels.json` (recipes, styles, `glow`, `uncolored`, `features`; missing = 0; `KnowledgeLevels`). `KnowledgeGate`: below the level a
   craft/smithing result is empty and the station won't open (action bar + fail sound); dust results check style/glow/uncolored. `/trimsgalore knowledge get|set|record|reset`
   (op 2). Tags `#trimsgalore:trim_templates` (blank recipe), `#trimsgalore:mortar_stone`.
+- Grinding (user, 2026-11-18; `grindstone/`): a lone trimmed piece in a grindstone loses both trims; taking it gives `trimming_essence` (inventory, dropped if full; no XP): `essence.json` 1 + 1 each style/glow/design.
 - Smithing: `DustTrimRecipe` (one JSON per vanilla pattern) writes `trimsgalore:trim` with `Blend`, removes `minecraft:trim`; a vanilla trim drops ours (`SmithingTrimRecipeMixin`).
 
 ## Rendering (client)
@@ -64,11 +65,10 @@ Permanent decisions and gotchas; specs in `docs/plans/` hold the why (styles: `p
     (`EchoBlooms`, pure): sounds, entity hits, damage; a live trigger gives a wearer its own overlay, passive echoes 4 groups.
 - Designs (`DesignShader`, pure): local shading per piece (`PieceSurface`), tuned by eye 2026-11-10; pinned cells exact.
 
-## Mixins (8; data/API routes first, each documented in its file)
-- `EquipmentLayerRendererMixin`: armor trim; style light, texture swaps (pulsing, slime, magmatic), the twinkling overlay
-  pass, Voided's mesh. `LivingEntityDamageEventMixin`: Echoing hit blooms. `RenderTypeAccessor`: invoker for package-private
-  `RenderType.create`. `ResultSlotMixin`: mortar Unbreaking. `SmithingTrimRecipeMixin`: a vanilla trim drops ours.
-  `CraftingMenuMixin`/`SmithingMenuMixin`/`CrafterBlockMixin`: knowledge gate (Crafters only craft level-0 recipes). Access widener: `SmithingTrimRecipe.pattern`.
+## Mixins (10; data/API routes first, each documented in its file)
+- `EquipmentLayerRendererMixin`: armor trim; style light, texture swaps (pulsing, slime, magmatic), the twinkling overlay pass, Voided's mesh. `LivingEntityDamageEventMixin`: Echoing hit blooms. `RenderTypeAccessor`: invoker for
+  package-private `RenderType.create`. `ResultSlotMixin`: mortar Unbreaking. `SmithingTrimRecipeMixin`: a vanilla trim drops ours. `CraftingMenuMixin`/`SmithingMenuMixin`/`CrafterBlockMixin`: knowledge gate (Crafters level-0 only).
+  `GrindstoneMenuMixin`/`GrindstoneResultSlotMixin`: trim removal, essence. Access widener: `SmithingTrimRecipe.pattern`, `GrindstoneMenu.repairSlots`.
 
 ## Testing notes
 - Client classes and the MC client jar's assets are on the JUnit classpath: pure render logic is tested in `src/test`.
