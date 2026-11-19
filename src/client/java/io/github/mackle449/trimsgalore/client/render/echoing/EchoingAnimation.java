@@ -16,7 +16,7 @@ import java.util.Set;
  * exactly 8 colors, so rank = shade). Frames cross-fade by interpolating that index (the workbench {@code sculkIdx}),
  * quantized to {@link #STEPS} sub-steps per source frame so the texture cache sees a bounded set of frames.
  *
- * <p>Sampling is 1:1 with tiling, like {@link LavaAnimation}. Uncolored trims draw with {@link #palette()}: the
+ * <p>Sampling is 1:1 with tiling, like {@link LavaAnimation}. Special trims draw with {@link #palette()}: the
  * texture's own colors in rank order, so integer indices give its exact pixels.
  */
 public final class EchoingAnimation {
@@ -92,7 +92,7 @@ public final class EchoingAnimation {
 		return Arrays.copyOf(rankedColors, rankedColors.length);
 	}
 
-	/** The texture's own colors as a palette (rank order): what uncolored trims draw with. */
+	/** The texture's own colors as a palette (rank order): what special trims draw with. */
 	public TrimPalette palette() {
 		return palette;
 	}

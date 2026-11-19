@@ -19,7 +19,7 @@ import net.minecraft.world.item.component.TooltipProvider;
 
 /**
  * Value of {@code trimsgalore:style} on dust: its optional style and its glow flag. Dust with this and no
- * {@code trimsgalore:dust} is uncolored dust (it must then have a style), and its tooltip says so.
+ * {@code trimsgalore:dust} is special dust (it must then have a style), and its tooltip says so.
  * Serialized as the style's plain id when there is a style and no glow (as it always was), else as
  * {@code {style?, glow?}}; the removed Glowing style's id reads as {@code glow = true} with no style.
  */
@@ -59,7 +59,7 @@ public record TrimStyleComponent(Optional<Holder<TrimStyle>> style, boolean glow
 	@Override
 	public void addToTooltip(Item.TooltipContext context, Consumer<Component> consumer, TooltipFlag flag, DataComponentGetter components) {
 		if (style.isPresent() && components.get(TrimsGaloreComponents.DUST) == null) {
-			consumer.accept(Component.translatable(TrimStyle.UNCOLORED_KEY).withStyle(ChatFormatting.GRAY));
+			consumer.accept(Component.translatable(TrimStyle.SPECIAL_KEY).withStyle(ChatFormatting.GRAY));
 		}
 		style.ifPresent(s -> consumer.accept(s.value().tooltipLine()));
 		if (glow) {

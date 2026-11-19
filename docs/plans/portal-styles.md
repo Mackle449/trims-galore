@@ -25,7 +25,7 @@ like an end portal (Voided), animated on worn armor, icons, held/dropped items a
   frames and timing), like magmatic does with lava: value = the portal's luminance, shade from the trim's palette in
   OKLab, so a gold trim swirls gold and a diamond trim swirls cyan. Light (user): emissive like the portal block
   (block light 11 equivalent, not full-bright).
-- **Uncolored:** yes (`"uncolored": true`): uncolored dust shows the portal's own purple.
+- **Special:** yes (`"special": true`): special dust shows the portal's own purple.
 - **Data route (shipped):** `trimsgalore:animated_texture` effect (`source`, `speed`, `light`) on the lava machinery, gateway as data; magmatic kept as its own effect (pixel-identical). Planned params were
   (`source` texture, `hot_color` optional, `light`), and express magmatic and nether portal as data on it. Magmatic's
   output must stay pixel-identical (client GameTest compares against the current shots); if that refactor costs
@@ -40,7 +40,7 @@ an input, recolored by the palette; the no-custom-shader rule is waived for Void
   texture's own shades.
 - **Recolor:** layer i takes palette shade `round(7 - i*7/15)` (back dark, front light) in linear RGB, scaled so its
   strongest channel equals vanilla's color's strongest channel, times the style's `brightness` (default 1.25, max 2;
-  workbench v31 `epTints`; v29's luminance match over-drove reds). Uncolored dust: vanilla's colors, exact.
+  workbench v31 `epTints`; v29's luminance match over-drove reds). Special dust: vanilla's colors, exact.
 - **Shader, no Mojang code committed:** vanilla's fragment source is read from client resources at runtime and the
   `COLORS` constant is patched into a 32x1 color-strip sampler (`Sampler2`, 16 bits per channel); the vanilla vertex
   shader is used by id. Our pipeline is compiled with our own `ShaderSource` and inserted into the current
@@ -54,12 +54,12 @@ an input, recolored by the palette; the no-custom-shader rule is waived for Void
   reload; drawn designs work through their generated base. Sentry: tens of quads per piece, not thousands.
 - **GUI:** the screen-space effect renders in the GUI item atlas and animates; no static fallback was needed.
 - **Iris:** Iris ignores mod core shaders while a shader pack is in use, so then the same mesh draws with vanilla's
-  `END_PORTAL` pipeline (uncolored sky, which the pack may restyle). Detected by reflection, no dependency; untested.
-- **Additive:** `minecraft:dragon_breath`; `"uncolored": true`; armor tooltip "Material: Void".
+  `END_PORTAL` pipeline (special sky, which the pack may restyle). Detected by reflection, no dependency; untested.
+- **Additive:** `minecraft:dragon_breath`; `"special": true`; armor tooltip "Material: Void".
 
 ## Steps
 1. Gateway: effect (or `animated_texture` refactor), style JSON, lang, JUnit for the recolor math;
-   magmatic stays identical. Uncolored path.
+   magmatic stays identical. Special path.
 2. Voided (done): spike (patched shader on a per-texel mesh: worn, item, GUI), then the mesh builder (pure, JUnit),
    effect, style JSON, lang, colors (JUnit against the mockup formula). No new mixin.
 3. Icons, held/dropped items, dust icon for both; one client GameTest pass at the end (project rule), screenshots

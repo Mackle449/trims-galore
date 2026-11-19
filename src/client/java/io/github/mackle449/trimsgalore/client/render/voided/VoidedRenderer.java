@@ -4,7 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import io.github.mackle449.trimsgalore.client.render.CustomTrimTextures;
 import io.github.mackle449.trimsgalore.client.render.LruCache;
-import io.github.mackle449.trimsgalore.client.render.UncoloredPresets;
+import io.github.mackle449.trimsgalore.client.render.SpecialPresets;
 import io.github.mackle449.trimsgalore.trim.PaletteSource;
 import io.github.mackle449.trimsgalore.trim.StyleEffect;
 import io.github.mackle449.trimsgalore.trim.TrimPalette;
@@ -61,14 +61,14 @@ public final class VoidedRenderer {
 		return style.isPresent() && style.get().value().effect() instanceof StyleEffect.EndPortal;
 	}
 
-	/** The brightness to draw with: the uncolored preset's for an uncolored trim, else the style's (else the default). */
+	/** The brightness to draw with: the special preset's for a special trim, else the style's (else the default). */
 	public static float brightness(PaletteSource source, Optional<Holder<TrimStyle>> style) {
-		return UncoloredPresets.effect(source, style).orElse(null) instanceof StyleEffect.EndPortal e
+		return SpecialPresets.effect(source, style).orElse(null) instanceof StyleEffect.EndPortal e
 			? e.brightness() : StyleEffect.EndPortal.DEFAULT_BRIGHTNESS;
 	}
 
 	/**
-	 * Vanilla's 16 layer colors (for the uncolored preset palette), compiling the pipeline if needed; empty if it can't
+	 * Vanilla's 16 layer colors (for the special preset palette), compiling the pipeline if needed; empty if it can't
 	 * be built or an Iris shader pack draws vanilla's end portal instead.
 	 */
 	public static Optional<float[]> vanillaColors() {
@@ -79,7 +79,7 @@ public final class VoidedRenderer {
 	}
 
 	/**
-	 * The 16 layer colors for a palette (an uncolored trim's preset palette) and brightness; empty if the pipeline can't
+	 * The 16 layer colors for a palette (a special trim's preset palette) and brightness; empty if the pipeline can't
 	 * be built. Under an Iris shader pack the colors are unused (vanilla's end portal type draws).
 	 */
 	public static Optional<float[]> colors(TrimPalette palette, float brightness) {

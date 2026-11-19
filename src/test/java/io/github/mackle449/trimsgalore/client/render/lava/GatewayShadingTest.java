@@ -76,7 +76,7 @@ class GatewayShadingTest {
 	@Test
 	void gatewayEffectGlowsAtBlockLightEleven() {
 		StyleEffect.AnimatedTexture gateway = new StyleEffect.AnimatedTexture(Identifier.withDefaultNamespace("block/nether_portal"), 1f, 11);
-		assertTrue(gateway.supportsUncolored());
+		assertTrue(gateway.supportsSpecial());
 		StyleRenderer.Look look = StyleRenderer.designedLook(gateway);
 		assertTrue(look.animated());
 		assertEquals(11, look.lightEmission());

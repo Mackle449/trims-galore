@@ -1,6 +1,6 @@
 {
 	"additive": "minecraft:echo_shard",
-	"uncolored": true,
+	"special": true,
 	"effect": {
 		"type": "trimsgalore:echoing",
 		"source": "minecraft:block/sculk"

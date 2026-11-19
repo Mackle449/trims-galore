@@ -6,7 +6,7 @@ import io.github.mackle449.trimsgalore.client.render.ItemTrimLayers;
 import io.github.mackle449.trimsgalore.client.render.LavaTrims;
 import io.github.mackle449.trimsgalore.client.render.StyleRenderer;
 import io.github.mackle449.trimsgalore.client.render.TrimOverlays;
-import io.github.mackle449.trimsgalore.client.render.UncoloredPresets;
+import io.github.mackle449.trimsgalore.client.render.SpecialPresets;
 import io.github.mackle449.trimsgalore.client.render.echoing.EchoingTrims;
 import io.github.mackle449.trimsgalore.client.render.slime.SlimeTrims;
 import io.github.mackle449.trimsgalore.client.render.overlay.OverlayMask;
@@ -33,7 +33,7 @@ import org.joml.Matrix4fc;
 
 /**
  * Wraps the {@code trimming_dust} item model: a dust with a resolvable composition draws vanilla's redstone
- * texture (read from resources at runtime) recolored with its blended palette (uncolored dust: its style's preset
+ * texture (read from resources at runtime) recolored with its blended palette (special dust: its style's preset
  * palette); anything else falls through to the static model (plain vanilla redstone).
  */
 public final class TrimmingDustItemModel extends WrapperBakedItemModel {
@@ -50,14 +50,14 @@ public final class TrimmingDustItemModel extends WrapperBakedItemModel {
 	}
 
 	/**
-	 * The icon palette for a dust stack (no armor overrides): its blend, or for uncolored dust (a style, no composition)
-	 * the style's preset palette ({@link UncoloredPresets}); empty falls back to the static model.
+	 * The icon palette for a dust stack (no armor overrides): its blend, or for special dust (a style, no composition)
+	 * the style's preset palette ({@link SpecialPresets}); empty falls back to the static model.
 	 */
 	public static Optional<TrimPalette> iconPalette(ItemStack stack) {
 		DustComposition composition = stack.get(TrimsGaloreComponents.DUST);
 		return composition != null
 			? BlendPaletteResolver.resolve(composition, Optional.empty())
-			: UncoloredPresets.palette(new PaletteSource.None(), style(stack));
+			: SpecialPresets.palette(new PaletteSource.None(), style(stack));
 	}
 
 	private static Optional<Holder<TrimStyle>> style(ItemStack stack) {
@@ -87,7 +87,7 @@ public final class TrimmingDustItemModel extends WrapperBakedItemModel {
 		}
 		TrimPalette colors = palette.get();
 		Optional<Holder<TrimStyle>> style = style(stack);
-		// Uncolored dust has no composition: palette None (its colors above are the preset's), so the style's preset
+		// Special dust has no composition: palette None (its colors above are the preset's), so the style's preset
 		// settings apply below.
 		PaletteSource source = stack.get(TrimsGaloreComponents.DUST) == null ? new PaletteSource.None() : new PaletteSource.Colors(colors);
 		// Voided: the redstone shape's texels show the end portal sky in palette shades.

@@ -19,11 +19,11 @@ public sealed interface StyleEffect {
 	Kind kind();
 
 	/**
-	 * True if the effect has an uncolored preset (client {@code UncoloredPresets}: a palette reproducing the style's own
+	 * True if the effect has a special preset (client {@code SpecialPresets}: a palette reproducing the style's own
 	 * look plus its settings) to draw a trim with no palette ({@link PaletteSource.None}); a style may set
-	 * {@code "uncolored": true} only on such an effect.
+	 * {@code "special": true} only on such an effect.
 	 */
-	default boolean supportsUncolored() {
+	default boolean supportsSpecial() {
 		return false;
 	}
 
@@ -43,7 +43,7 @@ public sealed interface StyleEffect {
 		float glow();
 
 		@Override
-		default boolean supportsUncolored() {
+		default boolean supportsSpecial() {
 			return true;
 		}
 	}
@@ -74,9 +74,9 @@ public sealed interface StyleEffect {
 			return depth > 0 && depth <= MAX_DEPTH;
 		}
 
-		/** Uncolored = a preset: the rainbow pulse (client {@code RainbowPulse}), each pulse coming back as the next color. */
+		/** Special = a preset: the rainbow pulse (client {@code RainbowPulse}), each pulse coming back as the next color. */
 		@Override
-		public boolean supportsUncolored() {
+		public boolean supportsSpecial() {
 			return true;
 		}
 
@@ -124,9 +124,9 @@ public sealed interface StyleEffect {
 			this(DEFAULT_SPARKLES_PER_TICK, DEFAULT_SPARKLE_TICKS);
 		}
 
-		/** Uncolored = the opal preset (client {@code UncoloredPresets}): random opal shade per sparkle. */
+		/** Special = the opal preset (client {@code SpecialPresets}): random opal shade per sparkle. */
 		@Override
-		public boolean supportsUncolored() {
+		public boolean supportsSpecial() {
 			return true;
 		}
 
@@ -147,7 +147,7 @@ public sealed interface StyleEffect {
 	/**
 	 * The trim itself becomes flowing lava: vanilla's animated lava texture, read at runtime, drives the trim's
 	 * shading (a glowing crack): bright lava = palette shade 0, dark lava = shade 5. {@code source} picks the texture,
-	 * {@code speed} multiplies time (1 = vanilla pace). Uncolored = a preset palette taken from the lava's own colors by
+	 * {@code speed} multiplies time (1 = vanilla pace). Special = a preset palette taken from the lava's own colors by
 	 * brightness, shaded over the whole palette (0 to 7).
 	 */
 	record Magmatic(Source source, float speed) implements Animated {
@@ -224,7 +224,7 @@ public sealed interface StyleEffect {
 	 * ({@code source}, read at runtime, never copied): value = the texture's luminance, shade from the trim's palette
 	 * in OKLab, the trim's own shades ignored. {@code light} is the block light the trim glows at (0-15, default 15);
 	 * {@code speed} multiplies time. Gateway (the nether portal) is this effect as data: {@code block/nether_portal},
-	 * light 11, shading over the whole palette (lightest 0, darkest 7). Uncolored = a preset palette taken from the
+	 * light 11, shading over the whole palette (lightest 0, darkest 7). Special = a preset palette taken from the
 	 * texture's own colors by brightness. Like {@link Magmatic} it is palette shades only.
 	 */
 	record AnimatedTexture(Identifier source, float speed, int light) implements Animated {
@@ -264,8 +264,8 @@ public sealed interface StyleEffect {
 	/**
 	 * The end portal's starry sky (Voided): every trim texel shows vanilla's {@code end_portal} shader (read at
 	 * runtime), its 16 layer colors replaced by palette shades scaled to vanilla's peak channel per layer, times
-	 * {@code brightness} (default 2, up to 8). Uncolored = a preset palette of vanilla's own layer colors at brightness 2
-	 * (client {@code UncoloredPresets}). Screen-fixed, ignores world light, the trim's own shades ignored.
+	 * {@code brightness} (default 2, up to 8). Special = a preset palette of vanilla's own layer colors at brightness 2
+	 * (client {@code SpecialPresets}). Screen-fixed, ignores world light, the trim's own shades ignored.
 	 */
 	record EndPortal(float brightness) implements StyleEffect {
 		public static final float DEFAULT_BRIGHTNESS = 2.0f;
@@ -292,7 +292,7 @@ public sealed interface StyleEffect {
 		}
 
 		@Override
-		public boolean supportsUncolored() {
+		public boolean supportsSpecial() {
 			return true;
 		}
 
@@ -306,7 +306,7 @@ public sealed interface StyleEffect {
 	 * Living sculk (Echoing): the trim shows a vanilla animated texture ({@code source}, default {@code block/sculk},
 	 * read at runtime, never copied) whose distinct colors, ranked by luminance (lightest first), map one for one onto
 	 * the palette's shades; the trim's own shades are ignored. Light specks glow full-bright and nearby sounds set off
-	 * client-side blooms (looks only). Uncolored = a preset palette of the texture's own 8 colors.
+	 * client-side blooms (looks only). Special = a preset palette of the texture's own 8 colors.
 	 */
 	record Echoing(Identifier source) implements StyleEffect {
 		public static final Identifier DEFAULT_SOURCE = Identifier.withDefaultNamespace("block/sculk");
@@ -325,7 +325,7 @@ public sealed interface StyleEffect {
 		}
 
 		@Override
-		public boolean supportsUncolored() {
+		public boolean supportsSpecial() {
 			return true;
 		}
 
@@ -341,8 +341,8 @@ public sealed interface StyleEffect {
 	 * {@code mix} (0 = only the gradient, 1 = no gradient). {@code shape} is the wave ({@code tri} 0..1..0, {@code sine},
 	 * {@code saw} 1..0 dark to light). {@code trim_brightness} (0..1) moves each color's OKLab lightness toward the texel's
 	 * own shade lightness, so flat palettes still show the trim's shading. No lighting change. Standard style: period 60
-	 * ticks (one step per tick), band 24 px, tri, mix 0.3, trim brightness 0. Uncolored = a preset (rainbow, saw, mix 0,
-	 * trim brightness 1; client {@code UncoloredPresets}).
+	 * ticks (one step per tick), band 24 px, tri, mix 0.3, trim brightness 0. Special = a preset (rainbow, saw, mix 0,
+	 * trim brightness 1; client {@code SpecialPresets}).
 	 */
 	record Slime(int periodTicks, float bandPx, float mix, Shape shape, float trimBrightness) implements StyleEffect {
 		public static final int DEFAULT_PERIOD_TICKS = 60;
@@ -407,7 +407,7 @@ public sealed interface StyleEffect {
 		}
 
 		@Override
-		public boolean supportsUncolored() {
+		public boolean supportsSpecial() {
 			return true;
 		}
 

@@ -16,14 +16,14 @@ while keeping the pattern, and then re-dust or re-trim that piece.
    essence), which becomes the tuner's extra cost (`dust-tuner.md` "Workflow").
    - Alternative: the grindstone gives back a blank trim template.
 2. **Strip only the dust in a water cauldron.** Using trimmed armor on a water cauldron removes the palette, style
-   and glow, and uses one water level, like washing dyed leather. The pattern stays, drawn in the plain uncolored
+   and glow, and uses one water level, like washing dyed leather. The pattern stays, drawn in the plain special
    trim gray until it's re-dusted.
 3. **Re-dust without a template.** Armor that already has a pattern + any trimming dust in a smithing table (empty
    template slot) applies the new dust. This also lets a player change colors without washing first.
    Check: does `DustTrimRecipe` already allow this?
 4. **Remove just one part:**
    - Glow: wash removes everything; or an ink sac on the armor removes only glow, like un-glowing a sign.
-   - Style: milk on the armor turns it uncolored, or wash and re-dust?
+   - Style: the stylish gem on the armor turns it special, or wash and re-dust?
 5. **Refunds:** none. Getting materials back is the dust separator's job, and it only takes unused dust
    (`dust-separator.md`).
 

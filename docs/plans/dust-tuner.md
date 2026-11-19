@@ -40,9 +40,9 @@ mockup and rejected: a pure gold palette priced as five materials.)
     next), shaded with that color's generated 8-shade ramp, and the curve slides through that ramp. A ramp copies the
     shape (lightness steps, chroma ratio, hue drift around shade 2) of the vanilla material nearest in hue (grays: the
     nearest gray material by lightness), with the picked color as the main shade (index 2).
-  - The milk rainbow = a "fade between colors" preset over `RAINBOW8`: loop 280, a stop on each brightness peak
+  - The special rainbow = a "fade between colors" preset over `RAINBOW8`: loop 280, a stop on each brightness peak
     ((k+0.5)/7, shade k), curve points (k/7, -1) and ((k+0.5)/7, 0), smooth, hold (game: `RainbowPulse`, 2026-11-15).
-    A milked dust put in the tuner loads it.
+    A special dust put in the tuner loads it.
 - **Twinkling** (user, 2026-11-11): standard sparkles are the palette's lightest shade, all equally bright, rendered
   procedurally (never repeating). **Advanced** (workbench v75): sparkles per tick (per 16x16 texels), sparkle length,
   shape (smooth / blink), size (1 pixel / soft halo / cross / big bloom), color (lightest shade, a picked palette
@@ -60,7 +60,7 @@ mockup and rejected: a pure gold palette priced as five materials.)
 - **Gateway** (user, 2026-11-13/15; workbench v96, game 2026-11-15): standard = portal shading over the whole palette
   (brightest swirl = shade 0, darkest = shade 7), light 11, frame smoothing on (4 sub-steps per frame). **Advanced:**
   speed, swirl shades (lightest and darkest, either order: light above dark inverts the swirl), light level, smoothing.
-- **Voided** (user, 2026-11-14): standard and uncolored brightness 2; the tuner goes up to 8 (game: `MAX_BRIGHTNESS` 8,
+- **Voided** (user, 2026-11-14): standard and special brightness 2; the tuner goes up to 8 (game: `MAX_BRIGHTNESS` 8,
   color strip range 8). Other options still to discuss.
 - **Echoing** (user, 2026-11-12; workbench v87): standard breathing is twice vanilla sculk speed (a frame every 10
   ticks). **Advanced:** breathing speed, bloom speed, bloom life, bloom color (lightest = standard / a palette shade),
@@ -68,22 +68,22 @@ mockup and rejected: a pure gold palette priced as five materials.)
 - Gateway (user, 2026-11-15; v88, v97): standard = full range (brightest swirl shade 0, darkest 7, smooth, light 11;
   contrast dropped). Advanced, all kept: speed, swirl shades (palette picker, two markers, either order = inverted
   swirl), light level, smoothing.
-- Voided (user, 2026-11-15; v99): standard brightness 2 (uncolored too). Advanced: brightness (to 8), star speed,
+- Voided (user, 2026-11-15; v99): standard brightness 2 (special too). Advanced: brightness (to 8), star speed,
   layer shades (palette picker: nearest/farthest layer, standard 0/7, either order), star layers (1-15), stars fixed
   to the screen (standard) or to the armor. All kept, nothing added (user, 2026-11-15).
 - Twinkling sparkle lift (user, 2026-11-15: "more apparent, especially on darker palettes like netherite"; v99):
   the sparkle color's OKLab L moves halfway to white (fixed 0.5; slider removed, user 2026-11-15). Netherite sparkle 90 -> 170.
-- Uncolored Twinkling = opal (user, 2026-11-15; v101; replaced v100's glitter, which needed an extra setting): only
+- Special Twinkling = opal (user, 2026-11-15; v101; replaced v100's glitter, which needed an extra setting): only
   standard Twinkling settings. Palette = pale pastel rainbow, OKLab L 0.95 - 0.05k, C 0.05, hue 0.5 + k/7 turns;
   sparkle color = random shade.
-- **No presets** in the tuner yet (user, 2026-11-11: "we'll get there"), except the uncolored ones below.
-- **Uncolored = presets** (user, 2026-11-13: "uncolored settings should be fully reproducible in the tuner"): a milked
-  trim is a palette that reproduces the style's own look plus that style's settings, and a milked dust put in the tuner
+- **No presets** in the tuner yet (user, 2026-11-11: "we'll get there"), except the special ones below.
+- **Special = presets** (user, 2026-11-13: "special settings should be fully reproducible in the tuner"): a special
+  trim is a palette that reproduces the style's own look plus that style's settings, and a special dust put in the tuner
   loads it. Texture styles take 8 shades from their texture by brightness (OKLab mean of each brightness band, brightest
   = shade 0); rainbow styles use `RAINBOW8` (OKLab L 0.7, C 0.15, hue 0.5 + k/7 turns). Magmatic: lava palette, shades
   0 to 7. Gateway: portal palette, standard settings. Echoing: the sculk's 8 colors. Voided: vanilla's layer colors
   normalized, brightness 2. Slime: `RAINBOW8`, saw, mix 0, trim brightness 1. Pulsing: the rainbow preset above. Game
-  (2026-11-15): `UncoloredPresets`; the wire stays `PaletteSource.None` + an uncolored style.
+  (2026-11-15): `SpecialPresets`; the wire stays `PaletteSource.None` + a special style.
 - A **break-it toggle** lifts every limit in the mockup and flags what the server would clamp or reject.
 - Extra controls (per-shade glow, per-piece palettes, animated palettes, timing curves) are decided style by style.
 
@@ -119,7 +119,7 @@ mockup and rejected: a pure gold palette priced as five materials.)
     `trimsgalore:style`; no new palette kind.
   - `trimsgalore:trim` gains optional `style_params` (speed, offset, the style's numeric params), validated against
     ranges declared in the style JSON. Absent on all existing trims, so saves stay compatible.
-- **Tuned dust is final:** the mortar, the styling recipe, milk and the dust separator all reject it (no composition).
+- **Tuned dust is final:** the mortar, the styling recipe, the stylish gem and the dust separator all reject it (no composition).
   It stacks only with identical tuning.
 - **Validation/limits:** alpha 255 only (no invisible trims); params in range; one craft or tune per second per player.
 
@@ -165,8 +165,8 @@ mockup and rejected: a pure gold palette priced as five materials.)
   - **Uses (user):** tuner crafts, tune armor (Apply), station writes, and style dusts (dust + additive) all cost
     essence. Proposed: 1 each per craft or apply (to tune; the station write may cost more).
   - This loop makes collecting and grinding trims feed the creative tools.
-- **Uncolored stays an easter egg (user, 2026-11-15):** "the uncolored options should be sorta easter eggs we'll expand
-  on later". The tuner has no Uncolored button and no milk load. Milk on dust remains the only route, and the presets
+- **Special stays an easter egg (user, 2026-11-15):** "the special options should be sorta easter eggs we'll expand
+  on later". The tuner has no Special button and no gem load. The stylish gem on dust remains the only route, and the presets
   behind it are unchanged.
 - **Settled (user, 2026-11-15; workbench v109-v112):**
   - Essence base cost: 1 trimming essence per craft and per Apply, nothing else scales it (yet).

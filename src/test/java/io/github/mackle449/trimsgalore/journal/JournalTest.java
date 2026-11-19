@@ -59,8 +59,8 @@ class JournalTest {
 
 	@Test
 	void entriesRoundTripOnDiskAndWire() {
-		JournalEntry uncolored = new JournalEntry("Plain", new PaletteSource.None(), Optional.of(TrimsGalore.id("magmatic")), false, List.of(), Optional.empty());
-		for (JournalEntry entry : List.of(blend("Gold", DustComposition.TOTAL), blend("Mix", 280), colors("Tuned"), mortar("Mortar made"), uncolored)) {
+		JournalEntry special = new JournalEntry("Plain", new PaletteSource.None(), Optional.of(TrimsGalore.id("magmatic")), false, List.of(), Optional.empty());
+		for (JournalEntry entry : List.of(blend("Gold", DustComposition.TOTAL), blend("Mix", 280), colors("Tuned"), mortar("Mortar made"), special)) {
 			var json = JournalEntry.CODEC.encodeStart(JsonOps.INSTANCE, entry).getOrThrow();
 			assertEquals(entry, JournalEntry.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow());
 			ByteBuf buf = buf();
@@ -81,7 +81,7 @@ class JournalTest {
 		JournalEntry ref = new JournalEntry("Ref", new PaletteSource.Ref(Identifier.withDefaultNamespace("trim/gold")), Optional.empty(), false, List.of(), Optional.empty());
 		assertTrue(JournalEntry.check(ref).isError(), "palette reference");
 		JournalEntry noStyle = new JournalEntry("None", new PaletteSource.None(), Optional.empty(), false, List.of(), Optional.empty());
-		assertTrue(JournalEntry.check(noStyle).isError(), "uncolored without a style");
+		assertTrue(JournalEntry.check(noStyle).isError(), "special without a style");
 		List<Identifier> nine = new ArrayList<>();
 		for (int i = 0; i < 9; i++) {
 			nine.add(Identifier.withDefaultNamespace("gold_ingot"));

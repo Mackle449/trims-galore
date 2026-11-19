@@ -7,7 +7,7 @@ import io.github.mackle449.trimsgalore.client.render.CustomTrimTextures;
 import io.github.mackle449.trimsgalore.client.render.LavaAnimations;
 import io.github.mackle449.trimsgalore.client.render.PixelImage;
 import io.github.mackle449.trimsgalore.client.render.StyleRenderer;
-import io.github.mackle449.trimsgalore.client.render.UncoloredPresets;
+import io.github.mackle449.trimsgalore.client.render.SpecialPresets;
 import io.github.mackle449.trimsgalore.client.render.lava.LavaAnimation;
 import io.github.mackle449.trimsgalore.client.render.lava.LavaShading;
 import io.github.mackle449.trimsgalore.item.TrimsGaloreItems;
@@ -51,23 +51,23 @@ import net.minecraft.world.item.equipment.trim.TrimPattern;
 import net.minecraft.world.item.equipment.trim.TrimPatterns;
 
 /**
- * Uncolored magma acceptance ({@code PaletteSource.None} + magmatic): the trim draws its tuner preset (user,
+ * Special magma acceptance ({@code PaletteSource.None} + magmatic): the trim draws its tuner preset (user,
  * 2026-11-13), a palette taken from the lava's own colors by brightness, shaded over the whole palette (0 to 7).
  *
  * <ul>
  *   <li>Preset palettes from the vanilla textures in game: Magmatic (lava_flow) and Gateway (nether_portal) match the
- *       workbench within 3 levels per channel; the resolved uncolored palette is that palette.</li>
+ *       workbench within 3 levels per channel; the resolved special palette is that palette.</li>
  *   <li>Texture level (exact): on an opaque base every texel of a built frame equals {@code LavaShading.shade} of the
  *       preset palette over 0..7, cross-fade sub-frames included; on a real trim base alpha-0 texels stay clear and
  *       alpha is kept.</li>
  *   <li>Worn (armor stand): the trim pixels match within 3 levels per channel at midnight and noon (full-bright), non-trim pixels equal
  *       the untrimmed armor's, and the mean color of the worn trim pixels matches the preset's mean over a lava frame.</li>
  *   <li>None without a style falls back to the trim_base gray: identical to {@code Ref(trim_base)}.</li>
- *   <li>Inventory icons (armor, uncolored dust) animate and differ from unstyled ones.</li>
+ *   <li>Inventory icons (armor, special dust) animate and differ from unstyled ones.</li>
  * </ul>
- * Screenshots go to {@code uncolored-screenshots/} (day, night, icon). Local only, like the other client GameTests.
+ * Screenshots go to {@code special-screenshots/} (day, night, icon). Local only, like the other client GameTests.
  */
-public class UncoloredClientGameTest implements FabricClientGameTest {
+public class SpecialClientGameTest implements FabricClientGameTest {
 	private static final TrimPalette RED = TrimPalette.of(
 		0xFFFFA0A0, 0xFFFF7070, 0xFFF04848, 0xFFD83030, 0xFFC02020, 0xFFA01414, 0xFF800C0C, 0xFF600808);
 	/** A large, fully opaque vanilla texture (read at runtime, never copied): every texel is "trim". */
@@ -96,20 +96,20 @@ public class UncoloredClientGameTest implements FabricClientGameTest {
 			}
 		}
 		String report = String.join("; ", notes);
-		System.out.println("[Uncolored] " + report);
+		System.out.println("[Special] " + report);
 		if (!failures.isEmpty()) {
-			throw new AssertionError("Uncolored rendering FAILED: " + failures.size() + " problem(s). " + report + "\n  " + String.join("\n  ", failures));
+			throw new AssertionError("Special rendering FAILED: " + failures.size() + " problem(s). " + report + "\n  " + String.join("\n  ", failures));
 		}
 	}
 
 	private void run(ClientGameTestContext context, TestSingleplayerContext world) {
-		Path dir = FabricLoader.getInstance().getGameDir().resolve("uncolored-screenshots");
+		Path dir = FabricLoader.getInstance().getGameDir().resolve("special-screenshots");
 		Styles styles = world.getServer().computeOnServer(s -> new Styles(
 			s.registryAccess().lookupOrThrow(Registries.TRIM_PATTERN).getOrThrow(TrimPatterns.SENTRY),
 			s.registryAccess().lookupOrThrow(TrimStyle.KEY).getOrThrow(ResourceKey.create(TrimStyle.KEY, TrimsGalore.id("magmatic"))),
 			s.registryAccess().lookupOrThrow(TrimStyle.KEY).getOrThrow(ResourceKey.create(TrimStyle.KEY, TrimsGalore.id("pulsing")))));
-		if (!styles.magmatic().value().uncolored() || !(styles.magmatic().value().effect() instanceof StyleEffect.Magmatic)) {
-			failures.add("trimsgalore:magmatic is not uncolored-capable");
+		if (!styles.magmatic().value().special() || !(styles.magmatic().value().effect() instanceof StyleEffect.Magmatic)) {
+			failures.add("trimsgalore:magmatic is not special-capable");
 		}
 		LavaAnimation flow = context.computeOnClient(mc -> LavaAnimations.get(StyleEffect.Magmatic.Source.FLOW.texture()).orElseThrow());
 		if (!flow.hasColors()) {
@@ -119,7 +119,7 @@ public class UncoloredClientGameTest implements FabricClientGameTest {
 		// ---- preset palettes (in game, from the vanilla textures) and the texture level ----
 		checkPresetPalettes(context, flow, styles.magmatic());
 		TrimPalette preset = context.computeOnClient(mc ->
-			UncoloredPresets.palette(new PaletteSource.None(), Optional.of(styles.magmatic())).orElseThrow());
+			SpecialPresets.palette(new PaletteSource.None(), Optional.of(styles.magmatic())).orElseThrow());
 		checkTexture(context, flow, preset);
 
 		Optional<Holder<TrimStyle>> none = Optional.empty();
@@ -128,10 +128,10 @@ public class UncoloredClientGameTest implements FabricClientGameTest {
 			stack.set(TrimsGaloreComponents.TRIM, new TrimsGaloreTrim(styles.sentry(), palette, style));
 			return stack;
 		};
-		Function<ItemStack, ItemStack> uncolored = trim.apply(new PaletteSource.None()).apply(magmatic);
+		Function<ItemStack, ItemStack> special = trim.apply(new PaletteSource.None()).apply(magmatic);
 		Function<ItemStack, ItemStack> redPlain = trim.apply(new PaletteSource.Colors(RED)).apply(none);
-		ItemStack uncoloredDust = new ItemStack(TrimsGaloreItems.TRIMMING_DUST);
-		uncoloredDust.set(TrimsGaloreComponents.STYLE, new TrimStyleComponent(styles.magmatic()));
+		ItemStack specialDust = new ItemStack(TrimsGaloreItems.TRIMMING_DUST);
+		specialDust.set(TrimsGaloreComponents.STYLE, new TrimStyleComponent(styles.magmatic()));
 		ItemStack goldMagmaDust = new ItemStack(TrimsGaloreItems.TRIMMING_DUST);
 		goldMagmaDust.set(TrimsGaloreComponents.DUST, DustComposition.of(TrimMaterials.GOLD));
 		goldMagmaDust.set(TrimsGaloreComponents.STYLE, new TrimStyleComponent(styles.magmatic()));
@@ -161,9 +161,9 @@ public class UncoloredClientGameTest implements FabricClientGameTest {
 		PixelImage untrimmedNight = wornShot(context, world, dir, "worn_untrimmed_night", stack -> stack);
 		int[] stand = {untrimmedNight.width() * 38 / 100, untrimmedNight.height() * 30 / 100, untrimmedNight.width() * 24 / 100, untrimmedNight.height() * 52 / 100};
 		PixelImage redNight = wornShot(context, world, dir, "worn_red_unstyled_night", redPlain);
-		PixelImage lavaNight = wornShot(context, world, dir, "worn_uncolored_night_t00", uncolored);
+		PixelImage lavaNight = wornShot(context, world, dir, "worn_special_night_t00", special);
 		StyleRenderer.overrideClock(5.0);
-		PixelImage lavaNight5 = wornShot(context, world, dir, "worn_uncolored_night_t05", uncolored);
+		PixelImage lavaNight5 = wornShot(context, world, dir, "worn_special_night_t05", special);
 		StyleRenderer.overrideClock(0.0);
 		// A second untrimmed shot: world pixels that changed between shots (chunk and sky noise) are not the trim.
 		PixelImage untrimmedNightB = wornShot(context, world, dir, "worn_untrimmed_night_b", stack -> stack);
@@ -175,16 +175,16 @@ public class UncoloredClientGameTest implements FabricClientGameTest {
 		if (trimPixels < 100) {
 			failures.add("worn: the unstyled trim changes only " + trimPixels + " px");
 		}
-		requireOnlyOnTrim("worn: uncolored at night", stand, trimMask, stable, untrimmedNightB, lavaNight);
-		requireDiffers("worn: uncolored t=0 vs t=5", stand, lavaNight, lavaNight5);
+		requireOnlyOnTrim("worn: special at night", stand, trimMask, stable, untrimmedNightB, lavaNight);
+		requireDiffers("worn: special t=0 vs t=5", stand, lavaNight, lavaNight5);
 		StyleRenderer.overrideClock(0.0);
 
 		world.getServer().runCommand("time set noon");
 		PixelImage untrimmedDay = wornShot(context, world, dir, "worn_untrimmed_day", stack -> stack);
-		PixelImage lavaDay = wornShot(context, world, dir, "worn_uncolored_day_t00", uncolored);
+		PixelImage lavaDay = wornShot(context, world, dir, "worn_special_day_t00", special);
 		PixelImage untrimmedDayB = wornShot(context, world, dir, "worn_untrimmed_day_b", stack -> stack);
 		boolean[] stableDay = identical(stand, untrimmedDay, untrimmedDayB);
-		requireOnlyOnTrim("worn: uncolored at noon", stand, and(trimMask, stableDay), and(stable, stableDay), untrimmedDayB, lavaDay);
+		requireOnlyOnTrim("worn: special at noon", stand, and(trimMask, stableDay), and(stable, stableDay), untrimmedDayB, lavaDay);
 		// Full-bright: the trim pixels are identical at midnight and noon (the rest of the picture is not).
 		long dayNightDiffOnTrim = 0;
 		for (int y = 0; y < stand[3]; y++) {
@@ -199,7 +199,7 @@ public class UncoloredClientGameTest implements FabricClientGameTest {
 		}
 		notes.add("worn: trim pixels that differ by more than 3 levels between night and noon: " + dayNightDiffOnTrim + " of " + trimPixels);
 		if (dayNightDiffOnTrim > trimPixels / 50) {
-			failures.add("uncolored trim is not full-bright: " + dayNightDiffOnTrim + " of " + trimPixels + " trim px differ between night and noon");
+			failures.add("special trim is not full-bright: " + dayNightDiffOnTrim + " of " + trimPixels + " trim px differ between night and noon");
 		}
 		// Colors: the mean of the worn trim pixels matches the preset's mean over a lava frame.
 		double[] wornNight = meanRgb(stand, trimMask, lavaNight);
@@ -214,7 +214,7 @@ public class UncoloredClientGameTest implements FabricClientGameTest {
 			}
 		}
 
-		// None with no style (or a style that is not uncolored-capable) falls back to the trim_base gray palette.
+		// None with no style (or a style that is not special-capable) falls back to the trim_base gray palette.
 		PixelImage noneNoStyle = wornShot(context, world, dir, "worn_none_unstyled_day", trim.apply(new PaletteSource.None()).apply(none));
 		PixelImage baseRef = wornShot(context, world, dir, "worn_trim_base_day",
 			trim.apply(new PaletteSource.Ref(Identifier.withDefaultNamespace("trim_base"))).apply(none));
@@ -242,16 +242,16 @@ public class UncoloredClientGameTest implements FabricClientGameTest {
 		});
 		int third = slots[2] / 3;
 		int[] armorSlot = {slots[0], slots[1], third, slots[3]};
-		int[] uncoloredDustSlot = {slots[0] + third, slots[1], third, slots[3]};
+		int[] specialDustSlot = {slots[0] + third, slots[1], third, slots[3]};
 		StyleRenderer.overrideClock(0.0);
-		PixelImage gui0 = guiShot(context, world, dir, "inventory_uncolored_t00", uncolored, uncoloredDust, goldMagmaDust);
+		PixelImage gui0 = guiShot(context, world, dir, "inventory_special_t00", special, specialDust, goldMagmaDust);
 		StyleRenderer.overrideClock(5.0);
-		PixelImage gui5 = guiShot(context, world, dir, "inventory_uncolored_t05", uncolored, uncoloredDust, goldMagmaDust);
-		requireDiffers("inventory: uncolored armor icon t=0 vs t=5", armorSlot, gui0, gui5);
-		requireDiffers("inventory: uncolored dust icon t=0 vs t=5", uncoloredDustSlot, gui0, gui5);
-		// Swap the two dusts: the uncolored dust's slot must show something else (gold magma) now.
-		requireDiffers("inventory: uncolored vs gold magmatic dust icon", uncoloredDustSlot, gui5,
-			guiShot(context, world, dir, "inventory_gold_magma_t05", uncolored, goldMagmaDust, uncoloredDust));
+		PixelImage gui5 = guiShot(context, world, dir, "inventory_special_t05", special, specialDust, goldMagmaDust);
+		requireDiffers("inventory: special armor icon t=0 vs t=5", armorSlot, gui0, gui5);
+		requireDiffers("inventory: special dust icon t=0 vs t=5", specialDustSlot, gui0, gui5);
+		// Swap the two dusts: the special dust's slot must show something else (gold magma) now.
+		requireDiffers("inventory: special vs gold magmatic dust icon", specialDustSlot, gui5,
+			guiShot(context, world, dir, "inventory_gold_magma_t05", special, goldMagmaDust, specialDust));
 		context.setScreen(() -> null);
 		notes.add("screenshots in " + dir);
 	}
@@ -262,15 +262,15 @@ public class UncoloredClientGameTest implements FabricClientGameTest {
 		TrimPalette portal = context.computeOnClient(mc ->
 			LavaAnimations.get(Identifier.withDefaultNamespace("block/nether_portal")).orElseThrow().texturePalette());
 		TrimPalette resolved = context.computeOnClient(mc ->
-			UncoloredPresets.palette(new PaletteSource.None(), Optional.of(magmatic)).orElseThrow());
+			SpecialPresets.palette(new PaletteSource.None(), Optional.of(magmatic)).orElseThrow());
 		notes.add("presets: magmatic " + hexes(lava) + ", gateway " + hexes(portal));
 		comparePalette("magmatic preset", MAGMATIC_PRESET, lava);
 		comparePalette("gateway preset", GATEWAY_PRESET, portal);
 		if (!resolved.equals(lava)) {
-			failures.add("the resolved uncolored magmatic palette " + hexes(resolved) + " is not the lava's texture palette");
+			failures.add("the resolved special magmatic palette " + hexes(resolved) + " is not the lava's texture palette");
 		}
-		if (!LavaShading.Range.FULL.equals(UncoloredPresets.range((StyleEffect.Animated) magmatic.value().effect(), true))) {
-			failures.add("uncolored magmatic must shade over 0..7");
+		if (!LavaShading.Range.FULL.equals(SpecialPresets.range((StyleEffect.Animated) magmatic.value().effect(), true))) {
+			failures.add("special magmatic must shade over 0..7");
 		}
 	}
 
@@ -355,7 +355,7 @@ public class UncoloredClientGameTest implements FabricClientGameTest {
 		}
 	}
 
-	/** The mean sRGB of the preset palette over lava frame 0 (what an uncolored trim shows at t = 0). */
+	/** The mean sRGB of the preset palette over lava frame 0 (what a special trim shows at t = 0). */
 	private static double[] presetMean(LavaAnimation animation, TrimPalette preset) {
 		double[] sum = new double[3];
 		long n = 0;

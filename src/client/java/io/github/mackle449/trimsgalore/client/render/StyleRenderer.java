@@ -154,14 +154,14 @@ public final class StyleRenderer {
 	public static final double RAINBOW_PULSE_STEP = 0.5;
 
 	/**
-	 * As {@link #shiftedPalette(Optional, TrimPalette)}, but an uncolored Pulsing trim ({@code source} None on an
-	 * {@code uncolored} style; {@code palette} is then its preset palette, {@link UncoloredPresets#RAINBOW8}) pulses
+	 * As {@link #shiftedPalette(Optional, TrimPalette)}, but a special Pulsing trim ({@code source} None on an
+	 * {@code special} style; {@code palette} is then its preset palette, {@link SpecialPresets#RAINBOW8}) pulses
 	 * through the rainbow preset ({@link RainbowPulse}) on the client clock, quantized to {@link #RAINBOW_PULSE_STEP}.
 	 */
 	public static TrimPalette pulsedPalette(Optional<Holder<TrimStyle>> style, PaletteSource source, TrimPalette palette) {
-		if (UncoloredPresets.isUncolored(source, style) && style.get().value().effect() instanceof StyleEffect.Pulsing) {
+		if (SpecialPresets.isSpecial(source, style) && style.get().value().effect() instanceof StyleEffect.Pulsing) {
 			double t = Math.round(clientTime() / RAINBOW_PULSE_STEP) * RAINBOW_PULSE_STEP;
-			return UncoloredPresets.rainbowPulse().palette(palette, t);
+			return SpecialPresets.rainbowPulse().palette(palette, t);
 		}
 		return shiftedPalette(style, palette);
 	}
@@ -265,9 +265,9 @@ public final class StyleRenderer {
 	/** The overlay of an optional style (empty if unstyled) on a trim with the given palette source. */
 	public static Optional<OverlayMask> overlay(PaletteSource source, Optional<Holder<TrimStyle>> style) {
 		Optional<OverlayMask> mask = style.flatMap(s -> overlay(s.value().effect()));
-		// Uncolored Twinkling is the opal preset: each sparkle a random (lifted) opal shade.
-		return mask.map(m -> m instanceof TwinklingMask t && UncoloredPresets.isUncolored(source, style)
-			? new TwinklingMask(t.params(), UncoloredPresets.opalSparkles()) : m);
+		// Special Twinkling is the opal preset: each sparkle a random (lifted) opal shade.
+		return mask.map(m -> m instanceof TwinklingMask t && SpecialPresets.isSpecial(source, style)
+			? new TwinklingMask(t.params(), SpecialPresets.opalSparkles()) : m);
 	}
 
 	/** How far a sparkle's color is moved to white in OKLab lightness (user, 2026-11-15; fixed, not a setting). */
@@ -275,8 +275,8 @@ public final class StyleRenderer {
 
 	/** A sparkle color moved halfway to white: {@code L' = L + (1 - L) * 0.5}, a and b unchanged, linear channels clamped. */
 	public static int liftSparkle(int argb) {
-		double[] lab = UncoloredPresets.oklab(argb);
-		return ARGB.opaque(UncoloredPresets.fromOklab(lab[0] + (1 - lab[0]) * SPARKLE_LIFT, lab[1], lab[2]));
+		double[] lab = SpecialPresets.oklab(argb);
+		return ARGB.opaque(SpecialPresets.fromOklab(lab[0] + (1 - lab[0]) * SPARKLE_LIFT, lab[1], lab[2]));
 	}
 
 	/**

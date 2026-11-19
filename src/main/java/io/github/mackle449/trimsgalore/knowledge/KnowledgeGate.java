@@ -50,7 +50,7 @@ public final class KnowledgeGate {
 			.map(id -> KnowledgeLevels.current().style(id)).orElse(0);
 	}
 
-	/** Level for dust: its style, glow and (no composition) uncolored. */
+	/** Level for dust: its style, glow and (no composition) special. */
 	public static int dustLevel(ItemStack dust) {
 		KnowledgeLevels levels = KnowledgeLevels.current();
 		TrimStyleComponent style = dust.get(TrimsGaloreComponents.STYLE);
@@ -62,12 +62,12 @@ public final class KnowledgeGate {
 			}
 		}
 		if (dust.get(TrimsGaloreComponents.DUST) == null && style != null && style.style().isPresent()) {
-			needed = Math.max(needed, levels.uncoloredLevel());
+			needed = Math.max(needed, levels.specialLevel());
 		}
 		return needed;
 	}
 
-	/** Level for a trim a smithing recipe applied: its style, glow and (palette None) uncolored. */
+	/** Level for a trim a smithing recipe applied: its style, glow and (palette None) special. */
 	public static int trimLevel(TrimsGaloreTrim trim) {
 		KnowledgeLevels levels = KnowledgeLevels.current();
 		int needed = styleLevel(trim.style());
@@ -75,22 +75,22 @@ public final class KnowledgeGate {
 			needed = Math.max(needed, levels.glowLevel());
 		}
 		if (trim.palette() instanceof PaletteSource.None) {
-			needed = Math.max(needed, levels.uncoloredLevel());
+			needed = Math.max(needed, levels.specialLevel());
 		}
 		return needed;
 	}
 
-	/** Level a crafting recipe's result needs: the recipe's own level, and a dust result's style/glow/uncolored. */
+	/** Level a crafting recipe's result needs: the recipe's own level, and a dust result's style/glow/special. */
 	public static int craftLevel(Identifier recipeId, ItemStack result) {
 		int needed = KnowledgeLevels.current().recipe(recipeId);
 		return result.is(TrimsGaloreItems.TRIMMING_DUST) ? Math.max(needed, dustLevel(result)) : needed;
 	}
 
-	/** Level a smithing result needs: the recipe's own level, and its trim's style/glow/uncolored. */
+	/** Level a smithing result needs: the recipe's own level, and its trim's style/glow/special. */
 	public static int smithingLevel(RecipeHolder<?> holder, ItemStack result) {
 		int needed = KnowledgeLevels.current().recipe(holder.id().identifier());
 		TrimsGaloreTrim trim = result.get(TrimsGaloreComponents.TRIM);
-		if (trim != null) { // any recipe that writes a trimsgalore:trim (dust trims, designs) is checked for style/glow/uncolored
+		if (trim != null) { // any recipe that writes a trimsgalore:trim (dust trims, designs) is checked for style/glow/special
 			needed = Math.max(needed, trimLevel(trim));
 		}
 		return needed;

@@ -1,6 +1,6 @@
 {
 	"additive": "minecraft:nether_star",
-	"uncolored": true,
+	"special": true,
 	"effect": {
 		"type": "trimsgalore:animated_texture",
 		"source": "minecraft:block/nether_portal",

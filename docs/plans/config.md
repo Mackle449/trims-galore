@@ -38,7 +38,7 @@ numbers without a datapack, and a player can tune client-only visuals, all from 
 | Option | Default | Effect |
 |---|---|---|
 | `styles.disabled` | [] | style ids that can't be crafted (existing armor keeps its look) |
-| `dust.uncolored_enabled` | true | milk / uncolored route on or off |
+| `dust.special_enabled` | true | stylish gem / special route on or off |
 | `tuner.enabled` | true | Dust Tuner on or off (once built) |
 
 ### Visuals (client)

@@ -120,7 +120,7 @@ public final class Journal {
 	}
 
 	/**
-	 * The dust look {@code stack} stands for, named {@code name} (also used by the client to preview a save): a dust (its composition, or an uncolored dust's
+	 * The dust look {@code stack} stands for, named {@code name} (also used by the client to preview a save): a dust (its composition, or a special dust's
 	 * style), or armor with a trim (ours, or vanilla's whose material becomes a single-material blend). Empty for
 	 * anything else. A dust's mortar parts are not stored on it, so they are never known here.
 	 */
@@ -151,7 +151,7 @@ public final class Journal {
 		if (composition != null) {
 			return Optional.of(make(name, new PaletteSource.Blend(composition), styleId, glow));
 		}
-		// Uncolored dust has only a style.
+		// Special dust has only a style.
 		return styleId.map(id -> make(name, new PaletteSource.None(), styleId, glow));
 	}
 

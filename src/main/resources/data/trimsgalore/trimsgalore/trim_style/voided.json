@@ -1,6 +1,6 @@
 {
 	"additive": "minecraft:dragon_breath",
-	"uncolored": true,
+	"special": true,
 	"effect": {
 		"type": "trimsgalore:end_portal",
 		"brightness": 2

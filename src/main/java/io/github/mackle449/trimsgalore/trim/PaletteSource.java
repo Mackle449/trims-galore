@@ -42,8 +42,8 @@ public sealed interface PaletteSource {
 	}
 
 	/**
-	 * No palette: the style supplies every trim color (uncolored magma dust: the trim shows the lava texture's own
-	 * colors). Only an uncolored-capable style can render it; anything else falls back to the trim_base palette.
+	 * No palette: the style supplies every trim color (special magma dust: the trim shows the lava texture's own
+	 * colors). Only a special-capable style can render it; anything else falls back to the trim_base palette.
 	 */
 	record None() implements PaletteSource {
 		static final MapCodec<None> MAP_CODEC = MapCodec.unit(None::new);

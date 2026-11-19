@@ -31,7 +31,7 @@ Use as a test list before release; re-check versions then.
 - Elytra Armor Trims, Animal Armor Trims: trims on non-humanoid layers; don't assume humanoid armor.
 - CIT Resewn (26.1): armor CIT on the equipment renderer; item model interplay.
 - Figura / player-animator: replace the player model (unchecked).
-- Recipe viewers: JEI (26.3), EMI (check 26.3), REI (unchecked): our special recipes (mortar, styling, milk,
+- Recipe viewers: JEI (26.3), EMI (check 26.3), REI (unchecked): our special recipes (mortar, styling, stylish gem,
   designs) show nothing useful without plugin work; JEI Trim Hider exists because trim recipes flood JEI.
 
 ## APIs

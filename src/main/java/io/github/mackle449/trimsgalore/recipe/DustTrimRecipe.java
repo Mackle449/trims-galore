@@ -31,7 +31,7 @@ import net.minecraft.world.item.equipment.trim.TrimPattern;
 /**
  * Trimming dust as the trim material at the smithing table: the same shape as vanilla {@code SmithingTrimRecipe}
  * (template, base, addition, pattern). The result carries {@code trimsgalore:trim} with a Blend palette of the
- * dust's composition and never {@code minecraft:trim}. Uncolored dust (a style with {@code uncolored}, no
+ * dust's composition and never {@code minecraft:trim}. Special dust (a style with {@code special}, no
  * composition) gives {@link PaletteSource.None} with its style.
  */
 public class DustTrimRecipe extends SimpleSmithingRecipe {
@@ -72,12 +72,12 @@ public class DustTrimRecipe extends SimpleSmithingRecipe {
 		return applyDust(input.base(), input.addition(), pattern);
 	}
 
-	/** EMPTY if the dust has neither a composition nor an uncolored style, or the base already carries this exact pattern, composition and style. */
+	/** EMPTY if the dust has neither a composition nor a special style, or the base already carries this exact pattern, composition and style. */
 	public static ItemStack applyDust(ItemStack base, ItemStack dust, Holder<TrimPattern> pattern) {
 		return dustTrim(dust, new PatternSource.Vanilla(pattern)).map(trim -> applyTrim(base, trim)).orElse(ItemStack.EMPTY);
 	}
 
-	/** The trim this dust makes with {@code pattern}: its composition as a Blend palette (or None for uncolored dust) and its style; empty if it has neither. */
+	/** The trim this dust makes with {@code pattern}: its composition as a Blend palette (or None for special dust) and its style; empty if it has neither. */
 	public static Optional<TrimsGaloreTrim> dustTrim(ItemStack dust, PatternSource pattern) {
 		DustComposition composition = dust.get(TrimsGaloreComponents.DUST);
 		TrimStyleComponent component = dust.get(TrimsGaloreComponents.STYLE);
@@ -86,8 +86,8 @@ public class DustTrimRecipe extends SimpleSmithingRecipe {
 		PaletteSource palette;
 		if (composition != null) {
 			palette = new PaletteSource.Blend(composition);
-		} else if (style.isPresent() && style.get().value().uncolored()) {
-			palette = new PaletteSource.None(); // uncolored dust: the style supplies the colors
+		} else if (style.isPresent() && style.get().value().special()) {
+			palette = new PaletteSource.None(); // special dust: the style supplies the colors
 		} else {
 			return Optional.empty();
 		}

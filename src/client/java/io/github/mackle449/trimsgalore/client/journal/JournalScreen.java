@@ -5,7 +5,7 @@ import io.github.mackle449.trimsgalore.client.journal.JournalChapters.Chapter;
 import io.github.mackle449.trimsgalore.client.journal.JournalChapters.Recipe;
 import io.github.mackle449.trimsgalore.client.journal.JournalChapters.Slot;
 import io.github.mackle449.trimsgalore.client.render.BlendPaletteResolver;
-import io.github.mackle449.trimsgalore.client.render.UncoloredPresets;
+import io.github.mackle449.trimsgalore.client.render.SpecialPresets;
 import io.github.mackle449.trimsgalore.item.TrimsGaloreItems;
 import io.github.mackle449.trimsgalore.journal.DeleteJournalEntryPayload;
 import io.github.mackle449.trimsgalore.journal.Journal;
@@ -562,7 +562,7 @@ public class JournalScreen extends Screen {
 		return switch (entry.palette()) {
 			case PaletteSource.Blend b -> BlendPaletteResolver.resolve(b.composition(), Optional.empty());
 			case PaletteSource.Colors colors -> Optional.of(colors.palette());
-			case PaletteSource.None n -> UncoloredPresets.palette(n, entry.style().flatMap(this::styleHolder));
+			case PaletteSource.None n -> SpecialPresets.palette(n, entry.style().flatMap(this::styleHolder));
 			default -> Optional.empty();
 		};
 	}
@@ -591,15 +591,15 @@ public class JournalScreen extends Screen {
 		}
 	}
 
-	/** Knowledge an entry needs: its style, glow, uncolored-ness or (for a tuned palette) the Dust Tuner. */
+	/** Knowledge an entry needs: its style, glow, special-ness or (for a tuned palette) the Dust Tuner. */
 	private int need(JournalEntry entry) {
 		KnowledgeLevels levels = levels();
 		int need = entry.style().map(levels::style).orElse(0);
 		if (entry.glow()) {
 			need = Math.max(need, levels.glowLevel());
 		}
-		if (entry.uncolored()) {
-			need = Math.max(need, levels.uncoloredLevel());
+		if (entry.special()) {
+			need = Math.max(need, levels.specialLevel());
 		}
 		if (entry.palette() instanceof PaletteSource.Colors) {
 			need = Math.max(need, levels.feature(TrimsGalore.id("dust_tuner")));
@@ -851,8 +851,8 @@ public class JournalScreen extends Screen {
 			text(c, Component.translatable("screen.trimsgalore.journal.glow"), 174, y, INK);
 			y += 11;
 		}
-		if (e.uncolored()) {
-			text(c, Component.translatable("screen.trimsgalore.journal.uncolored"), 174, y, INK);
+		if (e.special()) {
+			text(c, Component.translatable("screen.trimsgalore.journal.special"), 174, y, INK);
 		}
 	}
 

@@ -18,7 +18,7 @@ import net.minecraft.resources.Identifier;
  *
  * @param name     {@link TrimDesign#cleanName} form, 1 to {@link TrimDesign#MAX_NAME_LENGTH} characters
  * @param palette  {@code Blend} (a mortar or material dust), {@code Colors} (a tuned palette) or {@code None}
- *                 (uncolored: the style supplies the colors, so a style is required); never {@code Ref}
+ *                 (special: the style supplies the colors, so a style is required); never {@code Ref}
  * @param style    the style's registry id, if any
  * @param parts    the mortar parts (item ids, at most {@link #MAX_PARTS}) when known, for the crafting tree; else empty
  * @param additive the additive item that styled it, when known
@@ -65,7 +65,7 @@ public record JournalEntry(String name, PaletteSource palette, Optional<Identifi
 			return DataResult.error(() -> "A journal entry holds a blend or colors, not a palette reference");
 		}
 		if (entry.palette instanceof PaletteSource.None && entry.style.isEmpty()) {
-			return DataResult.error(() -> "An uncolored journal entry needs a style");
+			return DataResult.error(() -> "A special journal entry needs a style");
 		}
 		if (entry.parts.size() > MAX_PARTS) {
 			return DataResult.error(() -> "A journal entry has at most " + MAX_PARTS + " mortar parts");
@@ -82,8 +82,8 @@ public record JournalEntry(String name, PaletteSource palette, Optional<Identifi
 		return new JournalEntry(newName, palette, style, glow, parts, additive);
 	}
 
-	/** Uncolored dust: no palette, a style supplies the colors. */
-	public boolean uncolored() {
+	/** Special dust: no palette, a style supplies the colors. */
+	public boolean special() {
 		return palette instanceof PaletteSource.None;
 	}
 

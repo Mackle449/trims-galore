@@ -21,23 +21,23 @@ import net.minecraft.resources.Identifier;
 import org.junit.jupiter.api.Test;
 
 /**
- * Uncolored presets against the workbench (v96: {@code RAINBOW8}, {@code uncPulse}, {@code texPal}, {@code uncPreset}).
+ * Special presets against the workbench (v96: {@code RAINBOW8}, {@code uncPulse}, {@code texPal}, {@code uncPreset}).
  * Vanilla palettes, textures and the end portal shader are read from the Minecraft client jar on the test classpath,
  * never copied here; the pinned numbers are the workbench's outputs.
  */
-class UncoloredPresetsTest {
+class SpecialPresetsTest {
 	private static final int[][] RAINBOW8 = {
 		{237, 118, 103}, {206, 146, 0}, {124, 177, 69}, {0, 187, 167}, {0, 171, 237}, {151, 142, 247}, {216, 119, 192}, {237, 118, 103}};
 
 	@Test
 	void rainbow8MatchesTheWorkbench() {
-		assertPalette(RAINBOW8, UncoloredPresets.RAINBOW8, 1);
+		assertPalette(RAINBOW8, SpecialPresets.RAINBOW8, 1);
 	}
 
 	@Test
 	void rainbowPulseMatchesTheWorkbench() throws IOException {
 		RainbowPulse pulse = new RainbowPulse(vanillaMaterials());
-		TrimPalette rainbow = UncoloredPresets.RAINBOW8;
+		TrimPalette rainbow = SpecialPresets.RAINBOW8;
 		assertPalette(flat(99, 62, 81), pulse.palette(rainbow, 0), 1);
 		assertPalette(new int[][] {{255, 145, 125}, {255, 134, 114}, {237, 118, 103}, {204, 106, 91}, {183, 98, 85}, {162, 93, 83},
 			{130, 81, 73}, {99, 70, 64}}, pulse.palette(rainbow, 20), 1);
@@ -57,7 +57,7 @@ class UncoloredPresetsTest {
 		int red = 0xFFFF0000;
 		int[][] frames = {{white, black}, {red, white}};
 		float[][] values = {{1f, 0f}, {0.5f, 1f}};
-		TrimPalette p = UncoloredPresets.texturePalette(frames, values);
+		TrimPalette p = SpecialPresets.texturePalette(frames, values);
 		assertEquals(white, p.color(0));
 		assertEquals(red, p.color(4));
 		assertEquals(black, p.color(7));
@@ -68,13 +68,13 @@ class UncoloredPresetsTest {
 		assertEquals(red, p.color(5));
 		assertEquals(red, p.color(6));
 		// Only a dark band filled: the lighter bands take it from above.
-		TrimPalette dark = UncoloredPresets.texturePalette(new int[][] {{black}}, new float[][] {{0f}});
+		TrimPalette dark = SpecialPresets.texturePalette(new int[][] {{black}}, new float[][] {{0f}});
 		for (int k = 0; k < 8; k++) {
 			assertEquals(black, dark.color(k));
 		}
 		// The OKLab mean of a band, not the sRGB mean.
-		TrimPalette mixed = UncoloredPresets.texturePalette(new int[][] {{white, black}}, new float[][] {{0.5f, 0.5f}});
-		double[] q = UncoloredPresets.oklab(mixed.color(4));
+		TrimPalette mixed = SpecialPresets.texturePalette(new int[][] {{white, black}}, new float[][] {{0.5f, 0.5f}});
+		double[] q = SpecialPresets.oklab(mixed.color(4));
 		assertEquals(0.5, q[0], 0.01);
 	}
 
@@ -89,15 +89,15 @@ class UncoloredPresetsTest {
 	@Test
 	void voidedPresetPaletteAndLayerColorsMatchTheWorkbench() throws IOException {
 		float[] vanilla;
-		try (InputStream in = UncoloredPresetsTest.class.getResourceAsStream("/assets/minecraft/shaders/core/rendertype_end_portal.fsh")) {
+		try (InputStream in = SpecialPresetsTest.class.getResourceAsStream("/assets/minecraft/shaders/core/rendertype_end_portal.fsh")) {
 			assertTrue(in != null, "vanilla end portal shader not on the test classpath");
 			vanilla = VoidedShaderPatch.vanillaColors(new String(in.readAllBytes(), StandardCharsets.UTF_8)).orElseThrow();
 		}
-		TrimPalette preset = UncoloredPresets.voidedPalette(vanilla);
+		TrimPalette preset = SpecialPresets.voidedPalette(vanilla);
 		assertPalette(new int[][] {{192, 255, 228}, {245, 213, 255}, {243, 247, 255}, {195, 214, 255}, {189, 214, 255}, {196, 255, 234},
 			{142, 255, 253}, {123, 242, 255}}, preset, 1);
-		StyleEffect.EndPortal settings = (StyleEffect.EndPortal) UncoloredPresets.settings(new StyleEffect.EndPortal(0.5f));
-		assertEquals(UncoloredPresets.VOIDED_BRIGHTNESS, settings.brightness());
+		StyleEffect.EndPortal settings = (StyleEffect.EndPortal) SpecialPresets.settings(new StyleEffect.EndPortal(0.5f));
+		assertEquals(SpecialPresets.VOIDED_BRIGHTNESS, settings.brightness());
 		assertEquals(2f, StyleEffect.EndPortal.DEFAULT_BRIGHTNESS);
 		float[] layers = VoidedColors.layerColors(preset, vanilla, settings.brightness());
 		double[][] expected = {{0.0439, 0.1968, 0.2216}, {0.038, 0.1703, 0.1918}, {0.055, 0.2034, 0.1998}, {0.0621, 0.2297, 0.2256}};
@@ -117,15 +117,15 @@ class UncoloredPresetsTest {
 
 	@Test
 	void presetSettingsPerStyle() {
-		StyleEffect.Slime slime = (StyleEffect.Slime) UncoloredPresets.settings(new StyleEffect.Slime(80, 16f, 0.5f));
+		StyleEffect.Slime slime = (StyleEffect.Slime) SpecialPresets.settings(new StyleEffect.Slime(80, 16f, 0.5f));
 		assertEquals(new StyleEffect.Slime(80, 16f, 0f, StyleEffect.Slime.Shape.SAW, 1f), slime);
 		StyleEffect.Magmatic magmatic = new StyleEffect.Magmatic();
 		StyleEffect.AnimatedTexture gateway = new StyleEffect.AnimatedTexture(Identifier.withDefaultNamespace("block/nether_portal"), 1f, 11);
-		assertEquals(magmatic, UncoloredPresets.settings(magmatic));
-		assertEquals(LavaShading.Range.FULL, UncoloredPresets.range(magmatic, true), "uncolored Magmatic spans 0 to 7");
-		assertEquals(LavaShading.Range.MAGMATIC, UncoloredPresets.range(magmatic, false));
-		assertEquals(LavaShading.Range.FULL, UncoloredPresets.range(gateway, true), "uncolored Gateway = the Gateway defaults");
-		assertEquals(LavaShading.Range.FULL, UncoloredPresets.range(gateway, false));
+		assertEquals(magmatic, SpecialPresets.settings(magmatic));
+		assertEquals(LavaShading.Range.FULL, SpecialPresets.range(magmatic, true), "special Magmatic spans 0 to 7");
+		assertEquals(LavaShading.Range.MAGMATIC, SpecialPresets.range(magmatic, false));
+		assertEquals(LavaShading.Range.FULL, SpecialPresets.range(gateway, true), "special Gateway = the Gateway defaults");
+		assertEquals(LavaShading.Range.FULL, SpecialPresets.range(gateway, false));
 	}
 
 	// ---- helpers ----
@@ -147,7 +147,7 @@ class UncoloredPresetsTest {
 	}
 
 	private static BufferedImage image(String path) throws IOException {
-		try (InputStream in = UncoloredPresetsTest.class.getResourceAsStream(path)) {
+		try (InputStream in = SpecialPresetsTest.class.getResourceAsStream(path)) {
 			assertTrue(in != null, path + " not on the test classpath");
 			return ImageIO.read(in);
 		}
@@ -156,7 +156,7 @@ class UncoloredPresetsTest {
 	/** The vanilla material palettes in the workbench's order (the game's own copies). */
 	private static List<TrimPalette> vanillaMaterials() throws IOException {
 		List<TrimPalette> out = new ArrayList<>();
-		for (String m : UncoloredPresets.MATERIALS) {
+		for (String m : SpecialPresets.MATERIALS) {
 			BufferedImage image = image("/assets/minecraft/textures/palettes/trim/" + m + ".png");
 			int[] colors = new int[8];
 			for (int i = 0; i < 8; i++) {
