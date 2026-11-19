@@ -5,6 +5,8 @@
 	"mixins": [
 		"CraftingMenuMixin",
 		"CrafterBlockMixin",
+		"GrindstoneMenuMixin",
+		"GrindstoneResultSlotMixin",
 		"ResultSlotMixin",
 		"SmithingMenuMixin",
 		"SmithingTrimRecipeMixin"
