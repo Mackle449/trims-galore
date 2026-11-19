@@ -35,8 +35,9 @@ import net.minecraft.world.item.equipment.trim.TrimMaterial;
  * {@link io.github.mackle449.trimsgalore.knowledge.Knowledge}: a player attachment, kept on death, synced to the owner.
  * The journal item only opens a view of it, so a lost journal costs nothing.
  *
- * <p>The three client packets act on the sender only. Saving reads the offhand and consumes nothing; it refuses
- * anything but a dust or a trimmed armor piece, a full journal and an exact duplicate look.
+ * <p>The client packets act on the sender only. Saving reads the offhand and consumes nothing: a written trim
+ * template saves its design (own list, {@link JournalData#MAX_DESIGNS}), a dust or trimmed armor its dust look; it
+ * refuses anything else, a full list and an exact duplicate. Designs have their own rename and delete packets.
  */
 public final class Journal {
 	public static final AttachmentType<JournalData> ATTACHMENT = AttachmentRegistry.create(TrimsGalore.id("journal"), builder -> builder
@@ -66,10 +67,16 @@ public final class Journal {
 		PayloadTypeRegistry.serverboundPlay().register(SaveHeldDustPayload.TYPE, SaveHeldDustPayload.STREAM_CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(RenameJournalEntryPayload.TYPE, RenameJournalEntryPayload.STREAM_CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(DeleteJournalEntryPayload.TYPE, DeleteJournalEntryPayload.STREAM_CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(RenameJournalDesignPayload.TYPE, RenameJournalDesignPayload.STREAM_CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(DeleteJournalDesignPayload.TYPE, DeleteJournalDesignPayload.STREAM_CODEC);
 		ServerPlayNetworking.registerGlobalReceiver(SaveHeldDustPayload.TYPE, (payload, context) -> saveHeld(context.player()));
 		ServerPlayNetworking.registerGlobalReceiver(RenameJournalEntryPayload.TYPE,
 			(payload, context) -> rename(context.player(), payload.index(), payload.name()));
 		ServerPlayNetworking.registerGlobalReceiver(DeleteJournalEntryPayload.TYPE, (payload, context) -> delete(context.player(), payload.index()));
+		ServerPlayNetworking.registerGlobalReceiver(RenameJournalDesignPayload.TYPE,
+			(payload, context) -> renameDesign(context.player(), payload.index(), payload.name()));
+		ServerPlayNetworking.registerGlobalReceiver(DeleteJournalDesignPayload.TYPE,
+			(payload, context) -> deleteDesign(context.player(), payload.index()));
 	}
 
 	public static JournalData data(Player player) {
@@ -78,6 +85,10 @@ public final class Journal {
 
 	/** Saves the look of the dust or trimmed armor in the player's offhand; tells the player (action bar) what happened. */
 	public static Result saveHeld(ServerPlayer player) {
+		Optional<TrimDesign> design = readDesign(player.getItemInHand(InteractionHand.OFF_HAND));
+		if (design.isPresent()) {
+			return saveDesign(player, design.get());
+		}
 		JournalData data = data(player);
 		Optional<JournalEntry> read = read(player.registryAccess(), player.getItemInHand(InteractionHand.OFF_HAND), "Dust " + (data.size() + 1));
 		Result result;
@@ -96,6 +107,52 @@ public final class Journal {
 			: Component.translatable("trimsgalore.journal." + result.key, JournalData.MAX_ENTRIES);
 		player.sendOverlayMessage(message);
 		return result;
+	}
+
+	/** The design a written trim template carries (valid by construction: the component's codecs validate it), if any. */
+	public static Optional<TrimDesign> readDesign(ItemStack stack) {
+		return stack.is(TrimsGaloreItems.WRITTEN_TRIM_TEMPLATE) ? Optional.ofNullable(stack.get(TrimsGaloreComponents.DESIGN)) : Optional.empty();
+	}
+
+	/** Saves {@code design} (named by itself, else "Design N"); refuses a full list and an exact duplicate drawing. Consumes nothing. */
+	private static Result saveDesign(ServerPlayer player, TrimDesign design) {
+		JournalData data = data(player);
+		TrimDesign named = JournalData.named(design, data.designs().size() + 1);
+		Result result;
+		if (data.designsFull()) {
+			result = Result.FULL;
+		} else if (data.hasDesign(named)) {
+			result = Result.DUPLICATE;
+		} else {
+			player.setAttached(ATTACHMENT, data.withDesign(named));
+			result = Result.SAVED;
+		}
+		Component message = result == Result.SAVED
+			? Component.translatable("trimsgalore.journal.design_saved", named.name().orElse(""), data.designs().size() + 1, JournalData.MAX_DESIGNS)
+			: Component.translatable("trimsgalore.journal.design_" + result.key, JournalData.MAX_DESIGNS);
+		player.sendOverlayMessage(message);
+		return result;
+	}
+
+	/** Renames saved design {@code index} to the cleaned {@code name}; false (nothing changes) for a bad index or an empty name. */
+	public static boolean renameDesign(ServerPlayer player, int index, String name) {
+		JournalData data = data(player);
+		Optional<String> clean = TrimDesign.cleanName(name);
+		if (!data.validDesignIndex(index) || clean.isEmpty()) {
+			return false;
+		}
+		player.setAttached(ATTACHMENT, data.designRenamed(index, clean.get()));
+		return true;
+	}
+
+	/** Deletes saved design {@code index}; false for a bad index. */
+	public static boolean deleteDesign(ServerPlayer player, int index) {
+		JournalData data = data(player);
+		if (!data.validDesignIndex(index)) {
+			return false;
+		}
+		player.setAttached(ATTACHMENT, data.withoutDesign(index));
+		return true;
 	}
 
 	/** Renames entry {@code index} to the cleaned {@code name}; false (nothing changes) for a bad index or an empty name. */

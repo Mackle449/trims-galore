@@ -7,15 +7,18 @@ import io.github.mackle449.trimsgalore.client.journal.JournalChapters.Slot;
 import io.github.mackle449.trimsgalore.client.render.BlendPaletteResolver;
 import io.github.mackle449.trimsgalore.client.render.SpecialPresets;
 import io.github.mackle449.trimsgalore.item.TrimsGaloreItems;
+import io.github.mackle449.trimsgalore.journal.DeleteJournalDesignPayload;
 import io.github.mackle449.trimsgalore.journal.DeleteJournalEntryPayload;
 import io.github.mackle449.trimsgalore.journal.Journal;
 import io.github.mackle449.trimsgalore.journal.JournalData;
 import io.github.mackle449.trimsgalore.journal.JournalEntry;
+import io.github.mackle449.trimsgalore.journal.RenameJournalDesignPayload;
 import io.github.mackle449.trimsgalore.journal.RenameJournalEntryPayload;
 import io.github.mackle449.trimsgalore.journal.SaveHeldDustPayload;
 import io.github.mackle449.trimsgalore.knowledge.Knowledge;
 import io.github.mackle449.trimsgalore.knowledge.KnowledgeLevels;
 import io.github.mackle449.trimsgalore.trim.PaletteSource;
+import io.github.mackle449.trimsgalore.trim.TrimDesign;
 import io.github.mackle449.trimsgalore.trim.TrimPalette;
 import io.github.mackle449.trimsgalore.trim.TrimStyle;
 import io.github.mackle449.trimsgalore.trim.TrimStyleComponent;
@@ -55,6 +58,8 @@ public class JournalScreen extends Screen {
 	public static final int H = 214;
 	/** Saved dusts per page. */
 	private static final int PER_PAGE = 6;
+	/** Saved designs per page (one row each). */
+	private static final int DESIGNS_PER_PAGE = 11;
 
 	private static final int INK = 0xFF000000;
 	private static final int TITLE = 0xFF3A2A14;
@@ -79,6 +84,9 @@ public class JournalScreen extends Screen {
 
 		record Dusts(int page) implements Spread {
 		}
+
+		record Designs(int page) implements Spread {
+		}
 	}
 
 	private record Hit(int x, int y, int w, int h, Runnable action) {
@@ -89,8 +97,9 @@ public class JournalScreen extends Screen {
 	private RegistryAccess chaptersRegistries;
 
 	private int spreadIndex;
-	/** The saved dust being viewed (entry page), or -1 for the book. */
+	/** The saved dust (or design, see {@link #selectedDesign}) being viewed (entry page), or -1 for the book. */
 	private int selected = -1;
+	private boolean selectedDesign;
 	private boolean renaming;
 	private EditBox nameBox;
 	private final List<Hit> hits = new ArrayList<>();
@@ -175,6 +184,10 @@ public class JournalScreen extends Screen {
 		for (int p = 0; p < pages; p++) {
 			out.add(new Spread.Dusts(p));
 		}
+		int designPages = Math.max(1, (data().designs().size() + DESIGNS_PER_PAGE - 1) / DESIGNS_PER_PAGE);
+		for (int p = 0; p < designPages; p++) {
+			out.add(new Spread.Designs(p));
+		}
 		return out;
 	}
 
@@ -229,9 +242,23 @@ public class JournalScreen extends Screen {
 		return false;
 	}
 
+	/** The first saved-design spread. */
+	public void goDesigns() {
+		goTo(firstDesigns(spreads()));
+	}
+
 	public void openEntry(int index) {
 		if (data().validIndex(index)) {
 			selected = index;
+			selectedDesign = false;
+			cancelRename();
+		}
+	}
+
+	public void openDesign(int index) {
+		if (data().validDesignIndex(index)) {
+			selected = index;
+			selectedDesign = true;
 			cancelRename();
 		}
 	}
@@ -276,7 +303,7 @@ public class JournalScreen extends Screen {
 			}
 			if (event.key() == 257 || event.key() == 335) { // enter: send
 				String name = nameBox.getValue();
-				ClientPlayNetworking.send(new RenameJournalEntryPayload(selected, name));
+				ClientPlayNetworking.send(selectedDesign ? new RenameJournalDesignPayload(selected, name) : new RenameJournalEntryPayload(selected, name));
 				cancelRename();
 				return true;
 			}
@@ -290,9 +317,8 @@ public class JournalScreen extends Screen {
 	}
 
 	private void startRename() {
-		JournalEntry entry = data().entries().get(selected);
 		renaming = true;
-		nameBox.setValue(entry.name());
+		nameBox.setValue(selectedDesign ? data().designs().get(selected).name().orElse("") : data().entries().get(selected).name());
 		nameBox.setX(left + 26 * scale);
 		nameBox.setY(top + 17 * scale);
 		nameBox.setWidth(118 * scale);
@@ -310,7 +336,7 @@ public class JournalScreen extends Screen {
 		mouseY = my;
 		hits.clear();
 		tip = null;
-		if (selected >= data().size()) {
+		if (selected >= (selectedDesign ? data().designs().size() : data().size())) {
 			selected = -1;
 		}
 		g.pose().pushMatrix();
@@ -322,7 +348,9 @@ public class JournalScreen extends Screen {
 		book(c);
 		List<Spread> all = spreads();
 		spreadIndex = Math.max(0, Math.min(spreadIndex, all.size() - 1));
-		if (selected >= 0) {
+		if (selected >= 0 && selectedDesign) {
+			designPage(c, selected);
+		} else if (selected >= 0) {
 			entryPage(c, selected);
 		} else {
 			switch (all.get(spreadIndex)) {
@@ -330,6 +358,7 @@ public class JournalScreen extends Screen {
 				case Spread.ChapterPage s -> chapterPage(c, chapters().get(s.chapter()));
 				case Spread.Recipes s -> recipePages(c, chapters().get(s.chapter()), s.page());
 				case Spread.Dusts s -> dustPages(c, s.page());
+				case Spread.Designs s -> designPages(c, s.page());
 			}
 			center(c, String.valueOf(spreadIndex * 2 + 1), 86, 194, FAINT);
 			center(c, String.valueOf(spreadIndex * 2 + 2), 234, 194, FAINT);
@@ -659,11 +688,22 @@ public class JournalScreen extends Screen {
 		y += 6;
 		int dusts = firstDusts(all);
 		link(c, Component.translatable("screen.trimsgalore.journal.saved_dusts", data().size()), 174, y, () -> spreadIndex = dusts, false);
+		int designs = firstDesigns(all);
+		link(c, Component.translatable("screen.trimsgalore.journal.saved_designs", data().designs().size()), 174, y + 12, () -> spreadIndex = designs, false);
 	}
 
 	private static int indexOf(List<Spread> all, int chapter) {
 		for (int i = 0; i < all.size(); i++) {
 			if (all.get(i) instanceof Spread.ChapterPage p && p.chapter() == chapter) {
+				return i;
+			}
+		}
+		return 0;
+	}
+
+	private static int firstDesigns(List<Spread> all) {
+		for (int i = 0; i < all.size(); i++) {
+			if (all.get(i) instanceof Spread.Designs) {
 				return i;
 			}
 		}
@@ -773,6 +813,7 @@ public class JournalScreen extends Screen {
 			boolean locked = known < need(e);
 			boolean hot = hit(c, x, y, 58, 48, () -> {
 				selected = index;
+				selectedDesign = false;
 				cancelRename();
 			});
 			fill(c, x, y, 58, 48, hot ? 0xFFE8DAB0 : 0xFFECE1C4);
@@ -791,10 +832,68 @@ public class JournalScreen extends Screen {
 		savePanel(c, data);
 	}
 
+	private void designPages(Ctx c, int page) {
+		JournalData data = data();
+		text(c, Component.translatable("screen.trimsgalore.journal.designs_title"), 26, 20, TITLE);
+		if (data.designs().isEmpty()) {
+			text(c, Component.translatable("screen.trimsgalore.journal.designs_empty"), 26, 40, MUTED);
+		}
+		for (int k = 0; k < DESIGNS_PER_PAGE; k++) {
+			int index = page * DESIGNS_PER_PAGE + k;
+			if (index >= data.designs().size()) {
+				break;
+			}
+			int y = 32 + k * 14;
+			boolean hot = hit(c, 24, y, 120, 13, () -> {
+				selected = index;
+				selectedDesign = true;
+				cancelRename();
+			});
+			fill(c, 24, y, 120, 13, hot ? 0xFFE8DAB0 : 0xFFECE1C4);
+			fill(c, 24, y + 12, 120, 1, RULE);
+			String name = data.designs().get(index).name().orElse("");
+			while (font.width(name) > 114 && name.length() > 2) {
+				name = name.substring(0, name.length() - 2) + ".";
+			}
+			text(c, name, 28, y + 3, INK);
+		}
+		savePanel(c, data);
+	}
+
+	private void designPage(Ctx c, int index) {
+		TrimDesign d = data().designs().get(index);
+		if (!renaming) {
+			text(c, d.name().orElse(""), 26, 20, TITLE);
+		}
+		int y = 24;
+		link(c, Component.translatable("screen.trimsgalore.journal.rename"), 174, y, this::startRename, false);
+		y += 14;
+		link(c, Component.translatable("screen.trimsgalore.journal.delete"), 174, y, () -> {
+			ClientPlayNetworking.send(new DeleteJournalDesignPayload(index));
+			selected = -1;
+			cancelRename();
+		}, false);
+		y += 14;
+		link(c, Component.translatable("screen.trimsgalore.journal.back"), 174, y, () -> {
+			selected = -1;
+			cancelRename();
+		}, false);
+	}
+
 	private void savePanel(Ctx c, JournalData data) {
 		text(c, Component.translatable("screen.trimsgalore.journal.save_title"), 174, 20, TITLE);
 		fill(c, 174, 30, 118, 1, RULE);
 		ItemStack held = mc().player.getItemInHand(InteractionHand.OFF_HAND);
+		Optional<TrimDesign> heldDesign = Journal.readDesign(held);
+		if (heldDesign.isPresent()) {
+			fill(c, 174, 36, 48, 48, 0xFFE6D9B8);
+			item(c, held, 182, 44, 32);
+			wrap(c, held.getHoverName(), 226, 38, 66, INK, 10, 4);
+			boolean okDesign = !data.designsFull() && !data.hasDesign(heldDesign.get());
+			button(c, Component.translatable("screen.trimsgalore.journal.save"), 174, 126, 90, this::pressSave, !okDesign);
+			text(c, data.designs().size() + "/" + JournalData.MAX_DESIGNS, 268, 130, FAINT);
+			return;
+		}
 		Optional<JournalEntry> would = Journal.read(registries(), held, "Dust");
 		if (would.isEmpty()) {
 			wrap(c, Component.translatable("screen.trimsgalore.journal.hold"), 174, 40, 118, MUTED, 11, 4);

@@ -6,9 +6,11 @@ import io.github.mackle449.trimsgalore.journal.Journal;
 import io.github.mackle449.trimsgalore.journal.Journal.Result;
 import io.github.mackle449.trimsgalore.journal.JournalData;
 import io.github.mackle449.trimsgalore.journal.JournalEntry;
+import io.github.mackle449.trimsgalore.trim.Cells;
 import io.github.mackle449.trimsgalore.trim.DustComposition;
 import io.github.mackle449.trimsgalore.trim.PaletteSource;
 import io.github.mackle449.trimsgalore.trim.PatternSource;
+import io.github.mackle449.trimsgalore.trim.TrimDesign;
 import io.github.mackle449.trimsgalore.trim.TrimPalette;
 import io.github.mackle449.trimsgalore.trim.TrimStyle;
 import io.github.mackle449.trimsgalore.trim.TrimStyleComponent;
@@ -243,6 +245,53 @@ public class JournalGameTests {
 		helper.assertTrue(Journal.data(player).equals(before), "a rejected delete changed the journal");
 		helper.assertTrue(Journal.delete(player, 1), "valid delete");
 		helper.assertTrue(Journal.data(player).size() == 2 && Journal.data(player).entries().get(1).name().startsWith("Dust"), "after delete");
+		helper.succeed();
+	}
+
+	private static ItemStack written(String name, int x) {
+		return written(name, x, 10);
+	}
+
+	private static ItemStack written(String name, int x, int y) {
+		ItemStack stack = new ItemStack(TrimsGaloreItems.WRITTEN_TRIM_TEMPLATE);
+		stack.set(TrimsGaloreComponents.DESIGN,
+			new TrimDesign(Optional.ofNullable(name), Cells.empty().with(x, y, Cells.DRAWN), Cells.empty()));
+		return stack;
+	}
+
+	@GameTest
+	public void aWrittenTemplateSavesItsDesignAndADustStillSavesAsADust(GameTestHelper helper) {
+		ServerPlayer player = Knows.player(helper, 0);
+		ItemStack template = written("Wing", 10);
+		helper.assertTrue(save(player, template) == Result.SAVED, "design not saved");
+		JournalData data = Journal.data(player);
+		helper.assertTrue(data.designs().size() == 1 && data.size() == 0, "lists " + data.designs().size() + "/" + data.size());
+		helper.assertTrue(data.designs().get(0).name().equals(Optional.of("Wing")), "name " + data.designs().get(0).name());
+		helper.assertTrue(player.getItemInHand(InteractionHand.OFF_HAND) == template && template.getCount() == 1, "the template was consumed");
+
+		helper.assertTrue(save(player, written("Other name", 10)) == Result.DUPLICATE, "same drawing saved twice");
+		helper.assertTrue(save(player, written(null, 11)) == Result.SAVED, "unnamed design not saved");
+		helper.assertTrue(Journal.data(player).designs().get(1).name().equals(Optional.of("Design 2")), "default name");
+
+		helper.assertTrue(save(player, dust(TrimMaterials.GOLD)) == Result.SAVED, "dust not saved");
+		data = Journal.data(player);
+		helper.assertTrue(data.size() == 1 && data.designs().size() == 2, "dust went to the wrong list");
+		helper.assertTrue(save(player, new ItemStack(TrimsGaloreItems.WRITTEN_TRIM_TEMPLATE)) == Result.NOTHING_HELD, "a template without a design saved");
+
+		helper.assertTrue(Journal.renameDesign(player, 0, " Big wing ") && !Journal.renameDesign(player, 0, "§") && !Journal.renameDesign(player, 5, "x"), "rename rules");
+		helper.assertTrue(Journal.data(player).designs().get(0).name().equals(Optional.of("Big wing")), "renamed");
+		helper.assertTrue(!Journal.deleteDesign(player, 2) && Journal.deleteDesign(player, 0) && Journal.data(player).designs().size() == 1, "delete rules");
+		helper.succeed();
+	}
+
+	@GameTest
+	public void the33rdDesignIsRefused(GameTestHelper helper) {
+		ServerPlayer player = Knows.player(helper, 0);
+		for (int i = 0; i < JournalData.MAX_DESIGNS; i++) {
+			helper.assertTrue(save(player, written("D" + i, 20 + i % 8, 20 + i / 8)) == Result.SAVED, "design " + i + " not saved");
+		}
+		helper.assertTrue(save(player, written("Extra", 30, 30)) == Result.FULL, "33rd design saved");
+		helper.assertTrue(save(player, dust(TrimMaterials.GOLD)) == Result.SAVED, "a full design list blocked a dust");
 		helper.succeed();
 	}
 }

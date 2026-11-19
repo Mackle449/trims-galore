@@ -8,7 +8,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.mojang.serialization.JsonOps;
 import io.github.mackle449.trimsgalore.TrimsGalore;
 import io.github.mackle449.trimsgalore.trim.DustComposition;
+import io.github.mackle449.trimsgalore.trim.Cells;
 import io.github.mackle449.trimsgalore.trim.PaletteSource;
+import io.github.mackle449.trimsgalore.trim.TrimDesign;
 import io.github.mackle449.trimsgalore.trim.TrimPalette;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
@@ -168,5 +170,68 @@ class JournalTest {
 		assertTrue(data.validIndex(2));
 		assertFalse(data.validIndex(3));
 		assertFalse(data.validIndex(-1));
+	}
+
+	private static TrimDesign design(String name, int x) {
+		return new TrimDesign(name == null ? Optional.empty() : Optional.of(name), Cells.empty().with(x, 10, Cells.DRAWN), Cells.empty());
+	}
+
+	@Test
+	void designsRoundTripOnDiskAndWireNextToDusts() {
+		JournalData data = JournalData.EMPTY.with(blend("A", 1)).withDesign(design("Wing", 10)).withDesign(design("Star", 11));
+		var json = JournalData.CODEC.encodeStart(JsonOps.INSTANCE, data).getOrThrow();
+		assertEquals(data, JournalData.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow());
+		ByteBuf buf = buf();
+		JournalData.STREAM_CODEC.encode(buf, data);
+		assertEquals(data, JournalData.STREAM_CODEC.decode(buf));
+	}
+
+	@Test
+	void oldDataWithoutDesignsLoadsAsEmptyDesigns() {
+		JournalEntry a = blend("A", 1);
+		var bare = JournalEntry.CODEC.listOf().encodeStart(JsonOps.INSTANCE, List.of(a)).getOrThrow();
+		JournalData fromBare = JournalData.CODEC.parse(JsonOps.INSTANCE, bare).getOrThrow();
+		assertEquals(List.of(a), fromBare.entries());
+		assertTrue(fromBare.designs().isEmpty());
+		var object = new com.google.gson.JsonObject();
+		object.add("entries", bare);
+		JournalData fromObject = JournalData.CODEC.parse(JsonOps.INSTANCE, object).getOrThrow();
+		assertEquals(List.of(a), fromObject.entries());
+		assertTrue(fromObject.designs().isEmpty());
+	}
+
+	@Test
+	void designsCapDuplicatesAndBadStoredDesigns() {
+		JournalData data = JournalData.EMPTY;
+		for (int i = 0; i < JournalData.MAX_DESIGNS; i++) {
+			assertFalse(data.designsFull());
+			data = data.withDesign(JournalData.named(design(null, i % 30 + 1), i + 1));
+		}
+		assertTrue(data.designsFull());
+		assertEquals("Design 1", data.designs().get(0).name().orElseThrow());
+		assertFalse(data.isFull(), "dusts have their own cap");
+		assertTrue(data.hasDesign(design("Other name", 1)), "same drawing is a duplicate, name aside");
+		assertFalse(data.hasDesign(design(null, 40)));
+
+		var json = JournalData.CODEC.encodeStart(JsonOps.INSTANCE, data).getOrThrow();
+		var designs = json.getAsJsonObject().getAsJsonArray("designs");
+		designs.add(designs.get(0));
+		designs.add(new com.google.gson.JsonPrimitive(5));
+		assertEquals(data.designs(), JournalData.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow().designs(), "surplus and junk are dropped");
+		ByteBuf forged = buf();
+		ByteBufCodecs.VAR_INT.encode(forged, 0);
+		ByteBufCodecs.VAR_INT.encode(forged, 33);
+		assertThrows(DecoderException.class, () -> JournalData.STREAM_CODEC.decode(forged));
+	}
+
+	@Test
+	void designEditsKeepOrderAndLeaveDusts() {
+		JournalData data = JournalData.EMPTY.with(blend("A", 1)).withDesign(design("X", 10)).withDesign(design("Y", 11)).withDesign(design("Z", 12));
+		assertEquals(List.of("X", "Z"), data.withoutDesign(1).designs().stream().map(d -> d.name().orElseThrow()).toList());
+		assertEquals(List.of("X", "Q", "Z"), data.designRenamed(1, "Q").designs().stream().map(d -> d.name().orElseThrow()).toList());
+		assertEquals(1, data.withoutDesign(0).size(), "dusts untouched");
+		assertEquals(3, data.without(0).designs().size(), "designs untouched by dust edits");
+		assertTrue(data.validDesignIndex(2));
+		assertFalse(data.validDesignIndex(3));
 	}
 }

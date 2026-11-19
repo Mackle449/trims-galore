@@ -3,6 +3,8 @@ package io.github.mackle449.trimsgalore.client.station;
 import io.github.mackle449.trimsgalore.client.render.BlendPaletteResolver;
 import io.github.mackle449.trimsgalore.client.render.design.DesignShader;
 import io.github.mackle449.trimsgalore.item.TrimsGaloreItems;
+import io.github.mackle449.trimsgalore.journal.Journal;
+import io.github.mackle449.trimsgalore.journal.JournalData;
 import io.github.mackle449.trimsgalore.station.TrimmingStationMenu;
 import io.github.mackle449.trimsgalore.station.WriteDesignPayload;
 import io.github.mackle449.trimsgalore.trim.Cells;
@@ -71,6 +73,15 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 	private static final int SWATCH_SIZE = 12;
 	private static final int SWATCH_STEP = 14;
 
+	/** The journal popup over the net: header row, then {@link #POPUP_ROWS} rows of two design buttons. */
+	private static final int POPUP_X = 8;
+	private static final int POPUP_Y = 36;
+	private static final int POPUP_W = 200;
+	private static final int POPUP_H = 96;
+	private static final int POPUP_ROWS = 6;
+	private static final int POPUP_BUTTON_W = 94;
+	private static final int POPUP_BUTTON_H = 14;
+
 	private static final int PANEL = 0xFFC6C6C6;
 	private static final int PANEL_LIGHT = 0xFFFFFFFF;
 	private static final int PANEL_DARK = 0xFF555555;
@@ -100,6 +111,11 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 	private Button materialButton;
 	private Button armorButton;
 	private Button writeButton;
+	private Button journalButton;
+	private final Button[] popupButtons = new Button[POPUP_ROWS * 2];
+	private boolean popupOpen;
+	/** Rows scrolled off the top of the popup (mouse wheel). */
+	private int popupScroll;
 	private EditBox nameBox;
 
 	private int materialIndex = 2;
@@ -161,7 +177,45 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 		}).bounds(leftPos + PREVIEW_X, topPos + 79, PREVIEW_W, 12).build());
 		writeButton = addRenderableWidget(Button.builder(Component.translatable("screen.trimsgalore.station.write"), b -> write())
 			.bounds(leftPos + PREVIEW_X, topPos + 118, PREVIEW_W, 14).build());
+		journalButton = addRenderableWidget(Button.builder(Component.translatable("screen.trimsgalore.station.journal"), b -> toggleJournal())
+			.bounds(leftPos + PREVIEW_X, topPos + 21, PREVIEW_W, 12).build());
+		for (int i = 0; i < popupButtons.length; i++) {
+			int slot = i;
+			popupButtons[i] = addRenderableWidget(Button.builder(Component.empty(), b -> loadSaved(popupScroll * 2 + slot))
+				.bounds(leftPos + POPUP_X + 4 + (i % 2) * (POPUP_BUTTON_W + 2), topPos + POPUP_Y + 12 + (i / 2) * POPUP_BUTTON_H,
+					POPUP_BUTTON_W, POPUP_BUTTON_H).build());
+		}
 		syncWidgets();
+	}
+
+	/** Shows or hides the saved-designs popup (the journal's design list, synced to the player). */
+	private void toggleJournal() {
+		popupOpen = !popupOpen;
+		popupScroll = 0;
+	}
+
+	private List<TrimDesign> saved() {
+		return Journal.data(minecraft.player).designs();
+	}
+
+	/** Loads saved design {@code index} (and its name) into the editor like a written template in the input, and closes the popup. */
+	private void loadSaved(int index) {
+		List<TrimDesign> designs = saved();
+		if (index >= 0 && index < designs.size()) {
+			editor.load(designs.get(index));
+			nameBox.setValue(designs.get(index).name().orElse(""));
+			popupOpen = false;
+		}
+	}
+
+	@Override
+	public boolean mouseScrolled(double mx, double my, double scrollX, double scrollY) {
+		if (popupOpen) {
+			int rows = (saved().size() + 1) / 2;
+			popupScroll = Math.max(0, Math.min(popupScroll - (int) Math.signum(scrollY), Math.max(0, rows - POPUP_ROWS)));
+			return true;
+		}
+		return super.mouseScrolled(mx, my, scrollX, scrollY);
 	}
 
 	// ---- test hooks (client GameTests drive the real mouse handlers through these positions) --------------
@@ -268,12 +322,26 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 			tabs[i].active = DesignEditor.PIECES[i] != editor.piece();
 		}
 		advancedButton.setMessage(Component.translatable("screen.trimsgalore.station." + (editor.advanced() ? "advanced.on" : "advanced.off")));
+		advancedButton.visible = !popupOpen; // under the popup
 		undoButton.active = editor.canUndo();
 		redoButton.active = editor.canRedo();
 		armorButton.setMessage(Component.translatable("screen.trimsgalore.station.armor." + ARMORS[armorIndex]));
 		materialButton.setMessage(Component.translatable("screen.trimsgalore.station.preview",
 			Component.translatable(material().identifier().toLanguageKey("trim_material"))));
 		writeButton.active = status() == Status.READY;
+		List<TrimDesign> designs = saved();
+		for (int i = 0; i < popupButtons.length; i++) {
+			int index = popupScroll * 2 + i;
+			popupButtons[i].visible = popupOpen && index < designs.size();
+			popupButtons[i].active = popupButtons[i].visible;
+			if (popupButtons[i].visible) {
+				String name = designs.get(index).name().orElse("");
+				while (font.width(name) > POPUP_BUTTON_W - 8 && name.length() > 2) {
+					name = name.substring(0, name.length() - 2) + ".";
+				}
+				popupButtons[i].setMessage(Component.literal(name));
+			}
+		}
 	}
 
 	/** Loads the design of a written template that has just appeared in the input. */
@@ -321,6 +389,9 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 
 	/** The editor cell under a screen position: {layer, x, y}, or null if it is not on one of the net's regions. */
 	private int[] cellAt(double mx, double my) {
+		if (popupOpen) {
+			return null;
+		}
 		int[] b = bounds();
 		for (Region r : editor.regions()) {
 			int rx = leftPos + netPos(NET_X, NET_W, b[2], NET_SCALE, r.x(), b[0]);
@@ -392,6 +463,9 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 	}
 
 	private int swatchAt(double mx, double my) {
+		if (popupOpen) {
+			return -1;
+		}
 		for (int i = 0; i < 8; i++) {
 			int sx = leftPos + SWATCH_X + i * SWATCH_STEP;
 			int sy = topPos + SWATCH_Y;
@@ -429,6 +503,9 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 		drawSwatches(g);
 		drawPreview(g);
 		drawSlots(g);
+		if (popupOpen) {
+			drawPopup(g); // after the swatches it covers; its buttons are widgets, which draw after the background
+		}
 		g.textWithWordWrap(font, Component.translatable("screen.trimsgalore.station.status." + status().key),
 			leftPos + PREVIEW_X, topPos + 136, PREVIEW_W, TEXT_GRAY, false);
 		g.textWithWordWrap(font, Component.translatable("screen.trimsgalore.station.help"),
@@ -485,6 +562,15 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 			int px = leftPos + netPos(NET_X, NET_W, b[2], NET_SCALE, hover[1], b[0]);
 			int py = topPos + netPos(NET_Y, NET_H, b[3], NET_SCALE, hover[2], b[1]);
 			g.outline(px, py, NET_SCALE, NET_SCALE, 0xFFFFFFFF);
+		}
+	}
+
+	private void drawPopup(GuiGraphicsExtractor g) {
+		drawWell(g, POPUP_X, POPUP_Y, POPUP_W, POPUP_H);
+		g.text(font, Component.translatable("screen.trimsgalore.station.saved_designs", saved().size(), JournalData.MAX_DESIGNS),
+			leftPos + POPUP_X + 4, topPos + POPUP_Y + 3, 0xFFFFFFFF, false);
+		if (saved().isEmpty()) {
+			g.text(font, Component.translatable("screen.trimsgalore.station.no_saved"), leftPos + POPUP_X + 4, topPos + POPUP_Y + 16, 0xFFA0A0A8, false);
 		}
 	}
 
