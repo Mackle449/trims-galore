@@ -22,7 +22,7 @@ public final class TrimsGaloreItems {
 	public static final Item MORTAR_AND_PESTLE =
 		register("mortar_and_pestle", Item::new, new Item.Properties().stacksTo(1).durability(64).enchantable(10));
 
-	/** Placeholder-textured; only source: grinding a trim off armor at a grindstone (see {@code Grinding}). */
+	/** Only source: grinding a trim off armor at a grindstone (see {@code Grinding}). */
 	public static final Item TRIMMING_ESSENCE = register("trimming_essence", Item::new, new Item.Properties());
 
 	/** Crafted from a netherite upgrade template and later-game materials; the trimming station (step 3) writes it. */
