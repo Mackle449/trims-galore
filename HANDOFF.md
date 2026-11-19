@@ -3,7 +3,7 @@ _Updated: 2026-11-19 - at most 45 lines; update in place, don't append._
 
 ## Goal right now
 Progression (`docs/plans/progression-roadmap.md`): tuner step 1 (#64), grindstone (#65), journal (#66), stylish
-gem (#68), trim shards (#69) merged. Worker `journal-designs` running (mock v161). Then tuner steps 2-4.
+gem (#68), trim shards (#69), journal designs (#70) merged. Next: user checks station in game, tuner steps 2-4.
 
 ## Decisions for this phase (and why)
 - Design shading (user, 2026-11-10): local ramps + bevel + face light + noise/glints, constants tuned together vs vanilla.
@@ -24,13 +24,14 @@ gem (#68), trim shards (#69) merged. Worker `journal-designs` running (mock v161
   (designs saved offhand like dusts, own list); Dust Tuner recipe + gradient palette (pins) in `dust-tuner.md`.
 
 ## Done (newest first, keep the last few)
+- 2026-11-19 #70 journal designs: offhand written template saves its design (own list, cap 32); JournalData disk
+  `{entries, designs}` (old forms load); C2S `journal_design_rename`/`_delete`; station "Journal..." popup loads one.
 - 2026-11-19 #69 `trimsgalore:trim_shards` (was trimming_essence; no item alias, old stacks vanish; `shards.json`,
   `ShardRules`, tuning keys `shards_item/_count`); station recipe uses `#trimsgalore:any_trim_templates`;
   `copy_template` replaces copy_written_template; blank/written textures split.
-- 2026-11-19 #68 `trimsgalore:stylish_gem` (diamond + 4 shards, placeholder texture): gem + styled dust = special
-  dust, gem consumed; "uncolored" -> "special" everywhere, old name read only by KnowledgeLevels + TrimStyle codecs.
+- 2026-11-19 #68 `stylish_gem` replaces milk; "uncolored" -> "special" (old name read by KnowledgeLevels/TrimStyle).
 ## Next
-0. Review/merge `journal-designs` PR (spec `.git/lean/specs/journal-designs.md`); user checks station in game.
+0. User checks in game: station Journal popup + Write onto blank, journal designs page, recipes (#69/#70).
 1. Tuner step 2 (render `style_params`) and step 3 (block + screen; must
    sync pigments + tuning to clients, map the bill to items, cap/cache `nearest()` (O(n^3)), lenient param names).
    Journal gaps: tuner loading, tuned-palette dust preview, nothing writes mortar parts yet. Advancements last.
