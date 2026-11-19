@@ -36,8 +36,7 @@ gem (#68), trim shards (#69) merged. Worker `journal-designs` running (mock v161
    Journal gaps: tuner loading, tuned-palette dust preview, nothing writes mortar parts yet. Advancements last.
 2. User to see Slime, rainbow Pulsing, Twinkling, Magmatic in game. Station polish (mocked v106): no swatch digits,
    "Shades" preview, < > arrows; then step 4 (3D viewer). Drafts: `trim-removal.md`, `dust-separator.md`.
-3. Textures (user draws in workbench Paint; db `sprites`, pulled to repo): next journal.
-   Workbench (v161; Paint: stylish_gem, trim shards may be redrawn): https://claude.ai/artifact/GYzpwdBMmn2zx4cJGn34gx
+3. Textures: user draws in workbench Paint (db `sprites`, pulled to repo). Workbench (v161; Paint: stylish_gem, trim shards may be redrawn): https://claude.ai/artifact/GYzpwdBMmn2zx4cJGn34gx
 
 ## Gotchas / don'ts
 - See `docs/claude/architecture.md` (data, wire ids, mixins, test notes); keep it at 80 lines or fewer.
