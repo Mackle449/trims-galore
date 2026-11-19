@@ -40,7 +40,6 @@ gem (#68) merged. Worker `trim-shards` running; station journal-design list bein
 
 ## Gotchas / don'ts
 - See `docs/claude/architecture.md` (data, wire ids, mixins, test notes); keep it at 80 lines or fewer.
-- Client GameTest screenshots are wiped by the next run and live in the worker's worktree (removed at merge);
-  review them there before merging, or re-run in the real checkout.
+- Client GameTest screenshots live in the worker's worktree (wiped by the next run, removed at merge): review first.
 - GitHub: push/gh need `GH_TOKEN=$(gh auth token -u Mackle449)` (account mismatch); plain `git fetch` too
   (`git -c credential.helper= -c "credential.helper=!gh auth git-credential" fetch`), or `ship merge` can't re-park.
