@@ -2,14 +2,14 @@
 	"type": "minecraft:crafting_shaped",
 	"category": "misc",
 	"pattern": [
-		"A A",
-		" T ",
-		"C C"
+		"STS",
+		"TBT",
+		"STS"
 	],
 	"key": {
-		"A": "minecraft:amethyst_shard",
-		"T": "minecraft:smithing_table",
-		"C": "minecraft:copper_ingot"
+		"S": "trimsgalore:trim_shards",
+		"T": "#trimsgalore:any_trim_templates",
+		"B": "minecraft:smithing_table"
 	},
 	"result": {
 		"id": "trimsgalore:trimming_station"

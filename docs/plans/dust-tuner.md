@@ -157,20 +157,35 @@ mockup and rejected: a pure gold palette priced as five materials.)
 - **Screen (v108):** palette + picker left; previews, armor/count arrows, Style, Glow, Advanced right; Needs ->
   Craft -> output beside the inventory. Advanced is a second page with game sliders and cycle
   buttons beside a 3D preview.
-- **Base cost idea (user, 2026-11-15): trimming essence,** "a user could create some sort of mystical trimming
-  essence/substance by grinding up trims". It ties in with the grindstone removal in `trim-removal.md`, so grinding
-  a trim off armor yields essence.
+- **Base cost idea (user, 2026-11-15): trim shards,** "a user could create some sort of mystical trimming
+  shards/substance by grinding up trims". It ties in with the grindstone removal in `trim-removal.md`, so grinding
+  a trim off armor yields shards.
   - **Yield (user):** more for fancier trims. Proposed: 1 for a plain vanilla trim, +1 for a style, +1 for glow, and
     +1 for a custom station design (numbers to tune).
   - **Uses (user):** tuner crafts, tune armor (Apply), station writes, and style dusts (dust + additive) all cost
-    essence. Proposed: 1 each per craft or apply (to tune; the station write may cost more).
+    shards. Proposed: 1 each per craft or apply (to tune; the station write may cost more).
   - This loop makes collecting and grinding trims feed the creative tools.
 - **Special stays an easter egg (user, 2026-11-15):** "the special options should be sorta easter eggs we'll expand
   on later". The tuner has no Special button and no gem load. The stylish gem on dust remains the only route, and the presets
   behind it are unchanged.
 - **Settled (user, 2026-11-15; workbench v109-v112):**
-  - Essence base cost: 1 trimming essence per craft and per Apply, nothing else scales it (yet).
+  - Shards base cost: 1 trim shards per craft and per Apply, nothing else scales it (yet).
   - Tune armor: no speed or offset; it is the style's advanced page and nothing else.
   - Materials: every adjacent container (all 6 sides) is combined to meet the bill.
   - Needs: a short item's slot turns red and shows how many are missing; Craft stays greyed out.
   - No Advanced on/off button: opening the Advanced page turns advanced on for that style.
+
+## Recipe and gradient palette (user, 2026-11-19)
+- **Dust Tuner recipe:** shaped
+  ```
+  G . G
+  . B .      G trimsgalore:stylish_gem, B minecraft:smithing_table, C minecraft:comparator
+  G C G
+  ```
+- **Gradient palette:** a Gradient checkbox under the color picker.
+  - On: pinned shades are color stops. Turning it on pins shades 0 and 7; editing a shade pins it. An Unpin button unpins
+    the selected shade (at least one pin always stays).
+  - Every unpinned shade is an even OKLab interpolation between its nearest pins (a copy of the nearest pin outside the
+    outermost pins).
+  - Off: the filled palette stays as it is and every shade is editable on its own. Loading a palette turns it off.
+  - The workbench Tuner tab (v160) has the exact math (`tuFill`); the game must match it (pinned JUnit).

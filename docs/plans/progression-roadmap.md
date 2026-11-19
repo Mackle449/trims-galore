@@ -32,7 +32,7 @@ additives and recipes stay (data-only change later).
 | First days | 0-4 | Journal, mortar, dust (0); Glow (2) | flint, bowl, deepslate; glow ink sac |
 | Exploring | 5-9 | Slime (6) | slimeball |
 | Nether | 10-11 | Pulsing, Twinkling, Magmatic (10); Trimming Station, blank template (11) | blaze powder, glowstone, magma cream; crying obsidian, any trim template |
-| Mid overworld | 12-14 | Echoing, Dust Tuner incl. tune armor (12) | echo shard (ancient cities are mid-game); diamond, copper block, essence |
+| Mid overworld | 12-14 | Echoing, Dust Tuner incl. tune armor (12) | echo shard (ancient cities are mid-game); diamond, copper block, shards |
 | Stronghold & End | 15-16 | Gateway, Voided, tuner advanced (15) | nether star (Wither), dragon's breath (End) |
 | Deep dark (skippable) | 17-18 | nothing | Ward and Silence only add knowledge |
 
@@ -58,7 +58,7 @@ One "Trims Galore" tab (data-driven `data/trimsgalore/advancement/`), deepslate 
   -> Fresh Threads (trim armor), Glow Up (glow), Slimed (Slime) -> *Nether Fashion* (Pulsing/Twinkling/
   Magmatic) -> Resonance (Echoing), *Beyond the Veil* (Gateway/Voided) -> **Runway Ready** (every style).
 - Custom branch: Blank Slate (blank) -> *Original Work* (write a design) -> Copycat (copy a written template).
-- Tuner branch: Essence of Style (grind a trim) -> *Fine Tuning* (tuner craft) -> Retrofit (restyle armor).
+- Tuner branch: Shards of Style (grind a trim) -> *Fine Tuning* (tuner craft) -> Retrofit (restyle armor).
 - Knowledge branch: Apprentice (6) -> Well Traveled (10) -> *Master Trimmer* (15) -> **Seen It All** (18).
 - Needs custom triggers for the mod's actions (grind, write, tune, save) and the knowledge count.
 

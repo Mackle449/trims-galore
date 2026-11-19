@@ -14,7 +14,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
  * Why: the grindstone's result slot is an anonymous class and the only place that knows the result was taken (vanilla
- * pays its XP there); no Fabric event covers it. Gives trimming essence for a ground trim before the inputs are
+ * pays its XP there); no Fabric event covers it. Gives trim shards for a ground trim before the inputs are
  * cleared; nothing otherwise. Server side only.
  */
 @Mixin(targets = "net.minecraft.world.inventory.GrindstoneMenu$4")
@@ -24,9 +24,9 @@ public class GrindstoneResultSlotMixin {
 	GrindstoneMenu this$0;
 
 	@Inject(method = "onTake", at = @At("HEAD"))
-	private void trimsgalore$giveEssence(Player player, ItemStack taken, CallbackInfo ci) {
+	private void trimsgalore$giveShards(Player player, ItemStack taken, CallbackInfo ci) {
 		if (player instanceof ServerPlayer) {
-			Grinding.giveEssence(player, this.this$0.repairSlots);
+			Grinding.giveShards(player, this.this$0.repairSlots);
 		}
 	}
 }

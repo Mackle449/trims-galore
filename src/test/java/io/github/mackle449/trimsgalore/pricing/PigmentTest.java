@@ -51,8 +51,8 @@ class PigmentTest {
 			JsonElement json = JsonParser.parseReader(new java.io.InputStreamReader(in));
 			assertEquals(DustTuning.DEFAULT, DustTuning.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow());
 		}
-		assertEquals(1, DustTuning.DEFAULT.essenceCount());
-		assertEquals(Identifier.parse("trimsgalore:trimming_essence"), DustTuning.DEFAULT.essenceItem());
+		assertEquals(1, DustTuning.DEFAULT.shardsCount());
+		assertEquals(Identifier.parse("trimsgalore:trim_shards"), DustTuning.DEFAULT.shardsItem());
 		assertTrue(DustTuning.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString("{\"max_pigments\":4}")).isError());
 	}
 }

@@ -155,18 +155,18 @@ public class SpecialGameTests {
 	}
 
 	@GameTest
-	public void stylishGemRecipeIsDiamondInsideFourEssence(GameTestHelper helper) {
-		ItemStack essence = new ItemStack(TrimsGaloreItems.TRIMMING_ESSENCE);
+	public void stylishGemRecipeIsDiamondInsideFourShards(GameTestHelper helper) {
+		ItemStack shards = new ItemStack(TrimsGaloreItems.TRIM_SHARDS);
 		ItemStack diamond = new ItemStack(Items.DIAMOND);
-		CraftingInput good = grid(ItemStack.EMPTY, essence, ItemStack.EMPTY, essence, diamond, essence, ItemStack.EMPTY, essence);
+		CraftingInput good = grid(ItemStack.EMPTY, shards, ItemStack.EMPTY, shards, diamond, shards, ItemStack.EMPTY, shards);
 		var holder = helper.getLevel().recipeAccess().getRecipeFor(RecipeType.CRAFTING, good, helper.getLevel()).orElse(null);
 		helper.assertTrue(holder != null, "gem recipe did not match");
 		ItemStack out = holder.value().assemble(good);
 		helper.assertTrue(out.is(TrimsGaloreItems.STYLISH_GEM) && out.getCount() == 1, "crafted " + out);
 		// Corners filled, or a missing side, does not craft.
-		CraftingInput corner = grid(essence, essence, ItemStack.EMPTY, essence, diamond, essence, ItemStack.EMPTY, essence);
+		CraftingInput corner = grid(shards, shards, ItemStack.EMPTY, shards, diamond, shards, ItemStack.EMPTY, shards);
 		helper.assertTrue(helper.getLevel().recipeAccess().getRecipeFor(RecipeType.CRAFTING, corner, helper.getLevel()).isEmpty(), "corner matched");
-		CraftingInput missing = grid(ItemStack.EMPTY, essence, ItemStack.EMPTY, essence, diamond, essence);
+		CraftingInput missing = grid(ItemStack.EMPTY, shards, ItemStack.EMPTY, shards, diamond, shards);
 		helper.assertTrue(helper.getLevel().recipeAccess().getRecipeFor(RecipeType.CRAFTING, missing, helper.getLevel()).isEmpty(), "three sides matched");
 		helper.succeed();
 	}

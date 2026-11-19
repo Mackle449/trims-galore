@@ -23,9 +23,9 @@ public final class TrimsGaloreItems {
 		register("mortar_and_pestle", Item::new, new Item.Properties().stacksTo(1).durability(64).enchantable(10));
 
 	/** Only source: grinding a trim off armor at a grindstone (see {@code Grinding}). */
-	public static final Item TRIMMING_ESSENCE = register("trimming_essence", Item::new, new Item.Properties());
+	public static final Item TRIM_SHARDS = register("trim_shards", Item::new, new Item.Properties());
 
-	/** Diamond + 4 essence; one gem and one colored styled dust make special dust (see {@code SpecialDustRecipe}). */
+	/** Diamond + 4 shards; one gem and one colored styled dust make special dust (see {@code SpecialDustRecipe}). */
 	public static final Item STYLISH_GEM = register("stylish_gem", Item::new, new Item.Properties());
 
 	/** Crafted from a netherite upgrade template and later-game materials; the trimming station (step 3) writes it. */
@@ -63,7 +63,7 @@ public final class TrimsGaloreItems {
 		CreativeModeTabEvents.modifyOutputEvent(
 			ResourceKey.create(Registries.CREATIVE_MODE_TAB, Identifier.withDefaultNamespace("ingredients")))
 			.register(entries -> {
-				entries.accept(TRIMMING_ESSENCE);
+				entries.accept(TRIM_SHARDS);
 				entries.accept(STYLISH_GEM);
 			});
 		CreativeModeTabEvents.modifyOutputEvent(

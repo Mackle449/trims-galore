@@ -12,8 +12,8 @@ while keeping the pattern, and then re-dust or re-trim that piece.
 
 ## Proposed defaults (change any)
 1. **Remove the whole trim at a grindstone.** Trimmed armor in a grindstone comes out untrimmed, like
-   disenchanting. **It yields trimming essence** (user idea, 2026-11-15: "grinding up trims" makes a mystical
-   essence), which becomes the tuner's extra cost (`dust-tuner.md` "Workflow").
+   disenchanting. **It yields trim shards** (user idea, 2026-11-15: "grinding up trims" makes a mystical
+   shards), which becomes the tuner's extra cost (`dust-tuner.md` "Workflow").
    - Alternative: the grindstone gives back a blank trim template.
 2. **Strip only the dust in a water cauldron.** Using trimmed armor on a water cauldron removes the palette, style
    and glow, and uses one water level, like washing dyed leather. The pattern stays, drawn in the plain special
@@ -28,7 +28,7 @@ while keeping the pattern, and then re-dust or re-trim that piece.
    (`dust-separator.md`).
 
 ## Open questions
-- Grindstone essence (user): more for fancier trims (proposed 1 + 1 per style, glow or custom design). Also XP?
+- Grindstone shards (user): more for fancier trims (proposed 1 + 1 per style, glow or custom design). Also XP?
 - Should washing use a cauldron, or a bucket or bottle of water in the crafting grid?
 - Partial removal (glow only, style only): worth it, or wash-everything only?
 - Does removal work on station-written designs the same way as on vanilla patterns?

@@ -159,6 +159,11 @@ final class JournalChapters {
 			return slot;
 		}
 
+		/** Any {@code #trimsgalore:any_trim_templates} template. */
+		Slot anyTemplate() {
+			return tag(TrimsGalore.MOD_ID + ":any_trim_templates", Items.COAST_ARMOR_TRIM_SMITHING_TEMPLATE);
+		}
+
 		Slot item(Item item) {
 			return Slot.of(new ItemStack(item));
 		}
@@ -225,9 +230,9 @@ final class JournalChapters {
 		}
 
 		Recipe station() {
-			Slot a = item(Items.AMETHYST_SHARD);
-			Slot c = item(Items.COPPER_INGOT);
-			return new Recipe(title("station"), Kind.CRAFT, grid(a, Slot.EMPTY, a, Slot.EMPTY, item(Items.SMITHING_TABLE), Slot.EMPTY, c, Slot.EMPTY, c),
+			Slot s = item(TrimsGaloreItems.TRIM_SHARDS);
+			Slot t = anyTemplate();
+			return new Recipe(title("station"), Kind.CRAFT, grid(s, t, s, t, item(Items.SMITHING_TABLE), t, s, t, s),
 				new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(TrimsGalore.id("trimming_station"))),
 				levels.feature(TrimsGalore.id("trimming_station")), Optional.empty());
 		}
@@ -240,8 +245,9 @@ final class JournalChapters {
 
 		Recipe copy() {
 			Slot d = item(Items.DIAMOND);
-			return new Recipe(title("copy"), Kind.CRAFT, grid(d, item(TrimsGaloreItems.WRITTEN_TRIM_TEMPLATE), d, d, item(TrimsGaloreItems.BLANK_TRIM_TEMPLATE),
-				d, d, d, d), new ItemStack(TrimsGaloreItems.WRITTEN_TRIM_TEMPLATE, 2), levels.recipe(TrimsGalore.id("copy_written_trim_template")), Optional.empty());
+			Slot t = new Slot(List.of(new ItemStack(TrimsGaloreItems.WRITTEN_TRIM_TEMPLATE), new ItemStack(TrimsGaloreItems.BLANK_TRIM_TEMPLATE)));
+			return new Recipe(title("copy"), Kind.CRAFT, grid(d, t, d, d, item(Items.CRYING_OBSIDIAN),
+				d, d, d, d), new ItemStack(TrimsGaloreItems.WRITTEN_TRIM_TEMPLATE, 2), levels.recipe(TrimsGalore.id("copy_trim_template")), Optional.empty());
 		}
 
 		Recipe designTrim() {
