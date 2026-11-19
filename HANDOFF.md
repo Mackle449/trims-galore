@@ -21,14 +21,15 @@ in game (#42 station test). Styles: Echoing (#46), Slime + rainbow Pulsing (#47)
 - Rule (user, 2026-11-11): standard = tuner defaults; workbench = game's exact math (pinned JUnit).
 
 ## Done (newest first, keep the last few)
+- 2026-11-18 #61 Knowledge gate: attachment `trimsgalore:knowledge` (distinct patterns recorded; persistent, kept on
+  death, synced; 10-tick inventory scan), `knowledge_levels.json` gates recipes/styles/glow/uncolored/station
+  (CraftingMenuMixin, SmithingMenuMixin; Crafter level-0 only), mortar uses deepslate tag, `/trimsgalore knowledge` op 2.
 - 2026-11-18 #63 Textures (user-drawn in workbench Paint): mortar, station 6 faces (cube model), blank (written
   reuses it); dust fallback model = vanilla redstone, no mod PNG. Config plan decided (`docs/plans/config.md`).
 - 2026-11-18 #62 Written template always glints; its item name is the design name (`WrittenTrimTemplateItem`,
   not CUSTOM_NAME); `TrimDesign.cleanName` is the one name rule (strip, no control chars/section signs, 32 max).
 ## Next
-1. Knowledge gate PR #61 ready to merge (worker `knowledge-gate`; attachment `trimsgalore:knowledge`, `knowledge_levels.json`,
-   crafting/smithing/station gates incl. designs, Crafter level-0 only, `/trimsgalore knowledge` op 2); round-2 fixes in.
-   Then journal item/screen, advancements, Dust Tuner (`docs/plans/progression-roadmap.md`, `trimming-journal.md`,
+1. Progression next: journal item/screen, advancements, Dust Tuner (`docs/plans/progression-roadmap.md`, `trimming-journal.md`,
    `dust-tuner.md`; tuner screen mocked v112, per-style options settled).
 2. User to see Slime, rainbow Pulsing, Twinkling, Magmatic in game. Station polish (mocked v106): no swatch digits,
    "Shades" preview, < > arrows; then step 4 (3D viewer). Drafts: `trim-removal.md`, `dust-separator.md`.
