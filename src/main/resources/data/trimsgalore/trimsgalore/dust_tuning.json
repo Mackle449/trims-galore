@@ -1,0 +1,10 @@
+{
+	"items_per_shade": 1,
+	"max_pigments": 3,
+	"max_count": 8,
+	"additive_count": 1,
+	"glow_item": "minecraft:glow_ink_sac",
+	"glow_count": 1,
+	"essence_item": "trimsgalore:trimming_essence",
+	"essence_count": 1
+}

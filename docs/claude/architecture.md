@@ -11,30 +11,29 @@ Permanent decisions and gotchas; specs in `docs/plans/` hold the why (styles: `p
   `TrimResolver.resolve(stack)` is the one entry point; render code only sees `ResolvedTrim`.
 - `PaletteSource` wire ids are fixed forever: `Ref(paletteId)` 0, `Colors(TrimPalette)` 1 (8 ARGB), `Blend` 2,
   `None` 3 (no palette: an `uncolored` style's client preset, else trim_base gray). A bare id string decodes to `Ref`.
-- Dust: `trimsgalore:dust` = `DustComposition`, a sorted map `ResourceKey<TrimMaterial> -> weight`: 1-16 entries,
-  weights > 0, sum exactly 840 (LCM of 1..8). `blend` counts each input as one part, rounds by largest remainder,
-  caps at 16 by dropping the smallest. It stores a composition, never a palette: **the server has no palette
-  colors** (palettes are PNGs in resource packs), so packs recolor dust consistently.
-- Styles: dynamic registry `trimsgalore:trim_style` (JSON under `data/<ns>/trimsgalore/trim_style/`: `additive`,
-  `effect`, `description`, params). Effects are code, styles are data. Dust carries it in `trimsgalore:style`;
-  smithing copies it into `trimsgalore:trim.style` (wire = id). An additive may not be a trim material; an item matching
-  two styles is a datapack error (log once, first by id wins).
+- Dust: `trimsgalore:dust` = `DustComposition`, a sorted map `ResourceKey<TrimMaterial> -> weight`: 1-16 entries, weights > 0, sum exactly 840 (LCM of 1..8). `blend` counts each input as one part,
+  rounds by largest remainder, caps at 16 by dropping the smallest. It stores a composition, never a palette: **the server has no palette colors** (palettes are PNGs in resource packs).
+- Styles: dynamic registry `trimsgalore:trim_style` (JSON under `data/<ns>/trimsgalore/trim_style/`: `additive`, `effect`, `description`, `params`). Effects are code, styles are data.
+  Dust carries it in `trimsgalore:style`; smithing copies it into `trimsgalore:trim.style` (wire = id). An additive may not be a trim material; an item matching two styles is a datapack error (log once, first by id wins).
+- `style_params` (optional on `trimsgalore:trim`, `StyleParams`): advanced options, name -> number or enum word. Each style declares ranges in `params` (`StyleParamSpec`: float/int/enum; switches are int 0..1). Decode and
+  the stream codec **clamp** (`TrimsGaloreTrim.sanitized`: unknown names, wrong types and unlisted words dropped = default; no style = none), never reject. Absent on old trims. No speed/offset (tune armor = advanced page only).
+- Pigments + pricing (`pricing/`, Dust Tuner step 1; plan `docs/plans/dust-tuner.md`): the server has no palette PNGs, so `data/<ns>/trimsgalore/pigment/<material>.json` = `{material, shades: 8 x [L,a,b]}` OKLab (`PigmentTable`
+  reload listener; packs add modded materials). The 11 vanilla files are generated from the client jar's palettes by `PigmentGeneratorTest`: `TRIMSGALORE_REGEN_PIGMENTS=1 ./gradlew test --tests '*PigmentGeneratorTest'`, commit; the same test fails when stale.
+  `DustPricing.price(design, count)` -> `DustBill`: per shade the best mix of 1-3 pigment points (a, b; lightness free = convex hull; fewest materials, tightest mix on ties); unreachable = nearest reachable chroma at its own
+  lightness (`approximated`). Items = weights summed per material, rounded up, per dust, x count. + additive, glow ink, essence. Numbers: `trimsgalore/dust_tuning.json` (`DustTuning`). `Oklab` is the one OKLab copy.
 - Mixing (`MortarBlendRecipe`): mortar + 1-8 parts (materials or dust) = that many dusts; an additive = no match. A style
   is kept only if every part is dust of it; uncolored dust = no match. Mortar: -1 of 64 durability per craft, Unbreaking/
   Mending via `#minecraft:enchantable/durability`, no repair; Unbreaking needs a level (`ResultSlotMixin`).
 - Styling (`StyleDustRecipe`): mortar + 1 dust + 1 additive = 1 dust, same composition, the additive's style (replaces any; same = no match;
   uncolored dust takes only `uncolored` styles; glow stays). Uses level registries or `TrimStyles.registries()`.
-- Uncolored: `"uncolored": true` needs an effect with `supportsUncolored()` (magmatic, animated_texture, end_portal, echoing, slime, pulsing, twinkling). Only source:
-  milk bucket + 1 colored dust of it (`UncoloredDustRecipe`) = dust with only `trimsgalore:style`; smithing gives `{palette: None, style}`. Client: a tuner
-  preset (`UncoloredPresets`, user 2026-11-13): palette + style settings, resolved where palettes are read (`TrimOverlays.palette`, `ItemTrimLayers.customPalette`, dust `iconPalette`).
-- Glow (user, 2026-11-15; replaces the Glowing style): an on/off flag. `trimsgalore:trim.glow` and a dust's `trimsgalore:style` = `{style?, glow?}` (bare id when
-  glow is off); missing = false. `GlowDustRecipe`: 1 dust + 1 glow ink sac = that dust with glow (1 per craft; already glowing = no match). Smithing copies style and
-  glow; milk and restyling keep it; a blend keeps it only if every part glows. Migration is in the codecs (no data fix): style id `trimsgalore:glowing` = glow, no style.
-- Knowledge (user, 2026-11-16; `knowledge/`): a player's recorded trim patterns (attachment `trimsgalore:knowledge`, persistent, kept on death, synced to the owner;
-  level = count, 18 vanilla). Recording: a 10-tick server scan of inventory + cursor maps template -> pattern (`TemplatePatterns`, from smithing trim recipes, rebuilt on reload).
-  Levels are data: `trimsgalore/knowledge_levels.json` (recipes, styles, `glow`, `uncolored`, `features`; missing = 0; `KnowledgeLevels`). `KnowledgeGate`: below the level a
-  craft/smithing result is empty and the station won't open (action bar + fail sound); dust results check style/glow/uncolored. `/trimsgalore knowledge get|set|record|reset`
-  (op 2). Tags `#trimsgalore:trim_templates` (blank recipe), `#trimsgalore:mortar_stone`.
+- Uncolored: `"uncolored": true` needs an effect with `supportsUncolored()`. Only source: milk bucket + 1 colored dust of it (`UncoloredDustRecipe`) = dust with only `trimsgalore:style`;
+  smithing gives `{palette: None, style}`. Client: a tuner preset (`UncoloredPresets`, user 2026-11-13) resolved where palettes are read (`TrimOverlays.palette`, `ItemTrimLayers.customPalette`, dust `iconPalette`).
+- Glow (user, 2026-11-15; replaces the Glowing style): an on/off flag: `trimsgalore:trim.glow` and a dust's `trimsgalore:style` = `{style?, glow?}` (bare id when off; missing = false).
+  `GlowDustRecipe`: 1 dust + 1 glow ink sac = glowing dust (already glowing = no match). Smithing copies style and glow; milk and restyling keep it; a blend keeps it only if every part glows. Style id `trimsgalore:glowing` migrates in the codecs.
+- Knowledge (user, 2026-11-16; `knowledge/`): recorded trim patterns per player (attachment `trimsgalore:knowledge`, persistent, kept on death, synced; level = count, 18 vanilla).
+  A 10-tick server scan of inventory + cursor maps template -> pattern (`TemplatePatterns`, rebuilt on reload). Levels are data: `trimsgalore/knowledge_levels.json` (recipes, styles,
+  `glow`, `uncolored`, `features`; missing = 0; `KnowledgeLevels`). `KnowledgeGate`: below the level a craft/smithing result is empty and the station won't open (action bar + fail
+  sound); dust results check style/glow/uncolored. `/trimsgalore knowledge get|set|record|reset` (op 2). Tags `#trimsgalore:trim_templates`, `#trimsgalore:mortar_stone`.
 - Grinding (user, 2026-11-18; `grindstone/`): a lone trimmed piece in a grindstone loses both trims; taking it gives `trimming_essence` (inventory, dropped if full; no XP): `essence.json` 1 + 1 each style/glow/design.
 - Smithing: `DustTrimRecipe` (one JSON per vanilla pattern) writes `trimsgalore:trim` with `Blend`, removes `minecraft:trim`; a vanilla trim drops ours (`SmithingTrimRecipeMixin`).
 
