@@ -2,8 +2,8 @@
 _Updated: 2026-11-18 - at most 45 lines; update in place, don't append._
 
 ## Goal right now
-Phase 4 (trim designer) spec approved 2026-11-09 (`docs/plans/phase-4-designer.md`). Steps 1-3 merged and seen
-in game (#42 station test). Styles: Echoing (#46), Slime + rainbow Pulsing (#47) merged; next polish and step 4.
+Progression (`docs/plans/progression-roadmap.md`): Dust Tuner (step 1 merged #64), journal (#66 open, codec fix
+pending), grindstone + essence (#65 open, user texture being added); then tuner steps 2-4, advancements last.
 
 ## Decisions for this phase (and why)
 - Design shading (user, 2026-11-10): local ramps + bevel + face light + noise/glints, constants tuned together vs vanilla.
@@ -19,22 +19,26 @@ in game (#42 station test). Styles: Echoing (#46), Slime + rainbow Pulsing (#47)
   Max customization (user): basic mode + per-style advanced options (no layer stack yet); "break-it" toggle lifts
   limits for edge-case testing. Style by style (Pulsing..Gateway mocked); discuss options before mocking.
 - Rule (user, 2026-11-11): standard = tuner defaults; workbench = game's exact math (pinned JUnit).
+- 2026-11-18 (user): pigments = generated JSON from the client jar (servers lack palette PNGs); grindstone removal
+  built now as the only essence source (1 + style + glow + design); journal holds at most 32 saved dusts.
 
 ## Done (newest first, keep the last few)
+- 2026-11-18 #64 Tuner step 1: pigment JSON (`data/minecraft/trimsgalore/pigment/`, regen
+  `TRIMSGALORE_REGEN_PIGMENTS=1 ./gradlew test --tests '*PigmentGeneratorTest'`), `style_params` on trims (clamped,
+  ranges in trim_style JSON), `DustPricing.price` -> `DustBill`; `dust_tuning.json` beside knowledge_levels.json.
 - 2026-11-18 #61 Knowledge gate: attachment `trimsgalore:knowledge` (distinct patterns recorded; persistent, kept on
   death, synced; 10-tick inventory scan), `knowledge_levels.json` gates recipes/styles/glow/uncolored/station
   (CraftingMenuMixin, SmithingMenuMixin; Crafter level-0 only), mortar uses deepslate tag, `/trimsgalore knowledge` op 2.
 - 2026-11-18 #63 Textures (user-drawn in workbench Paint): mortar, station 6 faces (cube model), blank (written
   reuses it); dust fallback model = vanilla redstone, no mod PNG. Config plan decided (`docs/plans/config.md`).
-- 2026-11-18 #62 Written template always glints; its item name is the design name (`WrittenTrimTemplateItem`,
-  not CUSTOM_NAME); `TrimDesign.cleanName` is the one name rule (strip, no control chars/section signs, 32 max).
 ## Next
-1. Progression next: journal item/screen, advancements, Dust Tuner (`docs/plans/progression-roadmap.md`, `trimming-journal.md`,
-   `dust-tuner.md`; tuner screen mocked v112, per-style options settled).
+1. Merge #65, #66 after their follow-ups. Then tuner step 2 (render `style_params`) and step 3 (block + screen; must
+   sync pigments + tuning to clients, map the bill to items, cap/cache `nearest()` (O(n^3)), lenient param names).
+   Advancements last (need grind/write/tune/save triggers).
 2. User to see Slime, rainbow Pulsing, Twinkling, Magmatic in game. Station polish (mocked v106): no swatch digits,
    "Shades" preview, < > arrows; then step 4 (3D viewer). Drafts: `trim-removal.md`, `dust-separator.md`.
-3. Textures (user draws in workbench Paint; db `sprites`, pulled to repo): next essence, journal, tuner faces.
-   Workbench (v145): https://claude.ai/artifact/GYzpwdBMmn2zx4cJGn34gx
+3. Textures (user draws in workbench Paint; db `sprites`, pulled to repo): next journal, tuner faces.
+   Workbench (v146): https://claude.ai/artifact/GYzpwdBMmn2zx4cJGn34gx
 
 ## Gotchas / don'ts
 - See `docs/claude/architecture.md` (data, wire ids, mixins, test notes); keep it at 80 lines or fewer.
