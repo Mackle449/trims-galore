@@ -25,7 +25,7 @@ public final class LavaAnimation {
 	private final int height;
 	private final float[][] frames;
 	private final int[] order;
-	/** The source frames' own RGB (row-major, alpha ignored), for the uncolored preset palette; null if not supplied. */
+	/** The source frames' own RGB (row-major, alpha ignored), for the special preset palette; null if not supplied. */
 	private final int[][] colors;
 	/** {@link #texturePalette}, computed on first use. */
 	private TrimPalette texturePalette;
@@ -178,9 +178,9 @@ public final class LavaAnimation {
 	}
 
 	/**
-	 * The uncolored preset palette of this texture (workbench {@code texPal}): every texel of every entry of the play
+	 * The special preset palette of this texture (workbench {@code texPal}): every texel of every entry of the play
 	 * order, binned by its field value {@code v} (the same value the shading uses), shade = OKLab mean of its bin
-	 * ({@link io.github.mackle449.trimsgalore.client.render.UncoloredPresets#texturePalette}). Memoized (one animation
+	 * ({@link io.github.mackle449.trimsgalore.client.render.SpecialPresets#texturePalette}). Memoized (one animation
 	 * per source per reload). Requires {@link #hasColors}.
 	 */
 	public synchronized TrimPalette texturePalette() {
@@ -194,7 +194,7 @@ public final class LavaAnimation {
 				entryColors[e] = colors[order[e]];
 				entryValues[e] = frames[order[e]];
 			}
-			texturePalette = io.github.mackle449.trimsgalore.client.render.UncoloredPresets.texturePalette(entryColors, entryValues);
+			texturePalette = io.github.mackle449.trimsgalore.client.render.SpecialPresets.texturePalette(entryColors, entryValues);
 		}
 		return texturePalette;
 	}

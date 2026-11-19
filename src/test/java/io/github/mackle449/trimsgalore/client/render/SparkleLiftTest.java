@@ -10,7 +10,7 @@ import java.util.HashSet;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 
-/** The Twinkling sparkle lift (halfway to white in OKLab L) and the uncolored opal preset. */
+/** The Twinkling sparkle lift (halfway to white in OKLab L) and the special opal preset. */
 class SparkleLiftTest {
 	private static final int[][] OPAL = {{255, 227, 220}, {240, 219, 185}, {194, 213, 179}, {155, 201, 193},
 		{144, 180, 201}, {155, 154, 189}, {164, 132, 154}, {156, 117, 111}};
@@ -35,15 +35,15 @@ class SparkleLiftTest {
 	@Test
 	void opalPaletteMatchesTheWorkbench() {
 		for (int k = 0; k < 8; k++) {
-			assertRgb(OPAL[k], UncoloredPresets.OPAL.color(k));
+			assertRgb(OPAL[k], SpecialPresets.OPAL.color(k));
 		}
 	}
 
 	@Test
 	void opalSparklesAreTheLiftedShades() {
-		TrimPalette lifted = UncoloredPresets.opalSparkles();
+		TrimPalette lifted = SpecialPresets.opalSparkles();
 		for (int k = 0; k < 8; k++) {
-			assertEquals(StyleRenderer.liftSparkle(UncoloredPresets.OPAL.color(k)), lifted.color(k));
+			assertEquals(StyleRenderer.liftSparkle(SpecialPresets.OPAL.color(k)), lifted.color(k));
 		}
 	}
 
@@ -68,14 +68,14 @@ class SparkleLiftTest {
 
 	@Test
 	void coloredMaskFramesCarryOnlyOpalShades() {
-		TwinklingMask mask = new TwinklingMask(io.github.mackle449.trimsgalore.client.render.overlay.TwinklingParams.DEFAULT, UncoloredPresets.opalSparkles());
+		TwinklingMask mask = new TwinklingMask(io.github.mackle449.trimsgalore.client.render.overlay.TwinklingParams.DEFAULT, SpecialPresets.opalSparkles());
 		assertTrue(mask.colored());
 		long step = 40;
 		int[] alpha = mask.tile(step);
 		int[] rgb = mask.colorTile(step);
 		Set<Integer> allowed = new HashSet<>();
 		for (int k = 0; k < 8; k++) {
-			allowed.add(UncoloredPresets.opalSparkles().color(k) & 0xFFFFFF);
+			allowed.add(SpecialPresets.opalSparkles().color(k) & 0xFFFFFF);
 		}
 		int lit = 0;
 		Set<Integer> used = new HashSet<>();

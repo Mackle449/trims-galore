@@ -10,7 +10,7 @@ at the station and the tuner, paying the normal costs but without redrawing or r
 - **Dust:**
   - the palette (8 colors, or a material blend),
   - the style and its tuner settings,
-  - glow, or uncolored.
+  - glow, or special.
 - **Display:** a name and a small preview, drawn from the entry and never stored as an image.
 - The journal also shows the player's **knowledge** (progression): see "Knowledge and progression".
 
@@ -54,7 +54,7 @@ be locked behind certain knowledge levels").
     "Needs knowledge N".
   - Smithing: a dust whose style (or glow) is above the player's level, or a blank/written template below 11, gives
     no result.
-  - Mortar, glow and milk recipes: no result for a style the player can't use yet (as above).
+  - Mortar, glow and stylish gem recipes: no result for a style the player can't use yet (as above).
   - Tuner: locked journal entries, styles and tune armor can't be picked.
   - Still allowed: holding, trading, dropping, placing and breaking the items/blocks, and wearing or seeing armor
     that is already trimmed (user: nothing else is blocked).
@@ -65,7 +65,7 @@ be locked behind certain knowledge levels").
   | Knowledge | Unlocks |
   |---|---|
   | 0 | Journal, mortar and pestle, material dust |
-  | 2 | Glow add-on; Uncolored (milk) dust |
+  | 2 | Glow add-on; Special (stylish gem) dust |
   | 6 | Slime |
   | 10 | Pulsing, Twinkling, Magmatic |
   | 11 | Trimming Station and blank templates (custom designs) |

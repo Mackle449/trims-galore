@@ -125,10 +125,10 @@ public class JournalGameTests {
 		helper.assertTrue(e.style().equals(Optional.of(TrimsGalore.id("slime"))) && e.glow(), "style/glow " + e);
 		helper.assertTrue(player.getItemInHand(InteractionHand.OFF_HAND) == held && held.getCount() == 1, "the dust was consumed");
 
-		ItemStack uncolored = new ItemStack(TrimsGaloreItems.TRIMMING_DUST);
-		uncolored.set(TrimsGaloreComponents.STYLE, new TrimStyleComponent(style(helper, "magmatic")));
-		helper.assertTrue(save(player, uncolored) == Result.SAVED, "uncolored dust not saved");
-		helper.assertTrue(Journal.data(player).entries().get(1).uncolored(), "not uncolored");
+		ItemStack special = new ItemStack(TrimsGaloreItems.TRIMMING_DUST);
+		special.set(TrimsGaloreComponents.STYLE, new TrimStyleComponent(style(helper, "magmatic")));
+		helper.assertTrue(save(player, special) == Result.SAVED, "special dust not saved");
+		helper.assertTrue(Journal.data(player).entries().get(1).special(), "not special");
 		helper.succeed();
 	}
 

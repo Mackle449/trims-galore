@@ -16,9 +16,9 @@ import net.minecraft.world.level.Level;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Glow: exactly 1 Trimming Dust (colored, uncolored or tuned, with or without a style) and exactly 1 glow ink sac give
+ * Glow: exactly 1 Trimming Dust (colored, special or tuned, with or without a style) and exactly 1 glow ink sac give
  * 1 dust with the same composition and style and {@code glow} on, like {@link StyleDustRecipe} (one dust in, one out;
- * no mortar). Dust that already glows does not match. Milk ({@link UncoloredDustRecipe}) keeps the glow.
+ * no mortar). Dust that already glows does not match. The stylish gem ({@link SpecialDustRecipe}) keeps the glow.
  */
 public class GlowDustRecipe extends CustomRecipe {
 	public static final MapCodec<GlowDustRecipe> MAP_CODEC = MapCodec.unit(GlowDustRecipe::new);

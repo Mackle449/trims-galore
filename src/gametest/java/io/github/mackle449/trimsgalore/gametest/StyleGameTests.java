@@ -29,7 +29,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.resources.RegistryOps;
-import io.github.mackle449.trimsgalore.recipe.UncoloredDustRecipe;
+import io.github.mackle449.trimsgalore.recipe.SpecialDustRecipe;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
@@ -260,11 +260,11 @@ public class StyleGameTests {
 		ItemStack mixed = craft(helper, mortarWith(goldDust(pulsing), goldDust(style(helper, "twinkling"))));
 		helper.assertTrue(mixed.getCount() == 2, "crafted " + mixed);
 		assertStyle(helper, mixed, null);
-		// Uncolored dust is not a part.
-		ItemStack uncolored = new ItemStack(TrimsGaloreItems.TRIMMING_DUST);
-		uncolored.set(TrimsGaloreComponents.STYLE, new TrimStyleComponent(style(helper, "magmatic")));
-		helper.assertFalse(recipe.matches(mortarWith(uncolored, goldDust(null)), level), "uncolored dust + dust matched");
-		helper.assertFalse(recipe.matches(mortarWith(uncolored, new ItemStack(Items.GOLD_INGOT)), level), "uncolored dust + gold matched");
+		// Special dust is not a part.
+		ItemStack special = new ItemStack(TrimsGaloreItems.TRIMMING_DUST);
+		special.set(TrimsGaloreComponents.STYLE, new TrimStyleComponent(style(helper, "magmatic")));
+		helper.assertFalse(recipe.matches(mortarWith(special, goldDust(null)), level), "special dust + dust matched");
+		helper.assertFalse(recipe.matches(mortarWith(special, new ItemStack(Items.GOLD_INGOT)), level), "special dust + gold matched");
 		helper.succeed();
 	}
 
@@ -290,12 +290,12 @@ public class StyleGameTests {
 		var level = helper.getLevel();
 		helper.assertFalse(styling.matches(mortarWith(goldDust(style(helper, "pulsing")), new ItemStack(Items.BLAZE_POWDER)), level),
 			"pulsing dust + blaze matched");
-		helper.assertFalse(styling.matches(mortarWith(uncolored(helper, "magmatic"), new ItemStack(Items.MAGMA_CREAM)), level),
-			"uncolored magmatic + magma cream matched");
+		helper.assertFalse(styling.matches(mortarWith(special(helper, "magmatic"), new ItemStack(Items.MAGMA_CREAM)), level),
+			"special magmatic + magma cream matched");
 		helper.succeed();
 	}
 
-	private static ItemStack uncolored(GameTestHelper helper, String path) {
+	private static ItemStack special(GameTestHelper helper, String path) {
 		ItemStack dust = new ItemStack(TrimsGaloreItems.TRIMMING_DUST);
 		dust.set(TrimsGaloreComponents.STYLE, new TrimStyleComponent(style(helper, path)));
 		return dust;
@@ -502,12 +502,12 @@ public class StyleGameTests {
 		// Styled dust (any grid position): style kept.
 		ItemStack styled = glowCraft(helper, sac, ItemStack.EMPTY, goldDust(pulsing));
 		helper.assertTrue(glows(styled) && styled.get(TrimsGaloreComponents.STYLE).style().get().is(key("pulsing")), "styled glow " + styled);
-		// Uncolored (tuned preset) dust: stays uncolored, style and glow both set.
-		ItemStack uncolored = new ItemStack(TrimsGaloreItems.TRIMMING_DUST);
-		uncolored.set(TrimsGaloreComponents.STYLE, new TrimStyleComponent(style(helper, "magmatic")));
-		ItemStack lit = glowCraft(helper, uncolored, sac);
+		// Special (tuned preset) dust: stays special, style and glow both set.
+		ItemStack special = new ItemStack(TrimsGaloreItems.TRIMMING_DUST);
+		special.set(TrimsGaloreComponents.STYLE, new TrimStyleComponent(style(helper, "magmatic")));
+		ItemStack lit = glowCraft(helper, special, sac);
 		helper.assertTrue(glows(lit) && lit.get(TrimsGaloreComponents.DUST) == null
-			&& lit.get(TrimsGaloreComponents.STYLE).style().get().is(key("magmatic")), "uncolored glow " + lit);
+			&& lit.get(TrimsGaloreComponents.STYLE).style().get().is(key("magmatic")), "special glow " + lit);
 		// A whole stack in one slot: one dust per craft, like the style recipes.
 		ItemStack stack = goldDust(null);
 		stack.setCount(5);
@@ -533,7 +533,7 @@ public class StyleGameTests {
 	}
 
 	@GameTest
-	public void glowCarriesFromDustToTrimAndSurvivesStylingAndMilk(GameTestHelper helper) {
+	public void glowCarriesFromDustToTrimAndSurvivesStylingAndTheGem(GameTestHelper helper) {
 		ServerPlayer player = Knows.player(helper);
 		Holder<TrimStyle> pulsing = style(helper, "pulsing");
 		ItemStack sac = new ItemStack(Items.GLOW_INK_SAC);
@@ -552,12 +552,12 @@ public class StyleGameTests {
 		// Same style and colors, only glow differs: the trim is a change, not rejected as identical.
 		ItemStack upgraded = smithing(helper, player, dim, glowDust).getSlot(SmithingMenu.RESULT_SLOT).getItem();
 		helper.assertTrue(!upgraded.isEmpty() && upgraded.get(TrimsGaloreComponents.TRIM).glow(), "glow upgrade gave " + upgraded);
-		// Restyling glowing dust keeps its glow; milk keeps it too.
+		// Restyling glowing dust keeps its glow; the stylish gem keeps it too.
 		ItemStack restyled = styleCraft(helper, mortarWith(glowDust, new ItemStack(Items.SLIME_BALL)));
 		helper.assertTrue(glows(restyled) && restyled.get(TrimsGaloreComponents.STYLE).style().get().is(key("slime")), "restyle " + restyled);
 		ItemStack magmatic = glowCraft(helper, goldDust(style(helper, "magmatic")), sac);
-		ItemStack milk = new UncoloredDustRecipe().assemble(grid(new ItemStack(Items.MILK_BUCKET), magmatic));
-		helper.assertTrue(glows(milk) && milk.get(TrimsGaloreComponents.DUST) == null, "milk lost glow: " + milk);
+		ItemStack gemmed = new SpecialDustRecipe().assemble(grid(new ItemStack(TrimsGaloreItems.STYLISH_GEM), magmatic));
+		helper.assertTrue(glows(gemmed) && gemmed.get(TrimsGaloreComponents.DUST) == null, "gem lost glow: " + gemmed);
 		// Mixing keeps glow only if every part glows.
 		helper.assertTrue(glows(craft(helper, mortarWith(glowDust, glowCraft(helper, goldDust(pulsing), sac)))), "all-glow blend lost glow");
 		helper.assertFalse(glows(craft(helper, mortarWith(glowDust, goldDust(pulsing)))), "mixed blend kept glow");

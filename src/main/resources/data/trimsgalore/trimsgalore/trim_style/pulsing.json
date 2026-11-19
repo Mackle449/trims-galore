@@ -1,6 +1,6 @@
 {
 	"additive": "minecraft:blaze_powder",
-	"uncolored": true,
+	"special": true,
 	"effect": {
 		"type": "trimsgalore:pulsing"
 	},

@@ -45,9 +45,9 @@ import net.minecraft.world.item.equipment.trim.TrimPatterns;
 import net.minecraft.world.level.block.Blocks;
 
 /**
- * Slime ({@code trimsgalore:slime}, scrolling body gradient) and uncolored rainbow Pulsing: worn slime, colored and
- * uncolored, differs between two times, the helmet and the boots show different shades at the same moment, an item
- * frame shows it on armor and dust; uncolored pulsing shows two hues 40 ticks apart. Screenshots go to
+ * Slime ({@code trimsgalore:slime}, scrolling body gradient) and special rainbow Pulsing: worn slime, colored and
+ * special, differs between two times, the helmet and the boots show different shades at the same moment, an item
+ * frame shows it on armor and dust; special pulsing shows two hues 40 ticks apart. Screenshots go to
  * {@code slime-screenshots/}. Local only, like the other client GameTests.
  */
 public class SlimeClientGameTest implements FabricClientGameTest {
@@ -82,11 +82,11 @@ public class SlimeClientGameTest implements FabricClientGameTest {
 			s.registryAccess().lookupOrThrow(TrimStyle.KEY).getOrThrow(ResourceKey.create(TrimStyle.KEY, TrimsGalore.id(name))));
 		Holder<TrimStyle> slime = styleOf.apply("slime");
 		Holder<TrimStyle> pulsing = styleOf.apply("pulsing");
-		if (!(slime.value().effect() instanceof StyleEffect.Slime) || !slime.value().uncolored()) {
-			failures.add("trimsgalore:slime is not an uncolored slime style: " + slime.value());
+		if (!(slime.value().effect() instanceof StyleEffect.Slime) || !slime.value().special()) {
+			failures.add("trimsgalore:slime is not a special slime style: " + slime.value());
 		}
-		if (!(pulsing.value().effect() instanceof StyleEffect.Pulsing) || !pulsing.value().uncolored()) {
-			failures.add("trimsgalore:pulsing is not an uncolored pulsing style: " + pulsing.value());
+		if (!(pulsing.value().effect() instanceof StyleEffect.Pulsing) || !pulsing.value().special()) {
+			failures.add("trimsgalore:pulsing is not a special pulsing style: " + pulsing.value());
 		}
 		Optional<Holder<TrimStyle>> none = Optional.empty();
 		Function<PaletteSource, Function<Optional<Holder<TrimStyle>>, Function<ItemStack, ItemStack>>> trim = palette -> st -> stack -> {
@@ -94,7 +94,7 @@ public class SlimeClientGameTest implements FabricClientGameTest {
 			return stack;
 		};
 		PaletteSource colored = new PaletteSource.Colors(GREEN);
-		PaletteSource uncolored = new PaletteSource.None();
+		PaletteSource special = new PaletteSource.None();
 
 		world.getServer().runCommand("time set midnight");
 		world.getServer().runCommand("weather clear");
@@ -117,7 +117,7 @@ public class SlimeClientGameTest implements FabricClientGameTest {
 			}
 		});
 
-		// ---- worn: slime, colored and uncolored (a full set, so helmet and boots are both there) ----
+		// ---- worn: slime, colored and special (a full set, so helmet and boots are both there) ----
 		StyleRenderer.overrideClock(10.0);
 		PixelImage untrimmed = wornShot(context, world, dir, "worn_untrimmed_night", stack -> stack);
 		int[] stand = {untrimmed.width() * 38 / 100, untrimmed.height() * 20 / 100, untrimmed.width() * 24 / 100, untrimmed.height() * 62 / 100};
@@ -134,17 +134,17 @@ public class SlimeClientGameTest implements FabricClientGameTest {
 		requireDiffers("worn: colored slime t=10 vs t=50", stand, green10, green50);
 
 		StyleRenderer.overrideClock(10.0);
-		PixelImage rainbow10 = wornShot(context, world, dir, "worn_uncolored_slime_night_t10", trim.apply(uncolored).apply(Optional.of(slime)));
+		PixelImage rainbow10 = wornShot(context, world, dir, "worn_special_slime_night_t10", trim.apply(special).apply(Optional.of(slime)));
 		StyleRenderer.overrideClock(50.0);
-		PixelImage rainbow50 = wornShot(context, world, dir, "worn_uncolored_slime_night_t50", trim.apply(uncolored).apply(Optional.of(slime)));
-		requireDiffers("worn: uncolored slime t=10 vs t=50", stand, rainbow10, rainbow50);
-		requireDiffers("worn: uncolored vs colored slime t=10", stand, rainbow10, green10);
+		PixelImage rainbow50 = wornShot(context, world, dir, "worn_special_slime_night_t50", trim.apply(special).apply(Optional.of(slime)));
+		requireDiffers("worn: special slime t=10 vs t=50", stand, rainbow10, rainbow50);
+		requireDiffers("worn: special vs colored slime t=10", stand, rainbow10, green10);
 
 		// Helmet (top of the stand) and boots (bottom) take different shades of the gradient at the same moment.
 		int third = stand[3] / 3;
 		int[] head = {stand[0], stand[1], stand[2], third};
 		int[] feet = {stand[0], stand[1] + stand[3] - third, stand[2], third};
-		for (Object[] shot : new Object[][] {{"colored", green10}, {"uncolored", rainbow10}}) {
+		for (Object[] shot : new Object[][] {{"colored", green10}, {"special", rainbow10}}) {
 			PixelImage image = (PixelImage) shot[1];
 			double[] top = meanColor(head, trimMask, stand, image);
 			double[] bottom = meanColor(feet, trimMask, stand, image);
@@ -156,19 +156,19 @@ public class SlimeClientGameTest implements FabricClientGameTest {
 			}
 		}
 
-		// ---- uncolored pulsing (the rainbow preset, loop 280): two hues 40 ticks apart, at the same point of the curve ----
+		// ---- special pulsing (the rainbow preset, loop 280): two hues 40 ticks apart, at the same point of the curve ----
 		StyleRenderer.overrideClock(10.0);
-		PixelImage pulse10 = wornShot(context, world, dir, "worn_uncolored_pulsing_night_t10", trim.apply(uncolored).apply(Optional.of(pulsing)));
+		PixelImage pulse10 = wornShot(context, world, dir, "worn_special_pulsing_night_t10", trim.apply(special).apply(Optional.of(pulsing)));
 		StyleRenderer.overrideClock(50.0);
-		PixelImage pulse50 = wornShot(context, world, dir, "worn_uncolored_pulsing_night_t50", trim.apply(uncolored).apply(Optional.of(pulsing)));
-		requireOnlyOnTrim("worn: uncolored pulsing t=10", stand, trimMask, plain, pulse10);
+		PixelImage pulse50 = wornShot(context, world, dir, "worn_special_pulsing_night_t50", trim.apply(special).apply(Optional.of(pulsing)));
+		requireOnlyOnTrim("worn: special pulsing t=10", stand, trimMask, plain, pulse10);
 		double[] hueA = meanColor(stand, trimMask, stand, pulse10);
 		double[] hueB = meanColor(stand, trimMask, stand, pulse50);
 		double hueDistance = Math.sqrt(sq(hueA[0] - hueB[0]) + sq(hueA[1] - hueB[1]) + sq(hueA[2] - hueB[2]));
-		notes.add(String.format("uncolored pulsing mean trim color: t=10 (%.0f,%.0f,%.0f) t=50 (%.0f,%.0f,%.0f), distance %.1f",
+		notes.add(String.format("special pulsing mean trim color: t=10 (%.0f,%.0f,%.0f) t=50 (%.0f,%.0f,%.0f), distance %.1f",
 			hueA[0], hueA[1], hueA[2], hueB[0], hueB[1], hueB[2], hueDistance));
 		if (!(hueDistance > 10.0)) {
-			failures.add("uncolored pulsing: the hue one period later is the same (distance " + hueDistance + ")");
+			failures.add("special pulsing: the hue one period later is the same (distance " + hueDistance + ")");
 		}
 
 		// ---- item frame (the item path held and dropped items share) ----

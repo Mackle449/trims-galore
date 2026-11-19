@@ -14,7 +14,7 @@
 		"trimsgalore:voided": 15
 	},
 	"glow": 2,
-	"uncolored": 2,
+	"special": 2,
 	"features": {
 		"trimsgalore:trimming_station": 11,
 		"trimsgalore:dust_tuner": 12

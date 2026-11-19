@@ -15,9 +15,9 @@ import net.minecraft.core.Holder;
 import net.minecraft.resources.Identifier;
 
 /**
- * Uncolored (milk) trims are tuner presets (user, 2026-11-13; workbench {@code uncPreset}): a palette that reproduces
- * the style's own look plus that style's settings, drawn through the normal palette path. A trim is uncolored when its
- * palette is {@link PaletteSource.None} and its style is {@code uncolored}; the client resolves it here and never draws
+ * Special (stylish gem) trims are tuner presets (user, 2026-11-13; workbench {@code uncPreset}): a palette that reproduces
+ * the style's own look plus that style's settings, drawn through the normal palette path. A trim is special when its
+ * palette is {@link PaletteSource.None} and its style is {@code special}; the client resolves it here and never draws
  * a trim without a palette.
  * <ul>
  *   <li>Magmatic: {@link #texturePalette} of the lava frames, shades 0 to 7 ({@link #range}).</li>
@@ -31,12 +31,12 @@ import net.minecraft.resources.Identifier;
  * The constants and {@code texturePalette}, {@code voidedPalette}, {@code slime} are pure; {@link #preset} reads vanilla
  * textures through the client (render thread).
  */
-public final class UncoloredPresets {
+public final class SpecialPresets {
 	/** Eight rainbow shades: shade k is OKLab (0.7, 0.15 cos h, 0.15 sin h) with h = 0.5 + k/7 * 2 pi (k = 7 wraps to 0). */
 	public static final TrimPalette RAINBOW8 = rainbow8();
 	/** Eight opal shades: shade k is OKLab (0.95 - 0.05k, 0.05 cos h, 0.05 sin h) with h = 0.5 + k/7 * 2 pi. */
 	public static final TrimPalette OPAL = opal();
-	/** The uncolored Voided brightness. */
+	/** The special Voided brightness. */
 	public static final float VOIDED_BRIGHTNESS = 2f;
 	/** Vanilla trim materials in the workbench's order ({@code M}); the rainbow pulse's ramps copy their shapes. */
 	public static final List<String> MATERIALS =
@@ -44,33 +44,33 @@ public final class UncoloredPresets {
 
 	private static RainbowPulse rainbowPulse;
 
-	private UncoloredPresets() {
+	private SpecialPresets() {
 	}
 
-	/** A resolved uncolored look: the preset palette and the effect to draw it with (the style's, with preset settings). */
+	/** A resolved special look: the preset palette and the effect to draw it with (the style's, with preset settings). */
 	public record Preset(TrimPalette palette, StyleEffect effect) {
 	}
 
-	/** True if the trim is uncolored: palette None on an {@code uncolored} style whose effect has a preset. */
-	public static boolean isUncolored(PaletteSource source, Optional<Holder<TrimStyle>> style) {
-		return source instanceof PaletteSource.None && style.isPresent() && style.get().value().uncolored()
-			&& style.get().value().effect().supportsUncolored();
+	/** True if the trim is special: palette None on an {@code special} style whose effect has a preset. */
+	public static boolean isSpecial(PaletteSource source, Optional<Holder<TrimStyle>> style) {
+		return source instanceof PaletteSource.None && style.isPresent() && style.get().value().special()
+			&& style.get().value().effect().supportsSpecial();
 	}
 
-	/** The preset of an uncolored trim; empty if the trim is not uncolored or the preset's textures can't be read. */
+	/** The preset of a special trim; empty if the trim is not special or the preset's textures can't be read. */
 	public static Optional<Preset> preset(PaletteSource source, Optional<Holder<TrimStyle>> style) {
-		return isUncolored(source, style) ? preset(style.get().value().effect()) : Optional.empty();
+		return isSpecial(source, style) ? preset(style.get().value().effect()) : Optional.empty();
 	}
 
-	/** The preset palette of an uncolored trim (see {@link #preset(PaletteSource, Optional)}). */
+	/** The preset palette of a special trim (see {@link #preset(PaletteSource, Optional)}). */
 	public static Optional<TrimPalette> palette(PaletteSource source, Optional<Holder<TrimStyle>> style) {
 		return preset(source, style).map(Preset::palette);
 	}
 
-	/** The effect to draw a trim with: the preset's for an uncolored trim, else the style's own (empty if unstyled). */
+	/** The effect to draw a trim with: the preset's for a special trim, else the style's own (empty if unstyled). */
 	public static Optional<StyleEffect> effect(PaletteSource source, Optional<Holder<TrimStyle>> style) {
 		Optional<StyleEffect> own = style.map(s -> s.value().effect());
-		return isUncolored(source, style) ? own.map(UncoloredPresets::settings) : own;
+		return isSpecial(source, style) ? own.map(SpecialPresets::settings) : own;
 	}
 
 	/** The preset of an effect (client: reads vanilla textures and shaders); empty if it has none or they can't be read. */
@@ -81,7 +81,7 @@ public final class UncoloredPresets {
 			case StyleEffect.Animated animated -> LavaAnimations.get(animated.texture()).filter(LavaAnimation::hasColors)
 				.map(LavaAnimation::texturePalette);
 			case StyleEffect.Echoing echoing -> LavaAnimations.echoing(echoing.source()).map(a -> a.palette());
-			case StyleEffect.EndPortal endPortal -> VoidedRenderer.vanillaColors().map(UncoloredPresets::voidedPalette);
+			case StyleEffect.EndPortal endPortal -> VoidedRenderer.vanillaColors().map(SpecialPresets::voidedPalette);
 			case StyleEffect.Twinkling twinkling -> Optional.of(OPAL);
 		};
 		return palette.map(p -> new Preset(p, settings(effect)));
@@ -96,14 +96,14 @@ public final class UncoloredPresets {
 		};
 	}
 
-	/** The uncolored Slime settings: the style's period and band, saw wave, mix 0, trim brightness 1. */
+	/** The special Slime settings: the style's period and band, saw wave, mix 0, trim brightness 1. */
 	public static StyleEffect.Slime slime(StyleEffect.Slime standard) {
 		return new StyleEffect.Slime(standard.periodTicks(), standard.bandPx(), 0f, StyleEffect.Slime.Shape.SAW, 1f);
 	}
 
-	/** The shade range of an animated-texture trim: uncolored Magmatic spans the whole palette, else the style's standard. */
-	public static LavaShading.Range range(StyleEffect.Animated effect, boolean uncolored) {
-		return uncolored && effect instanceof StyleEffect.Magmatic ? LavaShading.Range.FULL : LavaShading.Range.of(effect);
+	/** The shade range of an animated-texture trim: special Magmatic spans the whole palette, else the style's standard. */
+	public static LavaShading.Range range(StyleEffect.Animated effect, boolean special) {
+		return special && effect instanceof StyleEffect.Magmatic ? LavaShading.Range.FULL : LavaShading.Range.of(effect);
 	}
 
 	/**
@@ -189,7 +189,7 @@ public final class UncoloredPresets {
 		rainbowPulse = null;
 	}
 
-	/** The shades uncolored Twinkling sparkles pick from: {@link #OPAL} with each shade lifted ({@link StyleRenderer#liftSparkle}). */
+	/** The shades special Twinkling sparkles pick from: {@link #OPAL} with each shade lifted ({@link StyleRenderer#liftSparkle}). */
 	public static TrimPalette opalSparkles() {
 		int[] out = new int[TrimPalette.SIZE];
 		for (int k = 0; k < out.length; k++) {

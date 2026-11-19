@@ -53,7 +53,7 @@ import net.minecraft.world.level.block.Blocks;
 
 /**
  * Gateway (nether portal look, {@code animated_texture} on {@code block/nether_portal}, light 11): worn colored and
- * uncolored trims at two times differ, only trim pixels change against the unstyled trim, and an item frame shows
+ * special trims at two times differ, only trim pixels change against the unstyled trim, and an item frame shows
  * it. Screenshots go to {@code gateway-screenshots/}. Local only, like the other client GameTests.
  */
 public class GatewayClientGameTest implements FabricClientGameTest {
@@ -100,7 +100,7 @@ public class GatewayClientGameTest implements FabricClientGameTest {
 			return stack;
 		};
 		PaletteSource colored = new PaletteSource.Colors(RED);
-		PaletteSource uncolored = new PaletteSource.None();
+		PaletteSource special = new PaletteSource.None();
 
 		world.getServer().runCommand("time set midnight");
 		world.getServer().runCommand("weather clear");
@@ -139,14 +139,14 @@ public class GatewayClientGameTest implements FabricClientGameTest {
 		requireOnlyOnTrim("worn: colored gateway t=5", stand, trimMask, plain, red5);
 		requireDiffers("worn: colored gateway t=0 vs t=5", stand, red0, red5);
 
-		// ---- worn: uncolored (the preset: the portal's own colors as a palette) ----
+		// ---- worn: special (the preset: the portal's own colors as a palette) ----
 		StyleRenderer.overrideClock(0.0);
-		PixelImage raw0 = wornShot(context, world, dir, "worn_uncolored_gateway_night_t00", trim.apply(uncolored).apply(style));
+		PixelImage raw0 = wornShot(context, world, dir, "worn_special_gateway_night_t00", trim.apply(special).apply(style));
 		StyleRenderer.overrideClock(5.0);
-		PixelImage raw5 = wornShot(context, world, dir, "worn_uncolored_gateway_night_t05", trim.apply(uncolored).apply(style));
-		requireDiffers("worn: uncolored gateway t=0 vs t=5", stand, raw0, raw5);
-		requireDiffers("worn: uncolored vs colored gateway at t=5", stand, raw5, red5);
-		requireOnlyOnTrim("worn: uncolored gateway t=0 vs unstyled", stand, trimMask, plain, raw0);
+		PixelImage raw5 = wornShot(context, world, dir, "worn_special_gateway_night_t05", trim.apply(special).apply(style));
+		requireDiffers("worn: special gateway t=0 vs t=5", stand, raw0, raw5);
+		requireDiffers("worn: special vs colored gateway at t=5", stand, raw5, red5);
+		requireOnlyOnTrim("worn: special gateway t=0 vs unstyled", stand, trimMask, plain, raw0);
 		notes.add(String.format("gateway trim luminance at night %.1f (unstyled %.1f)",
 			meanLuminance(stand, differing(stand, plain, red0), red0), meanLuminance(stand, trimMask, plain)));
 

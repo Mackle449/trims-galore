@@ -23,30 +23,34 @@ import net.minecraft.world.item.crafting.Ingredient;
 /**
  * A trim style, loaded from {@code data/<ns>/trimsgalore/trim_style/<name>.json} into the synced dynamic registry
  * {@link #KEY}. {@code additive} is the item(s) that give dust this style at the mortar; {@code effect} is how it
- * looks (code, see {@link StyleEffect}); {@code description} names it in tooltips. {@code uncolored} (optional,
- * default false; the effect must support it) means the additive alone, with no material, makes an uncolored dust
+ * looks (code, see {@link StyleEffect}); {@code description} names it in tooltips. {@code special} (optional,
+ * default false; the effect must support it) means the additive alone, with no material, makes a special dust
  * whose trim takes its colors from the effect ({@link PaletteSource.None}). {@code params} (optional) declares the
  * ranges of the style's advanced options a trim may set in {@code style_params} ({@link StyleParams}).
  */
-public record TrimStyle(Ingredient additive, StyleEffect effect, Component description, boolean uncolored,
+public record TrimStyle(Ingredient additive, StyleEffect effect, Component description, boolean special,
 		Map<String, StyleParamSpec> params) {
 	public static final ResourceKey<Registry<TrimStyle>> KEY = ResourceKey.createRegistryKey(TrimsGalore.id("trim_style"));
+
+	/** The flag name before the rename to {@code special}; still accepted when reading. */
+	public static final String LEGACY_UNCOLORED = "uncolored";
 
 	public static final Codec<TrimStyle> DIRECT_CODEC = RecordCodecBuilder.<TrimStyle>create(i -> i.group(
 		Ingredient.CODEC.fieldOf("additive").forGetter(TrimStyle::additive),
 		StyleEffect.CODEC.fieldOf("effect").forGetter(TrimStyle::effect),
 		ComponentSerialization.CODEC.fieldOf("description").forGetter(TrimStyle::description),
-		Codec.BOOL.optionalFieldOf("uncolored", false).forGetter(TrimStyle::uncolored)
-	).apply(i, (additive, effect, description, uncolored) -> new TrimStyle(additive, effect, description, uncolored))).validate(style -> !style.uncolored() || style.effect().supportsUncolored()
+		Codec.BOOL.optionalFieldOf("special", false).forGetter(TrimStyle::special),
+		Codec.BOOL.optionalFieldOf(LEGACY_UNCOLORED, false).forGetter(style -> false) // read only; never written
+	).apply(i, (additive, effect, description, special, legacy) -> new TrimStyle(additive, effect, description, special || legacy))).validate(style -> !style.special() || style.effect().supportsSpecial()
 		? DataResult.success(style)
-		: DataResult.error(() -> "uncolored is not supported by effect " + style.effect().kind().id()));
+		: DataResult.error(() -> "special is not supported by effect " + style.effect().kind().id()));
 
 	public TrimStyle {
 		params = Map.copyOf(params);
 	}
 
-	public TrimStyle(Ingredient additive, StyleEffect effect, Component description, boolean uncolored) {
-		this(additive, effect, description, uncolored, Map.of());
+	public TrimStyle(Ingredient additive, StyleEffect effect, Component description, boolean special) {
+		this(additive, effect, description, special, Map.of());
 	}
 
 	public TrimStyle(Ingredient additive, StyleEffect effect, Component description) {
@@ -82,22 +86,22 @@ public record TrimStyle(Ingredient additive, StyleEffect effect, Component descr
 	/** The "Style: ..." line on dust and trimmed armor. */
 	public static final String TOOLTIP_KEY = "item.trimsgalore.style";
 
-	/** The "Uncolored" line on dust that has a style and no material. */
-	public static final String UNCOLORED_KEY = "item.trimsgalore.uncolored";
-	/** The material line of a trim with no palette (uncolored magma). */
-	public static final String UNCOLORED_MATERIAL_KEY = "item.trimsgalore.trim.uncolored";
+	/** The "Special" line on dust that has a style and no material. */
+	public static final String SPECIAL_KEY = "item.trimsgalore.special";
+	/** The material line of a trim with no palette (special magma). */
+	public static final String SPECIAL_MATERIAL_KEY = "item.trimsgalore.trim.special";
 
 	/**
-	 * The material line key of an uncolored trim: {@code item.trimsgalore.trim.uncolored.<style path>} for a
+	 * The material line key of a special trim: {@code item.trimsgalore.trim.special.<style path>} for a
 	 * {@code trimsgalore} style when the language has it (Magma for magmatic, Portal for gateway), else the generic
-	 * {@link #UNCOLORED_MATERIAL_KEY} (so {@code other:gateway} never claims to be Portal).
+	 * {@link #SPECIAL_MATERIAL_KEY} (so {@code other:gateway} never claims to be Portal).
 	 */
-	public static String uncoloredMaterialKey(java.util.Optional<net.minecraft.core.Holder<TrimStyle>> style) {
+	public static String specialMaterialKey(java.util.Optional<net.minecraft.core.Holder<TrimStyle>> style) {
 		return style.flatMap(net.minecraft.core.Holder::unwrapKey)
 			.filter(k -> k.identifier().getNamespace().equals(io.github.mackle449.trimsgalore.TrimsGalore.MOD_ID))
-			.map(k -> UNCOLORED_MATERIAL_KEY + "." + k.identifier().getPath())
+			.map(k -> SPECIAL_MATERIAL_KEY + "." + k.identifier().getPath())
 			.filter(net.minecraft.locale.Language.getInstance()::has)
-			.orElse(UNCOLORED_MATERIAL_KEY);
+			.orElse(SPECIAL_MATERIAL_KEY);
 	}
 
 	public Component tooltipLine() {

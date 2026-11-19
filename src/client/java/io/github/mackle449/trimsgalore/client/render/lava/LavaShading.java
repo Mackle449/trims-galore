@@ -10,7 +10,7 @@ import io.github.mackle449.trimsgalore.trim.TrimPalette;
  * <pre>
  *   rgb = shadeAt(palette, light + (1 - v) * (dark - light))        fractional index, interpolated in OKLab
  * </pre>
- * {@link Range}: Magmatic 0 to 5, Gateway (any animated_texture) 0 to 7, uncolored Magmatic 0 to 7. Light above dark
+ * {@link Range}: Magmatic 0 to 5, Gateway (any animated_texture) 0 to 7, special Magmatic 0 to 7. Light above dark
  * inverts the swirl. The output is opaque RGB; the caller keeps the base texture alpha.
  */
 public final class LavaShading {
@@ -24,7 +24,7 @@ public final class LavaShading {
 	public record Range(float light, float dark) {
 		/** Standard Magmatic: lightest shade 0, darkest 5 (never quite the darkest). */
 		public static final Range MAGMATIC = new Range(0f, 5f);
-		/** The whole palette: standard Gateway, uncolored Magmatic. */
+		/** The whole palette: standard Gateway, special Magmatic. */
 		public static final Range FULL = new Range(0f, 7f);
 
 		public Range {

@@ -53,7 +53,7 @@ import net.minecraft.world.item.equipment.trim.TrimPatterns;
 import net.minecraft.world.level.block.Blocks;
 
 /**
- * Echoing (living sculk, {@code trimsgalore:echoing} on {@code block/sculk}): worn colored and uncolored trims at two
+ * Echoing (living sculk, {@code trimsgalore:echoing} on {@code block/sculk}): worn colored and special trims at two
  * times differ, only trim pixels change against the unstyled trim, a bloom put straight into the bloom state brightens
  * the trim (and only the trim) against the same moment with no bloom, and an item frame shows it. Screenshots go to
  * {@code echoing-screenshots/}. Local only, like the other client GameTests.
@@ -92,8 +92,8 @@ public class EchoingClientGameTest implements FabricClientGameTest {
 		Holder<TrimStyle> echoing = world.getServer().computeOnServer(s ->
 			s.registryAccess().lookupOrThrow(TrimStyle.KEY).getOrThrow(ResourceKey.create(TrimStyle.KEY, TrimsGalore.id("echoing"))));
 		if (!(echoing.value().effect() instanceof StyleEffect.Echoing effect)
-			|| !effect.source().equals(Identifier.withDefaultNamespace("block/sculk")) || !echoing.value().uncolored()) {
-			failures.add("trimsgalore:echoing is not an uncolored echoing style on block/sculk: " + echoing.value());
+			|| !effect.source().equals(Identifier.withDefaultNamespace("block/sculk")) || !echoing.value().special()) {
+			failures.add("trimsgalore:echoing is not a special echoing style on block/sculk: " + echoing.value());
 		}
 		EchoingAnimation sculk = context.computeOnClient(mc ->
 			LavaAnimations.echoing(Identifier.withDefaultNamespace("block/sculk")).orElseThrow());
@@ -108,7 +108,7 @@ public class EchoingClientGameTest implements FabricClientGameTest {
 			return stack;
 		};
 		PaletteSource colored = new PaletteSource.Colors(RED);
-		PaletteSource uncolored = new PaletteSource.None();
+		PaletteSource special = new PaletteSource.None();
 
 		world.getServer().runCommand("time set midnight");
 		world.getServer().runCommand("weather clear");
@@ -147,14 +147,14 @@ public class EchoingClientGameTest implements FabricClientGameTest {
 		requireOnlyOnTrim("worn: colored echoing t=10", stand, trimMask, plain, red10);
 		requireDiffers("worn: colored echoing t=0 vs t=10", stand, red0, red10);
 
-		// ---- worn: uncolored (the sculk's own colors) ----
+		// ---- worn: special (the sculk's own colors) ----
 		StyleRenderer.overrideClock(0.0);
-		PixelImage raw0 = wornShot(context, world, dir, "worn_uncolored_echoing_night_t00", trim.apply(uncolored).apply(style));
+		PixelImage raw0 = wornShot(context, world, dir, "worn_special_echoing_night_t00", trim.apply(special).apply(style));
 		StyleRenderer.overrideClock(10.0);
-		PixelImage raw10 = wornShot(context, world, dir, "worn_uncolored_echoing_night_t10", trim.apply(uncolored).apply(style));
-		requireDiffers("worn: uncolored echoing t=0 vs t=10", stand, raw0, raw10);
-		requireDiffers("worn: uncolored vs colored echoing at t=10", stand, raw10, red10);
-		requireOnlyOnTrim("worn: uncolored echoing t=0 vs unstyled", stand, trimMask, plain, raw0);
+		PixelImage raw10 = wornShot(context, world, dir, "worn_special_echoing_night_t10", trim.apply(special).apply(style));
+		requireDiffers("worn: special echoing t=0 vs t=10", stand, raw0, raw10);
+		requireDiffers("worn: special vs colored echoing at t=10", stand, raw10, red10);
+		requireOnlyOnTrim("worn: special echoing t=0 vs unstyled", stand, trimMask, plain, raw0);
 
 		// ---- bloom: the same moment with and without blooms (the bloom state called directly) ----
 		double at = 40.0;

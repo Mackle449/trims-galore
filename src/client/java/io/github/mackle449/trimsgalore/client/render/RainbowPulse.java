@@ -6,7 +6,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * The uncolored Pulsing preset (pure): the tuner's advanced Pulsing with the workbench's {@code ADV_PRESETS.rainbow}
+ * The special Pulsing preset (pure): the tuner's advanced Pulsing with the workbench's {@code ADV_PRESETS.rainbow}
  * over {@code ADV_BASE}, ported from {@code uncPulse} / {@code advPal} with only what this preset uses:
  * <ul>
  *   <li>loop {@link #LOOP_TICKS}; mode "colors": stops at u = (k+0.5)/7 on palette shade k (k = 0..6), smooth;</li>
@@ -56,7 +56,7 @@ public final class RainbowPulse {
 		this.ramps = materials.stream().map(p -> {
 			double[][] lch = new double[TrimPalette.SIZE][];
 			for (int i = 0; i < lch.length; i++) {
-				double[] q = UncoloredPresets.oklab(p.color(i));
+				double[] q = SpecialPresets.oklab(p.color(i));
 				lch[i] = new double[] {q[0], Math.hypot(q[1], q[2]), Math.atan2(q[2], q[1])};
 			}
 			return new MaterialRamp(lch, lch[2][0], lch[2][1], lch[2][2]);
@@ -134,7 +134,7 @@ public final class RainbowPulse {
 	 */
 	int[] rampFor(int color) {
 		return rampCache.computeIfAbsent(color & 0xFFFFFF, c -> {
-			double[] q = UncoloredPresets.oklab(c);
+			double[] q = SpecialPresets.oklab(c);
 			double l = q[0];
 			double chroma = Math.hypot(q[1], q[2]);
 			double h = Math.atan2(q[2], q[1]);
@@ -156,7 +156,7 @@ public final class RainbowPulse {
 				double ll = Math.clamp(l + s[0] - best.l2(), 0.0, 1.0);
 				double cc = best.c2() > 1e-3 ? chroma * s[1] / best.c2() : s[1];
 				double hh = h + (s[2] - best.h2());
-				out[i] = UncoloredPresets.fromOklab(ll, cc * Math.cos(hh), cc * Math.sin(hh));
+				out[i] = SpecialPresets.fromOklab(ll, cc * Math.cos(hh), cc * Math.sin(hh));
 			}
 			return out;
 		});
@@ -183,9 +183,9 @@ public final class RainbowPulse {
 		if (f < 1e-3) {
 			return palette[lo];
 		}
-		double[] a = UncoloredPresets.oklab(palette[lo]);
-		double[] b = UncoloredPresets.oklab(palette[hi]);
-		return UncoloredPresets.fromOklab(a[0] * (1 - f) + b[0] * f, a[1] * (1 - f) + b[1] * f, a[2] * (1 - f) + b[2] * f);
+		double[] a = SpecialPresets.oklab(palette[lo]);
+		double[] b = SpecialPresets.oklab(palette[hi]);
+		return SpecialPresets.fromOklab(a[0] * (1 - f) + b[0] * f, a[1] * (1 - f) + b[1] * f, a[2] * (1 - f) + b[2] * f);
 	}
 
 	/** {@code mixOk}: {@code a} to {@code b} by {@code f} in OKLab (exact ends). */
@@ -196,8 +196,8 @@ public final class RainbowPulse {
 		if (f >= 1) {
 			return b;
 		}
-		double[] qa = UncoloredPresets.oklab(a);
-		double[] qb = UncoloredPresets.oklab(b);
-		return UncoloredPresets.fromOklab(qa[0] + (qb[0] - qa[0]) * f, qa[1] + (qb[1] - qa[1]) * f, qa[2] + (qb[2] - qa[2]) * f);
+		double[] qa = SpecialPresets.oklab(a);
+		double[] qb = SpecialPresets.oklab(b);
+		return SpecialPresets.fromOklab(qa[0] + (qb[0] - qa[0]) * f, qa[1] + (qb[1] - qa[1]) * f, qa[2] + (qb[2] - qa[2]) * f);
 	}
 }

@@ -6,7 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.mackle449.trimsgalore.client.render.BlendPaletteResolver;
-import io.github.mackle449.trimsgalore.client.render.UncoloredPresets;
+import io.github.mackle449.trimsgalore.client.render.SpecialPresets;
 import io.github.mackle449.trimsgalore.client.render.StyleRenderer;
 import io.github.mackle449.trimsgalore.trim.StyleEffect;
 import io.github.mackle449.trimsgalore.trim.TrimPalette;
@@ -85,12 +85,12 @@ class SlimeShadingTest {
 		assertEquals(0f, SLIME.trimBrightness());
 	}
 
-	/** Workbench values (sRGB) for uncolored Slime: RAINBOW8, saw, mix 0, trim brightness 1. */
+	/** Workbench values (sRGB) for special Slime: RAINBOW8, saw, mix 0, trim brightness 1. */
 	@Test
-	void uncoloredSlimeMatchesTheWorkbench() {
-		StyleEffect.Slime preset = UncoloredPresets.slime(SLIME);
+	void specialSlimeMatchesTheWorkbench() {
+		StyleEffect.Slime preset = SpecialPresets.slime(SLIME);
 		assertEquals(new StyleEffect.Slime(60, 24f, 0f, StyleEffect.Slime.Shape.SAW, 1f), preset);
-		TrimPalette rainbow = UncoloredPresets.RAINBOW8;
+		TrimPalette rainbow = SpecialPresets.RAINBOW8;
 		assertRgb(new int[] {255, 192, 174}, SlimeShading.colorAtPhase(rainbow, 0, 0, preset));
 		assertRgb(new int[] {188, 74, 62}, SlimeShading.colorAtPhase(rainbow, 4, 0, preset));
 		assertRgb(new int[] {98, 0, 0}, SlimeShading.colorAtPhase(rainbow, 7, 0, preset));

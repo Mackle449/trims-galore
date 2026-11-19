@@ -9,7 +9,7 @@ import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
 import org.junit.jupiter.api.Test;
 
-class UncoloredDataTest {
+class SpecialDataTest {
 	@Test
 	void paletteNoneHasWireIdThreeAndRoundTrips() {
 		assertEquals(3, PaletteSource.Type.NONE.id);
@@ -33,10 +33,23 @@ class UncoloredDataTest {
 	}
 
 	@Test
-	void onlyEffectsWithTheirOwnColorsSupportUncolored() {
-		assertTrue(new StyleEffect.Magmatic().supportsUncolored());
-		assertTrue(new StyleEffect.Pulsing(40, 7f).supportsUncolored()); // the rainbow
-		assertTrue(new StyleEffect.Slime().supportsUncolored());
-		assertTrue(new StyleEffect.Twinkling().supportsUncolored()); // the opal
+	void legacyUncoloredStyleFlagReadsAsSpecialAndIsWrittenAsSpecial() {
+		net.minecraft.SharedConstants.tryDetectVersion();
+		net.minecraft.server.Bootstrap.bootStrap();
+		String body = "{\"additive\":\"minecraft:magma_cream\",\"effect\":{\"type\":\"trimsgalore:magmatic\"},\"description\":\"x\",\"%s\":true}";
+		TrimStyle old = TrimStyle.DIRECT_CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString(String.format(body, "uncolored"))).getOrThrow();
+		assertTrue(old.special());
+		JsonElement json = TrimStyle.DIRECT_CODEC.encodeStart(JsonOps.INSTANCE, old).getOrThrow();
+		assertTrue(json.getAsJsonObject().get("special").getAsBoolean());
+		assertFalse(json.getAsJsonObject().has("uncolored"));
+		assertTrue(TrimStyle.DIRECT_CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString(String.format(body, "special"))).getOrThrow().special());
+	}
+
+	@Test
+	void onlyEffectsWithTheirOwnColorsSupportSpecial() {
+		assertTrue(new StyleEffect.Magmatic().supportsSpecial());
+		assertTrue(new StyleEffect.Pulsing(40, 7f).supportsSpecial()); // the rainbow
+		assertTrue(new StyleEffect.Slime().supportsSpecial());
+		assertTrue(new StyleEffect.Twinkling().supportsSpecial()); // the opal
 	}
 }

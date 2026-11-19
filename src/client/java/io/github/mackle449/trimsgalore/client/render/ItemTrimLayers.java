@@ -37,7 +37,7 @@ public final class ItemTrimLayers {
 
 	/**
 	 * The custom palette to draw if the stack's resolved trim is {@link PaletteSource.Colors},
-	 * {@link PaletteSource.None} (an uncolored trim's preset palette, {@link UncoloredPresets}; else trim_base) or
+	 * {@link PaletteSource.None} (a special trim's preset palette, {@link SpecialPresets}; else trim_base) or
 	 * {@link PaletteSource.Blend} (blended for the item's {@code minecraft:equippable} asset, so gold dust on gold
 	 * armor takes the darker palette as vanilla's icon {@code select} does), or a styled {@link PaletteSource.Ref}
 	 * (its palette as is: the style needs our layer); else vanilla handles it.
@@ -46,7 +46,7 @@ public final class ItemTrimLayers {
 		return TrimResolver.resolve(stack).flatMap(trim -> switch (trim.palette()) {
 			case PaletteSource.Colors colors -> Optional.of(colors.palette());
 			case PaletteSource.Blend blend -> BlendPaletteResolver.resolve(blend.composition(), equipmentAssetId(stack));
-			case PaletteSource.None none -> UncoloredPresets.palette(none, trim.style())
+			case PaletteSource.None none -> SpecialPresets.palette(none, trim.style())
 				.or(() -> BlendPaletteResolver.palette(ArmorTrimTextures.BASE_PALETTE));
 			case PaletteSource.Ref ref -> trim.style().isPresent() || trim.pattern() instanceof PatternSource.Design
 				? BlendPaletteResolver.palette(ref.paletteId()) : Optional.empty();
@@ -106,7 +106,7 @@ public final class ItemTrimLayers {
 		if (base.isEmpty()) {
 			return;
 		}
-		// Every palette kind arrives as colors: an uncolored trim's is its preset palette (see customPalette).
+		// Every palette kind arrives as colors: a special trim's is its preset palette (see customPalette).
 		Optional<ResolvedTrim> resolved = TrimResolver.resolve(stack);
 		Optional<ResolvedTrim> voided = resolved.filter(t -> VoidedRenderer.isVoided(t.style()));
 		if (voided.isPresent() && VoidedRenderer.appendItemLayer(state, base.get(), palette,

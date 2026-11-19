@@ -24,11 +24,13 @@ import net.minecraft.util.profiling.ProfilerFiller;
  * @param recipes   recipe id -> level
  * @param styles    trim style id -> level
  * @param glow      level for glow dust
- * @param uncolored level for uncolored (milk) dust
+ * @param special level for special (stylish gem) dust
  * @param features  block or feature id (e.g. {@code trimsgalore:trimming_station}) -> level
  */
 public record KnowledgeLevels(Map<Identifier, Integer> recipes, Map<Identifier, Integer> styles,
-		Optional<Integer> glow, Optional<Integer> uncolored, Map<Identifier, Integer> features) {
+		Optional<Integer> glow, Optional<Integer> special, Map<Identifier, Integer> features) {
+	/** The name the special level had before the rename; still accepted when reading. */
+	public static final String LEGACY_UNCOLORED = "uncolored";
 	private static final Codec<Integer> LEVEL = Codec.intRange(0, 1000);
 	private static final Codec<Map<Identifier, Integer>> LEVELS = Codec.unboundedMap(Identifier.CODEC, LEVEL);
 
@@ -36,9 +38,11 @@ public record KnowledgeLevels(Map<Identifier, Integer> recipes, Map<Identifier, 
 		LEVELS.optionalFieldOf("recipes", Map.of()).forGetter(KnowledgeLevels::recipes),
 		LEVELS.optionalFieldOf("styles", Map.of()).forGetter(KnowledgeLevels::styles),
 		LEVEL.optionalFieldOf("glow").forGetter(KnowledgeLevels::glow),
-		LEVEL.optionalFieldOf("uncolored").forGetter(KnowledgeLevels::uncolored),
+		LEVEL.optionalFieldOf("special").forGetter(KnowledgeLevels::special),
+		LEVEL.optionalFieldOf(LEGACY_UNCOLORED).forGetter(l -> Optional.empty()), // read only; never written
 		LEVELS.optionalFieldOf("features", Map.of()).forGetter(KnowledgeLevels::features)
-	).apply(i, KnowledgeLevels::new));
+	).apply(i, (recipes, styles, glow, special, legacy, features) ->
+		new KnowledgeLevels(recipes, styles, glow, special.or(() -> legacy), features)));
 
 	public static final KnowledgeLevels EMPTY = new KnowledgeLevels(Map.of(), Map.of(), Optional.empty(), Optional.empty(), Map.of());
 
@@ -72,8 +76,8 @@ public record KnowledgeLevels(Map<Identifier, Integer> recipes, Map<Identifier, 
 		return glow.orElse(0);
 	}
 
-	public int uncoloredLevel() {
-		return uncolored.orElse(0);
+	public int specialLevel() {
+		return special.orElse(0);
 	}
 
 	public int feature(Identifier id) {
@@ -83,7 +87,7 @@ public record KnowledgeLevels(Map<Identifier, Integer> recipes, Map<Identifier, 
 	/** This with {@code higher}'s entries taking priority (a pack loaded later). */
 	public KnowledgeLevels overlay(KnowledgeLevels higher) {
 		return new KnowledgeLevels(merge(recipes, higher.recipes), merge(styles, higher.styles),
-			higher.glow.isPresent() ? higher.glow : glow, higher.uncolored.isPresent() ? higher.uncolored : uncolored,
+			higher.glow.isPresent() ? higher.glow : glow, higher.special.isPresent() ? higher.special : special,
 			merge(features, higher.features));
 	}
 

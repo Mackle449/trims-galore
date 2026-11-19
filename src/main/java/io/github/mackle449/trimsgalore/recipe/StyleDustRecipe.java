@@ -22,8 +22,8 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * Styling: the mortar, exactly 1 Trimming Dust and exactly 1 additive (some {@link TrimStyle}'s, never a trim
- * material) and nothing else give 1 dust with the dust's composition (or none, if it is uncolored) and the additive's
- * style, replacing any style it had. Uncolored dust only takes a style with {@code uncolored}. The additive is
+ * material) and nothing else give 1 dust with the dust's composition (or none, if it is special) and the additive's
+ * style, replacing any style it had. Special dust only takes a style with {@code special}. The additive is
  * consumed; the mortar takes 1 damage like in {@link MortarBlendRecipe}.
  * Dust that already has the additive's style does not match.
  * <p>The additive lookup needs the style registry, which {@code assemble(CraftingInput)} is not given: {@code matches}
@@ -106,8 +106,8 @@ public class StyleDustRecipe extends CustomRecipe implements MortarRecipe {
 			return Optional.empty();
 		}
 		TrimStyleComponent current = dust.get(TrimsGaloreComponents.STYLE);
-		if (dust.get(TrimsGaloreComponents.DUST) == null && (current == null || current.style().isEmpty() || !style.value().uncolored())) {
-			return Optional.empty(); // empty dust is not dust; uncolored dust only takes an uncolored-capable style
+		if (dust.get(TrimsGaloreComponents.DUST) == null && (current == null || current.style().isEmpty() || !style.value().special())) {
+			return Optional.empty(); // empty dust is not dust; special dust only takes a special-capable style
 		}
 		if (current != null && current.style().isPresent() && TrimStyles.same(current.style().get(), style)) {
 			return Optional.empty(); // already has this style: do not burn an additive and durability for nothing

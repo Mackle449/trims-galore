@@ -13,7 +13,7 @@ import io.github.mackle449.trimsgalore.client.render.CustomTrimTextures;
 import io.github.mackle449.trimsgalore.client.render.LavaTrims;
 import io.github.mackle449.trimsgalore.client.render.StyleRenderer;
 import io.github.mackle449.trimsgalore.client.render.TrimOverlays;
-import io.github.mackle449.trimsgalore.client.render.UncoloredPresets;
+import io.github.mackle449.trimsgalore.client.render.SpecialPresets;
 import io.github.mackle449.trimsgalore.client.render.echoing.EchoingTrims;
 import io.github.mackle449.trimsgalore.client.render.slime.SlimeTrims;
 import io.github.mackle449.trimsgalore.client.render.voided.VoidedRenderer;
@@ -52,7 +52,7 @@ import org.spongepowered.asm.mixin.injection.At;
  * MixinExtras wraps in {@code renderLayers} substitute our resolved trim. A third wrap, on the trim layer's
  * {@code submitModel}, applies the trim style's light and submits the style's overlay pass right after
  * the trim (no API exposes those per layer or adds a pass to it). Magmatic trims also swap the texture handle for
- * the lava-recolored frame in the texture wrap (an uncolored trim draws its preset palette), Echoing trims for the sculk frame (its overlay goes through the same
+ * the lava-recolored frame in the texture wrap (a special trim draws its preset palette), Echoing trims for the sculk frame (its overlay goes through the same
  * overlay call, which also receives the entity's render state, so no extra mixin finds the wearer). A drawn design takes the same wraps with a generated base texture. A Voided trim replaces the trim submit with its
  * end-portal texel mesh ({@code VoidedRenderer}). Stacks without
  * our component never touch the shared ref, so they take the untouched vanilla path.
@@ -113,7 +113,7 @@ public class EquipmentLayerRendererMixin {
 		Minecraft minecraft = Minecraft.getInstance();
 		PalettedTextureManager palettes = minecraft.getPalettedTextureManager();
 		Identifier base = ArmorTrimTextures.baseTexture(trim, layerType);
-		// Styles and designs read every palette kind as colors; an uncolored trim's is its preset palette (UncoloredPresets).
+		// Styles and designs read every palette kind as colors; a special trim's is its preset palette (SpecialPresets).
 		Optional<TrimPalette> colors = trim.style().isPresent() || trim.pattern() instanceof PatternSource.Design
 			? TrimOverlays.palette(trim, Optional.of(assetKey.identifier())) : Optional.empty();
 		// Echoing: the lit sculk frame (ranks onto the palette).
@@ -162,7 +162,7 @@ public class EquipmentLayerRendererMixin {
 			paletteId -> palettes.getOrPrepare(base, paletteId),
 			custom -> CustomTrimTextures.cache().getOrBuild(minecraft.getResourceManager(), base, custom),
 			composition -> BlendPaletteResolver.resolve(composition, Optional.of(assetKey.identifier())),
-			UncoloredPresets.palette(trim.palette(), trim.style()),
+			SpecialPresets.palette(trim.palette(), trim.style()),
 			() -> {
 				if (!loggedFallback) {
 					loggedFallback = true;

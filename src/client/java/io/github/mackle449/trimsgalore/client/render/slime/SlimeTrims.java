@@ -2,7 +2,7 @@ package io.github.mackle449.trimsgalore.client.render.slime;
 
 import io.github.mackle449.trimsgalore.client.render.CustomTrimTextureCache;
 import io.github.mackle449.trimsgalore.client.render.StyleRenderer;
-import io.github.mackle449.trimsgalore.client.render.UncoloredPresets;
+import io.github.mackle449.trimsgalore.client.render.SpecialPresets;
 import io.github.mackle449.trimsgalore.trim.PaletteSource;
 import io.github.mackle449.trimsgalore.trim.StyleEffect;
 import io.github.mackle449.trimsgalore.trim.TrimPalette;
@@ -32,13 +32,13 @@ public final class SlimeTrims {
 
 	/**
 	 * The key of {@code base} (a trim texture, or the dust icon with {@code kind} DUST_ICON) now. {@code colors} is the
-	 * palette read as colors (an uncolored trim's preset palette); an uncolored trim ({@code source} None on an
-	 * uncolored style) draws with the preset's Slime settings ({@link UncoloredPresets#slime}).
+	 * palette read as colors (a special trim's preset palette); a special trim ({@code source} None on an
+	 * special style) draws with the preset's Slime settings ({@link SpecialPresets#slime}).
 	 */
 	public static Optional<CustomTrimTextureCache.SlimeKey> key(Identifier base, PaletteSource source, Optional<Holder<TrimStyle>> style,
 		Optional<TrimPalette> colors, CustomTrimTextureCache.Kind kind) {
 		return slime(style).flatMap(standard -> colors.map(palette -> {
-			StyleEffect.Slime effect = UncoloredPresets.isUncolored(source, style) ? UncoloredPresets.slime(standard) : standard;
+			StyleEffect.Slime effect = SpecialPresets.isSpecial(source, style) ? SpecialPresets.slime(standard) : standard;
 			int step = SlimeShading.step(StyleRenderer.clientTime(), effect.periodTicks());
 			return new CustomTrimTextureCache.SlimeKey(base, palette, effect, step, kind);
 		}));

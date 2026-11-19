@@ -18,7 +18,7 @@ import io.github.mackle449.trimsgalore.trim.TrimPalette;
  *
  * <p>{@code shades} (null for the standard style: one tint for every sparkle) makes each sparkle one random shade of that
  * palette ({@link #shade}: hashed from its centre pixel and cycle, as the workbench's {@code twColor} "random"); the frame
- * then carries its own colors ({@link #colored}) and is drawn untinted. Uncolored Twinkling uses this (the opal preset).
+ * then carries its own colors ({@link #colored}) and is drawn untinted. Special Twinkling uses this (the opal preset).
  */
 public record TwinklingMask(TwinklingParams params, TrimPalette shades) implements OverlayMask {
 	public static final int TILE = 64;

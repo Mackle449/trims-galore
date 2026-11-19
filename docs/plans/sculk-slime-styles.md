@@ -1,4 +1,4 @@
-# Echoing and Slime styles, rainbow uncolored Pulsing (plan)
+# Echoing and Slime styles, rainbow special Pulsing (plan)
 _Drafted 2026-11-11 against MC 26.3. Builds on `portal-styles.md` and `phase-3-styles.md`. Mockup: workbench v48
 (Styles bench: Echoing, Slime; Dust mixer with no materials + Pulsing for the rainbow)._
 
@@ -8,9 +8,9 @@ _Drafted 2026-11-11 against MC 26.3. Builds on `portal-styles.md` and `phase-3-s
 - Blooms answer **nearby sounds like a sculk sensor** (user): the wearer's own steps count, sneaking is silent,
   attacking always gives a bright bloom; 0.5 s rest; passive echoes every 4 s, subtle only. Speed 0.75 texels/tick, life 110.
 - **Slime** style: a gradient scrolling vertically down the body.
-- **Uncolored Pulsing** (milk) pulses through the rainbow: each pulse comes back as the next color.
+- **Special Pulsing** (stylish gem) pulses through the rainbow: each pulse comes back as the next color.
 
-## Echoing (`trimsgalore:echoing`, additive `minecraft:echo_shard`, uncolored: yes)
+## Echoing (`trimsgalore:echoing`, additive `minecraft:echo_shard`, special: yes)
 - Look: vanilla `block/sculk` read at runtime (4 frames, 20 ticks, interpolated; never committed). It has exactly
   8 colors: rank by luminance, rank i -> palette shade i. Trim texel shades are ignored (like Gateway).
 - Light: specks (shades 0-1, faded to 2) full-bright; the rest takes world light.
@@ -36,19 +36,19 @@ _Drafted 2026-11-11 against MC 26.3. Builds on `portal-styles.md` and `phase-3-s
 - Hook: a client sound listener (sound position vs wearers in range); spec decides how per-entity bloom state reaches
   the trim texture (repaint only that wearer's texture, or a few shared bloom phases). Implemented: per-wearer overlay
   texture while blooming; the entity comes from the armor's render state (player id, else type + position).
-- Uncolored: vanilla sculk colors exactly.
+- Special: vanilla sculk colors exactly.
 
-## Slime (`trimsgalore:slime`, additive `minecraft:slime_ball`, uncolored: yes) - DONE (2026-11-11)
+## Slime (`trimsgalore:slime`, additive `minecraft:slime_ball`, special: yes) - DONE (2026-11-11)
 - Look: shade = triangle wave of `bodyY / band_px - t / period_ticks` over shades 0..7, mixed with the trim's own
   shade (`mix` 0.3). Defaults: period 60 ticks, band 24 px, one step per tick (user, 2026-11-12). No lighting change.
 - `bodyY` = height on the player in model pixels (0 head top .. 32 soles), from a fixed table of the 64x32 humanoid
   armor sheet (head 0-8, body and arms 8-20, legs and boots 20-32; top faces = part top, bottom faces = part
   bottom). Same table for both layers. Items and the dust icon: the icon row stretched to 0-32.
-- Uncolored (user): a scrolling rainbow gradient: same phase, hue = phase x 360 (one wheel per band, seamless),
+- Special (user): a scrolling rainbow gradient: same phase, hue = phase x 360 (one wheel per band, seamless),
   lightness/chroma from the trim's own shade on the rainbow ramp (L 0.93..0.29, chroma 0.07-0.16).
 
-## Rainbow uncolored Pulsing - DONE (2026-11-11)
-- Pulsing joins the milk list. Uncolored (user, 2026-11-11: the step version): it pulses as usual and returns from
+## Rainbow special Pulsing - DONE (2026-11-11)
+- Pulsing joins the special list. Special (user, 2026-11-11: the step version): it pulses as usual and returns from
   each dark trough as the next rainbow color in order (OKLab hues 29, 60, 105, 145, 200, 262, 320); the color swaps
   at the darkest point (half a period in). Palette per hue: OKLab lightness ramp L = 0.93..0.29, chroma 0.07-0.16,
   then the normal pulse shift. Same on items. Rejected: a smooth hue fade with no pulse (v43), and a hue spread over

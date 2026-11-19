@@ -9,8 +9,8 @@ import net.minecraft.util.ARGB;
  * {@code epTints}, v31): layer {@code i} takes palette shade {@code round(7 - i*7/15)} (back layers dark, front layers
  * light) in linear RGB, scaled so its strongest channel equals the strongest channel of vanilla's color for that
  * layer, times the style's {@code brightness}. (v29 matched luminance, which over-drove red palettes.) A black shade
- * keeps the vanilla color. Uncolored trims pass their preset palette (vanilla's colors normalized,
- * {@code UncoloredPresets.voidedPalette}). Pure.
+ * keeps the vanilla color. Special trims pass their preset palette (vanilla's colors normalized,
+ * {@code SpecialPresets.voidedPalette}). Pure.
  */
 public final class VoidedColors {
 	/** Layer colors in vanilla's shader (the sky plus 15 star layers share 16 colors). */

@@ -28,7 +28,7 @@ import org.jspecify.annotations.Nullable;
  * One mortar and pestle plus 1-8 trim-material items and/or dusts (the "parts") make that many dusts, blended in
  * equal parts. No additives: an additive (or any other item) in the grid means no match; styling is
  * {@link StyleDustRecipe}. The output keeps a style only if every part is dust of that same style; any unstyled part
- * (a material item, plain dust) or a part of another style gives unstyled dust. Uncolored dust (no composition) is
+ * (a material item, plain dust) or a part of another style gives unstyled dust. Special dust (no composition) is
  * not a part and does not match.
  * <p>The mortar stays in the grid with 1 damage per craft (Unbreaking applies on the server) and breaks at max damage.
  */
@@ -100,7 +100,7 @@ public class MortarBlendRecipe extends CustomRecipe implements MortarRecipe {
 			}
 			DustComposition composition = composition(stack);
 			if (composition == null || parts.size() == MAX_INPUTS) {
-				return Optional.empty(); // not a part (additives, uncolored dust, other items), or a ninth part
+				return Optional.empty(); // not a part (additives, special dust, other items), or a ninth part
 			}
 			TrimStyleComponent style = stack.get(TrimsGaloreComponents.STYLE);
 			if (style == null || !style.glow()) {

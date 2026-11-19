@@ -1,0 +1,16 @@
+{
+	"type": "minecraft:crafting_shaped",
+	"category": "misc",
+	"pattern": [
+		" E ",
+		"EDE",
+		" E "
+	],
+	"key": {
+		"E": "trimsgalore:trimming_essence",
+		"D": "minecraft:diamond"
+	},
+	"result": {
+		"id": "trimsgalore:stylish_gem"
+	}
+}

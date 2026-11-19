@@ -74,8 +74,8 @@ public final class TrimOverlays {
 	}
 
 	/**
-	 * The palette a worn trim draws with, read as colors (Ref palettes are read from resources): an uncolored trim
-	 * ({@code None} on an uncolored style) takes its preset palette ({@link UncoloredPresets}); any other {@code None}
+	 * The palette a worn trim draws with, read as colors (Ref palettes are read from resources): a special trim
+	 * ({@code None} on a special style) takes its preset palette ({@link SpecialPresets}); any other {@code None}
 	 * (or a preset that can't be read) takes trim_base.
 	 */
 	public static Optional<TrimPalette> palette(ResolvedTrim trim, Optional<Identifier> equipmentAssetId) {
@@ -83,7 +83,7 @@ public final class TrimOverlays {
 			case PaletteSource.Ref ref -> BlendPaletteResolver.palette(ref.paletteId());
 			case PaletteSource.Colors colors -> Optional.of(colors.palette());
 			case PaletteSource.Blend blend -> BlendPaletteResolver.resolve(blend.composition(), equipmentAssetId);
-			case PaletteSource.None none -> UncoloredPresets.palette(none, trim.style())
+			case PaletteSource.None none -> SpecialPresets.palette(none, trim.style())
 				.or(() -> BlendPaletteResolver.palette(ArmorTrimTextures.BASE_PALETTE));
 		};
 	}

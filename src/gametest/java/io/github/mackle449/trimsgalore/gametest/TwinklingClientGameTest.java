@@ -165,7 +165,7 @@ public class TwinklingClientGameTest implements FabricClientGameTest {
 		requireIdentical("worn: twinkling t=0 again", stand, sequence.get(0),
 			wornShot(context, world, dir, "worn_red_twinkling_again", trim.apply(twinkling)));
 
-		// ---- lifted sparkles on a dark palette (netherite) and uncolored (opal) Twinkling, for review ----
+		// ---- lifted sparkles on a dark palette (netherite) and special (opal) Twinkling, for review ----
 		for (int t : new int[] {0, 3, 6}) {
 			StyleRenderer.overrideClock((double) t);
 			for (Object[] look : new Object[][] {

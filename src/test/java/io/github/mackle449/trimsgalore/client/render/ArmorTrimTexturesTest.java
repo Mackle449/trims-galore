@@ -86,7 +86,7 @@ class ArmorTrimTexturesTest {
 	}
 
 	@Test
-	void noneTakesTheUncoloredPresetPaletteThroughColorsLookup() {
+	void noneTakesTheSpecialPresetPaletteThroughColorsLookup() {
 		var viaColors = handle("colors");
 		var fallback = handle("fallback");
 		PaletteSource none = new PaletteSource.None();

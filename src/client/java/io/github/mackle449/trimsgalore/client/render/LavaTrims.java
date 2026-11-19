@@ -13,7 +13,7 @@ import net.minecraft.resources.Identifier;
 /**
  * Glue for the {@code magmatic} and {@code gateway} styles ({@link StyleEffect.Animated}): picks the lava frame to show now and the cache key of the recolored trim
  * texture for it (Gateway frames cross-fade in {@link LavaAnimation#STEPS} sub-steps per frame: the workbench's
- * smoothing). Uncolored trims draw their preset palette ({@link UncoloredPresets}). Magmatic is not an overlay: the trim texture itself is replaced by a per-frame recolor
+ * smoothing). Special trims draw their preset palette ({@link SpecialPresets}). Magmatic is not an overlay: the trim texture itself is replaced by a per-frame recolor
  * ({@link CustomTrimTextureCache.LavaKey}), drawn full-bright ({@link StyleRenderer#look}). Armor, icons, the dust
  * icon and held/dropped/framed items all take the same key, so they stay in sync on {@link StyleRenderer#clientTime}.
  */
@@ -27,11 +27,11 @@ public final class LavaTrims {
 	}
 
 	/**
-	 * The shade range a trim's field spans ({@link UncoloredPresets#range}): uncolored Magmatic 0 to 7, else the style's
+	 * The shade range a trim's field spans ({@link SpecialPresets#range}): special Magmatic 0 to 7, else the style's
 	 * standard (Magmatic 0 to 5, Gateway 0 to 7).
 	 */
 	public static LavaShading.Range range(StyleEffect.Animated effect, PaletteSource source, Optional<Holder<TrimStyle>> style) {
-		return UncoloredPresets.range(effect, UncoloredPresets.isUncolored(source, style));
+		return SpecialPresets.range(effect, SpecialPresets.isSpecial(source, style));
 	}
 
 	/**

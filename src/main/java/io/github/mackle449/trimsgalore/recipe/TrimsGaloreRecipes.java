@@ -12,7 +12,7 @@ public final class TrimsGaloreRecipes {
 	public static void register() {
 		Registry.register(BuiltInRegistries.RECIPE_SERIALIZER, TrimsGalore.id("mortar_blend"), MortarBlendRecipe.SERIALIZER);
 		Registry.register(BuiltInRegistries.RECIPE_SERIALIZER, TrimsGalore.id("style_dust"), StyleDustRecipe.SERIALIZER);
-		Registry.register(BuiltInRegistries.RECIPE_SERIALIZER, TrimsGalore.id("uncolored_dust"), UncoloredDustRecipe.SERIALIZER);
+		Registry.register(BuiltInRegistries.RECIPE_SERIALIZER, TrimsGalore.id("special_dust"), SpecialDustRecipe.SERIALIZER);
 		Registry.register(BuiltInRegistries.RECIPE_SERIALIZER, TrimsGalore.id("glow_dust"), GlowDustRecipe.SERIALIZER);
 		Registry.register(BuiltInRegistries.RECIPE_SERIALIZER, TrimsGalore.id("smithing_dust_trim"), DustTrimRecipe.SERIALIZER);
 		Registry.register(BuiltInRegistries.RECIPE_SERIALIZER, TrimsGalore.id("smithing_design_trim"), DesignTrimRecipe.SERIALIZER);

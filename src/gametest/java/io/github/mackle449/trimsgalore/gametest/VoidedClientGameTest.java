@@ -48,7 +48,7 @@ import net.minecraft.world.item.equipment.trim.TrimPatterns;
 import net.minecraft.world.level.block.Blocks;
 
 /**
- * Voided (vanilla's end portal shader, patched at runtime, on a per-texel trim mesh): worn colored and uncolored trims
+ * Voided (vanilla's end portal shader, patched at runtime, on a per-texel trim mesh): worn colored and special trims
  * change only trim pixels and animate (the shader's GameTime drift: two times differ), item frame and inventory icons
  * show it and animate, and held/dropped items are captured for review. Screenshots go to {@code voided-screenshots/}.
  * Local only, like the other client GameTests.
@@ -80,8 +80,8 @@ public class VoidedClientGameTest implements FabricClientGameTest {
 			s.registryAccess().lookupOrThrow(Registries.TRIM_PATTERN).getOrThrow(TrimPatterns.SENTRY));
 		Holder<TrimStyle> voided = world.getServer().computeOnServer(s ->
 			s.registryAccess().lookupOrThrow(TrimStyle.KEY).getOrThrow(ResourceKey.create(TrimStyle.KEY, TrimsGalore.id("voided"))));
-		if (!(voided.value().effect() instanceof StyleEffect.EndPortal) || !voided.value().uncolored()) {
-			failures.add("trimsgalore:voided is not an uncolored end_portal style: " + voided.value());
+		if (!(voided.value().effect() instanceof StyleEffect.EndPortal) || !voided.value().special()) {
+			failures.add("trimsgalore:voided is not a special end_portal style: " + voided.value());
 		}
 		Optional<Holder<TrimStyle>> none = Optional.empty();
 		Optional<Holder<TrimStyle>> style = Optional.of(voided);
@@ -90,7 +90,7 @@ public class VoidedClientGameTest implements FabricClientGameTest {
 			return stack;
 		};
 		PaletteSource colored = new PaletteSource.Colors(RED);
-		PaletteSource uncolored = new PaletteSource.None();
+		PaletteSource special = new PaletteSource.None();
 
 		world.getServer().runCommand("time set noon");
 		world.getServer().runCommand("weather clear");
@@ -109,23 +109,23 @@ public class VoidedClientGameTest implements FabricClientGameTest {
 		});
 		hud(context, false);
 
-		// ---- worn: only trim pixels change; colored and uncolored; two times differ ----
+		// ---- worn: only trim pixels change; colored and special; two times differ ----
 		PixelImage untrimmed = wornShot(context, world, dir, "worn_untrimmed", stack -> stack);
 		PixelImage plain = wornShot(context, world, dir, "worn_red_unstyled", trim.apply(colored).apply(none));
 		PixelImage redA = wornShot(context, world, dir, "worn_red_voided_t0", trim.apply(colored).apply(style));
 		context.waitTicks(40);
 		PixelImage redB = wornShot(context, world, dir, "worn_red_voided_t1", trim.apply(colored).apply(style));
-		PixelImage rawA = wornShot(context, world, dir, "worn_uncolored_voided_t0", trim.apply(uncolored).apply(style));
+		PixelImage rawA = wornShot(context, world, dir, "worn_special_voided_t0", trim.apply(special).apply(style));
 		context.waitTicks(40);
-		PixelImage rawB = wornShot(context, world, dir, "worn_uncolored_voided_t1", trim.apply(uncolored).apply(style));
+		PixelImage rawB = wornShot(context, world, dir, "worn_special_voided_t1", trim.apply(special).apply(style));
 		if (!context.computeOnClient(mc -> VoidedPipeline.ensureCompiled())) {
 			failures.add("the Voided pipeline did not compile");
 		}
 		requireOnlyOnTrim("worn: red voided", untrimmed, plain, redA);
-		requireOnlyOnTrim("worn: uncolored voided", untrimmed, plain, rawA);
+		requireOnlyOnTrim("worn: special voided", untrimmed, plain, rawA);
 		requireDiffers("worn: red voided t0 vs t1", redA, redB);
-		requireDiffers("worn: uncolored voided t0 vs t1", rawA, rawB);
-		requireDiffers("worn: red vs uncolored voided", redA, rawA);
+		requireDiffers("worn: special voided t0 vs t1", rawA, rawB);
+		requireDiffers("worn: red vs special voided", redA, rawA);
 		notes.add("worn quads per piece (texture@model): " + context.computeOnClient(mc -> new java.util.TreeMap<>(VoidedRenderer.LAST_WORN_QUADS).toString()));
 		// Close-up and grazing views for review (z-fighting, leaks).
 		look(world, origin, 0.5, 0.3, 1.9, 0f, 10f);
@@ -146,11 +146,11 @@ public class VoidedClientGameTest implements FabricClientGameTest {
 		PixelImage frameA = frameShot(context, world, dir, "frame_chestplate_red_voided_t0", trim.apply(colored).apply(style).apply(new ItemStack(Items.IRON_CHESTPLATE)));
 		context.waitTicks(40);
 		PixelImage frameB = frameShot(context, world, dir, "frame_chestplate_red_voided_t1", trim.apply(colored).apply(style).apply(new ItemStack(Items.IRON_CHESTPLATE)));
-		frameShot(context, world, dir, "frame_chestplate_uncolored_voided", trim.apply(uncolored).apply(style).apply(new ItemStack(Items.IRON_CHESTPLATE)));
+		frameShot(context, world, dir, "frame_chestplate_special_voided", trim.apply(special).apply(style).apply(new ItemStack(Items.IRON_CHESTPLATE)));
 		PixelImage dustA = frameShot(context, world, dir, "frame_dust_gold_voided_t0", dust(Optional.of(DustComposition.of(TrimMaterials.GOLD)), style));
 		context.waitTicks(40);
 		PixelImage dustB = frameShot(context, world, dir, "frame_dust_gold_voided_t1", dust(Optional.of(DustComposition.of(TrimMaterials.GOLD)), style));
-		frameShot(context, world, dir, "frame_dust_uncolored_voided", dust(Optional.empty(), style));
+		frameShot(context, world, dir, "frame_dust_special_voided", dust(Optional.empty(), style));
 		requireOnlyOnTrim("item frame: red voided chestplate", frameBare, framePlain, frameA);
 		requireDiffers("item frame: voided chestplate t0 vs t1", frameA, frameB);
 		requireDiffers("item frame: voided dust t0 vs t1", dustA, dustB);
@@ -180,7 +180,7 @@ public class VoidedClientGameTest implements FabricClientGameTest {
 			player.getInventory().setSelectedSlot(0);
 			player.getInventory().setItem(0, trim.apply(colored).apply(style).apply(new ItemStack(Items.IRON_CHESTPLATE)));
 			player.getInventory().setItem(9, trim.apply(colored).apply(style).apply(new ItemStack(Items.IRON_CHESTPLATE)));
-			player.getInventory().setItem(10, trim.apply(uncolored).apply(style).apply(new ItemStack(Items.IRON_LEGGINGS)));
+			player.getInventory().setItem(10, trim.apply(special).apply(style).apply(new ItemStack(Items.IRON_LEGGINGS)));
 			player.getInventory().setItem(11, dust(Optional.of(DustComposition.of(TrimMaterials.GOLD)), style));
 			player.getInventory().setItem(12, dust(Optional.empty(), style));
 			player.getInventory().setItem(13, trim.apply(colored).apply(none).apply(new ItemStack(Items.IRON_CHESTPLATE)));

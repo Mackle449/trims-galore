@@ -34,7 +34,7 @@ Done when: a block takes unused trimming dust and gives back the trim-material i
   items provide one material, an item tag `trimsgalore:separator_output/<material>` picks; else the first by id.
   A material with no item (datapack removed) keeps its buffer and logs once.
 - **Styles:** the style additive is not returned (the mortar consumed it as a non-part); styled dust separates
-  like unstyled. **Uncolored dust** (style only, no composition) is rejected by the input slot.
+  like unstyled. **Special dust** (style only, no composition) is rejected by the input slot.
 - **Breaking the block (user, 2026-11-10):** drops its inventory; fractional buffers are lost (tooltip says so).
 - **Automation:** hoppers insert dust (top) and catalyst (side), extract outputs (bottom).
 
@@ -42,7 +42,7 @@ Done when: a block takes unused trimming dust and gives back the trim-material i
 1. Data + logic (server, JUnit + GameTest): buffer math (`DustComposition` -> 840ths, payout, remainder),
    material -> item lookup, the `dust_separation` recipe JSON and serializer, rounding-leak bound test.
 2. Block, block entity, menu and screen (original art), hopper sides; GameTests for exact return, catalyst
-   consumption, uncolored rejection, buffer persistence across save/load.
+   consumption, special rejection, buffer persistence across save/load.
 3. Polish: buffer tooltips, advancement, lang. Client GameTest only at the end (project rule).
 
 ## Open questions (for the user)

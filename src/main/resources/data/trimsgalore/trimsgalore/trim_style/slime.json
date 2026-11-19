@@ -1,6 +1,6 @@
 {
 	"additive": "minecraft:slime_ball",
-	"uncolored": true,
+	"special": true,
 	"effect": {
 		"type": "trimsgalore:slime",
 		"period_ticks": 60,

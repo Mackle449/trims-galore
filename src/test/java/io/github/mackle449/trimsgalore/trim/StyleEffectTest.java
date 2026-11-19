@@ -43,7 +43,7 @@ class StyleEffectTest {
 		assertEquals(new StyleEffect.EndPortal(0.5f), ok("{\"type\":\"trimsgalore:end_portal\",\"brightness\":0.5}"));
 		assertEquals(new StyleEffect.EndPortal(8f), ok("{\"type\":\"trimsgalore:end_portal\",\"brightness\":8}"));
 		assertTrue(parse("{\"type\":\"trimsgalore:end_portal\",\"brightness\":8.5}").error().isPresent());
-		assertTrue(new StyleEffect.EndPortal().supportsUncolored());
+		assertTrue(new StyleEffect.EndPortal().supportsSpecial());
 	}
 
 	@Test
