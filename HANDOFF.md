@@ -2,8 +2,8 @@
 _Updated: 2026-11-18 - at most 45 lines; update in place, don't append._
 
 ## Goal right now
-Progression (`docs/plans/progression-roadmap.md`): Dust Tuner (step 1 merged #64), journal (#66 open, codec fix
-pending), grindstone + essence (#65 open, user texture being added); then tuner steps 2-4, advancements last.
+Progression (`docs/plans/progression-roadmap.md`): tuner step 1 (#64) and grindstone + essence (#65) merged; journal
+#66 re-merging main. Then tuner steps 2-4, advancements last.
 
 ## Decisions for this phase (and why)
 - Design shading (user, 2026-11-10): local ramps + bevel + face light + noise/glints, constants tuned together vs vanilla.
@@ -14,25 +14,21 @@ pending), grindstone + essence (#65 open, user texture being added); then tuner 
 - Portal styles (user, 2026-11-10; v34): Gateway = grayscale nether portal anim recolored by palette (light 11);
   Voided = exact end portal via patched shader (only custom-shader exception), layers recolored. Both ignore texel shades.
 - Style recipes (user, 2026-11-10): see architecture.md (mixing, styling, milk = the only uncolored route).
-- Dust tuner (user, 2026-11-11; `docs/plans/dust-tuner.md`, workbench Tuner tab): pick each shade, station lists the
-  materials; "tune armor" = a trimmed piece put back in, animation only. Pricing deferred ("worry about price later").
-  Max customization (user): basic mode + per-style advanced options (no layer stack yet); "break-it" toggle lifts
-  limits for edge-case testing. Style by style (Pulsing..Gateway mocked); discuss options before mocking.
+- Dust tuner (user, 2026-11-11; `docs/plans/dust-tuner.md`, workbench Tuner tab): basic + per-style advanced options,
+  break-it toggle for edge cases; settled style by style; discuss options before mocking.
 - Rule (user, 2026-11-11): standard = tuner defaults; workbench = game's exact math (pinned JUnit).
 - 2026-11-18 (user): pigments = generated JSON from the client jar (servers lack palette PNGs); grindstone removal
   built now as the only essence source (1 + style + glow + design); journal holds at most 32 saved dusts.
 
 ## Done (newest first, keep the last few)
+- 2026-11-18 #65 Grindstone removes both trim components and gives `trimsgalore:trimming_essence` (user texture) to
+  the inventory: 1 + style + glow + design (`essence.json`); GrindstoneMenuMixin + GrindstoneResultSlotMixin.
 - 2026-11-18 #64 Tuner step 1: pigment JSON (`data/minecraft/trimsgalore/pigment/`, regen
   `TRIMSGALORE_REGEN_PIGMENTS=1 ./gradlew test --tests '*PigmentGeneratorTest'`), `style_params` on trims (clamped,
   ranges in trim_style JSON), `DustPricing.price` -> `DustBill`; `dust_tuning.json` beside knowledge_levels.json.
-- 2026-11-18 #61 Knowledge gate: attachment `trimsgalore:knowledge` (distinct patterns recorded; persistent, kept on
-  death, synced; 10-tick inventory scan), `knowledge_levels.json` gates recipes/styles/glow/uncolored/station
-  (CraftingMenuMixin, SmithingMenuMixin; Crafter level-0 only), mortar uses deepslate tag, `/trimsgalore knowledge` op 2.
-- 2026-11-18 #63 Textures (user-drawn in workbench Paint): mortar, station 6 faces (cube model), blank (written
-  reuses it); dust fallback model = vanilla redstone, no mod PNG. Config plan decided (`docs/plans/config.md`).
+- 2026-11-18 #61 Knowledge gate (attachment `trimsgalore:knowledge`, `knowledge_levels.json`; see architecture.md).
 ## Next
-1. Merge #65, #66 after their follow-ups. Then tuner step 2 (render `style_params`) and step 3 (block + screen; must
+1. Merge #66 once re-merged. Then tuner step 2 (render `style_params`) and step 3 (block + screen; must
    sync pigments + tuning to clients, map the bill to items, cap/cache `nearest()` (O(n^3)), lenient param names).
    Advancements last (need grind/write/tune/save triggers).
 2. User to see Slime, rainbow Pulsing, Twinkling, Magmatic in game. Station polish (mocked v106): no swatch digits,
