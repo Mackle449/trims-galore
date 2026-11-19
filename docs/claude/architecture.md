@@ -30,11 +30,11 @@ Permanent decisions and gotchas; specs in `docs/plans/` hold the why (styles: `p
 - Glow (user, 2026-11-15; replaces the Glowing style): an on/off flag. `trimsgalore:trim.glow` and a dust's `trimsgalore:style` = `{style?, glow?}` (bare id when
   glow is off); missing = false. `GlowDustRecipe`: 1 dust + 1 glow ink sac = that dust with glow (1 per craft; already glowing = no match). Smithing copies style and
   glow; milk and restyling keep it; a blend keeps it only if every part glows. Migration is in the codecs (no data fix): style id `trimsgalore:glowing` = glow, no style.
-- Knowledge (user, 2026-11-16; `knowledge/`): a player's recorded trim patterns (attachment `trimsgalore:knowledge`, persistent, kept on death, synced to the owner;
-  level = count, 18 vanilla). Recording: a 10-tick server scan of inventory + cursor maps template -> pattern (`TemplatePatterns`, from smithing trim recipes, rebuilt on reload).
-  Levels are data: `trimsgalore/knowledge_levels.json` (recipes, styles, `glow`, `uncolored`, `features`; missing = 0; `KnowledgeLevels`). `KnowledgeGate`: below the level a
-  craft/smithing result is empty and the station won't open (action bar + fail sound); dust results check style/glow/uncolored. `/trimsgalore knowledge get|set|record|reset`
-  (op 2). Tags `#trimsgalore:trim_templates` (blank recipe), `#trimsgalore:mortar_stone`.
+- Knowledge (user, 2026-11-16; `knowledge/`): recorded trim patterns per player (attachment `trimsgalore:knowledge`, persistent, kept on death, synced to the owner; level = count,
+  18 vanilla); a 10-tick server scan of inventory + cursor maps template -> pattern (`TemplatePatterns`). Levels are data, `trimsgalore/knowledge_levels.json` (`KnowledgeLevels`; missing = 0),
+  synced to clients (`KnowledgeLevelsPayload`). `KnowledgeGate`: below the level a result is empty / the station won't open (action bar). `/trimsgalore knowledge ...` (op 2). Tag `#trimsgalore:trim_templates`.
+- Journal (user, 2026-11-18; `journal/`): the item only opens a client screen (a view of player data). Saved dusts = attachment `trimsgalore:journal` (same persistence), <= 32
+  `JournalEntry` (name, palette Blend/Colors/None, style id, glow, mortar parts); C2S save held (offhand dust/trimmed armor, consumes nothing), rename, delete. Recipe: book + any template (returned).
 - Smithing: `DustTrimRecipe` (one JSON per vanilla pattern) writes `trimsgalore:trim` with `Blend`, removes `minecraft:trim`; a vanilla trim drops ours (`SmithingTrimRecipeMixin`).
 
 ## Rendering (client)

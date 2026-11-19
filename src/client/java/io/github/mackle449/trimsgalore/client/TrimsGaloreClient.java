@@ -1,7 +1,12 @@
 package io.github.mackle449.trimsgalore.client;
 
 import io.github.mackle449.trimsgalore.TrimsGalore;
+import io.github.mackle449.trimsgalore.client.journal.JournalScreen;
 import io.github.mackle449.trimsgalore.client.model.TrimmedArmorModels;
+import io.github.mackle449.trimsgalore.item.TrimmingJournalItem;
+import io.github.mackle449.trimsgalore.knowledge.KnowledgeLevels;
+import io.github.mackle449.trimsgalore.knowledge.KnowledgeLevelsPayload;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import io.github.mackle449.trimsgalore.client.render.BlendPaletteResolver;
 import io.github.mackle449.trimsgalore.client.render.CustomTrimTextures;
 import io.github.mackle449.trimsgalore.client.render.echoing.EchoingSounds;
@@ -28,6 +33,9 @@ public class TrimsGaloreClient implements ClientModInitializer {
 		// Echoing blooms: client sound listener, local attack input, hits, per-tick pruning (looks only, no packets).
 		EchoingSounds.register();
 		MenuScreens.register(TrimmingStations.MENU, TrimmingStationScreen::new);
+		// The journal is only a view of player data: using the item opens the screen, no menu. Levels come from the server.
+		TrimmingJournalItem.clientOpener = JournalScreen::open;
+		ClientPlayNetworking.registerGlobalReceiver(KnowledgeLevelsPayload.TYPE, (payload, context) -> KnowledgeLevels.setSynced(payload.levels()));
 		TrimsGalore.LOGGER.info("Trims Galore client initialized");
 	}
 }

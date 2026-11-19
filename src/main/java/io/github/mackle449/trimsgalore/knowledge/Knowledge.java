@@ -11,7 +11,10 @@ import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentSyncPredicate;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -44,6 +47,13 @@ public final class Knowledge {
 	public static void register() {
 		TemplatePatterns.register();
 		KnowledgeLevels.register();
+		PayloadTypeRegistry.clientboundPlay().register(KnowledgeLevelsPayload.TYPE, KnowledgeLevelsPayload.STREAM_CODEC);
+		ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> sendLevels(handler.getPlayer()));
+		ServerLifecycleEvents.END_DATA_PACK_RELOAD.register((server, resourceManager, success) -> {
+			for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+				sendLevels(player);
+			}
+		});
 		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> KnowledgeGate.forget(handler.getPlayer()));
 		ServerTickEvents.END_SERVER_TICK.register(server -> {
 			for (ServerPlayer player : server.getPlayerList().getPlayers()) {
@@ -52,6 +62,10 @@ public final class Knowledge {
 				}
 			}
 		});
+	}
+
+	private static void sendLevels(ServerPlayer player) {
+		ServerPlayNetworking.send(player, new KnowledgeLevelsPayload(KnowledgeLevels.current()));
 	}
 
 	public static KnowledgeData data(Player player) {

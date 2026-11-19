@@ -14,7 +14,8 @@
 			"io.github.mackle449.trimsgalore.gametest.UncoloredGameTests",
 			"io.github.mackle449.trimsgalore.gametest.DesignGameTests",
 			"io.github.mackle449.trimsgalore.gametest.StationGameTests",
-			"io.github.mackle449.trimsgalore.gametest.KnowledgeGameTests"
+			"io.github.mackle449.trimsgalore.gametest.KnowledgeGameTests",
+			"io.github.mackle449.trimsgalore.gametest.JournalGameTests"
 		],
 		"fabric-client-gametest": [
 			"io.github.mackle449.trimsgalore.gametest.TrimPixelIdentityClientGameTest",
@@ -29,7 +30,8 @@
 			"io.github.mackle449.trimsgalore.gametest.EchoingClientGameTest",
 			"io.github.mackle449.trimsgalore.gametest.SlimeClientGameTest",
 			"io.github.mackle449.trimsgalore.gametest.DesignClientGameTest",
-			"io.github.mackle449.trimsgalore.gametest.StationClientGameTest"
+			"io.github.mackle449.trimsgalore.gametest.StationClientGameTest",
+			"io.github.mackle449.trimsgalore.gametest.JournalClientGameTest"
 		]
 	}
 }
