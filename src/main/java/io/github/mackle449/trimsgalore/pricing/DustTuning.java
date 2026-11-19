@@ -1,0 +1,79 @@
+package io.github.mackle449.trimsgalore.pricing;
+
+import com.google.gson.JsonObject;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.JsonOps;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import io.github.mackle449.trimsgalore.TrimsGalore;
+import java.io.Reader;
+import net.fabricmc.fabric.api.resource.v1.ResourceLoader;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.packs.PackType;
+import net.minecraft.server.packs.resources.ResourceManager;
+import net.minecraft.server.packs.resources.SimplePreparableReloadListener;
+import net.minecraft.util.GsonHelper;
+import net.minecraft.util.profiling.ProfilerFiller;
+
+/**
+ * Every tunable number of the Dust Tuner's price, from {@code data/trimsgalore/trimsgalore/dust_tuning.json}
+ * (id {@code trimsgalore:dust_tuning}; the top pack's file wins). All fields are optional.
+ *
+ * @param itemsPerShade material items a shade costs in total (split over the 1-3 pigments that mix it)
+ * @param maxPigments   pigment colors mixed per shade, 1-3
+ * @param maxCount      most dusts one craft makes
+ * @param additiveCount style additive items per dust
+ * @param glowItem      the glow add-on's item
+ * @param glowCount     of that item per dust, when glowing
+ * @param essenceItem   the base cost item
+ * @param essenceCount  of that item per dust
+ */
+public record DustTuning(double itemsPerShade, int maxPigments, int maxCount, int additiveCount,
+		Identifier glowItem, int glowCount, Identifier essenceItem, int essenceCount) {
+	public static final Identifier ID = TrimsGalore.id("dust_tuning");
+	private static final Identifier FILE = TrimsGalore.id("trimsgalore/dust_tuning.json");
+
+	public static final Codec<DustTuning> CODEC = RecordCodecBuilder.create(i -> i.group(
+		Codec.doubleRange(0.001, 64).optionalFieldOf("items_per_shade", 1.0).forGetter(DustTuning::itemsPerShade),
+		Codec.intRange(1, 3).optionalFieldOf("max_pigments", 3).forGetter(DustTuning::maxPigments),
+		Codec.intRange(1, 64).optionalFieldOf("max_count", 8).forGetter(DustTuning::maxCount),
+		Codec.intRange(0, 64).optionalFieldOf("additive_count", 1).forGetter(DustTuning::additiveCount),
+		Identifier.CODEC.optionalFieldOf("glow_item", Identifier.withDefaultNamespace("glow_ink_sac")).forGetter(DustTuning::glowItem),
+		Codec.intRange(0, 64).optionalFieldOf("glow_count", 1).forGetter(DustTuning::glowCount),
+		Identifier.CODEC.optionalFieldOf("essence_item", TrimsGalore.id("trimming_essence")).forGetter(DustTuning::essenceItem),
+		Codec.intRange(0, 64).optionalFieldOf("essence_count", 1).forGetter(DustTuning::essenceCount)
+	).apply(i, DustTuning::new));
+
+	/** What the JSON says when every field is left out (and what a server uses before the first load). */
+	public static final DustTuning DEFAULT = CODEC.parse(JsonOps.INSTANCE, new JsonObject()).getOrThrow();
+
+	private static volatile DustTuning current = DEFAULT;
+
+	/** The tuning of the running server. */
+	public static DustTuning current() {
+		return current;
+	}
+
+	/** Registers the datapack reload listener that fills {@link #current()}. */
+	public static void register() {
+		ResourceLoader.get(PackType.SERVER_DATA).registerReloadListener(ID, new Loader());
+	}
+
+	private static final class Loader extends SimplePreparableReloadListener<DustTuning> {
+		@Override
+		protected DustTuning prepare(ResourceManager manager, ProfilerFiller profiler) {
+			return manager.getResource(FILE).map(resource -> {
+				try (Reader reader = resource.openAsReader()) {
+					return CODEC.parse(JsonOps.INSTANCE, GsonHelper.parse(reader)).getOrThrow();
+				} catch (Exception e) {
+					TrimsGalore.LOGGER.error("Bad {} in pack {}: {}", FILE, resource.sourcePackId(), e.toString());
+					return DEFAULT;
+				}
+			}).orElse(DEFAULT);
+		}
+
+		@Override
+		protected void apply(DustTuning tuning, ResourceManager manager, ProfilerFiller profiler) {
+			current = tuning;
+		}
+	}
+}
