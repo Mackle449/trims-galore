@@ -34,7 +34,7 @@ import org.joml.Matrix4fc;
 /**
  * Wraps the {@code trimming_dust} item model: a dust with a resolvable composition draws vanilla's redstone
  * texture (read from resources at runtime) recolored with its blended palette (uncolored dust: its style's preset
- * palette); anything else falls through to the static placeholder model.
+ * palette); anything else falls through to the static model (plain vanilla redstone).
  */
 public final class TrimmingDustItemModel extends WrapperBakedItemModel {
 	/** The vanilla texture reskinned (resolved as {@code textures/item/redstone.png}); never copied into this repo. */
@@ -51,7 +51,7 @@ public final class TrimmingDustItemModel extends WrapperBakedItemModel {
 
 	/**
 	 * The icon palette for a dust stack (no armor overrides): its blend, or for uncolored dust (a style, no composition)
-	 * the style's preset palette ({@link UncoloredPresets}); empty falls back to the placeholder.
+	 * the style's preset palette ({@link UncoloredPresets}); empty falls back to the static model.
 	 */
 	public static Optional<TrimPalette> iconPalette(ItemStack stack) {
 		DustComposition composition = stack.get(TrimsGaloreComponents.DUST);
