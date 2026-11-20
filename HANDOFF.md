@@ -29,13 +29,12 @@ gem (#68), trim shards (#69), journal designs (#70), tuner 2a (#71) merged. Next
   params; StyleEffect gained shade/direction/peak/bloom fields; cache keys carry them.
 - 2026-11-19 #70 journal designs: offhand written template saves its design (own list, cap 32); JournalData disk
   `{entries, designs}` (old forms load); C2S `journal_design_rename`/`_delete`; station "Journal..." popup loads one.
-- 2026-11-19 #69 `trimsgalore:trim_shards` (was trimming_essence, no alias); `copy_template` recipe.
 ## Next
 0. User checks in game: station Journal popup + Write onto blank, journal designs page, recipes (#69/#70).
 1. Tuner 2b: port missing features from the workbench (pulsing loop/smooth, twinkling blink/sizes/colors incl. "under"/glow,
    voided star speed/layers/anchor, echoing breathing/idle/triggers/bloom color) + one client GameTest; the 2b PR also
    writes the 2026-11-20 decisions into dust-tuner.md. Then step 3 (block + screen; must sync pigments + tuning to clients, map the bill to items, cap/cache `nearest()` (O(n^3)), lenient param names).
-   Journal gaps: tuner loading, tuned-palette dust preview, nothing writes mortar parts yet. Advancements last.
+   Journal gaps: tuner loading, tuned dust preview, mortar parts. Advancements last.
 2. User to see Slime, rainbow Pulsing, Twinkling, Magmatic in game. Station polish (mocked v106): no swatch digits,
    "Shades" preview, < > arrows; then step 4 (3D viewer). Drafts: `trim-removal.md`, `dust-separator.md`.
 3. Textures: user draws in workbench Paint (db `sprites`, pulled to repo). Workbench (v164; Paint: stylish_gem, trim shards may be redrawn): https://claude.ai/artifact/GYzpwdBMmn2zx4cJGn34gx
