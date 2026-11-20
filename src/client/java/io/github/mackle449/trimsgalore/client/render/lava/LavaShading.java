@@ -33,9 +33,12 @@ public final class LavaShading {
 			}
 		}
 
-		/** A style's standard range: Magmatic {@link #MAGMATIC}, any other animated texture (Gateway) {@link #FULL}. */
+		/**
+		 * The range an animated effect's own shades give: standard Magmatic ({@code 0, 5}) is {@link #MAGMATIC}, standard
+		 * Gateway ({@code 0, 7}) is {@link #FULL}; lightest above darkest inverts the swirl.
+		 */
 		public static Range of(StyleEffect.Animated effect) {
-			return effect instanceof StyleEffect.Magmatic ? MAGMATIC : FULL;
+			return new Range(effect.lightestShade(), effect.darkestShade());
 		}
 	}
 

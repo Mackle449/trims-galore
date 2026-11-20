@@ -30,7 +30,15 @@ public final class SlimeShading {
 
 	/** Position in the band cycle, 0..1 (wraps seamlessly), for a body height and a time phase (0..1 of a period). */
 	public static double phase(double bodyY, float bandPx, double timePhase) {
-		double p = bodyY / bandPx - timePhase;
+		return phase(bodyY, bandPx, timePhase, StyleEffect.Slime.Direction.DOWN);
+	}
+
+	/**
+	 * As {@link #phase(double, float, double)}; {@code up} flips the sign of the time term
+	 * ({@code bodyY / band + t / period}), so the wave travels up the body instead of down.
+	 */
+	public static double phase(double bodyY, float bandPx, double timePhase, StyleEffect.Slime.Direction direction) {
+		double p = bodyY / bandPx + (direction == StyleEffect.Slime.Direction.UP ? timePhase : -timePhase);
 		return p - Math.floor(p);
 	}
 
@@ -54,7 +62,7 @@ public final class SlimeShading {
 
 	/** An opaque Slime texel. */
 	public static int color(TrimPalette palette, int ownShade, double bodyY, StyleEffect.Slime effect, double timePhase) {
-		return colorAtPhase(palette, ownShade, phase(bodyY, effect.bandPx(), timePhase), effect);
+		return colorAtPhase(palette, ownShade, phase(bodyY, effect.bandPx(), timePhase, effect.direction()), effect);
 	}
 
 	/** Each texel's own shade 0..7 of a trim texture: the nearest of {@code basePalette} (-1 where alpha is 0). */

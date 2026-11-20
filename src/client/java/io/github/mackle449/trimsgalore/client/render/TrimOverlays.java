@@ -99,7 +99,7 @@ public final class TrimOverlays {
 		if (EchoingTrims.submitWorn(collector, model, state, poseStack, trim, baseTexture, equipmentAssetId, outlineColor)) {
 			return;
 		}
-		Optional<OverlayMask> mask = StyleRenderer.overlay(trim.palette(), trim.style());
+		Optional<OverlayMask> mask = StyleRenderer.overlay(trim.palette(), trim.style(), trim.params());
 		if (mask.isEmpty()) {
 			return;
 		}

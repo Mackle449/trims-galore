@@ -11,6 +11,7 @@ import io.github.mackle449.trimsgalore.client.render.echoing.EchoingTrims;
 import io.github.mackle449.trimsgalore.client.render.slime.SlimeTrims;
 import io.github.mackle449.trimsgalore.client.render.overlay.OverlayMask;
 import io.github.mackle449.trimsgalore.trim.PaletteSource;
+import io.github.mackle449.trimsgalore.trim.StyleParams;
 import io.github.mackle449.trimsgalore.trim.TrimStyle;
 import net.minecraft.core.Holder;
 import io.github.mackle449.trimsgalore.client.render.voided.VoidedRenderer;
@@ -60,6 +61,9 @@ public final class TrimmingDustItemModel extends WrapperBakedItemModel {
 			: SpecialPresets.palette(new PaletteSource.None(), style(stack));
 	}
 
+	/** Dust has no style params: every dust draws with its style's defaults (and special preset). */
+	private static final Optional<StyleParams> NO_PARAMS = Optional.empty();
+
 	private static Optional<Holder<TrimStyle>> style(ItemStack stack) {
 		return Optional.ofNullable(stack.get(TrimsGaloreComponents.STYLE)).flatMap(TrimStyleComponent::style);
 	}
@@ -67,14 +71,14 @@ public final class TrimmingDustItemModel extends WrapperBakedItemModel {
 	/** The dust's style look (the whole icon takes it); {@link StyleRenderer.Look#NONE} if unstyled. */
 	public static StyleRenderer.Look iconLook(ItemStack stack) {
 		TrimStyleComponent style = stack.get(TrimsGaloreComponents.STYLE);
-		return style == null ? StyleRenderer.Look.NONE : StyleRenderer.look(style.style(), style.glow());
+		return style == null ? StyleRenderer.Look.NONE : StyleRenderer.look(style.style(), NO_PARAMS, style.glow());
 	}
 
 	/** The dust's style overlay (twinkling), drawn over the whole icon; empty if none. */
 	public static Optional<OverlayMask> iconOverlay(ItemStack stack) {
 		TrimStyleComponent style = stack.get(TrimsGaloreComponents.STYLE);
 		PaletteSource source = stack.get(TrimsGaloreComponents.DUST) == null ? new PaletteSource.None() : new PaletteSource.Colors(TrimPalette.of(new int[8]));
-		return StyleRenderer.overlay(source, style == null ? Optional.empty() : style.style());
+		return StyleRenderer.overlay(source, style == null ? Optional.empty() : style.style(), NO_PARAMS);
 	}
 
 	@Override
@@ -92,7 +96,7 @@ public final class TrimmingDustItemModel extends WrapperBakedItemModel {
 		PaletteSource source = stack.get(TrimsGaloreComponents.DUST) == null ? new PaletteSource.None() : new PaletteSource.Colors(colors);
 		// Voided: the redstone shape's texels show the end portal sky in palette shades.
 		if (VoidedRenderer.isVoided(style) && VoidedRenderer.appendItemLayer(state, SOURCE_TEXTURE, colors,
-			VoidedRenderer.brightness(source, style), baseProperties, baseTransform, displayContext)) {
+			VoidedRenderer.settings(source, style, NO_PARAMS), baseProperties, baseTransform, displayContext)) {
 			return;
 		}
 		// Echoing: the redstone shape shows the lit sculk frame plus its full-bright specks.
@@ -103,15 +107,15 @@ public final class TrimmingDustItemModel extends WrapperBakedItemModel {
 			return;
 		}
 		// Slime: the redstone shape recolored by the scrolling gradient.
-		Optional<CustomTrimTextureCache.SlimeKey> slime = SlimeTrims.key(SOURCE_TEXTURE, source, style, palette, CustomTrimTextureCache.Kind.DUST_ICON);
+		Optional<CustomTrimTextureCache.SlimeKey> slime = SlimeTrims.key(SOURCE_TEXTURE, source, style, NO_PARAMS, palette, CustomTrimTextureCache.Kind.DUST_ICON);
 		if (slime.isPresent() && ItemTrimLayers.appendTexture(state, stack, slime.get(), iconLook(stack), baseProperties, baseTransform, displayContext)) {
 			return;
 		}
 		// Magmatic / gateway: the icon's pixels are recolored from this frame (alpha of the vanilla icon = the shape);
 		// else the palette, pulsed (see StyleRenderer#pulsedPalette).
-		CustomTrimTextureCache.TextureKey key = LavaTrims.animated(style)
-			.<CustomTrimTextureCache.TextureKey>flatMap(effect -> LavaTrims.key(SOURCE_TEXTURE, colors, LavaTrims.range(effect, source, style), effect).map(k -> k))
-			.orElseGet(() -> new CustomTrimTextureCache.Key(SOURCE_TEXTURE, StyleRenderer.pulsedPalette(style, source, colors),
+		CustomTrimTextureCache.TextureKey key = LavaTrims.animated(source, style, NO_PARAMS)
+			.<CustomTrimTextureCache.TextureKey>flatMap(effect -> LavaTrims.key(SOURCE_TEXTURE, colors, LavaTrims.range(effect), effect).map(k -> k))
+			.orElseGet(() -> new CustomTrimTextureCache.Key(SOURCE_TEXTURE, StyleRenderer.pulsedPalette(style, NO_PARAMS, source, colors),
 				CustomTrimTextureCache.Kind.DUST_ICON));
 		if (ItemTrimLayers.appendTexture(state, stack, key, iconLook(stack), baseProperties, baseTransform, displayContext)) {
 			iconOverlay(stack).ifPresent(mask -> ItemTrimLayers.appendOverlay(state, SOURCE_TEXTURE, mask,

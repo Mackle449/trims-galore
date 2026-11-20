@@ -127,8 +127,14 @@ mockup and rejected: a pure gold palette priced as five materials.)
 1. **Data + pricing (server, JUnit):** pigment table + codec, `style_params` with range validation, the pricing
    function and `dust_tuning` recipe JSON. JUnit: codecs, old saves decode, pricing cases (a vanilla palette costs only
    its material, neon is approximated to its nearest reachable color, linear in count).
-2. **Render:** `style_params` through the pipeline (every style reads params from the trim before the registry);
-   speed and offset on the shared clock. Workbench first, then one client GameTest at the step's end.
+2. **Render** (split 2026-11-20; speed/offset on the shared clock dropped; one client GameTest at the end of 2b):
+   - **2a (done): plumbing + every option that is already a value/constant in render code.** `ResolvedTrim.params`,
+     `StyleSettings` (effect -> special preset -> params); pulsing `period_ticks`; twinkling rate/length/`peak`; slime
+     all six; magmatic source/speed/shades; gateway speed/light/shades/smoothing; voided brightness/layer shades;
+     echoing `bloom_speed`/`bloom_life`. Standard looks win: echoing bloom 110/0.75, twinkling size `halo`.
+   - **2b: the missing features.** Pulsing fade/loop/smooth; twinkling shape/size/color/glow (blink, sizes, colors);
+     voided star speed/layers/anchor; echoing breathing speed, idle pulse, triggers, bloom color. Pulsing timeline
+     data waits for step 3.
 3. **Block + screen:** pickers, bill panel, craft payload with server re-pricing and cooldown, tune mode. Matches the
    approved workbench mockup. GameTests: exact consumption, under-paid rejection, tampered price ignored, tune keeps
    pattern/colors/style.

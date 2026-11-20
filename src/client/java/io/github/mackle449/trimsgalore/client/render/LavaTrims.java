@@ -4,6 +4,7 @@ import io.github.mackle449.trimsgalore.client.render.lava.LavaAnimation;
 import io.github.mackle449.trimsgalore.client.render.lava.LavaShading;
 import io.github.mackle449.trimsgalore.trim.PaletteSource;
 import io.github.mackle449.trimsgalore.trim.StyleEffect;
+import io.github.mackle449.trimsgalore.trim.StyleParams;
 import io.github.mackle449.trimsgalore.trim.TrimPalette;
 import io.github.mackle449.trimsgalore.trim.TrimStyle;
 import java.util.Optional;
@@ -13,7 +14,7 @@ import net.minecraft.resources.Identifier;
 /**
  * Glue for the {@code magmatic} and {@code gateway} styles ({@link StyleEffect.Animated}): picks the lava frame to show now and the cache key of the recolored trim
  * texture for it (Gateway frames cross-fade in {@link LavaAnimation#STEPS} sub-steps per frame: the workbench's
- * smoothing). Special trims draw their preset palette ({@link SpecialPresets}). Magmatic is not an overlay: the trim texture itself is replaced by a per-frame recolor
+ * smoothing). Special trims draw their preset palette ({@link SpecialPresets}); settings are effective ones ({@link StyleSettings}). Magmatic is not an overlay: the trim texture itself is replaced by a per-frame recolor
  * ({@link CustomTrimTextureCache.LavaKey}), drawn full-bright ({@link StyleRenderer#look}). Armor, icons, the dust
  * icon and held/dropped/framed items all take the same key, so they stay in sync on {@link StyleRenderer#clientTime}.
  */
@@ -21,17 +22,18 @@ public final class LavaTrims {
 	private LavaTrims() {
 	}
 
-	/** The animated-texture effect (magmatic or gateway) of an optional style, if it is one. */
-	public static Optional<StyleEffect.Animated> animated(Optional<Holder<TrimStyle>> style) {
-		return style.map(s -> s.value().effect()).filter(StyleEffect.Animated.class::isInstance).map(StyleEffect.Animated.class::cast);
+	/**
+	 * The effective animated-texture effect (magmatic or gateway) of a trim: effect JSON, special preset, then the trim's
+	 * params ({@link StyleSettings}); empty if the style is not one.
+	 */
+	public static Optional<StyleEffect.Animated> animated(PaletteSource source, Optional<Holder<TrimStyle>> style,
+		Optional<StyleParams> params) {
+		return StyleSettings.effect(source, style, params).filter(StyleEffect.Animated.class::isInstance).map(StyleEffect.Animated.class::cast);
 	}
 
-	/**
-	 * The shade range a trim's field spans ({@link SpecialPresets#range}): special Magmatic 0 to 7, else the style's
-	 * standard (Magmatic 0 to 5, Gateway 0 to 7).
-	 */
-	public static LavaShading.Range range(StyleEffect.Animated effect, PaletteSource source, Optional<Holder<TrimStyle>> style) {
-		return SpecialPresets.range(effect, SpecialPresets.isSpecial(source, style));
+	/** The shade range a trim's field spans: the effective effect's lightest and darkest shade. */
+	public static LavaShading.Range range(StyleEffect.Animated effect) {
+		return LavaShading.Range.of(effect);
 	}
 
 	/**
@@ -47,6 +49,6 @@ public final class LavaTrims {
 
 	/** The lava mask frame for a time in ticks (in range, periodic, deterministic). */
 	public static int frame(LavaAnimation animation, StyleEffect.Animated effect, double timeTicks) {
-		return animation.frameAt(timeTicks, effect.speed());
+		return animation.frameAt(timeTicks, effect.speed(), effect.smoothing());
 	}
 }

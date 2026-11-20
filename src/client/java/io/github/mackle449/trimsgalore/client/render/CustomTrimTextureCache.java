@@ -102,8 +102,8 @@ public final class CustomTrimTextureCache {
 	 * the group's passive echoes, for every wearer of that group with no trigger of its own. {@code frame} is the sculk
 	 * frame at that tick.
 	 */
-	public record EchoPassiveKey(Identifier baseTexture, TrimPalette palette, EchoingAnimation animation, int frame, int group, long tick)
-		implements TextureKey {
+	public record EchoPassiveKey(Identifier baseTexture, TrimPalette palette, EchoingAnimation animation, int frame, int group, long tick,
+		EchoBlooms.Timing timing) implements TextureKey {
 	}
 
 	/**
@@ -373,9 +373,9 @@ public final class CustomTrimTextureCache {
 	private static NativeImage echoPassiveFrame(AlphaMask base, EchoPassiveKey key) {
 		int w = base.width();
 		int h = base.height();
-		java.util.List<EchoBlooms.Bloom> passive = EchoBlooms.passive(key.group(), key.tick());
+		java.util.List<EchoBlooms.Bloom> passive = EchoBlooms.passive(key.group(), key.tick(), key.timing());
 		int[] out = EchoingShading.paintOverlay(base.alpha(), w, h, EchoingShading.shades(key.palette()), key.animation(), key.frame(),
-			(x, y) -> EchoBlooms.field(passive, x, y, w, h, key.tick()));
+			(x, y) -> EchoBlooms.field(passive, x, y, w, h, key.tick(), key.timing()));
 		return image(w, h, out);
 	}
 

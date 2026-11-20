@@ -56,12 +56,12 @@ public final class ItemTrimLayers {
 	/** The style look for a trimmed stack's icon layer, now ({@link StyleRenderer.Look#NONE} if unstyled). */
 	public static StyleRenderer.Look trimLook(ItemStack stack) {
 		Optional<ResolvedTrim> trim = TrimResolver.resolve(stack);
-		return StyleRenderer.look(trim.flatMap(ResolvedTrim::style), trim.map(ResolvedTrim::glow).orElse(false));
+		return StyleRenderer.look(trim.flatMap(ResolvedTrim::style), trim.flatMap(ResolvedTrim::params), trim.map(ResolvedTrim::glow).orElse(false));
 	}
 
 	/** The overlay pass of a trimmed stack's style (twinkling), if any. */
 	public static Optional<OverlayMask> trimOverlay(ItemStack stack) {
-		return TrimResolver.resolve(stack).flatMap(trim -> StyleRenderer.overlay(trim.palette(), trim.style()));
+		return TrimResolver.resolve(stack).flatMap(trim -> StyleRenderer.overlay(trim.palette(), trim.style(), trim.params()));
 	}
 
 	/** The id of the stack's {@code minecraft:equippable} asset, if any. */
@@ -110,20 +110,21 @@ public final class ItemTrimLayers {
 		Optional<ResolvedTrim> resolved = TrimResolver.resolve(stack);
 		Optional<ResolvedTrim> voided = resolved.filter(t -> VoidedRenderer.isVoided(t.style()));
 		if (voided.isPresent() && VoidedRenderer.appendItemLayer(state, base.get(), palette,
-			VoidedRenderer.brightness(voided.get().palette(), voided.get().style()), properties, localTransform, displayContext)) {
+			VoidedRenderer.settings(voided.get().palette(), voided.get().style(), voided.get().params()), properties, localTransform,
+			displayContext)) {
 			return;
 		}
 		// Echoing: the lit sculk frame (specks come in appendTrimOverlay); Slime: the scrolling gradient; magmatic and
 		// gateway: this frame's recolor of the same base; else the (pulsed) palette.
 		CustomTrimTextureCache.TextureKey key = resolved
 			.<CustomTrimTextureCache.TextureKey>flatMap(t -> EchoingTrims.key(base.get(), t.style(), Optional.of(palette), false))
-			.or(() -> resolved.flatMap(t -> SlimeTrims.key(base.get(), t.palette(), t.style(), Optional.of(palette), CustomTrimTextureCache.Kind.TRIM))
+			.or(() -> resolved.flatMap(t -> SlimeTrims.key(base.get(), t.palette(), t.style(), t.params(), Optional.of(palette), CustomTrimTextureCache.Kind.TRIM))
 				.map(k -> (CustomTrimTextureCache.TextureKey) k))
-			.or(() -> resolved.flatMap(t -> LavaTrims.animated(t.style())
-				.flatMap(effect -> LavaTrims.key(base.get(), palette, LavaTrims.range(effect, t.palette(), t.style()), effect))
+			.or(() -> resolved.flatMap(t -> LavaTrims.animated(t.palette(), t.style(), t.params())
+				.flatMap(effect -> LavaTrims.key(base.get(), palette, LavaTrims.range(effect), effect))
 				.map(k -> (CustomTrimTextureCache.TextureKey) k)))
 			.orElseGet(() -> new CustomTrimTextureCache.Key(base.get(), resolved
-				.map(t -> StyleRenderer.pulsedPalette(t.style(), t.palette(), palette))
+				.map(t -> StyleRenderer.pulsedPalette(t.style(), t.params(), t.palette(), palette))
 				.orElse(palette)));
 		appendTexture(state, stack, key, look, properties, localTransform, displayContext);
 	}

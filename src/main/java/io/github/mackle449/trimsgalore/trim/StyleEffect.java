@@ -42,6 +42,15 @@ public sealed interface StyleEffect {
 		/** How far the light is raised toward 15 (1 = full-bright, 11/15 = block light 11). */
 		float glow();
 
+		/** The palette shade of the brightest texels (0-7). */
+		int lightestShade();
+
+		/** The palette shade of the darkest texels (0-7); below {@link #lightestShade} inverts the swirl. */
+		int darkestShade();
+
+		/** True if source frames cross-fade in sub-steps (false = each frame is shown as it is). */
+		boolean smoothing();
+
 		@Override
 		default boolean supportsSpecial() {
 			return true;
@@ -92,7 +101,7 @@ public sealed interface StyleEffect {
 	 * per 16x16 texels, {@code sparkleTicks} how long one sparkle lasts. Both are optional in JSON. A sparkle is drawn
 	 * in the palette's lightest shade, lifted halfway to white.
 	 */
-	record Twinkling(float sparklesPerTick, int sparkleTicks) implements StyleEffect {
+	record Twinkling(float sparklesPerTick, int sparkleTicks, float peak) implements StyleEffect {
 		/**
 		 * The old committed loop's rate: per texel and 8-tick slot a sparkle fired with chance 0.25 x 4 / 3 = 1/3, so
 		 * 1/24 per texel per tick = 256/24 = 32/3 per 16x16 texels per tick.
@@ -102,6 +111,8 @@ public sealed interface StyleEffect {
 		public static final int DEFAULT_SPARKLE_TICKS = 8;
 		public static final float MAX_SPARKLES_PER_TICK = 256f;
 		public static final int MAX_SPARKLE_TICKS = 200;
+		/** The intensity every sparkle reaches (in (0, 1]). */
+		public static final float DEFAULT_PEAK = 1.0f;
 
 		public static final MapCodec<Twinkling> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
 			Codec.FLOAT.validate(v -> validRate(v)
@@ -111,17 +122,31 @@ public sealed interface StyleEffect {
 			Codec.INT.validate(v -> validSparkleTicks(v)
 				? DataResult.success(v)
 				: DataResult.error(() -> "sparkle_ticks must be in [1, " + MAX_SPARKLE_TICKS + "], got " + v))
-				.optionalFieldOf("sparkle_ticks", DEFAULT_SPARKLE_TICKS).forGetter(Twinkling::sparkleTicks)
+				.optionalFieldOf("sparkle_ticks", DEFAULT_SPARKLE_TICKS).forGetter(Twinkling::sparkleTicks),
+			Codec.FLOAT.validate(v -> validPeak(v)
+				? DataResult.success(v)
+				: DataResult.error(() -> "peak must be in (0, 1], got " + v))
+				.optionalFieldOf("peak", DEFAULT_PEAK).forGetter(Twinkling::peak)
 		).apply(i, Twinkling::new));
 
 		public Twinkling {
 			require(validRate(sparklesPerTick), "sparkles_per_tick must be in (0, " + MAX_SPARKLES_PER_TICK + "], got " + sparklesPerTick);
 			require(validSparkleTicks(sparkleTicks), "sparkle_ticks must be in [1, " + MAX_SPARKLE_TICKS + "], got " + sparkleTicks);
+			require(validPeak(peak), "peak must be in (0, 1], got " + peak);
+		}
+
+		/** The given rate and length at the default peak. */
+		public Twinkling(float sparklesPerTick, int sparkleTicks) {
+			this(sparklesPerTick, sparkleTicks, DEFAULT_PEAK);
 		}
 
 		/** The defaults. */
 		public Twinkling() {
 			this(DEFAULT_SPARKLES_PER_TICK, DEFAULT_SPARKLE_TICKS);
+		}
+
+		private static boolean validPeak(float peak) {
+			return peak > 0 && peak <= 1;
 		}
 
 		/** Special = the opal preset (client {@code SpecialPresets}): random opal shade per sparkle. */
@@ -150,10 +175,13 @@ public sealed interface StyleEffect {
 	 * {@code speed} multiplies time (1 = vanilla pace). Special = a preset palette taken from the lava's own colors by
 	 * brightness, shaded over the whole palette (0 to 7).
 	 */
-	record Magmatic(Source source, float speed) implements Animated {
+	record Magmatic(Source source, float speed, int lightestShade, int darkestShade) implements Animated {
 		public static final Source DEFAULT_SOURCE = Source.FLOW;
 		public static final float DEFAULT_SPEED = 1.0f;
 		public static final float MAX_SPEED = 16.0f;
+		/** Standard shades: the brightest lava is shade 0, the darkest 5 (never quite the darkest). */
+		public static final int DEFAULT_LIGHTEST_SHADE = 0;
+		public static final int DEFAULT_DARKEST_SHADE = 5;
 
 		/** The lava texture: {@code flow} = {@code minecraft:block/lava_flow}, {@code still} = {@code lava_still}. */
 		public enum Source implements StringRepresentable {
@@ -186,17 +214,31 @@ public sealed interface StyleEffect {
 			Codec.FLOAT.validate(v -> validSpeed(v)
 				? DataResult.success(v)
 				: DataResult.error(() -> "speed must be in (0, " + MAX_SPEED + "], got " + v))
-				.optionalFieldOf("speed", DEFAULT_SPEED).forGetter(Magmatic::speed)
+				.optionalFieldOf("speed", DEFAULT_SPEED).forGetter(Magmatic::speed),
+			Codec.intRange(0, 7).optionalFieldOf("lightest_shade", DEFAULT_LIGHTEST_SHADE).forGetter(Magmatic::lightestShade),
+			Codec.intRange(0, 7).optionalFieldOf("darkest_shade", DEFAULT_DARKEST_SHADE).forGetter(Magmatic::darkestShade)
 		).apply(i, Magmatic::new));
 
 		public Magmatic {
 			require(source != null, "source must be set");
 			require(validSpeed(speed), "speed must be in (0, " + MAX_SPEED + "], got " + speed);
+			require(lightestShade >= 0 && lightestShade <= 7, "lightest_shade must be 0-7, got " + lightestShade);
+			require(darkestShade >= 0 && darkestShade <= 7, "darkest_shade must be 0-7, got " + darkestShade);
+		}
+
+		/** The given lava and speed at the standard shades (0 and 5). */
+		public Magmatic(Source source, float speed) {
+			this(source, speed, DEFAULT_LIGHTEST_SHADE, DEFAULT_DARKEST_SHADE);
 		}
 
 		/** The defaults: {@code lava_flow} at vanilla speed. */
 		public Magmatic() {
 			this(DEFAULT_SOURCE, DEFAULT_SPEED);
+		}
+
+		@Override
+		public boolean smoothing() {
+			return true;
 		}
 
 		static boolean validSpeed(float speed) {
@@ -227,8 +269,12 @@ public sealed interface StyleEffect {
 	 * light 11, shading over the whole palette (lightest 0, darkest 7). Special = a preset palette taken from the
 	 * texture's own colors by brightness. Like {@link Magmatic} it is palette shades only.
 	 */
-	record AnimatedTexture(Identifier source, float speed, int light) implements Animated {
+	record AnimatedTexture(Identifier source, float speed, int light, int lightestShade, int darkestShade, boolean smoothing)
+		implements Animated {
 		public static final int DEFAULT_LIGHT = 15;
+		/** Standard shades: the whole palette (brightest swirl 0, darkest 7), cross-fading on. */
+		public static final int DEFAULT_LIGHTEST_SHADE = 0;
+		public static final int DEFAULT_DARKEST_SHADE = 7;
 
 		public static final MapCodec<AnimatedTexture> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
 			Identifier.CODEC.fieldOf("source").forGetter(AnimatedTexture::source),
@@ -236,13 +282,23 @@ public sealed interface StyleEffect {
 				? DataResult.success(v)
 				: DataResult.error(() -> "speed must be in (0, " + Magmatic.MAX_SPEED + "], got " + v))
 				.optionalFieldOf("speed", Magmatic.DEFAULT_SPEED).forGetter(AnimatedTexture::speed),
-			Codec.intRange(0, 15).optionalFieldOf("light", DEFAULT_LIGHT).forGetter(AnimatedTexture::light)
+			Codec.intRange(0, 15).optionalFieldOf("light", DEFAULT_LIGHT).forGetter(AnimatedTexture::light),
+			Codec.intRange(0, 7).optionalFieldOf("lightest_shade", DEFAULT_LIGHTEST_SHADE).forGetter(AnimatedTexture::lightestShade),
+			Codec.intRange(0, 7).optionalFieldOf("darkest_shade", DEFAULT_DARKEST_SHADE).forGetter(AnimatedTexture::darkestShade),
+			Codec.BOOL.optionalFieldOf("smoothing", true).forGetter(AnimatedTexture::smoothing)
 		).apply(i, AnimatedTexture::new));
 
 		public AnimatedTexture {
 			require(source != null, "source must be set");
 			require(Magmatic.validSpeed(speed), "speed must be in (0, " + Magmatic.MAX_SPEED + "], got " + speed);
 			require(light >= 0 && light <= 15, "light must be 0-15, got " + light);
+			require(lightestShade >= 0 && lightestShade <= 7, "lightest_shade must be 0-7, got " + lightestShade);
+			require(darkestShade >= 0 && darkestShade <= 7, "darkest_shade must be 0-7, got " + darkestShade);
+		}
+
+		/** The standard shades (0 and 7) with cross-fading on. */
+		public AnimatedTexture(Identifier source, float speed, int light) {
+			this(source, speed, light, DEFAULT_LIGHTEST_SHADE, DEFAULT_DARKEST_SHADE, true);
 		}
 
 		@Override
@@ -267,19 +323,31 @@ public sealed interface StyleEffect {
 	 * {@code brightness} (default 2, up to 8). Special = a preset palette of vanilla's own layer colors at brightness 2
 	 * (client {@code SpecialPresets}). Screen-fixed, ignores world light, the trim's own shades ignored.
 	 */
-	record EndPortal(float brightness) implements StyleEffect {
+	record EndPortal(float brightness, int nearestShade, int farthestShade) implements StyleEffect {
 		public static final float DEFAULT_BRIGHTNESS = 2.0f;
 		public static final float MAX_BRIGHTNESS = 8.0f;
+		/** Standard layer shades: the nearest layer takes shade 0, the farthest shade 7. */
+		public static final int DEFAULT_NEAREST_SHADE = 0;
+		public static final int DEFAULT_FARTHEST_SHADE = 7;
 
 		public static final MapCodec<EndPortal> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
 			Codec.FLOAT.validate(v -> validBrightness(v)
 				? DataResult.success(v)
 				: DataResult.error(() -> "brightness must be in (0, " + MAX_BRIGHTNESS + "], got " + v))
-				.optionalFieldOf("brightness", DEFAULT_BRIGHTNESS).forGetter(EndPortal::brightness)
+				.optionalFieldOf("brightness", DEFAULT_BRIGHTNESS).forGetter(EndPortal::brightness),
+			Codec.intRange(0, 7).optionalFieldOf("nearest_shade", DEFAULT_NEAREST_SHADE).forGetter(EndPortal::nearestShade),
+			Codec.intRange(0, 7).optionalFieldOf("farthest_shade", DEFAULT_FARTHEST_SHADE).forGetter(EndPortal::farthestShade)
 		).apply(i, EndPortal::new));
 
 		public EndPortal {
 			require(validBrightness(brightness), "brightness must be in (0, " + MAX_BRIGHTNESS + "], got " + brightness);
+			require(nearestShade >= 0 && nearestShade <= 7, "nearest_shade must be 0-7, got " + nearestShade);
+			require(farthestShade >= 0 && farthestShade <= 7, "farthest_shade must be 0-7, got " + farthestShade);
+		}
+
+		/** The given brightness at the standard layer shades (0 nearest, 7 farthest). */
+		public EndPortal(float brightness) {
+			this(brightness, DEFAULT_NEAREST_SHADE, DEFAULT_FARTHEST_SHADE);
 		}
 
 		/** The default brightness (2, user 2026-11-14). */
@@ -308,15 +376,28 @@ public sealed interface StyleEffect {
 	 * the palette's shades; the trim's own shades are ignored. Light specks glow full-bright and nearby sounds set off
 	 * client-side blooms (looks only). Special = a preset palette of the texture's own 8 colors.
 	 */
-	record Echoing(Identifier source) implements StyleEffect {
+	record Echoing(Identifier source, float bloomSpeed, int bloomLife) implements StyleEffect {
 		public static final Identifier DEFAULT_SOURCE = Identifier.withDefaultNamespace("block/sculk");
+		/** Bloom ring speed in texels per tick (standard, user 2026-11-20: 0.75). */
+		public static final float DEFAULT_BLOOM_SPEED = 0.75f;
+		/** Life in ticks of a strength-1 bloom (standard, user 2026-11-20: 110). */
+		public static final int DEFAULT_BLOOM_LIFE = 110;
 
 		public static final MapCodec<Echoing> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
-			Identifier.CODEC.optionalFieldOf("source", DEFAULT_SOURCE).forGetter(Echoing::source)
+			Identifier.CODEC.optionalFieldOf("source", DEFAULT_SOURCE).forGetter(Echoing::source),
+			ExtraCodecs.POSITIVE_FLOAT.optionalFieldOf("bloom_speed", DEFAULT_BLOOM_SPEED).forGetter(Echoing::bloomSpeed),
+			ExtraCodecs.POSITIVE_INT.optionalFieldOf("bloom_life", DEFAULT_BLOOM_LIFE).forGetter(Echoing::bloomLife)
 		).apply(i, Echoing::new));
 
 		public Echoing {
 			require(source != null, "source must be set");
+			require(bloomSpeed > 0, "bloom_speed must be > 0, got " + bloomSpeed);
+			require(bloomLife > 0, "bloom_life must be > 0, got " + bloomLife);
+		}
+
+		/** The given texture with the standard bloom speed and life. */
+		public Echoing(Identifier source) {
+			this(source, DEFAULT_BLOOM_SPEED, DEFAULT_BLOOM_LIFE);
 		}
 
 		/** The default: {@code block/sculk}. */
@@ -344,12 +425,33 @@ public sealed interface StyleEffect {
 	 * ticks (one step per tick), band 24 px, tri, mix 0.3, trim brightness 0. Special = a preset (rainbow, saw, mix 0,
 	 * trim brightness 1; client {@code SpecialPresets}).
 	 */
-	record Slime(int periodTicks, float bandPx, float mix, Shape shape, float trimBrightness) implements StyleEffect {
+	record Slime(int periodTicks, float bandPx, float mix, Shape shape, float trimBrightness, Direction direction)
+		implements StyleEffect {
 		public static final int DEFAULT_PERIOD_TICKS = 60;
 		public static final float DEFAULT_BAND_PX = 24f;
 		public static final float DEFAULT_MIX = 0.3f;
 		public static final Shape DEFAULT_SHAPE = Shape.TRI;
 		public static final float DEFAULT_TRIM_BRIGHTNESS = 0f;
+		public static final Direction DEFAULT_DIRECTION = Direction.DOWN;
+
+		/** Which way the gradient travels along the body: {@code down} (head to boots) or {@code up}. */
+		public enum Direction implements StringRepresentable {
+			DOWN("down"),
+			UP("up");
+
+			public static final Codec<Direction> CODEC = StringRepresentable.fromEnum(Direction::values);
+
+			private final String name;
+
+			Direction(String name) {
+				this.name = name;
+			}
+
+			@Override
+			public String getSerializedName() {
+				return name;
+			}
+		}
 
 		/** The wave over one band: {@code tri} 1 - |2p - 1|, {@code sine} 0.5 - 0.5 cos 2 pi p, {@code saw} 1 - p. */
 		public enum Shape implements StringRepresentable {
@@ -385,7 +487,8 @@ public sealed interface StyleEffect {
 			ExtraCodecs.POSITIVE_FLOAT.optionalFieldOf("band_px", DEFAULT_BAND_PX).forGetter(Slime::bandPx),
 			Codec.FLOAT.optionalFieldOf("mix", DEFAULT_MIX).forGetter(Slime::mix),
 			Shape.CODEC.optionalFieldOf("shape", DEFAULT_SHAPE).forGetter(Slime::shape),
-			Codec.floatRange(0f, 1f).optionalFieldOf("trim_brightness", DEFAULT_TRIM_BRIGHTNESS).forGetter(Slime::trimBrightness)
+			Codec.floatRange(0f, 1f).optionalFieldOf("trim_brightness", DEFAULT_TRIM_BRIGHTNESS).forGetter(Slime::trimBrightness),
+			Direction.CODEC.optionalFieldOf("direction", DEFAULT_DIRECTION).forGetter(Slime::direction)
 		).apply(i, Slime::new));
 
 		public Slime {
@@ -394,6 +497,12 @@ public sealed interface StyleEffect {
 			require(mix >= 0 && mix <= 1, "mix must be in [0, 1], got " + mix);
 			require(shape != null, "shape must be set");
 			require(trimBrightness >= 0 && trimBrightness <= 1, "trim_brightness must be in [0, 1], got " + trimBrightness);
+			require(direction != null, "direction must be set");
+		}
+
+		/** Traveling down. */
+		public Slime(int periodTicks, float bandPx, float mix, Shape shape, float trimBrightness) {
+			this(periodTicks, bandPx, mix, shape, trimBrightness, DEFAULT_DIRECTION);
 		}
 
 		/** Triangle wave, no trim brightness blend. */
