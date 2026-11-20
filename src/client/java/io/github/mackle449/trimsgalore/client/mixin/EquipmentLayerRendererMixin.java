@@ -124,7 +124,7 @@ public class EquipmentLayerRendererMixin {
 			return echo.get();
 		}
 		// Slime: the trim texture recolored by the scrolling gradient.
-		Optional<Object> slime = SlimeTrims.key(base, trim.palette(), trim.style(), colors,
+		Optional<Object> slime = SlimeTrims.key(base, trim.palette(), trim.style(), trim.params(), colors,
 				io.github.mackle449.trimsgalore.client.render.CustomTrimTextureCache.Kind.TRIM)
 			.flatMap(slimeKey -> CustomTrimTextures.cache().getOrBuild(minecraft.getResourceManager(), slimeKey))
 			.map(entry -> (Object) entry);
@@ -132,8 +132,8 @@ public class EquipmentLayerRendererMixin {
 			return slime.get();
 		}
 		// Magmatic / gateway: the trim texture is this frame's recolor (palette-specific); else as below.
-		Optional<Object> lava = LavaTrims.animated(trim.style()).flatMap(effect -> colors
-			.flatMap(palette -> LavaTrims.key(base, palette, LavaTrims.range(effect, trim.palette(), trim.style()), effect))
+		Optional<Object> lava = LavaTrims.animated(trim.palette(), trim.style(), trim.params()).flatMap(effect -> colors
+			.flatMap(palette -> LavaTrims.key(base, palette, LavaTrims.range(effect), effect))
 			.flatMap(lavaKey -> CustomTrimTextures.cache().getOrBuild(minecraft.getResourceManager(), lavaKey))
 			.map(entry -> (Object) entry));
 		if (lava.isPresent()) {
@@ -142,7 +142,7 @@ public class EquipmentLayerRendererMixin {
 		// Pulsing: the palette read as colors (a Ref too), slid toward its darkest color for now.
 		Optional<Object> pulsed = StyleRenderer.isPulsing(trim.style())
 			? colors
-				.map(palette -> StyleRenderer.pulsedPalette(trim.style(), trim.palette(), palette))
+				.map(palette -> StyleRenderer.pulsedPalette(trim.style(), trim.params(), trim.palette(), palette))
 				.flatMap(shifted -> CustomTrimTextures.cache().getOrBuild(minecraft.getResourceManager(), base, shifted))
 				.map(entry -> (Object) entry)
 			: Optional.empty();
@@ -195,12 +195,12 @@ public class EquipmentLayerRendererMixin {
 		if (trim != null && VoidedRenderer.isVoided(trim.style())) {
 			Optional<TrimPalette> palette = TrimOverlays.palette(trim, Optional.of(assetKey.identifier()));
 			if (palette.isPresent() && VoidedRenderer.submitWorn(collector, model, state, poseStack, palette.get(),
-				VoidedRenderer.brightness(trim.palette(), trim.style()), ArmorTrimTextures.baseTexture(trim, layerType))) {
+				VoidedRenderer.settings(trim.palette(), trim.style(), trim.params()), ArmorTrimTextures.baseTexture(trim, layerType))) {
 				return;
 			}
 		}
 		if (trim != null && (trim.style().isPresent() || trim.glow())) {
-			packedLight = StyleRenderer.look(trim.style(), trim.glow()).light(packedLight);
+			packedLight = StyleRenderer.look(trim.style(), trim.params(), trim.glow()).light(packedLight);
 		}
 		original.call(collector, model, state, poseStack, renderType, packedLight, packedOverlay, color, uvMapping, outlineColor);
 		if (trim != null && trim.style().isPresent()) {

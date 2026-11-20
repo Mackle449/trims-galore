@@ -1,0 +1,114 @@
+package io.github.mackle449.trimsgalore.client.render;
+
+import io.github.mackle449.trimsgalore.trim.PaletteSource;
+import io.github.mackle449.trimsgalore.trim.ResolvedTrim;
+import io.github.mackle449.trimsgalore.trim.StyleEffect;
+import io.github.mackle449.trimsgalore.trim.StyleParams;
+import io.github.mackle449.trimsgalore.trim.TrimStyle;
+import java.util.Optional;
+import net.minecraft.core.Holder;
+import net.minecraft.util.StringRepresentable;
+
+/**
+ * The one effective-settings step (Dust Tuner step 2a): the numbers a trim's style draws with, in this order:
+ * <ol>
+ *   <li>the style's effect JSON ({@link StyleEffect}),</li>
+ *   <li>the special preset ({@link SpecialPresets#presetSettings}) if the trim is special,</li>
+ *   <li>each param the trim explicitly sets ({@code style_params}); an absent param keeps the value from above.</li>
+ * </ol>
+ * A trim with no params is exactly the effect (and preset), so standard looks never change. Pure; params are expected
+ * to be sanitized already ({@code TrimsGaloreTrim.sanitized}) but are clamped here to what the effect accepts, so a
+ * stray value can never throw while drawing.
+ */
+public final class StyleSettings {
+	private StyleSettings() {
+	}
+
+	/** The effective effect of a resolved trim; empty if unstyled. */
+	public static Optional<StyleEffect> effect(ResolvedTrim trim) {
+		return effect(trim.palette(), trim.style(), trim.params());
+	}
+
+	/** The effective effect for a palette source, style and params (effect, then preset if special, then params). */
+	public static Optional<StyleEffect> effect(PaletteSource source, Optional<Holder<TrimStyle>> style, Optional<StyleParams> params) {
+		return SpecialPresets.effect(source, style).map(e -> apply(e, params));
+	}
+
+	/** The style's effect with only the params applied (no preset): for what presets never touch (looks, overlays). */
+	public static Optional<StyleEffect> effect(Optional<Holder<TrimStyle>> style, Optional<StyleParams> params) {
+		return style.map(s -> apply(s.value().effect(), params));
+	}
+
+	/** {@code effect} with {@code params} applied; unchanged for none. */
+	public static StyleEffect apply(StyleEffect effect, Optional<StyleParams> params) {
+		return params.isEmpty() || params.get().values().isEmpty() ? effect : apply(effect, params.get());
+	}
+
+	/** {@code effect} with each explicitly set param replacing its field. */
+	public static StyleEffect apply(StyleEffect effect, StyleParams p) {
+		return switch (effect) {
+			case StyleEffect.Pulsing e -> new StyleEffect.Pulsing(
+				atLeast(integer(p, "period_ticks", e.periodTicks()), 1), e.depth());
+			case StyleEffect.Twinkling e -> new StyleEffect.Twinkling(
+				(float) clamp(number(p, "sparkles_per_tick", e.sparklesPerTick()), 0.01, StyleEffect.Twinkling.MAX_SPARKLES_PER_TICK),
+				Math.clamp(integer(p, "sparkle_ticks", e.sparkleTicks()), 1, StyleEffect.Twinkling.MAX_SPARKLE_TICKS),
+				(float) clamp(number(p, "peak", e.peak()), 0.01, 1));
+			case StyleEffect.Magmatic e -> new StyleEffect.Magmatic(
+				word(p, "source", StyleEffect.Magmatic.Source.values(), e.source()),
+				(float) clamp(number(p, "speed", e.speed()), 0.01, StyleEffect.Magmatic.MAX_SPEED),
+				shade(p, "lightest_shade", e.lightestShade()), shade(p, "darkest_shade", e.darkestShade()));
+			case StyleEffect.AnimatedTexture e -> new StyleEffect.AnimatedTexture(e.source(),
+				(float) clamp(number(p, "speed", e.speed()), 0.01, StyleEffect.Magmatic.MAX_SPEED),
+				Math.clamp(integer(p, "light", e.light()), 0, 15),
+				shade(p, "lightest_shade", e.lightestShade()), shade(p, "darkest_shade", e.darkestShade()),
+				integer(p, "smoothing", e.smoothing() ? 1 : 0) != 0);
+			case StyleEffect.EndPortal e -> new StyleEffect.EndPortal(
+				(float) clamp(number(p, "brightness", e.brightness()), 0.01, StyleEffect.EndPortal.MAX_BRIGHTNESS),
+				shade(p, "nearest_shade", e.nearestShade()), shade(p, "farthest_shade", e.farthestShade()));
+			case StyleEffect.Echoing e -> new StyleEffect.Echoing(e.source(),
+				(float) atLeast(number(p, "bloom_speed", e.bloomSpeed()), 0.01),
+				atLeast(integer(p, "bloom_life", e.bloomLife()), 1));
+			case StyleEffect.Slime e -> new StyleEffect.Slime(
+				atLeast(integer(p, "period_ticks", e.periodTicks()), 1),
+				(float) atLeast(number(p, "band_px", e.bandPx()), 0.01),
+				(float) clamp(number(p, "mix", e.mix()), 0, 1),
+				word(p, "shape", StyleEffect.Slime.Shape.values(), e.shape()),
+				(float) clamp(number(p, "trim_brightness", e.trimBrightness()), 0, 1),
+				word(p, "direction", StyleEffect.Slime.Direction.values(), e.direction()));
+		};
+	}
+
+	private static double number(StyleParams p, String name, double fallback) {
+		return p.number(name).filter(Double::isFinite).orElse(fallback);
+	}
+
+	private static int integer(StyleParams p, String name, int fallback) {
+		return (int) Math.clamp(Math.round(number(p, name, fallback)), Integer.MIN_VALUE, Integer.MAX_VALUE);
+	}
+
+	private static int shade(StyleParams p, String name, int fallback) {
+		return Math.clamp(integer(p, name, fallback), 0, 7);
+	}
+
+	private static int atLeast(int v, int min) {
+		return Math.max(v, min);
+	}
+
+	private static double atLeast(double v, double min) {
+		return Math.max(v, min);
+	}
+
+	private static double clamp(double v, double min, double max) {
+		return Math.clamp(v, min, max);
+	}
+
+	private static <E extends Enum<E> & StringRepresentable> E word(StyleParams p, String name, E[] values, E fallback) {
+		String text = p.text(name).orElse(null);
+		for (E value : values) {
+			if (value.getSerializedName().equals(text)) {
+				return value;
+			}
+		}
+		return fallback;
+	}
+}

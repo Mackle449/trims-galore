@@ -33,7 +33,7 @@
 				"cross",
 				"bloom"
 			],
-			"default": "pixel"
+			"default": "halo"
 		},
 		"color": {
 			"type": "enum",

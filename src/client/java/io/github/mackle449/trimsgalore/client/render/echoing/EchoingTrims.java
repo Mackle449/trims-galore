@@ -5,6 +5,7 @@ import io.github.mackle449.trimsgalore.client.render.CustomTrimTextureCache;
 import io.github.mackle449.trimsgalore.client.render.CustomTrimTextures;
 import io.github.mackle449.trimsgalore.client.render.LavaAnimations;
 import io.github.mackle449.trimsgalore.client.render.StyleRenderer;
+import io.github.mackle449.trimsgalore.client.render.StyleSettings;
 import io.github.mackle449.trimsgalore.client.render.TrimOverlays;
 import io.github.mackle449.trimsgalore.trim.ResolvedTrim;
 import io.github.mackle449.trimsgalore.trim.StyleEffect;
@@ -56,7 +57,7 @@ public final class EchoingTrims {
 
 	private static final List<LivingEntity> WEARERS = new ArrayList<>();
 	private static final Set<Integer> WEARER_IDS = new HashSet<>();
-	private static final Map<Integer, List<EchoBlooms.Bloom>> bloomsByEntity = new HashMap<>();
+	private static final Map<WearerTiming, List<EchoBlooms.Bloom>> bloomsByEntity = new HashMap<>();
 	private static double bloomsTime = Double.NaN;
 
 	private static Object lastState;
@@ -71,7 +72,12 @@ public final class EchoingTrims {
 		return BLOOMS;
 	}
 
-	/** The Echoing effect of an optional style, if it is one. */
+	/** The effective Echoing effect of a trim (effect, special preset, params; {@link StyleSettings}), if it is one. */
+	public static Optional<StyleEffect.Echoing> echoing(ResolvedTrim trim) {
+		return StyleSettings.effect(trim).filter(StyleEffect.Echoing.class::isInstance).map(StyleEffect.Echoing.class::cast);
+	}
+
+	/** The Echoing effect of an optional style as the style declares it (no params), if it is one. */
 	public static Optional<StyleEffect.Echoing> echoing(Optional<Holder<TrimStyle>> style) {
 		return style.map(s -> s.value().effect()).filter(StyleEffect.Echoing.class::isInstance).map(StyleEffect.Echoing.class::cast);
 	}
@@ -116,10 +122,11 @@ public final class EchoingTrims {
 	@SuppressWarnings({"unchecked", "rawtypes"})
 	public static boolean submitWorn(OrderedSubmitNodeCollector collector, Model model, Object state, PoseStack poseStack,
 		ResolvedTrim trim, Identifier baseTexture, Optional<Identifier> equipmentAssetId, int outlineColor) {
-		Optional<StyleEffect.Echoing> effect = echoing(trim.style());
+		Optional<StyleEffect.Echoing> effect = echoing(trim);
 		if (effect.isEmpty()) {
 			return false;
 		}
+		EchoBlooms.Timing timing = EchoBlooms.Timing.of(effect.get());
 		Optional<EchoingAnimation> animation = animation(effect.get());
 		Optional<TrimPalette> palette = animation.flatMap(a -> TrimOverlays.palette(trim, equipmentAssetId));
 		if (palette.isEmpty()) {
@@ -132,19 +139,19 @@ public final class EchoingTrims {
 		OptionalInt entity = entityId(state, t);
 		if (entity.isPresent()) {
 			int id = entity.getAsInt();
-			if (BLOOMS.triggered(id, t)) {
+			if (BLOOMS.triggered(id, t, timing)) {
 				// A real trigger: this wearer's own texture (its blooms plus its group's passive echo).
-				List<EchoBlooms.Bloom> blooms = bloomsNow(id, t);
+				List<EchoBlooms.Bloom> blooms = bloomsNow(id, t, timing);
 				entry = CustomTrimTextures.cache().trimAlpha(minecraft.getResourceManager(), baseTexture).map(alpha ->
 					BLOOM_TEXTURES.texture(minecraft.getTextureManager(), id, baseTexture, palette.get(), animation.get(), alpha,
-						frame, t, blooms));
+						frame, t, blooms, timing));
 			} else {
 				// Passive echoes only: the shared frame of the wearer's group, at whole ticks.
 				int group = EchoBlooms.passiveGroup(id);
 				long tick = (long) Math.floor(t);
-				if (!EchoBlooms.passive(group, tick).isEmpty()) {
+				if (!EchoBlooms.passive(group, tick, timing).isEmpty()) {
 					entry = CustomTrimTextures.cache().getOrBuild(minecraft.getResourceManager(), new CustomTrimTextureCache.EchoPassiveKey(
-						baseTexture, palette.get(), animation.get(), animation.get().frameAt(tick), group, tick));
+						baseTexture, palette.get(), animation.get(), animation.get().frameAt(tick), group, tick, timing));
 				}
 			}
 		}
@@ -198,12 +205,16 @@ public final class EchoingTrims {
 	 * The wearer's blooms at {@code t} (stored plus its group's passive echo), built once per wearer per frame: every
 	 * armor piece of the wearer shares the list.
 	 */
-	private static List<EchoBlooms.Bloom> bloomsNow(int entity, double t) {
+	private static List<EchoBlooms.Bloom> bloomsNow(int entity, double t, EchoBlooms.Timing timing) {
 		if (t != bloomsTime) {
 			bloomsByEntity.clear();
 			bloomsTime = t;
 		}
-		return bloomsByEntity.computeIfAbsent(entity, id -> BLOOMS.blooms(id, t));
+		return bloomsByEntity.computeIfAbsent(new WearerTiming(entity, timing), key -> BLOOMS.blooms(entity, t, timing));
+	}
+
+	/** Pieces of one wearer with different bloom settings each see their own list. */
+	private record WearerTiming(int entity, EchoBlooms.Timing timing) {
 	}
 
 	/** Echoing wearers in the level, refreshed each client tick (sounds and hits check only these). */
@@ -231,8 +242,10 @@ public final class EchoingTrims {
 			}
 		}
 		double t = StyleRenderer.clientTime();
-		BLOOMS.prune(t, id -> minecraft.level.getEntity(id) != null);
-		BLOOM_TEXTURES.prune(minecraft.getTextureManager(), t, id -> minecraft.level.getEntity(id) != null && BLOOMS.triggered(id, t));
+		BLOOMS.prune(t, id -> minecraft.level.getEntity(id) != null, EchoBlooms.Timing.LONGEST);
+		// Kept for the longest bloom life a piece may ask for; each piece repaints its own slot when drawn.
+		BLOOM_TEXTURES.prune(minecraft.getTextureManager(), t,
+			id -> minecraft.level.getEntity(id) != null && BLOOMS.triggered(id, t, EchoBlooms.Timing.LONGEST));
 	}
 
 	/** Drops all bloom state and per-wearer textures (disconnect, resource reload). */

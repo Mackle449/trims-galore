@@ -26,9 +26,18 @@ public final class VoidedColors {
 	private VoidedColors() {
 	}
 
-	/** The palette index layer {@code i} takes: {@code round(7 - i*7/15)}. */
+	/** The palette index layer {@code i} takes: {@code round(7 - i*7/15)} (nearest layer shade 0, farthest 7). */
 	public static int shadeIndex(int layer) {
-		return (int) Math.round(7.0 - layer * 7.0 / 15.0);
+		return shadeIndex(layer, 0, 7);
+	}
+
+	/**
+	 * The palette index layer {@code i} takes when the nearest layer (15) shows shade {@code nearest} and the farthest
+	 * (0) shows {@code farthest}: {@code round(farthest + i * (nearest - farthest) / 15)}, either order. At 0 and 7 this is
+	 * {@code round(7 - i*7/15)}.
+	 */
+	public static int shadeIndex(int layer, int nearest, int farthest) {
+		return (int) Math.round(farthest + layer * (nearest - farthest) / 15.0);
 	}
 
 	/**
@@ -36,9 +45,14 @@ public final class VoidedColors {
 	 * the style's {@code brightness} (1 = vanilla's peak channel per layer).
 	 */
 	public static float[] layerColors(TrimPalette palette, float[] vanilla, float brightness) {
+		return layerColors(palette, vanilla, brightness, 0, 7);
+	}
+
+	/** As above with the nearest and farthest layer shades of the style ({@link #shadeIndex(int, int, int)}). */
+	public static float[] layerColors(TrimPalette palette, float[] vanilla, float brightness, int nearest, int farthest) {
 		float[] out = new float[LAYERS * 3];
 		for (int i = 0; i < LAYERS; i++) {
-			int argb = palette.color(shadeIndex(i));
+			int argb = palette.color(shadeIndex(i, nearest, farthest));
 			double r = BlendPaletteResolver.srgbToLinear(ARGB.red(argb));
 			double g = BlendPaletteResolver.srgbToLinear(ARGB.green(argb));
 			double b = BlendPaletteResolver.srgbToLinear(ARGB.blue(argb));

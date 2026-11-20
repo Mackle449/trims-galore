@@ -26,7 +26,7 @@ final class EchoBloomTextures {
 	/** Repaints per tick at most. */
 	private static final int PAINTS_PER_TICK = 4;
 
-	private record Key(int entity, Identifier base, TrimPalette palette, EchoingAnimation animation) {
+	private record Key(int entity, Identifier base, TrimPalette palette, EchoingAnimation animation, EchoBlooms.Timing timing) {
 	}
 
 	private static final class Slot {
@@ -53,15 +53,17 @@ final class EchoBloomTextures {
 	 * {@code alpha}'s trim pixels. The returned entry has identity UVs.
 	 */
 	CustomTrimTextureCache.Entry texture(TextureManager textures, int entity, Identifier base, TrimPalette palette,
-		EchoingAnimation animation, CustomTrimTextureCache.AlphaMask alpha, int frame, double t, List<EchoBlooms.Bloom> blooms) {
-		Slot slot = slots.computeIfAbsent(new Key(entity, base, palette, animation), k -> create(textures, alpha));
+		EchoingAnimation animation, CustomTrimTextureCache.AlphaMask alpha, int frame, double t, List<EchoBlooms.Bloom> blooms,
+		EchoBlooms.Timing timing) {
+		// The timing is part of the key: two pieces with different bloom speed or life never share a slot.
+		Slot slot = slots.computeIfAbsent(new Key(entity, base, palette, animation, timing), k -> create(textures, alpha));
 		long step = (long) Math.floor(t * PAINTS_PER_TICK);
 		// Repaint on a new quarter tick, sculk frame or bloom (a bloom added within the same step must show at once).
 		if (step != slot.paintedStep || frame != slot.paintedFrame || !blooms.equals(slot.paintedBlooms)) {
 			int w = alpha.width();
 			int h = alpha.height();
 			int[] pixels = EchoingShading.paintOverlay(alpha.alpha(), w, h, EchoingShading.shades(palette), animation, frame,
-				(x, y) -> EchoBlooms.field(blooms, x, y, w, h, t));
+				(x, y) -> EchoBlooms.field(blooms, x, y, w, h, t, timing));
 			NativeImage image = slot.texture.getPixels();
 			for (int y = 0; y < h; y++) {
 				for (int x = 0; x < w; x++) {

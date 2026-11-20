@@ -148,6 +148,22 @@ class StyleParamsTest {
 		assertEquals(StyleEffect.EndPortal.MAX_BRIGHTNESS, shippedParams("voided").get("brightness").max(), 1e-6);
 		assertEquals(11, shippedParams("gateway").get("light").defaultNumber());
 		assertEquals(5, shippedParams("magmatic").get("darkest_shade").defaultNumber());
+		// Standard looks win where the JSON and the game disagreed (user, 2026-11-20).
+		Map<String, StyleParamSpec> e = shippedParams("echoing");
+		assertEquals(110, e.get("bloom_life").defaultNumber());
+		assertEquals(StyleEffect.Echoing.DEFAULT_BLOOM_LIFE, e.get("bloom_life").defaultNumber());
+		assertEquals(0.75, e.get("bloom_speed").defaultNumber(), 1e-9);
+		assertEquals(StyleEffect.Echoing.DEFAULT_BLOOM_SPEED, e.get("bloom_speed").defaultNumber(), 1e-6);
+		assertEquals("halo", t.get("size").defaultText());
+		assertEquals(StyleEffect.Twinkling.DEFAULT_PEAK, t.get("peak").defaultNumber(), 1e-6);
+		Map<String, StyleParamSpec> g = shippedParams("gateway");
+		assertEquals(StyleEffect.AnimatedTexture.DEFAULT_LIGHTEST_SHADE, g.get("lightest_shade").defaultNumber());
+		assertEquals(StyleEffect.AnimatedTexture.DEFAULT_DARKEST_SHADE, g.get("darkest_shade").defaultNumber());
+		Map<String, StyleParamSpec> v = shippedParams("voided");
+		assertEquals(StyleEffect.EndPortal.DEFAULT_NEAREST_SHADE, v.get("nearest_shade").defaultNumber());
+		assertEquals(StyleEffect.EndPortal.DEFAULT_FARTHEST_SHADE, v.get("farthest_shade").defaultNumber());
+		assertEquals(StyleEffect.Magmatic.DEFAULT_LIGHTEST_SHADE, shippedParams("magmatic").get("lightest_shade").defaultNumber());
+		assertEquals("down", s.get("direction").defaultText());
 	}
 
 	// ---- clamping -----------------------------------------------------------------------------------------

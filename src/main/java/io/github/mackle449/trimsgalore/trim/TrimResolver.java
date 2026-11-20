@@ -13,7 +13,7 @@ public final class TrimResolver {
 	public static Optional<ResolvedTrim> resolve(ItemStack stack) {
 		TrimsGaloreTrim ours = stack.get(TrimsGaloreComponents.TRIM);
 		if (ours != null) {
-			return Optional.of(new ResolvedTrim(ours.pattern(), ours.palette(), ours.style(), ours.glow()));
+			return Optional.of(new ResolvedTrim(ours.pattern(), ours.palette(), ours.style(), ours.glow(), ours.styleParams()));
 		}
 		ArmorTrim vanilla = stack.get(DataComponents.TRIM);
 		if (vanilla != null) {

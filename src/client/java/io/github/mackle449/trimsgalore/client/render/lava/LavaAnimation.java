@@ -144,7 +144,19 @@ public final class LavaAnimation {
 	 * periodic in {@code cycleTicks() / speed} and deterministic.
 	 */
 	public int frameAt(double timeTicks, double speed) {
-		double t = timeTicks * speed;
+		return frameAt(timeTicks, speed, true);
+	}
+
+	/**
+	 * As {@link #frameAt(double, double)}; without {@code smoothing} the frame snaps to the start of its source entry,
+	 * so each source frame shows as it is (no cross-fade).
+	 */
+	public int frameAt(double timeTicks, double speed, boolean smoothing) {
+		int frame = frameAtScaled(timeTicks * speed);
+		return smoothing ? frame : frame - frame % steps;
+	}
+
+	private int frameAtScaled(double t) {
 		if (!Double.isFinite(t)) {
 			return 0;
 		}

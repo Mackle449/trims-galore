@@ -58,6 +58,29 @@ public final class EchoBlooms {
 	public static final int PASSIVE_GROUPS = 4;
 	/** ...this many ticks apart. */
 	public static final int PASSIVE_GROUP_OFFSET = 20;
+	/**
+	 * A trim's bloom settings (the Echoing effect's {@code bloom_speed} and {@code bloom_life}): ring speed in texels per
+	 * tick and the life in ticks of a strength-1 bloom. The static methods without a {@code Timing} use {@link #DEFAULT}.
+	 */
+	public record Timing(double speed, double lifeTicks) {
+		/** The standard look: speed {@link EchoBlooms#SPEED}, life {@link EchoBlooms#LIFE_TICKS}. */
+		public static final Timing DEFAULT = new Timing(SPEED, LIFE_TICKS);
+
+		/** The longest life a style param allows (400 ticks): what wearer state is kept for, whatever a piece asks. */
+		public static final Timing LONGEST = new Timing(SPEED, 400);
+
+		public Timing {
+			if (!(speed > 0) || !(lifeTicks > 0)) {
+				throw new IllegalArgumentException("need speed > 0 and lifeTicks > 0, got " + speed + ", " + lifeTicks);
+			}
+		}
+
+		/** The timing of an effective Echoing effect. */
+		public static Timing of(io.github.mackle449.trimsgalore.trim.StyleEffect.Echoing effect) {
+			return new Timing(effect.bloomSpeed(), effect.bloomLife());
+		}
+	}
+
 	/** Stored blooms per wearer. */
 	public static final int KEEP = 4;
 	/** The arch's center sits this many model pixels below the soles. */
@@ -81,8 +104,13 @@ public final class EchoBlooms {
 
 		/** True while {@code 0 <= t - tick <= life}. */
 		public boolean aliveAt(double t) {
+			return aliveAt(t, Timing.DEFAULT);
+		}
+
+		/** As {@link #aliveAt(double)} with a trim's own bloom life. */
+		public boolean aliveAt(double t, Timing timing) {
 			double age = t - tick;
-			return age >= 0 && age <= life();
+			return age >= 0 && age <= EchoBlooms.life(strength, timing);
 		}
 	}
 
@@ -95,7 +123,12 @@ public final class EchoBlooms {
 
 	/** A bloom's life in ticks: {@code LIFE * (0.5 + 0.5 * min(1.2, strength))}. */
 	public static double life(double strength) {
-		return LIFE_TICKS * (0.5 + 0.5 * Math.min(1.2, strength));
+		return life(strength, Timing.DEFAULT);
+	}
+
+	/** As {@link #life(double)} with a trim's own life: {@code lifeTicks * (0.5 + 0.5 * min(1.2, strength))}. */
+	public static double life(double strength, Timing timing) {
+		return timing.lifeTicks() * (0.5 + 0.5 * Math.min(1.2, strength));
 	}
 
 	/**
@@ -301,12 +334,17 @@ public final class EchoBlooms {
 	 * its tick (so per group and bloom index), the same for every wearer of the group.
 	 */
 	public static List<Bloom> passive(int group, double t) {
+		return passive(group, t, Timing.DEFAULT);
+	}
+
+	/** As {@link #passive(int, double)} for a trim's own bloom life (a longer life keeps more echoes alive). */
+	public static List<Bloom> passive(int group, double t, Timing timing) {
 		int phase = passivePhase(group);
 		long k = (long) Math.floor((t - phase) / PASSIVE_EVERY);
 		List<Bloom> out = new ArrayList<>();
-		for (int j = (int) Math.ceil(LIFE_TICKS / PASSIVE_EVERY); j >= 0; j--) {
+		for (int j = (int) Math.ceil(timing.lifeTicks() / PASSIVE_EVERY); j >= 0; j--) {
 			Bloom b = new Bloom((k - j) * PASSIVE_EVERY + phase, PASSIVE, false);
-			if (b.aliveAt(t)) {
+			if (b.aliveAt(t, timing)) {
 				out.add(b);
 			}
 		}
@@ -321,13 +359,18 @@ public final class EchoBlooms {
 
 	/** Everything that shapes the wearer's field at {@code t}: its live stored blooms plus its group's passive echoes. */
 	public List<Bloom> blooms(int entity, double t) {
+		return blooms(entity, t, Timing.DEFAULT);
+	}
+
+	/** As {@link #blooms(int, double)} for a trim's own bloom life. */
+	public List<Bloom> blooms(int entity, double t, Timing timing) {
 		List<Bloom> out = new ArrayList<>();
 		for (Bloom b : stored(entity)) {
-			if (b.aliveAt(t)) {
+			if (b.aliveAt(t, timing)) {
 				out.add(b);
 			}
 		}
-		out.addAll(passive(passiveGroup(entity), t));
+		out.addAll(passive(passiveGroup(entity), t, timing));
 		return out;
 	}
 
@@ -336,12 +379,17 @@ public final class EchoBlooms {
 	 * overlay texture. Passive echoes alone draw from the shared frames of the wearer's group.
 	 */
 	public boolean triggered(int entity, double t) {
+		return triggered(entity, t, Timing.DEFAULT);
+	}
+
+	/** As {@link #triggered(int, double)} for a trim's own bloom life. */
+	public boolean triggered(int entity, double t, Timing timing) {
 		Wearer w = wearers.get(entity);
 		if (w == null) {
 			return false;
 		}
 		for (Bloom b : w.blooms) {
-			if (b.aliveAt(t)) {
+			if (b.aliveAt(t, timing)) {
 				return true;
 			}
 		}
@@ -355,11 +403,19 @@ public final class EchoBlooms {
 
 	/** Drops wearers that left ({@code present} false) or whose blooms all expired and whose rest is over. */
 	public void prune(double t, IntPredicate present) {
+		prune(t, present, Timing.DEFAULT);
+	}
+
+	/**
+	 * As {@link #prune(double, IntPredicate)} keeping blooms for {@code timing}'s life; the client passes
+	 * {@link Timing#LONGEST}, since the pieces of one wearer may each ask for another life.
+	 */
+	public void prune(double t, IntPredicate present, Timing timing) {
 		Iterator<Map.Entry<Integer, Wearer>> it = wearers.entrySet().iterator();
 		while (it.hasNext()) {
 			Map.Entry<Integer, Wearer> e = it.next();
 			Wearer w = e.getValue();
-			boolean alive = w.blooms.stream().anyMatch(b -> b.aliveAt(t)) || t >= w.last && t - w.last < REST_TICKS;
+			boolean alive = w.blooms.stream().anyMatch(b -> b.aliveAt(t, timing)) || t >= w.last && t - w.last < REST_TICKS;
 			if (!present.test(e.getKey()) || !alive) {
 				it.remove();
 			}
@@ -374,7 +430,12 @@ public final class EchoBlooms {
 
 	/** Ring radius at {@code age} ticks. */
 	public static double radius(double age) {
-		return age * SPEED;
+		return radius(age, Timing.DEFAULT);
+	}
+
+	/** Ring radius at {@code age} ticks at a trim's own bloom speed. */
+	public static double radius(double age, Timing timing) {
+		return age * timing.speed();
 	}
 
 	/** The origin of a bloom started at {@code tick} on a {@code w x h} texture (hashed, deterministic). */
@@ -388,23 +449,33 @@ public final class EchoBlooms {
 	 * strength and envelope; 0 outside {@code 0..life}.
 	 */
 	public static double contribution(double d, double age, double strength) {
-		double life = life(strength);
+		return contribution(d, age, strength, Timing.DEFAULT);
+	}
+
+	/** As {@link #contribution(double, double, double)} at a trim's own bloom speed and life. */
+	public static double contribution(double d, double age, double strength, Timing timing) {
+		double life = life(strength, timing);
 		if (age < 0 || age > life) {
 			return 0;
 		}
-		double r = radius(age);
+		double r = radius(age, timing);
 		double z = (d - r) / RING_WIDTH;
 		double front = Math.exp(-z * z);
-		double wake = d < r ? Math.max(0, 1 - (age - d / SPEED) / WAKE_TICKS) * WAKE : 0;
+		double wake = d < r ? Math.max(0, 1 - (age - d / timing.speed()) / WAKE_TICKS) * WAKE : 0;
 		return strength * (front + wake) * Math.max(0, 1 - age / life);
 	}
 
 	/** The bloom field (0..1, max over blooms) at texel (x, y) of a {@code w x h} texture at time {@code t}. */
 	public static double field(List<Bloom> blooms, int x, int y, int w, int h, double t) {
+		return field(blooms, x, y, w, h, t, Timing.DEFAULT);
+	}
+
+	/** As {@link #field(List, int, int, int, int, double)} at a trim's own bloom speed and life. */
+	public static double field(List<Bloom> blooms, int x, int y, int w, int h, double t, Timing timing) {
 		double a = 0;
 		for (Bloom b : blooms) {
 			double age = t - b.tick();
-			if (age < 0 || age > b.life()) {
+			if (age < 0 || age > life(b.strength(), timing)) {
 				continue;
 			}
 			double d;
@@ -414,7 +485,7 @@ public final class EchoBlooms {
 				double[] o = Double.isNaN(b.ox()) ? origin(b.tick(), w, h) : new double[] {b.ox(), b.oy()};
 				d = Math.hypot(x + 0.5 - o[0], y + 0.5 - o[1]);
 			}
-			a = Math.max(a, contribution(d, age, b.strength()));
+			a = Math.max(a, contribution(d, age, b.strength(), timing));
 		}
 		return Math.min(1, a);
 	}

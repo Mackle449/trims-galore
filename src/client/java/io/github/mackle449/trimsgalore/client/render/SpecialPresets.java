@@ -70,7 +70,7 @@ public final class SpecialPresets {
 	/** The effect to draw a trim with: the preset's for a special trim, else the style's own (empty if unstyled). */
 	public static Optional<StyleEffect> effect(PaletteSource source, Optional<Holder<TrimStyle>> style) {
 		Optional<StyleEffect> own = style.map(s -> s.value().effect());
-		return isSpecial(source, style) ? own.map(SpecialPresets::settings) : own;
+		return isSpecial(source, style) ? own.map(SpecialPresets::presetSettings) : own;
 	}
 
 	/** The preset of an effect (client: reads vanilla textures and shaders); empty if it has none or they can't be read. */
@@ -91,14 +91,24 @@ public final class SpecialPresets {
 	public static StyleEffect settings(StyleEffect effect) {
 		return switch (effect) {
 			case StyleEffect.Slime slime -> slime(slime);
-			case StyleEffect.EndPortal endPortal -> new StyleEffect.EndPortal(VOIDED_BRIGHTNESS);
+			case StyleEffect.EndPortal endPortal -> new StyleEffect.EndPortal(VOIDED_BRIGHTNESS, endPortal.nearestShade(), endPortal.farthestShade());
 			default -> effect;
 		};
 	}
 
-	/** The special Slime settings: the style's period and band, saw wave, mix 0, trim brightness 1. */
+	/**
+	 * Everything a special trim's effect changes (pure): {@link #settings} plus special Magmatic's shades 0 to 7 (see
+	 * {@link #range}). {@link StyleSettings} applies the trim's own params on top of this.
+	 */
+	public static StyleEffect presetSettings(StyleEffect effect) {
+		StyleEffect settings = settings(effect);
+		return settings instanceof StyleEffect.Magmatic m
+			? new StyleEffect.Magmatic(m.source(), m.speed(), 0, 7) : settings;
+	}
+
+	/** The special Slime settings: the style's period, band and direction, saw wave, mix 0, trim brightness 1. */
 	public static StyleEffect.Slime slime(StyleEffect.Slime standard) {
-		return new StyleEffect.Slime(standard.periodTicks(), standard.bandPx(), 0f, StyleEffect.Slime.Shape.SAW, 1f);
+		return new StyleEffect.Slime(standard.periodTicks(), standard.bandPx(), 0f, StyleEffect.Slime.Shape.SAW, 1f, standard.direction());
 	}
 
 	/** The shade range of an animated-texture trim: special Magmatic spans the whole palette, else the style's standard. */

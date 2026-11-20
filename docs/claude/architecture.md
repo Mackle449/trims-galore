@@ -44,6 +44,7 @@ Permanent decisions and gotchas; specs in `docs/plans/` hold the why (styles: `p
   `Palette.load`, per-index OKLab blend (one material = its palette), material-only `trim_overrides`, own `EquipmentAssetManager` copy; memoized.
 - Armor: `EquipmentLayerRendererMixin`; icons: Fabric model wrappers in `client/model`. Dust icon: vanilla `item/redstone` read at runtime (never copied), shades by Rec.709 luminance.
 - Style effects share one clock (`StyleRenderer`, game time; tests pin `overrideClock`). No custom shaders except Voided's. All animate on armor, icons, held/dropped items and the dust icon.
+- Params reach render (`ResolvedTrim.params`, `StyleSettings`): effect JSON -> special preset (`SpecialPresets.presetSettings`) -> each explicit param; absent = keep. The effective `StyleEffect` (fields incl. shades, direction, bloom speed/life) is what renderers and cache keys read.
   - Glow (`ResolvedTrim.glow`, dust `glow`): `Look.glowing()` = light 15/15 over any style's look (armor: mixin light; items: quad emission). Gateway 11 -> 15.
   - Pulsing: palette shift, never light; shades slide toward 7 in OKLab (1/4 steps, no dark floor). Special: `RAINBOW8` via `RainbowPulse` (tuner "colors" mode, loop 280, half-tick steps).
   - Slime (`client/render/slime`): trim texture recolored per frame (`SlimeKey`, one step per tick): `shape` (tri/sine/saw)
@@ -72,8 +73,7 @@ Permanent decisions and gotchas; specs in `docs/plans/` hold the why (styles: `p
 
 ## Testing notes
 - Client classes and the MC client jar's assets are on the JUnit classpath: pure render logic is tested in `src/test`.
-- GameTests: assert with `helper.assertTrue`/`fail`; craft via `CraftingMenu` + `ContainerLevelAccess.create`
-  (`NULL` never recalculates); shift-click via `clicked(QUICK_MOVE)`. Players come from `Knows.player(helper, level)` (the gate is on).
+- GameTests: `helper.assertTrue`/`fail`; craft via `CraftingMenu` + `ContainerLevelAccess.create` (`NULL` never recalculates); shift-click via `clicked(QUICK_MOVE)`; players from `Knows.player(helper, level)` (gate on).
 - Client GameTests (`./gradlew runClientGameTest`, local, not in `build`): GPU readback is async (start on the render
   thread, then `waitFor`); icon comparisons ignore RGB at alpha 0; call `world.getConnection().waitForChunksRender()`
   before a world shot; compare trimmed shots against an untrimmed one. Screenshots: `build/run/clientGameTest/` (wiped each run).

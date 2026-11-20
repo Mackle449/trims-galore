@@ -1,9 +1,11 @@
 package io.github.mackle449.trimsgalore.client.render;
 
 import io.github.mackle449.trimsgalore.client.render.overlay.OverlayMask;
+import io.github.mackle449.trimsgalore.client.render.overlay.TwinklingParams;
 import io.github.mackle449.trimsgalore.client.render.overlay.TwinklingMask;
 import io.github.mackle449.trimsgalore.trim.PaletteSource;
 import io.github.mackle449.trimsgalore.trim.StyleEffect;
+import io.github.mackle449.trimsgalore.trim.StyleParams;
 import io.github.mackle449.trimsgalore.trim.TrimPalette;
 import io.github.mackle449.trimsgalore.trim.TrimStyle;
 import java.util.Optional;
@@ -142,7 +144,12 @@ public final class StyleRenderer {
 	 * none returns it unchanged. {@code palette} must already be read as colors (a {@code Ref} included).
 	 */
 	public static TrimPalette shiftedPalette(Optional<Holder<TrimStyle>> style, TrimPalette palette) {
-		if (style.isPresent() && style.get().value().effect() instanceof StyleEffect.Pulsing pulsing) {
+		return shiftedPalette(style, Optional.empty(), palette);
+	}
+
+	/** As {@link #shiftedPalette(Optional, TrimPalette)} with the trim's params (pulsing {@code period_ticks}). */
+	public static TrimPalette shiftedPalette(Optional<Holder<TrimStyle>> style, Optional<StyleParams> params, TrimPalette palette) {
+		if (StyleSettings.effect(style, params).orElse(null) instanceof StyleEffect.Pulsing pulsing) {
 			double time = clientTime();
 			long whole = (long) Math.floor(time);
 			return shiftPalette(palette, shift(pulsing, whole, (float) (time - whole)));
@@ -159,11 +166,20 @@ public final class StyleRenderer {
 	 * through the rainbow preset ({@link RainbowPulse}) on the client clock, quantized to {@link #RAINBOW_PULSE_STEP}.
 	 */
 	public static TrimPalette pulsedPalette(Optional<Holder<TrimStyle>> style, PaletteSource source, TrimPalette palette) {
+		return pulsedPalette(style, Optional.empty(), source, palette);
+	}
+
+	/**
+	 * As {@link #pulsedPalette(Optional, PaletteSource, TrimPalette)} with the trim's params. The special rainbow pulse
+	 * has its own loop (tuner timeline data, step 3), so only the plain slide reads {@code period_ticks}.
+	 */
+	public static TrimPalette pulsedPalette(Optional<Holder<TrimStyle>> style, Optional<StyleParams> params, PaletteSource source,
+		TrimPalette palette) {
 		if (SpecialPresets.isSpecial(source, style) && style.get().value().effect() instanceof StyleEffect.Pulsing) {
 			double t = Math.round(clientTime() / RAINBOW_PULSE_STEP) * RAINBOW_PULSE_STEP;
 			return SpecialPresets.rainbowPulse().palette(palette, t);
 		}
-		return shiftedPalette(style, palette);
+		return shiftedPalette(style, params, palette);
 	}
 
 	/** True if the style's effect pulses (palette shift), which GUI item renders must redraw every frame. */
@@ -224,7 +240,15 @@ public final class StyleRenderer {
 
 	/** The look of an optional style, full-bright if {@code glow} (a trim with glow but no style is just full-bright). */
 	public static Look look(Optional<Holder<TrimStyle>> style, boolean glow) {
-		Look look = look(style);
+		return look(style, Optional.empty(), glow);
+	}
+
+	/**
+	 * The look of a styled trim with its params (gateway {@code light}), full-bright if {@code glow}: glow still raises
+	 * light to 15 over any style's look.
+	 */
+	public static Look look(Optional<Holder<TrimStyle>> style, Optional<StyleParams> params, boolean glow) {
+		Look look = StyleSettings.effect(style, params).map(StyleRenderer::look).orElse(Look.NONE);
 		return glow ? look.glowing() : look;
 	}
 
@@ -253,7 +277,8 @@ public final class StyleRenderer {
 	 */
 	public static Optional<OverlayMask> overlay(StyleEffect effect) {
 		return switch (effect) {
-			case StyleEffect.Twinkling twinkling -> Optional.of(TwinklingMask.of(twinkling.sparklesPerTick(), twinkling.sparkleTicks()));
+			case StyleEffect.Twinkling twinkling -> Optional.of(new TwinklingMask(
+				new TwinklingParams(twinkling.sparklesPerTick(), twinkling.sparkleTicks(), twinkling.peak())));
 			case StyleEffect.Animated animated -> Optional.empty();
 			case StyleEffect.Pulsing pulsing -> Optional.empty();
 			case StyleEffect.EndPortal endPortal -> Optional.empty();
@@ -264,7 +289,12 @@ public final class StyleRenderer {
 
 	/** The overlay of an optional style (empty if unstyled) on a trim with the given palette source. */
 	public static Optional<OverlayMask> overlay(PaletteSource source, Optional<Holder<TrimStyle>> style) {
-		Optional<OverlayMask> mask = style.flatMap(s -> overlay(s.value().effect()));
+		return overlay(source, style, Optional.empty());
+	}
+
+	/** As {@link #overlay(PaletteSource, Optional)} with the trim's params (twinkling rate, length and peak). */
+	public static Optional<OverlayMask> overlay(PaletteSource source, Optional<Holder<TrimStyle>> style, Optional<StyleParams> params) {
+		Optional<OverlayMask> mask = StyleSettings.effect(style, params).flatMap(StyleRenderer::overlay);
 		// Special Twinkling is the opal preset: each sparkle a random (lifted) opal shade.
 		return mask.map(m -> m instanceof TwinklingMask t && SpecialPresets.isSpecial(source, style)
 			? new TwinklingMask(t.params(), SpecialPresets.opalSparkles()) : m);
