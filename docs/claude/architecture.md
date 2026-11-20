@@ -44,26 +44,26 @@ Permanent decisions and gotchas; specs in `docs/plans/` hold the why (styles: `p
   `Palette.load`, per-index OKLab blend (one material = its palette), material-only `trim_overrides`, own `EquipmentAssetManager` copy; memoized.
 - Armor: `EquipmentLayerRendererMixin`; icons: Fabric model wrappers in `client/model`. Dust icon: vanilla `item/redstone` read at runtime (never copied), shades by Rec.709 luminance.
 - Style effects share one clock (`StyleRenderer`, game time; tests pin `overrideClock`). No custom shaders except Voided's. All animate on armor, icons, held/dropped items and the dust icon.
-- Params reach render (`ResolvedTrim.params`, `StyleSettings`): effect JSON -> special preset (`SpecialPresets.presetSettings`) -> each explicit param; absent = keep. The effective `StyleEffect` (fields incl. shades, direction, bloom speed/life) is what renderers and cache keys read.
+- Params reach render (`ResolvedTrim.params`, `StyleSettings`): effect JSON -> special preset (`SpecialPresets.presetSettings`) -> each explicit param; absent = keep. The effective `StyleEffect` (fields incl. shades, direction, bloom speed/life, pulsing loop/smooth, twinkling shape/size/color/glow, voided star speed/layers/anchor, echoing breathing/idle/triggers) is what renderers and cache keys read (2b).
   - Glow (`ResolvedTrim.glow`, dust `glow`): `Look.glowing()` = light 15/15 over any style's look (armor: mixin light; items: quad emission). Gateway 11 -> 15.
-  - Pulsing: palette shift, never light; shades slide toward 7 in OKLab (1/4 steps, no dark floor). Special: `RAINBOW8` via `RainbowPulse` (tuner "colors" mode, loop 280, half-tick steps).
+  - Pulsing: palette shift, never light (`loop` wraps 8 shades, `smooth` 0 = triangle; mode `fade` = slide until step 3); shades slide toward 7 in OKLab (1/4 steps, no dark floor). Special: `RAINBOW8` via `RainbowPulse` (tuner "colors" mode, loop 280, half-tick steps).
   - Slime (`client/render/slime`): trim texture recolored per frame (`SlimeKey`, one step per tick): `shape` (tri/sine/saw)
     of `BodyMap.bodyY/band - t/period` mixed with the own shade; `trim_brightness` pulls L to `RB_L[own]`. Special: RAINBOW8, saw, mix 0, 1.
   - Twinkling (`client/render/overlay`): second full-bright translucent pass, a white alpha mask computed from `sparkles_per_tick`/
-    `sparkle_ticks` (`TwinklingMask`: seeded by pixel + cycle, never repeats). Frame keys are `long` steps; cache keeps few. Sparkle = lightest shade lifted halfway to white (OKLab L, `StyleRenderer.liftSparkle`). Special: opal, random lifted shade each.
+    `sparkle_ticks` (`TwinklingMask`: seeded by pixel + cycle, never repeats). Frame keys are `long` steps; cache keeps few. Sparkle = lightest shade (or palette/random/under/white) lifted halfway to white (OKLab L, `liftSparkle`); `TwinklingParams.Kernel` footprints; glow 0 = world light. Special: opal, random lifted shade each.
   - Magmatic / animated_texture (`client/render/lava`): the trim texture recolored per frame from a vanilla animated
     texture read at runtime (v = luminance; `shadeAt(pal, light + (1-v)*(dark-light))`, `LavaShading.Range` Magmatic 0/5, Gateway
     and special Magmatic 0/7). Gateway = `block/nether_portal`, light 11; special palette = `texturePalette` (band means).
   - Voided (`client/render/voided`, end_portal): vanilla's `rendertype_end_portal.fsh` is read from resources at runtime
     and patched (`VoidedShaderPatch`): `COLORS` becomes a 32x1 color strip on `Sampler2` (16-bit per channel, range 8). Colors
     (`VoidedColors`): layer i = palette shade `round(7 - i*7/15)`, peak channel matched to vanilla's x brightness (default 2,
-    max 8); special preset = vanilla's colors normalized (parsed from the same source; nothing Mojang committed). Mask:
+    max 8); special preset = vanilla's colors normalized (parsed from the same source; nothing Mojang committed). Star speed/anchor ride in two extra texels of the color strip (`VoidedColors.STRIP_TEXELS`; patched vertex shader reads `UV0` when anchored to armor). Mask:
     `TrimTexelMesh`, a quad per opaque texel on its cube face (worn; view-offset layering 2) or a texel slab (items).
   - Voided pipeline (`VoidedPipeline`, no mixin): public `PipelineCache.insert`; `ensureCompiled` swaps the cache out and
     back (no getter), recompiles on shader reload; failure logs once and draws the ordinary trim; Iris uses `END_PORTAL`.
   - Echoing (`client/render/echoing`): `block/sculk`'s 8 colors ranked by luminance = palette shades. Lit base = the trim
     texture (`EchoKey`); specks and blooms = full-color frames in the twinkling overlay pass (`EchoingShading`). Blooms
-    (`EchoBlooms`, pure): sounds, entity hits, damage; a live trigger gives a wearer its own overlay, passive echoes 4 groups.
+    (`EchoBlooms`, pure): sounds, entity hits, damage; per-piece trigger flags in `Timing`; a live trigger gives a wearer its own overlay, idle echoes (default every 80 ticks) 4 groups.
 - Designs (`DesignShader`, pure): local shading per piece (`PieceSurface`), tuned by eye 2026-11-10; pinned cells exact.
 
 ## Mixins (10; data/API routes first, each documented in its file)

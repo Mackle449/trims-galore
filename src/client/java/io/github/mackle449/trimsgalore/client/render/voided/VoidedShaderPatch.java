@@ -31,6 +31,19 @@ public final class VoidedShaderPatch {
 		}
 		""".formatted(COLORS_SAMPLER, VoidedColors.RANGE + ".0");
 
+	private static final Pattern GAME_TIME = Pattern.compile("\\bGameTime\\b");
+	private static final String SPEED_FUNCTION = """
+
+		float trimsgalore_starSpeed() {
+		    vec3 hi = texelFetch(%1$s, ivec2(%2$d, 0), 0).rgb;
+		    float lo = texelFetch(%1$s, ivec2(%3$d, 0), 0).r;
+		    return (hi.r * 65280.0 + lo * 255.0) / 65535.0 * %4$s;
+		}
+		""".formatted(COLORS_SAMPLER, VoidedColors.TEXELS, VoidedColors.TEXELS + 1, VoidedColors.RANGE + ".0");
+
+	private static final Pattern POSITION_IN = Pattern.compile("layout\\s*\\(\\s*location\\s*=\\s*0\\s*\\)\\s*in\\s+vec3\\s+Position\\s*;");
+	private static final Pattern TEX_PROJ = Pattern.compile("texProj0\\s*=\\s*projection_from_position\\s*\\(\\s*gl_Position\\s*\\)\\s*;");
+
 	private VoidedShaderPatch() {
 	}
 
@@ -44,12 +57,36 @@ public final class VoidedShaderPatch {
 		if (!COLORS_USE.matcher(out).find()) {
 			return Optional.empty();
 		}
+		// Star speed scales the shader's game time (a texel of the strip, see VoidedColors.STRIP_TEXELS).
+		if (!GAME_TIME.matcher(out).find()) {
+			return Optional.empty();
+		}
+		out = GAME_TIME.matcher(out).replaceAll("(GameTime * trimsgalore_starSpeed())");
 		out = COLORS_USE.matcher(out).replaceAll("trimsgalore_layerColor(");
 		// COLORS[x] -> trimsgalore_layerColor(x]: close the call where the subscript closed.
 		out = out.replaceAll("trimsgalore_layerColor\\(([^\\]]*)\\]", "trimsgalore_layerColor(int($1))");
 		Matcher sampler = LAST_SAMPLER.matcher(out);
 		sampler.find();
-		return Optional.of(out.substring(0, sampler.end()) + "\n" + LOOKUP + out.substring(sampler.end()));
+		return Optional.of(out.substring(0, sampler.end()) + "\n" + LOOKUP + SPEED_FUNCTION + out.substring(sampler.end()));
+	}
+
+	/**
+	 * Vanilla's vertex shader with the armor anchor: a second vertex attribute (the piece's own coordinates, {@code UV0})
+	 * replaces the screen-projected coordinate when the strip's anchor flag (texel 32, green) is on. Empty if the source
+	 * no longer has the shape it expects.
+	 */
+	public static Optional<String> patchVertex(String vanilla) {
+		Matcher position = POSITION_IN.matcher(vanilla);
+		if (!position.find() || !TEX_PROJ.matcher(vanilla).find()) {
+			return Optional.empty();
+		}
+		String out = vanilla.substring(0, position.end())
+			+ "\nlayout(location = 1) in vec2 UV0;\nuniform sampler2D " + COLORS_SAMPLER + ";" + vanilla.substring(position.end());
+		Matcher proj = TEX_PROJ.matcher(out);
+		proj.find();
+		String anchored = proj.group() + "\n    if (texelFetch(" + COLORS_SAMPLER + ", ivec2(" + VoidedColors.TEXELS
+			+ ", 0), 0).g > 0.5) {\n        texProj0 = vec4(UV0, 0.0, 1.0);\n    }";
+		return Optional.of(out.substring(0, proj.start()) + anchored + out.substring(proj.end()));
 	}
 
 	/** Vanilla's 16 layer colors (linear RGB, 48 floats) from the same source; empty if it can't be read. */

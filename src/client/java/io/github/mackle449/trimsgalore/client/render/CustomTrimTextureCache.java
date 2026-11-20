@@ -325,12 +325,15 @@ public final class CustomTrimTextureCache {
 	}
 
 	/** White (or the mask's own colors) pixels with alpha = the mask's intensity for one frame (only trim pixels can be non-zero). */
-	private static NativeImage overlayFrame(AlphaMask base, OverlayMask mask, long frame) {
+	private static NativeImage overlayFrame(ResourceManager resources, AlphaMask base, Identifier baseTexture, OverlayMask mask, long frame)
+		throws IOException {
 		int[] alpha = new int[base.alpha().length];
 		mask.fill(frame, base.width(), base.height(), base.alpha(), alpha);
 		int[] rgb = new int[alpha.length];
 		java.util.Arrays.fill(rgb, 0xFFFFFF);
-		if (mask.colored()) {
+		if (mask.needsShadeIndices()) {
+			mask.fillColors(frame, base.width(), base.height(), shadeIndices(resources, baseTexture, base), rgb);
+		} else if (mask.colored()) {
 			mask.fillColors(frame, base.width(), base.height(), rgb);
 		}
 		NativeImage image = new NativeImage(base.width(), base.height(), false);
@@ -342,6 +345,27 @@ public final class CustomTrimTextureCache {
 			}
 		}
 		return image;
+	}
+
+	/**
+	 * Each texel's own palette shade (0-7, row-major) of a trim base texture: the base mapped to a palette whose shade i is
+	 * the color {@code 0xFF0000 + i}, so the shade is the blue channel (a texel outside the base palette reads shade 0).
+	 */
+	private static int[] shadeIndices(ResourceManager resources, Identifier baseTexture, AlphaMask base) throws IOException {
+		int[] marks = new int[TrimPalette.SIZE];
+		for (int i = 0; i < marks.length; i++) {
+			marks[i] = 0xFF000000 | 0xFF0000 | i;
+		}
+		int[] out = new int[base.width() * base.height()];
+		try (NativeImage image = paletted(resources, new Key(baseTexture, TrimPalette.of(marks)))) {
+			for (int y = 0; y < base.height(); y++) {
+				for (int x = 0; x < base.width(); x++) {
+					int argb = image.getPixel(x, y);
+					out[y * base.width() + x] = (argb & 0xFFFF00) == 0xFF0000 ? argb & 0xFF : 0;
+				}
+			}
+		}
+		return out;
 	}
 
 	/** A magmatic frame: the base alpha (the trim pixels) recolored from the lava animation. */
@@ -375,7 +399,7 @@ public final class CustomTrimTextureCache {
 		int h = base.height();
 		java.util.List<EchoBlooms.Bloom> passive = EchoBlooms.passive(key.group(), key.tick(), key.timing());
 		int[] out = EchoingShading.paintOverlay(base.alpha(), w, h, EchoingShading.shades(key.palette()), key.animation(), key.frame(),
-			(x, y) -> EchoBlooms.field(passive, x, y, w, h, key.tick(), key.timing()));
+			(x, y) -> EchoBlooms.field(passive, x, y, w, h, key.tick(), key.timing()), key.timing().bloomShade());
 		return image(w, h, out);
 	}
 
@@ -457,7 +481,7 @@ public final class CustomTrimTextureCache {
 				if (base.isEmpty()) {
 					return null;
 				}
-				mapped = overlayFrame(base.get(), overlay.mask(), overlay.frame());
+				mapped = overlayFrame(resources, base.get(), overlay.baseTexture(), overlay.mask(), overlay.frame());
 			} else if (textureKey instanceof LavaKey lava) {
 				Optional<AlphaMask> base = trimAlpha(resources, lava.baseTexture());
 				if (base.isEmpty()) {

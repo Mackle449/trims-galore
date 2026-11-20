@@ -44,7 +44,7 @@ import net.minecraft.util.Util;
 public final class VoidedPipeline {
 	/** Vanilla's shader (vertex and fragment), read at runtime. */
 	public static final Identifier VANILLA_SHADER = Identifier.withDefaultNamespace("core/rendertype_end_portal");
-	/** Our fragment shader id: only {@link Source} knows it, as the patched vanilla source. */
+	/** Our shader id (vertex and fragment): only {@link Source} knows it, as the patched vanilla sources. */
 	public static final Identifier FRAGMENT = TrimsGalore.id("core/voided");
 	/** The end portal's 15 star layers (vanilla's {@code pipeline/end_portal}; the gateway uses 16). */
 	public static final int PORTAL_LAYERS = 15;
@@ -55,11 +55,11 @@ public final class VoidedPipeline {
 		.withBindGroupLayout(BindGroupLayouts.PROJECTION)
 		.withBindGroupLayout(BindGroupLayouts.DYNAMIC_TRANSFORMS)
 		.withBindGroupLayout(BindGroupLayouts.FOG)
-		.withVertexShader(VANILLA_SHADER)
+		.withVertexShader(FRAGMENT)
 		.withFragmentShader(FRAGMENT)
 		.withBindGroupLayout(BindGroupLayouts.SAMPLER0_SAMPLER1_SAMPLER2)
 		.withShaderDefine("PORTAL_LAYERS", PORTAL_LAYERS)
-		.withVertexBinding(0, DefaultVertexFormat.POSITION)
+		.withVertexBinding(0, DefaultVertexFormat.POSITION_TEX)
 		.withPrimitiveTopology(PrimitiveTopology.QUADS)
 		.withColorTargetState(ColorTargetState.DEFAULT)
 		.withDepthStencilState(DepthStencilState.DEFAULT)
@@ -111,7 +111,7 @@ public final class VoidedPipeline {
 		failed = true;
 		ResourceManager resources = Minecraft.getInstance().getResourceManager();
 		try (Source source = new Source(resources)) {
-			if (source.patched.isEmpty()) {
+			if (source.patched.isEmpty() || source.patchedVertex.isEmpty()) {
 				TrimsGalore.LOGGER.error("Voided: vanilla's end portal shader has an unexpected shape; Voided trims draw unstyled");
 				return false;
 			}
@@ -202,8 +202,8 @@ public final class VoidedPipeline {
 		} else {
 			id = TrimsGalore.id("voided_colors/" + nextColorId++);
 		}
-		NativeImage image = new NativeImage(VoidedColors.TEXELS, 1, false);
-		for (int x = 0; x < VoidedColors.TEXELS; x++) {
+		NativeImage image = new NativeImage(VoidedColors.STRIP_TEXELS, 1, false);
+		for (int x = 0; x < VoidedColors.STRIP_TEXELS; x++) {
 			image.setPixel(x, 0, key.texels()[x]);
 		}
 		DynamicTexture texture = new DynamicTexture(id::toString, image);
@@ -218,11 +218,13 @@ public final class VoidedPipeline {
 		private final Map<Identifier, CachedIncludeSource> includes;
 		final String vanilla;
 		final Optional<String> patched;
+		final Optional<String> patchedVertex;
 
 		Source(ResourceManager resources) throws IOException {
 			this.resources = resources;
 			this.vanilla = read(VANILLA_SHADER, ShaderType.FRAGMENT);
 			this.patched = VoidedShaderPatch.patch(vanilla);
+			this.patchedVertex = VoidedShaderPatch.patchVertex(read(VANILLA_SHADER, ShaderType.VERTEX));
 			this.includes = ShaderManager.listAllIncludes(resources);
 		}
 
@@ -236,6 +238,9 @@ public final class VoidedPipeline {
 		public String getShader(Identifier id, ShaderType type) {
 			if (id.equals(FRAGMENT) && type == ShaderType.FRAGMENT) {
 				return patched.orElse(null);
+			}
+			if (id.equals(FRAGMENT) && type == ShaderType.VERTEX) {
+				return patchedVertex.orElse(null);
 			}
 			try {
 				return read(id, type);

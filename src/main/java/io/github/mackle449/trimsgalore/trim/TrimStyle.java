@@ -40,8 +40,10 @@ public record TrimStyle(Ingredient additive, StyleEffect effect, Component descr
 		StyleEffect.CODEC.fieldOf("effect").forGetter(TrimStyle::effect),
 		ComponentSerialization.CODEC.fieldOf("description").forGetter(TrimStyle::description),
 		Codec.BOOL.optionalFieldOf("special", false).forGetter(TrimStyle::special),
-		Codec.BOOL.optionalFieldOf(LEGACY_UNCOLORED, false).forGetter(style -> false) // read only; never written
-	).apply(i, (additive, effect, description, special, legacy) -> new TrimStyle(additive, effect, description, special || legacy))).validate(style -> !style.special() || style.effect().supportsSpecial()
+		Codec.BOOL.optionalFieldOf(LEGACY_UNCOLORED, false).forGetter(style -> false), // read only; never written
+		// Step 1 declared these in every style JSON but never decoded them, so in game every style_params was clamped away.
+		StyleParamSpec.MAP.optionalFieldOf("params", Map.of()).forGetter(TrimStyle::params)
+	).apply(i, (additive, effect, description, special, legacy, params) -> new TrimStyle(additive, effect, description, special || legacy, params))).validate(style -> !style.special() || style.effect().supportsSpecial()
 		? DataResult.success(style)
 		: DataResult.error(() -> "special is not supported by effect " + style.effect().kind().id()));
 

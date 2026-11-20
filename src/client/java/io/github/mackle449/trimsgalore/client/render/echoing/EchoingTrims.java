@@ -9,6 +9,7 @@ import io.github.mackle449.trimsgalore.client.render.StyleSettings;
 import io.github.mackle449.trimsgalore.client.render.TrimOverlays;
 import io.github.mackle449.trimsgalore.trim.ResolvedTrim;
 import io.github.mackle449.trimsgalore.trim.StyleEffect;
+import io.github.mackle449.trimsgalore.trim.StyleParams;
 import io.github.mackle449.trimsgalore.trim.TrimPalette;
 import io.github.mackle449.trimsgalore.trim.TrimResolver;
 import io.github.mackle449.trimsgalore.trim.TrimStyle;
@@ -94,7 +95,13 @@ public final class EchoingTrims {
 
 	/** The Echoing frame key of {@code base} now: lit base ({@code glow} false) or speck overlay. */
 	public static CustomTrimTextureCache.EchoKey key(Identifier base, TrimPalette palette, EchoingAnimation animation, boolean glow) {
-		return new CustomTrimTextureCache.EchoKey(base, palette, animation, animation.frameAt(StyleRenderer.clientTime()), glow);
+		return key(base, palette, animation, StyleEffect.Echoing.DEFAULT_BREATHING_SPEED, glow);
+	}
+
+	/** As above at a trim's own breathing speed (the frame, which the key carries, is where the speed shows). */
+	public static CustomTrimTextureCache.EchoKey key(Identifier base, TrimPalette palette, EchoingAnimation animation, double speed,
+		boolean glow) {
+		return new CustomTrimTextureCache.EchoKey(base, palette, animation, animation.frameAt(StyleRenderer.clientTime(), speed), glow);
 	}
 
 	/**
@@ -103,8 +110,14 @@ public final class EchoingTrims {
 	 */
 	public static Optional<CustomTrimTextureCache.EchoKey> key(Identifier base, Optional<Holder<TrimStyle>> style,
 		Optional<TrimPalette> colors, boolean glow) {
-		return echoing(style).flatMap(EchoingTrims::animation)
-			.flatMap(animation -> colors.map(p -> key(base, p, animation, glow)));
+		return key(base, style, Optional.empty(), colors, glow);
+	}
+
+	/** As above for a trim with params (its breathing speed). */
+	public static Optional<CustomTrimTextureCache.EchoKey> key(Identifier base, Optional<Holder<TrimStyle>> style,
+		Optional<StyleParams> params, Optional<TrimPalette> colors, boolean glow) {
+		return StyleSettings.effect(style, params).filter(StyleEffect.Echoing.class::isInstance).map(StyleEffect.Echoing.class::cast)
+			.flatMap(effect -> animation(effect).flatMap(animation -> colors.map(p -> key(base, p, animation, effect.breathingSpeed(), glow))));
 	}
 
 	/** The lit base key of a worn Echoing trim (what the armor texture wrap swaps in). */
@@ -112,7 +125,7 @@ public final class EchoingTrims {
 		if (!isEchoing(trim.style())) {
 			return Optional.empty();
 		}
-		return key(base, trim.style(), TrimOverlays.palette(trim, equipmentAssetId), false);
+		return key(base, trim.style(), trim.params(), TrimOverlays.palette(trim, equipmentAssetId), false);
 	}
 
 	/**
@@ -134,7 +147,8 @@ public final class EchoingTrims {
 		}
 		Minecraft minecraft = Minecraft.getInstance();
 		double t = StyleRenderer.clientTime();
-		int frame = animation.get().frameAt(t);
+		double breathing = effect.get().breathingSpeed();
+		int frame = animation.get().frameAt(t, breathing);
 		Optional<CustomTrimTextureCache.Entry> entry = Optional.empty();
 		OptionalInt entity = entityId(state, t);
 		if (entity.isPresent()) {
@@ -151,7 +165,7 @@ public final class EchoingTrims {
 				long tick = (long) Math.floor(t);
 				if (!EchoBlooms.passive(group, tick, timing).isEmpty()) {
 					entry = CustomTrimTextures.cache().getOrBuild(minecraft.getResourceManager(), new CustomTrimTextureCache.EchoPassiveKey(
-						baseTexture, palette.get(), animation.get(), animation.get().frameAt(tick), group, tick, timing));
+						baseTexture, palette.get(), animation.get(), animation.get().frameAt(tick, breathing), group, tick, timing));
 				}
 			}
 		}

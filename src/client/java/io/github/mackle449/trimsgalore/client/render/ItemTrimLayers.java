@@ -117,7 +117,7 @@ public final class ItemTrimLayers {
 		// Echoing: the lit sculk frame (specks come in appendTrimOverlay); Slime: the scrolling gradient; magmatic and
 		// gateway: this frame's recolor of the same base; else the (pulsed) palette.
 		CustomTrimTextureCache.TextureKey key = resolved
-			.<CustomTrimTextureCache.TextureKey>flatMap(t -> EchoingTrims.key(base.get(), t.style(), Optional.of(palette), false))
+			.<CustomTrimTextureCache.TextureKey>flatMap(t -> EchoingTrims.key(base.get(), t.style(), t.params(), Optional.of(palette), false))
 			.or(() -> resolved.flatMap(t -> SlimeTrims.key(base.get(), t.palette(), t.style(), t.params(), Optional.of(palette), CustomTrimTextureCache.Kind.TRIM))
 				.map(k -> (CustomTrimTextureCache.TextureKey) k))
 			.or(() -> resolved.flatMap(t -> LavaTrims.animated(t.palette(), t.style(), t.params())
@@ -186,7 +186,9 @@ public final class ItemTrimLayers {
 	 */
 	public static void appendTrimOverlay(ItemStackRenderState state, ItemStack stack, TrimPalette palette,
 		ModelRenderProperties properties, Matrix4fc localTransform, ItemDisplayContext displayContext) {
-		Optional<OverlayMask> mask = trimOverlay(stack);
+		Optional<ResolvedTrim> resolvedTrim = TrimResolver.resolve(stack);
+		Optional<OverlayMask> mask = resolvedTrim.flatMap(trim ->
+			StyleRenderer.overlay(trim.palette(), trim.style(), trim.params(), Optional.of(palette)));
 		Equippable equippable = stack.get(DataComponents.EQUIPPABLE);
 		if (equippable == null) {
 			return;
@@ -195,7 +197,7 @@ public final class ItemTrimLayers {
 		Optional<ResolvedTrim> resolved = TrimResolver.resolve(stack);
 		Optional<Identifier> echoBase = baseTexture(equippable.slot());
 		Optional<CustomTrimTextureCache.EchoKey> echo = resolved.flatMap(t -> echoBase.flatMap(b ->
-			EchoingTrims.key(b, t.style(), Optional.of(palette), true)));
+			EchoingTrims.key(b, t.style(), t.params(), Optional.of(palette), true)));
 		if (echo.isPresent()) {
 			appendOverlay(state, echoBase.get(), echo.get(), 0xFFFFFFFF, properties, localTransform, displayContext);
 			return;
@@ -204,7 +206,8 @@ public final class ItemTrimLayers {
 			return;
 		}
 		baseTexture(equippable.slot()).ifPresent(base ->
-			appendOverlay(state, base, mask.get(), TrimOverlays.color(mask.get(), TrimResolver.resolve(stack).flatMap(ResolvedTrim::style), palette),
+			appendOverlay(state, base, mask.get(),
+				TrimOverlays.color(mask.get(), resolvedTrim.flatMap(ResolvedTrim::style), resolvedTrim.flatMap(ResolvedTrim::params), palette),
 				properties, localTransform, displayContext));
 	}
 
@@ -216,7 +219,7 @@ public final class ItemTrimLayers {
 	public static boolean appendOverlay(ItemStackRenderState state, Identifier baseTexture, OverlayMask mask, int color,
 		ModelRenderProperties properties, Matrix4fc localTransform, ItemDisplayContext displayContext) {
 		return appendOverlay(state, baseTexture, new CustomTrimTextureCache.OverlayKey(baseTexture, mask, TrimOverlays.frameNow(mask)),
-			color, properties, localTransform, displayContext);
+			color, mask.fullBright(), properties, localTransform, displayContext);
 	}
 
 	/**
@@ -225,6 +228,12 @@ public final class ItemTrimLayers {
 	 */
 	public static boolean appendOverlay(ItemStackRenderState state, Identifier baseTexture, CustomTrimTextureCache.TextureKey key,
 		int color, ModelRenderProperties properties, Matrix4fc localTransform, ItemDisplayContext displayContext) {
+		return appendOverlay(state, baseTexture, key, color, true, properties, localTransform, displayContext);
+	}
+
+	/** As above; {@code fullBright} false draws the overlay with world light (twinkling {@code glow} off). */
+	public static boolean appendOverlay(ItemStackRenderState state, Identifier baseTexture, CustomTrimTextureCache.TextureKey key,
+		int color, boolean fullBright, ModelRenderProperties properties, Matrix4fc localTransform, ItemDisplayContext displayContext) {
 		Minecraft minecraft = Minecraft.getInstance();
 		CustomTrimTextureCache cache = CustomTrimTextures.cache();
 		Optional<CustomTrimTextureCache.AlphaMask> geometry = cache.trimAlpha(minecraft.getResourceManager(), baseTexture);
@@ -235,9 +244,10 @@ public final class ItemTrimLayers {
 		if (entry.isEmpty()) {
 			return false;
 		}
-		ItemTrimQuads.Baked baked = quads(cache).getOverlay(entry.get().textureLocation(), geometry.get());
+		ItemTrimQuads.Baked baked = quads(cache).getOverlay(entry.get().textureLocation(), geometry.get(), fullBright);
 		state.appendModelIdentityElement(key);
 		state.appendModelIdentityElement(color);
+		state.appendModelIdentityElement(fullBright);
 		state.setAnimated();
 		ItemStackRenderState.LayerRenderState layer = state.newLayer();
 		layer.tintLayers().add(color);

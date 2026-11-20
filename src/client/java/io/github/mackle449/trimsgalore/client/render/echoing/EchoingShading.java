@@ -105,18 +105,31 @@ public final class EchoingShading {
 
 	/** The bloom color {@code H} for strength {@code b > 0}. */
 	public static int bloomColor(Shades shades, double v, double b) {
+		return bloomColor(shades, v, b, -1);
+	}
+
+	/** As above; {@code bloomShade} 0-7 draws every bloom in that palette shade instead (the {@code bloom_color} "palette" option). */
+	public static int bloomColor(Shades shades, double v, double b, int bloomShade) {
+		if (bloomShade >= 0) {
+			return shades.at(bloomShade);
+		}
 		return b > HOT_THRESHOLD ? shades.hot() : shades.at(Math.max(0, v - BLOOM_LIFT * b));
 	}
 
 	/** The full-bright overlay color and alpha ({@code a}, {@code O} above) for index {@code v} and bloom {@code b}. */
 	public static int overlay(Shades shades, double v, double b) {
+		return overlay(shades, v, b, -1);
+	}
+
+	/** As above with the bloom color option ({@link #bloomColor(Shades, double, double, int)}). */
+	public static int overlay(Shades shades, double v, double b, int bloomShade) {
 		int c = shades.at(v);
 		double g = glow(v);
 		double bloom = Math.clamp(b, 0.0, 1.0);
 		if (bloom <= 0) {
 			return alpha(g) << 24 | (c & 0xFFFFFF);
 		}
-		int h = bloomColor(shades, v, bloom);
+		int h = bloomColor(shades, v, bloom, bloomShade);
 		double a = g + bloom - g * bloom;
 		double wc = g * (1 - bloom) / a;
 		double wh = bloom / a;
@@ -166,12 +179,18 @@ public final class EchoingShading {
 	 */
 	public static int[] paintOverlay(int[] trimAlpha, int width, int height, Shades shades, EchoingAnimation animation, int frame,
 		Field field) {
+		return paintOverlay(trimAlpha, width, height, shades, animation, frame, field, -1);
+	}
+
+	/** As above with the bloom color option ({@link #bloomColor(Shades, double, double, int)}). */
+	public static int[] paintOverlay(int[] trimAlpha, int width, int height, Shades shades, EchoingAnimation animation, int frame,
+		Field field, int bloomShade) {
 		int[] out = new int[trimAlpha.length];
 		for (int y = 0; y < height; y++) {
 			for (int x = 0; x < width; x++) {
 				int i = y * width + x;
 				if (trimAlpha[i] != 0) {
-					int o = overlay(shades, animation.index(frame, x, y), field == null ? 0 : field.at(x, y));
+					int o = overlay(shades, animation.index(frame, x, y), field == null ? 0 : field.at(x, y), bloomShade);
 					int a = (o >>> 24) * trimAlpha[i] / 255;
 					out[i] = a << 24 | (o & 0xFFFFFF);
 				}

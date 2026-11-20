@@ -78,12 +78,6 @@ class StyleSettingsTest {
 	}
 
 	@Test
-	void paramsOfStep2bAreIgnoredHere() {
-		assertEquals(new StyleEffect.Twinkling(), apply(new StyleEffect.Twinkling(), "size", "cross", "glow", 1, "shape", "blink"));
-		assertEquals(new StyleEffect.EndPortal(), apply(new StyleEffect.EndPortal(), "star_speed", 3.0, "layers", 4, "anchor", "armor"));
-	}
-
-	@Test
 	void pulsingPeriod() {
 		StyleEffect.Pulsing p = (StyleEffect.Pulsing) apply(new StyleEffect.Pulsing(40, 7f), "period_ticks", 100);
 		assertEquals(100, p.periodTicks());

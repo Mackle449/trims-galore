@@ -24,4 +24,19 @@ public interface OverlayMask {
 	/** Fills {@code outRgb} (width * height, 0xRRGGBB) with this step's colors; only called when {@link #colored}. */
 	default void fillColors(long frame, int width, int height, int[] outRgb) {
 	}
+
+	/** True if the overlay draws full-bright (standard); false = it takes world light. */
+	default boolean fullBright() {
+		return true;
+	}
+
+	/** True if {@link #fillColors(long, int, int, int[], int[])} needs the trim texture's own shade index per texel. */
+	default boolean needsShadeIndices() {
+		return false;
+	}
+
+	/** As {@link #fillColors(long, int, int, int[])} given each texel's own palette shade index (0-7, row-major). */
+	default void fillColors(long frame, int width, int height, int[] shadeIndex, int[] outRgb) {
+		fillColors(frame, width, height, outRgb);
+	}
 }
