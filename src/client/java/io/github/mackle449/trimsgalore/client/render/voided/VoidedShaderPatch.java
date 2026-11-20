@@ -37,9 +37,9 @@ public final class VoidedShaderPatch {
 		float trimsgalore_starSpeed() {
 		    vec3 hi = texelFetch(%1$s, ivec2(%2$d, 0), 0).rgb;
 		    float lo = texelFetch(%1$s, ivec2(%3$d, 0), 0).r;
-		    return (hi.r * 65280.0 + lo * 255.0) / 65535.0 * %4$s;
+		    return floor(hi.r * 65280.0 + lo * 255.0 + 0.5) / %4$s;
 		}
-		""".formatted(COLORS_SAMPLER, VoidedColors.TEXELS, VoidedColors.TEXELS + 1, VoidedColors.RANGE + ".0");
+		""".formatted(COLORS_SAMPLER, VoidedColors.TEXELS, VoidedColors.TEXELS + 1, "8192.0");
 
 	private static final Pattern POSITION_IN = Pattern.compile("layout\\s*\\(\\s*location\\s*=\\s*0\\s*\\)\\s*in\\s+vec3\\s+Position\\s*;");
 	private static final Pattern TEX_PROJ = Pattern.compile("texProj0\\s*=\\s*projection_from_position\\s*\\(\\s*gl_Position\\s*\\)\\s*;");

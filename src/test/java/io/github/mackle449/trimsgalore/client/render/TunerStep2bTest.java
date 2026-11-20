@@ -167,7 +167,9 @@ class TunerStep2bTest {
 		}
 		// A pixel is just the source; the others spread it (more lit pixels).
 		TwinklingMask pixel = mask(apply(standard, "size", "pixel"));
-		assertEquals(pixel.source(5, 9, 3.0) > 0 ? 1.0 : 0.0, pixel.source(5, 9, 3.0) > 0 ? 1.0 : 0.0);
+		for (int x = 0; x < 8; x++) {
+			assertEquals(pixel.source(x, 9, 3.0), pixel.alpha(x, 9, 3.0), 1e-12, "a pixel kernel is the source itself");
+		}
 		assertTrue(count(tiles[1]) > count(tiles[0]) && count(tiles[2]) > count(tiles[0]) && count(tiles[3]) > count(tiles[0]));
 		// The cross reaches two pixels straight out where the halo does not.
 		boolean reach = false;
@@ -318,16 +320,17 @@ class TunerStep2bTest {
 		float[] colors = VoidedColors.layerColors(PAL, VANILLA, 2f);
 		int[] plain = VoidedColors.encode(colors);
 		assertEquals(VoidedColors.STRIP_TEXELS, plain.length);
-		assertEquals(1f, VoidedColors.decodeSpeed(plain), 8f / 65535);
+		assertEquals(1f, VoidedColors.decodeSpeed(plain), "the default speed decodes exactly");
+		assertEquals(1f, VoidedColors.decodeSpeed(VoidedColors.encode(VoidedColors.withSettings(colors, 1f, true))));
 		assertFalse(VoidedColors.decodeArmor(plain));
 		assertArrayEquals(plain, VoidedColors.encode(VoidedColors.withSettings(colors, 1f, false)), "the defaults add nothing");
 		int[] fast = VoidedColors.encode(VoidedColors.withSettings(colors, 3f, true));
-		assertEquals(3f, VoidedColors.decodeSpeed(fast), 8f / 65535);
+		assertEquals(3f, VoidedColors.decodeSpeed(fast), 1e-3);
 		assertTrue(VoidedColors.decodeArmor(fast));
 		assertFalse(Arrays.equals(plain, fast), "the strip (the cache key of the color texture) changes");
 		assertFalse(Arrays.equals(plain, VoidedColors.encode(VoidedColors.withSettings(colors, 3f, false))));
 		assertFalse(Arrays.equals(VoidedColors.encode(VoidedColors.withSettings(colors, 3f, false)), fast));
-		assertEquals(8f, VoidedColors.decodeSpeed(VoidedColors.encode(VoidedColors.withSettings(colors, 8f, false))), 8f / 65535);
+		assertEquals(8f, VoidedColors.decodeSpeed(VoidedColors.encode(VoidedColors.withSettings(colors, 8f, false))), 1e-3);
 		// The colors themselves decode as before.
 		float[] decoded = VoidedColors.decode(fast);
 		for (int i = 0; i < colors.length; i++) {

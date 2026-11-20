@@ -149,6 +149,14 @@ public final class CustomTrimTextureCache {
 	private final LruCache<TextureKey, Entry> cache;
 	/** Base textures' alpha channels (one per base: a handful, a few KiB each), for building overlay frames. */
 	private final Map<Identifier, Optional<AlphaMask>> trimAlpha = new HashMap<>();
+	/** Own-shade index per texel of a base texture (twinkling color under), bounded like the other caches. */
+	private static final int MAX_SHADE_INDEX_TEXTURES = 96;
+	private final Map<Identifier, int[]> shadeIndexCache = new java.util.LinkedHashMap<>(16, 0.75f, true) {
+		@Override
+		protected boolean removeEldestEntry(Map.Entry<Identifier, int[]> eldest) {
+			return size() > MAX_SHADE_INDEX_TEXTURES;
+		}
+	};
 	/** Overlay steps held per (base, mask) stream, least recently used first (see {@link #trimOverlaySteps}). */
 	private final Map<OverlayStream, Set<Long>> overlaySteps = new HashMap<>();
 	/** Slime steps held per stream (the key with phase 0), least recently used first (see {@link #trimSlimeSteps}). */
@@ -257,6 +265,7 @@ public final class CustomTrimTextureCache {
 		slimeSteps.clear();
 		cache.clear();
 		trimAlpha.clear();
+		shadeIndexCache.clear();
 	}
 
 	private void release(Entry entry) {
@@ -325,7 +334,7 @@ public final class CustomTrimTextureCache {
 	}
 
 	/** White (or the mask's own colors) pixels with alpha = the mask's intensity for one frame (only trim pixels can be non-zero). */
-	private static NativeImage overlayFrame(ResourceManager resources, AlphaMask base, Identifier baseTexture, OverlayMask mask, long frame)
+	private NativeImage overlayFrame(ResourceManager resources, AlphaMask base, Identifier baseTexture, OverlayMask mask, long frame)
 		throws IOException {
 		int[] alpha = new int[base.alpha().length];
 		mask.fill(frame, base.width(), base.height(), base.alpha(), alpha);
@@ -351,7 +360,11 @@ public final class CustomTrimTextureCache {
 	 * Each texel's own palette shade (0-7, row-major) of a trim base texture: the base mapped to a palette whose shade i is
 	 * the color {@code 0xFF0000 + i}, so the shade is the blue channel (a texel outside the base palette reads shade 0).
 	 */
-	private static int[] shadeIndices(ResourceManager resources, Identifier baseTexture, AlphaMask base) throws IOException {
+	private int[] shadeIndices(ResourceManager resources, Identifier baseTexture, AlphaMask base) throws IOException {
+		int[] known = shadeIndexCache.get(baseTexture);
+		if (known != null) {
+			return known;
+		}
 		int[] marks = new int[TrimPalette.SIZE];
 		for (int i = 0; i < marks.length; i++) {
 			marks[i] = 0xFF000000 | 0xFF0000 | i;
@@ -365,6 +378,7 @@ public final class CustomTrimTextureCache {
 				}
 			}
 		}
+		shadeIndexCache.put(baseTexture, out);
 		return out;
 	}
 

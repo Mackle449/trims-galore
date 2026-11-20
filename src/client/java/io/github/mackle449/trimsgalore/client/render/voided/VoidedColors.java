@@ -29,6 +29,8 @@ public final class VoidedColors {
 	 * "armor". A color array of {@link #LAYERS} x 3 floats means speed 1, screen; two more floats are speed and anchor.
 	 */
 	public static final int STRIP_TEXELS = TEXELS + 2;
+	/** Star speed is stored as {@code round(speed * 8192)} in 16 bits (a power of two, so speed 1 is exact; 8 clamps to 65535). */
+	public static final double SPEED_SCALE = 8192.0;
 	/** Floats in a color array that also carries the settings: 48 colors, star speed, anchor (1 = armor). */
 	public static final int WITH_SETTINGS = LAYERS * 3 + 2;
 
@@ -109,7 +111,7 @@ public final class VoidedColors {
 		}
 		float speed = colors.length >= WITH_SETTINGS ? colors[LAYERS * 3] : 1f;
 		boolean armor = colors.length >= WITH_SETTINGS && colors[LAYERS * 3 + 1] > 0.5f;
-		int q = (int) Math.round(Math.clamp(speed / RANGE, 0.0, 1.0) * 65535.0);
+		int q = (int) Math.round(Math.clamp(speed * SPEED_SCALE, 0.0, 65535.0));
 		out[TEXELS] = ARGB.color(255, q >> 8, armor ? 255 : 0, 0);
 		out[TEXELS + 1] = ARGB.color(255, q & 0xFF, 0, 0);
 		return out;
@@ -117,7 +119,7 @@ public final class VoidedColors {
 
 	/** The star speed a strip carries (for tests; what the shader decodes from texels 32 and 33). */
 	public static float decodeSpeed(int[] texels) {
-		return (float) ((ARGB.red(texels[TEXELS]) * 256 + ARGB.red(texels[TEXELS + 1])) / 65535.0 * RANGE);
+		return (float) ((ARGB.red(texels[TEXELS]) * 256 + ARGB.red(texels[TEXELS + 1])) / SPEED_SCALE);
 	}
 
 	/** True if a strip is anchored to the armor (the flag the vertex shader reads). */
