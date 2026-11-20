@@ -30,17 +30,16 @@ gem (#68), trim shards (#69), journal designs (#70), tuner 2a (#71) merged. Next
 - 2026-11-19 #70 journal designs: offhand written template saves its design (own list, cap 32); JournalData disk
   `{entries, designs}` (old forms load); C2S `journal_design_rename`/`_delete`; station "Journal..." popup loads one.
 ## Next
-0. User checks in game: station Journal popup + Write onto blank, journal designs page, recipes (#69/#70).
+0. User checks in game: station Journal popup + Write onto blank, journal designs, recipes (#69/#70), tuner 2a.
 1. Tuner 2b: port missing features from the workbench (pulsing loop/smooth, twinkling blink/sizes/colors incl. "under"/glow,
    voided star speed/layers/anchor, echoing breathing/idle/triggers/bloom color) + one client GameTest; the 2b PR also
    writes the 2026-11-20 decisions into dust-tuner.md. Then step 3 (block + screen; must sync pigments + tuning to clients, map the bill to items, cap/cache `nearest()` (O(n^3)), lenient param names).
    Journal gaps: tuner loading, tuned dust preview, mortar parts. Advancements last.
-2. User to see Slime, rainbow Pulsing, Twinkling, Magmatic in game. Station polish (mocked v106): no swatch digits,
-   "Shades" preview, < > arrows; then step 4 (3D viewer). Drafts: `trim-removal.md`, `dust-separator.md`.
+2. Station polish (mocked v106): no swatch digits, "Shades" preview, < > arrows; step 4 (3D viewer); drafts in docs/plans.
 3. Textures: user draws in workbench Paint (db `sprites`, pulled to repo). Workbench (v164; Paint: stylish_gem, trim shards may be redrawn): https://claude.ai/artifact/GYzpwdBMmn2zx4cJGn34gx
 
 ## Gotchas / don'ts
-- See `docs/claude/architecture.md` (data, wire ids, mixins, test notes); keep it at 80 lines or fewer.
-- Client GameTest screenshots live in the worker's worktree (wiped by the next run, removed at merge): review first.
+- See `docs/claude/architecture.md` (data, wire ids, mixins, tests; <= 80 lines). Client GameTest screenshots live
+  in the worker's worktree (wiped by the next run, removed at merge): review first.
 - GitHub: push/gh need `GH_TOKEN=$(gh auth token -u Mackle449)` (account mismatch); plain `git fetch` too
   (`git -c credential.helper= -c "credential.helper=!gh auth git-credential" fetch`), or `ship merge` can't re-park.
