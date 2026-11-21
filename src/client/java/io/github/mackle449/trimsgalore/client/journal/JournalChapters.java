@@ -207,7 +207,7 @@ final class JournalChapters {
 
 		Recipe journal() {
 			return new Recipe(title("journal"), Kind.CRAFT, grid(item(Items.BOOK), template()),
-				new ItemStack(TrimsGaloreItems.TRIMMING_JOURNAL), levels.recipe(TrimsGalore.id("trimming_journal")), note("journal.note"));
+				new ItemStack(TrimsGaloreItems.TRIMMING_JOURNAL), levels.recipe(TrimsGalore.id("trimming_journal")), Optional.empty());
 		}
 
 		Recipe dustTrim() {
