@@ -12,12 +12,14 @@ import net.minecraft.resources.Identifier;
 /**
  * The Dust Tuner's price: pure and deterministic (same design, count, pigments and tuning = same bill), so the
  * server prices a craft itself and the client previews with the same function. A port of the workbench's
- * {@code mixCands} / {@code priceMixes} / {@code tuBill} (pinned by JUnit fixtures from a node script).
+ * {@code plMix3} (price, scheme C) / {@code mixCands} (color) / {@code plPick} (pinned by JUnit fixtures from a node script).
  *
  * <p>Every (material, shade) of the {@link PigmentTable} is a point in OKLab chroma (a, b), ordered by material id
- * ({@code namespace:path} text, as the workbench) then shade; none is dropped. A design shade's candidates are every
- * single point, every pair whose projection falls strictly inside its segment and every triangle of the 12 nearest
- * points containing it; those within {@link DustTuning#mixTolerance()} of the best distance stay. {@code pickMixes}
+ * ({@code namespace:path} text, as the workbench) then shade; none is dropped. The <b>price</b> of a design shade
+ * (scheme C) is a mix of 1-2 points in full OKLab, lightness weighted by {@link DustTuning#mixLightness()}: every single
+ * point and every pair whose projection falls strictly inside its segment; those within
+ * {@link DustTuning#mixTolerance()} of the best distance stay. The <b>color</b> uses the older chroma-only candidates
+ * (also every triangle of the 12 nearest points containing the shade's (a, b)). {@code pickMixes}
  * then picks one per shade so the design needs as few distinct materials as possible. The bill is
  * {@link DustTuning#itemsPerMaterial()} x count of each material any pick uses, plus the style's additive, glow ink
  * and one base item (stylish gem) per craft.
@@ -61,7 +63,7 @@ public final class DustPricing {
 			double[] lab = Oklab.fromArgb(argb);
 			labs.add(lab);
 			List<Cand> all = candidates(points, lab[1], lab[2], tuning);
-			perShade.add(all);
+			perShade.add(priceCandidates(points, lab, tuning));
 			Cand best = all.get(0);
 			for (Cand c : all) {
 				if (c.d < best.d - KEY_EPS) {
@@ -106,6 +108,7 @@ public final class DustPricing {
 	/** The table's points, material id then shade; {@code material[i]} indexes {@code materials}. */
 	private static final class Points {
 		final List<Identifier> materials = new ArrayList<>();
+		final double[] l;
 		final double[] a;
 		final double[] b;
 		final int[] material;
@@ -115,6 +118,7 @@ public final class DustPricing {
 			List<Pigment> sorted = new ArrayList<>(table.pigments().values());
 			sorted.sort(Comparator.comparing(p -> p.material().toString())); // namespace:path, like the workbench
 			size = sorted.size() * Pigment.SHADES;
+			l = new double[size];
 			a = new double[size];
 			b = new double[size];
 			material = new int[size];
@@ -123,6 +127,7 @@ public final class DustPricing {
 				int m = materials.size();
 				materials.add(pigment.material());
 				for (Pigment.Lab lab : pigment.shades()) {
+					l[n] = lab.l();
 					a[n] = lab.a();
 					b[n] = lab.b();
 					material[n] = m;
@@ -155,6 +160,66 @@ public final class DustPricing {
 			b = sb;
 			mats = Arrays.stream(pts).map(i -> p.material[i]).distinct().sorted().toArray();
 		}
+	}
+
+	/**
+	 * The price's candidates (scheme C "mix + lightness"): singles and pairs (projection strictly inside) in full OKLab
+	 * with lightness scaled by sqrt({@link DustTuning#mixLightness()}), no triples, within the tolerance of the best.
+	 * {@code Cand.d} is the distance in that space; the dust's color never uses these.
+	 */
+	private static List<Cand> priceCandidates(Points p, double[] lab, DustTuning tuning) {
+		int n = p.size;
+		double w = Math.sqrt(tuning.mixLightness());
+		double[] vl = new double[n];
+		for (int i = 0; i < n; i++) {
+			vl[i] = p.l[i] * w;
+		}
+		double tl = lab[0] * w;
+		double ta = lab[1];
+		double tb = lab[2];
+		List<Cand> all = new ArrayList<>();
+		for (int i = 0; i < n; i++) {
+			all.add(new Cand(p, Math.sqrt(sq(tl - vl[i]) + sq(ta - p.a[i]) + sq(tb - p.b[i])), new int[] {i}, new double[] {1}));
+		}
+		if (tuning.maxPigments() >= 2) {
+			for (int i = 0; i < n; i++) {
+				for (int j = i + 1; j < n; j++) {
+					double el = vl[j] - vl[i];
+					double ea = p.a[j] - p.a[i];
+					double eb = p.b[j] - p.b[i];
+					double l2 = el * el + ea * ea + eb * eb;
+					if (l2 < 1e-12) {
+						continue;
+					}
+					double u = ((tl - vl[i]) * el + (ta - p.a[i]) * ea + (tb - p.b[i]) * eb) / l2;
+					if (u <= 0 || u >= 1) {
+						continue;
+					}
+					double d = Math.sqrt(sq(tl - (vl[i] + u * el)) + sq(ta - (p.a[i] + u * ea)) + sq(tb - (p.b[i] + u * eb)));
+					all.add(new Cand(p, d, new int[] {i, j}, new double[] {1 - u, u}));
+				}
+			}
+		}
+		return withinTolerance(all, tuning);
+	}
+
+	private static double sq(double x) {
+		return x * x;
+	}
+
+	private static List<Cand> withinTolerance(List<Cand> all, DustTuning tuning) {
+		double best = Double.POSITIVE_INFINITY;
+		for (Cand c : all) {
+			best = Math.min(best, c.d);
+		}
+		double limit = best + tuning.mixTolerance();
+		List<Cand> kept = new ArrayList<>();
+		for (Cand c : all) {
+			if (c.d <= limit) {
+				kept.add(c);
+			}
+		}
+		return kept;
 	}
 
 	/** Singles, pairs (projection strictly inside) and triples (12 nearest points) within the tolerance of the best. */
@@ -213,18 +278,7 @@ public final class DustPricing {
 				}
 			}
 		}
-		double best = Double.POSITIVE_INFINITY;
-		for (Cand c : all) {
-			best = Math.min(best, c.d);
-		}
-		double limit = best + tuning.mixTolerance();
-		List<Cand> kept = new ArrayList<>();
-		for (Cand c : all) {
-			if (c.d <= limit) {
-				kept.add(c);
-			}
-		}
-		return kept;
+		return withinTolerance(all, tuning);
 	}
 
 	/**

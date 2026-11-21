@@ -507,34 +507,36 @@
 			],
 			"picks": [
 				{
-					"minecraft:lapis": 1
+					"minecraft:amethyst": 0.6363194816676649,
+					"minecraft:lapis": 0.363680518332335
 				},
 				{
-					"minecraft:amethyst": 0.27313683304718295,
-					"minecraft:lapis": 0.726863166952817
+					"minecraft:amethyst": 0.5632430201797172,
+					"minecraft:lapis": 0.4367569798202829
 				},
 				{
-					"minecraft:lapis": 1
+					"minecraft:amethyst": 0.3969946575998343,
+					"minecraft:lapis": 0.6030053424001657
 				},
 				{
-					"minecraft:amethyst": 0.3571492357281344,
-					"minecraft:emerald": 0.6428507642718656
+					"minecraft:amethyst": 0.32575029633883024,
+					"minecraft:emerald": 0.6742497036611698
 				},
 				{
-					"minecraft:emerald": 0.8287292237731927,
-					"minecraft:gold": 0.17127077622680728
+					"minecraft:emerald": 0.6050969427302448,
+					"minecraft:gold": 0.3949030572697551
 				},
 				{
-					"minecraft:emerald": 0.5265893828187945,
-					"minecraft:gold": 0.4734106171812055
+					"minecraft:emerald": 0.6608159206326735,
+					"minecraft:gold": 0.33918407936732653
 				},
 				{
-					"minecraft:emerald": 0.5539128029374452,
-					"minecraft:gold": 0.4460871970625548
+					"minecraft:emerald": 0.6550793277600652,
+					"minecraft:gold": 0.34492067223993483
 				},
 				{
-					"minecraft:emerald": 0.6147420509541444,
-					"minecraft:gold": 0.3852579490458556
+					"minecraft:emerald": 0.5269213223970369,
+					"minecraft:gold": 0.47307867760296307
 				}
 			],
 			"without": [
@@ -542,7 +544,9 @@
 				"minecraft:diamond",
 				"minecraft:emerald",
 				"minecraft:gold",
-				"minecraft:lapis"
+				"minecraft:lapis",
+				"minecraft:quartz",
+				"trimsgalore:coal"
 			]
 		},
 		{
@@ -561,21 +565,22 @@
 			"materials": [
 				"minecraft:amethyst",
 				"minecraft:diamond",
+				"minecraft:iron",
 				"minecraft:lapis",
 				"minecraft:redstone",
 				"minecraft:resin"
 			],
 			"picks": [
 				{
-					"minecraft:lapis": 0.6975254570053647,
-					"minecraft:resin": 0.3024745429946353
+					"minecraft:amethyst": 0.17845192863446657,
+					"minecraft:iron": 0.8215480713655334
 				},
 				{
 					"minecraft:amethyst": 1
 				},
 				{
-					"minecraft:amethyst": 0.5676410281744175,
-					"minecraft:redstone": 0.4323589718255825
+					"minecraft:amethyst": 0.5214031121282611,
+					"minecraft:redstone": 0.47859688787173893
 				},
 				{
 					"minecraft:amethyst": 1
@@ -584,11 +589,12 @@
 					"minecraft:diamond": 1
 				},
 				{
-					"minecraft:amethyst": 0.37301193165044977,
-					"minecraft:redstone": 0.6269880683495502
+					"minecraft:amethyst": 0.5098796999277704,
+					"minecraft:resin": 0.4901203000722296
 				},
 				{
-					"minecraft:lapis": 1
+					"minecraft:iron": 0.23823509808235344,
+					"minecraft:lapis": 0.7617649019176466
 				},
 				{
 					"minecraft:lapis": 1
@@ -612,18 +618,21 @@
 				"minecraft:amethyst",
 				"minecraft:diamond",
 				"minecraft:lapis",
-				"minecraft:redstone"
+				"minecraft:quartz",
+				"minecraft:redstone",
+				"minecraft:resin"
 			],
 			"picks": [
 				{
 					"minecraft:lapis": 1
 				},
 				{
-					"minecraft:lapis": 1
+					"minecraft:lapis": 0.8031359169746114,
+					"minecraft:quartz": 0.19686408302538858
 				},
 				{
-					"minecraft:lapis": 0.5440748833712074,
-					"minecraft:redstone": 0.45592511662879265
+					"minecraft:amethyst": 0.5098796999277704,
+					"minecraft:resin": 0.4901203000722296
 				},
 				{
 					"minecraft:diamond": 1
@@ -632,15 +641,15 @@
 					"minecraft:amethyst": 1
 				},
 				{
-					"minecraft:amethyst": 0.5676410281744175,
-					"minecraft:redstone": 0.4323589718255825
+					"minecraft:amethyst": 0.5214031121282611,
+					"minecraft:redstone": 0.47859688787173893
 				},
 				{
 					"minecraft:amethyst": 1
 				},
 				{
-					"minecraft:diamond": 0.8043056542947769,
-					"minecraft:redstone": 0.19569434570522315
+					"minecraft:lapis": 0.42966412157298295,
+					"minecraft:quartz": 0.570335878427017
 				}
 			]
 		},
@@ -659,6 +668,7 @@
 			],
 			"materials": [
 				"minecraft:amethyst",
+				"minecraft:diamond",
 				"minecraft:emerald",
 				"minecraft:gold",
 				"minecraft:lapis",
@@ -669,7 +679,8 @@
 					"minecraft:amethyst": 1
 				},
 				{
-					"minecraft:lapis": 1
+					"minecraft:lapis": 0.6060617892924207,
+					"minecraft:quartz": 0.39393821070757934
 				},
 				{
 					"minecraft:emerald": 1
@@ -681,16 +692,16 @@
 					"minecraft:quartz": 1
 				},
 				{
-					"minecraft:emerald": 0.6950598481102095,
-					"minecraft:lapis": 0.30494015188979046
+					"minecraft:diamond": 0.8267533316147935,
+					"minecraft:emerald": 0.17324666838520658
 				},
 				{
-					"minecraft:emerald": 0.7033745560573861,
-					"minecraft:gold": 0.296625443942614
+					"minecraft:emerald": 0.7073976186977429,
+					"minecraft:gold": 0.2926023813022572
 				},
 				{
-					"minecraft:amethyst": 0.6482560310511971,
-					"minecraft:gold": 0.35174396894880294
+					"minecraft:amethyst": 0.6870244433896464,
+					"minecraft:gold": 0.31297555661035364
 				}
 			]
 		},
@@ -709,38 +720,43 @@
 			],
 			"materials": [
 				"minecraft:amethyst",
+				"minecraft:diamond",
 				"minecraft:emerald",
-				"minecraft:gold",
-				"minecraft:lapis"
+				"minecraft:lapis",
+				"minecraft:redstone",
+				"minecraft:resin"
 			],
 			"picks": [
 				{
-					"minecraft:amethyst": 0.7392658702998047,
-					"minecraft:gold": 0.2607341297001953
+					"minecraft:amethyst": 0.588091896625548,
+					"minecraft:redstone": 0.4119081033744521
+				},
+				{
+					"minecraft:amethyst": 0.8315188104478222,
+					"minecraft:lapis": 0.16848118955217778
+				},
+				{
+					"minecraft:emerald": 0.9187161423812129,
+					"minecraft:lapis": 0.08128385761878706
+				},
+				{
+					"minecraft:amethyst": 0.12592958918379227,
+					"minecraft:emerald": 0.8740704108162077
+				},
+				{
+					"minecraft:diamond": 0.7962385594721773,
+					"minecraft:lapis": 0.20376144052782272
 				},
 				{
 					"minecraft:amethyst": 1
 				},
 				{
-					"minecraft:emerald": 0.6905475915570157,
-					"minecraft:lapis": 0.3094524084429843
+					"minecraft:diamond": 0.46682728947611285,
+					"minecraft:resin": 0.5331727105238872
 				},
 				{
-					"minecraft:emerald": 1
-				},
-				{
-					"minecraft:emerald": 0.46070688879861044,
-					"minecraft:lapis": 0.5392931112013896
-				},
-				{
-					"minecraft:amethyst": 1
-				},
-				{
-					"minecraft:amethyst": 0.2643497643337305,
-					"minecraft:gold": 0.7356502356662695
-				},
-				{
-					"minecraft:lapis": 1
+					"minecraft:amethyst": 0.3195570294319484,
+					"minecraft:lapis": 0.6804429705680516
 				}
 			]
 		},
@@ -762,37 +778,38 @@
 				"minecraft:diamond",
 				"minecraft:emerald",
 				"minecraft:gold",
-				"minecraft:resin"
+				"minecraft:lapis"
 			],
 			"picks": [
-				{
-					"minecraft:amethyst": 0.909111371741685,
-					"minecraft:resin": 0.09088862825831506
-				},
 				{
 					"minecraft:amethyst": 1
 				},
 				{
-					"minecraft:emerald": 0.6293475863509833,
-					"minecraft:gold": 0.3706524136490167
+					"minecraft:amethyst": 0.8567056888065756,
+					"minecraft:lapis": 0.14329431119342437
 				},
 				{
-					"minecraft:emerald": 0.22513389601441114,
-					"minecraft:gold": 0.7748661039855889
+					"minecraft:emerald": 0.4816387989695897,
+					"minecraft:gold": 0.5183612010304103
 				},
 				{
-					"minecraft:gold": 1
+					"minecraft:emerald": 0.26126180490259154,
+					"minecraft:gold": 0.7387381950974085
 				},
 				{
-					"minecraft:emerald": 0.6692037329300435,
-					"minecraft:gold": 0.3307962670699565
+					"minecraft:emerald": 0.38585051786695834,
+					"minecraft:gold": 0.6141494821330417
+				},
+				{
+					"minecraft:emerald": 0.6019261975718126,
+					"minecraft:gold": 0.3980738024281873
 				},
 				{
 					"minecraft:diamond": 1
 				},
 				{
-					"minecraft:amethyst": 0.4191124369336975,
-					"minecraft:gold": 0.5808875630663025
+					"minecraft:amethyst": 0.471968968073314,
+					"minecraft:gold": 0.528031031926686
 				}
 			]
 		},
@@ -811,28 +828,30 @@
 			],
 			"materials": [
 				"minecraft:amethyst",
+				"minecraft:diamond",
 				"minecraft:emerald",
 				"minecraft:gold",
-				"minecraft:lapis",
-				"minecraft:redstone"
+				"minecraft:redstone",
+				"minecraft:resin"
 			],
 			"picks": [
 				{
-					"minecraft:amethyst": 0.717599853707409,
-					"minecraft:redstone": 0.282400146292591
+					"minecraft:amethyst": 0.7061872553750228,
+					"minecraft:redstone": 0.29381274462497714
 				},
 				{
 					"minecraft:amethyst": 1
 				},
 				{
-					"minecraft:gold": 1
+					"minecraft:resin": 1
 				},
 				{
-					"minecraft:gold": 0.17112604211922322,
-					"minecraft:redstone": 0.8288739578807768
+					"minecraft:redstone": 0.4288683829530697,
+					"minecraft:resin": 0.5711316170469303
 				},
 				{
-					"minecraft:lapis": 1
+					"minecraft:amethyst": 0.3039969318898845,
+					"minecraft:diamond": 0.6960030681101155
 				},
 				{
 					"minecraft:emerald": 1
@@ -841,8 +860,7 @@
 					"minecraft:amethyst": 1
 				},
 				{
-					"minecraft:emerald": 0.2715621211998285,
-					"minecraft:gold": 0.7284378788001715
+					"minecraft:gold": 1
 				}
 			]
 		},
@@ -870,18 +888,19 @@
 					"minecraft:diamond": 1
 				},
 				{
-					"minecraft:diamond": 1
+					"minecraft:diamond": 0.8780011073367633,
+					"minecraft:emerald": 0.12199889266323675
 				},
 				{
 					"minecraft:amethyst": 1
 				},
 				{
-					"minecraft:amethyst": 0.3015400213986702,
-					"minecraft:gold": 0.6984599786013298
+					"minecraft:diamond": 0.4123728991242943,
+					"minecraft:gold": 0.5876271008757057
 				},
 				{
-					"minecraft:diamond": 0.5045132573036697,
-					"minecraft:gold": 0.49548674269633036
+					"minecraft:diamond": 0.5175281853187429,
+					"minecraft:gold": 0.4824718146812571
 				},
 				{
 					"minecraft:emerald": 1
@@ -890,8 +909,8 @@
 					"minecraft:diamond": 1
 				},
 				{
-					"minecraft:emerald": 0.7965206752809836,
-					"minecraft:gold": 0.20347932471901642
+					"minecraft:emerald": 0.6750120052510485,
+					"minecraft:gold": 0.32498799474895146
 				}
 			]
 		},
@@ -913,38 +932,38 @@
 				"minecraft:diamond",
 				"minecraft:emerald",
 				"minecraft:lapis",
-				"minecraft:redstone"
+				"minecraft:redstone",
+				"minecraft:resin"
 			],
 			"picks": [
 				{
 					"minecraft:diamond": 1
 				},
 				{
-					"minecraft:diamond": 0.5491108923433423,
-					"minecraft:redstone": 0.45088910765665774
+					"minecraft:amethyst": 0.4658923301900332,
+					"minecraft:resin": 0.5341076698099668
 				},
 				{
-					"minecraft:amethyst": 0.7703633388421591,
-					"minecraft:redstone": 0.22963666115784084
+					"minecraft:amethyst": 0.7732440158128608,
+					"minecraft:resin": 0.2267559841871391
 				},
 				{
-					"minecraft:amethyst": 0.19522570442959775,
-					"minecraft:emerald": 0.8047742955704023
+					"minecraft:amethyst": 0.17545859441857903,
+					"minecraft:emerald": 0.824541405581421
 				},
 				{
-					"minecraft:amethyst": 0.14858865894935736,
-					"minecraft:redstone": 0.8514113410506426
+					"minecraft:redstone": 1
 				},
 				{
 					"minecraft:amethyst": 1
 				},
 				{
-					"minecraft:lapis": 0.5779840910755205,
-					"minecraft:diamond": 0.4220159089244795
+					"minecraft:emerald": 0.18460720769308403,
+					"minecraft:lapis": 0.815392792306916
 				},
 				{
-					"minecraft:amethyst": 0.31009583500928384,
-					"minecraft:emerald": 0.6899041649907162
+					"minecraft:amethyst": 0.21398713043651985,
+					"minecraft:emerald": 0.7860128695634802
 				}
 			]
 		}

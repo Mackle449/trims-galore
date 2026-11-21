@@ -22,6 +22,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.Holder;
 import net.minecraft.network.chat.Component;
@@ -76,7 +77,7 @@ class DustPricingTest {
 	private static DustTuning tolerance(double tolerance) {
 		DustTuning d = DustTuning.DEFAULT;
 		return new DustTuning(d.itemsPerMaterial(), tolerance, d.maxPigments(), d.maxCount(), d.additiveCount(), d.glowItem(), d.glowCount(),
-			d.baseItem(), d.baseCount());
+			d.baseItem(), d.baseCount(), d.mixLightness());
 	}
 
 	private static DustBill price(DustDesign design, int count) {
@@ -117,7 +118,7 @@ class DustPricingTest {
 		List<Integer> gold = palette("gold");
 		double[] a = Oklab.fromArgb(gold.get(3));
 		double[] b = Oklab.fromArgb(gold.get(5));
-		int between = Oklab.toArgb(0.6, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2);
+		int between = Oklab.toArgb((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2); // lightness counts in the price
 		assertEquals(Map.of(id("gold"), 1), price(design(flat(between)), 1).materials());
 	}
 
@@ -128,7 +129,7 @@ class DustPricingTest {
 		PigmentTable two = PigmentTable.of(List.of(pigment("t:red", red), pigment("t:blue", blue)));
 		double[] r = Oklab.fromArgb(red);
 		double[] b = Oklab.fromArgb(blue);
-		int target = Oklab.toArgb(0.6, r[1] + 0.3 * (b[1] - r[1]), r[2] + 0.3 * (b[2] - r[2]));
+		int target = Oklab.toArgb(r[0] + 0.3 * (b[0] - r[0]), r[1] + 0.3 * (b[1] - r[1]), r[2] + 0.3 * (b[2] - r[2]));
 		DustBill bill = DustPricing.price(design(flat(target)), 3, two, DustTuning.DEFAULT);
 		assertEquals(Map.of(Identifier.parse("t:red"), 3, Identifier.parse("t:blue"), 3), bill.materials());
 		assertEquals(flat(target), bill.approximated(), "reachable: kept as designed");
@@ -150,7 +151,7 @@ class DustPricingTest {
 	}
 
 	@Test
-	void aThreeWayMixIsPricedFromThreeMaterials() {
+	void aThreeWayColorIsKeptButPricedFromAtMostTwoMaterials() {
 		double[] r = Oklab.fromArgb(0xFFD02020);
 		double[] g = Oklab.fromArgb(0xFF20A030);
 		double[] b = Oklab.fromArgb(0xFF2030D0);
@@ -160,8 +161,8 @@ class DustPricingTest {
 			drifting("t:blue", 0xFF2030D0, ca, cb)));
 		int center = Oklab.toArgb(0.6, ca, cb);
 		DustBill bill = DustPricing.price(design(flat(center)), 1, three, tolerance(0));
-		assertEquals(Map.of(Identifier.parse("t:red"), 1, Identifier.parse("t:green"), 1, Identifier.parse("t:blue"), 1), bill.materials());
-		assertEquals(flat(center), bill.approximated());
+		assertTrue(bill.materials().size() <= 2, "the price has no triples: " + bill.materials());
+		assertEquals(flat(center), bill.approximated(), "the color rule still mixes three");
 	}
 
 	// ---- the workbench's numbers (fixtures from tools/pricing-fixtures.mjs) -------------------------------------
@@ -203,7 +204,7 @@ class DustPricingTest {
 		for (JsonObject c : fixtures()) {
 			DustBill bill = DustPricing.price(design(shadesOf(c)), 1, vanilla, tolerance(c.get("tolerance").getAsDouble()));
 			String name = c.get("name").getAsString();
-			assertEquals(idsOf(c.getAsJsonArray("materials")), List.copyOf(bill.materials().keySet()), name);
+			assertEquals(Set.copyOf(idsOf(c.getAsJsonArray("materials"))), bill.materials().keySet(), name);
 			JsonArray picks = c.getAsJsonArray("picks");
 			for (int s = 0; s < 8; s++) {
 				JsonObject want = picks.get(s).getAsJsonObject();
@@ -224,7 +225,7 @@ class DustPricingTest {
 		List<Integer> shades = shadesOf(c);
 		DustBill with = DustPricing.price(design(shades), 1, vanilla, tolerance(0.01));
 		DustBill without = DustPricing.price(design(shades), 1, vanilla, tolerance(0));
-		assertEquals(idsOf(c.getAsJsonArray("without")), List.copyOf(without.materials().keySet()));
+		assertEquals(Set.copyOf(idsOf(c.getAsJsonArray("without"))), without.materials().keySet());
 		assertTrue(with.materials().size() < without.materials().size(), with.materials() + " vs " + without.materials());
 		assertEquals(without.approximated(), with.approximated());
 	}
@@ -263,7 +264,7 @@ class DustPricingTest {
 
 	@Test
 	void oneColorPerShadeModeSnapsToTheNearestPigmentColor() throws IOException {
-		DustTuning one = new DustTuning(1, 0.01, 1, 8, 1, DustTuning.DEFAULT.glowItem(), 1, DustTuning.DEFAULT.baseItem(), 1);
+		DustTuning one = new DustTuning(1, 0.01, 1, 8, 1, DustTuning.DEFAULT.glowItem(), 1, DustTuning.DEFAULT.baseItem(), 1, 1);
 		List<Integer> gold = palette("gold");
 		double[] a = Oklab.fromArgb(gold.get(3));
 		double[] b = Oklab.fromArgb(gold.get(5));
@@ -323,7 +324,7 @@ class DustPricingTest {
 
 	@Test
 	void everyNumberComesFromTheTuning() throws IOException {
-		DustTuning tuned = new DustTuning(2, 0.01, 3, 4, 3, id("ink_sac"), 5, Identifier.parse("t:gem"), 7);
+		DustTuning tuned = new DustTuning(2, 0.01, 3, 4, 3, id("ink_sac"), 5, Identifier.parse("t:gem"), 7, 1);
 		DustDesign d = new DustDesign(palette("gold"), Optional.of(style), true);
 		DustBill bill = DustPricing.price(d, 4, vanilla, tuned);
 		assertEquals(Map.of(id("gold"), 2 * 4), bill.materials());
