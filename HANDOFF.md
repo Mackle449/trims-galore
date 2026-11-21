@@ -26,15 +26,19 @@ Progression (`docs/plans/progression-roadmap.md`): merged through tuner 2b (#72)
   per craft, coal material, styling +1 shard. Tolerance never moves a color; tune armor Apply is free (v179).
 
 ## Done (newest first, keep the last few)
+- 2026-11-20 station previews resin + coal; netherite is no longer a pigment (coal = only dark neutral).
+- 2026-11-20 #73/#74 tuner 2c: distinct-material bill + `priceMixes` port (fixtures: `node tools/pricing-fixtures.mjs`),
+  `DustBill.base` + per-shade picks, new `dust_tuning` fields, coal material (`textures/palettes/trim/coal.png`), styling +1 shard.
 - 2026-11-20 #72 tuner 2b: all 2b params wired (pulsing `fade` drawn as slide until step 3); `TrimStyle` codec now
   really decodes `params` (before, every style_params was dropped in game); voided speed/anchor in colors-strip texels.
 ## Next
 0. User checks in game: station Journal popup + Write onto blank, journal designs, recipes (#69/#70), tuner 2a.
 0b. In game: voided anchor=armor star scale (untuned), Iris path (anchor ignored), echoing blooms, twinkling sizes.
-1. Dispatch step 2c (pricing rework, spec in `dust-tuner.md`). Then step 3 (block + screen; must sync pigments + tuning to clients, map the bill to items, lenient param names).
+1. Pricing scheme: user compares A-D in the workbench Pricing lab tab (v182, temporary; pure white never asked for
+   quartz since lightness is free). Port the winner, regen fixtures. Then step 3 (block + screen; must sync pigments + tuning to clients, map the bill to items, lenient param names).
    Step 3 screen must match the v178 mockup. Journal gaps: tuner loading, tuned dust preview, mortar parts. Advancements last.
 2. Station polish (mocked v106): no swatch digits, "Shades" preview, < > arrows; step 4 (3D viewer); drafts in docs/plans.
-3. Textures: user draws in workbench Paint (db `sprites`, pulled to repo). Workbench (v179; Paint: stylish_gem, trim shards may be redrawn): https://claude.ai/artifact/GYzpwdBMmn2zx4cJGn34gx
+3. Textures: user draws in workbench Paint (db `sprites`, pulled to repo). Workbench (v181; Paint: stylish_gem, trim shards may be redrawn): https://claude.ai/artifact/GYzpwdBMmn2zx4cJGn34gx
 
 ## Gotchas / don'ts
 - See `docs/claude/architecture.md` (data, wire ids, mixins, tests; <= 80 lines). Client GameTest screenshots live
