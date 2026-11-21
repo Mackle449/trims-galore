@@ -23,17 +23,17 @@ Progression (`docs/plans/progression-roadmap.md`): merged through pricing scheme
 - 2026-11-20 (user): journal = Apotheosis-style categories -> entries, plain guide voice + one in-world line per
   category; sprite = vanilla book recolored slate + cyan glyph; screen = vanilla page mirrored to a spread (v185).
 ## Done (newest first, keep the last few)
+- 2026-11-20 #79 journal runs: entry `"continues": true` chains it to the previous (new page + title, paging/counter
+  span the run, locked entries skipped; `Category.run`, `JournalLayout.layoutRun`); The Journal = one run; new `extras` category (coal).
 - 2026-11-20 #78 journal screen = categories -> entries from `assets/trimsgalore/journal/book.json` (JournalBook +
   JournalLayout; levels from knowledge_levels refs; lenient parse), own item sprite + vanilla-page spread. Mock v187.
 - 2026-11-20 #77 journal recipe = plain shapeless JSON (book + #trim_templates), template consumed; custom
   TrimmingJournalRecipe removed.
-- 2026-11-20 #76 pricing scheme C "mix + lightness" (user pick over A/B/D): price = 1-2 shade mixes in full OKLab
-  (`mix_lightness` 1, tolerance 0.01; `max_pigments` 1 = no mixing); color still chroma mixes. Workbench v183 matches; Pricing lab removed.
 ## Next
 0. User checks in game: station Journal popup + Write onto blank, journal designs, recipes (#69/#70), tuner 2a.
 0b. In game: voided anchor=armor star scale (untuned), Iris path (anchor ignored), echoing blooms, twinkling sizes.
 1. Step 3 (block + screen; sync pigments + tuning incl. `mix_lightness` to clients, map the bill to items, lenient param names).
-   Step 3 screen must match the v178 mockup. Journal gaps: tuner loading, tuned dust preview, mortar parts, Dust Tuner icon/recipe once the block exists. Advancements last.
+   Step 3 screen must match the v178 mockup. Journal gaps: workbench mock (v187) lacks runs + Extras (user wants it updated), tuner loading, tuned dust preview, mortar parts, Dust Tuner icon/recipe once the block exists. Advancements last.
 2. Station polish (mocked v106): no swatch digits, "Shades" preview, < > arrows; step 4 (3D viewer); drafts in docs/plans.
 3. Textures: user draws in workbench Paint (db `sprites`, pulled to repo). Workbench (v185; Paint: stylish_gem, trim shards may be redrawn): https://claude.ai/artifact/GYzpwdBMmn2zx4cJGn34gx
 
