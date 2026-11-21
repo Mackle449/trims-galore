@@ -19,12 +19,14 @@ Permanent decisions and gotchas; specs in `docs/plans/` hold the why (styles: `p
   the stream codec **clamp** (`TrimsGaloreTrim.sanitized`: unknown names, wrong types and unlisted words dropped = default; no style = none), never reject. Absent on old trims. No speed/offset (tune armor = advanced page only).
 - Pigments + pricing (`pricing/`, Dust Tuner step 1; plan `docs/plans/dust-tuner.md`): the server has no palette PNGs, so `data/<ns>/trimsgalore/pigment/<material>.json` = `{material, shades: 8 x [L,a,b]}` OKLab (`PigmentTable`
   reload listener; packs add modded materials). The 11 vanilla files are generated from the client jar's palettes by `PigmentGeneratorTest`: `TRIMSGALORE_REGEN_PIGMENTS=1 ./gradlew test --tests '*PigmentGeneratorTest'`, commit; the same test fails when stale.
-  `DustPricing.price(design, count)` -> `DustBill`: per shade the best mix of 1-3 pigment points (a, b; lightness free = convex hull; fewest materials, tightest mix on ties); unreachable = nearest reachable chroma at its own
-  lightness (`approximated`). Items = weights summed per material, rounded up, per dust, x count. + additive, glow ink, shards. Numbers: `trimsgalore/dust_tuning.json` (`DustTuning`). `Oklab` is the one OKLab copy.
+  `DustPricing.price(design, count)` -> `DustBill` (port of the workbench `mixCands`/`priceMixes`, fixtures from `tools/pricing-fixtures.mjs`): per shade, mixes of 1-3 points (all shades of all materials by id text, no dedup;
+  triples among the 12 nearest) within `mix_tolerance` of the closest; each shade picks the mix adding the fewest new materials. Bill = `items_per_material` x count per distinct material + additive + glow ink + 1 stylish gem per craft
+  (`base`); `picks` = per-shade material fractions. The tolerance never moves a color (unreachable = nearest reachable chroma, `approximated`). Tune armor is free. Numbers: `dust_tuning.json` (`DustTuning`). `Oklab` = the one OKLab copy.
+- Coal (`CoalMaterial`): `trimsgalore:coal` trim_material (palette `textures/palettes/trim/coal.png`, ours); coal + charcoal `provides_trim_material` via Fabric's default item component event. Pigments for it come from the same generator.
 - Mixing (`MortarBlendRecipe`): mortar + 1-8 parts (materials or dust) = that many dusts; an additive = no match. A style
   is kept only if every part is dust of it; special dust = no match. Mortar: -1 of 64 durability per craft, Unbreaking/
   Mending via `#minecraft:enchantable/durability`, no repair; Unbreaking needs a level (`ResultSlotMixin`).
-- Styling (`StyleDustRecipe`): mortar + 1 dust + 1 additive = 1 dust, same composition, the additive's style (replaces any; same = no match;
+- Styling (`StyleDustRecipe`): mortar + 1 dust + 1 additive + 1 trim shards (`shard_item`/`shard_count` in the JSON) = 1 dust, same composition, the additive's style (replaces any; same = no match;
   special dust takes only `special` styles; glow stays). Uses level registries or `TrimStyles.registries()`.
 - Special: `"special": true` needs an effect with `supportsSpecial()`. Only source: stylish gem + 1 colored dust of it (gem consumed; gem = diamond + 4 trim shards, `stylish_gem.json`) (`SpecialDustRecipe`) = dust with only `trimsgalore:style`;
   smithing gives `{palette: None, style}`. Client: a tuner preset (`SpecialPresets`, user 2026-11-13) resolved where palettes are read (`TrimOverlays.palette`, `ItemTrimLayers.customPalette`, dust `iconPalette`).
@@ -72,9 +74,7 @@ Permanent decisions and gotchas; specs in `docs/plans/` hold the why (styles: `p
   `GrindstoneMenuMixin`/`GrindstoneResultSlotMixin`: trim removal, shards. Access widener: `SmithingTrimRecipe.pattern`, `GrindstoneMenu.repairSlots`.
 
 ## Testing notes
-- Client classes and the MC client jar's assets are on the JUnit classpath: pure render logic is tested in `src/test`.
-- GameTests: `helper.assertTrue`/`fail`; craft via `CraftingMenu` + `ContainerLevelAccess.create` (`NULL` never recalculates); shift-click via `clicked(QUICK_MOVE)`; players from `Knows.player(helper, level)` (gate on).
+- Client classes and the MC client jar's assets are on the JUnit classpath: pure render logic is tested in `src/test`. GameTests: `helper.assertTrue`/`fail`; craft via `CraftingMenu` + `ContainerLevelAccess.create` (`NULL` never recalculates); shift-click via `clicked(QUICK_MOVE)`; players from `Knows.player(helper, level)` (gate on).
 - Client GameTests (`./gradlew runClientGameTest`, local, not in `build`): GPU readback is async (start on the render
   thread, then `waitFor`); icon comparisons ignore RGB at alpha 0; call `world.getConnection().waitForChunksRender()`
-  before a world shot; compare trimmed shots against an untrimmed one. Screenshots: `build/run/clientGameTest/` (wiped each run).
-- Tools: `javap` in `C:\Program Files\Java\jdk-25.0.2\bin`; MC jars under `~/.gradle/caches/fabric-loom/minecraftMaven`. Tooltips: Fabric `ItemComponentTooltipProviderRegistry.addLast`.
+  before a world shot; compare trimmed shots against an untrimmed one. Screenshots: `build/run/clientGameTest/` (wiped each run). Tools: `javap` in `C:\Program Files\Java\jdk-25.0.2\bin`; MC jars under `~/.gradle/caches/fabric-loom/minecraftMaven`. Tooltips: Fabric `ItemComponentTooltipProviderRegistry.addLast`.

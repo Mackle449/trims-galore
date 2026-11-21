@@ -9,6 +9,7 @@ import io.github.mackle449.trimsgalore.pricing.PigmentTable;
 import io.github.mackle449.trimsgalore.item.TrimsGaloreItems;
 import io.github.mackle449.trimsgalore.recipe.TrimsGaloreRecipes;
 import io.github.mackle449.trimsgalore.station.TrimmingStations;
+import io.github.mackle449.trimsgalore.trim.CoalMaterial;
 import io.github.mackle449.trimsgalore.trim.TrimStyles;
 import io.github.mackle449.trimsgalore.trim.TrimsGaloreComponents;
 import net.fabricmc.api.ModInitializer;
@@ -27,6 +28,7 @@ public class TrimsGalore implements ModInitializer {
 	@Override
 	public void onInitialize() {
 		TrimStyles.register();
+		CoalMaterial.register();
 		TrimsGaloreComponents.register();
 		TrimsGaloreItems.register();
 		TrimmingStations.register();

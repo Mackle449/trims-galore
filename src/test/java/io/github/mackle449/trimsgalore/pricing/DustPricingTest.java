@@ -5,6 +5,9 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.serialization.JsonOps;
 import io.github.mackle449.trimsgalore.trim.Oklab;
@@ -29,6 +32,7 @@ import net.minecraft.world.item.crafting.Ingredient;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
+/** The tuner's price. Numbers are pinned against the workbench ({@code tools/pricing-fixtures.mjs}). */
 class DustPricingTest {
 	private static PigmentTable vanilla;
 	private static Holder<TrimStyle> style;
@@ -38,8 +42,9 @@ class DustPricingTest {
 		SharedConstants.tryDetectVersion();
 		Bootstrap.bootStrap();
 		List<Pigment> pigments = new ArrayList<>();
-		for (String material : PigmentGeneratorTest.MATERIALS) {
-			try (InputStream in = DustPricingTest.class.getResourceAsStream(PigmentGeneratorTest.RESOURCE_DIR + material + ".json")) {
+		for (Identifier material : PigmentGeneratorTest.ALL) {
+			try (InputStream in = DustPricingTest.class.getResourceAsStream(
+					PigmentGeneratorTest.resourceDir(material) + material.getPath() + ".json")) {
 				pigments.add(Pigment.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseReader(new InputStreamReader(in))).getOrThrow());
 			}
 		}
@@ -64,6 +69,16 @@ class DustPricingTest {
 		return Arrays.stream(PigmentGeneratorTest.vanillaPalette(material)).boxed().toList();
 	}
 
+	private static List<Integer> palette(Identifier material) throws IOException {
+		return Arrays.stream(PigmentGeneratorTest.palette(material)).boxed().toList();
+	}
+
+	private static DustTuning tolerance(double tolerance) {
+		DustTuning d = DustTuning.DEFAULT;
+		return new DustTuning(d.itemsPerMaterial(), tolerance, d.maxPigments(), d.maxCount(), d.additiveCount(), d.glowItem(), d.glowCount(),
+			d.baseItem(), d.baseCount());
+	}
+
 	private static DustBill price(DustDesign design, int count) {
 		return DustPricing.price(design, count, vanilla, DustTuning.DEFAULT);
 	}
@@ -73,25 +88,27 @@ class DustPricingTest {
 		return new Pigment(Identifier.parse(material), Collections.nCopies(8, new Pigment.Lab(lab[0], lab[1], lab[2])));
 	}
 
-	// ---- reachable colors ---------------------------------------------------------------------------------
+	// ---- materials ----------------------------------------------------------------------------------------
 
 	@Test
-	void aPureVanillaPaletteCostsOnlyThatMaterial() throws IOException {
+	void aPureVanillaPaletteCostsOnlyThatMaterialAndOneGem() throws IOException {
 		List<Integer> gold = palette("gold");
 		DustBill bill = price(design(gold), 1);
-		assertEquals(Map.of(id("gold"), 8), bill.materials());
+		assertEquals(Map.of(id("gold"), 1), bill.materials());
 		assertEquals(gold, bill.approximated());
 		assertEquals(0, bill.additive());
 		assertEquals(0, bill.glowInk());
-		assertEquals(1, bill.shards());
+		assertEquals(1, bill.base());
+		assertEquals(Identifier.parse("trimsgalore:stylish_gem"), DustTuning.DEFAULT.baseItem());
+		bill.picks().forEach(p -> assertEquals(Map.of(id("gold"), 1.0), p));
 	}
 
 	@Test
-	void everyVanillaPaletteCostsOnlyItself() throws IOException {
-		for (String material : PigmentGeneratorTest.MATERIALS) {
+	void everyPaletteCostsOnlyItself() throws IOException {
+		for (Identifier material : PigmentGeneratorTest.ALL) {
 			DustBill bill = price(design(palette(material)), 1);
-			assertEquals(Map.of(id(material), 8), bill.materials(), material);
-			assertEquals(palette(material), bill.approximated(), material);
+			assertEquals(Map.of(material, 1), bill.materials(), material.toString());
+			assertEquals(palette(material), bill.approximated(), material.toString());
 		}
 	}
 
@@ -101,42 +118,122 @@ class DustPricingTest {
 		double[] a = Oklab.fromArgb(gold.get(3));
 		double[] b = Oklab.fromArgb(gold.get(5));
 		int between = Oklab.toArgb(0.6, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2);
-		DustBill bill = price(design(flat(between)), 1);
-		assertEquals(Map.of(id("gold"), 8), bill.materials());
+		assertEquals(Map.of(id("gold"), 1), price(design(flat(between)), 1).materials());
 	}
 
 	@Test
-	void aMixOfTwoMaterialsSplitsTheWeightAndRoundsUpPerMaterial() {
+	void aMixOfTwoMaterialsCostsOneOfEachAndTheHoverMapSumsToOne() {
 		int red = 0xFFC02020;
 		int blue = 0xFF2040C0;
 		PigmentTable two = PigmentTable.of(List.of(pigment("t:red", red), pigment("t:blue", blue)));
 		double[] r = Oklab.fromArgb(red);
 		double[] b = Oklab.fromArgb(blue);
-		// a color 30% of the way from red to blue in chroma, at any lightness
 		int target = Oklab.toArgb(0.6, r[1] + 0.3 * (b[1] - r[1]), r[2] + 0.3 * (b[2] - r[2]));
-		double[] t = Oklab.fromArgb(target);
-		double wBlue = ((t[1] - r[1]) * (b[1] - r[1]) + (t[2] - r[2]) * (b[2] - r[2]))
-			/ (Math.pow(b[1] - r[1], 2) + Math.pow(b[2] - r[2], 2));
-		DustBill bill = DustPricing.price(design(flat(target)), 1, two, DustTuning.DEFAULT);
-		assertEquals((int) Math.ceil(8 * wBlue - 1e-3), bill.materials().get(Identifier.parse("t:blue")));
-		assertEquals((int) Math.ceil(8 * (1 - wBlue) - 1e-3), bill.materials().get(Identifier.parse("t:red")));
+		DustBill bill = DustPricing.price(design(flat(target)), 3, two, DustTuning.DEFAULT);
+		assertEquals(Map.of(Identifier.parse("t:red"), 3, Identifier.parse("t:blue"), 3), bill.materials());
 		assertEquals(flat(target), bill.approximated(), "reachable: kept as designed");
+		for (Map<Identifier, Double> pick : bill.picks()) {
+			assertEquals(1.0, pick.values().stream().mapToDouble(Double::doubleValue).sum(), 1e-9);
+			assertEquals(0.7, pick.get(Identifier.parse("t:red")), 0.02);
+		}
+	}
+
+	/** A pigment whose 8 shades drift from its color toward a chroma point (no duplicate points: triples need 3 materials among the 12 nearest). */
+	private static Pigment drifting(String material, int argb, double toA, double toB) {
+		double[] lab = Oklab.fromArgb(argb);
+		List<Pigment.Lab> shades = new ArrayList<>();
+		for (int i = 0; i < 8; i++) {
+			double t = 0.9 * i / 8;
+			shades.add(new Pigment.Lab(lab[0], lab[1] + (toA - lab[1]) * t, lab[2] + (toB - lab[2]) * t));
+		}
+		return new Pigment(Identifier.parse(material), shades);
 	}
 
 	@Test
 	void aThreeWayMixIsPricedFromThreeMaterials() {
-		PigmentTable three = PigmentTable.of(List.of(pigment("t:red", 0xFFD02020), pigment("t:green", 0xFF20A030), pigment("t:blue", 0xFF2030D0)));
 		double[] r = Oklab.fromArgb(0xFFD02020);
 		double[] g = Oklab.fromArgb(0xFF20A030);
 		double[] b = Oklab.fromArgb(0xFF2030D0);
-		int center = Oklab.toArgb(0.6, (r[1] + g[1] + b[1]) / 3, (r[2] + g[2] + b[2]) / 3);
-		DustBill bill = DustPricing.price(design(flat(center)), 1, three, DustTuning.DEFAULT);
-		assertEquals(3, bill.materials().size());
-		// a third of 8 shades is 2.67 items each (give or take the rounding of the center), rounded up
-		for (int items : bill.materials().values()) {
-			assertEquals(3, items);
-		}
+		double ca = (r[1] + g[1] + b[1]) / 3;
+		double cb = (r[2] + g[2] + b[2]) / 3;
+		PigmentTable three = PigmentTable.of(List.of(drifting("t:red", 0xFFD02020, ca, cb), drifting("t:green", 0xFF20A030, ca, cb),
+			drifting("t:blue", 0xFF2030D0, ca, cb)));
+		int center = Oklab.toArgb(0.6, ca, cb);
+		DustBill bill = DustPricing.price(design(flat(center)), 1, three, tolerance(0));
+		assertEquals(Map.of(Identifier.parse("t:red"), 1, Identifier.parse("t:green"), 1, Identifier.parse("t:blue"), 1), bill.materials());
 		assertEquals(flat(center), bill.approximated());
+	}
+
+	// ---- the workbench's numbers (fixtures from tools/pricing-fixtures.mjs) -------------------------------------
+
+	private static List<JsonObject> fixtures() throws IOException {
+		try (InputStream in = DustPricingTest.class.getResourceAsStream("/pricing/workbench_fixtures.json")) {
+			JsonObject root = JsonParser.parseReader(new InputStreamReader(in)).getAsJsonObject();
+			List<JsonObject> out = new ArrayList<>();
+			for (JsonElement e : root.getAsJsonArray("cases")) {
+				out.add(e.getAsJsonObject());
+			}
+			return out;
+		}
+	}
+
+	private static List<Integer> shadesOf(JsonObject c) {
+		List<Integer> out = new ArrayList<>();
+		for (JsonElement e : c.getAsJsonArray("shades")) {
+			out.add(e.getAsInt());
+		}
+		return out;
+	}
+
+	private static List<Identifier> idsOf(JsonArray array) {
+		List<Identifier> out = new ArrayList<>();
+		for (JsonElement e : array) {
+			out.add(Identifier.parse(e.getAsString()));
+		}
+		return out;
+	}
+
+	private static JsonObject fixture(String name) throws IOException {
+		return fixtures().stream().filter(c -> c.get("name").getAsString().equals(name)).findFirst().orElseThrow();
+	}
+
+	@Test
+	void everyFixtureMatchesTheWorkbench() throws IOException {
+		int count = 0;
+		for (JsonObject c : fixtures()) {
+			DustBill bill = DustPricing.price(design(shadesOf(c)), 1, vanilla, tolerance(c.get("tolerance").getAsDouble()));
+			String name = c.get("name").getAsString();
+			assertEquals(idsOf(c.getAsJsonArray("materials")), List.copyOf(bill.materials().keySet()), name);
+			JsonArray picks = c.getAsJsonArray("picks");
+			for (int s = 0; s < 8; s++) {
+				JsonObject want = picks.get(s).getAsJsonObject();
+				Map<Identifier, Double> got = bill.picks().get(s);
+				assertEquals(want.size(), got.size(), name + " shade " + s);
+				for (Map.Entry<String, JsonElement> e : want.entrySet()) {
+					assertEquals(e.getValue().getAsDouble(), got.get(Identifier.parse(e.getKey())), 1e-6, name + " shade " + s + " " + e.getKey());
+				}
+			}
+			count++;
+		}
+		assertTrue(count >= 15, "fixtures were loaded");
+	}
+
+	@Test
+	void theToleranceSavesAMaterialButNeverMovesAColor() throws IOException {
+		JsonObject c = fixture("tolerance saves a material");
+		List<Integer> shades = shadesOf(c);
+		DustBill with = DustPricing.price(design(shades), 1, vanilla, tolerance(0.01));
+		DustBill without = DustPricing.price(design(shades), 1, vanilla, tolerance(0));
+		assertEquals(idsOf(c.getAsJsonArray("without")), List.copyOf(without.materials().keySet()));
+		assertTrue(with.materials().size() < without.materials().size(), with.materials() + " vs " + without.materials());
+		assertEquals(without.approximated(), with.approximated());
+	}
+
+	@Test
+	void anEarlierPickDecidesALaterShadesTie() throws IOException {
+		DustBill forward = price(design(shadesOf(fixture("reuse order forward"))), 1);
+		DustBill reversed = price(design(shadesOf(fixture("reuse order reversed"))), 1);
+		assertNotEquals(forward.materials(), reversed.materials(), "the same colors in the other order price differently");
 	}
 
 	// ---- unreachable colors -------------------------------------------------------------------------------
@@ -160,21 +257,19 @@ class DustPricingTest {
 				assertTrue(distance <= Math.hypot(lab.a() - want[1], lab.b() - want[2]) + 0.01);
 			}
 		}
-		// and it is reachable: pricing the approximation keeps it, at the same price
-		DustBill again = price(design(flat(approx)), 1);
-		assertEquals(flat(approx), again.approximated());
-		assertEquals(bill.materials(), again.materials());
+		// and it is reachable: pricing the approximation keeps it
+		assertEquals(flat(approx), price(design(flat(approx)), 1).approximated());
 	}
 
 	@Test
 	void oneColorPerShadeModeSnapsToTheNearestPigmentColor() throws IOException {
-		DustTuning one = new DustTuning(1, 1, 8, 1, DustTuning.DEFAULT.glowItem(), 1, DustTuning.DEFAULT.shardsItem(), 1);
+		DustTuning one = new DustTuning(1, 0.01, 1, 8, 1, DustTuning.DEFAULT.glowItem(), 1, DustTuning.DEFAULT.baseItem(), 1);
 		List<Integer> gold = palette("gold");
 		double[] a = Oklab.fromArgb(gold.get(3));
 		double[] b = Oklab.fromArgb(gold.get(5));
 		int between = Oklab.toArgb(0.6, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2);
 		DustBill bill = DustPricing.price(design(flat(between)), 1, vanilla, one);
-		assertEquals(Map.of(id("gold"), 8), bill.materials());
+		assertEquals(Map.of(id("gold"), 1), bill.materials());
 		assertNotEquals(between, bill.approximated().get(0), "no mixing: crafted as the nearest single pigment color");
 	}
 
@@ -184,10 +279,10 @@ class DustPricingTest {
 		assertEquals(price(d, 3), price(d, 3));
 	}
 
-	// ---- count, style, glow, shards ---------------------------------------------------------------------
+	// ---- count, style, glow, gem ------------------------------------------------------------------------
 
 	@Test
-	void theBillIsLinearInTheCount() {
+	void theBillIsLinearInTheCountAndTheGemIsOncePerCraft() {
 		DustDesign d = new DustDesign(Arrays.asList(0xFF00FF40, 0xFFFF00FF, 0xFF112233, 0xFFFFFFFF, 0xFF000000, 0xFF808080, 0xFFFF8000, 0xFF0080FF),
 			Optional.of(style), true);
 		DustBill one = price(d, 1);
@@ -198,15 +293,16 @@ class DustPricingTest {
 			one.materials().forEach((m, items) -> assertEquals(items * n, bill.materials().get(m), m + " x" + n));
 			assertEquals(one.additive() * n, bill.additive());
 			assertEquals(one.glowInk() * n, bill.glowInk());
-			assertEquals(one.shards() * n, bill.shards());
+			assertEquals(1, bill.base(), "the gem is once per craft");
 			assertEquals(one.approximated(), bill.approximated());
+			assertEquals(one.picks(), bill.picks());
 		}
 		assertThrows(IllegalArgumentException.class, () -> price(d, 0));
 		assertThrows(IllegalArgumentException.class, () -> price(d, 9));
 	}
 
 	@Test
-	void aStyleAddsItsAdditiveGlowAddsAnInkSacAndEveryCraftNeedsShards() throws IOException {
+	void aStyleAddsItsAdditiveGlowAddsAnInkSacAndEveryCraftNeedsOneGem() throws IOException {
 		List<Integer> gold = palette("gold");
 		DustBill plain = price(new DustDesign(gold, Optional.empty(), false), 2);
 		DustBill styled = price(new DustDesign(gold, Optional.of(style), false), 2);
@@ -220,20 +316,20 @@ class DustPricingTest {
 		assertEquals(2, both.additive());
 		assertEquals(2, both.glowInk());
 		for (DustBill bill : List.of(plain, styled, glowing, both)) {
-			assertEquals(2, bill.shards());
-			assertEquals(Map.of(id("gold"), 16), bill.materials());
+			assertEquals(1, bill.base());
+			assertEquals(Map.of(id("gold"), 2), bill.materials());
 		}
 	}
 
 	@Test
 	void everyNumberComesFromTheTuning() throws IOException {
-		DustTuning tuned = new DustTuning(2, 3, 4, 3, id("ink_sac"), 5, Identifier.parse("t:shards"), 7);
+		DustTuning tuned = new DustTuning(2, 0.01, 3, 4, 3, id("ink_sac"), 5, Identifier.parse("t:gem"), 7);
 		DustDesign d = new DustDesign(palette("gold"), Optional.of(style), true);
 		DustBill bill = DustPricing.price(d, 4, vanilla, tuned);
-		assertEquals(Map.of(id("gold"), 8 * 2 * 4), bill.materials());
+		assertEquals(Map.of(id("gold"), 2 * 4), bill.materials());
 		assertEquals(3 * 4, bill.additive());
 		assertEquals(5 * 4, bill.glowInk());
-		assertEquals(7 * 4, bill.shards());
+		assertEquals(7, bill.base(), "per craft, not per dust");
 		assertThrows(IllegalArgumentException.class, () -> DustPricing.price(d, 5, vanilla, tuned));
 	}
 
