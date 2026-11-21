@@ -181,7 +181,7 @@
 	"screen.trimsgalore.journal.book.station.blank": "Blank Templates",
 	"screen.trimsgalore.journal.book.station.draw.0": "Open the station to draw a pattern for each armor piece, one pixel at a time, in the shades of a trim palette from light to dark. The preview shows it on real armor as you draw.\n\nThe Journal button loads a design you saved earlier.",
 	"screen.trimsgalore.journal.book.station.draw": "Drawing a Design",
-	"screen.trimsgalore.journal.book.station.write.0": "Put a blank template in the station and press Write to put your design on it. A written template trims armor at any smithing table and is used up when you do.\n\nTo copy one, surround a written template with seven diamonds and a crying obsidian. You get two.",
+	"screen.trimsgalore.journal.book.station.write.0": "Put a blank template in the station and press Write. The written template trims armor at any smithing table and is used up.\n\nTo copy one, surround it with seven diamonds and a crying obsidian. You get two.",
 	"screen.trimsgalore.journal.book.station.write": "Writing and Copying",
 	"screen.trimsgalore.journal.book.station.title": "Trimming Station",
 	"screen.trimsgalore.journal.book.station.flavor": "Sooner or later, every trimmer wants a pattern no one has found.",
