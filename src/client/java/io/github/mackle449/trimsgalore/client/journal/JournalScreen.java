@@ -108,8 +108,10 @@ public class JournalScreen extends Screen {
 	private Where where = Where.HOME;
 	private int category;
 	private int entry;
-	/** The current entry's laid-out pages; null = not laid out yet (an empty list is a valid result). */
-	private List<Laid> laid;
+	/** The current entry's run (unlocked entries only), laid out; null = not laid out yet. */
+	private JournalLayout.Run laid;
+	/** The category entry indexes of {@link #laid}'s entries, in order. */
+	private List<Integer> runEntries = List.of();
 	private int spreadIndex;
 	/** The saved dust (or design, see {@link #selectedDesign}) being viewed (detail page), or -1 for the book. */
 	private int selected = -1;
@@ -203,10 +205,6 @@ public class JournalScreen extends Screen {
 		return book.categories().get(category);
 	}
 
-	private JournalBook.Entry currentEntry() {
-		return currentCategory().entries().get(entry);
-	}
-
 	/** The saved-dust list's spreads: the dust pages, then the design pages. */
 	List<Spread> dustSpreads() {
 		List<Spread> out = new ArrayList<>();
@@ -228,14 +226,31 @@ public class JournalScreen extends Screen {
 		return out;
 	}
 
-	/** The current entry's pages (laid out once per entry); a recipe the screen cannot build is dropped. */
+	/** The pages of the run holding the current entry (laid out once per run); a recipe the screen cannot build is dropped. */
 	private List<Laid> laid() {
-		Map<String, Recipe> known = recipes();
+		return run().pages();
+	}
+
+	private JournalLayout.Run run() {
 		if (laid == null && where == Where.ENTRY) {
-			laid = JournalLayout.layout(currentEntry().pages(), key -> Component.translatable(key).getString(), this::wrapLines).stream()
-				.filter(l -> !(l instanceof Laid.Recipe r) || known.containsKey(r.recipe())).toList();
+			Map<String, Recipe> known = recipes();
+			JournalBook.Category cat = currentCategory();
+			runEntries = cat.run(entry).stream().filter(i -> knowledge() >= levelOf(cat.entries().get(i).level())).toList();
+			laid = JournalLayout.layoutRun(runEntries.stream().map(i -> cat.entries().get(i).pages()).toList(),
+				key -> Component.translatable(key).getString(), this::wrapLines,
+				l -> !(l instanceof Laid.Recipe r) || known.containsKey(r.recipe()));
 		}
-		return laid == null ? List.of() : laid;
+		return laid == null ? new JournalLayout.Run(List.of(), List.of(), List.of()) : laid;
+	}
+
+	/** Opens entry {@code e} of the current category at its first page within its run. */
+	private void openRunEntry(int c, int e) {
+		go(Where.ENTRY, c, e);
+		JournalLayout.Run run = run();
+		int at = runEntries.indexOf(e);
+		if (at >= 0) {
+			spreadIndex = Math.min(run.starts().get(at) / 2, spreadCount() - 1);
+		}
 	}
 
 	private int spreadCount() {
@@ -310,7 +325,7 @@ public class JournalScreen extends Screen {
 			}
 			for (int j = 0; j < c.entries().size(); j++) {
 				if (c.entries().get(j).id().equals(entryId) && knowledge() >= levelOf(c.entries().get(j).level())) {
-					go(Where.ENTRY, i, j);
+					openRunEntry(i, j);
 					return true;
 				}
 			}
@@ -782,7 +797,7 @@ public class JournalScreen extends Screen {
 		for (int i = 0; i < cat.entries().size(); i++) {
 			JournalBook.Entry e = cat.entries().get(i);
 			int index = i;
-			row(c, 174, 36 + i * 19, e.icon(), Component.translatable(e.title()), levelOf(e.level()), () -> go(Where.ENTRY, category, index));
+			row(c, 174, 36 + i * 19, e.icon(), Component.translatable(e.title()), levelOf(e.level()), () -> openRunEntry(category, index));
 		}
 	}
 
@@ -791,7 +806,9 @@ public class JournalScreen extends Screen {
 		for (int side = 0; side < 2; side++) {
 			int index = spreadIndex * 2 + side;
 			if (index < pages.size()) {
-				bookPage(c, pages.get(index), side, index == 0 ? Component.translatable(currentEntry().title()) : null);
+				int starting = run().entryStartingAt(index);
+				bookPage(c, pages.get(index), side,
+					starting >= 0 ? Component.translatable(currentCategory().entries().get(runEntries.get(starting)).title()) : null);
 			}
 		}
 	}

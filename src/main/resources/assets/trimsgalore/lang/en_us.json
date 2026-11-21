@@ -198,5 +198,10 @@
 	"screen.trimsgalore.journal.book.tuner.advanced": "Advanced Settings",
 	"screen.trimsgalore.journal.book.tuner.title": "Dust Tuner",
 	"screen.trimsgalore.journal.book.tuner.flavor": "When no blend comes close enough, choose every shade yourself.",
-	"screen.trimsgalore.journal.book.tuner.intro": "The Dust Tuner makes dust from a palette you pick shade by shade, and restyles armor that is already trimmed."
+	"screen.trimsgalore.journal.book.tuner.intro": "The Dust Tuner makes dust from a palette you pick shade by shade, and restyles armor that is already trimmed.",
+	"screen.trimsgalore.journal.book.extras.coal.0": "Coal and charcoal now work as a trim material. Use either one at a smithing table like any other material, with a template and a piece of armor. The trim comes out dark, nearly black.",
+	"screen.trimsgalore.journal.book.extras.coal": "Coal Trims",
+	"screen.trimsgalore.journal.book.extras.title": "Extras",
+	"screen.trimsgalore.journal.book.extras.flavor": "Not everything worth knowing fits in a chapter.",
+	"screen.trimsgalore.journal.book.extras.intro": "Smaller changes that don't belong anywhere else in the journal."
 }

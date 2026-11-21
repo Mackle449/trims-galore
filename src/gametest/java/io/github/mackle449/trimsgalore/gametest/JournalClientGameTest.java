@@ -136,6 +136,10 @@ public class JournalClientGameTest implements FabricClientGameTest {
 		shot(context, dir, "journal_entry_multi_1", s -> s.goEntry("station", "write"));
 		shot(context, dir, "journal_entry_multi_2", s -> s.goSpread(1));
 		shot(context, dir, "journal_entry_saved_dusts", s -> s.goEntry("journal", "saved_dusts"));
+		shot(context, dir, "journal_run_1", s -> s.goEntry("journal", "knowledge"));
+		shot(context, dir, "journal_run_2", s -> s.goSpread(1));
+		shot(context, dir, "journal_category_extras", s -> s.goCategory("extras"));
+		shot(context, dir, "journal_entry_coal", s -> s.goEntry("extras", "coal"));
 		PixelImage dusts = shot(context, dir, "journal_saved_dusts", s -> s.goDusts());
 		if (context.computeOnClient(mc -> ((JournalScreen) mc.gui.screen()).spreads()) < 2) {
 			failures.add("the saved-dust view should have a dust spread and a design spread");

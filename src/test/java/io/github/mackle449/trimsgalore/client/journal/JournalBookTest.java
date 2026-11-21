@@ -32,9 +32,9 @@ class JournalBookTest {
 		List<String> problems = new ArrayList<>();
 		JournalBook book = JournalBook.parse(resource("/assets/trimsgalore/journal/book.json"), problems::add);
 		assertEquals(List.of(), problems);
-		assertEquals(List.of("journal", "dust", "shards", "styles", "station", "tuner"),
+		assertEquals(List.of("journal", "dust", "shards", "styles", "station", "tuner", "extras"),
 			book.categories().stream().map(JournalBook.Category::id).toList());
-		assertEquals(List.of(3, 4, 3, 7, 4, 5), book.categories().stream().map(c -> c.entries().size()).toList());
+		assertEquals(List.of(3, 4, 3, 7, 4, 5, 1), book.categories().stream().map(c -> c.entries().size()).toList());
 		JsonObject lang = resource("/assets/trimsgalore/lang/en_us.json");
 		for (JournalBook.Category c : book.categories()) {
 			for (String key : List.of(c.title(), c.flavor(), c.intro())) {
@@ -50,6 +50,37 @@ class JournalBookTest {
 				}
 			}
 		}
+	}
+
+	@Test
+	void shippedJournalCategoryIsOneRunAndExtrasAreNot() throws IOException {
+		JournalBook book = JournalBook.parse(resource("/assets/trimsgalore/journal/book.json"), m -> {
+		});
+		JournalBook.Category journal = book.categories().get(0);
+		assertEquals(List.of(false, true, true), journal.entries().stream().map(JournalBook.Entry::continues).toList());
+		assertEquals(List.of(0, 1, 2), journal.run(1));
+		JournalBook.Category extras = book.categories().get(book.categories().size() - 1);
+		assertEquals("extras", extras.id());
+		assertEquals(List.of(0), extras.run(0));
+	}
+
+	@Test
+	void continuesParsesAndIsIgnoredOnTheFirstEntry() {
+		String entry = "\"icon\": \"minecraft:book\", \"title\": \"t\", \"pages\": [{\"type\": \"text\", \"text\": \"a\"}]";
+		String json = "{\"categories\": [{\"id\": \"c\", \"icon\": \"minecraft:book\", \"title\": \"t\", \"flavor\": \"f\", \"intro\": \"i\", \"entries\": ["
+			+ "{\"id\": \"a\", \"continues\": true, " + entry + "},"
+			+ "{\"id\": \"b\", \"continues\": true, " + entry + "},"
+			+ "{\"id\": \"c\", \"continues\": false, " + entry + "},"
+			+ "{\"id\": \"d\", " + entry + "},"
+			+ "{\"id\": \"e\", \"continues\": true, " + entry + "}]}]}";
+		List<String> problems = new ArrayList<>();
+		JournalBook.Category c = JournalBook.parse(JsonParser.parseString(json).getAsJsonObject(), problems::add).categories().get(0);
+		assertEquals(List.of(false, true, false, false, true), c.entries().stream().map(JournalBook.Entry::continues).toList());
+		assertEquals(1, problems.size(), problems.toString());
+		assertEquals(List.of(0, 1), c.run(0));
+		assertEquals(List.of(0, 1), c.run(1));
+		assertEquals(List.of(2), c.run(2));
+		assertEquals(List.of(3, 4), c.run(4));
 	}
 
 	@Test
@@ -210,5 +241,42 @@ class JournalBookTest {
 		assertEquals(15, ((Laid.Lines) pages.get(1)).lines().size());
 		assertEquals(5, ((Laid.Lines) pages.get(2)).lines().size());
 		assertTrue(pages.get(3) instanceof Laid.Spot);
+	}
+
+	@Test
+	void runLaysEachEntryOnItsOwnTitledPage() {
+		// Entries of 3, 40 and 2 lines: 1, 3 and 1 pages; each entry's first page uses the titled top.
+		var bodies = List.of(lines(3), lines(40), lines(2));
+		List<List<Page>> entries = List.of(
+			List.of(new Page.Text("e0", Optional.empty(), Optional.empty())),
+			List.of(new Page.Text("e1", Optional.empty(), Optional.empty())),
+			List.of(new Page.Text("e2", Optional.empty(), Optional.empty())));
+		JournalLayout.Run run = JournalLayout.layoutRun(entries, key -> bodies.get(key.charAt(1) - '0'), JournalBookTest::wrap, l -> true);
+		assertEquals(5, run.pages().size());
+		assertEquals(List.of(0, 1, 4), run.starts());
+		assertEquals(List.of(1, 3, 1), run.counts());
+		for (int start : run.starts()) {
+			assertEquals(JournalLayout.TITLED_TOP, ((Laid.Lines) run.pages().get(start)).top());
+		}
+		assertEquals(JournalLayout.PLAIN_TOP, ((Laid.Lines) run.pages().get(2)).top());
+		assertEquals(1, run.entryStartingAt(1));
+		assertEquals(-1, run.entryStartingAt(2));
+		assertEquals(2, run.entryStartingAt(4));
+	}
+
+	@Test
+	void aLockedMiddleEntryIsLeftOutOfTheRun() {
+		JournalBook.Icon icon = new JournalBook.Icon(Identifier.parse("minecraft:book"), Optional.empty());
+		List<Page> pages = List.of(new Page.Text("k", Optional.empty(), Optional.empty()));
+		JournalBook.Category cat = new JournalBook.Category("c", icon, JournalBook.Level.ZERO, "t", "f", "i", List.of(
+			new JournalBook.Entry("a", icon, JournalBook.Level.ZERO, "t", pages, false),
+			new JournalBook.Entry("b", icon, new JournalBook.Level(5, ""), "t", pages, true),
+			new JournalBook.Entry("c", icon, JournalBook.Level.ZERO, "t", pages, true)));
+		List<Integer> unlocked = cat.run(0).stream().filter(i -> cat.entries().get(i).level().fixed() <= 0).toList();
+		assertEquals(List.of(0, 2), unlocked);
+		JournalLayout.Run run = JournalLayout.layoutRun(unlocked.stream().map(i -> cat.entries().get(i).pages()).toList(),
+			key -> lines(2), JournalBookTest::wrap, l -> true);
+		assertEquals(List.of(0, 1), run.starts());
+		assertEquals(2, run.pages().size());
 	}
 }

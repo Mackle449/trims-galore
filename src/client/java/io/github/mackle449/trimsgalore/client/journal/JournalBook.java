@@ -76,10 +76,27 @@ public final class JournalBook {
 		}
 	}
 
-	public record Entry(String id, Icon icon, Level level, String title, List<Page> pages) {
+	/** {@code continues}: this entry joins the one before it in its category, so their pages read as one run. */
+	public record Entry(String id, Icon icon, Level level, String title, List<Page> pages, boolean continues) {
 	}
 
 	public record Category(String id, Icon icon, Level level, String title, String flavor, String intro, List<Entry> entries) {
+		/** The indexes of the run (a maximal chain of entries linked by {@code continues}) that contains entry {@code index}. */
+		public List<Integer> run(int index) {
+			int from = index;
+			while (from > 0 && entries.get(from).continues()) {
+				from--;
+			}
+			int to = index;
+			while (to + 1 < entries.size() && entries.get(to + 1).continues()) {
+				to++;
+			}
+			List<Integer> out = new ArrayList<>();
+			for (int i = from; i <= to; i++) {
+				out.add(i);
+			}
+			return out;
+		}
 	}
 
 	private final List<Category> categories;
@@ -129,7 +146,12 @@ public final class JournalBook {
 		List<Entry> entries = new ArrayList<>();
 		for (JsonElement el : array(o, "entries", log)) {
 			try {
-				entries.add(entry(el.getAsJsonObject(), log, id));
+				Entry e = entry(el.getAsJsonObject(), log, id);
+				if (e.continues() && entries.isEmpty()) {
+					log.accept("Ignored \"continues\" on the first entry of " + id + " (" + e.id() + ")");
+					e = new Entry(e.id(), e.icon(), e.level(), e.title(), e.pages(), false);
+				}
+				entries.add(e);
 			} catch (RuntimeException e) {
 				log.accept("Skipped a journal entry in " + id + ": " + e.getMessage());
 			}
@@ -150,7 +172,15 @@ public final class JournalBook {
 		if (pages.isEmpty()) {
 			throw new IllegalArgumentException(id + " has no valid pages");
 		}
-		return new Entry(id, icon(o), level(o), string(o, "title"), List.copyOf(pages));
+		boolean continues = false;
+		if (o.has("continues")) {
+			if (o.get("continues").isJsonPrimitive() && o.getAsJsonPrimitive("continues").isBoolean()) {
+				continues = o.get("continues").getAsBoolean();
+			} else {
+				log.accept("Ignored \"continues\" in " + category + "/" + id + ": not true or false");
+			}
+		}
+		return new Entry(id, icon(o), level(o), string(o, "title"), List.copyOf(pages), continues);
 	}
 
 	private static Page page(JsonObject o, Consumer<String> log) {
