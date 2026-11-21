@@ -216,26 +216,29 @@ the game ports it exactly (pinned JUnit).
   pigment material** the design's mixes use (1 per material per dust, however many shades use it); n of the style's
   additive if styled; n glow ink sacs if glowing. A plain vanilla palette = 1 gem + n of its material.
 - **Tune armor (Apply): free** (user, 2026-11-20); replaces the earlier "1 of the style's additive" and "1 shard" costs.
-- **Mix candidates per shade** (target = the shade's OKLab (a, b); pigment points = every shade of every material
-  except netherite (user, 2026-11-20: coal is the only dark neutral), ordered by material id then shade, duplicates kept):
-  - singles: every point, distance to it; pairs: every i<j whose projection lands strictly inside the segment,
-    distance to the segment; triples: among the 12 points nearest the target (stable by distance, then index),
-    every x<y<z triangle containing the target (barycentric >= 0), distance 0.
+- **Price candidates per shade: scheme C "mix + lightness"** (user, 2026-11-20, chosen in the Pricing lab v182 over
+  A current / B nearest shade / D grays by lightness; workbench `plMix3`). Points = every shade of every material
+  except netherite (coal is the only dark neutral), ordered by material id then shade, duplicates kept. Space =
+  full OKLab with lightness scaled: v = (L*sqrt(`mix_lightness`), a, b), `mix_lightness` 1 (0-4); target the same.
+  - singles: every point, Euclidean distance; pairs: every i<j (skip |B-A|^2 < 1e-12) whose projection u lands
+    strictly inside (0,1), distance to A+u(B-A), parts (i: 1-u, j: u). No triples.
   - keep every candidate within `best + mix_tolerance` (0.01) of the best distance. A candidate's materials = the
-    distinct materials of its points. (This caps the O(n^3) triples: no cache needed.)
+    distinct materials of its points.
+- **Color candidates (unchanged, chroma only):** the dust's color still comes from the old `mixCands` on (a, b)
+  (singles, pairs, triples among the 12 nearest); only the price uses scheme C.
 - **`priceMixes` (pick one mix per shade):** pass 1: per material, the number of shades with any candidate using it
   (`freq`). Pass 2: shades in order 0-7, `used` starts empty; take the candidate with the lexicographically smallest
   key (new materials not in `used`, materials count, -sum of `freq` over its materials, distance), values equal within
-  1e-9, ties keep the earlier candidate (singles, then pairs, then triples, in enumeration order); add its materials
+  1e-9, ties keep the earlier candidate (singles, then pairs, in enumeration order); add its materials
   to `used`. The bill's materials = the union of the picks.
 - **The color the dust gets** (user, 2026-11-20): unchanged by the tolerance. A shade the closest mix reaches (< 1e-4) keeps
-  the design's color, else it gets the closest mix's chroma at its own lightness (`approximated`, as today). The
-  tolerance only makes the price cheaper and never moves a color.
+  the design's color, else it gets the closest mix's chroma at its own lightness (`approximated`, as today; user
+  2026-11-20 kept this rule under scheme C). Price candidates never move a color.
 - **Bill hover (screen, step 3):** hovering a material row marks every shade whose pick uses it (white bar on top);
   hovering a shade shows its pick as "60% Gold Ingot, 40% Copper Ingot" (point weights summed per material, rounded
   %). `DustBill` carries the per-shade picks (material -> fraction) so the screen shows the server's answer.
 - **`dust_tuning.json`:** drop `items_per_shade`, `shards_item`, `shards_count`; add `items_per_material` (1),
-  `mix_tolerance` (0.01, 0-0.1), `base_item` (`trimsgalore:stylish_gem`), `base_count` (1, per craft). Keep `max_pigments`, `max_count`, `additive_count`, `glow_*`. Old fields are ignored.
+  `mix_tolerance` (0.01, 0-0.1), `mix_lightness` (1, 0-4; scheme C), `base_item` (`trimsgalore:stylish_gem`), `base_count` (1, per craft). Keep `max_pigments`, `max_count`, `additive_count`, `glow_*`. Old fields are ignored.
 - **Coal trim material** (coal or charcoal): `data/trimsgalore/trim_material/coal.json`; coal and charcoal get
   `provides_trim_material` through Fabric's default item component event (no mixin); palette PNG
   `textures/palettes/trim/coal.png` (`palette_id` `trimsgalore:trim/coal`; 26.3 has no trim atlas list) from the workbench colors `5a575b 3e3c40 302e32 2b282c 211e22 181619

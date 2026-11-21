@@ -20,16 +20,17 @@ import net.minecraft.util.profiling.ProfilerFiller;
  *
  * @param itemsPerMaterial items of each distinct pigment material the design needs, per dust
  * @param mixTolerance     how far (OKLab chroma) a shade's mix may be from its closest one to reuse materials
- * @param maxPigments      pigment colors mixed per shade, 1-3
+ * @param maxPigments      pigment colors mixed per shade for the dust's color, 1-3 (the price mixes at most 2; 1 = no mixing)
  * @param maxCount         most dusts one craft makes
  * @param additiveCount    style additive items per dust
  * @param glowItem         the glow add-on's item
  * @param glowCount        of that item per dust, when glowing
  * @param baseItem         the base cost item (stylish gem)
  * @param baseCount        of that item per craft (not per dust)
+ * @param mixLightness     weight of OKLab lightness in the price's mixes (scheme C), 0-4
  */
 public record DustTuning(int itemsPerMaterial, double mixTolerance, int maxPigments, int maxCount, int additiveCount,
-		Identifier glowItem, int glowCount, Identifier baseItem, int baseCount) {
+		Identifier glowItem, int glowCount, Identifier baseItem, int baseCount, double mixLightness) {
 	public static final Identifier ID = TrimsGalore.id("dust_tuning");
 	private static final Identifier FILE = TrimsGalore.id("trimsgalore/dust_tuning.json");
 
@@ -42,7 +43,8 @@ public record DustTuning(int itemsPerMaterial, double mixTolerance, int maxPigme
 		Identifier.CODEC.optionalFieldOf("glow_item", Identifier.withDefaultNamespace("glow_ink_sac")).forGetter(DustTuning::glowItem),
 		Codec.intRange(0, 64).optionalFieldOf("glow_count", 1).forGetter(DustTuning::glowCount),
 		Identifier.CODEC.optionalFieldOf("base_item", TrimsGalore.id("stylish_gem")).forGetter(DustTuning::baseItem),
-		Codec.intRange(0, 64).optionalFieldOf("base_count", 1).forGetter(DustTuning::baseCount)
+		Codec.intRange(0, 64).optionalFieldOf("base_count", 1).forGetter(DustTuning::baseCount),
+		Codec.doubleRange(0, 4).optionalFieldOf("mix_lightness", 1.0).forGetter(DustTuning::mixLightness)
 	).apply(i, DustTuning::new));
 
 	/** What the JSON says when every field is left out (and what a server uses before the first load). */

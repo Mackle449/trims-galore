@@ -1,7 +1,9 @@
-// Generates src/test/resources/pricing/workbench_fixtures.json: the workbench's pricing (mixCands / priceMixes, v179)
-// run in node on the game's pigment files. DustPricingTest checks the Java port against it.
+// Generates src/test/resources/pricing/workbench_fixtures.json: the workbench's pricing run in node on the game's
+// pigment files. DustPricingTest checks the Java port against it.
 //   node tools/pricing-fixtures.mjs
-// The two functions below are copied from the workbench Tuner tab (only PIG/PIGM/N come from the game's pigment JSON).
+// Price = scheme C (plMix3 / plPick, Pricing lab v182): 1-2 mixes in full OKLab, lightness weighted. mixCands is the
+// chroma-only color rule (the dust's color, unchanged); the fixtures pin only the bill, DustPricingTest the colors.
+// The functions are copied from the workbench (only PIG/PIGM/PL_PTS/N come from the game's pigment JSON).
 import fs from "node:fs";
 import path from "node:path";
 
@@ -20,8 +22,8 @@ for (const ns of fs.readdirSync(dataDir)) {
 }
 mats.sort((x, y) => (x.id < y.id ? -1 : x.id > y.id ? 1 : 0));
 const M = mats.map(m => m.id), N = M.length;
-const PIG = [], PIGM = [];
-mats.forEach((m, mi) => m.shades.forEach(s => { PIG.push([s[1], s[2]]); PIGM.push(mi); }));
+const PIG = [], PIGM = [], PL_PTS = [];
+mats.forEach((m, mi) => m.shades.forEach(s => { PIG.push([s[1], s[2]]); PIGM.push(mi); PL_PTS.push({ m: mi, L: s[0], a: s[1], b: s[2] }); }));
 
 // ---- color math (workbench)
 const toLin = c => { c /= 255; return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); };
@@ -49,9 +51,24 @@ function mixCands(p) {
   const best = Math.min(...c.map(o => o.d));
   return c.filter(o => o.d <= best + MIX_TOL).map(o => ({ ...o, m: [...new Set(o.w.map(([i]) => PIGM[i]))].sort((a, b) => a - b) }));
 }
-function priceMixes(pal) {
-  const cs = pal.map(c => { const q = oklab(c); return mixCands([q[1], q[2]]); }), freq = new Array(N).fill(0);
-  cs.forEach(c => new Set(c.flatMap(o => o.m)).forEach(m => freq[m]++)); const used = new Set();
+let WL = 1; // mix_lightness
+const uniqSorted = a => [...new Set(a)].sort((x, y) => x - y);
+const plTol = (cs, tol) => { const best = Math.min(...cs.map(o => o.d)); return cs.filter(o => o.d <= best + tol); };
+function plMix3(pal) {
+  const w = Math.sqrt(WL), V = PL_PTS.map(p => [p.L * w, p.a, p.b]), dist = (x, y) => Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]);
+  return plPick(pal.map(c => {
+    const q = oklab(c), T = [q[0] * w, q[1], q[2]], cs = [];
+    V.forEach((v, i) => { const p = PL_PTS[i]; cs.push({ d: dist(T, v), m: [p.m], parts: [{ m: p.m, f: 1 }] }); });
+    for (let i = 0; i < V.length; i++) for (let j = i + 1; j < V.length; j++) {
+      const A = V[i], B = V[j], e = [B[0] - A[0], B[1] - A[1], B[2] - A[2]], L2 = e[0] ** 2 + e[1] ** 2 + e[2] ** 2; if (L2 < 1e-12) continue;
+      const u = ((T[0] - A[0]) * e[0] + (T[1] - A[1]) * e[1] + (T[2] - A[2]) * e[2]) / L2; if (u <= 0 || u >= 1) continue; const p = PL_PTS[i], r = PL_PTS[j];
+      cs.push({ d: dist(T, [A[0] + u * e[0], A[1] + u * e[1], A[2] + u * e[2]]), m: uniqSorted([p.m, r.m]), parts: [{ m: p.m, f: 1 - u }, { m: r.m, f: u }] });
+    }
+    return plTol(cs, MIX_TOL);
+  }));
+}
+function plPick(cs) {
+  const freq = new Array(N).fill(0); cs.forEach(c => new Set(c.flatMap(o => o.m)).forEach(m => freq[m]++)); const used = new Set();
   return cs.map(c => {
     let pick = null, key = null; for (const o of c) {
       const k = [o.m.filter(m => !used.has(m)).length, o.m.length, -o.m.reduce((s, m) => s + freq[m], 0), o.d];
@@ -67,12 +84,12 @@ const argbOf = c => (0xFF000000 | (c[0] << 16) | (c[1] << 8) | c[2]) | 0;
 const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
 function run(name, pal, tol) {
   MIX_TOL = tol;
-  const picks = priceMixes(pal);
+  const picks = plMix3(pal);
   const used = new Set(picks.flatMap(p => p.m));
   return {
     name, tolerance: tol, shades: pal.map(argbOf),
     materials: [...used].map(i => M[i]).sort(),
-    picks: picks.map(p => { const t = {}; p.w.forEach(([k, f]) => t[M[PIGM[k]]] = (t[M[PIGM[k]]] || 0) + f); return t; }),
+    picks: picks.map(p => { const t = {}; p.parts.forEach(({ m, f }) => t[M[m]] = (t[M[m]] || 0) + f); return t; }),
   };
 }
 // seeded PRNG so the searched cases are stable
