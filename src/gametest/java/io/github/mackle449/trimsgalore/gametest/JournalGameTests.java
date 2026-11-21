@@ -81,7 +81,7 @@ public class JournalGameTests {
 	}
 
 	@GameTest
-	public void recipeGivesAJournalAndReturnsTheTemplate(GameTestHelper helper) {
+	public void recipeGivesAJournalAndConsumesTheTemplate(GameTestHelper helper) {
 		for (Item template : List.of(Items.COAST_ARMOR_TRIM_SMITHING_TEMPLATE, Items.SILENCE_ARMOR_TRIM_SMITHING_TEMPLATE)) {
 			for (int count : new int[] {1, 3}) {
 				ServerPlayer player = Knows.player(helper, 0);
@@ -92,8 +92,8 @@ public class JournalGameTests {
 				menu.clicked(CraftingMenu.RESULT_SLOT, 0, ContainerInput.PICKUP, player);
 				helper.assertTrue(menu.getCarried().is(TrimsGaloreItems.TRIMMING_JOURNAL), "journal not taken: " + menu.getCarried());
 				helper.assertTrue(gridItem(menu, 0).isEmpty(), "the book was not used up: " + gridItem(menu, 0));
-				helper.assertTrue(gridItem(menu, 1).is(template) && gridItem(menu, 1).getCount() == count,
-					"template not returned (x" + count + "): " + gridItem(menu, 1));
+				helper.assertTrue(gridItem(menu, 1).getCount() == count - 1,
+					"template not consumed (x" + count + "): " + gridItem(menu, 1));
 			}
 		}
 		helper.succeed();

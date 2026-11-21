@@ -58,7 +58,7 @@ be locked behind certain knowledge levels").
   - Tuner: locked journal entries, styles and tune armor can't be picked.
   - Still allowed: holding, trading, dropping, placing and breaking the items/blocks, and wearing or seeing armor
     that is already trimmed (user: nothing else is blocked).
-- **The journal item (user):** a book + any armor trim template, with the template returned. That template is the
+- **The journal item (user):** a book + any armor trim template, with the template consumed (user, 2026-11-20). That template is the
   player's first recorded pattern. Using the journal opens the knowledge and designs screen.
 - **Levels (reworked 2026-11-16 to match ingredients, see `progression-roadmap.md`; awaiting user review):**
 
