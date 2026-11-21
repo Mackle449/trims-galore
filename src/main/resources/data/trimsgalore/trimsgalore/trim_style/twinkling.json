@@ -40,7 +40,9 @@
 			"values": [
 				"lightest",
 				"palette",
-				"random"
+				"random",
+				"under",
+				"white"
 			],
 			"default": "lightest"
 		},
@@ -60,7 +62,7 @@
 			"type": "int",
 			"min": 0,
 			"max": 1,
-			"default": 0
+			"default": 1
 		}
 	},
 	"description": {

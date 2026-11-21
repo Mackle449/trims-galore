@@ -59,9 +59,11 @@ public sealed interface StyleEffect {
 
 	/**
 	 * Pulsing never touches light: the trim's palette slides. Brighter shades move down toward the darkest color
-	 * (index 7) by up to {@code depth} palette steps and back up over {@code periodTicks}.
+	 * (index 7) by up to {@code depth} palette steps and back up over {@code periodTicks}. {@code loop} (tuner
+	 * {@code past_darkest}) wraps past shade 7 back to shade 0 through all 8 shades (the slide is then {@code 8 x} the
+	 * curve, not {@code depth x}); {@code smooth} false (tuner {@code smooth} 0) draws the curve as straight lines.
 	 */
-	record Pulsing(int periodTicks, float depth) implements StyleEffect {
+	record Pulsing(int periodTicks, float depth, boolean loop, boolean smooth) implements StyleEffect {
 		public static final int DEFAULT_PERIOD_TICKS = 40;
 		public static final float DEFAULT_DEPTH = 7.0f;
 		public static final float MAX_DEPTH = 7.0f;
@@ -72,7 +74,12 @@ public sealed interface StyleEffect {
 				? DataResult.success(v)
 				: DataResult.error(() -> "depth must be in (0, " + MAX_DEPTH + "], got " + v))
 				.optionalFieldOf("depth", DEFAULT_DEPTH).forGetter(Pulsing::depth)
-		).apply(i, Pulsing::new));
+		).apply(i, (period, depth) -> new Pulsing(period, depth)));
+
+		/** Past the darkest shade the palette holds (standard); the cosine curve (standard). */
+		public Pulsing(int periodTicks, float depth) {
+			this(periodTicks, depth, false, true);
+		}
 
 		public Pulsing {
 			require(periodTicks > 0, "period_ticks must be > 0, got " + periodTicks);
@@ -101,7 +108,68 @@ public sealed interface StyleEffect {
 	 * per 16x16 texels, {@code sparkleTicks} how long one sparkle lasts. Both are optional in JSON. A sparkle is drawn
 	 * in the palette's lightest shade, lifted halfway to white.
 	 */
-	record Twinkling(float sparklesPerTick, int sparkleTicks, float peak) implements StyleEffect {
+	record Twinkling(float sparklesPerTick, int sparkleTicks, float peak, Shape shape, Size size, Color color, int colorShade,
+		boolean glow) implements StyleEffect {
+		/** The sparkle's curve over its length: {@code smooth} sin^2, {@code blink} constant at the peak. */
+		public enum Shape implements StringRepresentable {
+			SMOOTH("smooth"),
+			BLINK("blink");
+
+			private final String name;
+
+			Shape(String name) {
+				this.name = name;
+			}
+
+			@Override
+			public String getSerializedName() {
+				return name;
+			}
+		}
+
+		/** The sparkle's footprint: one pixel, the soft 3x3 halo (standard), a cross, or a big round bloom. */
+		public enum Size implements StringRepresentable {
+			PIXEL("pixel"),
+			HALO("halo"),
+			CROSS("cross"),
+			BLOOM("bloom");
+
+			private final String name;
+
+			Size(String name) {
+				this.name = name;
+			}
+
+			@Override
+			public String getSerializedName() {
+				return name;
+			}
+		}
+
+		/**
+		 * The sparkle color before the fixed lift to white: the palette's {@code lightest} shade (standard), the
+		 * {@code palette} shade {@code color_shade}, a {@code random} shade per sparkle, the shade {@code under} the sparkle's
+		 * texel, or pure {@code white}.
+		 */
+		public enum Color implements StringRepresentable {
+			LIGHTEST("lightest"),
+			PALETTE("palette"),
+			RANDOM("random"),
+			UNDER("under"),
+			WHITE("white");
+
+			private final String name;
+
+			Color(String name) {
+				this.name = name;
+			}
+
+			@Override
+			public String getSerializedName() {
+				return name;
+			}
+		}
+
 		/**
 		 * The old committed loop's rate: per texel and 8-tick slot a sparkle fired with chance 0.25 x 4 / 3 = 1/3, so
 		 * 1/24 per texel per tick = 256/24 = 32/3 per 16x16 texels per tick.
@@ -129,7 +197,14 @@ public sealed interface StyleEffect {
 				.optionalFieldOf("peak", DEFAULT_PEAK).forGetter(Twinkling::peak)
 		).apply(i, Twinkling::new));
 
+		/** Standard look (smooth, halo, lightest shade, full-bright) at the given rate, length and peak. */
+		public Twinkling(float sparklesPerTick, int sparkleTicks, float peak) {
+			this(sparklesPerTick, sparkleTicks, peak, Shape.SMOOTH, Size.HALO, Color.LIGHTEST, 0, true);
+		}
+
 		public Twinkling {
+			require(shape != null && size != null && color != null, "shape, size and color must be set");
+			require(colorShade >= 0 && colorShade <= 7, "color_shade must be 0-7, got " + colorShade);
 			require(validRate(sparklesPerTick), "sparkles_per_tick must be in (0, " + MAX_SPARKLES_PER_TICK + "], got " + sparklesPerTick);
 			require(validSparkleTicks(sparkleTicks), "sparkle_ticks must be in [1, " + MAX_SPARKLE_TICKS + "], got " + sparkleTicks);
 			require(validPeak(peak), "peak must be in (0, 1], got " + peak);
@@ -323,7 +398,31 @@ public sealed interface StyleEffect {
 	 * {@code brightness} (default 2, up to 8). Special = a preset palette of vanilla's own layer colors at brightness 2
 	 * (client {@code SpecialPresets}). Screen-fixed, ignores world light, the trim's own shades ignored.
 	 */
-	record EndPortal(float brightness, int nearestShade, int farthestShade) implements StyleEffect {
+	record EndPortal(float brightness, int nearestShade, int farthestShade, float starSpeed, int layers, Anchor anchor)
+		implements StyleEffect {
+		/** What the stars hold still against: the {@code screen} (vanilla's portal, standard) or the {@code armor} piece. */
+		public enum Anchor implements StringRepresentable {
+			SCREEN("screen"),
+			ARMOR("armor");
+
+			private final String name;
+
+			Anchor(String name) {
+				this.name = name;
+			}
+
+			@Override
+			public String getSerializedName() {
+				return name;
+			}
+		}
+
+		/** Vanilla speed (1x GameTime). */
+		public static final float DEFAULT_STAR_SPEED = 1.0f;
+		public static final float MAX_STAR_SPEED = 8.0f;
+		/** All of vanilla's 15 star layers. */
+		public static final int DEFAULT_LAYERS = 15;
+
 		public static final float DEFAULT_BRIGHTNESS = 2.0f;
 		public static final float MAX_BRIGHTNESS = 8.0f;
 		/** Standard layer shades: the nearest layer takes shade 0, the farthest shade 7. */
@@ -340,9 +439,17 @@ public sealed interface StyleEffect {
 		).apply(i, EndPortal::new));
 
 		public EndPortal {
+			require(starSpeed > 0 && starSpeed <= MAX_STAR_SPEED, "star_speed must be in (0, " + MAX_STAR_SPEED + "], got " + starSpeed);
+			require(layers >= 1 && layers <= DEFAULT_LAYERS, "layers must be 1-" + DEFAULT_LAYERS + ", got " + layers);
+			require(anchor != null, "anchor must be set");
 			require(validBrightness(brightness), "brightness must be in (0, " + MAX_BRIGHTNESS + "], got " + brightness);
 			require(nearestShade >= 0 && nearestShade <= 7, "nearest_shade must be 0-7, got " + nearestShade);
 			require(farthestShade >= 0 && farthestShade <= 7, "farthest_shade must be 0-7, got " + farthestShade);
+		}
+
+		/** The given brightness and layer shades at vanilla speed, all layers, anchored to the screen. */
+		public EndPortal(float brightness, int nearestShade, int farthestShade) {
+			this(brightness, nearestShade, farthestShade, DEFAULT_STAR_SPEED, DEFAULT_LAYERS, Anchor.SCREEN);
 		}
 
 		/** The given brightness at the standard layer shades (0 nearest, 7 farthest). */
@@ -376,7 +483,19 @@ public sealed interface StyleEffect {
 	 * the palette's shades; the trim's own shades are ignored. Light specks glow full-bright and nearby sounds set off
 	 * client-side blooms (looks only). Special = a preset palette of the texture's own 8 colors.
 	 */
-	record Echoing(Identifier source, float bloomSpeed, int bloomLife) implements StyleEffect {
+	record Echoing(Identifier source, float bloomSpeed, int bloomLife, float breathingSpeed, int bloomShade, int idlePulseTicks,
+		int triggers) implements StyleEffect {
+		/** Trigger bits of {@link #triggers}: the wearer's/heard footsteps, other sounds, the wearer's attacks, the wearer getting hurt. */
+		public static final int FOOTSTEPS = 1, SOUNDS = 2, ATTACKS = 4, HURT = 8, ALL_TRIGGERS = 15;
+		/** Breathing speed relative to vanilla sculk's own frame rate (standard, user 2026-11-12: twice). */
+		public static final float DEFAULT_BREATHING_SPEED = 2.0f;
+		public static final float MAX_BREATHING_SPEED = 8.0f;
+		/** Bloom color: the near-white tint of the lightest shade (standard); 0-7 = that palette shade. */
+		public static final int LIGHTEST_BLOOM = -1;
+		/** Today's idle echo: every wearer echoes faintly every 80 ticks (0 = off). */
+		public static final int DEFAULT_IDLE_PULSE_TICKS = 80;
+		public static final int MAX_IDLE_PULSE_TICKS = 1200;
+
 		public static final Identifier DEFAULT_SOURCE = Identifier.withDefaultNamespace("block/sculk");
 		/** Bloom ring speed in texels per tick (standard, user 2026-11-20: 0.75). */
 		public static final float DEFAULT_BLOOM_SPEED = 0.75f;
@@ -390,14 +509,28 @@ public sealed interface StyleEffect {
 		).apply(i, Echoing::new));
 
 		public Echoing {
+			require(breathingSpeed > 0 && breathingSpeed <= MAX_BREATHING_SPEED, "breathing_speed must be in (0, " + MAX_BREATHING_SPEED + "], got " + breathingSpeed);
+			require(bloomShade >= LIGHTEST_BLOOM && bloomShade <= 7, "bloom shade must be -1 (lightest) or 0-7, got " + bloomShade);
+			require(idlePulseTicks >= 0 && idlePulseTicks <= MAX_IDLE_PULSE_TICKS, "idle_pulse_ticks must be 0-" + MAX_IDLE_PULSE_TICKS + ", got " + idlePulseTicks);
+			require(triggers >= 0 && triggers <= ALL_TRIGGERS, "triggers must be a 4-bit mask, got " + triggers);
 			require(source != null, "source must be set");
 			require(bloomSpeed > 0, "bloom_speed must be > 0, got " + bloomSpeed);
 			require(bloomLife > 0, "bloom_life must be > 0, got " + bloomLife);
 		}
 
+		/** The given texture and bloom settings with standard breathing, bloom color, idle echo and every trigger on. */
+		public Echoing(Identifier source, float bloomSpeed, int bloomLife) {
+			this(source, bloomSpeed, bloomLife, DEFAULT_BREATHING_SPEED, LIGHTEST_BLOOM, DEFAULT_IDLE_PULSE_TICKS, ALL_TRIGGERS);
+		}
+
 		/** The given texture with the standard bloom speed and life. */
 		public Echoing(Identifier source) {
 			this(source, DEFAULT_BLOOM_SPEED, DEFAULT_BLOOM_LIFE);
+		}
+
+		/** True if the trigger bit is on. */
+		public boolean triggers(int bit) {
+			return (triggers & bit) != 0;
 		}
 
 		/** The default: {@code block/sculk}. */

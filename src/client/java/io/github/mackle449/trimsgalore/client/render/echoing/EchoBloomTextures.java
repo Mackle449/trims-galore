@@ -63,7 +63,7 @@ final class EchoBloomTextures {
 			int w = alpha.width();
 			int h = alpha.height();
 			int[] pixels = EchoingShading.paintOverlay(alpha.alpha(), w, h, EchoingShading.shades(palette), animation, frame,
-				(x, y) -> EchoBlooms.field(blooms, x, y, w, h, t, timing));
+				(x, y) -> EchoBlooms.field(blooms, x, y, w, h, t, timing), timing.bloomShade());
 			NativeImage image = slot.texture.getPixels();
 			for (int y = 0; y < h; y++) {
 				for (int x = 0; x < w; x++) {

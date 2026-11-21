@@ -10,8 +10,9 @@ import io.github.mackle449.trimsgalore.trim.TrimPalette;
  * a {@link #TILE} tile (wrapping at its edges; the tile repeats across the trim texture) has its own sparkle: a cycle of
  * {@code C = 256 / sparklesPerTick} ticks, staggered per pixel by a hash; in every cycle the sparkle starts at a new
  * hashed moment, so it never repeats. It eases as {@code peak * sin^2(pi u / D)} (u = ticks since it started, D =
- * {@code sparkleTicks}): exactly 0 at its start and its end. If D >= C the pixel is always lit at {@code peak}. The
- * final alpha is a 3x3 halo (centre 1, orthogonal 0.35, diagonal 0.15, wrapping) times {@link #HALO_SCALE}, capped at 1.
+ * {@code sparkleTicks}): exactly 0 at its start and its end (a {@code blink} holds {@code peak} for the whole length). If D >= C the pixel is always lit at {@code peak}. The
+ * final alpha is the {@link TwinklingParams.Kernel} (standard: a 3x3 halo, centre 1, orthogonal 0.35, diagonal 0.15,
+ * wrapping) times {@link #HALO_SCALE}, capped at 1.
  *
  * <p>Pure and deterministic: the same inputs give the same output. Equality is by value, so the overlay texture cache
  * keys it directly.
@@ -20,16 +21,29 @@ import io.github.mackle449.trimsgalore.trim.TrimPalette;
  * palette ({@link #shade}: hashed from its centre pixel and cycle, as the workbench's {@code twColor} "random"); the frame
  * then carries its own colors ({@link #colored}) and is drawn untinted. Special Twinkling uses this (the opal preset).
  */
-public record TwinklingMask(TwinklingParams params, TrimPalette shades) implements OverlayMask {
+public record TwinklingMask(TwinklingParams params, TrimPalette shades, boolean under) implements OverlayMask {
 	public static final int TILE = 64;
 	public static final int STEPS_PER_TICK = 2;
 	public static final double HALO_ORTHOGONAL = 0.35;
 	public static final double HALO_DIAGONAL = 0.15;
 	public static final double HALO_SCALE = 1.0; // (user, 2026-11-12: was 0.54)
 
+	/** A mask whose sparkles all share one tint (the standard style), or {@code shades} one random shade each. */
+	public TwinklingMask(TwinklingParams params, TrimPalette shades) {
+		this(params, shades, false);
+	}
+
 	/** A mask whose sparkles all share one tint (the standard style). */
 	public TwinklingMask(TwinklingParams params) {
 		this(params, null);
+	}
+
+	/**
+	 * A mask whose sparkles take the shade under them ({@code shades[i]} for a texel of shade {@code i}); the frame is built
+	 * with the trim texture's own shade indices ({@link #fillColors(long, int, int, int[], int[])}).
+	 */
+	public static TwinklingMask under(TwinklingParams params, TrimPalette shades) {
+		return new TwinklingMask(params, shades, true);
 	}
 
 	/** The standard Twinkling style's mask. */
@@ -97,6 +111,9 @@ public record TwinklingMask(TwinklingParams params, TrimPalette shades) implemen
 		if (u < start || u >= start + d) {
 			return 0;
 		}
+		if (params.blink()) {
+			return params.peak();
+		}
 		double sin = Math.sin(Math.PI * (u - start) / d);
 		return params.peak() * sin * sin;
 	}
@@ -104,21 +121,26 @@ public record TwinklingMask(TwinklingParams params, TrimPalette shades) implemen
 	/** The final overlay alpha in [0, 1] of tile pixel (x, y) at {@code t} ticks: the halo of the neighbours' sparkles. */
 	public double alpha(int x, int y, double t) {
 		double best = 0;
-		for (int dy = -1; dy <= 1; dy++) {
-			for (int dx = -1; dx <= 1; dx++) {
-				best = Math.max(best, weight(dx, dy) * source(Math.floorMod(x + dx, TILE), Math.floorMod(y + dy, TILE), t));
-			}
+		TwinklingParams.Kernel kernel = params.kernel();
+		for (int k = 0; k < kernel.size(); k++) {
+			best = Math.max(best, kernel.weight(k) * source(Math.floorMod(x + kernel.dx(k), TILE), Math.floorMod(y + kernel.dy(k), TILE), t));
 		}
 		return Math.min(1.0, HALO_SCALE * best);
-	}
-
-	private static double weight(int dx, int dy) {
-		return dx == 0 && dy == 0 ? 1.0 : (dx == 0 || dy == 0 ? HALO_ORTHOGONAL : HALO_DIAGONAL);
 	}
 
 	@Override
 	public boolean colored() {
 		return shades != null;
+	}
+
+	@Override
+	public boolean fullBright() {
+		return params.glow();
+	}
+
+	@Override
+	public boolean needsShadeIndices() {
+		return under;
 	}
 
 	/**
@@ -127,7 +149,7 @@ public record TwinklingMask(TwinklingParams params, TrimPalette shades) implemen
 	 */
 	public int[] colorTile(long step) {
 		int[] out = new int[TILE * TILE];
-		if (shades == null) {
+		if (shades == null || under) {
 			return out;
 		}
 		double t = step / (double) STEPS_PER_TICK;
@@ -142,22 +164,32 @@ public record TwinklingMask(TwinklingParams params, TrimPalette shades) implemen
 				double best = -1;
 				int bx = x;
 				int by = y;
-				for (int dy = -1; dy <= 1; dy++) {
-					for (int dx = -1; dx <= 1; dx++) {
-						int nx = Math.floorMod(x + dx, TILE);
-						int ny = Math.floorMod(y + dy, TILE);
-						double v = weight(dx, dy) * sources[ny * TILE + nx];
-						if (v > best) {
-							best = v;
-							bx = nx;
-							by = ny;
-						}
+				TwinklingParams.Kernel kernel = params.kernel();
+				for (int k = 0; k < kernel.size(); k++) {
+					int nx = Math.floorMod(x + kernel.dx(k), TILE);
+					int ny = Math.floorMod(y + kernel.dy(k), TILE);
+					double v = kernel.weight(k) * sources[ny * TILE + nx];
+					if (v > best) {
+						best = v;
+						bx = nx;
+						by = ny;
 					}
 				}
 				out[y * TILE + x] = shades.color(shade(bx, by, cycleAt(bx, by, t))) & 0xFFFFFF;
 			}
 		}
 		return out;
+	}
+
+	@Override
+	public void fillColors(long frame, int width, int height, int[] shadeIndex, int[] outRgb) {
+		if (!under) {
+			fillColors(frame, width, height, outRgb);
+			return;
+		}
+		for (int i = 0; i < width * height; i++) {
+			outRgb[i] = shades.color(Math.clamp(shadeIndex[i], 0, TrimPalette.SIZE - 1)) & 0xFFFFFF;
+		}
 	}
 
 	@Override
@@ -184,10 +216,9 @@ public record TwinklingMask(TwinklingParams params, TrimPalette shades) implemen
 		for (int y = 0; y < TILE; y++) {
 			for (int x = 0; x < TILE; x++) {
 				double best = 0;
-				for (int dy = -1; dy <= 1; dy++) {
-					for (int dx = -1; dx <= 1; dx++) {
-						best = Math.max(best, weight(dx, dy) * sources[Math.floorMod(y + dy, TILE) * TILE + Math.floorMod(x + dx, TILE)]);
-					}
+				TwinklingParams.Kernel kernel = params.kernel();
+				for (int k = 0; k < kernel.size(); k++) {
+					best = Math.max(best, kernel.weight(k) * sources[Math.floorMod(y + kernel.dy(k), TILE) * TILE + Math.floorMod(x + kernel.dx(k), TILE)]);
 				}
 				out[y * TILE + x] = (int) Math.clamp(Math.round(Math.min(1.0, HALO_SCALE * best) * 255), 0, 255);
 			}

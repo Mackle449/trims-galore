@@ -6,6 +6,7 @@ import io.github.mackle449.trimsgalore.client.render.echoing.EchoingTrims;
 import io.github.mackle449.trimsgalore.client.render.overlay.OverlayMask;
 import io.github.mackle449.trimsgalore.trim.PaletteSource;
 import io.github.mackle449.trimsgalore.trim.ResolvedTrim;
+import io.github.mackle449.trimsgalore.trim.StyleParams;
 import io.github.mackle449.trimsgalore.trim.TrimPalette;
 import io.github.mackle449.trimsgalore.trim.TrimStyle;
 import java.util.HashMap;
@@ -67,10 +68,15 @@ public final class TrimOverlays {
 
 	/** The overlay's vertex color for a style and palette ({@link StyleRenderer#overlayTint}); index 0 if unstyled. */
 	public static int color(OverlayMask mask, Optional<Holder<TrimStyle>> style, TrimPalette palette) {
+		return color(mask, style, Optional.empty(), palette);
+	}
+
+	/** As {@link #color(OverlayMask, Optional, TrimPalette)} with the trim's params (the twinkling sparkle color). */
+	public static int color(OverlayMask mask, Optional<Holder<TrimStyle>> style, Optional<StyleParams> params, TrimPalette palette) {
 		if (mask.colored()) {
 			return 0xFFFFFFFF; // the frame carries its own colors
 		}
-		return style.map(s -> StyleRenderer.overlayTint(s.value().effect(), palette)).orElse(ARGB.opaque(palette.color(0)));
+		return StyleSettings.effect(style, params).map(e -> StyleRenderer.overlayTint(e, palette)).orElse(ARGB.opaque(palette.color(0)));
 	}
 
 	/**
@@ -95,16 +101,26 @@ public final class TrimOverlays {
 	@SuppressWarnings({"unchecked", "rawtypes"})
 	public static void submitWorn(OrderedSubmitNodeCollector collector, Model model, Object state, PoseStack poseStack,
 		ResolvedTrim trim, Identifier baseTexture, Optional<Identifier> equipmentAssetId, int outlineColor) {
+		submitWorn(collector, model, state, poseStack, trim, baseTexture, equipmentAssetId, outlineColor, StyleRenderer.FULL_BRIGHT);
+	}
+
+	/**
+	 * As above with the trim layer's packed light: a mask that is not {@link OverlayMask#fullBright} (twinkling
+	 * {@code glow} off) takes it instead of full-bright.
+	 */
+	@SuppressWarnings({"unchecked", "rawtypes"})
+	public static void submitWorn(OrderedSubmitNodeCollector collector, Model model, Object state, PoseStack poseStack,
+		ResolvedTrim trim, Identifier baseTexture, Optional<Identifier> equipmentAssetId, int outlineColor, int packedLight) {
 		// Echoing draws full-color speck/bloom frames in this same pass (per wearer while blooming).
 		if (EchoingTrims.submitWorn(collector, model, state, poseStack, trim, baseTexture, equipmentAssetId, outlineColor)) {
 			return;
 		}
-		Optional<OverlayMask> mask = StyleRenderer.overlay(trim.palette(), trim.style(), trim.params());
-		if (mask.isEmpty()) {
-			return;
-		}
 		Optional<TrimPalette> palette = palette(trim, equipmentAssetId);
 		if (palette.isEmpty()) {
+			return;
+		}
+		Optional<OverlayMask> mask = StyleRenderer.overlay(trim.palette(), trim.style(), trim.params(), palette);
+		if (mask.isEmpty()) {
 			return;
 		}
 		Minecraft minecraft = Minecraft.getInstance();
@@ -115,7 +131,7 @@ public final class TrimOverlays {
 			return;
 		}
 		RenderType renderType = wornRenderType(entry.get().textureLocation());
-		collector.submitModel(model, state, poseStack, renderType, StyleRenderer.FULL_BRIGHT, OverlayTexture.NO_OVERLAY,
-			color(mask.get(), trim.style(), palette.get()), entry.get(), outlineColor);
+		collector.submitModel(model, state, poseStack, renderType, mask.get().fullBright() ? StyleRenderer.FULL_BRIGHT : packedLight,
+			OverlayTexture.NO_OVERLAY, color(mask.get(), trim.style(), trim.params(), palette.get()), entry.get(), outlineColor);
 	}
 }

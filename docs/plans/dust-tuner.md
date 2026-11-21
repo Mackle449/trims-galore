@@ -87,6 +87,16 @@ mockup and rejected: a pure gold palette priced as five materials.)
 - A **break-it toggle** lifts every limit in the mockup and flags what the server would clamp or reject.
 - Extra controls (per-shade glow, per-piece palettes, animated palettes, timing curves) are decided style by style.
 
+- **Tuner screen decisions (user, 2026-11-20):**
+  - Twinkling sparkle colors: lightest / palette shade / random / **under** (the texel's own shade) / **white**; the OKLab lift
+    (halfway to white) applies to all.
+  - Advanced page has a **Reset** button (back to the style's defaults).
+  - **Pins + Blend** replace the Gradient toggle: double-click a shade to pin it; Blend fills between at least 2 pins.
+  - **Tune armor is its own page:** one piece, before | after preview; Craft becomes Apply.
+  - Whole-palette **Sat / Bri / Con / Hue -/+** in OKLab, about 5% per click, shift = 4 steps, all shades including pinned.
+  - **Flip** reverses the palette and its pins; Undo / Redo.
+  - The tuner screen renders like the station.
+
 - **Rule (user, 2026-11-11):** every standard style is its tuner style at default settings (one parameterized
   renderer per style), and the workbench always runs the game's exact algorithm.
 
@@ -132,9 +142,9 @@ mockup and rejected: a pure gold palette priced as five materials.)
      `StyleSettings` (effect -> special preset -> params); pulsing `period_ticks`; twinkling rate/length/`peak`; slime
      all six; magmatic source/speed/shades; gateway speed/light/shades/smoothing; voided brightness/layer shades;
      echoing `bloom_speed`/`bloom_life`. Standard looks win: echoing bloom 110/0.75, twinkling size `halo`.
-   - **2b: the missing features.** Pulsing fade/loop/smooth; twinkling shape/size/color/glow (blink, sizes, colors);
-     voided star speed/layers/anchor; echoing breathing speed, idle pulse, triggers, bloom color. Pulsing timeline
-     data waits for step 3.
+   - **2b (done): the missing features.** Pulsing loop/smooth (`fade` accepted, drawn as slide; color stops wait for step
+     3); twinkling shape/size/color/glow; voided star speed/layers/anchor; echoing breathing speed, idle pulse, per-piece
+     triggers, bloom color. Standard looks win: twinkling glow 1, echoing idle pulse 80.
 3. **Block + screen:** pickers, bill panel, craft payload with server re-pricing and cooldown, tune mode. Matches the
    approved workbench mockup. GameTests: exact consumption, under-paid rejection, tampered price ignored, tune keeps
    pattern/colors/style.

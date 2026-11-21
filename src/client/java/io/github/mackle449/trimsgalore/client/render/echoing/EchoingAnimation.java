@@ -112,7 +112,12 @@ public final class EchoingAnimation {
 
 	/** The frame at a client time in ticks (periodic, deterministic). */
 	public int frameAt(double timeTicks) {
-		return ranks.frameAt(timeTicks, SPEED);
+		return frameAt(timeTicks, SPEED);
+	}
+
+	/** The frame at a client time at a style's breathing speed (a multiplier on the texture's own frame rate). */
+	public int frameAt(double timeTicks, double speed) {
+		return ranks.frameAt(timeTicks, speed);
 	}
 
 	/** The fractional palette index (0 = lightest, 7 = darkest) at texel (x, y) of {@code frame}, tiled. */

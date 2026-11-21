@@ -91,14 +91,22 @@ public final class ItemTrimQuads {
 
 	/** The tint index 0 / light emission 15 / translucent quads an overlay frame draws with, on the trim's shape. */
 	public static final Variant OVERLAY = new Variant(true, StyleRenderer.MAX_LIGHT);
+	/** The same quads taking world light (a twinkling overlay with glow off). */
+	public static final Variant OVERLAY_WORLD = new Variant(true, 0);
 
 	/**
 	 * Quads for a live overlay frame texture, shaped like the trim it covers ({@code geometry}: the base trim's alpha,
 	 * 0 = no quad), cached like trim quads until the cache releases the texture id.
 	 */
 	public Baked getOverlay(Identifier textureId, CustomTrimTextureCache.AlphaMask geometry) {
-		return byTexture.computeIfAbsent(new Key(textureId, OVERLAY), key -> bake(textureId, geometry.width(), geometry.height(),
-			(x, y) -> geometry.alpha()[y * geometry.width() + x] == 0, true, OVERLAY));
+		return getOverlay(textureId, geometry, true);
+	}
+
+	/** As {@link #getOverlay(Identifier, CustomTrimTextureCache.AlphaMask)}; {@code fullBright} false takes world light. */
+	public Baked getOverlay(Identifier textureId, CustomTrimTextureCache.AlphaMask geometry, boolean fullBright) {
+		Variant variant = fullBright ? OVERLAY : OVERLAY_WORLD;
+		return byTexture.computeIfAbsent(new Key(textureId, variant), key -> bake(textureId, geometry.width(), geometry.height(),
+			(x, y) -> geometry.alpha()[y * geometry.width() + x] == 0, true, variant));
 	}
 
 	public static Baked bake(Identifier textureId, NativeImage image, Variant variant) {

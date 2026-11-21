@@ -88,11 +88,13 @@ public final class StyleRenderer {
 	public static final int SHIFT_STEPS_PER_INDEX = 4;
 	/**
 	 * How far (in palette indices, 0 to {@code depth}) pulsing has slid the palette: 0 at
-	 * {@code gameTime % period == 0}, {@code depth} half a period later (a cosine).
+	 * {@code gameTime % period == 0}, {@code depth} half a period later (a cosine; a straight triangle when {@code smooth} is
+	 * off; {@code 8} instead of {@code depth} when looping, the full trip round the palette).
 	 */
 	public static float shift(StyleEffect.Pulsing effect, long gameTime, float partialTick) {
 		double phase = (Math.floorMod(gameTime, effect.periodTicks()) + (double) partialTick) / effect.periodTicks();
-		return (float) (effect.depth() * (0.5 - 0.5 * Math.cos(2 * Math.PI * phase)));
+		double curve = effect.smooth() ? 0.5 - 0.5 * Math.cos(2 * Math.PI * phase) : 1 - Math.abs(2 * phase - 1);
+		return (float) ((effect.loop() ? TrimPalette.SIZE : effect.depth()) * curve);
 	}
 
 	/**
@@ -104,6 +106,27 @@ public final class StyleRenderer {
 	 * <p>No extra darkening: the pulse only slides through the palette's own shades, so a flat palette does not change.
 	 */
 	public static TrimPalette shiftPalette(TrimPalette palette, float s) {
+		return shiftPalette(palette, s, false);
+	}
+
+	/**
+	 * As {@link #shiftPalette(TrimPalette, float)}; with {@code loop} the slide wraps past the darkest back to shade 0
+	 * (modular, {@code s} in 0..8: 8 is a full trip, the palette itself).
+	 */
+	public static TrimPalette shiftPalette(TrimPalette palette, float s, boolean loop) {
+		if (loop) {
+			float q = Math.round(Math.clamp(s, 0f, (float) TrimPalette.SIZE) * SHIFT_STEPS_PER_INDEX) / (float) SHIFT_STEPS_PER_INDEX;
+			if (q == 0f || q == TrimPalette.SIZE) {
+				return palette;
+			}
+			int[] out = new int[TrimPalette.SIZE];
+			for (int i = 0; i < out.length; i++) {
+				float x = (i + q) % TrimPalette.SIZE;
+				int lo = (int) Math.floor(x);
+				out[i] = mix(palette.color(lo), palette.color((lo + 1) % TrimPalette.SIZE), x - lo);
+			}
+			return TrimPalette.of(out);
+		}
 		float q = Math.round(Math.clamp(s, 0f, TrimPalette.SIZE - 1f) * SHIFT_STEPS_PER_INDEX) / (float) SHIFT_STEPS_PER_INDEX;
 		if (q == 0f) {
 			return palette;
@@ -152,7 +175,7 @@ public final class StyleRenderer {
 		if (StyleSettings.effect(style, params).orElse(null) instanceof StyleEffect.Pulsing pulsing) {
 			double time = clientTime();
 			long whole = (long) Math.floor(time);
-			return shiftPalette(palette, shift(pulsing, whole, (float) (time - whole)));
+			return shiftPalette(palette, shift(pulsing, whole, (float) (time - whole)), pulsing.loop());
 		}
 		return palette;
 	}
@@ -277,8 +300,7 @@ public final class StyleRenderer {
 	 */
 	public static Optional<OverlayMask> overlay(StyleEffect effect) {
 		return switch (effect) {
-			case StyleEffect.Twinkling twinkling -> Optional.of(new TwinklingMask(
-				new TwinklingParams(twinkling.sparklesPerTick(), twinkling.sparkleTicks(), twinkling.peak())));
+			case StyleEffect.Twinkling twinkling -> Optional.of(new TwinklingMask(twinklingParams(twinkling)));
 			case StyleEffect.Animated animated -> Optional.empty();
 			case StyleEffect.Pulsing pulsing -> Optional.empty();
 			case StyleEffect.EndPortal endPortal -> Optional.empty();
@@ -287,17 +309,52 @@ public final class StyleRenderer {
 		};
 	}
 
+	/** The mask numbers of an effective Twinkling effect: rate, length, peak, blink, footprint and glow. */
+	public static TwinklingParams twinklingParams(StyleEffect.Twinkling t) {
+		return new TwinklingParams(t.sparklesPerTick(), t.sparkleTicks(), t.peak(), t.shape() == StyleEffect.Twinkling.Shape.BLINK,
+			TwinklingParams.Kernel.valueOf(t.size().name()), t.glow());
+	}
+
 	/** The overlay of an optional style (empty if unstyled) on a trim with the given palette source. */
 	public static Optional<OverlayMask> overlay(PaletteSource source, Optional<Holder<TrimStyle>> style) {
 		return overlay(source, style, Optional.empty());
 	}
 
-	/** As {@link #overlay(PaletteSource, Optional)} with the trim's params (twinkling rate, length and peak). */
+	/** As {@link #overlay(PaletteSource, Optional)} with the trim's params; no palette, so a random or under color draws white-tinted. */
 	public static Optional<OverlayMask> overlay(PaletteSource source, Optional<Holder<TrimStyle>> style, Optional<StyleParams> params) {
-		Optional<OverlayMask> mask = StyleSettings.effect(style, params).flatMap(StyleRenderer::overlay);
-		// Special Twinkling is the opal preset: each sparkle a random (lifted) opal shade.
-		return mask.map(m -> m instanceof TwinklingMask t && SpecialPresets.isSpecial(source, style)
-			? new TwinklingMask(t.params(), SpecialPresets.opalSparkles()) : m);
+		return overlay(source, style, params, Optional.empty());
+	}
+
+	/**
+	 * The overlay of a styled trim with its params and its palette read as colors (what {@code random} and {@code under}
+	 * sparkle colors need). Special Twinkling is the opal preset: each sparkle a random (lifted) opal shade, unless the trim
+	 * sets its own sparkle color.
+	 */
+	public static Optional<OverlayMask> overlay(PaletteSource source, Optional<Holder<TrimStyle>> style, Optional<StyleParams> params,
+		Optional<TrimPalette> palette) {
+		Optional<StyleEffect> effect = StyleSettings.effect(style, params);
+		Optional<OverlayMask> mask = effect.flatMap(StyleRenderer::overlay);
+		if (!(effect.orElse(null) instanceof StyleEffect.Twinkling twinkling) || !(mask.orElse(null) instanceof TwinklingMask plain)) {
+			return mask;
+		}
+		StyleEffect.Twinkling.Color color = twinkling.color();
+		if (SpecialPresets.isSpecial(source, style) && color == StyleEffect.Twinkling.Color.LIGHTEST) {
+			return Optional.of(new TwinklingMask(plain.params(), SpecialPresets.opalSparkles()));
+		}
+		return switch (color) {
+			case RANDOM -> palette.<OverlayMask>map(p -> new TwinklingMask(plain.params(), liftedPalette(p))).or(() -> mask);
+			case UNDER -> palette.<OverlayMask>map(p -> TwinklingMask.under(plain.params(), liftedPalette(p))).or(() -> mask);
+			default -> mask;
+		};
+	}
+
+	/** Every shade of a palette lifted halfway to white ({@link #liftSparkle}). */
+	public static TrimPalette liftedPalette(TrimPalette palette) {
+		int[] out = new int[TrimPalette.SIZE];
+		for (int k = 0; k < out.length; k++) {
+			out[k] = liftSparkle(palette.color(k));
+		}
+		return TrimPalette.of(out);
 	}
 
 	/** How far a sparkle's color is moved to white in OKLab lightness (user, 2026-11-15; fixed, not a setting). */
@@ -314,7 +371,15 @@ public final class StyleRenderer {
 	 * ({@link #lightestShade}) lifted halfway to white ({@link #liftSparkle}); other overlays (magmatic) use palette index 0.
 	 */
 	public static int overlayTint(StyleEffect effect, TrimPalette palette) {
-		return effect instanceof StyleEffect.Twinkling ? liftSparkle(lightestShade(palette)) : ARGB.opaque(palette.color(0));
+		if (effect instanceof StyleEffect.Twinkling twinkling) {
+			return switch (twinkling.color()) {
+				case LIGHTEST -> liftSparkle(lightestShade(palette));
+				case PALETTE -> liftSparkle(palette.color(twinkling.colorShade()));
+				// white is white (the lift keeps it); random and under frames carry their own colors and are drawn untinted
+				case WHITE, RANDOM, UNDER -> 0xFFFFFFFF;
+			};
+		}
+		return ARGB.opaque(palette.color(0));
 	}
 
 	/** The palette color with the highest OKLab lightness (the first of the 8 on ties). */

@@ -62,22 +62,44 @@ public final class EchoBlooms {
 	 * A trim's bloom settings (the Echoing effect's {@code bloom_speed} and {@code bloom_life}): ring speed in texels per
 	 * tick and the life in ticks of a strength-1 bloom. The static methods without a {@code Timing} use {@link #DEFAULT}.
 	 */
-	public record Timing(double speed, double lifeTicks) {
-		/** The standard look: speed {@link EchoBlooms#SPEED}, life {@link EchoBlooms#LIFE_TICKS}. */
+	public record Timing(double speed, double lifeTicks, int idleTicks, int bloomShade, int triggers) {
+		/** The standard look: speed {@link EchoBlooms#SPEED}, life {@link EchoBlooms#LIFE_TICKS}, today's idle echo and every trigger. */
 		public static final Timing DEFAULT = new Timing(SPEED, LIFE_TICKS);
 
 		/** The longest life a style param allows (400 ticks): what wearer state is kept for, whatever a piece asks. */
 		public static final Timing LONGEST = new Timing(SPEED, 400);
 
 		public Timing {
-			if (!(speed > 0) || !(lifeTicks > 0)) {
-				throw new IllegalArgumentException("need speed > 0 and lifeTicks > 0, got " + speed + ", " + lifeTicks);
+			if (!(speed > 0) || !(lifeTicks > 0) || idleTicks < 0 || bloomShade < -1 || bloomShade > 7) {
+				throw new IllegalArgumentException("need speed > 0, lifeTicks > 0, idleTicks >= 0 and bloomShade -1..7, got "
+					+ speed + ", " + lifeTicks + ", " + idleTicks + ", " + bloomShade);
 			}
+		}
+
+		/** Speed and life with the standard idle echo ({@link EchoBlooms#PASSIVE_EVERY}), lightest bloom color, all triggers. */
+		public Timing(double speed, double lifeTicks) {
+			this(speed, lifeTicks, PASSIVE_EVERY, -1, io.github.mackle449.trimsgalore.trim.StyleEffect.Echoing.ALL_TRIGGERS);
 		}
 
 		/** The timing of an effective Echoing effect. */
 		public static Timing of(io.github.mackle449.trimsgalore.trim.StyleEffect.Echoing effect) {
-			return new Timing(effect.bloomSpeed(), effect.bloomLife());
+			return new Timing(effect.bloomSpeed(), effect.bloomLife(), effect.idlePulseTicks(), effect.bloomShade(), effect.triggers());
+		}
+
+		/** True if blooms of {@code trigger} (an {@link Trigger} bit) may bloom this piece. */
+		public boolean allows(int trigger) {
+			return (triggers & trigger) != 0;
+		}
+	}
+
+	/** Trigger bits (the Echoing effect's {@code bloom_footsteps/sounds/attacks/hurt} flags). */
+	public static final class Trigger {
+		public static final int FOOTSTEPS = io.github.mackle449.trimsgalore.trim.StyleEffect.Echoing.FOOTSTEPS;
+		public static final int SOUNDS = io.github.mackle449.trimsgalore.trim.StyleEffect.Echoing.SOUNDS;
+		public static final int ATTACKS = io.github.mackle449.trimsgalore.trim.StyleEffect.Echoing.ATTACKS;
+		public static final int HURT = io.github.mackle449.trimsgalore.trim.StyleEffect.Echoing.HURT;
+
+		private Trigger() {
 		}
 	}
 
@@ -92,10 +114,31 @@ public final class EchoBlooms {
 	 * One bloom: start tick (client time), strength, whether it rises from the feet, and a fixed origin on the sheet
 	 * ({@code ox, oy}, a hit point; NaN = hashed from the tick).
 	 */
-	public record Bloom(double tick, double strength, boolean feet, double ox, double oy) {
+	public record Bloom(double tick, double strength, boolean feet, double ox, double oy, int trigger) {
 		/** A bloom from a hashed origin (or the feet arch). */
 		public Bloom(double tick, double strength, boolean feet) {
 			this(tick, strength, feet, Double.NaN, Double.NaN);
+		}
+
+		/**
+		 * A bloom whose trigger is told from its shape: a feet arch is a footstep, a fixed origin a hit (hurt), strength
+		 * {@link EchoBlooms#ATTACK} an attack, anything else a sound (heard footsteps pass their trigger explicitly).
+		 */
+		public Bloom(double tick, double strength, boolean feet, double ox, double oy) {
+			this(tick, strength, feet, ox, oy, feet ? Trigger.FOOTSTEPS : !Double.isNaN(ox) ? Trigger.HURT
+				: strength == ATTACK ? Trigger.ATTACKS : Trigger.SOUNDS);
+		}
+
+		/** Equality is the bloom's look; the trigger only decides which pieces it blooms. */
+		@Override
+		public boolean equals(Object o) {
+			return o instanceof Bloom b && Double.compare(tick, b.tick) == 0 && Double.compare(strength, b.strength) == 0
+				&& feet == b.feet && Double.compare(ox, b.ox) == 0 && Double.compare(oy, b.oy) == 0;
+		}
+
+		@Override
+		public int hashCode() {
+			return java.util.Objects.hash(tick, strength, feet, ox, oy);
 		}
 
 		public double life() {
@@ -148,11 +191,17 @@ public final class EchoBlooms {
 	 * wearer's last bloom. Returns whether it was accepted. A clock that went backwards (tests) resets the rest.
 	 */
 	public boolean sound(int entity, double t, double strength, boolean feet) {
+		return sound(entity, t, strength, feet, feet);
+	}
+
+	/** As {@link #sound(int, double, double, boolean)}; {@code footstep} marks any step (heard ones too) for the footsteps trigger. */
+	public boolean sound(int entity, double t, double strength, boolean feet, boolean footstep) {
 		Wearer w = wearers.get(entity);
 		if (w != null && t >= w.last && t - w.last < REST_TICKS) {
 			return false;
 		}
-		push(wearers.computeIfAbsent(entity, id -> new Wearer()), new Bloom(t, strength, feet));
+		push(wearers.computeIfAbsent(entity, id -> new Wearer()), new Bloom(t, strength, feet, Double.NaN, Double.NaN,
+			footstep ? Trigger.FOOTSTEPS : Trigger.SOUNDS));
 		return true;
 	}
 
@@ -339,11 +388,16 @@ public final class EchoBlooms {
 
 	/** As {@link #passive(int, double)} for a trim's own bloom life (a longer life keeps more echoes alive). */
 	public static List<Bloom> passive(int group, double t, Timing timing) {
-		int phase = passivePhase(group);
-		long k = (long) Math.floor((t - phase) / PASSIVE_EVERY);
+		int every = timing.idleTicks();
+		if (every <= 0) {
+			return List.of(); // idle pulse off
+		}
+		// The groups are spread evenly over the period (80 ticks: 20 apart).
+		int phase = group * every / PASSIVE_GROUPS;
+		long k = (long) Math.floor((t - phase) / every);
 		List<Bloom> out = new ArrayList<>();
-		for (int j = (int) Math.ceil(timing.lifeTicks() / PASSIVE_EVERY); j >= 0; j--) {
-			Bloom b = new Bloom((k - j) * PASSIVE_EVERY + phase, PASSIVE, false);
+		for (int j = (int) Math.ceil(timing.lifeTicks() / every); j >= 0; j--) {
+			Bloom b = new Bloom((k - j) * every + phase, PASSIVE, false);
 			if (b.aliveAt(t, timing)) {
 				out.add(b);
 			}
@@ -366,7 +420,7 @@ public final class EchoBlooms {
 	public List<Bloom> blooms(int entity, double t, Timing timing) {
 		List<Bloom> out = new ArrayList<>();
 		for (Bloom b : stored(entity)) {
-			if (b.aliveAt(t, timing)) {
+			if (b.aliveAt(t, timing) && timing.allows(b.trigger())) {
 				out.add(b);
 			}
 		}
@@ -389,7 +443,7 @@ public final class EchoBlooms {
 			return false;
 		}
 		for (Bloom b : w.blooms) {
-			if (b.aliveAt(t, timing)) {
+			if (b.aliveAt(t, timing) && timing.allows(b.trigger())) {
 				return true;
 			}
 		}

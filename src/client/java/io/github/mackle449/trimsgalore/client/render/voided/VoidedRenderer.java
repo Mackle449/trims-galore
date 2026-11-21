@@ -89,13 +89,15 @@ public final class VoidedRenderer {
 	 */
 	public static Optional<float[]> colors(TrimPalette palette, StyleEffect.EndPortal settings) {
 		if (IrisCompat.shaderPackInUse()) {
-			return Optional.of(new float[VoidedColors.LAYERS * 3]);
+			return Optional.of(new float[VoidedColors.WITH_SETTINGS]);
 		}
 		if (!VoidedPipeline.ensureCompiled()) {
 			return Optional.empty();
 		}
-		return VoidedPipeline.vanillaColors().map(vanilla -> VoidedColors.layerColors(palette, vanilla, settings.brightness(),
-			settings.nearestShade(), settings.farthestShade()));
+		return VoidedPipeline.vanillaColors().map(vanilla -> VoidedColors.withSettings(
+			VoidedColors.layerColors(palette, vanilla, settings.brightness(), settings.nearestShade(), settings.farthestShade(),
+				settings.layers()),
+			settings.starSpeed(), settings.anchor() == StyleEffect.EndPortal.Anchor.ARMOR));
 	}
 
 	public static void clearCaches() {
@@ -121,6 +123,7 @@ public final class VoidedRenderer {
 		if (colors.isEmpty()) {
 			return false;
 		}
+		boolean armorAnchor = settings.anchor() == StyleEffect.EndPortal.Anchor.ARMOR;
 		Map<ModelPart.Cube, float[]> meshes = WORN_MESHES.getOrCreate(baseTexture, id -> new IdentityHashMap<>());
 		if (meshes.isEmpty() && mask(baseTexture).isEmpty()) {
 			return false;
@@ -144,7 +147,7 @@ public final class VoidedRenderer {
 					mesh = mask[0].map(m -> TrimTexelMesh.build(faces(cube), m, 0f)).orElse(new float[0]);
 					meshes.put(cube, mesh);
 				}
-				emit(cubePose, consumer, mesh, 1f / 16f);
+				emit(cubePose, consumer, mesh, 1f / 16f, armorAnchor ? 1f / 16f : 0f);
 				quads[0] += TrimTexelMesh.quadCount(mesh);
 			});
 			LAST_WORN_QUADS.put(baseTexture.getPath() + "@" + Integer.toHexString(System.identityHashCode(model)), quads[0]);
@@ -193,10 +196,22 @@ public final class VoidedRenderer {
 		return faces;
 	}
 
-	private static void emit(PoseStack.Pose pose, VertexConsumer consumer, float[] mesh, float scale) {
+	/**
+	 * Emits the mesh. The pipeline's second vertex attribute is the piece's own coordinates (blocks, {@code uvScale} per
+	 * mesh unit; 0 = unused, screen anchor): the anchored shader reads it instead of the screen position, so the stars ride
+	 * on the piece. Under an Iris pack vanilla's position-only pipeline draws, so no UV is written.
+	 */
+	private static void emit(PoseStack.Pose pose, VertexConsumer consumer, float[] mesh, float scale, float uvScale) {
 		Matrix4fc matrix = pose.pose();
+		boolean uv = !IrisCompat.shaderPackInUse();
 		for (int i = 0; i < mesh.length; i += 3) {
-			consumer.addVertex(matrix, mesh[i] * scale, mesh[i + 1] * scale, mesh[i + 2] * scale);
+			float x = mesh[i] * uvScale;
+			float y = mesh[i + 1] * uvScale;
+			float z = mesh[i + 2] * uvScale;
+			VertexConsumer vertex = consumer.addVertex(matrix, mesh[i] * scale, mesh[i + 1] * scale, mesh[i + 2] * scale);
+			if (uv) {
+				vertex.setUv(x + z, y + 0.5f * (x - z));
+			}
 		}
 	}
 
@@ -212,7 +227,7 @@ public final class VoidedRenderer {
 		public void submit(ItemArgument argument, PoseStack poseStack, SubmitNodeCollector collector, int light, int overlay,
 			boolean foil, int outlineColor) {
 			collector.submitCustomGeometry(poseStack, VoidedPipeline.item(argument.colors()),
-				(pose, consumer) -> emit(pose, consumer, argument.mesh(), 1f));
+				(pose, consumer) -> emit(pose, consumer, argument.mesh(), 1f, 1f));
 		}
 
 		@Override

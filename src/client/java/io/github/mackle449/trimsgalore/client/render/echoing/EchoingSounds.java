@@ -131,7 +131,7 @@ public final class EchoingSounds implements SoundEventListener {
 			if (strength.isPresent()) {
 				// The wearer's own step rises from its feet; any other sound starts at a hashed point.
 				boolean own = footstep && source.isPresent() && source.get() == wearer;
-				EchoingTrims.blooms().sound(wearer.getId(), t, strength.getAsDouble(), own);
+				EchoingTrims.blooms().sound(wearer.getId(), t, strength.getAsDouble(), own, footstep);
 			}
 		}
 	}
