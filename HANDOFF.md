@@ -2,7 +2,7 @@
 _Updated: 2026-11-20 - at most 45 lines; update in place, don't append._
 
 ## Goal right now
-Progression (`docs/plans/progression-roadmap.md`): merged through tuner 2b (#72). Next: pricing rework spec, then steps 3-4.
+Progression (`docs/plans/progression-roadmap.md`): merged through pricing scheme C (#76). Next: steps 3-4.
 
 ## Decisions for this phase (and why)
 - Cosmetics (user, 2026-11-10/11): every look change goes to the workbench artifact first (mockups artifact-only);
@@ -26,17 +26,16 @@ Progression (`docs/plans/progression-roadmap.md`): merged through tuner 2b (#72)
   per craft, coal material, styling +1 shard. Tolerance never moves a color; tune armor Apply is free (v179).
 
 ## Done (newest first, keep the last few)
+- 2026-11-20 #76 pricing scheme C "mix + lightness" (user pick over A/B/D): price = 1-2 shade mixes in full OKLab
+  (`mix_lightness` 1, tolerance 0.01; `max_pigments` 1 = no mixing); color still chroma mixes. Workbench v183 matches; Pricing lab removed.
 - 2026-11-20 station previews resin + coal; netherite is no longer a pigment (coal = only dark neutral).
-- 2026-11-20 #73/#74 tuner 2c: distinct-material bill + `priceMixes` port (fixtures: `node tools/pricing-fixtures.mjs`),
-  `DustBill.base` + per-shade picks, new `dust_tuning` fields, coal material (`textures/palettes/trim/coal.png`), styling +1 shard.
 ## Next
 0. User checks in game: station Journal popup + Write onto blank, journal designs, recipes (#69/#70), tuner 2a.
 0b. In game: voided anchor=armor star scale (untuned), Iris path (anchor ignored), echoing blooms, twinkling sizes.
-1. Pricing scheme: user compares A-D in the workbench Pricing lab tab (v182, temporary; pure white never asked for
-   quartz since lightness is free). Port the winner, regen fixtures. Then step 3 (block + screen; must sync pigments + tuning to clients, map the bill to items, lenient param names).
+1. Step 3 (block + screen; sync pigments + tuning incl. `mix_lightness` to clients, map the bill to items, lenient param names).
    Step 3 screen must match the v178 mockup. Journal gaps: tuner loading, tuned dust preview, mortar parts. Advancements last.
 2. Station polish (mocked v106): no swatch digits, "Shades" preview, < > arrows; step 4 (3D viewer); drafts in docs/plans.
-3. Textures: user draws in workbench Paint (db `sprites`, pulled to repo). Workbench (v181; Paint: stylish_gem, trim shards may be redrawn): https://claude.ai/artifact/GYzpwdBMmn2zx4cJGn34gx
+3. Textures: user draws in workbench Paint (db `sprites`, pulled to repo). Workbench (v183; Paint: stylish_gem, trim shards may be redrawn): https://claude.ai/artifact/GYzpwdBMmn2zx4cJGn34gx
 
 ## Gotchas / don'ts
 - See `docs/claude/architecture.md` (data, wire ids, mixins, tests; <= 80 lines). Client GameTest screenshots live
