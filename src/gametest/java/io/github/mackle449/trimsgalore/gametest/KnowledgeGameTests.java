@@ -84,9 +84,9 @@ public class KnowledgeGameTests {
 
 	@GameTest
 	public void stylingIsEmptyBelowTheStyleLevel(GameTestHelper helper) {
-		ItemStack[] grid = {new ItemStack(TrimsGaloreItems.MORTAR_AND_PESTLE), goldDust(), new ItemStack(Items.SLIME_BALL)};
+		ItemStack[] grid = {new ItemStack(TrimsGaloreItems.MORTAR_AND_PESTLE), goldDust(), new ItemStack(Items.SLIME_BALL), new ItemStack(TrimsGaloreItems.TRIM_SHARDS)};
 		helper.assertTrue(resultOf(menu(helper, Knows.player(helper, 5)), grid).isEmpty(), "crafted slime at 5");
-		ItemStack at6 = resultOf(menu(helper, Knows.player(helper, 6)), new ItemStack(TrimsGaloreItems.MORTAR_AND_PESTLE), goldDust(), new ItemStack(Items.SLIME_BALL));
+		ItemStack at6 = resultOf(menu(helper, Knows.player(helper, 6)), new ItemStack(TrimsGaloreItems.MORTAR_AND_PESTLE), goldDust(), new ItemStack(Items.SLIME_BALL), new ItemStack(TrimsGaloreItems.TRIM_SHARDS));
 		TrimStyleComponent style = at6.get(TrimsGaloreComponents.STYLE);
 		helper.assertTrue(style != null && style.style().isPresent() && style.style().get().is(slime(helper).unwrapKey().orElseThrow()), "not slime at 6: " + at6);
 		helper.succeed();

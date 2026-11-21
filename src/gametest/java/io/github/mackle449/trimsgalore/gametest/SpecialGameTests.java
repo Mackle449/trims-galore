@@ -66,6 +66,14 @@ public class SpecialGameTests {
 		return CraftingInput.of(3, 3, items);
 	}
 
+	/** Mortar + inputs + the styling recipe's trim shard. */
+	private static CraftingInput styleWith(ItemStack... inputs) {
+		ItemStack[] all = new ItemStack[inputs.length + 1];
+		System.arraycopy(inputs, 0, all, 0, inputs.length);
+		all[inputs.length] = new ItemStack(TrimsGaloreItems.TRIM_SHARDS);
+		return mortarWith(all);
+	}
+
 	private ItemStack craft(GameTestHelper helper, CraftingInput input) {
 		return recipe.matches(input, helper.getLevel()) ? recipe.assemble(input) : ItemStack.EMPTY;
 	}
@@ -175,24 +183,24 @@ public class SpecialGameTests {
 	public void additiveAloneNoLongerMakesSpecialDust(GameTestHelper helper) {
 		for (Item additive : new Item[] {Items.MAGMA_CREAM, Items.NETHER_STAR, Items.BLAZE_POWDER}) {
 			helper.assertTrue(craft(helper, mortarWith(new ItemStack(additive))).isEmpty(), additive + " alone matched mixing");
-			helper.assertTrue(!styling.matches(mortarWith(new ItemStack(additive)), helper.getLevel()), additive + " alone matched styling");
+			helper.assertTrue(!styling.matches(styleWith(new ItemStack(additive)), helper.getLevel()), additive + " alone matched styling");
 		}
 		helper.succeed();
 	}
 
 	@GameTest
 	public void stylingSpecialDustKeepsItSpecialAndNeedsAnSpecialStyle(GameTestHelper helper) {
-		ItemStack out = styleCraft(helper, mortarWith(special(helper, "magmatic"), new ItemStack(Items.NETHER_STAR)));
+		ItemStack out = styleCraft(helper, styleWith(special(helper, "magmatic"), new ItemStack(Items.NETHER_STAR)));
 		helper.assertTrue(out.getCount() == 1 && out.get(TrimsGaloreComponents.DUST) == null
 			&& out.get(TrimsGaloreComponents.STYLE).style().get().is(TrimsGalore.id("gateway")), "restyled special dust " + out);
 		// A glow ink sac is no style additive: it cannot style special dust.
-		helper.assertTrue(styleCraft(helper, mortarWith(special(helper, "magmatic"), new ItemStack(Items.GLOW_INK_SAC))).isEmpty(),
+		helper.assertTrue(styleCraft(helper, styleWith(special(helper, "magmatic"), new ItemStack(Items.GLOW_INK_SAC))).isEmpty(),
 			"special + glow ink sac matched");
 		// A composition-less dust with no style at all is not dust.
-		helper.assertTrue(styleCraft(helper, mortarWith(new ItemStack(TrimsGaloreItems.TRIMMING_DUST), new ItemStack(Items.MAGMA_CREAM))).isEmpty(),
+		helper.assertTrue(styleCraft(helper, styleWith(new ItemStack(TrimsGaloreItems.TRIMMING_DUST), new ItemStack(Items.MAGMA_CREAM))).isEmpty(),
 			"empty dust matched");
 		// Colored dust takes the special-capable styles as usual (and keeps its composition).
-		ItemStack gold = styleCraft(helper, mortarWith(colored(helper, null), new ItemStack(Items.MAGMA_CREAM)));
+		ItemStack gold = styleCraft(helper, styleWith(colored(helper, null), new ItemStack(Items.MAGMA_CREAM)));
 		helper.assertTrue(DustComposition.of(TrimMaterials.GOLD).equals(gold.get(TrimsGaloreComponents.DUST))
 			&& gold.get(TrimsGaloreComponents.STYLE).style().get().is(TrimsGalore.id("magmatic")), "gold magmatic " + gold);
 		helper.succeed();
@@ -289,7 +297,7 @@ public class SpecialGameTests {
 	@GameTest
 	public void netherStarStylesGatewayDustAndSmithingCopiesIt(GameTestHelper helper) {
 		// Nether star styles gold dust through the styling recipe; a stylish gem then washes it to special gateway dust.
-		ItemStack gold = styleCraft(helper, mortarWith(colored(helper, null), new ItemStack(Items.NETHER_STAR)));
+		ItemStack gold = styleCraft(helper, styleWith(colored(helper, null), new ItemStack(Items.NETHER_STAR)));
 		helper.assertTrue(craft(helper, mortarWith(new ItemStack(Items.GOLD_INGOT), new ItemStack(Items.NETHER_STAR))).isEmpty(), "mixing took the star");
 		ItemStack out = gemCraft(helper, new ItemStack(TrimsGaloreItems.STYLISH_GEM), gold);
 		helper.assertTrue(out.is(TrimsGaloreItems.TRIMMING_DUST) && out.getCount() == 1, "crafted " + out);
@@ -328,7 +336,7 @@ public class SpecialGameTests {
 	@GameTest
 	public void dragonBreathStylesVoidedDustAndSmithingCopiesIt(GameTestHelper helper) {
 		// Dragon's breath styles gold dust through the styling recipe; a stylish gem then washes it to special voided dust.
-		ItemStack gold = styleCraft(helper, mortarWith(colored(helper, null), new ItemStack(Items.DRAGON_BREATH)));
+		ItemStack gold = styleCraft(helper, styleWith(colored(helper, null), new ItemStack(Items.DRAGON_BREATH)));
 		helper.assertTrue(craft(helper, mortarWith(new ItemStack(Items.GOLD_INGOT), new ItemStack(Items.DRAGON_BREATH))).isEmpty(), "mixing took the breath");
 		ItemStack out = gemCraft(helper, new ItemStack(TrimsGaloreItems.STYLISH_GEM), gold);
 		helper.assertTrue(out.is(TrimsGaloreItems.TRIMMING_DUST) && out.getCount() == 1, "crafted " + out);
@@ -367,7 +375,7 @@ public class SpecialGameTests {
 	@GameTest
 	public void echoShardStylesEchoingDustAndSmithingCopiesIt(GameTestHelper helper) {
 		// Echo shard styles gold dust through the styling recipe; a stylish gem then washes it to special echoing dust.
-		ItemStack gold = styleCraft(helper, mortarWith(colored(helper, null), new ItemStack(Items.ECHO_SHARD)));
+		ItemStack gold = styleCraft(helper, styleWith(colored(helper, null), new ItemStack(Items.ECHO_SHARD)));
 		helper.assertTrue(craft(helper, mortarWith(new ItemStack(Items.GOLD_INGOT), new ItemStack(Items.ECHO_SHARD))).isEmpty(), "mixing took the shard");
 		ItemStack out = gemCraft(helper, new ItemStack(TrimsGaloreItems.STYLISH_GEM), gold);
 		helper.assertTrue(out.is(TrimsGaloreItems.TRIMMING_DUST) && out.getCount() == 1, "crafted " + out);
@@ -406,7 +414,7 @@ public class SpecialGameTests {
 	@GameTest
 	public void slimeBallStylesSlimeDustAndGemWashesSlimeAndPulsingToSpecial(GameTestHelper helper) {
 		// Mortar + dust + slimeball = slime dust (styling recipe); a gem washes slime and pulsing dust to special dust.
-		ItemStack slime = styleCraft(helper, mortarWith(colored(helper, null), new ItemStack(Items.SLIME_BALL)));
+		ItemStack slime = styleCraft(helper, styleWith(colored(helper, null), new ItemStack(Items.SLIME_BALL)));
 		helper.assertTrue(slime.is(TrimsGaloreItems.TRIMMING_DUST) && slime.get(TrimsGaloreComponents.STYLE).style().get().is(TrimsGalore.id("slime")),
 			"slime dust " + slime);
 		helper.assertTrue(craft(helper, mortarWith(new ItemStack(Items.GOLD_INGOT), new ItemStack(Items.SLIME_BALL))).isEmpty(), "mixing took the slimeball");
@@ -415,7 +423,7 @@ public class SpecialGameTests {
 		helper.assertTrue(style(helper, "slime").value().special(), "slime is not special");
 		helper.assertTrue(style(helper, "pulsing").value().special(), "pulsing is not special");
 
-		ItemStack pulsing = styleCraft(helper, mortarWith(colored(helper, null), new ItemStack(Items.BLAZE_POWDER)));
+		ItemStack pulsing = styleCraft(helper, styleWith(colored(helper, null), new ItemStack(Items.BLAZE_POWDER)));
 		for (ItemStack dust : new ItemStack[] {slime, pulsing}) {
 			ItemStack out = gemCraft(helper, new ItemStack(TrimsGaloreItems.STYLISH_GEM), dust);
 			helper.assertTrue(out.is(TrimsGaloreItems.TRIMMING_DUST) && out.getCount() == 1 && out.get(TrimsGaloreComponents.DUST) == null,

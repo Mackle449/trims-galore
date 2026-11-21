@@ -3,6 +3,7 @@ package io.github.mackle449.trimsgalore.gametest;
 import io.github.mackle449.trimsgalore.TrimsGalore;
 import io.github.mackle449.trimsgalore.item.TrimsGaloreItems;
 import io.github.mackle449.trimsgalore.recipe.MortarBlendRecipe;
+import io.github.mackle449.trimsgalore.trim.CoalMaterial;
 import io.github.mackle449.trimsgalore.trim.DustComposition;
 import io.github.mackle449.trimsgalore.trim.TrimsGaloreComponents;
 import java.util.ArrayList;
@@ -84,6 +85,21 @@ public class MortarGameTests {
 			ItemStack out = recipe.assemble(input);
 			helper.assertTrue(out.is(TrimsGaloreItems.TRIMMING_DUST) && out.getCount() == n, n + " inputs gave " + out);
 			helper.assertTrue(DustComposition.blend(expected).equals(out.get(TrimsGaloreComponents.DUST)), n + " inputs blended wrongly");
+		}
+		helper.succeed();
+	}
+
+	/** Coal and charcoal provide the coal material (default item component event), so the mortar blends them like any material. */
+	@GameTest
+	public void coalAndCharcoalAreMaterialsOnTheMortarPath(GameTestHelper helper) {
+		ResourceKey<TrimMaterial> coal = CoalMaterial.KEY;
+		for (Item item : new Item[] {Items.COAL, Items.CHARCOAL}) {
+			ItemStack stack = new ItemStack(item);
+			helper.assertTrue(stack.get(DataComponents.PROVIDES_TRIM_MATERIAL) != null
+				&& coal.equals(stack.get(DataComponents.PROVIDES_TRIM_MATERIAL).unwrapKey().orElse(null)), item + " does not provide coal");
+			ItemStack out = recipe.assemble(mortarWith(stack, new ItemStack(Items.GOLD_INGOT)));
+			DustComposition dust = out.get(TrimsGaloreComponents.DUST);
+			helper.assertTrue(out.getCount() == 2 && dust != null && dust.weight(coal) == 420 && dust.weight(TrimMaterials.GOLD) == 420, item + " blend " + dust);
 		}
 		helper.succeed();
 	}

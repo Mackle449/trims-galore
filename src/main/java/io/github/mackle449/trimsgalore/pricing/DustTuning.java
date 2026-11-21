@@ -16,31 +16,33 @@ import net.minecraft.util.profiling.ProfilerFiller;
 
 /**
  * Every tunable number of the Dust Tuner's price, from {@code data/trimsgalore/trimsgalore/dust_tuning.json}
- * (id {@code trimsgalore:dust_tuning}; the top pack's file wins). All fields are optional.
+ * (id {@code trimsgalore:dust_tuning}; the top pack's file wins). All fields are optional; unknown (old) fields are ignored.
  *
- * @param itemsPerShade material items a shade costs in total (split over the 1-3 pigments that mix it)
- * @param maxPigments   pigment colors mixed per shade, 1-3
- * @param maxCount      most dusts one craft makes
- * @param additiveCount style additive items per dust
- * @param glowItem      the glow add-on's item
- * @param glowCount     of that item per dust, when glowing
- * @param shardsItem   the base cost item
- * @param shardsCount  of that item per dust
+ * @param itemsPerMaterial items of each distinct pigment material the design needs, per dust
+ * @param mixTolerance     how far (OKLab chroma) a shade's mix may be from its closest one to reuse materials
+ * @param maxPigments      pigment colors mixed per shade, 1-3
+ * @param maxCount         most dusts one craft makes
+ * @param additiveCount    style additive items per dust
+ * @param glowItem         the glow add-on's item
+ * @param glowCount        of that item per dust, when glowing
+ * @param baseItem         the base cost item (stylish gem)
+ * @param baseCount        of that item per craft (not per dust)
  */
-public record DustTuning(double itemsPerShade, int maxPigments, int maxCount, int additiveCount,
-		Identifier glowItem, int glowCount, Identifier shardsItem, int shardsCount) {
+public record DustTuning(int itemsPerMaterial, double mixTolerance, int maxPigments, int maxCount, int additiveCount,
+		Identifier glowItem, int glowCount, Identifier baseItem, int baseCount) {
 	public static final Identifier ID = TrimsGalore.id("dust_tuning");
 	private static final Identifier FILE = TrimsGalore.id("trimsgalore/dust_tuning.json");
 
 	public static final Codec<DustTuning> CODEC = RecordCodecBuilder.create(i -> i.group(
-		Codec.doubleRange(0.001, 64).optionalFieldOf("items_per_shade", 1.0).forGetter(DustTuning::itemsPerShade),
+		Codec.intRange(1, 64).optionalFieldOf("items_per_material", 1).forGetter(DustTuning::itemsPerMaterial),
+		Codec.doubleRange(0, 0.1).optionalFieldOf("mix_tolerance", 0.01).forGetter(DustTuning::mixTolerance),
 		Codec.intRange(1, 3).optionalFieldOf("max_pigments", 3).forGetter(DustTuning::maxPigments),
 		Codec.intRange(1, 64).optionalFieldOf("max_count", 8).forGetter(DustTuning::maxCount),
 		Codec.intRange(0, 64).optionalFieldOf("additive_count", 1).forGetter(DustTuning::additiveCount),
 		Identifier.CODEC.optionalFieldOf("glow_item", Identifier.withDefaultNamespace("glow_ink_sac")).forGetter(DustTuning::glowItem),
 		Codec.intRange(0, 64).optionalFieldOf("glow_count", 1).forGetter(DustTuning::glowCount),
-		Identifier.CODEC.optionalFieldOf("shards_item", TrimsGalore.id("trim_shards")).forGetter(DustTuning::shardsItem),
-		Codec.intRange(0, 64).optionalFieldOf("shards_count", 1).forGetter(DustTuning::shardsCount)
+		Identifier.CODEC.optionalFieldOf("base_item", TrimsGalore.id("stylish_gem")).forGetter(DustTuning::baseItem),
+		Codec.intRange(0, 64).optionalFieldOf("base_count", 1).forGetter(DustTuning::baseCount)
 	).apply(i, DustTuning::new));
 
 	/** What the JSON says when every field is left out (and what a server uses before the first load). */

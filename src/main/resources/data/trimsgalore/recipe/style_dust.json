@@ -1,3 +1,5 @@
 {
-	"type": "trimsgalore:style_dust"
+	"type": "trimsgalore:style_dust",
+	"shard_item": "trimsgalore:trim_shards",
+	"shard_count": 1
 }
