@@ -238,9 +238,9 @@ the game ports it exactly (pinned JUnit).
   `mix_tolerance` (0.01, 0-0.1), `base_item` (`trimsgalore:stylish_gem`), `base_count` (1, per craft). Keep `max_pigments`, `max_count`, `additive_count`, `glow_*`. Old fields are ignored.
 - **Coal trim material** (coal or charcoal): `data/trimsgalore/trim_material/coal.json`; coal and charcoal get
   `provides_trim_material` through Fabric's default item component event (no mixin); palette PNG
-  `textures/trims/color_palettes/coal.png` from the workbench colors `5a575b 3e3c40 302e32 2b282c 211e22 181619
+  `textures/palettes/trim/coal.png` (`palette_id` `trimsgalore:trim/coal`; 26.3 has no trim atlas list) from the workbench colors `5a575b 3e3c40 302e32 2b282c 211e22 181619
   0e0c0f 080709` (neutral ramp at netherite's lightness steps, hue from the coal item; ours, not a Mojang copy);
-  added to the armor-trim atlas permutations; its pigment JSON generated like the others; lang name. Mortar, station
+  its pigment JSON generated like the others; lang name. Mortar, station
   and tuner pick it up as any material. Worker checks the worn render and the item icons with a modded material.
 - **Styling recipe:** mortar + 1 dust + 1 additive **+ 1 trim shards** = 1 styled dust (`StyleDustRecipe`, item and
   count from the recipe JSON so packs can change it).
