@@ -8,6 +8,7 @@ import io.github.mackle449.trimsgalore.journal.JournalData;
 import io.github.mackle449.trimsgalore.station.TrimmingStationMenu;
 import io.github.mackle449.trimsgalore.station.WriteDesignPayload;
 import io.github.mackle449.trimsgalore.trim.Cells;
+import io.github.mackle449.trimsgalore.trim.CoalMaterial;
 import io.github.mackle449.trimsgalore.trim.DustComposition;
 import io.github.mackle449.trimsgalore.trim.PieceRegions.Region;
 import io.github.mackle449.trimsgalore.trim.TrimDesign;
@@ -92,10 +93,11 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 	private static final int TEXT_DARK = 0xFF404040;
 	private static final int TEXT_GRAY = 0xFF606060;
 
-	/** Preview materials (vanilla keys; the palette comes from the client's registry, so packs recolor them). */
+	/** Preview materials (the palette comes from the client's registry, so packs recolor them). */
 	private static final List<ResourceKey<TrimMaterial>> PREVIEW_MATERIALS = List.of(
 		TrimMaterials.IRON, TrimMaterials.COPPER, TrimMaterials.GOLD, TrimMaterials.DIAMOND, TrimMaterials.EMERALD,
-		TrimMaterials.AMETHYST, TrimMaterials.REDSTONE, TrimMaterials.LAPIS, TrimMaterials.QUARTZ, TrimMaterials.NETHERITE);
+		TrimMaterials.AMETHYST, TrimMaterials.REDSTONE, TrimMaterials.LAPIS, TrimMaterials.QUARTZ, TrimMaterials.NETHERITE,
+		TrimMaterials.RESIN, CoalMaterial.KEY);
 	private static final String[] PIECE_KEYS = {"head", "chest", "legs", "feet"};
 	/** Armor sheets shown under the drawing: vanilla humanoid equipment textures (layer 1) and leggings (layer 2). */
 	private static final String[] ARMORS = {"iron", "chainmail", "copper", "gold", "diamond", "netherite"};

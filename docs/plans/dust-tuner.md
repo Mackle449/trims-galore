@@ -216,8 +216,8 @@ the game ports it exactly (pinned JUnit).
   pigment material** the design's mixes use (1 per material per dust, however many shades use it); n of the style's
   additive if styled; n glow ink sacs if glowing. A plain vanilla palette = 1 gem + n of its material.
 - **Tune armor (Apply): free** (user, 2026-11-20); replaces the earlier "1 of the style's additive" and "1 shard" costs.
-- **Mix candidates per shade** (target = the shade's OKLab (a, b); pigment points = every shade of every material,
-  ordered by material id then shade, duplicates kept):
+- **Mix candidates per shade** (target = the shade's OKLab (a, b); pigment points = every shade of every material
+  except netherite (user, 2026-11-20: coal is the only dark neutral), ordered by material id then shade, duplicates kept):
   - singles: every point, distance to it; pairs: every i<j whose projection lands strictly inside the segment,
     distance to the segment; triples: among the 12 points nearest the target (stable by distance, then index),
     every x<y<z triangle containing the target (barycentric >= 0), distance 0.

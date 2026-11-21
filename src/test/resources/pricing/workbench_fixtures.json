@@ -7,7 +7,6 @@
 		"minecraft:gold",
 		"minecraft:iron",
 		"minecraft:lapis",
-		"minecraft:netherite",
 		"minecraft:quartz",
 		"minecraft:redstone",
 		"minecraft:resin",
@@ -312,49 +311,6 @@
 				},
 				{
 					"minecraft:lapis": 1
-				}
-			]
-		},
-		{
-			"name": "palette minecraft:netherite",
-			"tolerance": 0.01,
-			"shades": [
-				-10856614,
-				-12305861,
-				-13554127,
-				-13687001,
-				-14475746,
-				-15067626,
-				-15725556,
-				-16185593
-			],
-			"materials": [
-				"minecraft:netherite"
-			],
-			"picks": [
-				{
-					"minecraft:netherite": 1
-				},
-				{
-					"minecraft:netherite": 1
-				},
-				{
-					"minecraft:netherite": 1
-				},
-				{
-					"minecraft:netherite": 1
-				},
-				{
-					"minecraft:netherite": 1
-				},
-				{
-					"minecraft:netherite": 1
-				},
-				{
-					"minecraft:netherite": 1
-				},
-				{
-					"minecraft:netherite": 1
 				}
 			]
 		},

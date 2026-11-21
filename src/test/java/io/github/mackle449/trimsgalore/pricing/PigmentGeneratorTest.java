@@ -30,9 +30,9 @@ import org.junit.jupiter.api.Test;
  * 5 decimals: derived values, not copies of the PNGs.
  */
 class PigmentGeneratorTest {
-	/** The vanilla trim materials, which are also the names of their palettes. */
+	/** The vanilla trim materials that are pigments (names = palettes). Not netherite: coal is the only dark neutral (user, 2026-11-20). */
 	static final List<String> MATERIALS =
-		List.of("quartz", "iron", "netherite", "redstone", "copper", "gold", "emerald", "diamond", "lapis", "amethyst", "resin");
+		List.of("quartz", "iron", "redstone", "copper", "gold", "emerald", "diamond", "lapis", "amethyst", "resin");
 
 	/** Every material with a committed pigment file: the vanilla ones and our coal (palette in this mod's assets). */
 	static final List<Identifier> ALL;
