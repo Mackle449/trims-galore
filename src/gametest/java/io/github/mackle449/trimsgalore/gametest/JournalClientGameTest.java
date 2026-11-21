@@ -34,8 +34,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.equipment.trim.TrimMaterials;
 
 /**
- * Screenshots of the trimming journal for review by eye: the contents spread, a recipe spread, the saved-dust spread
- * and two entry pages (a mortar-made dust's crafting tree, and a tuned palette above the player's knowledge).
+ * Screenshots of the trimming journal for review by eye at knowledge 18: the home contents, the Styles category, the
+ * Echoing entry, a multi-spread entry (Writing and Copying), the saved-dust list and three saved-dust detail pages.
  * Assertions are light: the item's use opens a {@link JournalScreen}, the synced levels reach the client, the saved
  * dust reaches the client, "Save held dust" really saves on the server, and the shots differ from one another.
  * Written to {@code build/run/clientGameTest/journal-screenshots}. Local only (not part of {@code ./gradlew build}).
@@ -44,7 +44,7 @@ public class JournalClientGameTest implements FabricClientGameTest {
 	private static final int WINDOW_W = 1920;
 	private static final int WINDOW_H = 1080;
 	private static final int GUI_SCALE = 4;
-	private static final int KNOWLEDGE = 11;
+	private static final int KNOWLEDGE = 18;
 
 	private final List<String> failures = new ArrayList<>();
 	private final List<String> notes = new ArrayList<>();
@@ -130,11 +130,16 @@ public class JournalClientGameTest implements FabricClientGameTest {
 			failures.add("saved dusts did not sync to the client: " + clientSaved);
 		}
 
-		PixelImage contents = shot(context, dir, "journal_contents", s -> s.goContents());
-		shot(context, dir, "journal_chapter_dust", s -> s.goChapter("dust"));
-		shot(context, dir, "journal_recipes", s -> s.goRecipes("dust"));
-		shot(context, dir, "journal_recipes_nether", s -> s.goRecipes("nether"));
+		PixelImage contents = shot(context, dir, "journal_home", s -> s.goHome());
+		shot(context, dir, "journal_category_styles", s -> s.goCategory("styles"));
+		shot(context, dir, "journal_entry_echoing", s -> s.goEntry("styles", "echoing"));
+		shot(context, dir, "journal_entry_multi_1", s -> s.goEntry("station", "write"));
+		shot(context, dir, "journal_entry_multi_2", s -> s.goSpread(1));
+		shot(context, dir, "journal_entry_saved_dusts", s -> s.goEntry("journal", "saved_dusts"));
 		PixelImage dusts = shot(context, dir, "journal_saved_dusts", s -> s.goDusts());
+		if (context.computeOnClient(mc -> ((JournalScreen) mc.gui.screen()).spreads()) < 2) {
+			failures.add("the saved-dust view should have a dust spread and a design spread");
+		}
 		shot(context, dir, "journal_entry_tree", s -> {
 			s.goDusts();
 			s.openEntry(1);
@@ -143,7 +148,7 @@ public class JournalClientGameTest implements FabricClientGameTest {
 			s.goDusts();
 			s.openEntry(2);
 		});
-		shot(context, dir, "journal_entry_tuned_locked", s -> {
+		shot(context, dir, "journal_entry_tuned", s -> {
 			s.goDusts();
 			s.openEntry(3);
 		});
