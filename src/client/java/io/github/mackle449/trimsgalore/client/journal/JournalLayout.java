@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Function;
+import java.util.function.Predicate;
 
 /**
  * Pure pagination of an entry (the mock's {@code jnPagesOf}): text wraps at {@link #TEXT_WIDTH}, flows onto new pages
@@ -54,6 +55,41 @@ public final class JournalLayout {
 	/** Top of a folded picture of size {@code size}, centered in the space under {@code used}. */
 	public static int foldTop(int used, int size) {
 		return Math.round(used + (BOTTOM - used - size) / 2f);
+	}
+
+	/**
+	 * A run of entries laid out end to end: {@code pages} is every laid page, {@code starts.get(i)} the page where entry
+	 * {@code i} of the run begins (its titled page) and {@code counts.get(i)} how many pages it has.
+	 */
+	public record Run(List<Laid> pages, List<Integer> starts, List<Integer> counts) {
+		/** The run entry whose first page is {@code page}, or -1 if no entry starts there. */
+		public int entryStartingAt(int page) {
+			for (int i = 0; i < starts.size(); i++) {
+				if (counts.get(i) > 0 && starts.get(i) == page) {
+					return i;
+				}
+			}
+			return -1;
+		}
+	}
+
+	/**
+	 * Lays out a run: each entry (its page list) is laid out on its own, so its first page is the titled one, and the
+	 * results are concatenated. {@code keep} drops laid pages (e.g. a recipe the screen cannot show) before the
+	 * start indexes are taken.
+	 */
+	public static Run layoutRun(List<List<Page>> entries, Function<String, String> text, Function<String, List<String>> wrap,
+			Predicate<Laid> keep) {
+		List<Laid> pages = new ArrayList<>();
+		List<Integer> starts = new ArrayList<>();
+		List<Integer> counts = new ArrayList<>();
+		for (List<Page> entry : entries) {
+			List<Laid> laid = layout(entry, text, wrap).stream().filter(keep).toList();
+			starts.add(pages.size());
+			counts.add(laid.size());
+			pages.addAll(laid);
+		}
+		return new Run(List.copyOf(pages), List.copyOf(starts), List.copyOf(counts));
 	}
 
 	/**

@@ -29,6 +29,7 @@
      "title": "screen.trimsgalore.journal.book.journal.saved_dusts",
      "icon": "trimsgalore:trimming_journal",
      "level": 0,
+     "continues": true,
      "pages": [
       {
        "type": "text",
@@ -55,6 +56,7 @@
      "title": "screen.trimsgalore.journal.book.journal.saved_designs",
      "icon": "trimsgalore:written_trim_template",
      "level": "feature:trimming_station",
+     "continues": true,
      "pages": [
       {
        "type": "text",
@@ -553,6 +555,32 @@
       {
        "type": "text",
        "text": "screen.trimsgalore.journal.book.tuner.advanced.0"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "extras",
+   "icon": "minecraft:coal",
+   "level": 0,
+   "title": "screen.trimsgalore.journal.book.extras.title",
+   "flavor": "screen.trimsgalore.journal.book.extras.flavor",
+   "intro": "screen.trimsgalore.journal.book.extras.intro",
+   "entries": [
+    {
+     "id": "coal",
+     "title": "screen.trimsgalore.journal.book.extras.coal",
+     "icon": "minecraft:coal",
+     "level": 0,
+     "pages": [
+      {
+       "type": "text",
+       "text": "screen.trimsgalore.journal.book.extras.coal.0",
+       "pic": {
+        "kind": "item",
+        "item": "minecraft:coal"
+       }
       }
      ]
     }
