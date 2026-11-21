@@ -29,8 +29,6 @@ Progression (`docs/plans/progression-roadmap.md`): merged through tuner 2b (#72)
 - 2026-11-20 station previews resin + coal; netherite is no longer a pigment (coal = only dark neutral).
 - 2026-11-20 #73/#74 tuner 2c: distinct-material bill + `priceMixes` port (fixtures: `node tools/pricing-fixtures.mjs`),
   `DustBill.base` + per-shade picks, new `dust_tuning` fields, coal material (`textures/palettes/trim/coal.png`), styling +1 shard.
-- 2026-11-20 #72 tuner 2b: all 2b params wired (pulsing `fade` drawn as slide until step 3); `TrimStyle` codec now
-  really decodes `params` (before, every style_params was dropped in game); voided speed/anchor in colors-strip texels.
 ## Next
 0. User checks in game: station Journal popup + Write onto blank, journal designs, recipes (#69/#70), tuner 2a.
 0b. In game: voided anchor=armor star scale (untuned), Iris path (anchor ignored), echoing blooms, twinkling sizes.
