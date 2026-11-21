@@ -90,6 +90,32 @@ class JournalBookTest {
 		assertTrue(problems.size() >= 6, problems.toString());
 	}
 
+	@Test
+	void badIdsEmptyPicsAndWrongTypesSkipOnlyTheirLevel() {
+		String json = """
+			{"categories": [
+			 {"id": "a", "icon": "Bad Id!", "title": "t", "flavor": "f", "intro": "i", "entries": []},
+			 {"id": "b", "icon": "minecraft:book", "title": "t", "flavor": "f", "intro": "i", "entries": "nope"},
+			 {"id": "c", "icon": "minecraft:book", "title": "t", "flavor": "f", "intro": "i", "entries": [
+			  {"id": "e1", "icon": "minecraft:book", "title": "t", "level": "style:Bad Id", "pages": [{"type": "text", "text": "a"}]},
+			  {"id": "e2", "icon": "minecraft:book", "icon_fallback": "X Y", "title": "t", "pages": [{"type": "text", "text": "a"}]},
+			  {"id": "e3", "icon": "minecraft:book", "title": "t", "pages": "x"},
+			  {"id": "e4", "icon": "minecraft:book", "title": "t", "pages": [
+			    {"type": "text", "text": "a", "pic": {"kind": "dust", "style": "pulsing"}},
+			    {"type": "text", "text": "b", "pic": {"kind": "armor", "materials": {"Bad Mat": 1}}},
+			    {"type": "text", "text": "c", "pic": {"kind": "item", "item": "no good"}},
+			    {"type": "text", "text": "ok", "pic": {"kind": "armor", "materials": {"gold": 1}, "style": "pulsing"}}]}]}]}
+			""";
+		List<String> problems = new ArrayList<>();
+		JournalBook book = JournalBook.parse(JsonParser.parseString(json).getAsJsonObject(), problems::add);
+		assertEquals(2, book.categories().size());
+		assertEquals(0, book.categories().get(0).entries().size());
+		assertEquals(List.of("e4"), book.categories().get(1).entries().stream().map(JournalBook.Entry::id).toList());
+		assertEquals(1, book.categories().get(1).entries().get(0).pages().size());
+		JsonObject wrongRoot = JsonParser.parseString("{\"categories\": 5}").getAsJsonObject();
+		assertEquals(0, JournalBook.parse(wrongRoot, problems::add).categories().size());
+	}
+
 	// ---- pagination ---------------------------------------------------------------------------------------------------
 
 	/** A fake wrapper: words, at most 20 chars per line. */

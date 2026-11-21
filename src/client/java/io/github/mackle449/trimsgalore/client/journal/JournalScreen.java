@@ -108,7 +108,8 @@ public class JournalScreen extends Screen {
 	private Where where = Where.HOME;
 	private int category;
 	private int entry;
-	private List<Laid> laid = List.of();
+	/** The current entry's laid-out pages; null = not laid out yet (an empty list is a valid result). */
+	private List<Laid> laid;
 	private int spreadIndex;
 	/** The saved dust (or design, see {@link #selectedDesign}) being viewed (detail page), or -1 for the book. */
 	private int selected = -1;
@@ -189,7 +190,7 @@ public class JournalScreen extends Screen {
 			pics.clear();
 			icons.clear();
 			sampleArmor = JournalChapters.armor(registries(), Map.of("gold", 1), List.of(), "pulsing", false);
-			laid = List.of();
+			laid = null;
 		}
 		return recipes;
 	}
@@ -230,11 +231,11 @@ public class JournalScreen extends Screen {
 	/** The current entry's pages (laid out once per entry); a recipe the screen cannot build is dropped. */
 	private List<Laid> laid() {
 		Map<String, Recipe> known = recipes();
-		if (laid.isEmpty() && where == Where.ENTRY) {
+		if (laid == null && where == Where.ENTRY) {
 			laid = JournalLayout.layout(currentEntry().pages(), key -> Component.translatable(key).getString(), this::wrapLines).stream()
 				.filter(l -> !(l instanceof Laid.Recipe r) || known.containsKey(r.recipe())).toList();
 		}
-		return laid;
+		return laid == null ? List.of() : laid;
 	}
 
 	private int spreadCount() {
@@ -262,7 +263,7 @@ public class JournalScreen extends Screen {
 		where = to;
 		category = c;
 		entry = e;
-		laid = List.of();
+		laid = null;
 		spreadIndex = 0;
 		selected = -1;
 		cancelRename();

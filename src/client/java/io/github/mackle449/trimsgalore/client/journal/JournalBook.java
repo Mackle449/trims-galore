@@ -37,13 +37,17 @@ public final class JournalBook {
 			}
 			int colon = ref.indexOf(':');
 			String kind = ref.substring(0, colon);
-			Identifier id = ref.indexOf(':', colon + 1) >= 0 ? Identifier.parse(ref.substring(colon + 1)) : TrimsGalore.id(ref.substring(colon + 1));
+			Identifier id = idOf(ref.substring(colon + 1));
 			return switch (kind) {
 				case "style" -> levels.style(id);
 				case "feature" -> levels.feature(id);
 				default -> levels.recipe(id);
 			};
 		}
+	}
+
+	private static Identifier idOf(String s) {
+		return s.indexOf(':') >= 0 ? Identifier.parse(s) : TrimsGalore.id(s);
 	}
 
 	/** An icon or picture item; {@code fallback} is used if {@code item} is not registered (an unreleased block). */
@@ -110,7 +114,7 @@ public final class JournalBook {
 
 	public static JournalBook parse(JsonObject root, Consumer<String> log) {
 		List<Category> out = new ArrayList<>();
-		for (JsonElement el : array(root, "categories")) {
+		for (JsonElement el : array(root, "categories", log)) {
 			try {
 				out.add(category(el.getAsJsonObject(), log));
 			} catch (RuntimeException e) {
@@ -123,7 +127,7 @@ public final class JournalBook {
 	private static Category category(JsonObject o, Consumer<String> log) {
 		String id = string(o, "id");
 		List<Entry> entries = new ArrayList<>();
-		for (JsonElement el : array(o, "entries")) {
+		for (JsonElement el : array(o, "entries", log)) {
 			try {
 				entries.add(entry(el.getAsJsonObject(), log, id));
 			} catch (RuntimeException e) {
@@ -136,9 +140,9 @@ public final class JournalBook {
 	private static Entry entry(JsonObject o, Consumer<String> log, String category) {
 		String id = string(o, "id");
 		List<Page> pages = new ArrayList<>();
-		for (JsonElement el : array(o, "pages")) {
+		for (JsonElement el : array(o, "pages", log)) {
 			try {
-				pages.add(page(el.getAsJsonObject()));
+				pages.add(page(el.getAsJsonObject(), log));
 			} catch (RuntimeException e) {
 				log.accept("Skipped a journal page in " + category + "/" + id + ": " + e.getMessage());
 			}
@@ -149,10 +153,10 @@ public final class JournalBook {
 		return new Entry(id, icon(o), level(o), string(o, "title"), List.copyOf(pages));
 	}
 
-	private static Page page(JsonObject o) {
+	private static Page page(JsonObject o, Consumer<String> log) {
 		return switch (string(o, "type")) {
-			case "text" -> new Page.Text(string(o, "text"), optString(o, "flavor"), o.has("pic") ? Optional.of(pic(o.getAsJsonObject("pic"))) : Optional.empty());
-			case "spot" -> new Page.Spot(pic(o.getAsJsonObject("pic")), optString(o, "caption"));
+			case "text" -> new Page.Text(string(o, "text"), optString(o, "flavor"), o.has("pic") ? Optional.of(pic(obj(o, "pic"))) : Optional.empty());
+			case "spot" -> new Page.Spot(pic(obj(o, "pic")), optString(o, "caption"));
 			case "recipe" -> new Page.Recipe(string(o, "recipe"));
 			default -> throw new IllegalArgumentException("unknown page type " + string(o, "type"));
 		};
@@ -160,10 +164,13 @@ public final class JournalBook {
 
 	private static Pic pic(JsonObject o) {
 		Pic.Kind kind = Pic.Kind.valueOf(string(o, "kind").toUpperCase(java.util.Locale.ROOT));
-		Optional<Identifier> item = optString(o, "item").map(Identifier::parse);
+		Optional<Identifier> item = optString(o, "item").map(JournalBook::id);
 		Map<String, Integer> materials = new LinkedHashMap<>();
 		if (o.has("materials")) {
 			for (Map.Entry<String, JsonElement> m : o.getAsJsonObject("materials").entrySet()) {
+				if (Identifier.tryParse(m.getKey().contains(":") ? m.getKey() : "minecraft:" + m.getKey()) == null) {
+					throw new IllegalArgumentException("bad material " + m.getKey());
+				}
 				int w = m.getValue().getAsInt();
 				if (w <= 0) {
 					throw new IllegalArgumentException("material weight must be positive: " + m.getKey());
@@ -183,15 +190,16 @@ public final class JournalBook {
 		if (kind == Pic.Kind.ITEM && item.isEmpty()) {
 			throw new IllegalArgumentException("an item pic needs an item");
 		}
-		if (kind != Pic.Kind.ITEM && materials.isEmpty() && palette.isEmpty() && !o.has("style")) {
-			throw new IllegalArgumentException("a dust or armor pic needs materials, a palette or a style");
+		if (kind != Pic.Kind.ITEM && materials.isEmpty() && palette.isEmpty()) {
+			throw new IllegalArgumentException("a dust or armor pic needs materials or a palette");
 		}
+		optString(o, "style").ifPresent(st -> idOf(st));
 		return new Pic(kind, item, Map.copyOf(materials), List.copyOf(palette), optString(o, "style"),
 			o.has("glow") && o.get("glow").getAsBoolean());
 	}
 
 	private static Icon icon(JsonObject o) {
-		return new Icon(Identifier.parse(string(o, "icon")), optString(o, "icon_fallback").map(Identifier::parse));
+		return new Icon(id(string(o, "icon")), optString(o, "icon_fallback").map(JournalBook::id));
 	}
 
 	private static Level level(JsonObject o) {
@@ -206,11 +214,43 @@ public final class JournalBook {
 		if (!ref.equals("glow") && !ref.equals("special") && ref.indexOf(':') < 0) {
 			throw new IllegalArgumentException("bad level " + ref);
 		}
+		if (ref.indexOf(':') > 0) {
+			String kind = ref.substring(0, ref.indexOf(':'));
+			if (!kind.equals("style") && !kind.equals("feature") && !kind.equals("recipe")) {
+				throw new IllegalArgumentException("bad level " + ref);
+			}
+			if (Identifier.tryParse(ref.substring(ref.indexOf(':') + 1).contains(":") ? ref.substring(ref.indexOf(':') + 1) : "trimsgalore:" + ref.substring(ref.indexOf(':') + 1)) == null) {
+				throw new IllegalArgumentException("bad level " + ref);
+			}
+		}
 		return new Level(0, ref);
 	}
 
-	private static JsonArray array(JsonObject o, String key) {
-		return o.has(key) ? o.getAsJsonArray(key) : new JsonArray();
+	private static JsonObject obj(JsonObject o, String key) {
+		if (!o.has(key) || !o.get(key).isJsonObject()) {
+			throw new IllegalArgumentException("missing object " + key);
+		}
+		return o.getAsJsonObject(key);
+	}
+
+	/** The array at {@code key}; missing or wrongly typed = empty (that level is skipped, not the whole book). */
+	private static JsonArray array(JsonObject o, String key, Consumer<String> log) {
+		if (!o.has(key)) {
+			return new JsonArray();
+		}
+		if (!o.get(key).isJsonArray()) {
+			log.accept("Ignored \"" + key + "\": not a list");
+			return new JsonArray();
+		}
+		return o.getAsJsonArray(key);
+	}
+
+	private static Identifier id(String s) {
+		Identifier id = Identifier.tryParse(s);
+		if (id == null) {
+			throw new IllegalArgumentException("bad id " + s);
+		}
+		return id;
 	}
 
 	private static String string(JsonObject o, String key) {
