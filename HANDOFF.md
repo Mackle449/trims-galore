@@ -19,23 +19,21 @@ Progression (`docs/plans/progression-roadmap.md`): merged through pricing scheme
 - 2026-11-20 (user): tuner step 2 split 2a/2b; standard looks win over JSON defaults (echoing life 110 / speed 0.75,
   twinkling size halo); pulsing timeline data deferred to step 3. Twinkling sparkle color "shade under it" + pure white (texel's own
   shade + lift; patterns use shades 0-2 for ~67% of texels); shade spread skipped; advanced page Reset (v162-v164).
-  Tuner mockup (v165-v176): double-click shade = pin, Blend (>=2 pins) replaces Gradient; own Tune armor page (one
-  piece, before|after, Craft->Apply); Sat/Bri/Con/Hue -/+ (OKLab, ~5%, shift x4, all shades) + Flip + Undo/Redo;
-  tuner + station render like the game (1x canvases, whole-device-pixel GUI scale, hard-edged glyphs).
-  Pricing rework (v178-v179; spec = step 2c in `dust-tuner.md`): distinct materials + `priceMixes`, 1 stylish gem
-  per craft, coal material, styling +1 shard. Tolerance never moves a color; tune armor Apply is free (v179).
-
+  Tuner mockup v165-v179 (pins/Blend, Tune armor page, OKLab nudges, game-like render; pricing = step 2c).
+- 2026-11-20 (user): journal = Apotheosis-style categories -> entries, plain guide voice + one in-world line per
+  category; sprite = vanilla book recolored slate + cyan glyph; screen = vanilla page mirrored to a spread (v185).
 ## Done (newest first, keep the last few)
+- 2026-11-20 #77 journal recipe = plain shapeless JSON (book + #trim_templates), template consumed; custom
+  TrimmingJournalRecipe removed. Journal mock v186 (categories/entries, gem plus shape, special dust hinted).
 - 2026-11-20 #76 pricing scheme C "mix + lightness" (user pick over A/B/D): price = 1-2 shade mixes in full OKLab
   (`mix_lightness` 1, tolerance 0.01; `max_pigments` 1 = no mixing); color still chroma mixes. Workbench v183 matches; Pricing lab removed.
-- 2026-11-20 station previews resin + coal; netherite is no longer a pigment (coal = only dark neutral).
 ## Next
 0. User checks in game: station Journal popup + Write onto blank, journal designs, recipes (#69/#70), tuner 2a.
 0b. In game: voided anchor=armor star scale (untuned), Iris path (anchor ignored), echoing blooms, twinkling sizes.
 1. Step 3 (block + screen; sync pigments + tuning incl. `mix_lightness` to clients, map the bill to items, lenient param names).
    Step 3 screen must match the v178 mockup. Journal gaps: tuner loading, tuned dust preview, mortar parts. Advancements last.
 2. Station polish (mocked v106): no swatch digits, "Shades" preview, < > arrows; step 4 (3D viewer); drafts in docs/plans.
-3. Textures: user draws in workbench Paint (db `sprites`, pulled to repo). Workbench (v183; Paint: stylish_gem, trim shards may be redrawn): https://claude.ai/artifact/GYzpwdBMmn2zx4cJGn34gx
+3. Textures: user draws in workbench Paint (db `sprites`, pulled to repo). Workbench (v185; Paint: stylish_gem, trim shards may be redrawn): https://claude.ai/artifact/GYzpwdBMmn2zx4cJGn34gx
 
 ## Gotchas / don'ts
 - See `docs/claude/architecture.md` (data, wire ids, mixins, tests; <= 80 lines). Client GameTest screenshots live
