@@ -111,7 +111,8 @@ mockup and rejected: a pure gold palette priced as five materials.)
   - Style: any style (its additive goes on the bill), plus an optional glow add-on (decided 2026-11-15: glow is an on/off flag, see `architecture.md`).
   - Live preview on armor and the dust icon, all styles animating; make 1-8 dusts.
 - **Pricing (server, pure, deterministic):** the client sends the design; the server computes the bill, and the screen
-  shows the server's answer (the client previews with the same function).
+  shows the server's answer (the client previews with the same function). **Superseded 2026-11-20 by "Pricing
+  rework" below** (the weight-summing and base-cost bullets here are history).
   - Per shade: the nearest mix of 1-3 pigments in OKLab chroma (lightness is free), giving material weights. Material
     items = the weights summed over shades, rounded up per material (8 gold shades cost 8 gold ingots).
   - **Unreachable colors (user, 2026-11-15: "no catalyst, just an approximate craft"):** no extra item. A shade no
@@ -145,6 +146,8 @@ mockup and rejected: a pure gold palette priced as five materials.)
    - **2b (done): the missing features.** Pulsing loop/smooth (`fade` accepted, drawn as slide; color stops wait for step
      3); twinkling shape/size/color/glow; voided star speed/layers/anchor; echoing breathing speed, idle pulse, per-piece
      triggers, bloom color. Standard looks win: twinkling glow 1, echoing idle pulse 80.
+2c. **Pricing rework (server, JUnit):** see "Pricing rework" below: distinct-material bill + `priceMixes`, stylish
+   gem base, `dust_tuning` fields, coal material, styling recipe + 1 shard.
 3. **Block + screen:** pickers, bill panel, craft payload with server re-pricing and cooldown, tune mode. Matches the
    approved workbench mockup. GameTests: exact consumption, under-paid rejection, tampered price ignored, tune keeps
    pattern/colors/style.
@@ -205,3 +208,43 @@ mockup and rejected: a pure gold palette priced as five materials.)
     outermost pins).
   - Off: the filled palette stays as it is and every shade is editable on its own. Loading a palette turns it off.
   - The workbench Tuner tab (v160) has the exact math (`tuFill`); the game must match it (pinned JUnit).
+
+## Pricing rework (user, 2026-11-20; workbench v178) - spec for step 2c
+Replaces the weight-summing price. The workbench Tuner tab (`mixCands`, `priceMixes`, `tuBill`) is the reference;
+the game ports it exactly (pinned JUnit).
+- **Bill (craft of n dusts):** 1 stylish gem per craft (not per dust; replaces trim shards); n of each **distinct
+  pigment material** the design's mixes use (1 per material per dust, however many shades use it); n of the style's
+  additive if styled; n glow ink sacs if glowing. A plain vanilla palette = 1 gem + n of its material.
+- **Tune armor (Apply): free** (user, 2026-11-20); replaces the earlier "1 of the style's additive" and "1 shard" costs.
+- **Mix candidates per shade** (target = the shade's OKLab (a, b); pigment points = every shade of every material,
+  ordered by material id then shade, duplicates kept):
+  - singles: every point, distance to it; pairs: every i<j whose projection lands strictly inside the segment,
+    distance to the segment; triples: among the 12 points nearest the target (stable by distance, then index),
+    every x<y<z triangle containing the target (barycentric >= 0), distance 0.
+  - keep every candidate within `best + mix_tolerance` (0.01) of the best distance. A candidate's materials = the
+    distinct materials of its points. (This caps the O(n^3) triples: no cache needed.)
+- **`priceMixes` (pick one mix per shade):** pass 1: per material, the number of shades with any candidate using it
+  (`freq`). Pass 2: shades in order 0-7, `used` starts empty; take the candidate with the lexicographically smallest
+  key (new materials not in `used`, materials count, -sum of `freq` over its materials, distance), values equal within
+  1e-9, ties keep the earlier candidate (singles, then pairs, then triples, in enumeration order); add its materials
+  to `used`. The bill's materials = the union of the picks.
+- **The color the dust gets** (user, 2026-11-20): unchanged by the tolerance. A shade the closest mix reaches (< 1e-4) keeps
+  the design's color, else it gets the closest mix's chroma at its own lightness (`approximated`, as today). The
+  tolerance only makes the price cheaper and never moves a color.
+- **Bill hover (screen, step 3):** hovering a material row marks every shade whose pick uses it (white bar on top);
+  hovering a shade shows its pick as "60% Gold Ingot, 40% Copper Ingot" (point weights summed per material, rounded
+  %). `DustBill` carries the per-shade picks (material -> fraction) so the screen shows the server's answer.
+- **`dust_tuning.json`:** drop `items_per_shade`, `shards_item`, `shards_count`; add `items_per_material` (1),
+  `mix_tolerance` (0.01, 0-0.1), `base_item` (`trimsgalore:stylish_gem`), `base_count` (1, per craft). Keep `max_pigments`, `max_count`, `additive_count`, `glow_*`. Old fields are ignored.
+- **Coal trim material** (coal or charcoal): `data/trimsgalore/trim_material/coal.json`; coal and charcoal get
+  `provides_trim_material` through Fabric's default item component event (no mixin); palette PNG
+  `textures/trims/color_palettes/coal.png` from the workbench colors `5a575b 3e3c40 302e32 2b282c 211e22 181619
+  0e0c0f 080709` (neutral ramp at netherite's lightness steps, hue from the coal item; ours, not a Mojang copy);
+  added to the armor-trim atlas permutations; its pigment JSON generated like the others; lang name. Mortar, station
+  and tuner pick it up as any material. Worker checks the worn render and the item icons with a modded material.
+- **Styling recipe:** mortar + 1 dust + 1 additive **+ 1 trim shards** = 1 styled dust (`StyleDustRecipe`, item and
+  count from the recipe JSON so packs can change it).
+- **JUnit (few):** fixtures made by running the workbench functions in node on the game's pigment values: a vanilla
+  palette = its material only; a two-material gradient where tolerance saves a third material; reuse order (an
+  earlier pick decides a later shade's tie); linear in n; gem once per craft; neon still approximated. One test for
+  coal on the station/mortar path; one for the styling recipe needing the shard.
