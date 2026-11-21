@@ -7,6 +7,7 @@ import io.github.mackle449.trimsgalore.trim.DustComposition;
 import io.github.mackle449.trimsgalore.trim.PaletteSource;
 import io.github.mackle449.trimsgalore.trim.PatternSource;
 import io.github.mackle449.trimsgalore.trim.TrimStyle;
+import io.github.mackle449.trimsgalore.trim.TrimPalette;
 import io.github.mackle449.trimsgalore.trim.TrimStyleComponent;
 import io.github.mackle449.trimsgalore.trim.TrimsGaloreComponents;
 import io.github.mackle449.trimsgalore.trim.TrimsGaloreTrim;
@@ -38,7 +39,8 @@ import net.minecraft.world.item.equipment.trim.TrimPatterns;
 final class JournalChapters {
 	enum Kind {
 		CRAFT("screen.trimsgalore.journal.crafting"),
-		SMITH("screen.trimsgalore.journal.smithing");
+		SMITH("screen.trimsgalore.journal.smithing"),
+		GRIND("screen.trimsgalore.journal.grindstone");
 
 		final String key;
 
@@ -61,17 +63,9 @@ final class JournalChapters {
 	}
 
 	/** A recipe page: a 3x3 grid for crafting (nine slots), or three slots for smithing. */
-	record Recipe(Component title, Kind kind, List<Slot> inputs, ItemStack output, int level, Optional<Component> note) {
-	}
-
-	/** A chapter; {@code sample} is the picture on its page and {@code icon} the small item under it. */
-	record Chapter(String key, int level, ItemStack icon, ItemStack sample, List<Recipe> recipes) {
-		Component title() {
-			return Component.translatable("screen.trimsgalore.journal.chapter." + key);
-		}
-
-		Component text() {
-			return Component.translatable("screen.trimsgalore.journal.chapter." + key + ".text");
+	record Recipe(Component title, Kind kind, List<Slot> inputs, ItemStack output, int level, Optional<Component> note, ItemStack extra) {
+		Recipe(Component title, Kind kind, List<Slot> inputs, ItemStack output, int level, Optional<Component> note) {
+			this(title, kind, inputs, output, level, note, ItemStack.EMPTY);
 		}
 	}
 
@@ -84,33 +78,60 @@ final class JournalChapters {
 		return TrimsGalore.id(path);
 	}
 
-	static List<Chapter> build(HolderLookup.Provider registries, KnowledgeLevels levels) {
-		Maker m = new Maker(registries, levels);
-		return m.chapters();
+	/** Every recipe page the book can show, by name (real recipe ids where one exists); built for the current registries and levels. */
+	static Map<String, Recipe> recipes(HolderLookup.Provider registries, KnowledgeLevels levels) {
+		return new Maker(registries, levels).all();
+	}
+
+	/** A dust (parts = materials with counts, blended like the mortar) with an optional style and glow; palette-only pictures have no item. */
+	static ItemStack dust(HolderLookup.Provider registries, Map<String, Integer> parts, String style, boolean glow) {
+		List<DustComposition> inputs = new ArrayList<>();
+		parts.forEach((name, count) -> {
+			for (int i = 0; i < count; i++) {
+				inputs.add(DustComposition.of(ResourceKey.create(Registries.TRIM_MATERIAL, Identifier.parse(name.contains(":") ? name : "minecraft:" + name))));
+			}
+		});
+		return new Maker(registries, KnowledgeLevels.EMPTY).dust(DustComposition.blend(inputs), style, glow);
+	}
+
+	/** A sample armor piece trimmed with the dust of {@code parts}, or with the 8-color {@code palette}. */
+	static ItemStack armor(HolderLookup.Provider registries, Map<String, Integer> parts, List<Integer> palette, String style, boolean glow) {
+		Maker m = new Maker(registries, KnowledgeLevels.EMPTY);
+		if (palette.isEmpty()) {
+			return m.armor(dust(registries, parts, style, glow));
+		}
+		ItemStack armor = new ItemStack(Items.IRON_CHESTPLATE);
+		registries.lookupOrThrow(Registries.TRIM_PATTERN).get(TrimPatterns.COAST).ifPresent(pattern -> {
+			Optional<Holder<TrimStyle>> holder = style == null ? Optional.empty() : styleHolder(registries, style(style));
+			armor.set(TrimsGaloreComponents.TRIM, new TrimsGaloreTrim(new PatternSource.Vanilla(pattern),
+				new PaletteSource.Colors(TrimPalette.of(palette.stream().mapToInt(Integer::intValue).toArray())), holder, glow));
+		});
+		return armor;
 	}
 
 	private record Maker(HolderLookup.Provider registries, KnowledgeLevels levels) {
-		List<Chapter> chapters() {
-			ItemStack goldDust = dust(TrimMaterials.GOLD, null, false);
-			List<Chapter> out = new ArrayList<>();
-			out.add(new Chapter("dust", 0, new ItemStack(TrimsGaloreItems.MORTAR_AND_PESTLE), goldDust,
-				List.of(mortar(), blend(), journal(), dustTrim())));
-			out.add(new Chapter("glow", levels.glowLevel(), new ItemStack(Items.GLOW_INK_SAC), dust(TrimMaterials.EMERALD, null, true),
-				List.of(glow())));
-			out.add(new Chapter("styles", levels.style(style("slime")), new ItemStack(Items.SLIME_BALL),
-				dust(TrimMaterials.EMERALD, "slime", false), List.of(styled("slime", TrimMaterials.EMERALD))));
-			out.add(new Chapter("nether", levels.style(style("pulsing")), new ItemStack(Items.BLAZE_POWDER),
-				dust(TrimMaterials.GOLD, "pulsing", false), List.of(styled("pulsing", TrimMaterials.GOLD),
-					styled("twinkling", TrimMaterials.LAPIS), styled("magmatic", TrimMaterials.REDSTONE))));
-			out.add(new Chapter("station", levels.feature(TrimsGalore.id("trimming_station")), new ItemStack(Items.SMITHING_TABLE),
-				new ItemStack(TrimsGaloreItems.WRITTEN_TRIM_TEMPLATE), List.of(station(), blank(), copy(), designTrim())));
-			out.add(new Chapter("echoing", levels.style(style("echoing")), new ItemStack(Items.ECHO_SHARD),
-				dust(TrimMaterials.AMETHYST, "echoing", false), List.of(styled("echoing", TrimMaterials.AMETHYST))));
-			out.add(new Chapter("tuner", levels.feature(TrimsGalore.id("dust_tuner")), new ItemStack(Items.AMETHYST_SHARD),
-				dust(TrimMaterials.GOLD, "pulsing", false), List.of()));
-			out.add(new Chapter("portal", levels.style(style("gateway")), new ItemStack(Items.NETHER_STAR),
-				dust(TrimMaterials.AMETHYST, "gateway", false), List.of(styled("gateway", TrimMaterials.AMETHYST),
-					styled("voided", TrimMaterials.DIAMOND))));
+		Map<String, Recipe> all() {
+			Map<String, Recipe> out = new LinkedHashMap<>();
+			out.put("trimsgalore:mortar_and_pestle", mortar());
+			out.put("trimsgalore:mortar_blend", blend());
+			out.put("trimsgalore:trimming_journal", journal());
+			out.put("trimsgalore:dust_trim", dustTrim());
+			out.put("trimsgalore:glow_dust", glow());
+			out.put("trimsgalore:trim_shards", grind());
+			out.put("trimsgalore:stylish_gem", gem());
+			out.put("trimsgalore:special_dust", special());
+			out.put("trimsgalore:style_dust/slime", styled("slime", TrimMaterials.EMERALD));
+			out.put("trimsgalore:style_dust/pulsing", styled("pulsing", TrimMaterials.GOLD));
+			out.put("trimsgalore:style_dust/twinkling", styled("twinkling", TrimMaterials.LAPIS));
+			out.put("trimsgalore:style_dust/magmatic", styled("magmatic", TrimMaterials.REDSTONE));
+			out.put("trimsgalore:style_dust/echoing", styled("echoing", TrimMaterials.AMETHYST));
+			out.put("trimsgalore:style_dust/gateway", styled("gateway", TrimMaterials.AMETHYST));
+			out.put("trimsgalore:style_dust/voided", styled("voided", TrimMaterials.DIAMOND));
+			out.put("trimsgalore:trimming_station", station());
+			out.put("trimsgalore:blank_trim_template", blank());
+			out.put("trimsgalore:copy_trim_template", copy());
+			out.put("trimsgalore:design_trim", designTrim());
+			out.put("trimsgalore:dust_tuner", tuner());
 			return out;
 		}
 
@@ -225,8 +246,37 @@ final class JournalChapters {
 				.map(h -> new Slot(h.value().additive().items().map(ItemStack::new).toList())).orElse(Slot.EMPTY);
 			Component name = styleHolder(registries, style(style)).map(h -> h.value().description()).orElse(Component.literal(style));
 			return new Recipe(Component.translatable(PREFIX + "style", name), Kind.CRAFT,
-				grid(item(TrimsGaloreItems.MORTAR_AND_PESTLE), item(dust(material, null, false)), additive),
-				dust(material, style, false), levels.style(style(style)), Optional.empty());
+				grid(item(TrimsGaloreItems.MORTAR_AND_PESTLE), item(dust(material, null, false)), additive, item(TrimsGaloreItems.TRIM_SHARDS)),
+				dust(material, style, false), levels.style(style(style)), note("style.note"));
+		}
+
+		/** The grindstone: a trimmed piece in, the bare piece and a trim shard out. */
+		Recipe grind() {
+			ItemStack dust = dust(TrimMaterials.GOLD, null, false);
+			return new Recipe(title("shards"), Kind.GRIND, List.of(item(armor(dust))), new ItemStack(Items.IRON_CHESTPLATE), 0,
+				note("shards.note"), new ItemStack(TrimsGaloreItems.TRIM_SHARDS));
+		}
+
+		Recipe gem() {
+			Slot s = item(TrimsGaloreItems.TRIM_SHARDS);
+			return new Recipe(title("gem"), Kind.CRAFT, grid(Slot.EMPTY, s, Slot.EMPTY, s, item(Items.DIAMOND), s, Slot.EMPTY, s, Slot.EMPTY),
+				new ItemStack(TrimsGaloreItems.STYLISH_GEM), levels.specialLevel(), Optional.empty());
+		}
+
+		/** A stylish gem and a styled dust give a special dust (style only, no palette). */
+		Recipe special() {
+			ItemStack out = new ItemStack(TrimsGaloreItems.TRIMMING_DUST);
+			styleHolder(registries, style("pulsing")).ifPresent(h -> out.set(TrimsGaloreComponents.STYLE, new TrimStyleComponent(Optional.of(h), false)));
+			return new Recipe(title("special"), Kind.CRAFT, grid(item(TrimsGaloreItems.STYLISH_GEM), item(dust(TrimMaterials.DIAMOND, "pulsing", false))),
+				out, levels.specialLevel(), Optional.empty());
+		}
+
+		/** Four stylish gems around a smithing table with a comparator below; the block is unreleased, so its slot may be empty. */
+		Recipe tuner() {
+			Slot g = item(TrimsGaloreItems.STYLISH_GEM);
+			ItemStack out = new ItemStack(BuiltInRegistries.ITEM.getValue(TrimsGalore.id("dust_tuner")));
+			return new Recipe(title("tuner"), Kind.CRAFT, grid(g, Slot.EMPTY, g, Slot.EMPTY, item(Items.SMITHING_TABLE), Slot.EMPTY, g, item(Items.COMPARATOR), g),
+				out, levels.feature(TrimsGalore.id("dust_tuner")), Optional.empty());
 		}
 
 		Recipe station() {

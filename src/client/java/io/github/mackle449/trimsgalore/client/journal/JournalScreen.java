@@ -1,7 +1,8 @@
 package io.github.mackle449.trimsgalore.client.journal;
 
+import com.google.gson.JsonParser;
 import io.github.mackle449.trimsgalore.TrimsGalore;
-import io.github.mackle449.trimsgalore.client.journal.JournalChapters.Chapter;
+import io.github.mackle449.trimsgalore.client.journal.JournalLayout.Laid;
 import io.github.mackle449.trimsgalore.client.journal.JournalChapters.Recipe;
 import io.github.mackle449.trimsgalore.client.journal.JournalChapters.Slot;
 import io.github.mackle449.trimsgalore.client.render.BlendPaletteResolver;
@@ -23,7 +24,9 @@ import io.github.mackle449.trimsgalore.trim.TrimPalette;
 import io.github.mackle449.trimsgalore.trim.TrimStyle;
 import io.github.mackle449.trimsgalore.trim.TrimStyleComponent;
 import io.github.mackle449.trimsgalore.trim.TrimsGaloreComponents;
+import java.io.IOException;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -35,23 +38,27 @@ import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.core.Holder;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.Style;
 import net.minecraft.resources.Identifier;
+import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 
 /**
- * The trimming journal: a two-page book spread (mocked in the workbench's Journal tab) holding a contents page, the
- * guide chapters (each followed by its recipe pages, two per spread) and the player's saved dusts. It only shows
- * player data (knowledge and the journal attachment) and sends the save, rename and delete packets, so it needs no
- * menu. Chapters and recipes above the player's level show as ??? (levels come from the synced
- * {@link KnowledgeLevels}). Drawn in 320x214 "book units" scaled by a whole number to fit the window; the hit areas
- * are recorded while drawing and used by {@link #mouseClicked}.
+ * The trimming journal: a two-page book spread (mocked in the workbench's Journal tab) with an Apotheosis-style guide
+ * (home contents -> category -> entry pages, from the data file {@link JournalBook#FILE}) and the player's saved dusts
+ * and designs. It only shows player data (knowledge and the journal attachment) and sends the save, rename and delete
+ * packets, so it needs no menu. Categories, entries and recipes above the player's level show as ??? (levels come from
+ * the synced {@link KnowledgeLevels}). Drawn in 320x214 "book units" scaled by a whole number to fit the window; the
+ * hit areas are recorded while drawing and used by {@link #mouseClicked}.
  */
 public class JournalScreen extends Screen {
 	public static final int W = 320;
@@ -60,28 +67,26 @@ public class JournalScreen extends Screen {
 	private static final int PER_PAGE = 6;
 	/** Saved designs per page (one row each). */
 	private static final int DESIGNS_PER_PAGE = 11;
+	private static final Identifier SPREAD = TrimsGalore.id("textures/gui/journal_spread.png");
 
 	private static final int INK = 0xFF000000;
 	private static final int TITLE = 0xFF3A2A14;
 	private static final int FAINT = 0xFF7A6A4A;
 	private static final int MUTED = 0xFF5A4A2A;
+	private static final int FLAVOR = 0xFF7A5230;
 	private static final int LOCKED = 0xFF9A8F78;
 	private static final int RULE = 0xFFCBB98F;
 	private static final int LINK = 0xFF1F2F8A;
 	private static final int LINK_HOT = 0xFF2A4FD6;
 	private static final int RED = 0xFFB0302A;
 
-	/** One two-page view of the book. */
+	/** Where in the book the reader is. */
+	private enum Where {
+		HOME, CATEGORY, ENTRY, DUSTS
+	}
+
+	/** One two-page view of the saved-dust list. */
 	sealed interface Spread {
-		record Contents() implements Spread {
-		}
-
-		record ChapterPage(int chapter) implements Spread {
-		}
-
-		record Recipes(int chapter, int page) implements Spread {
-		}
-
 		record Dusts(int page) implements Spread {
 		}
 
@@ -92,12 +97,20 @@ public class JournalScreen extends Screen {
 	private record Hit(int x, int y, int w, int h, Runnable action) {
 	}
 
-	private List<Chapter> chapters = List.of();
-	private KnowledgeLevels chaptersFor;
-	private RegistryAccess chaptersRegistries;
+	private JournalBook book = new JournalBook(List.of());
+	private Map<String, Recipe> recipes = Map.of();
+	private KnowledgeLevels recipesFor;
+	private RegistryAccess recipesRegistries;
+	private final Map<JournalBook.Pic, ItemStack> pics = new HashMap<>();
+	private final Map<JournalBook.Icon, ItemStack> icons = new HashMap<>();
+	private ItemStack sampleArmor = ItemStack.EMPTY;
 
+	private Where where = Where.HOME;
+	private int category;
+	private int entry;
+	private List<Laid> laid = List.of();
 	private int spreadIndex;
-	/** The saved dust (or design, see {@link #selectedDesign}) being viewed (entry page), or -1 for the book. */
+	/** The saved dust (or design, see {@link #selectedDesign}) being viewed (detail page), or -1 for the book. */
 	private int selected = -1;
 	private boolean selectedDesign;
 	private boolean renaming;
@@ -112,6 +125,17 @@ public class JournalScreen extends Screen {
 
 	public JournalScreen() {
 		super(Component.translatable("screen.trimsgalore.journal.title"));
+		book = loadBook(Minecraft.getInstance().getResourceManager());
+	}
+
+	/** Reads {@link JournalBook#FILE}; a missing or broken file gives an empty book (logged), never a crash. */
+	static JournalBook loadBook(ResourceManager manager) {
+		try (var reader = manager.openAsReader(JournalBook.FILE)) {
+			return JournalBook.parse(JsonParser.parseReader(reader).getAsJsonObject(), msg -> TrimsGalore.LOGGER.warn("[Journal] {}", msg));
+		} catch (IOException | RuntimeException e) {
+			TrimsGalore.LOGGER.warn("[Journal] Cannot read {}: {}", JournalBook.FILE, e.toString());
+			return new JournalBook(List.of());
+		}
 	}
 
 	/** Opens the journal for the local player (the journal item's use). */
@@ -157,29 +181,34 @@ public class JournalScreen extends Screen {
 		return mc().level.registryAccess();
 	}
 
-	private List<Chapter> chapters() {
-		if (chaptersFor != levels() || chaptersRegistries != registries()) {
-			chapters = JournalChapters.build(registries(), levels());
-			chaptersFor = levels();
-			chaptersRegistries = registries();
+	private Map<String, Recipe> recipes() {
+		if (recipesFor != levels() || recipesRegistries != registries()) {
+			recipes = JournalChapters.recipes(registries(), levels());
+			recipesFor = levels();
+			recipesRegistries = registries();
+			pics.clear();
+			icons.clear();
+			sampleArmor = JournalChapters.armor(registries(), Map.of("gold", 1), List.of(), "pulsing", false);
+			laid = List.of();
 		}
-		return chapters;
+		return recipes;
 	}
 
-	/** The book's spreads for the player's current knowledge: locked chapters have none (they show as ??? in the contents). */
-	List<Spread> spreads() {
+	private int levelOf(JournalBook.Level level) {
+		return level.resolve(levels());
+	}
+
+	private JournalBook.Category currentCategory() {
+		return book.categories().get(category);
+	}
+
+	private JournalBook.Entry currentEntry() {
+		return currentCategory().entries().get(entry);
+	}
+
+	/** The saved-dust list's spreads: the dust pages, then the design pages. */
+	List<Spread> dustSpreads() {
 		List<Spread> out = new ArrayList<>();
-		out.add(new Spread.Contents());
-		int known = knowledge();
-		List<Chapter> all = chapters();
-		for (int i = 0; i < all.size(); i++) {
-			if (known >= all.get(i).level()) {
-				out.add(new Spread.ChapterPage(i));
-				for (int p = 0; p < (all.get(i).recipes().size() + 1) / 2; p++) {
-					out.add(new Spread.Recipes(i, p));
-				}
-			}
-		}
 		int pages = Math.max(1, (data().size() + PER_PAGE - 1) / PER_PAGE);
 		for (int p = 0; p < pages; p++) {
 			out.add(new Spread.Dusts(p));
@@ -191,60 +220,101 @@ public class JournalScreen extends Screen {
 		return out;
 	}
 
+	/** Splits {@code s} into lines of at most {@link JournalLayout#TEXT_WIDTH} px. */
+	private List<String> wrapLines(String s) {
+		List<String> out = new ArrayList<>();
+		font.getSplitter().splitLines(s, JournalLayout.TEXT_WIDTH, Style.EMPTY).forEach(t -> out.add(t.getString()));
+		return out;
+	}
+
+	/** The current entry's pages (laid out once per entry); a recipe the screen cannot build is dropped. */
+	private List<Laid> laid() {
+		Map<String, Recipe> known = recipes();
+		if (laid.isEmpty() && where == Where.ENTRY) {
+			laid = JournalLayout.layout(currentEntry().pages(), key -> Component.translatable(key).getString(), this::wrapLines).stream()
+				.filter(l -> !(l instanceof Laid.Recipe r) || known.containsKey(r.recipe())).toList();
+		}
+		return laid;
+	}
+
+	private int spreadCount() {
+		return switch (where) {
+			case HOME, CATEGORY -> 1;
+			case ENTRY -> Math.max(1, (laid().size() + 1) / 2);
+			case DUSTS -> dustSpreads().size();
+		};
+	}
+
 	// ---- test hooks and navigation ---------------------------------------------------------------------------
 
-	public int spreadCount() {
-		return spreads().size();
+	/** Number of spreads in the current view. */
+	public int spreads() {
+		return spreadCount();
 	}
 
-	public void goTo(int index) {
+	public void goSpread(int index) {
 		selected = -1;
 		cancelRename();
-		spreadIndex = Math.max(0, Math.min(index, spreads().size() - 1));
+		spreadIndex = Math.max(0, Math.min(index, spreadCount() - 1));
 	}
 
-	public void goContents() {
-		goTo(0);
+	private void go(Where to, int c, int e) {
+		where = to;
+		category = c;
+		entry = e;
+		laid = List.of();
+		spreadIndex = 0;
+		selected = -1;
+		cancelRename();
 	}
 
-	/** The first saved-dust spread. */
+	public void goHome() {
+		go(Where.HOME, 0, 0);
+	}
+
+	/** The saved-dust list (its first spread). */
 	public void goDusts() {
-		List<Spread> all = spreads();
+		go(Where.DUSTS, 0, 0);
+	}
+
+	/** The first saved-design spread. */
+	public void goDesigns() {
+		go(Where.DUSTS, 0, 0);
+		List<Spread> all = dustSpreads();
 		for (int i = 0; i < all.size(); i++) {
-			if (all.get(i) instanceof Spread.Dusts) {
-				goTo(i);
+			if (all.get(i) instanceof Spread.Designs) {
+				spreadIndex = i;
 				return;
 			}
 		}
 	}
 
-	/** The spread of the chapter with this key (its text page), if the player has unlocked it. */
-	public boolean goChapter(String key) {
-		List<Spread> all = spreads();
-		for (int i = 0; i < all.size(); i++) {
-			if (all.get(i) instanceof Spread.ChapterPage c && chapters().get(c.chapter()).key().equals(key)) {
-				goTo(i);
+	/** The category with this id, if it exists and the player has unlocked it. */
+	public boolean goCategory(String id) {
+		for (int i = 0; i < book.categories().size(); i++) {
+			if (book.categories().get(i).id().equals(id) && knowledge() >= levelOf(book.categories().get(i).level())) {
+				go(Where.CATEGORY, i, 0);
 				return true;
 			}
 		}
 		return false;
 	}
 
-	/** The first recipe spread of the chapter with this key, if the player has unlocked it and it has recipes. */
-	public boolean goRecipes(String key) {
-		List<Spread> all = spreads();
-		for (int i = 0; i < all.size(); i++) {
-			if (all.get(i) instanceof Spread.Recipes r && r.page() == 0 && chapters().get(r.chapter()).key().equals(key)) {
-				goTo(i);
-				return true;
+	/** The entry with this id in that category, if both exist and are unlocked. */
+	public boolean goEntry(String categoryId, String entryId) {
+		for (int i = 0; i < book.categories().size(); i++) {
+			JournalBook.Category c = book.categories().get(i);
+			if (!c.id().equals(categoryId) || knowledge() < levelOf(c.level())) {
+				continue;
+			}
+			for (int j = 0; j < c.entries().size(); j++) {
+				if (c.entries().get(j).id().equals(entryId) && knowledge() >= levelOf(c.entries().get(j).level())) {
+					go(Where.ENTRY, i, j);
+					return true;
+				}
 			}
 		}
 		return false;
-	}
-
-	/** The first saved-design spread. */
-	public void goDesigns() {
-		goTo(firstDesigns(spreads()));
 	}
 
 	public void openEntry(int index) {
@@ -346,26 +416,29 @@ public class JournalScreen extends Screen {
 		int by = (my - top) / scale;
 		Ctx c = new Ctx(g, bx, by);
 		book(c);
-		List<Spread> all = spreads();
-		spreadIndex = Math.max(0, Math.min(spreadIndex, all.size() - 1));
+		int count = spreadCount();
+		spreadIndex = Math.max(0, Math.min(spreadIndex, count - 1));
 		if (selected >= 0 && selectedDesign) {
 			designPage(c, selected);
 		} else if (selected >= 0) {
 			entryPage(c, selected);
 		} else {
-			switch (all.get(spreadIndex)) {
-				case Spread.Contents s -> contents(c);
-				case Spread.ChapterPage s -> chapterPage(c, chapters().get(s.chapter()));
-				case Spread.Recipes s -> recipePages(c, chapters().get(s.chapter()), s.page());
-				case Spread.Dusts s -> dustPages(c, s.page());
-				case Spread.Designs s -> designPages(c, s.page());
+			switch (where) {
+				case HOME -> contents(c);
+				case CATEGORY -> categoryPages(c);
+				case ENTRY -> entryPages(c);
+				case DUSTS -> {
+					switch (dustSpreads().get(spreadIndex)) {
+						case Spread.Dusts d -> dustPages(c, d.page());
+						case Spread.Designs d -> designPages(c, d.page());
+					}
+				}
 			}
-			center(c, String.valueOf(spreadIndex * 2 + 1), 86, 194, FAINT);
-			center(c, String.valueOf(spreadIndex * 2 + 2), 234, 194, FAINT);
+			footer(c);
 			if (spreadIndex > 0) {
 				arrow(c, 22, 190, -1, hit(c, 20, 188, 16, 12, () -> spreadIndex--));
 			}
-			if (spreadIndex < all.size() - 1) {
+			if (spreadIndex < count - 1) {
 				arrow(c, 284, 190, 1, hit(c, 282, 188, 16, 12, () -> spreadIndex++));
 			}
 		}
@@ -475,27 +548,9 @@ public class JournalScreen extends Screen {
 	}
 
 	private void book(Ctx c) {
-		fill(c, 8, 6, 304, 204, 0xFF3E2614);
-		fill(c, 9, 7, 302, 202, 0xFF6B4426);
-		fill(c, 9, 7, 302, 1, 0xFF8A5A34);
-		fill(c, 9, 7, 1, 202, 0xFF8A5A34);
-		fill(c, 10, 207, 300, 2, 0xFF4A2E18);
-		for (int page = 0; page < 2; page++) {
-			int x0 = page == 0 ? 14 : 162;
-			boolean flip = page == 1;
-			fill(c, x0, 10, 144, 196, 0xFFD9CBA5);
-			fill(c, x0 + (flip ? 0 : 1), 11, 143, 194, 0xFFF3EAD2);
-			fill(c, flip ? x0 : x0 + 142, 11, 2, 194, 0xFFE3D6B4);
-			fill(c, x0 + 1, 203, 142, 2, 0xFFE6D9B8);
-		}
-		fill(c, 158, 9, 4, 198, 0xFFB8A47C);
-		fill(c, 159, 9, 2, 198, 0xFF9C8862);
+		c.g.blit(RenderPipelines.GUI_TEXTURED, SPREAD, 14, 5, 0, 0, 292, 204, 292, 204, 292, 204);
 		// The bookmark returns to the contents.
-		boolean hot = hit(c, 274, 2, 10, 22, () -> {
-			selected = -1;
-			cancelRename();
-			spreadIndex = 0;
-		});
+		boolean hot = hit(c, 274, 2, 10, 22, this::goHome);
 		int ribbon = hot ? 0xFFE04A3A : 0xFFB0302A;
 		fill(c, 274, 2, 10, 16, ribbon);
 		for (int i = 0; i < 5; i++) {
@@ -658,86 +713,161 @@ public class JournalScreen extends Screen {
 				fill(c, x + 2, y + 2, 2, 2, 0xFFF6E08A);
 			}
 		}
-		int next = Integer.MAX_VALUE;
-		for (Chapter ch : chapters()) {
-			if (ch.level() > known) {
-				next = Math.min(next, ch.level());
-			}
-		}
-		if (next != Integer.MAX_VALUE) {
+		int next = book.nextLevel(levels(), known);
+		if (next > 0) {
 			wrapCentered(c, Component.translatable("screen.trimsgalore.journal.more", next - known), 86, 90, 120, MUTED);
 		} else {
 			center(c, Component.translatable("screen.trimsgalore.journal.all"), 86, 90, MUTED);
 		}
-		item(c, new ItemStack(TrimsGaloreItems.TRIMMING_JOURNAL), 62, 124, 48);
+		recipes();
+		item(c, sampleArmor, 62, 122, 48);
 		text(c, Component.translatable("screen.trimsgalore.journal.contents"), 174, 20, TITLE);
-		List<Spread> all = spreads();
-		int y = 36;
-		List<Chapter> list = chapters();
-		for (int i = 0; i < list.size(); i++) {
-			Chapter ch = list.get(i);
-			if (known >= ch.level()) {
-				int target = indexOf(all, i);
-				link(c, ch.title(), 174, y, () -> spreadIndex = target, false);
-			} else {
-				text(c, Component.translatable("screen.trimsgalore.journal.locked"), 174, y, LOCKED);
-				lock(c, 290, y, LOCKED);
+		fill(c, 174, 30, 118, 1, RULE);
+		List<JournalBook.Category> all = book.categories();
+		for (int i = 0; i < all.size(); i++) {
+			JournalBook.Category cat = all.get(i);
+			int index = i;
+			row(c, 174, 36 + i * 19, cat.icon(), Component.translatable(cat.title()), levelOf(cat.level()), () -> go(Where.CATEGORY, index, 0));
+		}
+		int y = 36 + all.size() * 19 + 4;
+		row(c, 174, y, new JournalBook.Icon(TrimsGalore.id("trimming_journal"), Optional.empty()),
+			Component.translatable("screen.trimsgalore.journal.saved_dusts", data().size()), 0, this::goDusts);
+	}
+
+	/** An icon row in a list: icon + title as a link, or ??? and a lock when the player is below {@code level}. */
+	private void row(Ctx c, int x, int y, JournalBook.Icon icon, Component title, int level, Runnable action) {
+		if (knowledge() < level) {
+			text(c, Component.translatable("screen.trimsgalore.journal.locked"), x + 20, y + 4, LOCKED);
+			lock(c, x + 108, y + 4, LOCKED);
+			return;
+		}
+		int w = 20 + font.width(title);
+		boolean hot = hit(c, x, y, w, 16, action);
+		item(c, iconStack(icon), x, y, 16);
+		text(c, title, x + 20, y + 4, hot ? LINK_HOT : LINK);
+		if (hot) {
+			fill(c, x + 20, y + 12, w - 20, 1, LINK_HOT);
+		}
+	}
+
+	private ItemStack iconStack(JournalBook.Icon icon) {
+		recipes();
+		return icons.computeIfAbsent(icon, i -> {
+			Item item = BuiltInRegistries.ITEM.getValue(i.item());
+			if (item == Items.AIR && i.fallback().isPresent()) {
+				item = BuiltInRegistries.ITEM.getValue(i.fallback().get());
 			}
-			y += 12;
+			return new ItemStack(item);
+		});
+	}
+
+	private void categoryPages(Ctx c) {
+		JournalBook.Category cat = currentCategory();
+		item(c, iconStack(cat.icon()), 26, 16, 16);
+		text(c, Component.translatable(cat.title()), 46, 20, TITLE);
+		fill(c, 26, 34, 118, 1, RULE);
+		int y = 40;
+		for (String line : wrapLines(Component.translatable(cat.flavor()).getString())) {
+			text(c, line, 26, y, FLAVOR);
+			y += JournalLayout.LINE;
 		}
 		y += 6;
-		int dusts = firstDusts(all);
-		link(c, Component.translatable("screen.trimsgalore.journal.saved_dusts", data().size()), 174, y, () -> spreadIndex = dusts, false);
-		int designs = firstDesigns(all);
-		link(c, Component.translatable("screen.trimsgalore.journal.saved_designs", data().designs().size()), 174, y + 12, () -> spreadIndex = designs, false);
+		for (String line : wrapLines(Component.translatable(cat.intro()).getString())) {
+			text(c, line, 26, y, INK);
+			y += JournalLayout.LINE;
+		}
+		text(c, Component.translatable("screen.trimsgalore.journal.entries"), 174, 20, TITLE);
+		fill(c, 174, 30, 118, 1, RULE);
+		for (int i = 0; i < cat.entries().size(); i++) {
+			JournalBook.Entry e = cat.entries().get(i);
+			int index = i;
+			row(c, 174, 36 + i * 19, e.icon(), Component.translatable(e.title()), levelOf(e.level()), () -> go(Where.ENTRY, category, index));
+		}
 	}
 
-	private static int indexOf(List<Spread> all, int chapter) {
-		for (int i = 0; i < all.size(); i++) {
-			if (all.get(i) instanceof Spread.ChapterPage p && p.chapter() == chapter) {
-				return i;
+	private void entryPages(Ctx c) {
+		List<Laid> pages = laid();
+		for (int side = 0; side < 2; side++) {
+			int index = spreadIndex * 2 + side;
+			if (index < pages.size()) {
+				bookPage(c, pages.get(index), side, index == 0 ? Component.translatable(currentEntry().title()) : null);
 			}
 		}
-		return 0;
 	}
 
-	private static int firstDesigns(List<Spread> all) {
-		for (int i = 0; i < all.size(); i++) {
-			if (all.get(i) instanceof Spread.Designs) {
-				return i;
-			}
+	private void bookPage(Ctx c, Laid page, int side, Component title) {
+		int x0 = side == 0 ? 26 : 174;
+		int cx = side == 0 ? 86 : 234;
+		if (title != null && !(page instanceof Laid.Recipe)) {
+			text(c, title, x0, 20, TITLE);
+			fill(c, x0, 30, 118, 1, RULE);
 		}
-		return 0;
-	}
-
-	private static int firstDusts(List<Spread> all) {
-		for (int i = 0; i < all.size(); i++) {
-			if (all.get(i) instanceof Spread.Dusts) {
-				return i;
+		switch (page) {
+			case Laid.Lines p -> {
+				for (int i = 0; i < p.lines().size(); i++) {
+					JournalLayout.Line line = p.lines().get(i);
+					if (!line.text().isEmpty()) {
+						text(c, line.text(), x0, p.top() + i * JournalLayout.LINE, line.flavor() ? FLAVOR : INK);
+					}
+				}
+				p.pic().ifPresent(pic -> {
+					int size = JournalLayout.foldSize(p.used());
+					pic(c, pic, cx - size / 2, JournalLayout.foldTop(p.used(), size), size);
+				});
 			}
+			case Laid.Spot p -> {
+				int fx = cx - 44;
+				int fy = 36;
+				fill(c, fx, fy, 88, 88, 0xFFE6D9B8);
+				fill(c, fx, fy, 88, 1, RULE);
+				fill(c, fx, fy + 87, 88, 1, RULE);
+				fill(c, fx, fy, 1, 88, RULE);
+				fill(c, fx + 87, fy, 1, 88, RULE);
+				pic(c, p.pic(), fx + 12, fy + 12, 64);
+				p.caption().ifPresent(key -> {
+					int y = fy + 96;
+					for (String line : wrapLines(Component.translatable(key).getString())) {
+						center(c, line, cx, y, MUTED);
+						y += 10;
+					}
+				});
+			}
+			case Laid.Recipe p -> recipe(c, recipes().get(p.recipe()), x0, cx);
 		}
-		return 0;
 	}
 
-	private void chapterPage(Ctx c, Chapter ch) {
-		text(c, ch.title(), 26, 20, TITLE);
-		fill(c, 26, 30, 118, 1, RULE);
-		wrap(c, ch.text(), 26, 38, 118, INK, 10, 14);
-		fill(c, 190, 34, 88, 88, 0xFFE6D9B8);
-		fill(c, 190, 34, 88, 1, RULE);
-		fill(c, 190, 121, 88, 1, RULE);
-		fill(c, 190, 34, 1, 88, RULE);
-		fill(c, 277, 34, 1, 88, RULE);
-		item(c, ch.sample(), 202, 46, 64);
-		item(c, ch.icon(), 226, 134, 16);
-		center(c, ch.level() > 0 ? Component.translatable("screen.trimsgalore.journal.knowledge", ch.level())
-			: Component.translatable("screen.trimsgalore.journal.start"), 234, 160, FAINT);
+	/** A book picture {@code size} units wide: an item, a dust (or the swatch strip of a palette) or a sample armor piece. */
+	private void pic(Ctx c, JournalBook.Pic pic, int x, int y, int size) {
+		recipes();
+		if (pic.kind() == JournalBook.Pic.Kind.DUST && !pic.palette().isEmpty()) {
+			int bar = Math.max(1, size / 8);
+			fill(c, x, y, bar * 8, size, 0xFF2A2A30);
+			for (int i = 0; i < 8; i++) {
+				fill(c, x + i * bar, y + size / 4, bar, size / 2, pic.palette().get(i));
+			}
+			return;
+		}
+		ItemStack stack = pics.computeIfAbsent(pic, p -> switch (p.kind()) {
+			case ITEM -> new ItemStack(BuiltInRegistries.ITEM.getValue(p.item().get()));
+			case DUST -> JournalChapters.dust(registries(), p.materials(), p.style().orElse(null), p.glow());
+			case ARMOR -> JournalChapters.armor(registries(), p.materials(), p.palette(), p.style().orElse(null), p.glow());
+		});
+		item(c, stack, x, y, size);
 	}
 
-	private void recipePages(Ctx c, Chapter ch, int page) {
-		recipe(c, ch.recipes().get(page * 2), 26, 86);
-		if (page * 2 + 1 < ch.recipes().size()) {
-			recipe(c, ch.recipes().get(page * 2 + 1), 174, 234);
+	/** The "< Back" link (entry -> category, category and dusts -> home) and the n/N counter of an entry. */
+	private void footer(Ctx c) {
+		if (where != Where.HOME) {
+			link(c, Component.translatable("screen.trimsgalore.journal.back_link"), 62, 187, () -> {
+				if (where == Where.ENTRY) {
+					go(Where.CATEGORY, category, 0);
+				} else {
+					goHome();
+				}
+			}, false);
+		}
+		if (where == Where.ENTRY) {
+			center(c, (spreadIndex + 1) + "/" + spreadCount(), 234, 187, FAINT);
 		}
 	}
 
@@ -757,13 +887,20 @@ public class JournalScreen extends Screen {
 				slotOrLocked(c, r.inputs().get(i), x0 + 2 + (i % 3) * 18, gy + (i / 3) * 18, false, locked);
 			}
 			arrowRight(c, x0 + 62, gy + 22);
-			outputSlot(c, r, x0 + 86, gy + 14, locked);
-		} else {
+			outputSlot(c, r.output(), x0 + 86, gy + 14, locked);
+		} else if (r.kind() == JournalChapters.Kind.SMITH) {
 			for (int i = 0; i < r.inputs().size(); i++) {
 				slotOrLocked(c, r.inputs().get(i), x0 + 2 + i * 18, gy + 18, false, locked);
 			}
 			arrowRight(c, x0 + 62, gy + 22);
-			outputSlot(c, r, x0 + 86, gy + 14, locked);
+			outputSlot(c, r.output(), x0 + 86, gy + 14, locked);
+		} else {
+			slotOrLocked(c, r.inputs().get(0), x0 + 20, gy + 9, false, locked);
+			slotBg(c, x0 + 20, gy + 30, 18);
+			arrowRight(c, x0 + 48, gy + 22);
+			outputSlot(c, r.output(), x0 + 72, gy + 14, locked);
+			text(c, "+", x0 + 101, gy + 20, FAINT);
+			slotOrLocked(c, Slot.of(r.extra()), x0 + 100, gy + 30, false, locked);
 		}
 		if (locked) {
 			center(c, Component.translatable("screen.trimsgalore.journal.knowledge", r.level()), cx, gy + 66, LOCKED);
@@ -780,11 +917,11 @@ public class JournalScreen extends Screen {
 		}
 	}
 
-	private void outputSlot(Ctx c, Recipe r, int x, int y, boolean locked) {
+	private void outputSlot(Ctx c, ItemStack output, int x, int y, boolean locked) {
 		if (locked) {
 			lockedSlot(c, x, y, true);
 		} else {
-			itemSlot(c, Slot.of(r.output()), x, y, true);
+			itemSlot(c, Slot.of(output), x, y, true);
 		}
 	}
 

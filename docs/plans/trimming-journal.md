@@ -72,10 +72,19 @@ be locked behind certain knowledge levels").
   | 12 | Echoing; Dust Tuner (free palettes and tune armor) |
   | 15 | Gateway, Voided; tuner advanced options |
 
-## Journal screen (user, 2026-11-15)
-- A two-page book spread like modded guide books (< > page corners).
-- **Guide chapters** describe the mod's modules (dust, styles, station, tuner, ...). Each chapter unlocks at its
-  module's knowledge level; locked ones show as ??? in the contents.
+## Journal screen (user, 2026-11-15; reworked 2026-11-20)
+- A two-page book spread (vanilla page mirrored, `textures/gui/journal_spread.png`; item sprite `trimming_journal.png`) with
+  < > page corners and a red ribbon that returns home. Mock: workbench v186.
+- **Categories -> entries (user, 2026-11-20), Apotheosis-style:** home = knowledge + "Contents" (a row per category, then
+  "Saved dusts"); a category = icon, title, one in-world flavor line, intro, and its "Entries"; an entry = pages, two per
+  spread, with "< Back" and n/N. Plain guide voice; flavor lines only on categories and style entries. Locked rows = ??? + lock.
+- **Data:** `assets/trimsgalore/journal/book.json` lists categories (icon item, `level`, title/flavor/intro lang keys) and
+  entries (icon, level, pages); all text is in `en_us.json` under `screen.trimsgalore.journal.book.*`. `level` = a number
+  or a synced-level name (`style:slime`, `feature:dust_tuner`, `recipe:x`, `glow`, `special`). Pages: `text` (key, optional
+  `flavor`, optional `pic`), `spot` (pic + caption), `recipe` (a name `JournalChapters.recipes` builds). A pic is an item, a
+  dust (materials or palette, + style) or a sample armor piece. Text wraps at 118 px, flows onto new pages (13 lines on the
+  titled page, 15 after); a pic folds under the last text when >= 36 px remain, else becomes a spot page (`JournalLayout`).
+  Parsing is lenient: a bad category, entry or page is skipped and logged.
 - **Recipes (user, 2026-11-16):** each chapter ends with its own recipe pages (crafting grid, smithing or grindstone),
   two per spread. A recipe above the player's knowledge shows as ??? with its level. Mockup v116: the Styles chapter
   holds all seven style recipes (so Living and Portal styles appear there locked); Living/Portal/Tuning Armor have none.

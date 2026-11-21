@@ -1,0 +1,226 @@
+package io.github.mackle449.trimsgalore.client.journal;
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import io.github.mackle449.trimsgalore.TrimsGalore;
+import io.github.mackle449.trimsgalore.knowledge.KnowledgeLevels;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.function.Consumer;
+import net.minecraft.resources.Identifier;
+
+/**
+ * The journal's guide as data ({@code assets/trimsgalore/journal/book.json}): categories -> entries -> pages. Parsed
+ * leniently: a bad category, entry or page is skipped and reported to {@code log}, never an exception. This class is
+ * pure data (no registries): stacks, recipes and text are resolved by the screen.
+ */
+public final class JournalBook {
+	public static final Identifier FILE = TrimsGalore.id("journal/book.json");
+
+	/** A knowledge level: a number, or a name read from the synced {@link KnowledgeLevels} ({@code style:slime}, {@code feature:dust_tuner}, {@code recipe:x}, {@code glow}, {@code special}). */
+	public record Level(int fixed, String ref) {
+		public static final Level ZERO = new Level(0, "");
+
+		public int resolve(KnowledgeLevels levels) {
+			if (ref.isEmpty()) {
+				return fixed;
+			}
+			if (ref.equals("glow")) {
+				return levels.glowLevel();
+			}
+			if (ref.equals("special")) {
+				return levels.specialLevel();
+			}
+			int colon = ref.indexOf(':');
+			String kind = ref.substring(0, colon);
+			Identifier id = ref.indexOf(':', colon + 1) >= 0 ? Identifier.parse(ref.substring(colon + 1)) : TrimsGalore.id(ref.substring(colon + 1));
+			return switch (kind) {
+				case "style" -> levels.style(id);
+				case "feature" -> levels.feature(id);
+				default -> levels.recipe(id);
+			};
+		}
+	}
+
+	/** An icon or picture item; {@code fallback} is used if {@code item} is not registered (an unreleased block). */
+	public record Icon(Identifier item, Optional<Identifier> fallback) {
+	}
+
+	/** A picture: an item, or a dust / sample armor piece of materials (weights) or an 8-color palette, with a style. */
+	public record Pic(Kind kind, Optional<Identifier> item, Map<String, Integer> materials, List<Integer> palette, Optional<String> style,
+			boolean glow) {
+		public enum Kind {
+			ITEM, DUST, ARMOR
+		}
+	}
+
+	public sealed interface Page {
+		/** Flowing text (lang key); {@code flavor} is an in-world line above it (lang key); {@code pic} folds under it or becomes a spot page. */
+		record Text(String key, Optional<String> flavor, Optional<Pic> pic) implements Page {
+		}
+
+		/** A big picture with a caption (lang key). */
+		record Spot(Pic pic, Optional<String> caption) implements Page {
+		}
+
+		/** A recipe page, by the recipe name {@link JournalChapters#recipes} knows. */
+		record Recipe(String recipe) implements Page {
+		}
+	}
+
+	public record Entry(String id, Icon icon, Level level, String title, List<Page> pages) {
+	}
+
+	public record Category(String id, Icon icon, Level level, String title, String flavor, String intro, List<Entry> entries) {
+	}
+
+	private final List<Category> categories;
+
+	public JournalBook(List<Category> categories) {
+		this.categories = List.copyOf(categories);
+	}
+
+	public List<Category> categories() {
+		return categories;
+	}
+
+	/** The smallest level above {@code known} among all categories and entries, or 0 when there is none. */
+	public int nextLevel(KnowledgeLevels levels, int known) {
+		int next = Integer.MAX_VALUE;
+		for (Category c : categories) {
+			int l = c.level().resolve(levels);
+			if (l > known) {
+				next = Math.min(next, l);
+			}
+			for (Entry e : c.entries()) {
+				int el = e.level().resolve(levels);
+				if (el > known) {
+					next = Math.min(next, el);
+				}
+			}
+		}
+		return next == Integer.MAX_VALUE ? 0 : next;
+	}
+
+	// ---- parsing ------------------------------------------------------------------------------------------------
+
+	public static JournalBook parse(JsonObject root, Consumer<String> log) {
+		List<Category> out = new ArrayList<>();
+		for (JsonElement el : array(root, "categories")) {
+			try {
+				out.add(category(el.getAsJsonObject(), log));
+			} catch (RuntimeException e) {
+				log.accept("Skipped a journal category: " + e.getMessage());
+			}
+		}
+		return new JournalBook(out);
+	}
+
+	private static Category category(JsonObject o, Consumer<String> log) {
+		String id = string(o, "id");
+		List<Entry> entries = new ArrayList<>();
+		for (JsonElement el : array(o, "entries")) {
+			try {
+				entries.add(entry(el.getAsJsonObject(), log, id));
+			} catch (RuntimeException e) {
+				log.accept("Skipped a journal entry in " + id + ": " + e.getMessage());
+			}
+		}
+		return new Category(id, icon(o), level(o), string(o, "title"), string(o, "flavor"), string(o, "intro"), List.copyOf(entries));
+	}
+
+	private static Entry entry(JsonObject o, Consumer<String> log, String category) {
+		String id = string(o, "id");
+		List<Page> pages = new ArrayList<>();
+		for (JsonElement el : array(o, "pages")) {
+			try {
+				pages.add(page(el.getAsJsonObject()));
+			} catch (RuntimeException e) {
+				log.accept("Skipped a journal page in " + category + "/" + id + ": " + e.getMessage());
+			}
+		}
+		if (pages.isEmpty()) {
+			throw new IllegalArgumentException(id + " has no valid pages");
+		}
+		return new Entry(id, icon(o), level(o), string(o, "title"), List.copyOf(pages));
+	}
+
+	private static Page page(JsonObject o) {
+		return switch (string(o, "type")) {
+			case "text" -> new Page.Text(string(o, "text"), optString(o, "flavor"), o.has("pic") ? Optional.of(pic(o.getAsJsonObject("pic"))) : Optional.empty());
+			case "spot" -> new Page.Spot(pic(o.getAsJsonObject("pic")), optString(o, "caption"));
+			case "recipe" -> new Page.Recipe(string(o, "recipe"));
+			default -> throw new IllegalArgumentException("unknown page type " + string(o, "type"));
+		};
+	}
+
+	private static Pic pic(JsonObject o) {
+		Pic.Kind kind = Pic.Kind.valueOf(string(o, "kind").toUpperCase(java.util.Locale.ROOT));
+		Optional<Identifier> item = optString(o, "item").map(Identifier::parse);
+		Map<String, Integer> materials = new LinkedHashMap<>();
+		if (o.has("materials")) {
+			for (Map.Entry<String, JsonElement> m : o.getAsJsonObject("materials").entrySet()) {
+				int w = m.getValue().getAsInt();
+				if (w <= 0) {
+					throw new IllegalArgumentException("material weight must be positive: " + m.getKey());
+				}
+				materials.put(m.getKey(), w);
+			}
+		}
+		List<Integer> palette = new ArrayList<>();
+		if (o.has("palette")) {
+			for (JsonElement c : o.getAsJsonArray("palette")) {
+				palette.add(0xFF000000 | Integer.parseInt(c.getAsString().replace("#", ""), 16));
+			}
+			if (palette.size() != 8) {
+				throw new IllegalArgumentException("a palette needs 8 colors");
+			}
+		}
+		if (kind == Pic.Kind.ITEM && item.isEmpty()) {
+			throw new IllegalArgumentException("an item pic needs an item");
+		}
+		if (kind != Pic.Kind.ITEM && materials.isEmpty() && palette.isEmpty() && !o.has("style")) {
+			throw new IllegalArgumentException("a dust or armor pic needs materials, a palette or a style");
+		}
+		return new Pic(kind, item, Map.copyOf(materials), List.copyOf(palette), optString(o, "style"),
+			o.has("glow") && o.get("glow").getAsBoolean());
+	}
+
+	private static Icon icon(JsonObject o) {
+		return new Icon(Identifier.parse(string(o, "icon")), optString(o, "icon_fallback").map(Identifier::parse));
+	}
+
+	private static Level level(JsonObject o) {
+		if (!o.has("level")) {
+			return Level.ZERO;
+		}
+		var p = o.getAsJsonPrimitive("level");
+		if (p.isNumber()) {
+			return new Level(p.getAsInt(), "");
+		}
+		String ref = p.getAsString();
+		if (!ref.equals("glow") && !ref.equals("special") && ref.indexOf(':') < 0) {
+			throw new IllegalArgumentException("bad level " + ref);
+		}
+		return new Level(0, ref);
+	}
+
+	private static JsonArray array(JsonObject o, String key) {
+		return o.has(key) ? o.getAsJsonArray(key) : new JsonArray();
+	}
+
+	private static String string(JsonObject o, String key) {
+		if (!o.has(key)) {
+			throw new IllegalArgumentException("missing " + key);
+		}
+		return o.get(key).getAsString();
+	}
+
+	private static Optional<String> optString(JsonObject o, String key) {
+		return o.has(key) ? Optional.of(o.get(key).getAsString()) : Optional.empty();
+	}
+}
