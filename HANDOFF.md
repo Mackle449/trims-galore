@@ -22,9 +22,8 @@ Progression (`docs/plans/progression-roadmap.md`): merged through tuner 2b (#72)
   Tuner mockup (v165-v176): double-click shade = pin, Blend (>=2 pins) replaces Gradient; own Tune armor page (one
   piece, before|after, Craft->Apply); Sat/Bri/Con/Hue -/+ (OKLab, ~5%, shift x4, all shades) + Flip + Undo/Redo;
   tuner + station render like the game (1x canvases, whole-device-pixel GUI scale, hard-edged glyphs).
-  Pricing rework (v178, not in game yet): 1 item per distinct pigment material per dust; shade mixes within 0.01
-  OKLab chroma prefer reused materials (`priceMixes`); base = 1 stylish gem per craft (was shards); bill row hover
-  marks its shades, shade hover shows its mix. New trim material coal (coal or charcoal). Styling recipe + 1 shard.
+  Pricing rework (v178-v179; spec = step 2c in `dust-tuner.md`): distinct materials + `priceMixes`, 1 stylish gem
+  per craft, coal material, styling +1 shard. Tolerance never moves a color; tune armor Apply is free (v179).
 
 ## Done (newest first, keep the last few)
 - 2026-11-20 #72 tuner 2b: all 2b params wired (pulsing `fade` drawn as slide until step 3); `TrimStyle` codec now
@@ -32,11 +31,10 @@ Progression (`docs/plans/progression-roadmap.md`): merged through tuner 2b (#72)
 ## Next
 0. User checks in game: station Journal popup + Write onto blank, journal designs, recipes (#69/#70), tuner 2a.
 0b. In game: voided anchor=armor star scale (untuned), Iris path (anchor ignored), echoing blooms, twinkling sizes.
-1. Spec the v178 pricing rework (distinct-material pricing + `priceMixes`, stylish gem base, coal material, styling +1
-   shard, bill hover map; write it into dust-tuner.md). Then step 3 (block + screen; must sync pigments + tuning to clients, map the bill to items, cap/cache `nearest()` (O(n^3)), lenient param names).
+1. Dispatch step 2c (pricing rework, spec in `dust-tuner.md`). Then step 3 (block + screen; must sync pigments + tuning to clients, map the bill to items, lenient param names).
    Step 3 screen must match the v178 mockup. Journal gaps: tuner loading, tuned dust preview, mortar parts. Advancements last.
 2. Station polish (mocked v106): no swatch digits, "Shades" preview, < > arrows; step 4 (3D viewer); drafts in docs/plans.
-3. Textures: user draws in workbench Paint (db `sprites`, pulled to repo). Workbench (v178; Paint: stylish_gem, trim shards may be redrawn): https://claude.ai/artifact/GYzpwdBMmn2zx4cJGn34gx
+3. Textures: user draws in workbench Paint (db `sprites`, pulled to repo). Workbench (v179; Paint: stylish_gem, trim shards may be redrawn): https://claude.ai/artifact/GYzpwdBMmn2zx4cJGn34gx
 
 ## Gotchas / don'ts
 - See `docs/claude/architecture.md` (data, wire ids, mixins, tests; <= 80 lines). Client GameTest screenshots live
