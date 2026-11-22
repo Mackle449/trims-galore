@@ -33,6 +33,7 @@ public class TrimsGaloreClient implements ClientModInitializer {
 		// Echoing blooms: client sound listener, local attack input, hits, per-tick pruning (looks only, no packets).
 		EchoingSounds.register();
 		MenuScreens.register(TrimmingStations.MENU, TrimmingStationScreen::new);
+		io.github.mackle449.trimsgalore.client.tuner.TunerClient.register();
 		// The journal is only a view of player data: using the item opens the screen, no menu. Levels come from the server.
 		TrimmingJournalItem.clientOpener = JournalScreen::open;
 		ClientPlayNetworking.registerGlobalReceiver(KnowledgeLevelsPayload.TYPE, (payload, context) -> KnowledgeLevels.setSynced(payload.levels()));

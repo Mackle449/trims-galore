@@ -19,6 +19,7 @@ import io.github.mackle449.trimsgalore.trim.DustComposition;
 import io.github.mackle449.trimsgalore.trim.TrimPalette;
 import io.github.mackle449.trimsgalore.trim.TrimStyleComponent;
 import io.github.mackle449.trimsgalore.trim.TrimsGaloreComponents;
+import io.github.mackle449.trimsgalore.trim.TunedDust;
 import java.util.Optional;
 import net.fabricmc.fabric.api.client.model.loading.v1.wrapper.WrapperBakedItemModel;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -55,14 +56,31 @@ public final class TrimmingDustItemModel extends WrapperBakedItemModel {
 	 * the style's preset palette ({@link SpecialPresets}); empty falls back to the static model.
 	 */
 	public static Optional<TrimPalette> iconPalette(ItemStack stack) {
+		TunedDust tuned = stack.get(TrimsGaloreComponents.TUNED);
+		if (tuned != null) {
+			return Optional.of(tuned.palette());
+		}
 		DustComposition composition = stack.get(TrimsGaloreComponents.DUST);
 		return composition != null
 			? BlendPaletteResolver.resolve(composition, Optional.empty())
 			: SpecialPresets.palette(new PaletteSource.None(), style(stack));
 	}
 
-	/** Dust has no style params: every dust draws with its style's defaults (and special preset). */
-	private static final Optional<StyleParams> NO_PARAMS = Optional.empty();
+	/** A dust's style params: tuned dust's own (clamped to its style), else none (the style's defaults and special preset). */
+	public static Optional<StyleParams> params(ItemStack stack) {
+		TunedDust tuned = stack.get(TrimsGaloreComponents.TUNED);
+		Optional<Holder<TrimStyle>> style = style(stack);
+		if (tuned == null || style.isEmpty() || !style.get().isBound()) {
+			return Optional.empty();
+		}
+		return StyleParams.sanitize(tuned.params(), style.get().value().params());
+	}
+
+	/** Palette None for special dust (no composition, not tuned), else its colors. */
+	private static PaletteSource source(ItemStack stack, TrimPalette colors) {
+		return stack.get(TrimsGaloreComponents.DUST) == null && stack.get(TrimsGaloreComponents.TUNED) == null
+			? new PaletteSource.None() : new PaletteSource.Colors(colors);
+	}
 
 	private static Optional<Holder<TrimStyle>> style(ItemStack stack) {
 		return Optional.ofNullable(stack.get(TrimsGaloreComponents.STYLE)).flatMap(TrimStyleComponent::style);
@@ -71,14 +89,14 @@ public final class TrimmingDustItemModel extends WrapperBakedItemModel {
 	/** The dust's style look (the whole icon takes it); {@link StyleRenderer.Look#NONE} if unstyled. */
 	public static StyleRenderer.Look iconLook(ItemStack stack) {
 		TrimStyleComponent style = stack.get(TrimsGaloreComponents.STYLE);
-		return style == null ? StyleRenderer.Look.NONE : StyleRenderer.look(style.style(), NO_PARAMS, style.glow());
+		return style == null ? StyleRenderer.Look.NONE : StyleRenderer.look(style.style(), params(stack), style.glow());
 	}
 
 	/** The dust's style overlay (twinkling), drawn over the whole icon; empty if none. */
 	public static Optional<OverlayMask> iconOverlay(ItemStack stack) {
 		TrimStyleComponent style = stack.get(TrimsGaloreComponents.STYLE);
-		PaletteSource source = stack.get(TrimsGaloreComponents.DUST) == null ? new PaletteSource.None() : new PaletteSource.Colors(TrimPalette.of(new int[8]));
-		return StyleRenderer.overlay(source, style == null ? Optional.empty() : style.style(), NO_PARAMS);
+		PaletteSource source = source(stack, TrimPalette.of(new int[8]));
+		return StyleRenderer.overlay(source, style == null ? Optional.empty() : style.style(), params(stack));
 	}
 
 	@Override
@@ -93,10 +111,11 @@ public final class TrimmingDustItemModel extends WrapperBakedItemModel {
 		Optional<Holder<TrimStyle>> style = style(stack);
 		// Special dust has no composition: palette None (its colors above are the preset's), so the style's preset
 		// settings apply below.
-		PaletteSource source = stack.get(TrimsGaloreComponents.DUST) == null ? new PaletteSource.None() : new PaletteSource.Colors(colors);
+		PaletteSource source = source(stack, colors);
+		Optional<StyleParams> params = params(stack);
 		// Voided: the redstone shape's texels show the end portal sky in palette shades.
 		if (VoidedRenderer.isVoided(style) && VoidedRenderer.appendItemLayer(state, SOURCE_TEXTURE, colors,
-			VoidedRenderer.settings(source, style, NO_PARAMS), baseProperties, baseTransform, displayContext)) {
+			VoidedRenderer.settings(source, style, params), baseProperties, baseTransform, displayContext)) {
 			return;
 		}
 		// Echoing: the redstone shape shows the lit sculk frame plus its full-bright specks.
@@ -107,19 +126,19 @@ public final class TrimmingDustItemModel extends WrapperBakedItemModel {
 			return;
 		}
 		// Slime: the redstone shape recolored by the scrolling gradient.
-		Optional<CustomTrimTextureCache.SlimeKey> slime = SlimeTrims.key(SOURCE_TEXTURE, source, style, NO_PARAMS, palette, CustomTrimTextureCache.Kind.DUST_ICON);
+		Optional<CustomTrimTextureCache.SlimeKey> slime = SlimeTrims.key(SOURCE_TEXTURE, source, style, params, palette, CustomTrimTextureCache.Kind.DUST_ICON);
 		if (slime.isPresent() && ItemTrimLayers.appendTexture(state, stack, slime.get(), iconLook(stack), baseProperties, baseTransform, displayContext)) {
 			return;
 		}
 		// Magmatic / gateway: the icon's pixels are recolored from this frame (alpha of the vanilla icon = the shape);
 		// else the palette, pulsed (see StyleRenderer#pulsedPalette).
-		CustomTrimTextureCache.TextureKey key = LavaTrims.animated(source, style, NO_PARAMS)
+		CustomTrimTextureCache.TextureKey key = LavaTrims.animated(source, style, params)
 			.<CustomTrimTextureCache.TextureKey>flatMap(effect -> LavaTrims.key(SOURCE_TEXTURE, colors, LavaTrims.range(effect), effect).map(k -> k))
-			.orElseGet(() -> new CustomTrimTextureCache.Key(SOURCE_TEXTURE, StyleRenderer.pulsedPalette(style, NO_PARAMS, source, colors),
+			.orElseGet(() -> new CustomTrimTextureCache.Key(SOURCE_TEXTURE, StyleRenderer.pulsedPalette(style, params, source, colors),
 				CustomTrimTextureCache.Kind.DUST_ICON));
 		if (ItemTrimLayers.appendTexture(state, stack, key, iconLook(stack), baseProperties, baseTransform, displayContext)) {
 			iconOverlay(stack).ifPresent(mask -> ItemTrimLayers.appendOverlay(state, SOURCE_TEXTURE, mask,
-				TrimOverlays.color(mask, style, colors), baseProperties, baseTransform, displayContext));
+				TrimOverlays.color(mask, style, params, colors), baseProperties, baseTransform, displayContext));
 			return;
 		}
 		wrapped.update(state, stack, resolver, displayContext, level, owner, seed);

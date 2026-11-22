@@ -47,11 +47,16 @@ public final class StyleSettings {
 	/** {@code effect} with each explicitly set param replacing its field. */
 	public static StyleEffect apply(StyleEffect effect, StyleParams p) {
 		return switch (effect) {
-			// mode "fade" needs color stops (step 3 timeline data): accepted, drawn as "slide".
+			// mode "fade" + stops: the color timeline (step 3); "curve": own brightness points (absent = the cosine).
 			case StyleEffect.Pulsing e -> new StyleEffect.Pulsing(
 				atLeast(integer(p, "period_ticks", e.periodTicks()), 1), e.depth(),
 				p.text("past_darkest").map("loop"::equals).orElse(e.loop()),
-				integer(p, "smooth", e.smooth() ? 1 : 0) != 0);
+				integer(p, "smooth", e.smooth() ? 1 : 0) != 0,
+				p.text("mode").map("fade"::equals).orElse(e.fade()),
+				p.pairs("stops").map(l -> l.stream().map(q -> new StyleEffect.Pulsing.Stop(q.a(), (int) Math.round(q.b()))).toList())
+					.orElse(e.stops()),
+				p.pairs("curve").map(l -> l.stream().map(q -> new StyleEffect.Pulsing.Point(q.a(), q.b())).toList()).orElse(e.curve()),
+				word(p, "color_fade", StyleEffect.Pulsing.Interp.values(), e.colorFade()));
 			case StyleEffect.Twinkling e -> new StyleEffect.Twinkling(
 				(float) clamp(number(p, "sparkles_per_tick", e.sparklesPerTick()), 0.01, StyleEffect.Twinkling.MAX_SPARKLES_PER_TICK),
 				Math.clamp(integer(p, "sparkle_ticks", e.sparkleTicks()), 1, StyleEffect.Twinkling.MAX_SPARKLE_TICKS),

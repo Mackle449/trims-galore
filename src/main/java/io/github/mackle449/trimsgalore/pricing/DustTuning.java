@@ -52,6 +52,18 @@ public record DustTuning(int itemsPerMaterial, double mixTolerance, int maxPigme
 
 	private static volatile DustTuning current = DEFAULT;
 
+	private static volatile DustTuning synced = DEFAULT;
+
+	/** Client: the tuning the server sent ({@link PricingDataPayload}); the defaults before it arrives. */
+	public static DustTuning synced() {
+		return synced;
+	}
+
+	/** Client: stores the server's tuning. */
+	public static void setSynced(DustTuning tuning) {
+		synced = tuning;
+	}
+
 	/** The tuning of the running server. */
 	public static DustTuning current() {
 		return current;

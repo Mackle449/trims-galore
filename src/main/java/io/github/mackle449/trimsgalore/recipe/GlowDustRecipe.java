@@ -52,7 +52,8 @@ public class GlowDustRecipe extends CustomRecipe {
 		if (style != null && style.glow()) {
 			return null; // already glows: do not burn a sac for nothing
 		}
-		boolean valid = dust.get(TrimsGaloreComponents.DUST) != null || style != null && style.style().isPresent();
+		boolean valid = !dust.has(TrimsGaloreComponents.TUNED) // tuned dust is final (the Dust Tuner changes it)
+			&& (dust.get(TrimsGaloreComponents.DUST) != null || style != null && style.style().isPresent());
 		return valid ? dust : null; // empty dust is not dust
 	}
 

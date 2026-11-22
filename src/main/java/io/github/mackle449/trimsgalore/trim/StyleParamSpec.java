@@ -13,7 +13,9 @@ import java.util.Map;
  * <ul>
  * <li>{@code {"type": "float", "min": 0, "max": 1, "default": 0.3}}: any number in the range;</li>
  * <li>{@code {"type": "int", ...}}: a whole number in the range (on/off switches are int 0..1);</li>
- * <li>{@code {"type": "enum", "values": ["tri", "sine"], "default": "tri"}}: one of the listed words.</li>
+ * <li>{@code {"type": "enum", "values": ["tri", "sine"], "default": "tri"}}: one of the listed words;</li>
+ * <li>{@code {"type": "stops", "max": 16}}: Pulsing color stops {@code [[u, shade], ...]} (u 0-0.999, shade 0-7);</li>
+ * <li>{@code {"type": "curve", "max": 16}}: Pulsing brightness points {@code [[u, value], ...]} (value -1..0).</li>
  * </ul>
  * See {@link StyleParams} for how stored values are checked against these.
  */
@@ -21,7 +23,9 @@ public record StyleParamSpec(Type type, double min, double max, double defaultNu
 	public enum Type {
 		FLOAT("float"),
 		INT("int"),
-		ENUM("enum");
+		ENUM("enum"),
+		STOPS("stops"),
+		CURVE("curve");
 
 		public static final Codec<Type> CODEC = Codec.STRING.comapFlatMap(
 			name -> java.util.Arrays.stream(values()).filter(t -> t.name.equals(name)).findFirst()
@@ -32,6 +36,11 @@ public record StyleParamSpec(Type type, double min, double max, double defaultNu
 
 		Type(String name) {
 			this.name = name;
+		}
+
+		/** True for the list-of-pairs types. */
+		public boolean pairs() {
+			return this == STOPS || this == CURVE;
 		}
 	}
 
@@ -53,8 +62,14 @@ public record StyleParamSpec(Type type, double min, double max, double defaultNu
 		Codec.STRING.fieldOf("default").forGetter(StyleParamSpec::defaultText)
 	).apply(i, StyleParamSpec::choice));
 
+	private static MapCodec<StyleParamSpec> pairsCodec(Type type) {
+		return Codec.intRange(1, StyleParams.Value.MAX_PAIRS).optionalFieldOf("max", StyleEffect.Pulsing.MAX_POINTS)
+			.xmap(max -> pairs(type, max), spec -> (int) spec.max());
+	}
+
 	public static final Codec<StyleParamSpec> CODEC = Type.CODEC
-		.<StyleParamSpec>dispatch("type", StyleParamSpec::type, t -> t == Type.ENUM ? ENUM_CODEC : numberCodec(t))
+		.<StyleParamSpec>dispatch("type", StyleParamSpec::type,
+			t -> t == Type.ENUM ? ENUM_CODEC : t.pairs() ? pairsCodec(t) : numberCodec(t))
 		.flatXmap(StyleParamSpec::checked, StyleParamSpec::checked);
 
 	/** The map form used in a style JSON: param name -> spec. */
@@ -70,7 +85,33 @@ public record StyleParamSpec(Type type, double min, double max, double defaultNu
 		return new StyleParamSpec(Type.ENUM, 0, 0, 0, values, defaultText);
 	}
 
+	/** A list-of-pairs param holding at most {@code max} pairs (default: none). */
+	public static StyleParamSpec pairs(Type type, int max) {
+		return new StyleParamSpec(type, 0, max, 0, List.of(), "");
+	}
+
+	/**
+	 * Pairs as this spec allows them: non-finite pairs dropped, u clamped to 0-{@link StyleEffect.Pulsing#MAX_U}, a stop's
+	 * shade rounded and clamped to 0-7, a curve value clamped to -1..0, sorted by u (stable), at most {@code max} kept.
+	 */
+	public StyleParams.Value.Pairs clampPairs(StyleParams.Value.Pairs value) {
+		List<StyleParams.Value.Pair> out = new java.util.ArrayList<>();
+		for (StyleParams.Value.Pair p : value.pairs()) {
+			if (!Double.isFinite(p.a()) || !Double.isFinite(p.b())) {
+				continue;
+			}
+			double u = Math.clamp(p.a(), 0, StyleEffect.Pulsing.MAX_U);
+			double b = type == Type.STOPS ? Math.clamp(Math.rint(p.b()), 0, 7) : Math.clamp(p.b(), -1, 0);
+			out.add(new StyleParams.Value.Pair(u, b));
+		}
+		out.sort(java.util.Comparator.comparingDouble(StyleParams.Value.Pair::a));
+		return new StyleParams.Value.Pairs(out.subList(0, Math.min(out.size(), (int) max)));
+	}
+
 	private static DataResult<StyleParamSpec> checked(StyleParamSpec spec) {
+		if (spec.type.pairs()) {
+			return DataResult.success(spec);
+		}
 		if (spec.type == Type.ENUM) {
 			if (spec.values.isEmpty() || new HashSet<>(spec.values).size() != spec.values.size()) {
 				return DataResult.error(() -> "An enum param needs distinct values, got " + spec.values);

@@ -12,6 +12,7 @@ import io.github.mackle449.trimsgalore.station.TrimmingStations;
 import io.github.mackle449.trimsgalore.trim.CoalMaterial;
 import io.github.mackle449.trimsgalore.trim.TrimStyles;
 import io.github.mackle449.trimsgalore.trim.TrimsGaloreComponents;
+import io.github.mackle449.trimsgalore.tuner.DustTuners;
 import net.fabricmc.api.ModInitializer;
 import net.minecraft.resources.Identifier;
 import org.slf4j.Logger;
@@ -32,6 +33,7 @@ public class TrimsGalore implements ModInitializer {
 		TrimsGaloreComponents.register();
 		TrimsGaloreItems.register();
 		TrimmingStations.register();
+		DustTuners.register();
 		TrimsGaloreRecipes.register();
 		Knowledge.register();
 		Journal.register();

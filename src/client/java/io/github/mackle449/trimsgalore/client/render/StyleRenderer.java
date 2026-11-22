@@ -173,6 +173,10 @@ public final class StyleRenderer {
 	/** As {@link #shiftedPalette(Optional, TrimPalette)} with the trim's params (pulsing {@code period_ticks}). */
 	public static TrimPalette shiftedPalette(Optional<Holder<TrimStyle>> style, Optional<StyleParams> params, TrimPalette palette) {
 		if (StyleSettings.effect(style, params).orElse(null) instanceof StyleEffect.Pulsing pulsing) {
+			if (pulsing.usesTimeline()) { // own curve or color stops: the tuner's timeline, half-tick steps like the rainbow
+				double t = Math.round(clientTime() / RAINBOW_PULSE_STEP) * RAINBOW_PULSE_STEP;
+				return SpecialPresets.rainbowPulse().timeline(palette, t, pulsing);
+			}
 			double time = clientTime();
 			long whole = (long) Math.floor(time);
 			return shiftPalette(palette, shift(pulsing, whole, (float) (time - whole)), pulsing.loop());

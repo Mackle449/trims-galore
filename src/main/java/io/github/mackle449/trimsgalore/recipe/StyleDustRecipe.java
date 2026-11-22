@@ -134,6 +134,9 @@ public class StyleDustRecipe extends CustomRecipe implements MortarRecipe {
 			return Optional.empty();
 		}
 		TrimStyleComponent current = dust.get(TrimsGaloreComponents.STYLE);
+		if (dust.has(TrimsGaloreComponents.TUNED)) {
+			return Optional.empty(); // tuned dust is final (the Dust Tuner changes it)
+		}
 		if (dust.get(TrimsGaloreComponents.DUST) == null && (current == null || current.style().isEmpty() || !style.value().special())) {
 			return Optional.empty(); // empty dust is not dust; special dust only takes a special-capable style
 		}

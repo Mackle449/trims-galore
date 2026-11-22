@@ -1,0 +1,1666 @@
+package io.github.mackle449.trimsgalore.client.tuner;
+
+import io.github.mackle449.trimsgalore.TrimsGalore;
+import io.github.mackle449.trimsgalore.client.render.BlendPaletteResolver;
+import io.github.mackle449.trimsgalore.client.render.RainbowPulse;
+import io.github.mackle449.trimsgalore.client.render.SpecialPresets;
+import io.github.mackle449.trimsgalore.client.render.StyleRenderer;
+import io.github.mackle449.trimsgalore.client.render.StyleSettings;
+import io.github.mackle449.trimsgalore.pricing.DustBill;
+import io.github.mackle449.trimsgalore.pricing.DustDesign;
+import io.github.mackle449.trimsgalore.pricing.DustPricing;
+import io.github.mackle449.trimsgalore.pricing.DustTuning;
+import io.github.mackle449.trimsgalore.pricing.PigmentTable;
+import io.github.mackle449.trimsgalore.trim.Oklab;
+import io.github.mackle449.trimsgalore.trim.PaletteSource;
+import io.github.mackle449.trimsgalore.trim.PatternSource;
+import io.github.mackle449.trimsgalore.trim.ResolvedTrim;
+import io.github.mackle449.trimsgalore.trim.StyleEffect;
+import io.github.mackle449.trimsgalore.trim.StyleParamSpec;
+import io.github.mackle449.trimsgalore.trim.StyleParams;
+import io.github.mackle449.trimsgalore.trim.StyleParams.Value;
+import io.github.mackle449.trimsgalore.trim.TrimPalette;
+import io.github.mackle449.trimsgalore.trim.TrimResolver;
+import io.github.mackle449.trimsgalore.trim.TrimStyle;
+import io.github.mackle449.trimsgalore.trim.TrimStyleComponent;
+import io.github.mackle449.trimsgalore.trim.TrimsGaloreComponents;
+import io.github.mackle449.trimsgalore.trim.TrimsGaloreTrim;
+import io.github.mackle449.trimsgalore.tuner.DustTuner;
+import io.github.mackle449.trimsgalore.tuner.DustTunerMenu;
+import io.github.mackle449.trimsgalore.tuner.TunerBill;
+import io.github.mackle449.trimsgalore.tuner.TunerPayloads;
+import io.github.mackle449.trimsgalore.tuner.TunerSettings;
+import io.github.mackle449.trimsgalore.tuner.TunerStock;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.TreeMap;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.texture.DynamicTexture;
+import com.mojang.blaze3d.platform.NativeImage;
+import net.minecraft.core.Holder;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.util.Util;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.equipment.trim.TrimPattern;
+
+/**
+ * The Dust Tuner screen: the approved workbench mock (Tuner tab v189; bill and pricing layout v178), at its pixel
+ * positions in a 320 x 240 panel. Main page: palette swatches (double-click pins), the color picker (saturation/value
+ * square, hue bar, hex, Load...), Sat / Bri / Con / Hue, Blend / Flip / Undo / Redo on the left; armor and dust
+ * previews, armor and count arrows, Style, Glow and Advanced... on the right; the dust slot right of the dust preview;
+ * Needs (or Modify needs) -> Craft (and Modify) -> output. Tune armor page: the target piece's palette (locked), before
+ * | after previews, target slot &lt; copy-from slot, Apply. Advanced page: the style's controls ({@link TunerControls},
+ * Pulsing's color-stop timeline on top) beside a 3D preview; opening it turns advanced on for that style.
+ *
+ * <p>Prices are the server's function on the synced pigments and tuning ({@link DustPricing}); the server prices
+ * every craft again and ignores the screen. Material counts come from the menu's stock packets.
+ */
+public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
+	private static final int WIDTH = 320;
+	private static final int HEIGHT = 240;
+
+	private static final int TEXT = 0xFF404040;
+	private static final int TEXT_GRAY = 0xFF606060;
+	private static final int WELL = 0xFF2A2A30;
+	private static final Identifier SLOT_SPRITE = Identifier.withDefaultNamespace("container/slot");
+	private static final Identifier BUTTON = Identifier.withDefaultNamespace("widget/button");
+	private static final Identifier BUTTON_HOVER = Identifier.withDefaultNamespace("widget/button_highlighted");
+	private static final Identifier BUTTON_OFF = Identifier.withDefaultNamespace("widget/button_disabled");
+	private static final Identifier SLIDER = Identifier.withDefaultNamespace("widget/slider");
+	private static final Identifier SLIDER_HOVER = Identifier.withDefaultNamespace("widget/slider_highlighted");
+	private static final Identifier HANDLE = Identifier.withDefaultNamespace("widget/slider_handle");
+	private static final Identifier HANDLE_HOVER = Identifier.withDefaultNamespace("widget/slider_handle_highlighted");
+	private static final Identifier CHECKBOX = Identifier.withDefaultNamespace("widget/checkbox");
+	private static final Identifier CHECKBOX_HOVER = Identifier.withDefaultNamespace("widget/checkbox_highlighted");
+	private static final Identifier CHECKBOX_ON = Identifier.withDefaultNamespace("widget/checkbox_selected");
+	private static final Identifier CHECKBOX_ON_HOVER = Identifier.withDefaultNamespace("widget/checkbox_selected_highlighted");
+
+	// design page (workbench v189 positions)
+	private static final int SW_X = 8;
+	private static final int SW_Y = 20;
+	private static final int SW_STEP = 18;
+	private static final int SV_X = 8;
+	private static final int SV_Y = 40;
+	private static final int SV_SIZE = 84;
+	private static final int HUE_X = 96;
+	private static final int BILL_X = 180;
+	private static final int BILL_Y = 160;
+	private static final int BILL_PER_ROW = 7;
+	private static final int GLOW_X = 164;
+	private static final int GLOW_Y = 116;
+
+	// advanced page
+	private static final int ADV_X = 8;
+	private static final int ADV_Y = 22;
+	private static final int ADV_W = 188;
+	private static final int ADV_H = 188;
+	private static final int PREVIEW_X = 212;
+	private static final int PREVIEW_Y = 22;
+	private static final int PREVIEW_W = 100;
+	private static final int PREVIEW_H = 127;
+	// the Pulsing timeline (workbench TL)
+	private static final int TL_W = 188;
+	private static final int TL_H = 76;
+	private static final int TL_X0 = 2;
+	private static final int TL_BAND = 2;
+	private static final int TL_STRIP = 14;
+	private static final int TL_TOP = 28;
+	private static final int TL_BOT = 73;
+
+	/** Workbench order of the style cycle (STYLES); others after by id. */
+	private static final List<String> STYLE_ORDER = List.of("pulsing", "twinkling", "magmatic", "gateway", "voided", "echoing", "slime");
+	private static final Item[][] ARMORS = {
+		{Items.IRON_HELMET, Items.IRON_CHESTPLATE, Items.IRON_LEGGINGS, Items.IRON_BOOTS},
+		{Items.GOLDEN_HELMET, Items.GOLDEN_CHESTPLATE, Items.GOLDEN_LEGGINGS, Items.GOLDEN_BOOTS},
+		{Items.DIAMOND_HELMET, Items.DIAMOND_CHESTPLATE, Items.DIAMOND_LEGGINGS, Items.DIAMOND_BOOTS},
+		{Items.NETHERITE_HELMET, Items.NETHERITE_CHESTPLATE, Items.NETHERITE_LEGGINGS, Items.NETHERITE_BOOTS},
+		{Items.COPPER_HELMET, Items.COPPER_CHESTPLATE, Items.COPPER_LEGGINGS, Items.COPPER_BOOTS},
+		{Items.LEATHER_HELMET, Items.LEATHER_CHESTPLATE, Items.LEATHER_LEGGINGS, Items.LEATHER_BOOTS}};
+	private static final String[] ARMOR_KEYS = {"iron", "gold", "diamond", "netherite", "copper", "leather"};
+	private static final EquipmentSlot[] PIECES = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
+	/** Load... entries after the materials (the workbench's mixer blend has no game counterpart). */
+	private static final String[] GENERATORS = {"ramp", "flat", "reverse", "rainbow"};
+	private static final List<String> LOAD_MATERIALS =
+		List.of("quartz", "iron", "netherite", "redstone", "copper", "gold", "emerald", "diamond", "lapis", "amethyst", "resin", "coal");
+
+	private enum Page {
+		MAIN, ADVANCED
+	}
+
+	private final TunerPalette palette;
+	private double[] hsv;
+	private final List<Optional<Holder<TrimStyle>>> styles = new ArrayList<>();
+	private int styleIndex;
+	private boolean glow;
+	private int count = 1;
+	private int armorIndex;
+	private final List<Holder<TrimPattern>> patterns = new ArrayList<>();
+	private int patternIndex;
+	/** Per style id: the Advanced page's values; a style is "advanced on" once its page was opened (or a loaded stack had params). */
+	private final Map<Identifier, TreeMap<String, Value>> advanced = new HashMap<>();
+	private final Set<Identifier> advancedOn = new HashSet<>();
+	private Page page = Page.MAIN;
+	private boolean modifyHover;
+	private boolean loadOpen;
+	/** The design page's state while the tune page shows a piece (workbench tuEnterTune / tuLeaveTune). */
+	private Stash stash;
+
+	private ItemStack seenDust = ItemStack.EMPTY;
+	private ItemStack seenTarget = ItemStack.EMPTY;
+	private ItemStack seenCopy = ItemStack.EMPTY;
+
+	// widgets
+	private Button designButton;
+	private Button tuneButton;
+	private EditBox hexBox;
+	private Button loadButton;
+	private final Button[] adjustButtons = new Button[8];
+	private Button blendButton;
+	private Button flipButton;
+	private Button undoButton;
+	private Button redoButton;
+	private Button armorPrev;
+	private Button armorNext;
+	private Button minusButton;
+	private Button plusButton;
+	private Button styleButton;
+	private Button advancedButton;
+	private Button craftButton;
+	private Button modifyButton;
+	private Button resetButton;
+	private Button doneButton;
+	private Button patternButton;
+	private final List<Button> loadButtons = new ArrayList<>();
+
+	// pointer state
+	private int dragTarget = -1; // 0 sv, 1 hue, 2 timeline, 3 slider row
+	private double[] dragRef;
+	private boolean dragIsPoint;
+	private int dragRow = -1;
+	private int lastSwatch = -1;
+	private long lastSwatchTime;
+	private double advScroll;
+	private int selectedStop = -1;
+
+	// caches
+	private DynamicTexture svTexture;
+	private Identifier svId;
+	private double svHue = Double.NaN;
+	private String billKey = "";
+	private DustBill bill;
+	private List<TunerBill.Row> craftRows = List.of();
+	private ArmorStand stand;
+
+	private record Stash(int[] palette, int styleIndex, boolean glow, Map<Identifier, TreeMap<String, Value>> advanced, Set<Identifier> on) {
+	}
+
+	public DustTunerScreen(DustTunerMenu menu, Inventory inventory, Component title) {
+		super(menu, inventory, title, WIDTH, HEIGHT);
+		palette = new TunerPalette(materialPalette("gold").orElse(new int[] {
+			0xFFDEB12D, 0xFFD5A42A, 0xFFB98F22, 0xFFA77E1B, 0xFF936F17, 0xFF846311, 0xFF6F520E, 0xFF5C430A}));
+		titleLabelX = 8;
+		titleLabelY = 6;
+		inventoryLabelX = DustTunerMenu.INVENTORY_X;
+		inventoryLabelY = DustTunerMenu.INVENTORY_Y - 10;
+	}
+
+	private static Optional<int[]> materialPalette(String material) {
+		Identifier id = "coal".equals(material) ? TrimsGalore.id("trim/coal") : Identifier.withDefaultNamespace("trim/" + material);
+		return BlendPaletteResolver.palette(id).map(p -> p.colors().stream().mapToInt(Integer::intValue).toArray());
+	}
+
+	// ---- setup ------------------------------------------------------------------------------------------
+
+	@Override
+	protected void init() {
+		super.init();
+		if (styles.isEmpty()) {
+			loadRegistries();
+		}
+		designButton = button("mode.design", leftPos + 184, topPos + 4, 64, 14, () -> setTunePage(false));
+		tuneButton = button("mode.tune", leftPos + 250, topPos + 4, 62, 14, () -> setTunePage(true));
+		hexBox = addRenderableWidget(new EditBox(font, leftPos + 108, topPos + 40, 48, 14, Component.translatable("screen.trimsgalore.tuner.hex")));
+		hexBox.setMaxLength(7);
+		hexBox.setResponder(this::hexTyped);
+		loadButton = button("load", leftPos + 108, topPos + 58, 48, 14, () -> loadOpen = !loadOpen);
+		String[] kinds = {"sat", "bri", "con", "hue"};
+		for (int n = 0; n < 4; n++) {
+			String kind = kinds[n];
+			adjustButtons[n * 2] = addRenderableWidget(Button.builder(Component.literal("-"), b -> palette.adjust(kind, -(hasShiftDown() ? 4 : 1)))
+				.bounds(leftPos + 132, topPos + 75 + n * 12, 11, 11).build());
+			adjustButtons[n * 2 + 1] = addRenderableWidget(Button.builder(Component.literal("+"), b -> palette.adjust(kind, hasShiftDown() ? 4 : 1))
+				.bounds(leftPos + 145, topPos + 75 + n * 12, 11, 11).build());
+		}
+		blendButton = button("blend", leftPos + 8, topPos + 128, 48, 14, palette::blend);
+		flipButton = button("flip", leftPos + 60, topPos + 128, 30, 14, palette::flip);
+		undoButton = button("undo", leftPos + 93, topPos + 128, 30, 14, () -> palette.undo(-1));
+		redoButton = button("redo", leftPos + 126, topPos + 128, 30, 14, () -> palette.undo(1));
+		armorPrev = addRenderableWidget(Button.builder(Component.literal("<"), b -> armorIndex = (armorIndex + ARMORS.length - 1) % ARMORS.length)
+			.bounds(leftPos + 234, topPos + 58, 12, 12).build());
+		armorNext = addRenderableWidget(Button.builder(Component.literal(">"), b -> armorIndex = (armorIndex + 1) % ARMORS.length)
+			.bounds(leftPos + 300, topPos + 58, 12, 12).build());
+		minusButton = addRenderableWidget(Button.builder(Component.literal("-"), b -> count = Math.max(1, count - 1))
+			.bounds(leftPos + 234, topPos + 74, 12, 12).build());
+		plusButton = addRenderableWidget(Button.builder(Component.literal("+"), b -> count = Math.min(maxCount(), count + 1))
+			.bounds(leftPos + 300, topPos + 74, 12, 12).build());
+		styleButton = addRenderableWidget(Button.builder(Component.empty(), b -> cycleStyle(1)).bounds(leftPos + 164, topPos + 92, 148, 20).build());
+		advancedButton = button("advanced", leftPos + 232, topPos + 118, 80, 14, this::openAdvanced);
+		craftButton = button("craft", leftPos + 180, topPos + 214, 60, 14, this::craftOrApply);
+		modifyButton = button("modify", leftPos + 218, topPos + 214, 38, 14, this::modify);
+		resetButton = button("reset", leftPos + 208, topPos + 4, 50, 14, this::resetAdvanced);
+		doneButton = button("done", leftPos + 262, topPos + 4, 50, 14, () -> setPage(Page.MAIN));
+		patternButton = addRenderableWidget(Button.builder(Component.empty(), b -> patternIndex = (patternIndex + 1) % Math.max(1, patterns.size()))
+			.bounds(leftPos + PREVIEW_X, topPos + PREVIEW_Y + PREVIEW_H + 2, PREVIEW_W, 14).build());
+		loadButtons.clear();
+		List<String> entries = new ArrayList<>(LOAD_MATERIALS);
+		entries.addAll(List.of(GENERATORS));
+		for (int i = 0; i < entries.size(); i++) {
+			String entry = entries.get(i);
+			Component label = LOAD_MATERIALS.contains(entry)
+				? Component.translatable(("coal".equals(entry) ? TrimsGalore.id(entry) : Identifier.withDefaultNamespace(entry)).toLanguageKey("trim_material"))
+				: Component.translatable("screen.trimsgalore.tuner.load." + entry);
+			loadButtons.add(addRenderableWidget(Button.builder(label, b -> load(entry))
+				.bounds(leftPos + 12 + (i % 2) * 150, topPos + 24 + (i / 2) * 14, 148, 13).build()));
+		}
+		syncWidgets();
+	}
+
+	private Button button(String key, int x, int y, int w, int h, Runnable action) {
+		return addRenderableWidget(Button.builder(Component.translatable("screen.trimsgalore.tuner." + key), b -> action.run()).bounds(x, y, w, h).build());
+	}
+
+	private static boolean hasShiftDown() {
+		return net.minecraft.client.Minecraft.getInstance().hasShiftDown();
+	}
+
+	private void loadRegistries() {
+		styles.add(Optional.empty());
+		HolderLookup.RegistryLookup<TrimStyle> lookup = minecraft.level.registryAccess().lookupOrThrow(TrimStyle.KEY);
+		List<Holder.Reference<TrimStyle>> all = new ArrayList<>(lookup.listElements().toList());
+		all.sort(Comparator.<Holder.Reference<TrimStyle>>comparingInt(h -> {
+			int i = STYLE_ORDER.indexOf(h.key().identifier().getPath());
+			return TrimsGalore.MOD_ID.equals(h.key().identifier().getNamespace()) && i >= 0 ? i : STYLE_ORDER.size();
+		}).thenComparing(h -> h.key().identifier().toString()));
+		all.forEach(h -> styles.add(Optional.of(h)));
+		styleIndex = Math.min(1, styles.size() - 1); // the workbench starts on Pulsing
+		minecraft.level.registryAccess().lookupOrThrow(Registries.TRIM_PATTERN).listElements()
+			.sorted(Comparator.comparing(h -> h.key().identifier().toString()))
+			.forEach(patterns::add);
+		for (int i = 0; i < patterns.size(); i++) {
+			if (patterns.get(i).is(Identifier.withDefaultNamespace("sentry"))) {
+				patternIndex = i;
+			}
+		}
+	}
+
+	private int maxCount() {
+		return DustTuning.synced().maxCount();
+	}
+
+	// ---- state ------------------------------------------------------------------------------------------
+
+	private Optional<Holder<TrimStyle>> style() {
+		return styles.isEmpty() ? Optional.empty() : styles.get(styleIndex);
+	}
+
+	private Optional<Identifier> styleId() {
+		return style().flatMap(Holder::unwrapKey).map(ResourceKey::identifier);
+	}
+
+	private Map<String, StyleParamSpec> specs() {
+		return style().map(s -> s.value().params()).orElse(Map.of());
+	}
+
+	/** The current style's advanced values, defaults filled in for every declared param. */
+	private TreeMap<String, Value> values() {
+		Identifier id = styleId().orElse(TrimsGalore.id("none"));
+		TreeMap<String, Value> v = advanced.computeIfAbsent(id, k -> new TreeMap<>());
+		specs().forEach((name, spec) -> v.putIfAbsent(name, TunerControls.defaultValue(spec)));
+		return v;
+	}
+
+	private boolean advancedActive() {
+		return styleId().map(advancedOn::contains).orElse(false);
+	}
+
+	/** Style, glow and (advanced on) the style's params: what Craft, Modify and Apply send. */
+	public TunerSettings settings() {
+		Optional<StyleParams> params = advancedActive() ? Optional.of(new StyleParams(values())) : Optional.empty();
+		return new TunerSettings(style(), glow, params).sanitized();
+	}
+
+	private boolean tunePage() {
+		return menu.tunePage();
+	}
+
+	private void setTunePage(boolean tune) {
+		if (tune == tunePage()) {
+			return;
+		}
+		if (tune) {
+			stash = new Stash(palette.colors(), styleIndex, glow, deepCopy(advanced), Set.copyOf(advancedOn));
+			seenTarget = ItemStack.EMPTY; // loads the piece on the next tick
+			seenCopy = ItemStack.EMPTY;
+		} else if (stash != null) {
+			palette.set(stash.palette());
+			hsv = null;
+			styleIndex = stash.styleIndex();
+			glow = stash.glow();
+			advanced.clear();
+			advanced.putAll(stash.advanced());
+			advancedOn.clear();
+			advancedOn.addAll(stash.on());
+			stash = null;
+		}
+		menu.setTunePage(tune);
+		minecraft.gameMode.handleInventoryButtonClick(menu.containerId, tune ? DustTunerMenu.BUTTON_TUNE : DustTunerMenu.BUTTON_DESIGN);
+		page = Page.MAIN;
+		menu.setAdvancedPage(false);
+		loadOpen = false;
+	}
+
+	private static Map<Identifier, TreeMap<String, Value>> deepCopy(Map<Identifier, TreeMap<String, Value>> m) {
+		Map<Identifier, TreeMap<String, Value>> out = new HashMap<>();
+		m.forEach((k, v) -> out.put(k, new TreeMap<>(v)));
+		return out;
+	}
+
+	private void setPage(Page p) {
+		page = p;
+		menu.setAdvancedPage(p == Page.ADVANCED);
+		advScroll = 0;
+		selectedStop = -1;
+		loadOpen = false;
+	}
+
+	private void openAdvanced() {
+		styleId().ifPresent(advancedOn::add); // opening the page turns advanced on for the style (user, 2026-11-15)
+		values();
+		setPage(Page.ADVANCED);
+	}
+
+	private void resetAdvanced() {
+		styleId().ifPresent(id -> advanced.remove(id));
+		values();
+		selectedStop = -1;
+	}
+
+	private void cycleStyle(int dir) {
+		if (tunePage() && TunerSettings.isSpecialPiece(menu.getSlotItem(DustTunerMenu.TARGET_SLOT))) {
+			return; // a special piece's style supplies its colors: it stays
+		}
+		styleIndex = Math.floorMod(styleIndex + dir, styles.size());
+		hsv = null;
+	}
+
+	/**
+	 * Loads {@code settings} (workbench {@code tuSettingsFrom}): the style and glow; every style's advanced values back
+	 * to defaults and off, then the loaded params (if any) on for that style.
+	 */
+	private void loadSettings(TunerSettings settings) {
+		int i = styles.indexOf(settings.style().map(s -> (Holder<TrimStyle>) s));
+		if (i < 0 && settings.style().isPresent()) {
+			for (int k = 0; k < styles.size(); k++) {
+				if (styles.get(k).isPresent() && styles.get(k).get().unwrapKey().equals(settings.style().get().unwrapKey())) {
+					i = k;
+				}
+			}
+		}
+		styleIndex = Math.max(0, i);
+		glow = settings.glow();
+		advanced.clear();
+		advancedOn.clear();
+		settings.params().ifPresent(p -> styleId().ifPresent(id -> {
+			advanced.put(id, new TreeMap<>(p.values()));
+			advancedOn.add(id);
+		}));
+	}
+
+	/** A dust that appeared in the dust slot: its palette (special: the preset's) and settings. */
+	private void loadDust(ItemStack dust) {
+		TrimStyleComponent component = dust.get(TrimsGaloreComponents.STYLE);
+		Optional<Holder<TrimStyle>> style = component == null ? Optional.empty() : component.style();
+		boolean special = !dust.has(TrimsGaloreComponents.DUST) && !dust.has(TrimsGaloreComponents.TUNED) && style.isPresent();
+		Optional<TrimPalette> colors = dust.has(TrimsGaloreComponents.TUNED) ? Optional.of(dust.get(TrimsGaloreComponents.TUNED).palette())
+			: dust.has(TrimsGaloreComponents.DUST) ? BlendPaletteResolver.resolve(dust.get(TrimsGaloreComponents.DUST), Optional.empty())
+			: SpecialPresets.palette(new PaletteSource.None(), style);
+		colors.ifPresent(p -> palette.set(p.colors().stream().mapToInt(Integer::intValue).toArray()));
+		hsv = null;
+		TunerSettings settings = TunerSettings.of(dust).orElse(TunerSettings.NONE);
+		if (special) {
+			StyleEffect effect = style.get().value().effect();
+			Map<String, Value> preset = effect instanceof StyleEffect.Pulsing ? TunerPresets.rainbowPulse()
+				: TunerPresets.params(SpecialPresets.presetSettings(effect), style.get().value().params());
+			if (effect instanceof StyleEffect.Twinkling) {
+				preset.put("color", new Value.Text("random")); // opal: each sparkle a random shade
+			}
+			settings = new TunerSettings(style, settings.glow(), Optional.of(new StyleParams(preset))).sanitized();
+		}
+		loadSettings(settings);
+	}
+
+	/** The target piece that appeared: its palette (locked) and settings. */
+	private void loadPiece(ItemStack piece) {
+		TrimResolver.resolve(piece).ifPresent(t -> TunerClient.colors(t.palette(), t.style())
+			.ifPresent(p -> palette.set(p.colors().stream().mapToInt(Integer::intValue).toArray())));
+		TunerSettings.of(piece).ifPresent(this::loadSettings);
+	}
+
+	@Override
+	protected void containerTick() {
+		ItemStack dust = menu.getSlotItem(DustTunerMenu.DUST_SLOT);
+		if (!ItemStack.matches(dust, seenDust)) {
+			boolean sameDust = ItemStack.isSameItemSameComponents(dust, seenDust);
+			seenDust = dust.copy();
+			if (!dust.isEmpty() && !sameDust && !tunePage()) {
+				loadDust(dust);
+			}
+		}
+		if (tunePage()) {
+			ItemStack target = menu.getSlotItem(DustTunerMenu.TARGET_SLOT);
+			if (!ItemStack.matches(target, seenTarget)) {
+				seenTarget = target.copy();
+				if (!target.isEmpty()) {
+					loadPiece(target);
+				}
+			}
+			ItemStack copy = menu.getSlotItem(DustTunerMenu.COPY_SLOT);
+			if (!ItemStack.matches(copy, seenCopy)) {
+				seenCopy = copy.copy();
+				if (!copy.isEmpty() && !target.isEmpty()) {
+					// copy from: its style, glow and advanced settings onto the target (the target keeps its palette)
+					TunerSettings.of(copy).ifPresent(this::loadSettings);
+				}
+			}
+		}
+	}
+
+	// ---- pricing ----------------------------------------------------------------------------------------
+
+	private DustDesign design() {
+		return new DustDesign(java.util.Arrays.stream(palette.colors()).boxed().toList(), style(), glow);
+	}
+
+	/** The server's bill for the design (recomputed when the design changes); null without synced pigments. */
+	private DustBill bill() {
+		PigmentTable table = PigmentTable.synced();
+		String key = java.util.Arrays.toString(palette.colors()) + styleIndex + glow + count + System.identityHashCode(table)
+			+ DustTuning.synced();
+		if (!key.equals(billKey)) {
+			billKey = key;
+			bill = table.isEmpty() ? null : DustPricing.price(design(), Math.min(count, maxCount()), table, DustTuning.synced());
+			craftRows = bill == null ? List.of() : TunerBill.craft(bill, DustTuning.synced(), style());
+		}
+		return bill;
+	}
+
+	private String modifyKey = "";
+	private List<TunerBill.Row> modifyRows = List.of();
+
+	/** The Modify bill for the dust in the slot (recomputed when the design or the dust changes). */
+	private List<TunerBill.Row> modifyRows() {
+		ItemStack dust = menu.getSlotItem(DustTunerMenu.DUST_SLOT);
+		PigmentTable table = PigmentTable.synced();
+		if (dust.isEmpty() || table.isEmpty()) {
+			return List.of();
+		}
+		TunerSettings settings = settings();
+		String key = java.util.Arrays.toString(palette.colors()) + settings + dust + dust.getComponents() + System.identityHashCode(table);
+		if (!key.equals(modifyKey)) {
+			modifyKey = key;
+			DustBill one = DustPricing.price(design(), 1, table, DustTuning.synced());
+			modifyRows = TunerBill.modify(dust, one, settings, table, DustTuning.synced());
+		}
+		return modifyRows;
+	}
+
+	private TunerStock stock() {
+		return TunerClient.stock(menu.containerId);
+	}
+
+	/** The colors the dust really gets (the price's approximation); the design's own without pigments. */
+	private TrimPalette shownPalette() {
+		DustBill b = bill();
+		if (b == null || tunePage()) {
+			return TrimPalette.of(palette.colors());
+		}
+		return TrimPalette.of(b.approximated().stream().mapToInt(Integer::intValue).toArray());
+	}
+
+	private boolean showModify() {
+		return !tunePage() && !menu.getSlotItem(DustTunerMenu.DUST_SLOT).isEmpty();
+	}
+
+	private List<TunerBill.Row> shownRows() {
+		if (tunePage()) {
+			return List.of(); // Apply is free (user, 2026-11-20)
+		}
+		bill();
+		return modifyHover && showModify() ? modifyRows() : craftRows;
+	}
+
+	// ---- actions ----------------------------------------------------------------------------------------
+
+	private void craftOrApply() {
+		if (tunePage()) {
+			ClientPlayNetworking.send(new TunerPayloads.Apply(menu.containerId, settings()));
+		} else {
+			ClientPlayNetworking.send(new TunerPayloads.Craft(menu.containerId, java.util.Arrays.stream(palette.colors()).boxed().toList(),
+				settings(), count));
+		}
+	}
+
+	private void modify() {
+		ClientPlayNetworking.send(new TunerPayloads.Modify(menu.containerId, java.util.Arrays.stream(palette.colors()).boxed().toList(), settings()));
+	}
+
+	private void load(String entry) {
+		loadOpen = false;
+		int sel = palette.color(palette.selected());
+		int[] next = switch (entry) {
+			case "ramp" -> TunerPalette.ramp(sel);
+			case "flat" -> TunerPalette.flat(sel);
+			case "reverse" -> TunerPalette.reversed(palette.colors());
+			case "rainbow" -> TunerPalette.rainbow();
+			default -> materialPalette(entry).orElse(null);
+		};
+		if (next != null) {
+			palette.load(next);
+			hsv = null;
+		}
+	}
+
+	private void hexTyped(String text) {
+		if (!hexBox.isFocused()) {
+			return;
+		}
+		String s = text.trim().startsWith("#") ? text.trim() : "#" + text.trim();
+		if (s.matches("#[0-9a-fA-F]{6}")) {
+			int c = 0xFF000000 | Integer.parseInt(s.substring(1), 16);
+			if (c != palette.color(palette.selected())) {
+				palette.setColor(c, Util.getMillis());
+				hsv = null;
+			}
+		}
+	}
+
+	// ---- widgets ----------------------------------------------------------------------------------------
+
+	private void syncWidgets() {
+		boolean main = page == Page.MAIN;
+		boolean design = main && !tunePage();
+		boolean tune = main && tunePage();
+		boolean popup = design && loadOpen;
+		designButton.visible = main;
+		tuneButton.visible = main;
+		designButton.active = tunePage();
+		tuneButton.active = !tunePage();
+		for (Button b : List.of(loadButton, blendButton, flipButton, undoButton, redoButton, armorPrev, armorNext, minusButton, plusButton)) {
+			b.visible = design && !popup;
+		}
+		for (Button b : adjustButtons) {
+			b.visible = design && !popup;
+		}
+		hexBox.visible = design && !popup;
+		blendButton.visible = design && !popup;
+		flipButton.visible = design && !popup;
+		undoButton.visible = design && !popup;
+		redoButton.visible = design && !popup;
+		loadButton.visible = design && !popup;
+		blendButton.active = palette.canBlend();
+		undoButton.active = palette.canUndo();
+		redoButton.active = palette.canRedo();
+		minusButton.active = count > 1;
+		plusButton.active = count < maxCount();
+		for (Button b : loadButtons) {
+			b.visible = popup;
+		}
+		styleButton.visible = main && !popup;
+		styleButton.setMessage(Component.translatable("screen.trimsgalore.tuner.style", styleName(style())));
+		styleButton.active = !(tunePage() && TunerSettings.isSpecialPiece(menu.getSlotItem(DustTunerMenu.TARGET_SLOT)));
+		advancedButton.visible = main && style().isPresent() && !popup;
+		boolean modifyShown = design && showModify();
+		craftButton.visible = main;
+		craftButton.setMessage(Component.translatable("screen.trimsgalore.tuner." + (tunePage() ? "apply" : "craft")));
+		craftButton.setWidth(modifyShown ? 36 : 60);
+		modifyButton.visible = modifyShown;
+		if (tune) {
+			ItemStack target = menu.getSlotItem(DustTunerMenu.TARGET_SLOT);
+			craftButton.active = !target.isEmpty() && DustTuner.tune(target, settings()).isPresent();
+		} else if (design) {
+			TunerStock stock = stock();
+			bill();
+			craftButton.active = bill != null && stock.anyContainer() && TunerBill.covered(craftRows, stock) && outputFits();
+			modifyButton.active = modifyShown && bill != null && TunerBill.covered(modifyRows(), stock)
+				&& (modifyRows().isEmpty() || stock.anyContainer());
+		}
+		boolean adv = page == Page.ADVANCED;
+		resetButton.visible = adv;
+		doneButton.visible = adv;
+		patternButton.visible = adv;
+		patternButton.setMessage(Component.translatable("screen.trimsgalore.tuner.trim",
+			patterns.isEmpty() ? Component.empty() : patterns.get(patternIndex).value().description()));
+		if (!hexBox.isFocused()) {
+			String hex = String.format("#%06x", palette.color(palette.selected()) & 0xFFFFFF);
+			if (!hex.equals(hexBox.getValue())) {
+				hexBox.setValue(hex);
+			}
+		}
+	}
+
+	private boolean outputFits() {
+		ItemStack out = menu.getSlotItem(DustTunerMenu.OUTPUT_SLOT);
+		if (out.isEmpty()) {
+			return true;
+		}
+		ItemStack result = DustTuner.tunedDust(shownPalette(), settings(), count);
+		return ItemStack.isSameItemSameComponents(out, result) && out.getCount() + count <= out.getMaxStackSize();
+	}
+
+	private static Component styleName(Optional<Holder<TrimStyle>> style) {
+		return style.<Component>map(s -> s.value().description()).orElse(Component.translatable("screen.trimsgalore.tuner.style.none"));
+	}
+
+	// ---- previews ---------------------------------------------------------------------------------------
+
+	private Optional<Holder<TrimPattern>> pattern() {
+		return patterns.isEmpty() ? Optional.empty() : Optional.of(patterns.get(patternIndex));
+	}
+
+	/** An armor piece wearing the design (the colors the dust gets) with the current settings. */
+	private ItemStack previewPiece(Item item) {
+		ItemStack stack = new ItemStack(item);
+		pattern().ifPresent(p -> {
+			TunerSettings s = settings();
+			stack.set(TrimsGaloreComponents.TRIM, new TrimsGaloreTrim(new PatternSource.Vanilla(p), new PaletteSource.Colors(shownPalette()),
+				s.style(), s.glow(), s.params()).sanitized());
+		});
+		return stack;
+	}
+
+	private ItemStack previewDust() {
+		return DustTuner.tunedDust(shownPalette(), settings(), 1);
+	}
+
+	private ArmorStand stand() {
+		if (stand == null || stand.level() != minecraft.level) {
+			stand = new ArmorStand(minecraft.level, 0, 0, 0);
+		}
+		ItemStack target = menu.getSlotItem(DustTunerMenu.TARGET_SLOT);
+		for (int i = 0; i < PIECES.length; i++) {
+			ItemStack piece;
+			if (tunePage() && !target.isEmpty()) {
+				boolean same = target.getItem() instanceof Item && isPiece(target.getItem(), PIECES[i]);
+				piece = same ? DustTuner.tune(target, settings()).orElse(target) : ItemStack.EMPTY;
+			} else {
+				piece = previewPiece(ARMORS[armorIndex][i]);
+			}
+			stand.setItemSlot(PIECES[i], piece);
+		}
+		return stand;
+	}
+
+	private static boolean isPiece(Item item, EquipmentSlot slot) {
+		var equippable = item.components().get(net.minecraft.core.component.DataComponents.EQUIPPABLE);
+		return equippable != null && equippable.slot() == slot;
+	}
+
+	// ---- drawing ----------------------------------------------------------------------------------------
+
+	@Override
+	public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+		super.extractBackground(g, mouseX, mouseY, partialTick);
+		syncWidgets();
+		g.fill(leftPos, topPos, leftPos + WIDTH, topPos + HEIGHT, 0xFFFFFFFF);
+		g.fill(leftPos + 1, topPos + 1, leftPos + WIDTH, topPos + HEIGHT, 0xFF555555);
+		g.fill(leftPos + 1, topPos + 1, leftPos + WIDTH - 1, topPos + HEIGHT - 1, 0xFFC6C6C6);
+		if (page == Page.ADVANCED) {
+			drawAdvanced(g, mouseX, mouseY);
+			return;
+		}
+		for (Slot slot : menu.slots) {
+			if (slot.isActive()) {
+				g.blitSprite(RenderPipelines.GUI_TEXTURED, SLOT_SPRITE, leftPos + slot.x - 1, topPos + slot.y - 1, 18, 18);
+			}
+		}
+		if (tunePage()) {
+			drawTune(g, mouseX, mouseY);
+		} else {
+			drawDesign(g, mouseX, mouseY);
+		}
+		if (!loadOpen || tunePage()) {
+			drawGlow(g, mouseX, mouseY);
+		}
+	}
+
+	@Override
+	protected void extractLabels(GuiGraphicsExtractor g, int mouseX, int mouseY) {
+		if (page == Page.ADVANCED) {
+			g.text(font, styleName(style()), 8, 6, TEXT, false);
+			return;
+		}
+		g.text(font, title, titleLabelX, titleLabelY, TEXT, false);
+		g.text(font, playerInventoryTitle, inventoryLabelX, inventoryLabelY, TEXT, false);
+		if (!tunePage()) {
+			boolean mod = modifyHover && showModify();
+			g.text(font, Component.translatable("screen.trimsgalore.tuner." + (mod ? "modify_needs" : "needs")), 180, 150, TEXT, false);
+			g.text(font, chestLine(), 180, 198, TEXT_GRAY, false);
+			if (!showModify()) {
+				g.text(font, ">", 254, 217, TEXT, false);
+			}
+			if (!loadOpen) {
+				String[] labels = {"sat", "bri", "con", "hue"};
+				for (int n = 0; n < 4; n++) {
+					g.text(font, Component.translatable("screen.trimsgalore.tuner." + labels[n]), 108, 77 + n * 12, TEXT, false);
+				}
+			}
+			if (!loadOpen) {
+				center(g, Component.translatable("screen.trimsgalore.tuner.armor." + ARMOR_KEYS[armorIndex]), 273, 60, TEXT, false);
+				center(g, Component.literal("x" + count), 273, 76, TEXT, false);
+			}
+		} else {
+			g.text(font, ">", 79, 70, TEXT, false);
+			g.text(font, "<", 186, 26, TEXT, false);
+		}
+	}
+
+	private Component chestLine() {
+		TunerStock stock = stock();
+		if (!stock.anyContainer()) {
+			return Component.translatable("screen.trimsgalore.tuner.chest.none");
+		}
+		long missing = shownRows().stream().filter(r -> stock.have(r) < r.count()).count();
+		return missing == 0 ? Component.translatable("screen.trimsgalore.tuner.chest.ready")
+			: Component.translatable("screen.trimsgalore.tuner.chest.missing", missing);
+	}
+
+	private void drawDesign(GuiGraphicsExtractor g, int mouseX, int mouseY) {
+		List<TunerBill.Row> rows = shownRows();
+		Optional<Identifier> hoveredMaterial = Optional.empty();
+		int hoveredRow = billRowAt(mouseX, mouseY, rows.size());
+		if (hoveredRow >= 0) {
+			hoveredMaterial = rows.get(hoveredRow).material();
+		}
+		drawSwatches(g, palette.colors(), true, hoveredMaterial);
+		if (loadOpen) {
+			g.fill(leftPos + 8, topPos + 20, leftPos + 312, topPos + 144, 0xFF555555);
+			g.fill(leftPos + 8, topPos + 20, leftPos + 311, topPos + 143, 0xFFFFFFFF);
+			g.fill(leftPos + 9, topPos + 21, leftPos + 311, topPos + 143, 0xFFC6C6C6);
+		} else {
+			drawPicker(g);
+		}
+		if (!loadOpen) {
+			g.fill(leftPos + 164, topPos + 20, leftPos + 230, topPos + 86, WELL);
+			g.fill(leftPos + 234, topPos + 20, leftPos + 268, topPos + 54, WELL);
+			drawScaled(g, previewPiece(ARMORS[armorIndex][1]), 165, 21, 4);
+			drawScaled(g, previewDust(), 235, 21, 2);
+		}
+		// bill
+		TunerStock stock = stock();
+		for (int i = 0; i < rows.size(); i++) {
+			TunerBill.Row row = rows.get(i);
+			int x = leftPos + BILL_X + (i % BILL_PER_ROW) * 18;
+			int y = topPos + BILL_Y + (i / BILL_PER_ROW) * 18;
+			g.blitSprite(RenderPipelines.GUI_TEXTURED, SLOT_SPRITE, x, y, 18, 18);
+			g.item(row.icon(), x + 1, y + 1);
+			int have = stock.have(row);
+			if (have < row.count()) {
+				g.fill(x + 1, y + 1, x + 17, y + 17, 0x73C81E1E);
+				g.itemDecorations(font, row.icon().copyWithCount(1), x + 1, y + 1, "§c" + (row.count() - Math.min(have, row.count())));
+			} else if (row.count() > 1) {
+				g.itemDecorations(font, row.icon().copyWithCount(1), x + 1, y + 1, String.valueOf(row.count()));
+			}
+		}
+		if (hoveredRow >= 0) {
+			TunerBill.Row row = rows.get(hoveredRow);
+			int have = Math.min(stock.have(row), row.count());
+			List<Component> lines = new ArrayList<>();
+			lines.add(row.icon().getHoverName());
+			lines.add(Component.translatable("screen.trimsgalore.tuner.have", have, row.count()));
+			g.setTooltipForNextFrame(font, lines, Optional.empty(), mouseX, mouseY);
+		}
+		int swatch = swatchAt(mouseX, mouseY);
+		DustBill b = bill();
+		if (swatch >= 0 && b != null && !loadOpen) {
+			g.setTooltipForNextFrame(font, List.of(shadeLine(swatch, b)), Optional.empty(), mouseX, mouseY);
+		}
+	}
+
+	/** "Shade 2: 60% Gold Ingot, 40% Copper Ingot" from the bill's pick for that shade. */
+	private Component shadeLine(int shade, DustBill b) {
+		List<Map.Entry<Identifier, Double>> parts = new ArrayList<>(b.picks().get(shade).entrySet());
+		parts.sort((x, y) -> Double.compare(y.getValue(), x.getValue()));
+		var line = Component.translatable("screen.trimsgalore.tuner.shade", shade).copy();
+		for (int i = 0; i < parts.size(); i++) {
+			Map.Entry<Identifier, Double> e = parts.get(i);
+			Component name = TunerBill.materialItem(e.getKey()).map(item -> item.getDefaultInstance().getHoverName())
+				.orElse(Component.literal(e.getKey().toString()));
+			line.append(Component.literal((i == 0 ? " " : ", ") + Math.round(e.getValue() * 100) + "% ")).append(name);
+		}
+		return line;
+	}
+
+	private void drawSwatches(GuiGraphicsExtractor g, int[] colors, boolean interactive, Optional<Identifier> marking) {
+		DustBill b = marking.isPresent() ? bill() : null;
+		for (int i = 0; i < TunerPalette.SIZE; i++) {
+			int x = leftPos + SW_X + i * SW_STEP;
+			int y = topPos + SW_Y;
+			boolean selected = interactive && palette.selected() == i;
+			g.fill(x, y, x + 16, y + 16, selected ? 0xFFFFFFFF : 0xFF555555);
+			g.fill(x + 1, y + 1, x + 15, y + 15, colors[i]);
+			if (interactive && palette.pins().contains(i)) {
+				g.fill(x + 1, y + 12, x + 15, y + 15, 0xFFFFFFFF);
+				g.fill(x + 1, y + 11, x + 15, y + 12, 0xFF000000);
+			}
+			if (b != null && b.picks().get(i).containsKey(marking.get())) {
+				g.fill(x + 1, y + 1, x + 15, y + 4, 0xFFFFFFFF);
+				g.fill(x + 1, y + 4, x + 15, y + 5, 0xFF000000);
+			}
+		}
+	}
+
+	private void drawPicker(GuiGraphicsExtractor g) {
+		int c = palette.color(palette.selected());
+		if (hsv == null || TunerPalette.hsvToRgb(hsv[0], hsv[1], hsv[2]) != c) {
+			hsv = TunerPalette.rgbToHsv(c); // the color changed outside the picker (load, adjust, undo, hex)
+		}
+		refreshSv(hsv[0]);
+		g.blit(RenderPipelines.GUI_TEXTURED, svId, leftPos + SV_X, topPos + SV_Y, 0, 0, SV_SIZE, SV_SIZE, SV_SIZE, SV_SIZE);
+		int cx = leftPos + SV_X + (int) Math.round(hsv[1] * (SV_SIZE - 1));
+		int cy = topPos + SV_Y + (int) Math.round((1 - hsv[2]) * (SV_SIZE - 1));
+		int mark = hsv[2] > 0.55 && hsv[1] < 0.6 ? 0xFF000000 : 0xFFFFFFFF;
+		g.fill(cx - 2, cy - 2, cx + 3, cy - 1, mark);
+		g.fill(cx - 2, cy + 2, cx + 3, cy + 3, mark);
+		g.fill(cx - 2, cy - 1, cx - 1, cy + 2, mark);
+		g.fill(cx + 2, cy - 1, cx + 3, cy + 2, mark);
+		for (int i = 0; i < SV_SIZE; i++) {
+			int y = topPos + SV_Y + i;
+			g.fill(leftPos + HUE_X, y, leftPos + HUE_X + 8, y + 1, TunerPalette.hsvToRgb(i / (double) SV_SIZE * 360, 1, 1));
+		}
+		int hy = topPos + SV_Y + (int) Math.round(hsv[0] / 360 * (SV_SIZE - 1));
+		g.fill(leftPos + HUE_X, hy - 1, leftPos + HUE_X + 8, hy + 2, 0xFF000000);
+		g.fill(leftPos + HUE_X, hy, leftPos + HUE_X + 8, hy + 1, 0xFFFFFFFF);
+	}
+
+	/** The saturation/value square for {@code hue} as a texture (rebuilt when the hue changes). */
+	private void refreshSv(double hue) {
+		if (svTexture == null) {
+			svId = TrimsGalore.id("tuner/picker");
+			svTexture = new DynamicTexture(svId::toString, new NativeImage(SV_SIZE, SV_SIZE, false));
+			minecraft.getTextureManager().register(svId, svTexture);
+		}
+		if (hue != svHue) {
+			svHue = hue;
+			NativeImage image = svTexture.getPixels();
+			for (int py = 0; py < SV_SIZE; py++) {
+				for (int px = 0; px < SV_SIZE; px++) {
+					image.setPixel(px, py, TunerPalette.hsvToRgb(hue, px / (double) (SV_SIZE - 1), 1 - py / (double) (SV_SIZE - 1)));
+				}
+			}
+			svTexture.upload();
+		}
+	}
+
+	private void drawScaled(GuiGraphicsExtractor g, ItemStack stack, int x, int y, int scale) {
+		g.pose().pushMatrix();
+		g.pose().translate(leftPos + x, topPos + y);
+		g.pose().scale(scale, scale);
+		g.item(stack, 0, 0);
+		g.pose().popMatrix();
+	}
+
+	private void drawGlow(GuiGraphicsExtractor g, int mouseX, int mouseY) {
+		int x = leftPos + GLOW_X;
+		int y = topPos + GLOW_Y;
+		boolean hover = mouseX >= x && mouseY >= y && mouseX < x + 20 && mouseY < y + 20;
+		Identifier sprite = glow ? (hover ? CHECKBOX_ON_HOVER : CHECKBOX_ON) : (hover ? CHECKBOX_HOVER : CHECKBOX);
+		g.blitSprite(RenderPipelines.GUI_TEXTURED, sprite, x, y, 20, 20);
+		g.text(font, Component.translatable("screen.trimsgalore.tuner.glow"), x + 24, y + 6, TEXT, false);
+	}
+
+	private void drawTune(GuiGraphicsExtractor g, int mouseX, int mouseY) {
+		ItemStack target = menu.getSlotItem(DustTunerMenu.TARGET_SLOT);
+		if (!target.isEmpty()) {
+			drawSwatches(g, palette.colors(), false, Optional.empty());
+		}
+		g.fill(leftPos + 8, topPos + 42, leftPos + 74, topPos + 108, WELL);
+		g.fill(leftPos + 90, topPos + 42, leftPos + 156, topPos + 108, WELL);
+		if (!target.isEmpty()) {
+			drawScaled(g, target, 9, 43, 4);
+			drawScaled(g, DustTuner.tune(target, settings()).orElse(target), 91, 43, 4);
+		}
+	}
+
+	// ---- advanced page ----------------------------------------------------------------------------------
+
+	/** One row of the advanced list: the timeline, the stop row, or a control. */
+	private record Row(Object kind, int y, int h) {
+	}
+
+	private StyleEffect.Pulsing pulsing() {
+		return style().map(s -> StyleSettings.apply(s.value().effect(), Optional.of(new StyleParams(values()))))
+			.filter(e -> e instanceof StyleEffect.Pulsing).map(e -> (StyleEffect.Pulsing) e).orElse(null);
+	}
+
+	private List<Row> advRows() {
+		List<Row> rows = new ArrayList<>();
+		int y = 0;
+		if (style().isEmpty()) {
+			return rows;
+		}
+		StyleEffect effect = style().get().value().effect();
+		if (effect instanceof StyleEffect.Pulsing && specs().containsKey("stops") && specs().containsKey("curve")) {
+			rows.add(new Row("timeline", y, TL_H));
+			y += TL_H + 2;
+			rows.add(new Row("stops", y, 34));
+			y += 36;
+		}
+		for (TunerControls.Ctl ctl : TunerControls.of(effect, specs())) {
+			if (ctl instanceof TunerControls.ShadeRow sr && !values().getOrDefault(sr.whenParam(), new Value.Text("")).equals(new Value.Text(sr.whenWord()))) {
+				continue;
+			}
+			rows.add(new Row(ctl, y, ctl.height()));
+			y += ctl.height() + 2;
+		}
+		return rows;
+	}
+
+	private int contentHeight(List<Row> rows) {
+		return rows.isEmpty() ? 0 : rows.getLast().y() + rows.getLast().h();
+	}
+
+	private void drawAdvanced(GuiGraphicsExtractor g, int mouseX, int mouseY) {
+		List<Row> rows = advRows();
+		int content = contentHeight(rows);
+		advScroll = Math.clamp(advScroll, 0, Math.max(0, content - ADV_H));
+		int x0 = leftPos + ADV_X;
+		int y0 = topPos + ADV_Y;
+		g.enableScissor(x0, y0, x0 + ADV_W + 6, y0 + ADV_H);
+		for (Row row : rows) {
+			int y = y0 + row.y() - (int) advScroll;
+			if (y + row.h() < y0 || y > y0 + ADV_H) {
+				continue;
+			}
+			drawAdvRow(g, row, x0, y, mouseX, mouseY);
+		}
+		g.disableScissor();
+		// scrollbar (vanilla scroller look)
+		int sx = leftPos + 204;
+		g.fill(sx, y0, sx + 6, y0 + ADV_H, 0xFF000000);
+		if (content > ADV_H) {
+			int th = Math.max(16, ADV_H * ADV_H / content);
+			int ty = y0 + (int) ((ADV_H - th) * advScroll / (content - ADV_H));
+			g.fill(sx, ty, sx + 6, ty + th, 0xFF808080);
+			g.fill(sx, ty, sx + 5, ty + th - 1, 0xFFC0C0C0);
+		}
+		// 3D preview
+		int px = leftPos + PREVIEW_X;
+		int py = topPos + PREVIEW_Y;
+		g.fill(px, py, px + PREVIEW_W, py + PREVIEW_H, WELL);
+		InventoryScreen.extractEntityInInventoryFollowsMouse(g, px, py, px + PREVIEW_W, py + PREVIEW_H, 45, 0.0625f, mouseX, mouseY, stand());
+	}
+
+	private void drawAdvRow(GuiGraphicsExtractor g, Row row, int x, int y, int mouseX, int mouseY) {
+		boolean hover = mouseX >= x && mouseX < x + ADV_W && mouseY >= y && mouseY < y + row.h()
+			&& mouseY >= topPos + ADV_Y && mouseY < topPos + ADV_Y + ADV_H;
+		switch (row.kind()) {
+			case String s when s.equals("timeline") -> drawTimeline(g, x, y);
+			case String s when s.equals("stops") -> {
+				g.text(font, Component.translatable("screen.trimsgalore.tuner.stop_shade"), x, y + 3, TEXT, false);
+				List<Value.Pair> stops = pairs("stops");
+				Value.Pair sel = selectedStop >= 0 && selectedStop < stops.size() ? stops.get(selectedStop) : null;
+				for (int i = 0; i < 8; i++) {
+					int bx = x + i * 18;
+					g.fill(bx, y + 18, bx + 16, y + 34, sel != null && (int) sel.b() == i ? 0xFFFFFFFF : 0xFF555555);
+					g.fill(bx + 1, y + 19, bx + 15, y + 33, sel == null ? dim(palette.color(i)) : palette.color(i));
+				}
+				drawButton(g, x + 148, y, 40, 14, Component.translatable("screen.trimsgalore.tuner.delete_stop"), sel != null,
+					hover && mouseX >= x + 148 && mouseY >= y && mouseY < y + 14);
+			}
+			case TunerControls.Slider s -> {
+				double v = number(s.param()) / s.scale();
+				double f = s.max() > s.min() ? Math.clamp((v - s.min()) / (s.max() - s.min()), 0, 1) : 0;
+				g.blitSprite(RenderPipelines.GUI_TEXTURED, hover ? SLIDER_HOVER : SLIDER, x, y, ADV_W, 20);
+				g.blitSprite(RenderPipelines.GUI_TEXTURED, hover ? HANDLE_HOVER : HANDLE, x + (int) (f * (ADV_W - 8)), y, 8, 20);
+				center(g, Component.translatable("screen.trimsgalore.tuner.value", label(s.label()), format(v)), x + ADV_W / 2, y + 6, 0xFFFFFFFF, true);
+			}
+			case TunerControls.Cycle c -> {
+				Value v = values().get(c.param());
+				String word = c.choices().stream().filter(ch -> ch.value().equals(v)).map(TunerControls.Choice::word).findFirst()
+					.orElse(c.choices().getFirst().word());
+				drawButton(g, x, y, ADV_W, 20, Component.translatable("screen.trimsgalore.tuner.value", label(c.label()),
+					Component.translatable("screen.trimsgalore.tuner.ctl." + c.label() + "." + word)), true, hover);
+			}
+			case TunerControls.ShadeRow r -> {
+				g.text(font, label(r.label()), x, y + 5, TEXT, false);
+				int shade = (int) number(r.param());
+				for (int i = 0; i < 8; i++) {
+					int bx = x + 92 + i * 12;
+					g.fill(bx, y + 2, bx + 12, y + 14, shade == i ? 0xFFFFFFFF : 0xFF555555);
+					g.fill(bx + 1, y + 3, bx + 11, y + 13, palette.color(i));
+				}
+			}
+			case TunerControls.ShadePair p -> {
+				g.text(font, label(p.label()), x, y + 3, TEXT, false);
+				int bx = x + 92;
+				int a = (int) number(p.a());
+				int b = (int) number(p.b());
+				for (int i = 0; i < 8; i++) {
+					g.fill(bx + i * 8, y + 1, bx + i * 8 + 8, y + 12, palette.color(i));
+				}
+				g.outline(bx + a * 8, y + 1, 8, 11, 0xFFFFFFFF);
+				g.fill(bx + b * 8 + 2, y + 4, bx + b * 8 + 6, y + 9, 0xFF000000);
+				g.fill(bx + b * 8 + 3, y + 5, bx + b * 8 + 5, y + 8, 0xFFFFFFFF);
+				g.text(font, a + "/" + b, bx + 68, y + 3, TEXT, false);
+			}
+			case TunerControls.Toggles t -> {
+				g.text(font, label(t.label()), x, y, TEXT, false);
+				for (int i = 0; i < t.switches().size(); i++) {
+					int tx = x + (i % 2) * 94;
+					int ty = y + 10 + (i / 2) * 6;
+					boolean on = number(t.switches().get(i)) != 0;
+					g.fill(tx, ty, tx + 5, ty + 5, 0xFF373737);
+					g.fill(tx + 1, ty + 1, tx + 4, ty + 4, on ? 0xFFFFFFFF : 0xFF8B8B8B);
+					g.pose().pushMatrix();
+					g.pose().translate(tx + 8, ty);
+					g.pose().scale(0.6f, 0.6f);
+					g.text(font, Component.translatable("screen.trimsgalore.tuner.ctl." + t.switches().get(i)), 0, 0, TEXT, false);
+					g.pose().popMatrix();
+				}
+			}
+			default -> {
+			}
+		}
+	}
+
+	private void drawButton(GuiGraphicsExtractor g, int x, int y, int w, int h, Component text, boolean active, boolean hover) {
+		g.blitSprite(RenderPipelines.GUI_TEXTURED, !active ? BUTTON_OFF : hover ? BUTTON_HOVER : BUTTON, x, y, w, h);
+		center(g, text, x + w / 2, y + (h - 8) / 2, active ? 0xFFFFFFFF : 0xFFA0A0A0, true);
+	}
+
+	private void center(GuiGraphicsExtractor g, Component text, int cx, int y, int color, boolean shadow) {
+		g.text(font, text, cx - font.width(text) / 2, y, color, shadow);
+	}
+
+	private static int dim(int argb) {
+		int r = ((argb >> 16) & 0xFF) / 4 + 140;
+		int gr = ((argb >> 8) & 0xFF) / 4 + 140;
+		int b = (argb & 0xFF) / 4 + 140;
+		return 0xFF000000 | r << 16 | gr << 8 | b;
+	}
+
+	private static Component label(String key) {
+		return Component.translatable("screen.trimsgalore.tuner.ctl." + key);
+	}
+
+	private static String format(double v) {
+		String s = String.format(java.util.Locale.ROOT, "%.2f", v);
+		return s.contains(".") ? s.replaceAll("0+$", "").replaceAll("\\.$", "") : s;
+	}
+
+	private double number(String param) {
+		return values().get(param) instanceof Value.Num n ? n.value() : 0;
+	}
+
+	private List<Value.Pair> pairs(String param) {
+		return values().get(param) instanceof Value.Pairs p ? p.pairs() : List.of();
+	}
+
+	/** The curve points being edited: the explicit list, or the standard points it starts from. */
+	private List<double[]> curvePoints() {
+		List<Value.Pair> c = pairs("curve");
+		List<double[]> out = new ArrayList<>();
+		if (c.isEmpty()) {
+			out.add(new double[] {0, 0});
+			out.add(new double[] {0.5, -1});
+		} else {
+			c.forEach(p -> out.add(new double[] {p.a(), p.b()}));
+		}
+		return out;
+	}
+
+	private List<double[]> stopPoints() {
+		List<double[]> out = new ArrayList<>();
+		pairs("stops").forEach(p -> out.add(new double[] {p.a(), p.b()}));
+		return out;
+	}
+
+	private void writePairs(String param, List<double[]> list) {
+		List<double[]> sorted = new ArrayList<>(list);
+		sorted.sort(Comparator.comparingDouble(p -> p[0]));
+		values().put(param, new Value.Pairs(sorted.stream().map(p -> new Value.Pair(p[0], p[1])).toList()));
+	}
+
+	private void drawTimeline(GuiGraphicsExtractor g, int x, int y) {
+		StyleEffect.Pulsing e = pulsing();
+		g.fill(x, y, x + TL_W, y + TL_H, 0xFF1B1B1B);
+		if (e == null) {
+			return;
+		}
+		TrimPalette pal = TrimPalette.of(palette.colors());
+		RainbowPulse pulse = SpecialPresets.rainbowPulse();
+		int xw = TL_W - 2 * TL_X0;
+		for (int c = 0; c < xw; c++) {
+			double u = c / (double) xw;
+			int[] cp = pulse.colorsAt(pal, u, e);
+			int[] rp = RainbowPulse.slideAt(cp, u, e);
+			for (int i = 0; i < 8; i++) {
+				g.fill(x + TL_X0 + c, y + TL_BAND + i, x + TL_X0 + c + 1, y + TL_BAND + i + 1, cp[i]);
+				g.fill(x + TL_X0 + c, y + TL_STRIP + i, x + TL_X0 + c + 1, y + TL_STRIP + i + 1, rp[i]);
+			}
+		}
+		List<double[]> stops = stopPoints();
+		for (int i = 0; i < stops.size(); i++) {
+			int sx = x + ux(stops.get(i)[0]);
+			int sy = y + TL_BAND + 9;
+			boolean on = i == selectedStop;
+			g.fill(sx - 2, sy, sx + 3, sy + 3, on ? 0xFFFFFFFF : 0xFF000000);
+			g.fill(sx - 1, sy + 1, sx + 2, sy + 2, palette.color((int) stops.get(i)[1]));
+			if (on) {
+				g.fill(sx, sy - 1, sx + 1, sy, 0xFFFFFFFF);
+			}
+		}
+		for (double v : new double[] {0, -0.5, -1}) {
+			int gy = y + vy(v);
+			g.fill(x + TL_X0, gy, x + TL_X0 + xw, gy + 1, 0xFF3A3A3A);
+		}
+		Integer py = null;
+		for (int c = 0; c < xw; c++) {
+			int cy = vy(RainbowPulse.curveAt(c / (double) (xw - 1), e));
+			int a = py == null ? cy : py + Integer.signum(cy - py);
+			g.fill(x + TL_X0 + c, y + Math.min(a, cy), x + TL_X0 + c + 1, y + Math.max(a, cy) + 1, 0xFF7B84B8);
+			py = cy;
+		}
+		for (double[] p : curvePoints()) {
+			int cx = x + ux(p[0]);
+			int cy = y + vy(p[1]);
+			g.fill(cx - 2, cy - 2, cx + 3, cy + 3, 0xFF000000);
+			g.fill(cx - 1, cy - 1, cx + 2, cy + 2, 0xFFE0E0E0);
+		}
+		double t = StyleRenderer.clientTime();
+		double u = ((t / e.periodTicks()) % 1 + 1) % 1;
+		g.fill(x + ux(u), y, x + ux(u) + 1, y + TL_H, 0xFFFFD84A);
+	}
+
+	private static int ux(double u) {
+		return (int) Math.round(TL_X0 + u * (TL_W - 2 * TL_X0 - 1));
+	}
+
+	private static int vy(double v) {
+		return (int) Math.round(TL_TOP - v * (TL_BOT - TL_TOP));
+	}
+
+	private static double uOf(double x) {
+		return Math.min(StyleEffect.Pulsing.MAX_U, Math.clamp((x - TL_X0) / (TL_W - 2 * TL_X0), 0, 1));
+	}
+
+	private static double vOf(double y) {
+		return Math.max(-1, Math.min(0, (TL_TOP - y) / (TL_BOT - TL_TOP)));
+	}
+
+	// ---- input ------------------------------------------------------------------------------------------
+
+	private int swatchAt(double mx, double my) {
+		if (page != Page.MAIN || tunePage()) {
+			return -1;
+		}
+		for (int i = 0; i < 8; i++) {
+			int x = leftPos + SW_X + i * SW_STEP;
+			int y = topPos + SW_Y;
+			if (mx >= x && my >= y && mx < x + 16 && my < y + 16) {
+				return i;
+			}
+		}
+		return -1;
+	}
+
+	private int billRowAt(double mx, double my, int rows) {
+		for (int i = 0; i < rows; i++) {
+			int x = leftPos + BILL_X + (i % BILL_PER_ROW) * 18;
+			int y = topPos + BILL_Y + (i / BILL_PER_ROW) * 18;
+			if (mx >= x && my >= y && mx < x + 18 && my < y + 18) {
+				return i;
+			}
+		}
+		return -1;
+	}
+
+	@Override
+	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+		double mx = event.x();
+		double my = event.y();
+		int button = event.button();
+		if (page == Page.ADVANCED) {
+			if (advancedClick(mx, my, button, doubleClick)) {
+				return true;
+			}
+			return super.mouseClicked(event, doubleClick);
+		}
+		if (styleButton.visible && styleButton.active && button == 1 && styleButton.isMouseOver(mx, my)) {
+			cycleStyle(-1);
+			return true;
+		}
+		if (button == 0 && !loadOpen && mx >= leftPos + GLOW_X && my >= topPos + GLOW_Y && mx < leftPos + GLOW_X + 20 && my < topPos + GLOW_Y + 20) {
+			glow = !glow;
+			return true;
+		}
+		if (!tunePage() && !loadOpen && button == 0) {
+			int swatch = swatchAt(mx, my);
+			if (swatch >= 0) {
+				long now = Util.getMillis();
+				if (swatch == lastSwatch && now - lastSwatchTime < 400) {
+					palette.togglePin(swatch);
+					lastSwatch = -1;
+				} else {
+					lastSwatch = swatch;
+					lastSwatchTime = now;
+				}
+				palette.select(swatch);
+				hsv = null;
+				return true;
+			}
+			if (inRect(mx, my, SV_X, SV_Y, SV_SIZE, SV_SIZE)) {
+				dragTarget = 0;
+				pickerDrag(mx, my);
+				return true;
+			}
+			if (inRect(mx, my, HUE_X, SV_Y, 8, SV_SIZE)) {
+				dragTarget = 1;
+				pickerDrag(mx, my);
+				return true;
+			}
+		}
+		if (loadOpen && !inRect(mx, my, 8, 20, 304, 124) && !loadButton.isMouseOver(mx, my)) {
+			boolean onButton = loadButtons.stream().anyMatch(b -> b.isMouseOver(mx, my));
+			if (!onButton) {
+				loadOpen = false;
+			}
+		}
+		return super.mouseClicked(event, doubleClick);
+	}
+
+	private boolean inRect(double mx, double my, int x, int y, int w, int h) {
+		return mx >= leftPos + x && my >= topPos + y && mx < leftPos + x + w && my < topPos + y + h;
+	}
+
+	private void pickerDrag(double mx, double my) {
+		if (hsv == null) {
+			hsv = TunerPalette.rgbToHsv(palette.color(palette.selected()));
+		}
+		double fx = Math.clamp((mx - leftPos - (dragTarget == 0 ? SV_X : HUE_X)) / (dragTarget == 0 ? SV_SIZE : 8), 0, 1);
+		double fy = Math.clamp((my - topPos - SV_Y) / SV_SIZE, 0, 1);
+		if (dragTarget == 0) {
+			hsv = new double[] {hsv[0], fx, 1 - fy};
+		} else {
+			hsv = new double[] {Math.min(359.9, fy * 360), hsv[1], hsv[2]};
+		}
+		palette.setColor(TunerPalette.hsvToRgb(hsv[0], hsv[1], hsv[2]), Util.getMillis());
+	}
+
+	@Override
+	public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
+		if (dragTarget == 0 || dragTarget == 1) {
+			pickerDrag(event.x(), event.y());
+			return true;
+		}
+		if (dragTarget == 2 && dragRef != null) {
+			timelineDrag(event.x(), event.y());
+			return true;
+		}
+		if (dragTarget == 3 && dragRow >= 0) {
+			sliderAt(event.x());
+			return true;
+		}
+		return super.mouseDragged(event, dx, dy);
+	}
+
+	@Override
+	public boolean mouseReleased(MouseButtonEvent event) {
+		if (dragTarget >= 0) {
+			dragTarget = -1;
+			dragRef = null;
+			dragRow = -1;
+			return true;
+		}
+		return super.mouseReleased(event);
+	}
+
+	@Override
+	public boolean mouseScrolled(double mx, double my, double scrollX, double scrollY) {
+		if (page == Page.ADVANCED && inRect(mx, my, ADV_X, ADV_Y, ADV_W + 8, ADV_H)) {
+			advScroll -= scrollY * 12;
+			return true;
+		}
+		return super.mouseScrolled(mx, my, scrollX, scrollY);
+	}
+
+	@Override
+	public void mouseMoved(double mx, double my) {
+		super.mouseMoved(mx, my);
+		modifyHover = modifyButton != null && modifyButton.visible && modifyButton.isMouseOver(mx, my);
+	}
+
+	/** The advanced list row at a screen position (scroll applied), or null. */
+	private Row advRowAt(double mx, double my) {
+		if (!inRect(mx, my, ADV_X, ADV_Y, ADV_W, ADV_H)) {
+			return null;
+		}
+		double ly = my - topPos - ADV_Y + advScroll;
+		for (Row row : advRows()) {
+			if (ly >= row.y() && ly < row.y() + row.h()) {
+				return row;
+			}
+		}
+		return null;
+	}
+
+	private int advRowTop(Row row) {
+		return topPos + ADV_Y + row.y() - (int) advScroll;
+	}
+
+	private boolean advancedClick(double mx, double my, int button, boolean doubleClick) {
+		Row row = advRowAt(mx, my);
+		if (row == null) {
+			return false;
+		}
+		int x = leftPos + ADV_X;
+		int y = advRowTop(row);
+		double lx = mx - x;
+		double ly = my - y;
+		switch (row.kind()) {
+			case String s when s.equals("timeline") -> {
+				timelineClick(lx, ly, doubleClick);
+				return true;
+			}
+			case String s when s.equals("stops") -> {
+				List<double[]> stops = stopPoints();
+				if (ly < 14 && lx >= 148 && lx < 188 && selectedStop >= 0 && selectedStop < stops.size()) {
+					stops.remove(selectedStop);
+					selectedStop = -1;
+					writePairs("stops", stops);
+				} else if (ly >= 18 && lx >= 0 && lx < 8 * 18 && selectedStop >= 0 && selectedStop < stops.size()) {
+					stops.get(selectedStop)[1] = (int) (lx / 18);
+					writePairs("stops", stops);
+				}
+				return true;
+			}
+			case TunerControls.Slider s -> {
+				dragTarget = 3;
+				dragRow = advRows().indexOf(row);
+				sliderAt(mx);
+				return true;
+			}
+			case TunerControls.Cycle c -> {
+				Value v = values().get(c.param());
+				int i = 0;
+				for (int k = 0; k < c.choices().size(); k++) {
+					if (c.choices().get(k).value().equals(v)) {
+						i = k;
+					}
+				}
+				i = Math.floorMod(i + (button == 1 ? -1 : 1), c.choices().size());
+				values().put(c.param(), c.choices().get(i).value());
+				return true;
+			}
+			case TunerControls.ShadeRow r -> {
+				int i = (int) ((lx - 92) / 12);
+				if (lx >= 92 && i >= 0 && i < 8) {
+					values().put(r.param(), new Value.Num(i));
+				}
+				return true;
+			}
+			case TunerControls.ShadePair p -> {
+				int i = (int) ((lx - 92) / 8);
+				if (lx >= 92 && i >= 0 && i < 8) {
+					double a = number(p.a());
+					double b = number(p.b());
+					values().put(Math.abs(a - i) <= Math.abs(b - i) ? p.a() : p.b(), new Value.Num(i));
+				}
+				return true;
+			}
+			case TunerControls.Toggles t -> {
+				int col = lx >= 94 ? 1 : 0;
+				int line = ly >= 16 ? 1 : 0;
+				int i = line * 2 + col;
+				if (ly >= 10 && i < t.switches().size()) {
+					String name = t.switches().get(i);
+					values().put(name, new Value.Num(number(name) != 0 ? 0 : 1));
+				}
+				return true;
+			}
+			default -> {
+				return false;
+			}
+		}
+	}
+
+	private void sliderAt(double mx) {
+		List<Row> rows = advRows();
+		if (dragRow < 0 || dragRow >= rows.size() || !(rows.get(dragRow).kind() instanceof TunerControls.Slider s)) {
+			return;
+		}
+		double f = Math.clamp((mx - leftPos - ADV_X - 4) / (ADV_W - 8), 0, 1);
+		double v = s.min() + f * (s.max() - s.min());
+		v = s.min() + Math.round((v - s.min()) / s.step()) * s.step();
+		v = Math.clamp(v, s.min(), s.max());
+		values().put(s.param(), new Value.Num(Math.round(v * s.scale() * 1e6) / 1e6));
+	}
+
+	private void timelineClick(double x, double y, boolean doubleClick) {
+		List<double[]> stops = stopPoints();
+		List<double[]> curve = curvePoints();
+		int xw = TL_W - 2 * TL_X0;
+		if (doubleClick) {
+			if (y < TL_STRIP) {
+				int i = hitStop(stops, x, xw);
+				if (i >= 0) {
+					stops.remove(i);
+					selectedStop = -1;
+					writePairs("stops", stops);
+				}
+			} else {
+				int i = hitPoint(curve, x, y, xw);
+				if (i >= 0 && curve.size() > 1) {
+					curve.remove(i);
+					writePairs("curve", curve);
+				}
+			}
+			return;
+		}
+		double u = uOf(x);
+		if (y < TL_STRIP) {
+			int i = hitStop(stops, x, xw);
+			if (i < 0) {
+				if (stops.size() >= StyleEffect.Pulsing.MAX_POINTS) {
+					return;
+				}
+				int shade = palette.selected();
+				if (!stops.isEmpty()) { // the color showing there (advSeg step)
+					double[] at = stops.getLast();
+					for (double[] s : stops) {
+						if (s[0] <= u) {
+							at = s;
+						}
+					}
+					shade = (int) at[1];
+				}
+				double[] s = {u, shade};
+				stops.add(s);
+				stops.sort(Comparator.comparingDouble(p -> p[0]));
+				i = stops.indexOf(s);
+				values().put("mode", new Value.Text("fade"));
+			}
+			selectedStop = i;
+			writePairs("stops", stops);
+			dragTarget = 2;
+			dragIsPoint = false;
+			dragRef = stops.get(i).clone();
+		} else if (y > TL_TOP - 5) {
+			int i = hitPoint(curve, x, y, xw);
+			if (i < 0) {
+				if (curve.size() >= StyleEffect.Pulsing.MAX_POINTS) {
+					return;
+				}
+				curve.add(new double[] {u, vOf(y)});
+				curve.sort(Comparator.comparingDouble(p -> p[0]));
+				i = curve.indexOf(curve.stream().filter(p -> p[0] == u).findFirst().orElse(curve.getFirst()));
+			}
+			writePairs("curve", curve);
+			dragTarget = 2;
+			dragIsPoint = true;
+			dragRef = curve.get(i).clone();
+		}
+	}
+
+	private void timelineDrag(double mx, double my) {
+		Row row = advRows().stream().filter(r -> "timeline".equals(r.kind())).findFirst().orElse(null);
+		if (row == null) {
+			return;
+		}
+		double x = mx - leftPos - ADV_X;
+		double y = my - advRowTop(row);
+		List<double[]> list = dragIsPoint ? curvePoints() : stopPoints();
+		int i = -1;
+		for (int k = 0; k < list.size(); k++) {
+			if (list.get(k)[0] == dragRef[0] && list.get(k)[1] == dragRef[1]) {
+				i = k;
+			}
+		}
+		if (i < 0) {
+			return;
+		}
+		double[] ref = list.get(i);
+		ref[0] = uOf(x);
+		if (dragIsPoint) {
+			ref[1] = vOf(y);
+		}
+		dragRef = ref.clone();
+		list.sort(Comparator.comparingDouble(p -> p[0]));
+		if (!dragIsPoint) {
+			selectedStop = list.indexOf(ref);
+		}
+		writePairs(dragIsPoint ? "curve" : "stops", list);
+	}
+
+	private static int hitStop(List<double[]> stops, double x, int xw) {
+		for (int i = 0; i < stops.size(); i++) {
+			if (Math.abs(TL_X0 + stops.get(i)[0] * xw - x) < 3) {
+				return i;
+			}
+		}
+		return -1;
+	}
+
+	private static int hitPoint(List<double[]> curve, double x, double y, int xw) {
+		for (int i = 0; i < curve.size(); i++) {
+			double[] p = curve.get(i);
+			if (Math.hypot(TL_X0 + p[0] * xw - x, TL_TOP - p[1] * (TL_BOT - TL_TOP) - y) < 4) {
+				return i;
+			}
+		}
+		return -1;
+	}
+
+	@Override
+	public boolean keyPressed(KeyEvent event) {
+		if (event.isEscape()) {
+			if (page == Page.ADVANCED) {
+				setPage(Page.MAIN);
+				return true;
+			}
+			minecraft.player.closeContainer();
+			return true;
+		}
+		return hexBox.keyPressed(event) || hexBox.canConsumeInput() || super.keyPressed(event);
+	}
+
+	@Override
+	public void removed() {
+		super.removed();
+		if (svTexture != null) {
+			minecraft.getTextureManager().release(svId);
+			svTexture = null;
+		}
+	}
+
+	// ---- test hooks (client GameTests) ------------------------------------------------------------------
+
+	/** Test hook: the palette editor. */
+	public TunerPalette tunerPalette() {
+		return palette;
+	}
+
+	/** Test hook: switches pages like the buttons do. */
+	public void testSetTunePage(boolean tune) {
+		setTunePage(tune);
+	}
+
+	/** Test hook: the Glow checkbox. */
+	public void testSetGlow(boolean on) {
+		glow = on;
+	}
+
+	/** Test hook: opens the Advanced page for the current style. */
+	public void testOpenAdvanced() {
+		openAdvanced();
+	}
+
+	/** Test hook: selects the style with this id path (e.g. "pulsing"). */
+	public void testSelectStyle(String path) {
+		for (int i = 0; i < styles.size(); i++) {
+			if (styles.get(i).flatMap(Holder::unwrapKey).map(k -> k.identifier().getPath().equals(path)).orElse(false)) {
+				styleIndex = i;
+			}
+		}
+	}
+
+	/** Test hook: sets an advanced value of the current style. */
+	public void testSetValue(String param, Value value) {
+		values().put(param, value);
+	}
+
+	/** Test hook: the screen position of a bill row's slot center. */
+	public double[] billRowCenter(int i) {
+		return new double[] {leftPos + BILL_X + (i % BILL_PER_ROW) * 18 + 9, topPos + BILL_Y + (i / BILL_PER_ROW) * 18 + 9};
+	}
+
+	/** Test hook: the screen position of a swatch center. */
+	public double[] swatchCenter(int i) {
+		return new double[] {leftPos + SW_X + i * SW_STEP + 8, topPos + SW_Y + 8};
+	}
+
+	/** Test hook: the rows shown in the bill. */
+	public List<TunerBill.Row> testBillRows() {
+		return shownRows();
+	}
+
+	/** Test hook: the craft button's state. */
+	public boolean testCraftActive() {
+		syncWidgets();
+		return craftButton.active;
+	}
+}

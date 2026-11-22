@@ -7,25 +7,25 @@ Permanent decisions and gotchas; specs in `docs/plans/` hold the why (styles: `p
 
 ## Data (common)
 - A trim is `trimsgalore:trim` = `{pattern, palette: PaletteSource, style: optional holder}`. Vanilla items keep
-  `minecraft:trim`; ours is added only when vanilla can't express it, and wins when both exist.
-  `TrimResolver.resolve(stack)` is the one entry point; render code only sees `ResolvedTrim`.
-- `PaletteSource` wire ids are fixed forever: `Ref(paletteId)` 0, `Colors(TrimPalette)` 1 (8 ARGB), `Blend` 2,
-  `None` 3 (no palette: a `special` style's client preset, else trim_base gray). A bare id string decodes to `Ref`.
+  `minecraft:trim`; ours is added only when vanilla can't express it, and wins when both exist. `TrimResolver.resolve(stack)` is the one entry point; render code only sees `ResolvedTrim`.
+- `PaletteSource` wire ids are fixed forever: `Ref(paletteId)` 0, `Colors(TrimPalette)` 1 (8 ARGB), `Blend` 2, `None` 3 (no palette: a `special` style's client preset, else trim_base gray). A bare id string decodes to `Ref`.
 - Dust: `trimsgalore:dust` = `DustComposition`, a sorted map `ResourceKey<TrimMaterial> -> weight`: 1-16 entries, weights > 0, sum exactly 840 (LCM of 1..8). `blend` counts each input as one part,
   rounds by largest remainder, caps at 16 by dropping the smallest. It stores a composition, never a palette: **the server has no palette colors** (palettes are PNGs in resource packs).
 - Styles: dynamic registry `trimsgalore:trim_style` (JSON under `data/<ns>/trimsgalore/trim_style/`: `additive`, `effect`, `description`, `params`). Effects are code, styles are data.
   Dust carries it in `trimsgalore:style`; smithing copies it into `trimsgalore:trim.style` (wire = id). An additive may not be a trim material; an item matching two styles is a datapack error (log once, first by id wins).
-- `style_params` (optional on `trimsgalore:trim`, `StyleParams`): advanced options, name -> number or enum word. Each style declares ranges in `params` (`StyleParamSpec`: float/int/enum; switches are int 0..1). Decode and
-  the stream codec **clamp** (`TrimsGaloreTrim.sanitized`: unknown names, wrong types and unlisted words dropped = default; no style = none), never reject. Absent on old trims. No speed/offset (tune armor = advanced page only).
+- `style_params` (optional on `trimsgalore:trim`, `StyleParams`): advanced options, name -> number, enum word or number pairs (Pulsing `stops`/`curve`). Each style declares ranges in `params` (`StyleParamSpec`: float/int/enum/stops/curve; switches are int 0..1). Names read
+  leniently (camelCase/hyphens -> snake_case); decode and the stream codec **clamp** (`TrimsGaloreTrim.sanitized`: unknown names, wrong types and unlisted words dropped = default; no style = none), never reject. Absent on old trims.
 - Pigments + pricing (`pricing/`, Dust Tuner step 1; plan `docs/plans/dust-tuner.md`): the server has no palette PNGs, so `data/<ns>/trimsgalore/pigment/<material>.json` = `{material, shades: 8 x [L,a,b]}` OKLab (`PigmentTable`
   reload listener; packs add modded materials). The 10 vanilla files (no netherite: coal is the only dark neutral, user 2026-11-20) are generated from the client jar's palettes by `PigmentGeneratorTest`: `TRIMSGALORE_REGEN_PIGMENTS=1 ./gradlew test --tests '*PigmentGeneratorTest'`, commit; the same test fails when stale.
   `DustPricing.price(design, count)` -> `DustBill` (port of the workbench `plMix3`/`plPick` + `mixCands`, fixtures from `tools/pricing-fixtures.mjs`): **price = scheme C** (user, 2026-11-20): per shade, mixes of 1-2 points (all shades of all materials by id text, no dedup)
   in full OKLab with lightness scaled by sqrt(`mix_lightness`) within `mix_tolerance` of the closest; each shade picks the mix adding the fewest new materials. **Color = chroma mixes** (1-3 points, triples among the 12 nearest). Bill = `items_per_material` x count per distinct material + additive + glow ink + 1 stylish gem per craft
   (`base`); `picks` = per-shade material fractions. The tolerance never moves a color (unreachable = nearest reachable chroma, `approximated`). Tune armor is free. Numbers: `dust_tuning.json` (`DustTuning`). `Oklab` = the one OKLab copy.
+- Dust Tuner (`tuner/`, step 3; block `trimsgalore:dust_tuner`, no block entity): materials = every adjacent block-entity container (6 sides, `TunerStock`; the menu sends stock every 10 ticks). Client sends design + count only
+  (`TunerPayloads`); `DustTuner` re-prices with the server tables, takes the exact bill (`TunerBill` rows: material = any item whose `provides_trim_material` matches), 10-tick cooldown. Tuned dust = `trimsgalore:tuned` {palette = `approximated`, params} + `style`, no composition (final: mortar/styling/glow/gem reject it;
+  smithing -> `Colors` + params). Modify = new materials vs the dust's (composition keys / tuned price; special = none) + new additive + new glow, no gem. Apply keeps pattern + palette (vanilla trim -> `Ref`; special keeps its style). Pigments + tuning synced to clients (`PricingDataPayload`).
 - Coal (`CoalMaterial`): `trimsgalore:coal` trim_material (palette `textures/palettes/trim/coal.png`, ours); coal + charcoal `provides_trim_material` via Fabric's default item component event. Pigments for it come from the same generator.
 - Mixing (`MortarBlendRecipe`): mortar + 1-8 parts (materials or dust) = that many dusts; an additive = no match. A style
-  is kept only if every part is dust of it; special dust = no match. Mortar: -1 of 64 durability per craft, Unbreaking/
-  Mending via `#minecraft:enchantable/durability`, no repair; Unbreaking needs a level (`ResultSlotMixin`).
+  is kept only if every part is dust of it; special dust = no match. Mortar: -1 of 64 durability per craft, Unbreaking/ Mending via `#minecraft:enchantable/durability`, no repair; Unbreaking needs a level (`ResultSlotMixin`).
 - Styling (`StyleDustRecipe`): mortar + 1 dust + 1 additive + 1 trim shards (`shard_item`/`shard_count` in the JSON) = 1 dust, same composition, the additive's style (replaces any; same = no match;
   special dust takes only `special` styles; glow stays). Uses level registries or `TrimStyles.registries()`.
 - Special: `"special": true` needs an effect with `supportsSpecial()`. Only source: stylish gem + 1 colored dust of it (gem consumed; gem = diamond + 4 trim shards, `stylish_gem.json`) (`SpecialDustRecipe`) = dust with only `trimsgalore:style`;
@@ -48,7 +48,7 @@ Permanent decisions and gotchas; specs in `docs/plans/` hold the why (styles: `p
 - Style effects share one clock (`StyleRenderer`, game time; tests pin `overrideClock`). No custom shaders except Voided's. All animate on armor, icons, held/dropped items and the dust icon.
 - Params reach render (`ResolvedTrim.params`, `StyleSettings`): effect JSON -> special preset (`SpecialPresets.presetSettings`) -> each explicit param; absent = keep. The effective `StyleEffect` (fields incl. shades, direction, bloom speed/life, pulsing loop/smooth, twinkling shape/size/color/glow, voided star speed/layers/anchor, echoing breathing/idle/triggers) is what renderers and cache keys read (2b).
   - Glow (`ResolvedTrim.glow`, dust `glow`): `Look.glowing()` = light 15/15 over any style's look (armor: mixin light; items: quad emission). Gateway 11 -> 15.
-  - Pulsing: palette shift, never light (`loop` wraps 8 shades, `smooth` 0 = triangle; mode `fade` = slide until step 3); shades slide toward 7 in OKLab (1/4 steps, no dark floor). Special: `RAINBOW8` via `RainbowPulse` (tuner "colors" mode, loop 280, half-tick steps).
+  - Pulsing: palette shift, never light (`loop` wraps 8 shades, `smooth` 0 = triangle); shades slide toward 7 in OKLab (1/4 steps, no dark floor). Own `curve` or mode `fade` + `stops` = the workbench `advPal` timeline (`RainbowPulse.timeline`, half-tick steps; ramps from the 12 materials incl. coal). Special: `RAINBOW8` rainbow preset.
   - Slime (`client/render/slime`): trim texture recolored per frame (`SlimeKey`, one step per tick): `shape` (tri/sine/saw)
     of `BodyMap.bodyY/band - t/period` mixed with the own shade; `trim_brightness` pulls L to `RB_L[own]`. Special: RAINBOW8, saw, mix 0, 1.
   - Twinkling (`client/render/overlay`): second full-bright translucent pass, a white alpha mask computed from `sparkles_per_tick`/

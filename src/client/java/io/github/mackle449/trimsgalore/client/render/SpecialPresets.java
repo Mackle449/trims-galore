@@ -40,7 +40,12 @@ public final class SpecialPresets {
 	public static final float VOIDED_BRIGHTNESS = 2f;
 	/** Vanilla trim materials in the workbench's order ({@code M}); the rainbow pulse's ramps copy their shapes. */
 	public static final List<String> MATERIALS =
-		List.of("quartz", "iron", "netherite", "redstone", "copper", "gold", "emerald", "diamond", "lapis", "amethyst", "resin");
+		List.of("quartz", "iron", "netherite", "redstone", "copper", "gold", "emerald", "diamond", "lapis", "amethyst", "resin", "coal");
+
+	/** A {@link #MATERIALS} entry's palette id (coal is ours: {@code trimsgalore:trim/coal}). */
+	public static Identifier materialPalette(String material) {
+		return "coal".equals(material) ? io.github.mackle449.trimsgalore.TrimsGalore.id("trim/coal") : Identifier.withDefaultNamespace("trim/" + material);
+	}
 
 	private static RainbowPulse rainbowPulse;
 
@@ -187,7 +192,7 @@ public final class SpecialPresets {
 		if (rainbowPulse == null) {
 			List<TrimPalette> materials = new ArrayList<>();
 			for (String material : MATERIALS) {
-				BlendPaletteResolver.palette(Identifier.withDefaultNamespace("trim/" + material)).ifPresent(materials::add);
+				BlendPaletteResolver.palette(materialPalette(material)).ifPresent(materials::add);
 			}
 			rainbowPulse = new RainbowPulse(materials.isEmpty() ? List.of(ArmorTrimTextures.GRAY_PALETTE) : materials);
 		}
