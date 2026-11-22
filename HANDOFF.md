@@ -21,7 +21,7 @@ Progression (`docs/plans/progression-roadmap.md`): merged through pricing scheme
   shade + lift; patterns use shades 0-2 for ~67% of texels); shade spread skipped; advanced page Reset (v162-v164).
   Tuner mockup v165-v179 (pins/Blend, Tune armor page, OKLab nudges, game-like render; pricing = step 2c).
 - 2026-11-20 (user): journal = Apotheosis-style categories -> entries, plain guide voice + one in-world line per
-  category; sprite = vanilla book recolored slate + cyan glyph; screen = vanilla page mirrored to a spread (v185).
+  category; sprite = user's own art (workbench db `sprites/journal`, 2026-11-22); screen = vanilla page mirrored to a spread (v185).
 ## Done (newest first, keep the last few)
 - 2026-11-20 #79 journal runs: entry `"continues": true` chains it to the previous (new page + title, paging/counter
   span the run, locked entries skipped; `Category.run`, `JournalLayout.layoutRun`); The Journal = one run; new `extras` category (coal).
