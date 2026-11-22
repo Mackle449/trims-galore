@@ -1,5 +1,5 @@
 # Handoff
-_Updated: 2026-11-20 - at most 45 lines; update in place, don't append._
+_Updated: 2026-11-22 - at most 45 lines; update in place, don't append._
 
 ## Goal right now
 Progression (`docs/plans/progression-roadmap.md`): merged through pricing scheme C (#76). Next: steps 3-4.
@@ -23,12 +23,11 @@ Progression (`docs/plans/progression-roadmap.md`): merged through pricing scheme
 - 2026-11-20 (user): journal = Apotheosis-style categories -> entries, plain guide voice + one in-world line per
   category; sprite = user's own art (workbench db `sprites/journal`, 2026-11-22); screen = vanilla page mirrored to a spread (v185).
 ## Done (newest first, keep the last few)
+- 2026-11-22 #80 journal item icon = user's own art (pulled from workbench db `sprites/journal`).
 - 2026-11-20 #79 journal runs: entry `"continues": true` chains it to the previous (new page + title, paging/counter
   span the run, locked entries skipped; `Category.run`, `JournalLayout.layoutRun`); The Journal = one run; new `extras` category (coal).
 - 2026-11-20 #78 journal screen = categories -> entries from `assets/trimsgalore/journal/book.json` (JournalBook +
   JournalLayout; levels from knowledge_levels refs; lenient parse), own item sprite + vanilla-page spread. Mock v187.
-- 2026-11-20 #77 journal recipe = plain shapeless JSON (book + #trim_templates), template consumed; custom
-  TrimmingJournalRecipe removed.
 ## Next
 0. User checks in game: station Journal popup + Write onto blank, journal designs, recipes (#69/#70), tuner 2a.
 0b. In game: voided anchor=armor star scale (untuned), Iris path (anchor ignored), echoing blooms, twinkling sizes.
