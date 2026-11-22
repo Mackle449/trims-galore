@@ -95,9 +95,9 @@ public final class VoidedRenderer {
 			return Optional.empty();
 		}
 		return VoidedPipeline.vanillaColors().map(vanilla -> VoidedColors.withSettings(
-			VoidedColors.layerColors(palette, vanilla, settings.brightness(), settings.nearestShade(), settings.farthestShade(),
-				settings.layers()),
-			settings.starSpeed(), settings.anchor() == StyleEffect.EndPortal.Anchor.ARMOR));
+			VoidedColors.layerColors(palette, vanilla, settings.brightness(), settings.nearestShade(), settings.farthestShade()),
+			settings.starSpeed(), settings.anchor() == StyleEffect.EndPortal.Anchor.ARMOR,
+			settings.starScale(), settings.layerMin(), settings.layerMax()));
 	}
 
 	public static void clearCaches() {
