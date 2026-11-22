@@ -32,8 +32,7 @@ Progression (`docs/plans/progression-roadmap.md`): merged through pricing scheme
 ## Next
 0. User checks in game: station Journal popup + Write onto blank, journal designs, recipes (#69/#70), tuner 2a.
 0b. In game: Voided star scale + layer range (#81; armor anchor needs a scale), Iris path (anchor ignored), echoing blooms, twinkling sizes.
-0c. Step 3 adds (`dust-tuner.md` "Tuner additions", mock v189): load a
-   dust (modify free but new materials, or craft new; specials too), Tune page "copy from" slot, Pulsing fade stops.
+0c. Step 3 adds (`dust-tuner.md` "Tuner additions", mock v189): load a dust, Tune "copy from" slot, Pulsing fade stops.
 1. Step 3 (block + screen; sync pigments + tuning incl. `mix_lightness` to clients, map the bill to items, lenient param names).
    Step 3 screen must match the v178 + v189 mockups. Journal gaps: workbench mock (v187) lacks runs + Extras (user wants it updated), tuner loading, tuned dust preview, mortar parts, Dust Tuner icon/recipe once the block exists. Advancements last.
 2. Station polish (mocked v106): no swatch digits, "Shades" preview, < > arrows; step 4 (3D viewer); drafts in docs/plans.
