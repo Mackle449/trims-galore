@@ -41,6 +41,28 @@ public final class VoidedShaderPatch {
 		}
 		""".formatted(COLORS_SAMPLER, VoidedColors.TEXELS, VoidedColors.TEXELS + 1, "8192.0");
 
+	/** Star scale and the star layer range (texels 33 and 34 of the strip, see {@link VoidedColors#STRIP_TEXELS}). */
+	private static final String SETTINGS_FUNCTIONS = """
+
+		float trimsgalore_starScale() {
+		    vec3 t = texelFetch(%1$s, ivec2(%2$d, 0), 0).rgb;
+		    return floor(t.r * 65280.0 + t.g * 255.0 + 0.5) / %3$s;
+		}
+
+		ivec2 trimsgalore_layerRange() {
+		    vec3 t = texelFetch(%1$s, ivec2(%4$d, 0), 0).rgb;
+		    return ivec2(int(floor(t.g * 255.0 + 0.5)) + 1, %5$d - int(floor(t.b * 255.0 + 0.5)));
+		}
+
+		vec4 trimsgalore_scaled(vec4 p) {
+		    return vec4(p.xy / trimsgalore_starScale(), p.zw);
+		}
+		""".formatted(COLORS_SAMPLER, VoidedColors.TEXELS + 2, "8192.0", VoidedColors.TEXELS + 1, VoidedColors.STAR_LAYERS);
+
+	private static final Pattern STAR_LOOP = Pattern.compile("for\\s*\\(\\s*int\\s+i\\s*=\\s*0\\s*;\\s*i\\s*<\\s*PORTAL_LAYERS\\s*;\\s*i\\s*\\+\\+\\s*\\)\\s*\\{");
+	private static final Pattern SKY_SAMPLE = Pattern.compile("textureProj\\s*\\(\\s*Sampler0\\s*,\\s*texProj0\\s*\\)");
+	private static final Pattern STAR_SAMPLE = Pattern.compile("texProj0(\\s*\\*\\s*end_portal_layer)");
+
 	private static final Pattern POSITION_IN = Pattern.compile("layout\\s*\\(\\s*location\\s*=\\s*0\\s*\\)\\s*in\\s+vec3\\s+Position\\s*;");
 	private static final Pattern TEX_PROJ = Pattern.compile("texProj0\\s*=\\s*projection_from_position\\s*\\(\\s*gl_Position\\s*\\)\\s*;");
 
@@ -62,12 +84,23 @@ public final class VoidedShaderPatch {
 			return Optional.empty();
 		}
 		out = GAME_TIME.matcher(out).replaceAll("(GameTime * trimsgalore_starSpeed())");
+		// Star scale divides the star-space coordinate (xy; w stays, it is the projection) for the sky and every layer, and
+		// the layer range skips star layer k = i + 1 outside min..max (the sky always draws), as the workbench does.
+		Matcher loop = STAR_LOOP.matcher(out);
+		if (!loop.find() || !SKY_SAMPLE.matcher(out).find() || !STAR_SAMPLE.matcher(out).find()) {
+			return Optional.empty();
+		}
+		out = out.substring(0, loop.end())
+			+ "\n        if (i + 1 < trimsgalore_layerRange().x || i + 1 > trimsgalore_layerRange().y) {\n            continue;\n        }"
+			+ out.substring(loop.end());
+		out = SKY_SAMPLE.matcher(out).replaceAll("textureProj(Sampler0, trimsgalore_scaled(texProj0))");
+		out = STAR_SAMPLE.matcher(out).replaceAll("trimsgalore_scaled(texProj0)$1");
 		out = COLORS_USE.matcher(out).replaceAll("trimsgalore_layerColor(");
 		// COLORS[x] -> trimsgalore_layerColor(x]: close the call where the subscript closed.
 		out = out.replaceAll("trimsgalore_layerColor\\(([^\\]]*)\\]", "trimsgalore_layerColor(int($1))");
 		Matcher sampler = LAST_SAMPLER.matcher(out);
 		sampler.find();
-		return Optional.of(out.substring(0, sampler.end()) + "\n" + LOOKUP + SPEED_FUNCTION + out.substring(sampler.end()));
+		return Optional.of(out.substring(0, sampler.end()) + "\n" + LOOKUP + SPEED_FUNCTION + SETTINGS_FUNCTIONS + out.substring(sampler.end()));
 	}
 
 	/**

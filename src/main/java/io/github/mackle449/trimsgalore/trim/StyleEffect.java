@@ -398,7 +398,8 @@ public sealed interface StyleEffect {
 	 * {@code brightness} (default 2, up to 8). Special = a preset palette of vanilla's own layer colors at brightness 2
 	 * (client {@code SpecialPresets}). Screen-fixed, ignores world light, the trim's own shades ignored.
 	 */
-	record EndPortal(float brightness, int nearestShade, int farthestShade, float starSpeed, int layers, Anchor anchor)
+	record EndPortal(float brightness, int nearestShade, int farthestShade, float starSpeed, float starScale, int layerMin,
+		int layerMax, Anchor anchor)
 		implements StyleEffect {
 		/** What the stars hold still against: the {@code screen} (vanilla's portal, standard) or the {@code armor} piece. */
 		public enum Anchor implements StringRepresentable {
@@ -420,8 +421,14 @@ public sealed interface StyleEffect {
 		/** Vanilla speed (1x GameTime). */
 		public static final float DEFAULT_STAR_SPEED = 1.0f;
 		public static final float MAX_STAR_SPEED = 8.0f;
-		/** All of vanilla's 15 star layers. */
-		public static final int DEFAULT_LAYERS = 15;
+		/** Star scale: 1 = vanilla's size; above 1 the stars are drawn bigger. */
+		public static final float DEFAULT_STAR_SCALE = 1.0f;
+		public static final float MIN_STAR_SCALE = 0.25f;
+		public static final float MAX_STAR_SCALE = 4.0f;
+		/** Vanilla's 15 star layers; the drawn range is {@code layerMin}-{@code layerMax} (min above max shows only the sky). */
+		public static final int STAR_LAYERS = 15;
+		public static final int DEFAULT_LAYER_MIN = 1;
+		public static final int DEFAULT_LAYER_MAX = STAR_LAYERS;
 
 		public static final float DEFAULT_BRIGHTNESS = 2.0f;
 		public static final float MAX_BRIGHTNESS = 8.0f;
@@ -440,16 +447,20 @@ public sealed interface StyleEffect {
 
 		public EndPortal {
 			require(starSpeed > 0 && starSpeed <= MAX_STAR_SPEED, "star_speed must be in (0, " + MAX_STAR_SPEED + "], got " + starSpeed);
-			require(layers >= 1 && layers <= DEFAULT_LAYERS, "layers must be 1-" + DEFAULT_LAYERS + ", got " + layers);
+			require(starScale >= MIN_STAR_SCALE && starScale <= MAX_STAR_SCALE,
+				"star_scale must be in [" + MIN_STAR_SCALE + ", " + MAX_STAR_SCALE + "], got " + starScale);
+			require(layerMin >= 1 && layerMin <= STAR_LAYERS, "layer_min must be 1-" + STAR_LAYERS + ", got " + layerMin);
+			require(layerMax >= 1 && layerMax <= STAR_LAYERS, "layer_max must be 1-" + STAR_LAYERS + ", got " + layerMax);
 			require(anchor != null, "anchor must be set");
 			require(validBrightness(brightness), "brightness must be in (0, " + MAX_BRIGHTNESS + "], got " + brightness);
 			require(nearestShade >= 0 && nearestShade <= 7, "nearest_shade must be 0-7, got " + nearestShade);
 			require(farthestShade >= 0 && farthestShade <= 7, "farthest_shade must be 0-7, got " + farthestShade);
 		}
 
-		/** The given brightness and layer shades at vanilla speed, all layers, anchored to the screen. */
+		/** The given brightness and layer shades at vanilla speed and scale, all layers, anchored to the screen. */
 		public EndPortal(float brightness, int nearestShade, int farthestShade) {
-			this(brightness, nearestShade, farthestShade, DEFAULT_STAR_SPEED, DEFAULT_LAYERS, Anchor.SCREEN);
+			this(brightness, nearestShade, farthestShade, DEFAULT_STAR_SPEED, DEFAULT_STAR_SCALE, DEFAULT_LAYER_MIN,
+				DEFAULT_LAYER_MAX, Anchor.SCREEN);
 		}
 
 		/** The given brightness at the standard layer shades (0 nearest, 7 farthest). */

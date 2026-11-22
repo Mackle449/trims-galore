@@ -25,14 +25,23 @@ public final class VoidedColors {
 	/**
 	 * Texels in the whole strip: the colors, then two more carrying the style's per-draw settings (a texture instead of a
 	 * custom uniform, which a render type can't bind without a mixin): texel 32 = (star speed hi byte, anchor flag, 0),
-	 * texel 33 = star speed lo byte. Speed is {@code v / RANGE} in 16 bits like a color channel; the flag is 255 for
-	 * "armor". A color array of {@link #LAYERS} x 3 floats means speed 1, screen; two more floats are speed and anchor.
+	 * texel 33 = (star speed lo byte, {@code layerMin - 1}, {@code 15 - layerMax}), texel 34 = (star scale hi byte, lo byte, 0).
+	 * Speed is {@code round(v * 8192)} in 16 bits (scale likewise); the flag is 255 for "armor"; the layer range is stored
+	 * as offsets so the defaults (1 and 15) leave texels 32 and 33 as they were before the range existed. A color array of
+	 * {@link #LAYERS} x 3 floats means speed 1, screen, scale 1, layers 1-15; five more floats are speed, anchor, scale,
+	 * layer min and layer max (a 50-float array, from before scale and range, means their defaults).
 	 */
-	public static final int STRIP_TEXELS = TEXELS + 2;
+	public static final int STRIP_TEXELS = TEXELS + 3;
+	/** Star scale is stored the same way as speed ({@link #SPEED_SCALE}); 4 gives 32768. */
+	public static final double SCALE_SCALE = 8192.0;
+	/** Star layers the shader loops over (1-based layer k = loop index + 1): the range 1-15 of {@code StyleEffect.EndPortal}. */
+	public static final int STAR_LAYERS = 15;
 	/** Star speed is stored as {@code round(speed * 8192)} in 16 bits (a power of two, so speed 1 is exact; 8 clamps to 65535). */
 	public static final double SPEED_SCALE = 8192.0;
-	/** Floats in a color array that also carries the settings: 48 colors, star speed, anchor (1 = armor). */
-	public static final int WITH_SETTINGS = LAYERS * 3 + 2;
+	/** Floats in a color array that also carries the speed and anchor (from before scale and range existed). */
+	public static final int WITH_SPEED_ANCHOR = LAYERS * 3 + 2;
+	/** Floats in a color array that carries every setting: 48 colors, star speed, anchor (1 = armor), scale, layer min, layer max. */
+	public static final int WITH_SETTINGS = LAYERS * 3 + 5;
 
 	private VoidedColors() {
 	}
@@ -61,20 +70,8 @@ public final class VoidedColors {
 
 	/** As above with the nearest and farthest layer shades of the style ({@link #shadeIndex(int, int, int)}). */
 	public static float[] layerColors(TrimPalette palette, float[] vanilla, float brightness, int nearest, int farthest) {
-		return layerColors(palette, vanilla, brightness, nearest, farthest, LAYERS - 1);
-	}
-
-	/**
-	 * As above with {@code layers} (1-15) star layers: layers at or past the count (the sky, layer 0, always stays) get a
-	 * black tint (the workbench {@code epTints}).
-	 */
-	public static float[] layerColors(TrimPalette palette, float[] vanilla, float brightness, int nearest, int farthest, int layers) {
 		float[] out = new float[LAYERS * 3];
 		for (int i = 0; i < LAYERS; i++) {
-			// All 15 star layers (the default) change nothing: the shader never reads layer 15, so it stays as it was.
-			if (layers < LAYERS - 1 && i > 0 && i >= layers) {
-				continue; // black: out stays 0
-			}
 			int argb = palette.color(shadeIndex(i, nearest, farthest));
 			double r = BlendPaletteResolver.srgbToLinear(ARGB.red(argb));
 			double g = BlendPaletteResolver.srgbToLinear(ARGB.green(argb));
@@ -109,12 +106,33 @@ public final class VoidedColors {
 			out[i * 2] = ARGB.color(255, hi[0], hi[1], hi[2]);
 			out[i * 2 + 1] = ARGB.color(255, lo[0], lo[1], lo[2]);
 		}
-		float speed = colors.length >= WITH_SETTINGS ? colors[LAYERS * 3] : 1f;
-		boolean armor = colors.length >= WITH_SETTINGS && colors[LAYERS * 3 + 1] > 0.5f;
+		float speed = colors.length >= WITH_SPEED_ANCHOR ? colors[LAYERS * 3] : 1f;
+		boolean armor = colors.length >= WITH_SPEED_ANCHOR && colors[LAYERS * 3 + 1] > 0.5f;
+		boolean full = colors.length >= WITH_SETTINGS;
+		float scale = full ? colors[LAYERS * 3 + 2] : 1f;
+		int min = full ? Math.clamp(Math.round(colors[LAYERS * 3 + 3]), 1, STAR_LAYERS) : 1;
+		int max = full ? Math.clamp(Math.round(colors[LAYERS * 3 + 4]), 1, STAR_LAYERS) : STAR_LAYERS;
 		int q = (int) Math.round(Math.clamp(speed * SPEED_SCALE, 0.0, 65535.0));
 		out[TEXELS] = ARGB.color(255, q >> 8, armor ? 255 : 0, 0);
-		out[TEXELS + 1] = ARGB.color(255, q & 0xFF, 0, 0);
+		out[TEXELS + 1] = ARGB.color(255, q & 0xFF, min - 1, STAR_LAYERS - max);
+		int s = (int) Math.round(Math.clamp(scale * SCALE_SCALE, 0.0, 65535.0));
+		out[TEXELS + 2] = ARGB.color(255, s >> 8, s & 0xFF, 0);
 		return out;
+	}
+
+	/** The star scale a strip carries (for tests; what the shader decodes from texel 34). */
+	public static float decodeScale(int[] texels) {
+		return (float) ((ARGB.red(texels[TEXELS + 2]) * 256 + ARGB.green(texels[TEXELS + 2])) / SCALE_SCALE);
+	}
+
+	/** The first star layer (1-based) a strip draws. */
+	public static int decodeLayerMin(int[] texels) {
+		return ARGB.green(texels[TEXELS + 1]) + 1;
+	}
+
+	/** The last star layer (1-based) a strip draws. */
+	public static int decodeLayerMax(int[] texels) {
+		return STAR_LAYERS - ARGB.blue(texels[TEXELS + 1]);
 	}
 
 	/** The star speed a strip carries (for tests; what the shader decodes from texels 32 and 33). */
@@ -127,11 +145,22 @@ public final class VoidedColors {
 		return ARGB.green(texels[TEXELS]) > 127;
 	}
 
-	/** {@code colors} (48 floats) with the settings appended: star speed and anchor (true = armor). */
+	/** {@code colors} (48 floats) with the settings appended at the defaults for scale and layer range. */
 	public static float[] withSettings(float[] colors, float starSpeed, boolean armor) {
+		return withSettings(colors, starSpeed, armor, 1f, 1, STAR_LAYERS);
+	}
+
+	/**
+	 * {@code colors} (48 floats) with the settings appended: star speed, anchor (true = armor), star scale and the star
+	 * layer range {@code layerMin}-{@code layerMax} (1-15; min above max draws only the sky).
+	 */
+	public static float[] withSettings(float[] colors, float starSpeed, boolean armor, float starScale, int layerMin, int layerMax) {
 		float[] out = java.util.Arrays.copyOf(colors, WITH_SETTINGS);
 		out[LAYERS * 3] = starSpeed;
 		out[LAYERS * 3 + 1] = armor ? 1f : 0f;
+		out[LAYERS * 3 + 2] = starScale;
+		out[LAYERS * 3 + 3] = layerMin;
+		out[LAYERS * 3 + 4] = layerMax;
 		return out;
 	}
 

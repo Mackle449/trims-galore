@@ -30,7 +30,19 @@
 			"max": 7,
 			"default": 7
 		},
-		"layers": {
+		"star_scale": {
+			"type": "float",
+			"min": 0.25,
+			"max": 4,
+			"default": 1
+		},
+		"layer_min": {
+			"type": "int",
+			"min": 1,
+			"max": 15,
+			"default": 1
+		},
+		"layer_max": {
 			"type": "int",
 			"min": 1,
 			"max": 15,

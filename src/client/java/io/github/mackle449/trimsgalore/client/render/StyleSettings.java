@@ -74,7 +74,9 @@ public final class StyleSettings {
 				(float) clamp(number(p, "brightness", e.brightness()), 0.01, StyleEffect.EndPortal.MAX_BRIGHTNESS),
 				shade(p, "nearest_shade", e.nearestShade()), shade(p, "farthest_shade", e.farthestShade()),
 				(float) clamp(number(p, "star_speed", e.starSpeed()), 0.01, StyleEffect.EndPortal.MAX_STAR_SPEED),
-				Math.clamp(integer(p, "layers", e.layers()), 1, StyleEffect.EndPortal.DEFAULT_LAYERS),
+				(float) clamp(number(p, "star_scale", e.starScale()), StyleEffect.EndPortal.MIN_STAR_SCALE, StyleEffect.EndPortal.MAX_STAR_SCALE),
+				Math.clamp(integer(p, "layer_min", e.layerMin()), 1, StyleEffect.EndPortal.STAR_LAYERS),
+				Math.clamp(integer(p, "layer_max", e.layerMax()), 1, StyleEffect.EndPortal.STAR_LAYERS),
 				word(p, "anchor", StyleEffect.EndPortal.Anchor.values(), e.anchor()));
 			case StyleEffect.Echoing e -> new StyleEffect.Echoing(e.source(),
 				(float) atLeast(number(p, "bloom_speed", e.bloomSpeed()), 0.01),

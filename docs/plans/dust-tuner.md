@@ -251,3 +251,26 @@ the game ports it exactly (pinned JUnit).
   palette = its material only; a two-material gradient where tolerance saves a third material; reuse order (an
   earlier pick decides a later shade's tie); linear in n; gem once per craft; neon still approximated. One test for
   coal on the station/mortar path; one for the styling recipe needing the shard.
+
+## Tuner additions (user, 2026-11-22)
+- **Color cycling on your own palette** = Pulsing "fade between colors" (color stops over palette entries); it must
+  ship in step 3 with the color-stop timeline (the renderer already accepts `fade`, drawn as slide until then).
+- **Voided:** add **star scale** (stars fixed to the armor need it; untuned in game); star speed up to 8 (the game
+  already allows 8; the workbench must match); **star layers become a min/max range** (layers outside it hidden)
+  instead of a single count (1-15 each; the sky always stays). Workbench v188: star scale 0.25-4, default 1, on both
+  anchors (stars drawn bigger above 1); star speed 0.25-8; min above max = sky only (flagged). Game: `layers` ->
+  `layer_min`/`layer_max`, new `star_scale`.
+- **Load a dust (step 3):** placing any dust in the tuner loads its current settings (palette, style, glow, advanced).
+  The player then either **modifies that dust** with the changes or **crafts new dust** with them. Special dusts load
+  the same way, their preset settings shown (replaces "no gem load": special settings are no longer hidden in the
+  tuner; the stylish gem stays the only way to make one). **Modifying is free** except materials the new design adds
+  (a pigment material or style additive the dust lacked, glow ink sac); no stylish gem or shards base cost.
+- **Copy a tune (step 3):** the Tune armor page gets a "copy from" slot; a tuned piece there loads its style, glow and
+  advanced settings onto the target piece (the target keeps its palette); Apply stays free.
+- Mock v189: dust slot right of the dust preview (count shown); with a dust in, Craft shrinks and Modify appears beside
+  it; hovering Modify switches "Needs" to "Modify needs". Tune page: target slot < copy-from slot.
+
+## Gaps kept for later discussion (2026-11-22)
+Most texels use shades 0-2 (shades 3-7 barely show; no two-tone control); vivid colors unreachable (dyes as
+pigments?); no style combining (layer stack); glow all-or-nothing (per-shade glow); no set coordination (offset /
+wave across pieces); sparkle color can't be a free pick.

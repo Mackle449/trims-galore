@@ -286,33 +286,60 @@ class TunerStep2bTest {
 	void voidedStarSpeedAnchorAndLayersAreEffectiveSettings() {
 		StyleEffect.EndPortal standard = new StyleEffect.EndPortal();
 		assertEquals(1f, standard.starSpeed());
-		assertEquals(15, standard.layers());
+		assertEquals(1f, standard.starScale());
+		assertEquals(1, standard.layerMin());
+		assertEquals(15, standard.layerMax());
 		assertEquals(StyleEffect.EndPortal.Anchor.SCREEN, standard.anchor());
-		StyleEffect.EndPortal tuned = (StyleEffect.EndPortal) apply(standard, "star_speed", 3.0, "layers", 5, "anchor", "armor");
+		StyleEffect.EndPortal tuned = (StyleEffect.EndPortal) apply(standard, "star_speed", 3.0, "star_scale", 2.0, "layer_min", 4, "layer_max", 9, "anchor", "armor");
 		assertEquals(3f, tuned.starSpeed());
-		assertEquals(5, tuned.layers());
+		assertEquals(2f, tuned.starScale());
+		assertEquals(4, tuned.layerMin());
+		assertEquals(9, tuned.layerMax());
 		assertEquals(StyleEffect.EndPortal.Anchor.ARMOR, tuned.anchor());
-		assertEquals(standard, apply(standard, "star_speed", 1.0, "layers", 15, "anchor", "screen"));
+		assertEquals(standard, apply(standard, "star_speed", 1.0, "star_scale", 1.0, "layer_min", 1, "layer_max", 15, "anchor", "screen"));
+		// Out-of-range values clamp; min above max is allowed (only the sky shows).
+		StyleEffect.EndPortal clamped = (StyleEffect.EndPortal) apply(standard, "star_scale", 9.0, "layer_min", 99, "layer_max", 0);
+		assertEquals(4f, clamped.starScale());
+		assertEquals(15, clamped.layerMin());
+		assertEquals(1, clamped.layerMax());
+		// An old stored "layers" param is ignored (the range stays at its defaults).
+		assertEquals(standard, apply(standard, "layers", 5.0));
 		assertNotEquals(standard, tuned);
 	}
 
 	@Test
-	void voidedLayersAtOrPastTheCountAreBlack() {
-		float[] all = VoidedColors.layerColors(PAL, VANILLA, 2f);
-		assertArrayEquals(all, VoidedColors.layerColors(PAL, VANILLA, 2f, 0, 7, 15), "15 layers = today");
-		float[] five = VoidedColors.layerColors(PAL, VANILLA, 2f, 0, 7, 5);
-		for (int i = 0; i < VoidedColors.LAYERS; i++) {
-			for (int c = 0; c < 3; c++) {
-				if (i < 5) {
-					assertEquals(all[i * 3 + c], five[i * 3 + c], 0f, "layer " + i + " is kept");
-				} else {
-					assertEquals(0f, five[i * 3 + c], 0f, "layer " + i + " is black");
-				}
-			}
-		}
-		// One layer keeps only the sky layer's color.
-		float[] one = VoidedColors.layerColors(PAL, VANILLA, 2f, 0, 7, 1);
-		assertTrue(one[0] > 0 && one[3] == 0 && one[45] == 0);
+	void voidedStarScaleAndLayerRangeRoundTripThroughTheStrip() {
+		float[] colors = VoidedColors.layerColors(PAL, VANILLA, 2f);
+		int[] strip = VoidedColors.encode(VoidedColors.withSettings(colors, 3f, true, 2f, 4, 9));
+		assertEquals(2f, VoidedColors.decodeScale(strip), 1e-6);
+		assertEquals(4, VoidedColors.decodeLayerMin(strip));
+		assertEquals(9, VoidedColors.decodeLayerMax(strip));
+		assertEquals(3f, VoidedColors.decodeSpeed(strip), 1e-3, "speed and anchor are unaffected");
+		assertTrue(VoidedColors.decodeArmor(strip));
+		int[] extremes = VoidedColors.encode(VoidedColors.withSettings(colors, 1f, false, 0.25f, 15, 1));
+		assertEquals(0.25f, VoidedColors.decodeScale(extremes), 1e-6);
+		assertEquals(15, VoidedColors.decodeLayerMin(extremes));
+		assertEquals(1, VoidedColors.decodeLayerMax(extremes), "min above max survives (the shader then draws only the sky)");
+		assertEquals(4f, VoidedColors.decodeScale(VoidedColors.encode(VoidedColors.withSettings(colors, 1f, false, 4f, 1, 15))), 1e-6);
+		assertFalse(Arrays.equals(strip, extremes));
+	}
+
+	@Test
+	void voidedDefaultSettingsEncodeLikeTheStandardLookAndToday() {
+		StyleEffect.EndPortal standard = new StyleEffect.EndPortal();
+		float[] colors = VoidedColors.layerColors(PAL, VANILLA, 2f);
+		int[] defaults = VoidedColors.encode(VoidedColors.withSettings(colors, standard.starSpeed(),
+			standard.anchor() == StyleEffect.EndPortal.Anchor.ARMOR, standard.starScale(), standard.layerMin(), standard.layerMax()));
+		assertArrayEquals(VoidedColors.encode(colors), defaults, "the standard settings are the no-settings strip");
+		assertArrayEquals(VoidedColors.encode(VoidedColors.withSettings(colors, 1f, false)), defaults);
+		// Texels 0-33 are exactly what they were before scale and range existed: colors, (speed hi, 0, 0), (speed lo, 0, 0).
+		assertEquals(0xFF200000, defaults[VoidedColors.TEXELS]);
+		assertEquals(0xFF000000, defaults[VoidedColors.TEXELS + 1]);
+		assertEquals(1f, VoidedColors.decodeScale(defaults));
+		assertEquals(1, VoidedColors.decodeLayerMin(defaults));
+		assertEquals(15, VoidedColors.decodeLayerMax(defaults));
+		// The layer colors no longer hide layers: the range does it in the shader.
+		assertArrayEquals(colors, VoidedColors.decode(defaults), VoidedColors.RANGE / 65535f);
 	}
 
 	@Test
@@ -345,6 +372,9 @@ class TunerStep2bTest {
 		assertTrue(patched.contains("(GameTime * trimsgalore_starSpeed())"), "star speed scales the shader's game time");
 		assertFalse(patched.replace("(GameTime * trimsgalore_starSpeed())", "").contains("GameTime *"), patched);
 		assertTrue(patched.contains("float trimsgalore_starSpeed()"));
+		assertTrue(patched.contains("textureProj(Sampler0, trimsgalore_scaled(texProj0))"), "the sky is scaled too");
+		assertTrue(patched.contains("trimsgalore_scaled(texProj0) * end_portal_layer(float(i + 1))"), "so is every star layer");
+		assertTrue(patched.contains("if (i + 1 < trimsgalore_layerRange().x || i + 1 > trimsgalore_layerRange().y)"), "the range skips layers");
 		String vertex = VoidedShaderPatch.patchVertex(read("/assets/minecraft/shaders/core/rendertype_end_portal.vsh")).orElseThrow();
 		assertTrue(vertex.contains("in vec2 UV0;") && vertex.contains("texProj0 = vec4(UV0, 0.0, 1.0);"), vertex);
 		assertTrue(vertex.contains("projection_from_position(gl_Position)"), "the screen position stays the default");

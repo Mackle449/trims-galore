@@ -40,7 +40,7 @@ import net.minecraft.world.item.equipment.trim.TrimPatterns;
 
 /**
  * Dust Tuner step 2b, one look: a player wears four pieces with non-default {@code style_params}, one style each (helmet:
- * Pulsing loop + linear; chestplate: Twinkling blink + bloom + random colors + world light; leggings: Voided 5 layers, 3x
+ * Pulsing loop + linear; chestplate: Twinkling blink + bloom + random colors + world light; leggings: Voided layers 4-9, 2x scale, 3x
  * stars, anchored to the armor; boots: Echoing palette blooms, idle pulse 20, 4x breathing, no footstep blooms), seen from
  * the front. Light assertions (the pipeline compiled, the styled shot differs from the plain one and from itself a
  * moment later); the screenshot ({@code tuner-step2b-screenshots/worn_four_styles.png}) is for review by eye.
@@ -95,7 +95,7 @@ public class TunerStep2bClientGameTest implements FabricClientGameTest {
 		ItemStack chest = trimmed(Items.IRON_CHESTPLATE, pattern, new PaletteSource.Colors(GOLD), twinkling,
 			params("shape", "blink", "size", "bloom", "color", "random", "glow", 0, "sparkles_per_tick", 40, "sparkle_ticks", 14));
 		ItemStack legs = trimmed(Items.IRON_LEGGINGS, pattern, new PaletteSource.Colors(BLUE), voided,
-			params("layers", 5, "star_speed", 3, "anchor", "armor", "brightness", 3));
+			params("star_scale", 2, "layer_min", 4, "layer_max", 9, "star_speed", 3, "anchor", "armor", "brightness", 3));
 		ItemStack boots = trimmed(Items.IRON_BOOTS, pattern, new PaletteSource.Colors(GOLD), echoing,
 			params("bloom_color", "palette", "bloom_shade", 2, "idle_pulse_ticks", 20, "breathing_speed", 4, "bloom_footsteps", 0));
 		for (ItemStack stack : List.of(helmet, chest, legs, boots)) {
