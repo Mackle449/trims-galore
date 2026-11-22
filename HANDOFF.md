@@ -23,18 +23,21 @@ Progression (`docs/plans/progression-roadmap.md`): merged through pricing scheme
 - 2026-11-20 (user): journal = Apotheosis-style categories -> entries, plain guide voice + one in-world line per
   category; sprite = user's own art (workbench db `sprites/journal`, 2026-11-22); screen = vanilla page mirrored to a spread (v185).
 ## Done (newest first, keep the last few)
+- 2026-11-22 #81 Voided `star_scale` (0.25-4) + `layer_min`/`layer_max` (replace `layers`; old param ignored); strip 35 texels
+  (33 = speed lo, min-1, 15-max; 34 = scale x8192); defaults encode as before. Workbench v188 matches.
 - 2026-11-22 #80 journal item icon = user's own art (pulled from workbench db `sprites/journal`).
 - 2026-11-20 #79 journal runs: entry `"continues": true` chains it to the previous (new page + title, paging/counter
   span the run, locked entries skipped; `Category.run`, `JournalLayout.layoutRun`); The Journal = one run; new `extras` category (coal).
-- 2026-11-20 #78 journal screen = categories -> entries from `assets/trimsgalore/journal/book.json` (JournalBook +
-  JournalLayout; levels from knowledge_levels refs; lenient parse), own item sprite + vanilla-page spread. Mock v187.
+
 ## Next
 0. User checks in game: station Journal popup + Write onto blank, journal designs, recipes (#69/#70), tuner 2a.
-0b. In game: voided anchor=armor star scale (untuned), Iris path (anchor ignored), echoing blooms, twinkling sizes.
+0b. In game: Voided star scale + layer range (#81; armor anchor needs a scale), Iris path (anchor ignored), echoing blooms, twinkling sizes.
+0c. Step 3 adds (`dust-tuner.md` "Tuner additions", mock v189): load a
+   dust (modify free but new materials, or craft new; specials too), Tune page "copy from" slot, Pulsing fade stops.
 1. Step 3 (block + screen; sync pigments + tuning incl. `mix_lightness` to clients, map the bill to items, lenient param names).
-   Step 3 screen must match the v178 mockup. Journal gaps: workbench mock (v187) lacks runs + Extras (user wants it updated), tuner loading, tuned dust preview, mortar parts, Dust Tuner icon/recipe once the block exists. Advancements last.
+   Step 3 screen must match the v178 + v189 mockups. Journal gaps: workbench mock (v187) lacks runs + Extras (user wants it updated), tuner loading, tuned dust preview, mortar parts, Dust Tuner icon/recipe once the block exists. Advancements last.
 2. Station polish (mocked v106): no swatch digits, "Shades" preview, < > arrows; step 4 (3D viewer); drafts in docs/plans.
-3. Textures: user draws in workbench Paint (db `sprites`, pulled to repo). Workbench (v185; Paint: stylish_gem, trim shards may be redrawn): https://claude.ai/artifact/GYzpwdBMmn2zx4cJGn34gx
+3. Textures: user draws in workbench Paint (db `sprites`, pulled to repo). Workbench (v189; Paint: stylish_gem, trim shards may be redrawn): https://claude.ai/artifact/GYzpwdBMmn2zx4cJGn34gx
 
 ## Gotchas / don'ts
 - See `docs/claude/architecture.md` (data, wire ids, mixins, tests; <= 80 lines). Client GameTest screenshots live
