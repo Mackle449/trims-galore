@@ -17,7 +17,8 @@
 			"io.github.mackle449.trimsgalore.gametest.KnowledgeGameTests",
 			"io.github.mackle449.trimsgalore.gametest.JournalGameTests",
 			"io.github.mackle449.trimsgalore.gametest.GrindstoneGameTests",
-			"io.github.mackle449.trimsgalore.gametest.TunerGameTests"
+			"io.github.mackle449.trimsgalore.gametest.TunerGameTests",
+			"io.github.mackle449.trimsgalore.gametest.TrimmedLootGameTests"
 		],
 		"fabric-client-gametest": [
 			"io.github.mackle449.trimsgalore.gametest.TrimPixelIdentityClientGameTest",

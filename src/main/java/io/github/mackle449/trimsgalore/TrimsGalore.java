@@ -2,6 +2,7 @@ package io.github.mackle449.trimsgalore;
 
 import io.github.mackle449.trimsgalore.command.TrimsGaloreCommands;
 import io.github.mackle449.trimsgalore.journal.Journal;
+import io.github.mackle449.trimsgalore.loot.TrimmedLoot;
 import io.github.mackle449.trimsgalore.grindstone.ShardRules;
 import io.github.mackle449.trimsgalore.knowledge.Knowledge;
 import io.github.mackle449.trimsgalore.pricing.DustTuning;
@@ -38,6 +39,7 @@ public class TrimsGalore implements ModInitializer {
 		Knowledge.register();
 		Journal.register();
 		ShardRules.register();
+		TrimmedLoot.register();
 		PigmentTable.register();
 		DustTuning.register();
 		TrimsGaloreCommands.register();
