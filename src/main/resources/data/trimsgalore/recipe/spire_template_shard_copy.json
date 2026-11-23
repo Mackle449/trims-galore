@@ -1,0 +1,13 @@
+{
+	"type": "minecraft:crafting_shapeless",
+	"category": "misc",
+	"ingredients": [
+		"minecraft:spire_armor_trim_smithing_template",
+		"minecraft:purpur_block",
+		"trimsgalore:trim_shards"
+	],
+	"result": {
+		"id": "minecraft:spire_armor_trim_smithing_template",
+		"count": 2
+	}
+}

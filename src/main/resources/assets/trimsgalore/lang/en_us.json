@@ -150,7 +150,7 @@
 	"screen.trimsgalore.journal.book.shards.special": "Special Dust",
 	"screen.trimsgalore.journal.book.shards.title": "Trim Shards",
 	"screen.trimsgalore.journal.book.shards.flavor": "An old trim doesn't simply vanish. Ground off, it leaves something behind.",
-	"screen.trimsgalore.journal.book.shards.intro": "Trim shards come from grinding trims off armor. They pay for styles, stylish gems and the Trimming Station.",
+	"screen.trimsgalore.journal.book.shards.intro": "Trim shards come from grinding trims off armor. They pay for styles, stylish gems and the Trimming Station. They also copy templates: put a template, the block its vanilla copy recipe uses and one shard together, anywhere in the crafting grid, and you get two templates back.",
 	"screen.trimsgalore.journal.book.styles.slime.0": "A slimeball turns the trim into a slow ooze. Drops gather along the pattern's edges, stretch and fall, then the trim fills back in.",
 	"screen.trimsgalore.journal.book.styles.slime.0.flavor": "Swamp folk swore their armor was alive. It was only slime, mostly.",
 	"screen.trimsgalore.journal.book.styles.slime": "Slime",
