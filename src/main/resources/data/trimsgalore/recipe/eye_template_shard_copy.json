@@ -1,0 +1,13 @@
+{
+	"type": "minecraft:crafting_shapeless",
+	"category": "misc",
+	"ingredients": [
+		"minecraft:eye_armor_trim_smithing_template",
+		"minecraft:end_stone",
+		"trimsgalore:trim_shards"
+	],
+	"result": {
+		"id": "minecraft:eye_armor_trim_smithing_template",
+		"count": 2
+	}
+}
