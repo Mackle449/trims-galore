@@ -259,7 +259,8 @@ final class JournalChapters {
 
 		Recipe gem() {
 			Slot s = item(TrimsGaloreItems.TRIM_SHARDS);
-			return new Recipe(title("gem"), Kind.CRAFT, grid(Slot.EMPTY, s, Slot.EMPTY, s, item(Items.DIAMOND), s, Slot.EMPTY, s, Slot.EMPTY),
+			Slot d = item(Items.DIAMOND);
+			return new Recipe(title("gem"), Kind.CRAFT, grid(Slot.EMPTY, d, Slot.EMPTY, s, Slot.EMPTY, s, Slot.EMPTY, d, Slot.EMPTY),
 				new ItemStack(TrimsGaloreItems.STYLISH_GEM), levels.specialLevel(), Optional.empty());
 		}
 

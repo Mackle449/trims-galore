@@ -2,9 +2,9 @@
 	"type": "minecraft:crafting_shaped",
 	"category": "misc",
 	"pattern": [
-		" E ",
-		"EDE",
-		" E "
+		" D ",
+		"E E",
+		" D "
 	],
 	"key": {
 		"E": "trimsgalore:trim_shards",

@@ -174,19 +174,19 @@ public class SpecialGameTests {
 	}
 
 	@GameTest
-	public void stylishGemRecipeIsDiamondInsideFourShards(GameTestHelper helper) {
+	public void stylishGemRecipeIsTwoDiamondsAndTwoShards(GameTestHelper helper) {
 		ItemStack shards = new ItemStack(TrimsGaloreItems.TRIM_SHARDS);
 		ItemStack diamond = new ItemStack(Items.DIAMOND);
-		CraftingInput good = grid(ItemStack.EMPTY, shards, ItemStack.EMPTY, shards, diamond, shards, ItemStack.EMPTY, shards);
+		CraftingInput good = grid(ItemStack.EMPTY, diamond, ItemStack.EMPTY, shards, ItemStack.EMPTY, shards, ItemStack.EMPTY, diamond);
 		var holder = helper.getLevel().recipeAccess().getRecipeFor(RecipeType.CRAFTING, good, helper.getLevel()).orElse(null);
 		helper.assertTrue(holder != null, "gem recipe did not match");
 		ItemStack out = holder.value().assemble(good);
 		helper.assertTrue(out.is(TrimsGaloreItems.STYLISH_GEM) && out.getCount() == 1, "crafted " + out);
-		// Corners filled, or a missing side, does not craft.
-		CraftingInput corner = grid(shards, shards, ItemStack.EMPTY, shards, diamond, shards, ItemStack.EMPTY, shards);
-		helper.assertTrue(helper.getLevel().recipeAccess().getRecipeFor(RecipeType.CRAFTING, corner, helper.getLevel()).isEmpty(), "corner matched");
-		CraftingInput missing = grid(ItemStack.EMPTY, shards, ItemStack.EMPTY, shards, diamond, shards);
-		helper.assertTrue(helper.getLevel().recipeAccess().getRecipeFor(RecipeType.CRAFTING, missing, helper.getLevel()).isEmpty(), "three sides matched");
+		// The old plus (diamond inside four shards) and a swapped diamond shape do not craft.
+		CraftingInput old = grid(ItemStack.EMPTY, shards, ItemStack.EMPTY, shards, diamond, shards, ItemStack.EMPTY, shards);
+		helper.assertTrue(helper.getLevel().recipeAccess().getRecipeFor(RecipeType.CRAFTING, old, helper.getLevel()).isEmpty(), "old plus matched");
+		CraftingInput swapped = grid(ItemStack.EMPTY, shards, ItemStack.EMPTY, diamond, ItemStack.EMPTY, diamond, ItemStack.EMPTY, shards);
+		helper.assertTrue(helper.getLevel().recipeAccess().getRecipeFor(RecipeType.CRAFTING, swapped, helper.getLevel()).isEmpty(), "swapped matched");
 		helper.succeed();
 	}
 
