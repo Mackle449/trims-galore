@@ -2,7 +2,7 @@
 _Updated: 2026-11-22 - at most 45 lines; update in place, don't append._
 
 ## Goal right now
-Progression (`docs/plans/progression-roadmap.md`): merged through pricing scheme C (#76). Next: steps 3-4.
+Progression (`docs/plans/progression-roadmap.md`): Dust Tuner step 3 merged (#82). Next: v190 port, step 4.
 
 ## Decisions for this phase (and why)
 - Cosmetics (user, 2026-11-10/11): every look change goes to the workbench artifact first (mockups artifact-only);
@@ -20,23 +20,24 @@ Progression (`docs/plans/progression-roadmap.md`): merged through pricing scheme
 - 2026-11-22 (user, v190 mocked, awaiting OK): custom design pixels clip to the WORN armor's own texture alpha (per
   material; chainmail holes clip too); editor dims cells the previewed armor lacks, blocks cells no armor covers;
   station armor cycle adds chainmail (+ turtle on helmet). Echoing heard blooms start on the face toward the sound
-  (`hitPoint`), heard steps strength max(0.5, 1-0.75d/8) without x0.6. Voided special preset too bright (brightness 2).
+  (`hitPoint`), heard steps strength max(0.5, 1-0.75d/8) without x0.6. Voided special preset brightness 1 (#85).
 ## Done (newest first, keep the last few)
+- 2026-11-22 #82 Dust Tuner block+screen (`tuner/`, `client/tuner/`): server re-prices, pays from adjacent openable
+  `#trimsgalore:tuner_storage`; tuned dust `trimsgalore:tuned {palette, params}`; Modify (special stays special);
+  Tune armor + copy-from; Pulsing color-stop timeline (`stops`/`curve`/`color_fade`); `PricingDataPayload`; dust
+  icons honor tuned params; plain dust grayscale (trim_base ramp).
+- 2026-11-22 #85 stylish gem texture (user art); Voided special brightness 2 -> 1 (workbench still 2: fix in v190 port).
 - 2026-11-22 #84 station swatches: colors only, no shade digits.
 - 2026-11-22 #83 mortar restyle of special dust costs a stylish gem (`special_item`/`special_count`), colored dust a shard.
-- 2026-11-22 #81 Voided `star_scale` (0.25-4) + `layer_min`/`layer_max` (replace `layers`; old param ignored); strip 35 texels
-  (33 = speed lo, min-1, 15-max; 34 = scale x8192); defaults encode as before. Workbench v188 matches.
-- 2026-11-22 #80 journal item icon = user's own art (pulled from workbench db `sprites/journal`).
 
 ## Next
-0. User checks in game: station Journal popup + Write onto blank, journal designs, recipes (#69/#70), tuner 2a.
-0b. In game: Voided star scale + layer range (#81; armor anchor needs a scale), Iris path (anchor ignored), echoing blooms, twinkling sizes.
+0. In game: Dust Tuner (#82), station Journal popup + Write, Voided scale/layers (#81), Iris path, twinkling sizes.
 0c. Museum test world: real checkout `run/saves/Trims Galore Museum` (`/function museum:build` rebuilds).
-1. PR #82 (Step 3 Dust Tuner, worker `tuner-step3`): reviewed + fixed; pending one client GameTest (Advanced + Tune
-   shots, Voided armor-anchor dust icon), then merge. Then: v190 game port (design clipping + echoing heard blooms),
-   Voided special brightness (`SpecialPresets.VOIDED_BRIGHTNESS`). Journal gaps: workbench mock (v187) lacks runs + Extras (user wants it updated), tuner loading, tuned dust preview, mortar parts, Dust Tuner icon/recipe once the block exists. Advancements last.
+1. Worker `shard-template-dup`: template + its vanilla dup block + 1 shard -> 2 (vanilla kept); new shards texture.
+   After user OKs v190: port design clipping + echoing heard blooms (+ station armor cycle, workbench Voided special 1).
+   Journal gaps: workbench mock (v187) lacks runs + Extras (user wants it updated), tuner loading, tuned dust preview, mortar parts, Dust Tuner icon/recipe once the block exists. Advancements last.
 2. Station polish (mocked v106): "Shades" preview, < > arrows; step 4 (3D viewer); drafts in docs/plans.
-3. Textures: user draws in workbench Paint (db `sprites`, pulled to repo). Workbench (v190; Paint: stylish_gem, trim shards may be redrawn): https://claude.ai/artifact/GYzpwdBMmn2zx4cJGn34gx
+3. Textures: user draws in workbench Paint (db `sprites`, pulled to repo). Workbench (v190): https://claude.ai/artifact/GYzpwdBMmn2zx4cJGn34gx
 
 ## Gotchas / don'ts
 - See `docs/claude/architecture.md` (data, wire ids, mixins, tests; <= 80 lines). Client GameTest screenshots live
