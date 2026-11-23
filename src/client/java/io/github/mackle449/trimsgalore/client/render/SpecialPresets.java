@@ -23,7 +23,7 @@ import net.minecraft.resources.Identifier;
  *   <li>Magmatic: {@link #texturePalette} of the lava frames, shades 0 to 7 ({@link #range}).</li>
  *   <li>Gateway (animated_texture): {@link #texturePalette} of the portal frames, the standard settings.</li>
  *   <li>Echoing: the sculk's own 8 colors ({@code EchoingAnimation.palette}).</li>
- *   <li>Voided: {@link #voidedPalette} of vanilla's layer colors, brightness 2.</li>
+ *   <li>Voided: {@link #voidedPalette} of vanilla's layer colors, brightness 1 (user 2026-11-22: 2 was too bright).</li>
  *   <li>Slime: {@link #RAINBOW8}, saw wave, mix 0, trim brightness 1 ({@link #slime}).</li>
  *   <li>Twinkling: {@link #OPAL}, each sparkle a random shade ({@link #opalSparkles}), the standard settings.</li>
  *   <li>Pulsing: {@link #RAINBOW8} through the rainbow pulse ({@link RainbowPulse}).</li>
@@ -37,7 +37,7 @@ public final class SpecialPresets {
 	/** Eight opal shades: shade k is OKLab (0.95 - 0.05k, 0.05 cos h, 0.05 sin h) with h = 0.5 + k/7 * 2 pi. */
 	public static final TrimPalette OPAL = opal();
 	/** The special Voided brightness. */
-	public static final float VOIDED_BRIGHTNESS = 2f;
+	public static final float VOIDED_BRIGHTNESS = 1f;
 	/** Vanilla trim materials in the workbench's order ({@code M}); the rainbow pulse's ramps copy their shapes. */
 	public static final List<String> MATERIALS =
 		List.of("quartz", "iron", "netherite", "redstone", "copper", "gold", "emerald", "diamond", "lapis", "amethyst", "resin");
@@ -87,7 +87,7 @@ public final class SpecialPresets {
 		return palette.map(p -> new Preset(p, settings(effect)));
 	}
 
-	/** The preset's settings for an effect (pure): Slime {@link #slime}, Voided brightness 2, others unchanged. */
+	/** The preset's settings for an effect (pure): Slime {@link #slime}, Voided brightness 1, others unchanged. */
 	public static StyleEffect settings(StyleEffect effect) {
 		return switch (effect) {
 			case StyleEffect.Slime slime -> slime(slime);
