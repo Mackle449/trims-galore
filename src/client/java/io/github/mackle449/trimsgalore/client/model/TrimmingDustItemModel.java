@@ -1,5 +1,6 @@
 package io.github.mackle449.trimsgalore.client.model;
 
+import io.github.mackle449.trimsgalore.client.render.ArmorTrimTextures;
 import io.github.mackle449.trimsgalore.client.render.BlendPaletteResolver;
 import io.github.mackle449.trimsgalore.client.render.CustomTrimTextureCache;
 import io.github.mackle449.trimsgalore.client.render.ItemTrimLayers;
@@ -36,7 +37,7 @@ import org.joml.Matrix4fc;
 /**
  * Wraps the {@code trimming_dust} item model: a dust with a resolvable composition draws vanilla's redstone
  * texture (read from resources at runtime) recolored with its blended palette (tuned dust: its own palette; special
- * dust: its style's preset palette); anything else falls through to the static model (plain vanilla redstone). Every
+ * dust: its style's preset palette; plain dust: the grayscale trim key ramp, never vanilla's red). Every
  * style layer reads the dust's own params ({@link #params}: tuned dust, incl. a modified special dust), so e.g. a
  * Voided dust anchored to the armor draws its stars fixed to the icon (the item path writes the icon's UVs).
  */
@@ -54,10 +55,15 @@ public final class TrimmingDustItemModel extends WrapperBakedItemModel {
 	}
 
 	/**
-	 * The icon palette for a dust stack (no armor overrides): its blend, or for special dust (a style, no composition)
-	 * the style's preset palette ({@link SpecialPresets}); empty falls back to the static model.
+	 * The icon palette for a dust stack (no armor overrides): its tuned colors, its blend, or for special dust (a style,
+	 * no composition) the style's preset palette ({@link SpecialPresets}); a dust with none of these (plain dust in the
+	 * creative tab, glow-only dust) or whose palette can't be read is grayscale ({@link #orGray}), never vanilla's red.
 	 */
 	public static Optional<TrimPalette> iconPalette(ItemStack stack) {
+		return Optional.of(orGray(ownPalette(stack), () -> BlendPaletteResolver.palette(ArmorTrimTextures.BASE_PALETTE)));
+	}
+
+	private static Optional<TrimPalette> ownPalette(ItemStack stack) {
 		TunedDust tuned = stack.get(TrimsGaloreComponents.TUNED);
 		if (tuned != null && tuned.palette().isPresent()) {
 			return tuned.palette();
@@ -66,6 +72,14 @@ public final class TrimmingDustItemModel extends WrapperBakedItemModel {
 		return composition != null
 			? BlendPaletteResolver.resolve(composition, Optional.empty())
 			: SpecialPresets.palette(new PaletteSource.None(), style(stack));
+	}
+
+	/**
+	 * The dust's own palette, else the grayscale key ramp the trim textures are drawn in (vanilla's {@code trim_base}
+	 * palette, read at runtime: {@code base}), else the built-in grays {@link ArmorTrimTextures#GRAY_PALETTE}. Pure.
+	 */
+	public static TrimPalette orGray(Optional<TrimPalette> own, java.util.function.Supplier<Optional<TrimPalette>> base) {
+		return own.or(base).orElse(ArmorTrimTextures.GRAY_PALETTE);
 	}
 
 	/** A dust's style params: tuned dust's own (clamped to its style), else none (the style's defaults and special preset). */
