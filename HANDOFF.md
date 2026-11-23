@@ -32,8 +32,8 @@ Progression (`docs/plans/progression-roadmap.md`): Dust Tuner step 3 merged (#82
 
 ## Next
 0. In game: Dust Tuner (#82), station Journal popup + Write, Voided scale/layers (#81), Iris path, twinkling sizes.
-0c. Museum test world: real checkout `run/saves/Trims Galore Museum` (`/function museum:build` rebuilds).
-1. Worker `shard-template-dup`: template + its vanilla dup block + 1 shard -> 2 (vanilla kept); new shards texture.
+1. Workers: `shard-template-dup` (template + dup block + 1 shard -> 2; new shards texture), `trimmed-loot-armor`
+   (common chests: ~20% one leather/chain/copper/gold/iron piece, random plain vanilla trim). Museum world: real checkout run/saves.
    After user OKs v190: port design clipping + echoing heard blooms (+ station armor cycle, workbench Voided special 1).
    Journal gaps: workbench mock (v187) lacks runs + Extras (user wants it updated), tuner loading, tuned dust preview, mortar parts, Dust Tuner icon/recipe once the block exists. Advancements last.
 2. Station polish (mocked v106): "Shades" preview, < > arrows; step 4 (3D viewer); drafts in docs/plans.
