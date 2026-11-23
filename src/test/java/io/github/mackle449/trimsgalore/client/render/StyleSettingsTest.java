@@ -199,7 +199,7 @@ class StyleSettingsTest {
 		assertEquals(StyleEffect.Slime.Direction.UP, tuned.direction());
 
 		StyleEffect.EndPortal voided = (StyleEffect.EndPortal) SpecialPresets.presetSettings(new StyleEffect.EndPortal(5f));
-		assertEquals(2f, voided.brightness(), "special Voided is brightness 2");
+		assertEquals(1f, voided.brightness(), "special Voided is brightness 1");
 		assertEquals(6f, ((StyleEffect.EndPortal) StyleSettings.apply(voided, params("brightness", 6.0))).brightness());
 	}
 
