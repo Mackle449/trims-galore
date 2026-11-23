@@ -7,6 +7,9 @@ import io.netty.handler.codec.DecoderException;
 import java.util.Arrays;
 import java.util.List;
 import java.util.regex.Pattern;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.Style;
+import net.minecraft.network.chat.TextColor;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 
@@ -49,6 +52,32 @@ public record TrimPalette(List<Integer> colors) {
 
 	public int color(int index) {
 		return colors.get(index);
+	}
+
+	/** One tooltip line of {@link #SIZE} swatches ("■", each colored with its shade, in order), indented like the lines above it. */
+	public Component swatchLine() {
+		net.minecraft.network.chat.MutableComponent line = Component.literal(" ");
+		for (int color : colors) {
+			line.append(Component.literal("■").withStyle(Style.EMPTY.withColor(TextColor.fromRgb(color & 0xFFFFFF))));
+		}
+		return line;
+	}
+
+	/** The shades as {@code #RRGGBB}, space separated (advanced tooltips). */
+	public Component hexLine() {
+		StringBuilder hex = new StringBuilder(" ");
+		for (int i = 0; i < colors.size(); i++) {
+			hex.append(i == 0 ? "" : " ").append(String.format("#%06X", colors.get(i) & 0xFFFFFF));
+		}
+		return Component.literal(hex.toString()).withStyle(net.minecraft.ChatFormatting.DARK_GRAY);
+	}
+
+	/** Swatches, plus the hex codes with advanced tooltips (F3+H); common code, so no Shift check (that is client input). */
+	public void addToTooltip(java.util.function.Consumer<Component> consumer, net.minecraft.world.item.TooltipFlag flag) {
+		consumer.accept(swatchLine());
+		if (flag.isAdvanced()) {
+			consumer.accept(hexLine());
+		}
 	}
 
 	private static DataResult<Integer> parseHex(String s) {

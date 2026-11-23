@@ -30,7 +30,7 @@ additives and recipes stay (data-only change later).
 | Vanilla stage | Knowledge | Unlocks (level) | Ingredients |
 |---|---|---|---|
 | First days | 0-4 | Journal, mortar, dust (0); Glow (2) | flint, bowl, deepslate; glow ink sac |
-| Exploring | 5-9 | Slime (6) | slimeball |
+| Exploring | 5-9 | Slime (3) | slimeball |
 | Nether | 10-11 | Pulsing, Twinkling, Magmatic (10); Trimming Station, blank template (11) | blaze powder, glowstone, magma cream; crying obsidian, any trim template |
 | Mid overworld | 12-14 | Echoing, Dust Tuner incl. tune armor (12) | echo shard (ancient cities are mid-game); diamond, copper block, shards |
 | Stronghold & End | 15-16 | Gateway, Voided, tuner advanced (15) | nether star (Wither), dragon's breath (End) |

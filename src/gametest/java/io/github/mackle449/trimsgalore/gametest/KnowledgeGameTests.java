@@ -85,10 +85,10 @@ public class KnowledgeGameTests {
 	@GameTest
 	public void stylingIsEmptyBelowTheStyleLevel(GameTestHelper helper) {
 		ItemStack[] grid = {new ItemStack(TrimsGaloreItems.MORTAR_AND_PESTLE), goldDust(), new ItemStack(Items.SLIME_BALL)};
-		helper.assertTrue(resultOf(menu(helper, Knows.player(helper, 5)), grid).isEmpty(), "crafted slime at 5");
-		ItemStack at6 = resultOf(menu(helper, Knows.player(helper, 6)), new ItemStack(TrimsGaloreItems.MORTAR_AND_PESTLE), goldDust(), new ItemStack(Items.SLIME_BALL));
-		TrimStyleComponent style = at6.get(TrimsGaloreComponents.STYLE);
-		helper.assertTrue(style != null && style.style().isPresent() && style.style().get().is(slime(helper).unwrapKey().orElseThrow()), "not slime at 6: " + at6);
+		helper.assertTrue(resultOf(menu(helper, Knows.player(helper, 2)), grid).isEmpty(), "crafted slime at 2");
+		ItemStack at3 = resultOf(menu(helper, Knows.player(helper, 3)), new ItemStack(TrimsGaloreItems.MORTAR_AND_PESTLE), goldDust(), new ItemStack(Items.SLIME_BALL));
+		TrimStyleComponent style = at3.get(TrimsGaloreComponents.STYLE);
+		helper.assertTrue(style != null && style.style().isPresent() && style.style().get().is(slime(helper).unwrapKey().orElseThrow()), "not slime at 3: " + at3);
 		helper.succeed();
 	}
 
@@ -151,9 +151,9 @@ public class KnowledgeGameTests {
 	public void smithingGatesStyledDust(GameTestHelper helper) {
 		ItemStack slimeDust = goldDust();
 		slimeDust.set(TrimsGaloreComponents.STYLE, new TrimStyleComponent(slime(helper)));
-		helper.assertTrue(smith(helper, Knows.player(helper, 5), slimeDust).isEmpty(), "slime trim at 5");
-		TrimsGaloreTrim trim = smith(helper, Knows.player(helper, 6), slimeDust).get(TrimsGaloreComponents.TRIM);
-		helper.assertTrue(trim != null && trim.style().isPresent(), "no slime trim at 6");
+		helper.assertTrue(smith(helper, Knows.player(helper, 2), slimeDust).isEmpty(), "slime trim at 2");
+		TrimsGaloreTrim trim = smith(helper, Knows.player(helper, 3), slimeDust).get(TrimsGaloreComponents.TRIM);
+		helper.assertTrue(trim != null && trim.style().isPresent(), "no slime trim at 3");
 		helper.assertTrue(!smith(helper, Knows.player(helper, 0), goldDust()).isEmpty(), "plain dust trim blocked at 0");
 		helper.succeed();
 	}

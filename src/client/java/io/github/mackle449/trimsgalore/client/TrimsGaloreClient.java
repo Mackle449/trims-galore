@@ -34,6 +34,7 @@ public class TrimsGaloreClient implements ClientModInitializer {
 		EchoingSounds.register();
 		MenuScreens.register(TrimmingStations.MENU, TrimmingStationScreen::new);
 		io.github.mackle449.trimsgalore.client.tuner.TunerClient.register();
+		io.github.mackle449.trimsgalore.client.grindstone.GrindstoneHint.register();
 		// The journal is only a view of player data: using the item opens the screen, no menu. Levels come from the server.
 		TrimmingJournalItem.clientOpener = JournalScreen::open;
 		ClientPlayNetworking.registerGlobalReceiver(KnowledgeLevelsPayload.TYPE, (payload, context) -> KnowledgeLevels.setSynced(payload.levels()));
