@@ -99,7 +99,8 @@ class SpecialPresetsTest {
 		StyleEffect.EndPortal settings = (StyleEffect.EndPortal) SpecialPresets.settings(new StyleEffect.EndPortal(0.5f));
 		assertEquals(SpecialPresets.VOIDED_BRIGHTNESS, settings.brightness());
 		assertEquals(2f, StyleEffect.EndPortal.DEFAULT_BRIGHTNESS);
-		float[] layers = VoidedColors.layerColors(preset, vanilla, settings.brightness());
+		// Workbench pin taken at brightness 2 (the standard default); the special preset itself is 1 (user 2026-11-22).
+		float[] layers = VoidedColors.layerColors(preset, vanilla, StyleEffect.EndPortal.DEFAULT_BRIGHTNESS);
 		double[][] expected = {{0.0439, 0.1968, 0.2216}, {0.038, 0.1703, 0.1918}, {0.055, 0.2034, 0.1998}, {0.0621, 0.2297, 0.2256}};
 		for (int i = 0; i < expected.length; i++) {
 			for (int c = 0; c < 3; c++) {
