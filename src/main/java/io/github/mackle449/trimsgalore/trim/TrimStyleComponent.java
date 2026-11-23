@@ -58,7 +58,8 @@ public record TrimStyleComponent(Optional<Holder<TrimStyle>> style, boolean glow
 
 	@Override
 	public void addToTooltip(Item.TooltipContext context, Consumer<Component> consumer, TooltipFlag flag, DataComponentGetter components) {
-		if (style.isPresent() && components.get(TrimsGaloreComponents.DUST) == null) {
+		if (style.isPresent() && components.get(TrimsGaloreComponents.DUST) == null
+				&& (components.get(TrimsGaloreComponents.TUNED) == null || components.get(TrimsGaloreComponents.TUNED).palette().isEmpty())) {
 			consumer.accept(Component.translatable(TrimStyle.SPECIAL_KEY).withStyle(ChatFormatting.GRAY));
 		}
 		style.ifPresent(s -> consumer.accept(s.value().tooltipLine()));

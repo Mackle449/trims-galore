@@ -33,6 +33,15 @@ public final class TrimsGaloreComponents {
 			.networkSynchronized(TrimStyleComponent.STREAM_CODEC)
 			.build());
 
+	/** Dust made at the Dust Tuner: its own colors and style params; see {@link TunedDust}. */
+	public static final DataComponentType<TunedDust> TUNED = Registry.register(
+		BuiltInRegistries.DATA_COMPONENT_TYPE,
+		TrimsGalore.id("tuned"),
+		DataComponentType.<TunedDust>builder()
+			.persistent(TunedDust.CODEC)
+			.networkSynchronized(TunedDust.STREAM_CODEC)
+			.build());
+
 	/** A player-drawn trim design; on a written trim template. See {@link TrimDesign}. */
 	public static final DataComponentType<TrimDesign> DESIGN = Registry.register(
 		BuiltInRegistries.DATA_COMPONENT_TYPE,
@@ -48,6 +57,7 @@ public final class TrimsGaloreComponents {
 	/** Forces class initialization, which registers the components, and adds the dust, style and trim tooltips (vanilla's list is fixed). */
 	public static void register() {
 		ItemComponentTooltipProviderRegistry.addLast(DUST);
+		ItemComponentTooltipProviderRegistry.addLast(TUNED);
 		ItemComponentTooltipProviderRegistry.addLast(STYLE);
 		ItemComponentTooltipProviderRegistry.addLast(TRIM);
 		ItemComponentTooltipProviderRegistry.addLast(DESIGN);

@@ -101,8 +101,9 @@ class TunerStep2bTest {
 	void pulsingDefaultsAndFadeChangeNothing() {
 		StyleEffect.Pulsing standard = new StyleEffect.Pulsing(40, 7f);
 		assertEquals(standard, apply(standard, "past_darkest", "hold", "smooth", 1, "mode", "slide"));
-		// fade needs color stops (step 3): accepted, drawn as slide.
-		assertEquals(standard, apply(standard, "mode", "fade"));
+		// fade without color stops draws as the slide (step 3: the stops come from the timeline)
+		StyleEffect.Pulsing fade = (StyleEffect.Pulsing) apply(standard, "mode", "fade");
+		assertTrue(fade.fade() && !fade.fadesColors() && !fade.usesTimeline());
 		for (long tick = 0; tick < 40; tick += 3) {
 			assertEquals(standard.depth() * (0.5 - 0.5 * Math.cos(2 * Math.PI * tick / 40.0)), StyleRenderer.shift(standard, tick, 0f), 1e-5);
 		}
@@ -559,7 +560,7 @@ class TunerStep2bTest {
 			// Every declared default is the style effect's own value: a trim with all params at their defaults is the standard look.
 			TreeMap<String, Value> defaults = new TreeMap<>();
 			style.params().forEach((key, spec) -> defaults.put(key, spec.type() == io.github.mackle449.trimsgalore.trim.StyleParamSpec.Type.ENUM
-				? new Value.Text(spec.defaultText()) : new Value.Num(spec.defaultNumber())));
+				? new Value.Text(spec.defaultText()) : spec.type().pairs() ? new Value.Pairs(List.of()) : new Value.Num(spec.defaultNumber())));
 			assertEquals(style.effect(), StyleSettings.apply(style.effect(), Optional.of(new StyleParams(defaults))), name + ": defaults = the effect");
 			assertEquals(defaults.size(), StyleParams.sanitize(Optional.of(new StyleParams(defaults)), style.params()).orElseThrow().values().size(), name);
 		}

@@ -6,6 +6,7 @@ import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.mackle449.trimsgalore.TrimsGalore;
 import java.util.Arrays;
+import java.util.List;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.ExtraCodecs;
 import net.minecraft.util.StringRepresentable;
@@ -62,32 +63,127 @@ public sealed interface StyleEffect {
 	 * (index 7) by up to {@code depth} palette steps and back up over {@code periodTicks}. {@code loop} (tuner
 	 * {@code past_darkest}) wraps past shade 7 back to shade 0 through all 8 shades (the slide is then {@code 8 x} the
 	 * curve, not {@code depth x}); {@code smooth} false (tuner {@code smooth} 0) draws the curve as straight lines.
+	 *
+	 * <p>Tuner timeline (Dust Tuner step 3, workbench {@code TU.adv}): {@code curve} = brightness points (u in [0, 1),
+	 * value -1..0; empty = the standard cosine, points (0, 0) and (0.5, -1)); {@code fade} (mode "fade", workbench
+	 * "colors") with {@code stops} (u, palette shade) fades the whole trim between the stops' colors, each shaded with
+	 * a generated 8-shade ramp, {@code colorFade} the interpolation between stops. All optional in JSON (old files decode).
 	 */
-	record Pulsing(int periodTicks, float depth, boolean loop, boolean smooth) implements StyleEffect {
+	record Pulsing(int periodTicks, float depth, boolean loop, boolean smooth, boolean fade, List<Stop> stops, List<Point> curve,
+		Interp colorFade) implements StyleEffect {
 		public static final int DEFAULT_PERIOD_TICKS = 40;
 		public static final float DEFAULT_DEPTH = 7.0f;
 		public static final float MAX_DEPTH = 7.0f;
+		/** Most color stops and most curve points (the workbench's server limit). */
+		public static final int MAX_POINTS = 16;
+		/** The largest u a stop or point may have (the workbench's {@code uOf}). */
+		public static final double MAX_U = 0.999;
+
+		/** A color stop: at loop fraction {@code u} the trim shows palette shade {@code shade}'s color. */
+		public record Stop(double u, int shade) {
+			public static final Codec<Stop> CODEC = Codec.DOUBLE.listOf(2, 2).xmap(
+				v -> new Stop(v.get(0), (int) Math.round(v.get(1))), s -> List.of(s.u, (double) s.shade));
+
+			public Stop {
+				u = Double.isFinite(u) ? Math.clamp(u, 0, MAX_U) : 0;
+				shade = Math.clamp(shade, 0, 7);
+			}
+		}
+
+		/** A brightness point: at loop fraction {@code u} the curve is {@code value} (0 = as is, -1 = darkest). */
+		public record Point(double u, double value) {
+			public static final Codec<Point> CODEC = Codec.DOUBLE.listOf(2, 2).xmap(
+				v -> new Point(v.get(0), v.get(1)), p -> List.of(p.u, p.value));
+
+			public Point {
+				u = Double.isFinite(u) ? Math.clamp(u, 0, MAX_U) : 0;
+				value = Double.isFinite(value) ? Math.clamp(value, -1, 0) : 0;
+			}
+		}
+
+		/** How the timeline moves between two stops or points ({@code advSeg}). */
+		public enum Interp implements StringRepresentable {
+			STEP("step"),
+			LINEAR("linear"),
+			SMOOTH("smooth");
+
+			public static final Codec<Interp> CODEC = StringRepresentable.fromEnum(Interp::values);
+
+			private final String name;
+
+			Interp(String name) {
+				this.name = name;
+			}
+
+			@Override
+			public String getSerializedName() {
+				return name;
+			}
+
+			/** The eased fraction for a linear fraction {@code f} in [0, 1]. */
+			public double ease(double f) {
+				return switch (this) {
+					case STEP -> 0;
+					case LINEAR -> f;
+					case SMOOTH -> 0.5 - 0.5 * Math.cos(Math.PI * f);
+				};
+			}
+		}
+
+		/** The workbench's default color fade ({@code ADV_BASE.cinterp}). */
+		public static final Interp DEFAULT_COLOR_FADE = Interp.STEP;
 
 		public static final MapCodec<Pulsing> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
 			ExtraCodecs.POSITIVE_INT.optionalFieldOf("period_ticks", DEFAULT_PERIOD_TICKS).forGetter(Pulsing::periodTicks),
 			Codec.FLOAT.validate(v -> validDepth(v)
 				? DataResult.success(v)
 				: DataResult.error(() -> "depth must be in (0, " + MAX_DEPTH + "], got " + v))
-				.optionalFieldOf("depth", DEFAULT_DEPTH).forGetter(Pulsing::depth)
-		).apply(i, (period, depth) -> new Pulsing(period, depth)));
+				.optionalFieldOf("depth", DEFAULT_DEPTH).forGetter(Pulsing::depth),
+			Codec.STRING.optionalFieldOf("past_darkest", "hold").forGetter(p -> p.loop ? "loop" : "hold"),
+			Codec.BOOL.optionalFieldOf("smooth", true).forGetter(Pulsing::smooth),
+			Codec.STRING.optionalFieldOf("mode", "slide").forGetter(p -> p.fade ? "fade" : "slide"),
+			Stop.CODEC.sizeLimitedListOf(MAX_POINTS).optionalFieldOf("stops", List.of()).forGetter(Pulsing::stops),
+			Point.CODEC.sizeLimitedListOf(MAX_POINTS).optionalFieldOf("curve", List.of()).forGetter(Pulsing::curve),
+			Interp.CODEC.optionalFieldOf("color_fade", DEFAULT_COLOR_FADE).forGetter(Pulsing::colorFade)
+		).apply(i, (period, depth, past, smooth, mode, stops, curve, fade) ->
+			new Pulsing(period, depth, "loop".equals(past), smooth, "fade".equals(mode), stops, curve, fade)));
 
 		/** Past the darkest shade the palette holds (standard); the cosine curve (standard). */
 		public Pulsing(int periodTicks, float depth) {
 			this(periodTicks, depth, false, true);
 		}
 
+		/** Slide mode, the standard curve. */
+		public Pulsing(int periodTicks, float depth, boolean loop, boolean smooth) {
+			this(periodTicks, depth, loop, smooth, false, List.of(), List.of(), DEFAULT_COLOR_FADE);
+		}
+
 		public Pulsing {
 			require(periodTicks > 0, "period_ticks must be > 0, got " + periodTicks);
 			require(validDepth(depth), "depth must be in (0, " + MAX_DEPTH + "], got " + depth);
+			require(colorFade != null, "color_fade must be set");
+			stops = sortedByU(stops, Stop::u);
+			curve = sortedByU(curve, Point::u);
+		}
+
+		private static <T> List<T> sortedByU(List<T> list, java.util.function.ToDoubleFunction<T> u) {
+			List<T> out = new java.util.ArrayList<>(list.subList(0, Math.min(list.size(), MAX_POINTS)));
+			out.sort(java.util.Comparator.comparingDouble(u)); // stable: equal u keep their order
+			return List.copyOf(out);
 		}
 
 		private static boolean validDepth(float depth) {
 			return depth > 0 && depth <= MAX_DEPTH;
+		}
+
+		/** True if the whole trim fades between stop colors (mode fade with at least one stop). */
+		public boolean fadesColors() {
+			return fade && !stops.isEmpty();
+		}
+
+		/** True if the timeline differs from the standard slide curve (own points or fading colors). */
+		public boolean usesTimeline() {
+			return fadesColors() || !curve.isEmpty();
 		}
 
 		/** Special = a preset: the rainbow pulse (client {@code RainbowPulse}), each pulse coming back as the next color. */

@@ -39,6 +39,18 @@ public record PigmentTable(Map<Identifier, Pigment> pigments) {
 		return new PigmentTable(map);
 	}
 
+	private static volatile PigmentTable synced = EMPTY;
+
+	/** Client: the table the server sent ({@link PricingDataPayload}); empty before it arrives. */
+	public static PigmentTable synced() {
+		return synced;
+	}
+
+	/** Client: stores the server's table. */
+	public static void setSynced(PigmentTable table) {
+		synced = table;
+	}
+
 	/** The table of the running server (empty before the first load). */
 	public static PigmentTable current() {
 		return current;

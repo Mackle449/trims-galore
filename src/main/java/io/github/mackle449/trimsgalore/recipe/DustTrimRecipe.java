@@ -9,6 +9,7 @@ import io.github.mackle449.trimsgalore.trim.TrimStyle;
 import io.github.mackle449.trimsgalore.trim.TrimStyleComponent;
 import io.github.mackle449.trimsgalore.trim.TrimsGaloreComponents;
 import io.github.mackle449.trimsgalore.trim.TrimsGaloreTrim;
+import io.github.mackle449.trimsgalore.trim.TunedDust;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.Holder;
@@ -84,6 +85,12 @@ public class DustTrimRecipe extends SimpleSmithingRecipe {
 		Optional<Holder<TrimStyle>> style = component == null ? Optional.empty() : component.style();
 		boolean glow = component != null && component.glow();
 		PaletteSource palette;
+		TunedDust tuned = dust.get(TrimsGaloreComponents.TUNED);
+		if (tuned != null && (tuned.palette().isPresent() || style.isPresent() && style.get().value().special())) {
+			// Dust Tuner dust: its own colors (or a modified special dust's preset) and advanced settings
+			PaletteSource colors = tuned.palette().<PaletteSource>map(PaletteSource.Colors::new).orElseGet(PaletteSource.None::new);
+			return Optional.of(new TrimsGaloreTrim(pattern, colors, style, glow, tuned.params()).sanitized());
+		}
 		if (composition != null) {
 			palette = new PaletteSource.Blend(composition);
 		} else if (style.isPresent() && style.get().value().special()) {

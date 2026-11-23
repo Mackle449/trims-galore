@@ -117,7 +117,7 @@ class StyleParamsTest {
 	@Test
 	void everyShippedStyleDeclaresItsAdvancedOptions() throws IOException {
 		Map<String, List<String>> expected = Map.of(
-			"pulsing", List.of("period_ticks", "mode", "past_darkest", "smooth"),
+			"pulsing", List.of("period_ticks", "mode", "past_darkest", "smooth", "stops", "curve", "color_fade"),
 			"twinkling", List.of("sparkles_per_tick", "sparkle_ticks", "shape", "size", "color", "color_shade", "peak", "glow"),
 			"slime", List.of("period_ticks", "band_px", "direction", "shape", "mix", "trim_brightness"),
 			"magmatic", List.of("source", "speed", "lightest_shade", "darkest_shade"),

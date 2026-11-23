@@ -155,10 +155,11 @@ class SpecialPresetsTest {
 	}
 
 	/** The vanilla material palettes in the workbench's order (the game's own copies). */
-	private static List<TrimPalette> vanillaMaterials() throws IOException {
+	static List<TrimPalette> vanillaMaterials() throws IOException {
 		List<TrimPalette> out = new ArrayList<>();
 		for (String m : SpecialPresets.MATERIALS) {
-			BufferedImage image = image("/assets/minecraft/textures/palettes/trim/" + m + ".png");
+			Identifier id = SpecialPresets.materialPalette(m);
+			BufferedImage image = image("/assets/" + id.getNamespace() + "/textures/palettes/" + id.getPath() + ".png");
 			int[] colors = new int[8];
 			for (int i = 0; i < 8; i++) {
 				colors[i] = image.getRGB(i, 0) | 0xFF000000;

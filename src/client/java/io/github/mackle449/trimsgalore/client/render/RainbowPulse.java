@@ -1,5 +1,6 @@
 package io.github.mackle449.trimsgalore.client.render;
 
+import io.github.mackle449.trimsgalore.trim.StyleEffect;
 import io.github.mackle449.trimsgalore.trim.TrimPalette;
 import java.util.HashMap;
 import java.util.List;
@@ -16,6 +17,9 @@ import java.util.Map;
  * vanilla material nearest in hue ({@code rampFor}), the two ramps mix in OKLab, and the brightness curve slides the
  * result toward its darkest shade ({@code slidePal}). The ramps copy the vanilla material palettes handed in (the
  * game's own copies, in the workbench's {@code M} order).
+ *
+ * <p>{@link #timeline} is the general form (Dust Tuner step 3): the workbench's {@code advPal} for any Pulsing effect's
+ * timeline: its color stops (mode fade), color fade, brightness points (or the standard cosine), hold or loop.
  */
 public final class RainbowPulse {
 	/** One loop through all seven colors (ticks). */
@@ -76,15 +80,73 @@ public final class RainbowPulse {
 		return lastOutput;
 	}
 
+	/** The standard brightness curve ({@code ADV_BASE.pts}): as is at 0, darkest halfway. */
+	private static final double[][] STANDARD_CURVE = {{0, 0}, {0.5, -1}};
+
+	/**
+	 * The workbench's {@code advPal(pal, t, A)} for {@code effect}'s timeline: u = the loop fraction of {@code timeTicks};
+	 * mode fade with stops = the stops' ramps mixed in OKLab ({@code colorFade}), else the palette; then the brightness
+	 * curve ({@code curve} points, or the standard cosine; smooth or linear) slides it: hold = {@code depth} shades
+	 * toward shade 7, loop = round all 8 shades.
+	 */
+	public TrimPalette timeline(TrimPalette palette, double timeTicks, StyleEffect.Pulsing effect) {
+		double u = ((timeTicks / effect.periodTicks()) % 1 + 1) % 1;
+		return TrimPalette.of(slideAt(colorsAt(palette, u, effect), u, effect));
+	}
+
+	/** {@code advColorPal}: at loop fraction {@code u}, the stops' ramps mixed (mode fade with stops), else the palette. */
+	public int[] colorsAt(TrimPalette palette, double u, StyleEffect.Pulsing effect) {
+		int[] colors = new int[TrimPalette.SIZE];
+		if (effect.fadesColors()) {
+			double[][] stops = effect.stops().stream().map(s -> new double[] {s.u(), s.shade()}).toArray(double[][]::new);
+			Segment s = segment(stops, u, effect.colorFade());
+			int[] ra = rampFor(palette.color((int) s.a()[1]));
+			int[] rb = rampFor(palette.color((int) s.b()[1]));
+			for (int i = 0; i < colors.length; i++) {
+				colors[i] = s.f() > 0 ? mixOk(ra[i], rb[i], s.f()) : ra[i];
+			}
+		} else {
+			for (int i = 0; i < colors.length; i++) {
+				colors[i] = palette.color(i);
+			}
+		}
+		return colors;
+	}
+
+	/** {@code advCurve}: the brightness curve at {@code u} (the effect's points, or the standard cosine): -1..0. */
+	public static double curveAt(double u, StyleEffect.Pulsing effect) {
+		double[][] points = effect.curve().isEmpty() ? STANDARD_CURVE
+			: effect.curve().stream().map(p -> new double[] {p.u(), p.value()}).toArray(double[][]::new);
+		Segment c = segment(points, u, effect.smooth() ? StyleEffect.Pulsing.Interp.SMOOTH : StyleEffect.Pulsing.Interp.LINEAR);
+		return c.a()[1] + (c.b()[1] - c.a()[1]) * c.f();
+	}
+
+	/** {@code advSlide}: {@code colors} slid by the curve at {@code u} (hold: depth shades toward 7; loop: round all 8). */
+	public static int[] slideAt(int[] colors, double u, StyleEffect.Pulsing effect) {
+		double v = curveAt(u, effect);
+		return effect.loop() ? wrap(colors, -v * TrimPalette.SIZE) : slide(colors, -v * effect.depth());
+	}
+
+	/** {@code wrapPal}: shade i shows the palette at (i + s) mod 8, OKLab between neighbours (wrapping 7 -> 0). */
+	static int[] wrap(int[] palette, double s) {
+		int[] out = new int[palette.length];
+		for (int i = 0; i < out.length; i++) {
+			double x = ((i + s) % TrimPalette.SIZE + TrimPalette.SIZE) % TrimPalette.SIZE;
+			int lo = (int) Math.floor(x);
+			out[i] = mixOk(palette[lo], palette[(lo + 1) % TrimPalette.SIZE], x - lo);
+		}
+		return out;
+	}
+
 	/** The brightness curve at {@code u}: -1 (darkest) .. 0 (as is). */
 	static double curve(double u) {
-		Segment s = segment(POINTS, u);
+		Segment s = segment(POINTS, u, StyleEffect.Pulsing.Interp.SMOOTH);
 		return s.a()[1] + (s.b()[1] - s.a()[1]) * s.f();
 	}
 
 	/** {@code advColorPal}: the ramps of the stops around {@code u}, mixed in OKLab. */
 	private int[] colorPalette(TrimPalette palette, double u) {
-		Segment s = segment(STOPS, u);
+		Segment s = segment(STOPS, u, StyleEffect.Pulsing.Interp.SMOOTH);
 		int[] ra = rampFor(palette.color((int) s.a()[1]));
 		int[] rb = rampFor(palette.color((int) s.b()[1]));
 		if (s.f() <= 0) {
@@ -97,12 +159,15 @@ public final class RainbowPulse {
 		return out;
 	}
 
-	/** The two points around {@code u} and the smooth fraction between them ({@code advSeg}, wrapping past the last). */
-	private record Segment(double[] a, double[] b, double f) {
+	/** The two points around {@code u} and the eased fraction between them ({@code advSeg}, wrapping past the last). */
+	record Segment(double[] a, double[] b, double f) {
 	}
 
-	private static Segment segment(double[][] list, double u) {
+	static Segment segment(double[][] list, double u, StyleEffect.Pulsing.Interp mode) {
 		int n = list.length;
+		if (n == 1) {
+			return new Segment(list[0], list[0], 0);
+		}
 		int i = -1;
 		for (int k = 0; k < n; k++) {
 			if (list[k][0] <= u) {
@@ -125,7 +190,7 @@ public final class RainbowPulse {
 			x1 = i == n - 1 ? b[0] + 1 : b[0];
 		}
 		double f = x1 > x0 ? (u - x0) / (x1 - x0) : 0;
-		return new Segment(a, b, 0.5 - 0.5 * Math.cos(Math.PI * f));
+		return new Segment(a, b, mode.ease(f));
 	}
 
 	/**

@@ -146,6 +146,9 @@ public class StyleDustRecipe extends CustomRecipe implements MortarRecipe {
 			return Optional.empty();
 		}
 		TrimStyleComponent current = dust.get(TrimsGaloreComponents.STYLE);
+		if (dust.has(TrimsGaloreComponents.TUNED)) {
+			return Optional.empty(); // tuned dust is final (the Dust Tuner changes it)
+		}
 		boolean special = dust.get(TrimsGaloreComponents.DUST) == null && current != null && current.style().isPresent();
 		// Special dust pays the special item, anything else the shards; the other kind must be absent.
 		if (special ? (gems != specialCount || shards != 0) : (shards != shardCount || gems != 0)) {
