@@ -35,8 +35,10 @@ import org.joml.Matrix4fc;
 
 /**
  * Wraps the {@code trimming_dust} item model: a dust with a resolvable composition draws vanilla's redstone
- * texture (read from resources at runtime) recolored with its blended palette (special dust: its style's preset
- * palette); anything else falls through to the static model (plain vanilla redstone).
+ * texture (read from resources at runtime) recolored with its blended palette (tuned dust: its own palette; special
+ * dust: its style's preset palette); anything else falls through to the static model (plain vanilla redstone). Every
+ * style layer reads the dust's own params ({@link #params}: tuned dust, incl. a modified special dust), so e.g. a
+ * Voided dust anchored to the armor draws its stars fixed to the icon (the item path writes the icon's UVs).
  */
 public final class TrimmingDustItemModel extends WrapperBakedItemModel {
 	/** The vanilla texture reskinned (resolved as {@code textures/item/redstone.png}); never copied into this repo. */
@@ -118,9 +120,9 @@ public final class TrimmingDustItemModel extends WrapperBakedItemModel {
 			return;
 		}
 		// Echoing: the redstone shape shows the lit sculk frame plus its full-bright specks.
-		Optional<CustomTrimTextureCache.EchoKey> echoBase = EchoingTrims.key(SOURCE_TEXTURE, style, palette, false);
+		Optional<CustomTrimTextureCache.EchoKey> echoBase = EchoingTrims.key(SOURCE_TEXTURE, style, params, palette, false);
 		if (echoBase.isPresent() && ItemTrimLayers.appendTexture(state, stack, echoBase.get(), iconLook(stack), baseProperties, baseTransform, displayContext)) {
-			EchoingTrims.key(SOURCE_TEXTURE, style, palette, true).ifPresent(glow ->
+			EchoingTrims.key(SOURCE_TEXTURE, style, params, palette, true).ifPresent(glow ->
 				ItemTrimLayers.appendOverlay(state, SOURCE_TEXTURE, glow, 0xFFFFFFFF, baseProperties, baseTransform, displayContext));
 			return;
 		}
