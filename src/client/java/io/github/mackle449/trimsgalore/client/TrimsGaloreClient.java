@@ -38,6 +38,8 @@ public class TrimsGaloreClient implements ClientModInitializer {
 		// The journal is only a view of player data: using the item opens the screen, no menu. Levels come from the server.
 		TrimmingJournalItem.clientOpener = JournalScreen::open;
 		ClientPlayNetworking.registerGlobalReceiver(KnowledgeLevelsPayload.TYPE, (payload, context) -> KnowledgeLevels.setSynced(payload.levels()));
+		ClientPlayNetworking.registerGlobalReceiver(io.github.mackle449.trimsgalore.grindstone.ShardRulesPayload.TYPE,
+			(payload, context) -> io.github.mackle449.trimsgalore.grindstone.ShardRules.setSynced(payload.rules()));
 		TrimsGalore.LOGGER.info("Trims Galore client initialized");
 	}
 }

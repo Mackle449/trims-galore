@@ -11,12 +11,13 @@ import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.GrindstoneScreen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.tags.EnchantmentTags;
 import net.minecraft.world.inventory.GrindstoneMenu;
 import net.minecraft.world.item.ItemStack;
 
 /**
  * Warns on the grindstone screen what grinding a lone trimmed piece costs: the shards it gives (the server's
- * {@link ShardRules}), a lost custom design, removed enchantments. Drawn after the screen extracts its render state (no mixin); the
+ * {@link ShardRules}, synced on join and reload), a lost custom design, removed enchantments. Drawn after the screen extracts its render state (no mixin); the
  * lines sit in the free area right of the input slots, above the inventory. Looks only: no packets, no state.
  */
 public final class GrindstoneHint {
@@ -43,15 +44,23 @@ public final class GrindstoneHint {
 		if (piece.isEmpty()) {
 			return lines;
 		}
-		lines.add(new Line(Component.translatable("screen.trimsgalore.grindstone.shards", ShardRules.current().amount(piece)), DARK_GRAY));
+		int shards = ShardRules.synced().amount(piece);
+		if (shards > 0) {
+			lines.add(new Line(Component.translatable("screen.trimsgalore.grindstone.shards", shards), DARK_GRAY));
+		}
 		TrimsGaloreTrim ours = piece.get(TrimsGaloreComponents.TRIM);
 		if (ours != null && ours.pattern() instanceof PatternSource.Design) {
 			lines.add(new Line(Component.translatable("screen.trimsgalore.grindstone.design_lost"), RED));
 		}
-		if (piece.isEnchanted()) {
+		if (hasRemovableEnchantment(piece)) {
 			lines.add(new Line(Component.translatable("screen.trimsgalore.grindstone.enchantments_removed"), RED));
 		}
 		return lines;
+	}
+
+	/** Vanilla's one-item grind keeps curses, so only a non-curse enchantment gets removed. */
+	private static boolean hasRemovableEnchantment(ItemStack piece) {
+		return piece.getEnchantments().entrySet().stream().anyMatch(e -> !e.getKey().is(EnchantmentTags.CURSE));
 	}
 
 	public static void register() {
