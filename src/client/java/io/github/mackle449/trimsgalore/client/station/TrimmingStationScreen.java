@@ -584,12 +584,7 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 			g.fill(sx - 1, sy - 1, sx + SWATCH_SIZE + 1, sy + SWATCH_SIZE + 1, selected ? 0xFFFFFFFF : PANEL_DARK);
 			int color = shadeColor(i);
 			g.fill(sx, sy, sx + SWATCH_SIZE, sy + SWATCH_SIZE, editor.advanced() ? color : dim(color));
-			g.centeredText(font, String.valueOf(i), sx + SWATCH_SIZE / 2, sy + 2, brightness(color) > 140 ? 0xFF000000 : 0xFFFFFFFF);
 		}
-	}
-
-	private static int brightness(int argb) {
-		return (((argb >> 16) & 0xFF) * 3 + ((argb >> 8) & 0xFF) * 6 + (argb & 0xFF)) / 10;
 	}
 
 	private static int dim(int argb) {
