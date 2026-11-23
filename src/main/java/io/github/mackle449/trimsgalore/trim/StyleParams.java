@@ -16,7 +16,7 @@ import net.minecraft.network.codec.StreamCodec;
  * name -> a number, an enum word or a list of number pairs. Absent = the style's defaults. The allowed ranges are declared per style
  * ({@link TrimStyle#params()}); stored values are always run through {@link #sanitize}, which <b>clamps</b> (never
  * rejects), so a trim whose style was retuned or whose data was tampered with still loads and renders.
- * Speed and offset are not params (tune armor edits the style's advanced page only).
+ * Speed and offset are not params (the tuner edits only the style's advanced page).
  */
 public record StyleParams(Map<String, Value> values) {
 	/** A number, an enum word, or a list of number pairs (the Pulsing timeline's stops and curve points). */

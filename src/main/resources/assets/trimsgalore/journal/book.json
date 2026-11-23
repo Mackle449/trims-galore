@@ -528,25 +528,6 @@
      ]
     },
     {
-     "id": "armor",
-     "title": "screen.trimsgalore.journal.book.tuner.armor",
-     "icon": "minecraft:iron_chestplate",
-     "level": "feature:dust_tuner",
-     "pages": [
-      {
-       "type": "text",
-       "text": "screen.trimsgalore.journal.book.tuner.armor.0",
-       "pic": {
-        "kind": "armor",
-        "materials": {
-         "gold": 1
-        },
-        "style": "pulsing"
-       }
-      }
-     ]
-    },
-    {
      "id": "advanced",
      "title": "screen.trimsgalore.journal.book.tuner.advanced",
      "icon": "minecraft:nether_star",

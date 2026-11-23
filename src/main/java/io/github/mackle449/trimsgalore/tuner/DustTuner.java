@@ -7,14 +7,10 @@ import io.github.mackle449.trimsgalore.pricing.DustDesign;
 import io.github.mackle449.trimsgalore.pricing.DustPricing;
 import io.github.mackle449.trimsgalore.pricing.DustTuning;
 import io.github.mackle449.trimsgalore.pricing.PigmentTable;
-import io.github.mackle449.trimsgalore.trim.PaletteSource;
-import io.github.mackle449.trimsgalore.trim.ResolvedTrim;
 import io.github.mackle449.trimsgalore.trim.TrimPalette;
-import io.github.mackle449.trimsgalore.trim.TrimResolver;
 import io.github.mackle449.trimsgalore.trim.TrimStyleComponent;
 import io.github.mackle449.trimsgalore.trim.TrimStyles;
 import io.github.mackle449.trimsgalore.trim.TrimsGaloreComponents;
-import io.github.mackle449.trimsgalore.trim.TrimsGaloreTrim;
 import io.github.mackle449.trimsgalore.trim.TunedDust;
 import java.util.List;
 import java.util.Map;
@@ -28,7 +24,7 @@ import net.minecraft.world.Container;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * The server side of the Dust Tuner: Craft, Modify and Apply. The client sends only the design (shades, style, glow,
+ * The server side of the Dust Tuner: Craft and Modify. The client sends only the design (shades, style, glow,
  * params) and a count; the server prices it again with {@link DustPricing} (any price the client shows is ignored),
  * takes exactly the bill from the adjacent containers ({@link TunerStock}) and writes the result. Each action returns
  * {@link Result}; failures change nothing. Packets go through {@link #handle}, which adds a short per-player cooldown.
@@ -157,46 +153,6 @@ public final class DustTuner {
 		}
 		menu.setSlotItem(DustTunerMenu.DUST_SLOT, result);
 		return Result.OK;
-	}
-
-	/** Write the settings onto the target piece: free, palette and pattern kept. */
-	public static Result apply(ServerPlayer player, DustTunerMenu menu, TunerSettings sent) {
-		ItemStack piece = menu.getSlotItem(DustTunerMenu.TARGET_SLOT);
-		Optional<ItemStack> tuned = tune(piece, sent);
-		if (tuned.isEmpty()) {
-			return Result.fail(piece.isEmpty() ? "no_piece" : "style_locked");
-		}
-		TrimsGaloreTrim trim = tuned.get().get(TrimsGaloreComponents.TRIM);
-		if (trim != null && !KnowledgeGate.allow(player, KnowledgeGate.trimLevel(trim))) {
-			return Result.fail("knowledge");
-		}
-		menu.setSlotItem(DustTunerMenu.TARGET_SLOT, tuned.get());
-		return Result.OK;
-	}
-
-	/**
-	 * {@code piece} with {@code settings}' style, glow and params (sanitized) on its trim; its pattern and palette (a
-	 * vanilla trim becomes ours with its material's palette) are kept. Empty if it has no trim, or if it is special
-	 * (palette None: the style supplies its colors) and the style would change.
-	 */
-	public static Optional<ItemStack> tune(ItemStack piece, TunerSettings sent) {
-		Optional<ResolvedTrim> resolved = TrimResolver.resolve(piece);
-		if (resolved.isEmpty()) {
-			return Optional.empty();
-		}
-		TunerSettings settings = sent.sanitized();
-		ResolvedTrim old = resolved.get();
-		if (old.palette() instanceof PaletteSource.None) {
-			boolean same = old.style().isPresent() && settings.style().isPresent() && TrimStyles.same(old.style().get(), settings.style().get());
-			if (!same) {
-				return Optional.empty();
-			}
-		}
-		TrimsGaloreTrim trim = new TrimsGaloreTrim(old.pattern(), old.palette(), settings.style(), settings.glow(), settings.params()).sanitized();
-		ItemStack out = piece.copy();
-		out.set(TrimsGaloreComponents.TRIM, trim);
-		out.remove(DataComponents.TRIM);
-		return Optional.of(out);
 	}
 
 	/**

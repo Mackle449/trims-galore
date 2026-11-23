@@ -93,6 +93,7 @@ mockup and rejected: a pure gold palette priced as five materials.)
   - Advanced page has a **Reset** button (back to the style's defaults).
   - **Pins + Blend** replace the Gradient toggle: double-click a shade to pin it; Blend fills between at least 2 pins.
   - **Tune armor is its own page:** one piece, before | after preview; Craft becomes Apply.
+    - *Superseded (user, 2026-11-23): Tune armor dropped, tuner = dust only.*
   - Whole-palette **Sat / Bri / Con / Hue -/+** in OKLab, about 5% per click, shift = 4 steps, all shades including pinned.
   - **Flip** reverses the palette and its pins; Undo / Redo.
   - The tuner screen renders like the station.
@@ -167,6 +168,8 @@ mockup and rejected: a pure gold palette priced as five materials.)
 - Pulsing on a free palette (user, 2026-11-15): slides by shade number, whatever the colors' lightness order.
 
 ## Workflow (user, 2026-11-15; workbench v106)
+
+> **Superseded (user, 2026-11-23): Tune armor dropped, tuner = dust only.** The Tune armor page, target/copy-from slots, mode toggle, Apply and the server tune path are removed; restyling a trimmed piece = craft a new dust and re-trim at the smithing table. Kept below as history.
 - **Materials come from an adjacent inventory:** "it should pull the materials from an adjacent inventory as long as
   they are sufficient". No input slots. Craft takes the whole bill from a container next to the tuner, and only
   when it holds enough of everything. The screen shows ready / N missing / no chest.
@@ -210,6 +213,8 @@ mockup and rejected: a pure gold palette priced as five materials.)
   - The workbench Tuner tab (v160) has the exact math (`tuFill`); the game must match it (pinned JUnit).
 
 ## Pricing rework (user, 2026-11-20; workbench v178) - spec for step 2c
+
+> **Superseded (user, 2026-11-23): Tune armor dropped, tuner = dust only.** The Tune armor page, target/copy-from slots, mode toggle, Apply and the server tune path are removed; restyling a trimmed piece = craft a new dust and re-trim at the smithing table. Kept below as history.
 Replaces the weight-summing price. The workbench Tuner tab (`mixCands`, `priceMixes`, `tuBill`) is the reference;
 the game ports it exactly (pinned JUnit).
 - **Bill (craft of n dusts):** 1 stylish gem per craft (not per dust; replaces trim shards); n of each **distinct
@@ -253,6 +258,8 @@ the game ports it exactly (pinned JUnit).
   coal on the station/mortar path; one for the styling recipe needing the shard.
 
 ## Tuner additions (user, 2026-11-22)
+
+> **Superseded (user, 2026-11-23): Tune armor dropped, tuner = dust only.** The Tune armor page, target/copy-from slots, mode toggle, Apply and the server tune path are removed; restyling a trimmed piece = craft a new dust and re-trim at the smithing table. Kept below as history.
 - **Color cycling on your own palette** = Pulsing "fade between colors" (color stops over palette entries); it must
   ship in step 3 with the color-stop timeline (the renderer already accepts `fade`, drawn as slide until then).
 - **Voided:** add **star scale** (stars fixed to the armor need it; untuned in game); star speed up to 8 (the game
