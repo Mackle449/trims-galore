@@ -28,15 +28,15 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * Styling: the mortar, exactly 1 Trimming Dust, exactly 1 additive (some {@link TrimStyle}'s, never a trim
- * material) and {@code shard_count} (default 1) of {@code shard_item} (default {@code trimsgalore:trim_shards}; both
- * from the recipe JSON, user 2026-11-20) and nothing else give 1 dust with the dust's composition (or none, if it is special) and the additive's
- * style, replacing any style it had. Special dust only takes a style with {@code special}. The additive and the
+ * material) and {@code shard_count} (default 0: styling is not paid in shards, user 2026-11-22; a pack can add a cost back) of
+ * {@code shard_item} (default {@code trimsgalore:trim_shards}) and nothing else give 1 dust with the dust's composition (or none, if it is special) and the additive's
+ * style, replacing any style it had. Special dust only takes a style with {@code special}. The additive and any
  * shards are consumed; the mortar takes 1 damage like in {@link MortarBlendRecipe}.
  * Dust that already has the additive's style does not match.
  * <p>Restyling special dust (no composition, special style) costs {@code special_count} (default 1) of
- * {@code special_item} (default {@code trimsgalore:stylish_gem}; user 2026-11-22) instead of the shards, so one gem
- * does not unlock every special look: special dust with only a shard does not match, and colored dust with a gem
- * instead of a shard does not match.
+ * {@code special_item} (default {@code trimsgalore:stylish_gem}; user 2026-11-22) instead of any shards, so one gem
+ * does not unlock every special look: special dust with a gem missing does not match, and colored dust with a gem
+ * does not match.
  * <p>The additive lookup needs the style registry, which {@code assemble(CraftingInput)} is not given: {@code matches}
  * and the level-aware remainders use the level's registries, the registry-less calls the last known ones
  * ({@link TrimStyles#registries()}), so nothing depends on {@code matches} having run first.
@@ -44,7 +44,7 @@ import org.jspecify.annotations.Nullable;
 public class StyleDustRecipe extends CustomRecipe implements MortarRecipe {
 	public static final MapCodec<StyleDustRecipe> MAP_CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
 		Identifier.CODEC.optionalFieldOf("shard_item", TrimsGalore.id("trim_shards")).forGetter(r -> r.shardItem),
-		Codec.intRange(0, 8).optionalFieldOf("shard_count", 1).forGetter(r -> r.shardCount),
+		Codec.intRange(0, 8).optionalFieldOf("shard_count", 0).forGetter(r -> r.shardCount),
 		Identifier.CODEC.optionalFieldOf("special_item", TrimsGalore.id("stylish_gem")).forGetter(r -> r.specialItem),
 		Codec.intRange(0, 8).optionalFieldOf("special_count", 1).forGetter(r -> r.specialCount)
 	).apply(i, StyleDustRecipe::new));
@@ -62,7 +62,7 @@ public class StyleDustRecipe extends CustomRecipe implements MortarRecipe {
 	private final int specialCount;
 
 	public StyleDustRecipe() {
-		this(TrimsGalore.id("trim_shards"), 1, TrimsGalore.id("stylish_gem"), 1);
+		this(TrimsGalore.id("trim_shards"), 0, TrimsGalore.id("stylish_gem"), 1);
 	}
 
 	public StyleDustRecipe(Identifier shardItem, int shardCount, Identifier specialItem, int specialCount) {

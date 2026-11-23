@@ -1,7 +1,7 @@
 {
 	"type": "trimsgalore:style_dust",
 	"shard_item": "trimsgalore:trim_shards",
-	"shard_count": 1,
+	"shard_count": 0,
 	"special_item": "trimsgalore:stylish_gem",
 	"special_count": 1
 }

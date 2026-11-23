@@ -14,8 +14,8 @@ import org.jspecify.annotations.Nullable;
 
 /** A recipe that uses the mortar: it stays in the grid with 1 damage per craft (Unbreaking applies on the server). */
 public interface MortarRecipe {
-	/** Both mortar recipes, for the client's prediction (it has no recipe lookup for custom recipes). */
-	List<MortarRecipe> ALL = List.of(new MortarBlendRecipe(), new StyleDustRecipe());
+	/** All mortar recipes, for the client's prediction (it has no recipe lookup for custom recipes). */
+	List<MortarRecipe> ALL = List.of(new MortarBlendRecipe(), new StyleDustRecipe(), new GlowDustRecipe(), new SpecialDustRecipe());
 
 	/** The mortar's grid slot if this recipe matches {@code input}, else -1. */
 	int mortarSlot(CraftingInput input, Level level);

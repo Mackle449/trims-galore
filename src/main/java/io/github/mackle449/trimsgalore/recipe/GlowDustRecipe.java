@@ -5,29 +5,31 @@ import io.github.mackle449.trimsgalore.item.TrimsGaloreItems;
 import io.github.mackle449.trimsgalore.trim.TrimStyleComponent;
 import io.github.mackle449.trimsgalore.trim.TrimsGaloreComponents;
 import java.util.Optional;
+import net.minecraft.core.NonNullList;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.CraftingInput;
+import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.CustomRecipe;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.level.Level;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Glow: exactly 1 Trimming Dust (colored, special or tuned, with or without a style) and exactly 1 glow ink sac give
- * 1 dust with the same composition and style and {@code glow} on, like {@link StyleDustRecipe} (one dust in, one out;
- * no mortar). Dust that already glows does not match. The stylish gem ({@link SpecialDustRecipe}) keeps the glow.
+ * Glow: the mortar, exactly 1 Trimming Dust (colored, special or tuned, with or without a style) and exactly 1 glow
+ * ink sac give 1 dust with the same composition and style and {@code glow} on, like {@link StyleDustRecipe} (one dust
+ * in, one out). The mortar takes 1 damage like in {@link MortarBlendRecipe}; without it nothing matches. Dust that already glows does not match. The stylish gem ({@link SpecialDustRecipe}) keeps the glow.
  */
-public class GlowDustRecipe extends CustomRecipe {
+public class GlowDustRecipe extends CustomRecipe implements MortarRecipe {
 	public static final MapCodec<GlowDustRecipe> MAP_CODEC = MapCodec.unit(GlowDustRecipe::new);
 	public static final StreamCodec<RegistryFriendlyByteBuf, GlowDustRecipe> STREAM_CODEC = StreamCodec.unit(new GlowDustRecipe());
 	public static final RecipeSerializer<GlowDustRecipe> SERIALIZER = new RecipeSerializer<>(MAP_CODEC, STREAM_CODEC);
 
-	/** The dust if the grid is exactly one dust that can start glowing and one glow ink sac, else null. */
+	/** The dust if the grid is exactly the mortar, one dust that can start glowing and one glow ink sac, else null. */
 	private static @Nullable ItemStack glowable(CraftingInput input) {
-		if (input.ingredientCount() != 2) {
+		if (input.ingredientCount() != 3 || mortarSlot(input) < 0) {
 			return null;
 		}
 		boolean sac = false;
@@ -37,7 +39,9 @@ public class GlowDustRecipe extends CustomRecipe {
 			if (stack.isEmpty()) {
 				continue;
 			}
-			if (stack.is(Items.GLOW_INK_SAC) && !sac) {
+			if (stack.is(TrimsGaloreItems.MORTAR_AND_PESTLE)) {
+				continue; // counted by mortarSlot
+			} else if (stack.is(Items.GLOW_INK_SAC) && !sac) {
 				sac = true;
 			} else if (stack.is(TrimsGaloreItems.TRIMMING_DUST) && dust == null) {
 				dust = stack;
@@ -57,6 +61,19 @@ public class GlowDustRecipe extends CustomRecipe {
 		return valid ? dust : null; // empty dust is not dust
 	}
 
+	private static int mortarSlot(CraftingInput input) {
+		int slot = -1;
+		for (int i = 0; i < input.size(); i++) {
+			if (input.getItem(i).is(TrimsGaloreItems.MORTAR_AND_PESTLE)) {
+				if (slot >= 0) {
+					return -1; // exactly one
+				}
+				slot = i;
+			}
+		}
+		return slot;
+	}
+
 	@Override
 	public boolean matches(CraftingInput input, Level level) {
 		return glowable(input) != null;
@@ -74,6 +91,22 @@ public class GlowDustRecipe extends CustomRecipe {
 			.orElseGet(() -> new TrimStyleComponent(Optional.empty(), false));
 		out.set(TrimsGaloreComponents.STYLE, style.withGlow(true));
 		return out;
+	}
+
+	@Override
+	public NonNullList<ItemStack> getRemainingItems(CraftingInput input) {
+		return remainders(input, null);
+	}
+
+	@Override
+	public NonNullList<ItemStack> remainders(CraftingInput input, @Nullable Level level) {
+		return glowable(input) == null ? CraftingRecipe.defaultCraftingReminder(input)
+			: MortarRecipe.withDamagedMortar(input, mortarSlot(input), level);
+	}
+
+	@Override
+	public int mortarSlot(CraftingInput input, Level level) {
+		return glowable(input) == null ? -1 : mortarSlot(input);
 	}
 
 	@Override

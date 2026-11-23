@@ -66,12 +66,9 @@ public class SpecialGameTests {
 		return CraftingInput.of(3, 3, items);
 	}
 
-	/** Mortar + inputs + the styling recipe's trim shard. */
+	/** The styling recipe's grid: mortar + inputs (colored dust styling costs no shard, user 2026-11-22). */
 	private static CraftingInput styleWith(ItemStack... inputs) {
-		ItemStack[] all = new ItemStack[inputs.length + 1];
-		System.arraycopy(inputs, 0, all, 0, inputs.length);
-		all[inputs.length] = new ItemStack(TrimsGaloreItems.TRIM_SHARDS);
-		return mortarWith(all);
+		return mortarWith(inputs);
 	}
 
 	/** Mortar + inputs + the stylish gem special dust pays for restyling. */
@@ -105,8 +102,12 @@ public class SpecialGameTests {
 		return styling.matches(input, helper.getLevel()) ? styling.assemble(input) : ItemStack.EMPTY;
 	}
 
+	/** Gem craft with the mortar prepended (the recipe needs it). */
 	private ItemStack gemCraft(GameTestHelper helper, ItemStack... inputs) {
-		CraftingInput input = grid(inputs);
+		return gemCraftIn(helper, mortarWith(inputs));
+	}
+
+	private ItemStack gemCraftIn(GameTestHelper helper, CraftingInput input) {
 		return gemRecipe.matches(input, helper.getLevel()) ? gemRecipe.assemble(input) : ItemStack.EMPTY;
 	}
 
@@ -135,8 +136,9 @@ public class SpecialGameTests {
 		helper.assertTrue(out.get(TrimsGaloreComponents.DUST) == null, "special dust has a composition");
 		TrimStyleComponent style = out.get(TrimsGaloreComponents.STYLE);
 		helper.assertTrue(style != null && style.style().get().is(TrimsGalore.id("magmatic")), "style " + style);
-		var rest = gemRecipe.getRemainingItems(grid(colored(helper, "magmatic"), gem));
-		helper.assertTrue(rest.stream().allMatch(ItemStack::isEmpty), "the gem left a remainder " + rest);
+		var rest = gemRecipe.remainders(mortarWith(colored(helper, "magmatic"), gem), helper.getLevel());
+		helper.assertTrue(rest.get(0).is(TrimsGaloreItems.MORTAR_AND_PESTLE) && rest.get(0).getDamageValue() == 1, "mortar remainder " + rest.get(0));
+		helper.assertTrue(rest.subList(1, rest.size()).stream().allMatch(ItemStack::isEmpty), "the gem or dust left a remainder " + rest);
 		// Gateway works the same, in any grid position.
 		ItemStack gateway = gemCraft(helper, ItemStack.EMPTY, colored(helper, "gateway"), ItemStack.EMPTY, ItemStack.EMPTY, gem);
 		helper.assertTrue(gateway.get(TrimsGaloreComponents.DUST) == null && gateway.get(TrimsGaloreComponents.STYLE).style().get().is(TrimsGalore.id("gateway")),
@@ -157,8 +159,9 @@ public class SpecialGameTests {
 		helper.assertTrue(gemCraft(helper, colored(helper, "magmatic")).isEmpty(), "dust without gem matched");
 		helper.assertTrue(gemCraft(helper, new ItemStack(Items.WATER_BUCKET), colored(helper, "magmatic")).isEmpty(), "water gem matched");
 		helper.assertTrue(gemCraft(helper, gem).isEmpty(), "gem alone matched");
-		// A mortar in the grid is not part of the gem recipe.
-		helper.assertTrue(gemCraft(helper, gem, colored(helper, "magmatic"), new ItemStack(TrimsGaloreItems.MORTAR_AND_PESTLE)).isEmpty(), "mortar matched");
+		// The mortar is part of the recipe: none, or two, does not match.
+		helper.assertTrue(gemCraftIn(helper, grid(gem, colored(helper, "magmatic"))).isEmpty(), "no mortar matched");
+		helper.assertTrue(gemCraft(helper, gem, colored(helper, "magmatic"), new ItemStack(TrimsGaloreItems.MORTAR_AND_PESTLE)).isEmpty(), "two mortars matched");
 		helper.succeed();
 	}
 
