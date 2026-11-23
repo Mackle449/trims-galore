@@ -33,6 +33,10 @@ import org.jspecify.annotations.Nullable;
  * style, replacing any style it had. Special dust only takes a style with {@code special}. The additive and the
  * shards are consumed; the mortar takes 1 damage like in {@link MortarBlendRecipe}.
  * Dust that already has the additive's style does not match.
+ * <p>Restyling special dust (no composition, special style) costs {@code special_count} (default 1) of
+ * {@code special_item} (default {@code trimsgalore:stylish_gem}; user 2026-11-22) instead of the shards, so one gem
+ * does not unlock every special look: special dust with only a shard does not match, and colored dust with a gem
+ * instead of a shard does not match.
  * <p>The additive lookup needs the style registry, which {@code assemble(CraftingInput)} is not given: {@code matches}
  * and the level-aware remainders use the level's registries, the registry-less calls the last known ones
  * ({@link TrimStyles#registries()}), so nothing depends on {@code matches} having run first.
@@ -40,24 +44,32 @@ import org.jspecify.annotations.Nullable;
 public class StyleDustRecipe extends CustomRecipe implements MortarRecipe {
 	public static final MapCodec<StyleDustRecipe> MAP_CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
 		Identifier.CODEC.optionalFieldOf("shard_item", TrimsGalore.id("trim_shards")).forGetter(r -> r.shardItem),
-		Codec.intRange(0, 8).optionalFieldOf("shard_count", 1).forGetter(r -> r.shardCount)
+		Codec.intRange(0, 8).optionalFieldOf("shard_count", 1).forGetter(r -> r.shardCount),
+		Identifier.CODEC.optionalFieldOf("special_item", TrimsGalore.id("stylish_gem")).forGetter(r -> r.specialItem),
+		Codec.intRange(0, 8).optionalFieldOf("special_count", 1).forGetter(r -> r.specialCount)
 	).apply(i, StyleDustRecipe::new));
 	public static final StreamCodec<RegistryFriendlyByteBuf, StyleDustRecipe> STREAM_CODEC = StreamCodec.composite(
 		Identifier.STREAM_CODEC, r -> r.shardItem,
 		ByteBufCodecs.VAR_INT, r -> r.shardCount,
+		Identifier.STREAM_CODEC, r -> r.specialItem,
+		ByteBufCodecs.VAR_INT, r -> r.specialCount,
 		StyleDustRecipe::new);
 	public static final RecipeSerializer<StyleDustRecipe> SERIALIZER = new RecipeSerializer<>(MAP_CODEC, STREAM_CODEC);
 
 	private final Identifier shardItem;
 	private final int shardCount;
+	private final Identifier specialItem;
+	private final int specialCount;
 
 	public StyleDustRecipe() {
-		this(TrimsGalore.id("trim_shards"), 1);
+		this(TrimsGalore.id("trim_shards"), 1, TrimsGalore.id("stylish_gem"), 1);
 	}
 
-	public StyleDustRecipe(Identifier shardItem, int shardCount) {
+	public StyleDustRecipe(Identifier shardItem, int shardCount, Identifier specialItem, int specialCount) {
 		this.shardItem = shardItem;
 		this.shardCount = shardCount;
+		this.specialItem = specialItem;
+		this.specialCount = specialCount;
 	}
 
 	private record Resolved(int mortarSlot, ItemStack dust, Holder<TrimStyle> style) {
@@ -103,13 +115,11 @@ public class StyleDustRecipe extends CustomRecipe implements MortarRecipe {
 	}
 
 	private Optional<Resolved> resolve(CraftingInput input, HolderLookup.Provider registries) {
-		if (input.ingredientCount() != 3 + shardCount) {
-			return Optional.empty();
-		}
 		int mortarSlot = -1;
 		ItemStack dust = null;
 		Holder<TrimStyle> style = null;
 		int shards = 0;
+		int gems = 0;
 		for (int i = 0; i < input.size(); i++) {
 			ItemStack stack = input.getItem(i);
 			if (stack.isEmpty()) {
@@ -121,6 +131,8 @@ public class StyleDustRecipe extends CustomRecipe implements MortarRecipe {
 				dust = stack;
 			} else if (BuiltInRegistries.ITEM.getKey(stack.getItem()).equals(shardItem)) {
 				shards++;
+			} else if (BuiltInRegistries.ITEM.getKey(stack.getItem()).equals(specialItem)) {
+				gems++;
 			} else if (style == null) {
 				style = TrimStyles.byAdditive(registries, stack).orElse(null);
 				if (style == null) {
@@ -130,10 +142,15 @@ public class StyleDustRecipe extends CustomRecipe implements MortarRecipe {
 				return Optional.empty();
 			}
 		}
-		if (mortarSlot < 0 || dust == null || style == null || shards != shardCount) {
+		if (mortarSlot < 0 || dust == null || style == null) {
 			return Optional.empty();
 		}
 		TrimStyleComponent current = dust.get(TrimsGaloreComponents.STYLE);
+		boolean special = dust.get(TrimsGaloreComponents.DUST) == null && current != null && current.style().isPresent();
+		// Special dust pays the special item, anything else the shards; the other kind must be absent.
+		if (special ? (gems != specialCount || shards != 0) : (shards != shardCount || gems != 0)) {
+			return Optional.empty();
+		}
 		if (dust.get(TrimsGaloreComponents.DUST) == null && (current == null || current.style().isEmpty() || !style.value().special())) {
 			return Optional.empty(); // empty dust is not dust; special dust only takes a special-capable style
 		}
