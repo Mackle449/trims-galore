@@ -32,6 +32,7 @@ public class TrimsGalore implements ModInitializer {
 		TrimStyles.register();
 		CoalMaterial.register();
 		TrimsGaloreComponents.register();
+		io.github.mackle449.trimsgalore.mortar.Mortars.register();
 		TrimsGaloreItems.register();
 		TrimmingStations.register();
 		DustTuners.register();

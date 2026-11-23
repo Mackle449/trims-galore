@@ -10,10 +10,6 @@ public final class TrimsGaloreRecipes {
 
 	/** Registers the recipe serializers; the recipes themselves are enabled by data JSON. */
 	public static void register() {
-		Registry.register(BuiltInRegistries.RECIPE_SERIALIZER, TrimsGalore.id("mortar_blend"), MortarBlendRecipe.SERIALIZER);
-		Registry.register(BuiltInRegistries.RECIPE_SERIALIZER, TrimsGalore.id("style_dust"), StyleDustRecipe.SERIALIZER);
-		Registry.register(BuiltInRegistries.RECIPE_SERIALIZER, TrimsGalore.id("special_dust"), SpecialDustRecipe.SERIALIZER);
-		Registry.register(BuiltInRegistries.RECIPE_SERIALIZER, TrimsGalore.id("glow_dust"), GlowDustRecipe.SERIALIZER);
 		Registry.register(BuiltInRegistries.RECIPE_SERIALIZER, TrimsGalore.id("smithing_dust_trim"), DustTrimRecipe.SERIALIZER);
 		Registry.register(BuiltInRegistries.RECIPE_SERIALIZER, TrimsGalore.id("smithing_design_trim"), DesignTrimRecipe.SERIALIZER);
 		Registry.register(BuiltInRegistries.RECIPE_SERIALIZER, TrimsGalore.id("copy_template"), CopyTemplateRecipe.SERIALIZER);

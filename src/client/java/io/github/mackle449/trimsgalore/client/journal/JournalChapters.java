@@ -34,13 +34,15 @@ import net.minecraft.world.item.equipment.trim.TrimPatterns;
 
 /**
  * The journal's guide: chapters (each unlocked at a knowledge level read from the synced {@link KnowledgeLevels}, never
- * hardcoded) and their recipe pages. The recipe grids mirror the recipe JSONs under {@code data/trimsgalore/recipe}.
+ * hardcoded) and their recipe pages. The recipe grids mirror the recipe JSONs under {@code data/trimsgalore/recipe}; mortar pages mirror {@code MortarRules}.
  */
 final class JournalChapters {
 	enum Kind {
 		CRAFT("screen.trimsgalore.journal.crafting"),
 		SMITH("screen.trimsgalore.journal.smithing"),
-		GRIND("screen.trimsgalore.journal.grindstone");
+		GRIND("screen.trimsgalore.journal.grindstone"),
+		/** The mortar block: up to 8 items in the bowl (grid positions), ground into the output. */
+		MORTAR("screen.trimsgalore.journal.mortar_bowl");
 
 		final String key;
 
@@ -113,20 +115,20 @@ final class JournalChapters {
 		Map<String, Recipe> all() {
 			Map<String, Recipe> out = new LinkedHashMap<>();
 			out.put("trimsgalore:mortar_and_pestle", mortar());
-			out.put("trimsgalore:mortar_blend", blend());
+			out.put("trimsgalore:mortar/blend", blend());
 			out.put("trimsgalore:trimming_journal", journal());
 			out.put("trimsgalore:dust_trim", dustTrim());
-			out.put("trimsgalore:glow_dust", glow());
+			out.put("trimsgalore:mortar/glow", glow());
 			out.put("trimsgalore:trim_shards", grind());
 			out.put("trimsgalore:stylish_gem", gem());
-			out.put("trimsgalore:special_dust", special());
-			out.put("trimsgalore:style_dust/slime", styled("slime", TrimMaterials.EMERALD));
-			out.put("trimsgalore:style_dust/pulsing", styled("pulsing", TrimMaterials.GOLD));
-			out.put("trimsgalore:style_dust/twinkling", styled("twinkling", TrimMaterials.LAPIS));
-			out.put("trimsgalore:style_dust/magmatic", styled("magmatic", TrimMaterials.REDSTONE));
-			out.put("trimsgalore:style_dust/echoing", styled("echoing", TrimMaterials.AMETHYST));
-			out.put("trimsgalore:style_dust/gateway", styled("gateway", TrimMaterials.AMETHYST));
-			out.put("trimsgalore:style_dust/voided", styled("voided", TrimMaterials.DIAMOND));
+			out.put("trimsgalore:mortar/special", special());
+			out.put("trimsgalore:mortar/style/slime", styled("slime", TrimMaterials.EMERALD));
+			out.put("trimsgalore:mortar/style/pulsing", styled("pulsing", TrimMaterials.GOLD));
+			out.put("trimsgalore:mortar/style/twinkling", styled("twinkling", TrimMaterials.LAPIS));
+			out.put("trimsgalore:mortar/style/magmatic", styled("magmatic", TrimMaterials.REDSTONE));
+			out.put("trimsgalore:mortar/style/echoing", styled("echoing", TrimMaterials.AMETHYST));
+			out.put("trimsgalore:mortar/style/gateway", styled("gateway", TrimMaterials.AMETHYST));
+			out.put("trimsgalore:mortar/style/voided", styled("voided", TrimMaterials.DIAMOND));
 			out.put("trimsgalore:trimming_station", station());
 			out.put("trimsgalore:blank_trim_template", blank());
 			out.put("trimsgalore:copy_trim_template", copy());
@@ -222,8 +224,8 @@ final class JournalChapters {
 			weights.put(TrimMaterials.GOLD, DustComposition.TOTAL / 3);
 			weights.put(TrimMaterials.REDSTONE, DustComposition.TOTAL - DustComposition.TOTAL / 3);
 			ItemStack out = dust(DustComposition.create(weights).getOrThrow(), null, false).copyWithCount(3);
-			return new Recipe(title("dust"), Kind.CRAFT, grid(item(TrimsGaloreItems.MORTAR_AND_PESTLE), item(Items.GOLD_INGOT),
-				item(Items.REDSTONE), item(Items.REDSTONE)), out, 0, note("dust.note"));
+			return new Recipe(title("dust"), Kind.MORTAR, grid(item(Items.GOLD_INGOT), item(Items.REDSTONE), item(Items.REDSTONE)),
+				out, 0, note("dust.note"));
 		}
 
 		Recipe journal() {
@@ -237,7 +239,7 @@ final class JournalChapters {
 		}
 
 		Recipe glow() {
-			return new Recipe(title("glow"), Kind.CRAFT, grid(item(TrimsGaloreItems.MORTAR_AND_PESTLE), item(dust(TrimMaterials.EMERALD, null, false)), item(Items.GLOW_INK_SAC)),
+			return new Recipe(title("glow"), Kind.MORTAR, grid(item(dust(TrimMaterials.EMERALD, null, false)), item(Items.GLOW_INK_SAC)),
 				dust(TrimMaterials.EMERALD, null, true), levels.glowLevel(), Optional.empty());
 		}
 
@@ -245,8 +247,8 @@ final class JournalChapters {
 			Slot additive = styleHolder(registries, style(style))
 				.map(h -> new Slot(h.value().additive().items().map(ItemStack::new).toList())).orElse(Slot.EMPTY);
 			Component name = styleHolder(registries, style(style)).map(h -> h.value().description()).orElse(Component.literal(style));
-			return new Recipe(Component.translatable(PREFIX + "style", name), Kind.CRAFT,
-				grid(item(TrimsGaloreItems.MORTAR_AND_PESTLE), item(dust(material, null, false)), additive),
+			return new Recipe(Component.translatable(PREFIX + "style", name), Kind.MORTAR,
+				grid(item(dust(material, null, false)), additive),
 				dust(material, style, false), levels.style(style(style)), note("style.note"));
 		}
 
@@ -267,7 +269,7 @@ final class JournalChapters {
 		Recipe special() {
 			ItemStack out = new ItemStack(TrimsGaloreItems.TRIMMING_DUST);
 			styleHolder(registries, style("pulsing")).ifPresent(h -> out.set(TrimsGaloreComponents.STYLE, new TrimStyleComponent(Optional.of(h), false)));
-			return new Recipe(title("special"), Kind.CRAFT, grid(item(TrimsGaloreItems.MORTAR_AND_PESTLE), item(TrimsGaloreItems.STYLISH_GEM), item(dust(TrimMaterials.DIAMOND, "pulsing", false))),
+			return new Recipe(title("special"), Kind.MORTAR, grid(item(dust(TrimMaterials.DIAMOND, "pulsing", false)), item(TrimsGaloreItems.STYLISH_GEM)),
 				out, levels.specialLevel(), Optional.empty());
 		}
 

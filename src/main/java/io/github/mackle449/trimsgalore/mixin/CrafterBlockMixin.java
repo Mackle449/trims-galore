@@ -14,7 +14,7 @@ import org.spongepowered.asm.mixin.injection.At;
 /**
  * Why: a Crafter has no player, so the knowledge gate cannot apply; this is the one place it picks the recipe for
  * both the signal and the dispense. A recipe or dust result that needs any knowledge level counts as no match, so
- * Crafters cannot bypass the gate; level-0 recipes (mortar, plain dust) still autocraft.
+ * Crafters cannot bypass the gate; level-0 recipes still autocraft.
  */
 @Mixin(CrafterBlock.class)
 public class CrafterBlockMixin {

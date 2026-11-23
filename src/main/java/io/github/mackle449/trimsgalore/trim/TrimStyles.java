@@ -6,41 +6,22 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
-import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.registry.DynamicRegistries;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.ItemStack;
-import org.jspecify.annotations.Nullable;
 
 /** Registration of the style registry and additive lookup. */
 public final class TrimStyles {
 	private static final Set<String> WARNED = ConcurrentHashMap.newKeySet();
 
-	private static volatile HolderLookup.@Nullable Provider registries;
-
 	private TrimStyles() {
-	}
-
-	/**
-	 * The registries of the running server or joined world. Crafting's {@code assemble}/{@code getRemainingItems}
-	 * get no registries, so the style recipe reads the additive styles from here (set on server start and data
-	 * reload; the client sets it on join).
-	 */
-	public static HolderLookup.@Nullable Provider registries() {
-		return registries;
-	}
-
-	public static void setRegistries(HolderLookup.@Nullable Provider provider) {
-		registries = provider;
 	}
 
 	/** Registers the synced dynamic registry {@code trimsgalore:trim_style}. */
 	public static void register() {
 		DynamicRegistries.registerSynced(TrimStyle.KEY, TrimStyle.DIRECT_CODEC);
-		ServerLifecycleEvents.SERVER_STARTED.register(server -> registries = server.registryAccess());
-		ServerLifecycleEvents.END_DATA_PACK_RELOAD.register((server, resources, success) -> registries = server.registryAccess());
 	}
 
 	/**
