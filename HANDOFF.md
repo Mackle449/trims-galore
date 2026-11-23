@@ -29,7 +29,6 @@ Progression (`docs/plans/progression-roadmap.md`): Dust Tuner step 3 merged (#82
 - 2026-11-22 #85 stylish gem texture (user art); Voided special brightness 2 -> 1 (workbench still 2: fix in v190 port).
 - 2026-11-22 #84 station swatches: colors only, no shade digits.
 - 2026-11-22 #83 mortar restyle of special dust costs a stylish gem (`special_item`/`special_count`), colored dust a shard.
-
 ## Next
 0. In game: Dust Tuner (#82), station Journal popup + Write, Voided scale/layers (#81), Iris path, twinkling sizes.
 1. Workers: `shard-template-dup` (template + dup block + 1 shard -> 2; new shards texture), `trimmed-loot-armor`
