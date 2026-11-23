@@ -84,9 +84,9 @@ public class KnowledgeGameTests {
 
 	@GameTest
 	public void stylingIsEmptyBelowTheStyleLevel(GameTestHelper helper) {
-		ItemStack[] grid = {new ItemStack(TrimsGaloreItems.MORTAR_AND_PESTLE), goldDust(), new ItemStack(Items.SLIME_BALL), new ItemStack(TrimsGaloreItems.TRIM_SHARDS)};
+		ItemStack[] grid = {new ItemStack(TrimsGaloreItems.MORTAR_AND_PESTLE), goldDust(), new ItemStack(Items.SLIME_BALL)};
 		helper.assertTrue(resultOf(menu(helper, Knows.player(helper, 5)), grid).isEmpty(), "crafted slime at 5");
-		ItemStack at6 = resultOf(menu(helper, Knows.player(helper, 6)), new ItemStack(TrimsGaloreItems.MORTAR_AND_PESTLE), goldDust(), new ItemStack(Items.SLIME_BALL), new ItemStack(TrimsGaloreItems.TRIM_SHARDS));
+		ItemStack at6 = resultOf(menu(helper, Knows.player(helper, 6)), new ItemStack(TrimsGaloreItems.MORTAR_AND_PESTLE), goldDust(), new ItemStack(Items.SLIME_BALL));
 		TrimStyleComponent style = at6.get(TrimsGaloreComponents.STYLE);
 		helper.assertTrue(style != null && style.style().isPresent() && style.style().get().is(slime(helper).unwrapKey().orElseThrow()), "not slime at 6: " + at6);
 		helper.succeed();
@@ -94,8 +94,8 @@ public class KnowledgeGameTests {
 
 	@GameTest
 	public void glowIsEmptyBelowLevelTwo(GameTestHelper helper) {
-		helper.assertTrue(resultOf(menu(helper, Knows.player(helper, 1)), goldDust(), new ItemStack(Items.GLOW_INK_SAC)).isEmpty(), "glow at 1");
-		ItemStack at2 = resultOf(menu(helper, Knows.player(helper, 2)), goldDust(), new ItemStack(Items.GLOW_INK_SAC));
+		helper.assertTrue(resultOf(menu(helper, Knows.player(helper, 1)), new ItemStack(TrimsGaloreItems.MORTAR_AND_PESTLE), goldDust(), new ItemStack(Items.GLOW_INK_SAC)).isEmpty(), "glow at 1");
+		ItemStack at2 = resultOf(menu(helper, Knows.player(helper, 2)), new ItemStack(TrimsGaloreItems.MORTAR_AND_PESTLE), goldDust(), new ItemStack(Items.GLOW_INK_SAC));
 		TrimStyleComponent style = at2.get(TrimsGaloreComponents.STYLE);
 		helper.assertTrue(style != null && style.glow(), "no glow at 2: " + at2);
 		helper.succeed();
@@ -168,7 +168,7 @@ public class KnowledgeGameTests {
 			List.of(mortar, goldDust(), new ItemStack(Items.SLIME_BALL), ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY)));
 		helper.assertTrue(styled.isEmpty(), "styled dust autocrafted");
 		var glow = net.minecraft.world.level.block.CrafterBlock.getPotentialResults(helper.getLevel(), net.minecraft.world.item.crafting.CraftingInput.of(3, 3,
-			List.of(goldDust(), new ItemStack(Items.GLOW_INK_SAC), ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY)));
+			List.of(mortar, goldDust(), new ItemStack(Items.GLOW_INK_SAC), ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY)));
 		helper.assertTrue(glow.isEmpty(), "glow dust autocrafted");
 		helper.succeed();
 	}

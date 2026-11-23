@@ -237,7 +237,7 @@ final class JournalChapters {
 		}
 
 		Recipe glow() {
-			return new Recipe(title("glow"), Kind.CRAFT, grid(item(dust(TrimMaterials.EMERALD, null, false)), item(Items.GLOW_INK_SAC)),
+			return new Recipe(title("glow"), Kind.CRAFT, grid(item(TrimsGaloreItems.MORTAR_AND_PESTLE), item(dust(TrimMaterials.EMERALD, null, false)), item(Items.GLOW_INK_SAC)),
 				dust(TrimMaterials.EMERALD, null, true), levels.glowLevel(), Optional.empty());
 		}
 
@@ -246,7 +246,7 @@ final class JournalChapters {
 				.map(h -> new Slot(h.value().additive().items().map(ItemStack::new).toList())).orElse(Slot.EMPTY);
 			Component name = styleHolder(registries, style(style)).map(h -> h.value().description()).orElse(Component.literal(style));
 			return new Recipe(Component.translatable(PREFIX + "style", name), Kind.CRAFT,
-				grid(item(TrimsGaloreItems.MORTAR_AND_PESTLE), item(dust(material, null, false)), additive, item(TrimsGaloreItems.TRIM_SHARDS)),
+				grid(item(TrimsGaloreItems.MORTAR_AND_PESTLE), item(dust(material, null, false)), additive),
 				dust(material, style, false), levels.style(style(style)), note("style.note"));
 		}
 
@@ -267,7 +267,7 @@ final class JournalChapters {
 		Recipe special() {
 			ItemStack out = new ItemStack(TrimsGaloreItems.TRIMMING_DUST);
 			styleHolder(registries, style("pulsing")).ifPresent(h -> out.set(TrimsGaloreComponents.STYLE, new TrimStyleComponent(Optional.of(h), false)));
-			return new Recipe(title("special"), Kind.CRAFT, grid(item(TrimsGaloreItems.STYLISH_GEM), item(dust(TrimMaterials.DIAMOND, "pulsing", false))),
+			return new Recipe(title("special"), Kind.CRAFT, grid(item(TrimsGaloreItems.MORTAR_AND_PESTLE), item(TrimsGaloreItems.STYLISH_GEM), item(dust(TrimMaterials.DIAMOND, "pulsing", false))),
 				out, levels.specialLevel(), Optional.empty());
 		}
 
