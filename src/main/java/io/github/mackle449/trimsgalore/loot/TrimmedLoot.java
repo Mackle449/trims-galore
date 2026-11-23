@@ -13,7 +13,7 @@ import net.minecraft.world.level.storage.loot.LootPool;
  * Trimmed low-tier armor in common chests (user, 2026-11-22): a ~20% pool added to the vanilla chest tables in
  * {@link #CHESTS}, referencing our own table {@code trimsgalore:chests/trimmed_armor} (data, so packs edit it;
  * {@code trimsgalore:random_trim} rolls the trim). The pool is decoded from JSON so the nested reference stays a
- * lazy table key; no mixin.
+ * lazy table key; no mixin. Only built-in tables are touched, so a datapack replacing one keeps its own.
  */
 public final class TrimmedLoot {
 	/** One roll: the table entry (weight 1) against the empty entry (weight 4) = 20%. */
@@ -44,7 +44,7 @@ public final class TrimmedLoot {
 	public static void register() {
 		RandomTrimFunction.register();
 		LootTableEvents.MODIFY.register((key, builder, source, registries) -> {
-			if (!CHESTS.contains(key.identifier())) {
+			if (!source.isBuiltin() || !CHESTS.contains(key.identifier())) {
 				return;
 			}
 			var ops = RegistryOps.create(JsonOps.INSTANCE, registries);
