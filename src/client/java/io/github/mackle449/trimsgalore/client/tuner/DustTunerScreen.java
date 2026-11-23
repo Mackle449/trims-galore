@@ -1051,7 +1051,7 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 				double f = s.max() > s.min() ? Math.clamp((v - s.min()) / (s.max() - s.min()), 0, 1) : 0;
 				g.blitSprite(RenderPipelines.GUI_TEXTURED, hover ? SLIDER_HOVER : SLIDER, x, y, ADV_W, 20);
 				g.blitSprite(RenderPipelines.GUI_TEXTURED, hover ? HANDLE_HOVER : HANDLE, x + (int) (f * (ADV_W - 8)), y, 8, 20);
-				center(g, Component.translatable("screen.trimsgalore.tuner.value", label(s.label()), format(v)), x + ADV_W / 2, y + 6, 0xFFFFFFFF, true);
+				fitText(g, Component.translatable("screen.trimsgalore.tuner.value", label(s.label()), format(v)), x, y, ADV_W, 20, 0xFFFFFFFF);
 			}
 			case TunerControls.Cycle c -> {
 				Value v = values().get(c.param());
@@ -1104,7 +1104,29 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 
 	private void drawButton(GuiGraphicsExtractor g, int x, int y, int w, int h, Component text, boolean active, boolean hover) {
 		g.blitSprite(RenderPipelines.GUI_TEXTURED, !active ? BUTTON_OFF : hover ? BUTTON_HOVER : BUTTON, x, y, w, h);
-		center(g, text, x + w / 2, y + (h - 8) / 2, active ? 0xFFFFFFFF : 0xFFA0A0A0, true);
+		fitText(g, text, x, y, w, h, active ? 0xFFFFFFFF : 0xFFA0A0A0);
+	}
+
+	/**
+	 * Button text centered in a {@code w} x {@code h} button; text wider than the button scrolls back and forth inside
+	 * it like vanilla's buttons (clipped to a 4 px inset, vanilla's period).
+	 */
+	private void fitText(GuiGraphicsExtractor g, Component text, int x, int y, int w, int h, int color) {
+		int width = font.width(text);
+		int ty = y + (h - 8) / 2;
+		int inner = w - 8;
+		if (width <= inner) {
+			g.text(font, text, x + (w - width) / 2, ty, color, true);
+			return;
+		}
+		int overflow = width - inner;
+		double seconds = Util.getMillis() / 1000.0;
+		double period = Math.max(overflow * 0.5, 3.0);
+		double f = Math.sin(Math.PI / 2 * Math.cos(2 * Math.PI * seconds / period)) / 2 + 0.5;
+		int offset = (int) Math.round(f * overflow);
+		g.enableScissor(x + 4, y, x + w - 4, y + h);
+		g.text(font, text, x + 4 - offset, ty, color, true);
+		g.disableScissor();
 	}
 
 	private void center(GuiGraphicsExtractor g, Component text, int cx, int y, int color, boolean shadow) {

@@ -74,6 +74,14 @@ public class SpecialGameTests {
 		return mortarWith(all);
 	}
 
+	/** Mortar + inputs + the stylish gem special dust pays for restyling. */
+	private static CraftingInput gemStyleWith(ItemStack... inputs) {
+		ItemStack[] all = new ItemStack[inputs.length + 1];
+		System.arraycopy(inputs, 0, all, 0, inputs.length);
+		all[inputs.length] = new ItemStack(TrimsGaloreItems.STYLISH_GEM);
+		return mortarWith(all);
+	}
+
 	private ItemStack craft(GameTestHelper helper, CraftingInput input) {
 		return recipe.matches(input, helper.getLevel()) ? recipe.assemble(input) : ItemStack.EMPTY;
 	}
@@ -190,11 +198,22 @@ public class SpecialGameTests {
 
 	@GameTest
 	public void stylingSpecialDustKeepsItSpecialAndNeedsAnSpecialStyle(GameTestHelper helper) {
-		ItemStack out = styleCraft(helper, styleWith(special(helper, "magmatic"), new ItemStack(Items.NETHER_STAR)));
+		// Special dust pays a stylish gem, not a shard.
+		helper.assertTrue(styleCraft(helper, styleWith(special(helper, "magmatic"), new ItemStack(Items.NETHER_STAR))).isEmpty(),
+			"special + additive + shard matched");
+		helper.assertTrue(styleCraft(helper, mortarWith(special(helper, "magmatic"), new ItemStack(Items.NETHER_STAR))).isEmpty(),
+			"special + additive with nothing extra matched");
+		helper.assertTrue(styleCraft(helper, gemStyleWith(colored(helper, null), new ItemStack(Items.MAGMA_CREAM))).isEmpty(),
+			"colored + additive + gem matched");
+		CraftingInput gemInput = gemStyleWith(special(helper, "magmatic"), new ItemStack(Items.NETHER_STAR));
+		ItemStack out = styleCraft(helper, gemInput);
+		var rest = styling.remainders(gemInput, helper.getLevel());
+		helper.assertTrue(rest.get(0).is(TrimsGaloreItems.MORTAR_AND_PESTLE) && rest.stream().skip(1).allMatch(ItemStack::isEmpty),
+			"gem left a remainder " + rest);
 		helper.assertTrue(out.getCount() == 1 && out.get(TrimsGaloreComponents.DUST) == null
 			&& out.get(TrimsGaloreComponents.STYLE).style().get().is(TrimsGalore.id("gateway")), "restyled special dust " + out);
 		// A glow ink sac is no style additive: it cannot style special dust.
-		helper.assertTrue(styleCraft(helper, styleWith(special(helper, "magmatic"), new ItemStack(Items.GLOW_INK_SAC))).isEmpty(),
+		helper.assertTrue(styleCraft(helper, gemStyleWith(special(helper, "magmatic"), new ItemStack(Items.GLOW_INK_SAC))).isEmpty(),
 			"special + glow ink sac matched");
 		// A composition-less dust with no style at all is not dust.
 		helper.assertTrue(styleCraft(helper, styleWith(new ItemStack(TrimsGaloreItems.TRIMMING_DUST), new ItemStack(Items.MAGMA_CREAM))).isEmpty(),
