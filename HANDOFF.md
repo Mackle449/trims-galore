@@ -21,20 +21,21 @@ Progression (`docs/plans/progression-roadmap.md`): Dust Tuner step 3 merged (#82
   material; chainmail holes clip too); editor dims cells the previewed armor lacks, blocks cells no armor covers;
   station armor cycle adds chainmail (+ turtle on helmet). Echoing heard blooms start on the face toward the sound
   (`hitPoint`), heard steps strength max(0.5, 1-0.75d/8) without x0.6. Voided special preset brightness 1 (#85).
+- 2026-11-22 (user): shards pay for making trim things (gems, templates, station), not decorating: mortar styling
+  drops the shard; every dust crafting recipe needs the mortar. Gem price (diamond + 4 shards) still to discuss.
 ## Done (newest first, keep the last few)
+- 2026-11-22 #86 18 recipes `<pattern>_template_shard_copy`: template + vanilla dup block + 1 shard -> 2; shards texture.
 - 2026-11-22 #82 Dust Tuner block+screen (`tuner/`, `client/tuner/`): server re-prices, pays from adjacent openable
   `#trimsgalore:tuner_storage`; tuned dust `trimsgalore:tuned {palette, params}`; Modify (special stays special);
   Tune armor + copy-from; Pulsing color-stop timeline (`stops`/`curve`/`color_fade`); `PricingDataPayload`; dust
   icons honor tuned params; plain dust grayscale (trim_base ramp).
 - 2026-11-22 #85 stylish gem texture (user art); Voided special brightness 2 -> 1 (workbench still 2: fix in v190 port).
-- 2026-11-22 #84 station swatches: colors only, no shade digits.
-- 2026-11-22 #83 mortar restyle of special dust costs a stylish gem (`special_item`/`special_count`), colored dust a shard.
 ## Next
 0. In game: Dust Tuner (#82), station Journal popup + Write, Voided scale/layers (#81), Iris path, twinkling sizes.
-1. Workers: `shard-template-dup` (template + dup block + 1 shard -> 2; new shards texture), `trimmed-loot-armor`
+1. Workers: `mortar-recipes` (above), `trimmed-loot-armor`
    (common chests: ~20% one leather/chain/copper/gold/iron piece, random plain vanilla trim). Museum world: real checkout run/saves.
    After user OKs v190: port design clipping + echoing heard blooms (+ station armor cycle, workbench Voided special 1).
-   Journal gaps: workbench mock (v187) lacks runs + Extras (user wants it updated), tuner loading, tuned dust preview, mortar parts, Dust Tuner icon/recipe once the block exists. Advancements last.
+   Journal gaps: mock (v187) lacks runs + Extras; tuner loading, tuned dust preview, mortar parts, tuner. Advancements last.
 2. Station polish (mocked v106): "Shades" preview, < > arrows; step 4 (3D viewer); drafts in docs/plans.
 3. Textures: user draws in workbench Paint (db `sprites`, pulled to repo). Workbench (v190): https://claude.ai/artifact/GYzpwdBMmn2zx4cJGn34gx
 
