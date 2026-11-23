@@ -9,23 +9,16 @@ import io.github.mackle449.trimsgalore.pricing.DustPricing;
 import io.github.mackle449.trimsgalore.pricing.DustTuning;
 import io.github.mackle449.trimsgalore.pricing.Pigment;
 import io.github.mackle449.trimsgalore.pricing.PigmentTable;
-import io.github.mackle449.trimsgalore.trim.DustComposition;
 import io.github.mackle449.trimsgalore.trim.Oklab;
-import io.github.mackle449.trimsgalore.trim.PaletteSource;
-import io.github.mackle449.trimsgalore.trim.PatternSource;
-import io.github.mackle449.trimsgalore.trim.StyleParams;
 import io.github.mackle449.trimsgalore.trim.StyleParams.Value;
-import io.github.mackle449.trimsgalore.trim.TrimPalette;
 import io.github.mackle449.trimsgalore.trim.TrimStyle;
 import io.github.mackle449.trimsgalore.trim.TrimsGaloreComponents;
-import io.github.mackle449.trimsgalore.trim.TrimsGaloreTrim;
 import io.github.mackle449.trimsgalore.tuner.DustTunerMenu;
 import io.github.mackle449.trimsgalore.tuner.DustTuners;
 import io.github.mackle449.trimsgalore.tuner.TunerBill;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
@@ -36,17 +29,12 @@ import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
-import net.minecraft.world.item.equipment.trim.TrimMaterials;
-import net.minecraft.world.item.equipment.trim.TrimPattern;
-import net.minecraft.world.item.equipment.trim.TrimPatterns;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -54,7 +42,7 @@ import net.minecraft.world.phys.Vec3;
 /**
  * The Dust Tuner screen (step 3), for review against the workbench mock (v189): the main page with a stocked bill and a
  * material row hovered (its shades marked) and a shade hovered ("60% Gold Ingot, ..."), the Advanced page with the
- * Pulsing color-stop timeline, and the Tune armor page with a "copy from" piece. Light assertions: the screen opens from
+ * Pulsing color-stop timeline. Light assertions: the screen opens from
  * the block, the bill matches the server's, Craft is enabled with the bill stocked and pressing it fills the output.
  * Screenshots in {@code build/run/clientGameTest/tuner-screenshots}. Local only.
  */
@@ -189,31 +177,6 @@ public class TunerClientGameTest implements FabricClientGameTest {
 		context.getInput().setCursorPos(2, 2);
 		shot(context, dir, "tuner_advanced_pulsing");
 
-		// Tune armor page: a gold-trimmed chestplate, copying a twinkling piece's settings.
-		world.getServer().runOnServer(server -> {
-			ServerPlayer player = server.getPlayerList().getPlayers().get(0);
-			Holder<TrimPattern> sentry = player.level().registryAccess().lookupOrThrow(Registries.TRIM_PATTERN).getOrThrow(TrimPatterns.SENTRY);
-			Holder<TrimPattern> eye = player.level().registryAccess().lookupOrThrow(Registries.TRIM_PATTERN).getOrThrow(TrimPatterns.EYE);
-			Holder<TrimStyle> twinkling = player.level().registryAccess().lookupOrThrow(TrimStyle.KEY)
-				.getOrThrow(ResourceKey.create(TrimStyle.KEY, TrimsGalore.id("twinkling")));
-			ItemStack piece = new ItemStack(Items.IRON_CHESTPLATE);
-			piece.set(TrimsGaloreComponents.TRIM, new TrimsGaloreTrim(new PatternSource.Vanilla(sentry),
-				new PaletteSource.Blend(DustComposition.of(TrimMaterials.GOLD)), Optional.empty()));
-			ItemStack source = new ItemStack(Items.DIAMOND_CHESTPLATE);
-			source.set(TrimsGaloreComponents.TRIM, new TrimsGaloreTrim(new PatternSource.Vanilla(eye),
-				new PaletteSource.Colors(TrimPalette.of(0xFFE0F0FF, 0xFFB0D0FF, 0xFF80A0F0, 0xFF6070D0, 0xFF4050B0, 0xFF303890, 0xFF202870, 0xFF101850)),
-				Optional.of(twinkling), true, Optional.of(new StyleParams(Map.of("size", new Value.Text("cross"), "sparkle_ticks", new Value.Num(20))))));
-			if (player.containerMenu instanceof DustTunerMenu menu) {
-				menu.setSlotItem(DustTunerMenu.TARGET_SLOT, piece);
-				menu.setSlotItem(DustTunerMenu.COPY_SLOT, source);
-			}
-		});
-		context.runOnClient(mc -> {
-			DustTunerScreen s = (DustTunerScreen) mc.gui.screen();
-			s.testSetTunePage(true); // leaves the Advanced page too
-		});
-		context.waitTicks(10);
-		shot(context, dir, "tuner_tune_copy");
 		notes.add("screenshots in " + dir);
 	}
 

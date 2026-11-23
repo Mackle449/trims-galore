@@ -32,7 +32,6 @@ import java.util.Optional;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.Identifier;
@@ -43,7 +42,6 @@ import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.equipment.trim.ArmorTrim;
 import net.minecraft.world.item.equipment.trim.TrimMaterials;
 import net.minecraft.world.item.equipment.trim.TrimPattern;
 import net.minecraft.world.item.equipment.trim.TrimPatterns;
@@ -52,7 +50,7 @@ import net.minecraft.world.level.block.Blocks;
 /**
  * Dust Tuner step 3 (server): Craft takes exactly the server's own bill from every adjacent container, an under-paid
  * craft and a tampered design or count are rejected with nothing taken, Modify charges only what the design adds,
- * Apply keeps a piece's pattern and colors, and "copy from" copies style, glow and advanced settings.
+ * and a tuned dust trims with its colors and params.
  */
 public class TunerGameTests {
 	private static final BlockPos TUNER = new BlockPos(2, 2, 2);
@@ -279,68 +277,6 @@ public class TunerGameTests {
 			>= io.github.mackle449.trimsgalore.knowledge.KnowledgeLevels.current().specialLevel(), "special level lost");
 		TrimsGaloreTrim trim = DustTrimRecipe.dustTrim(out, new PatternSource.Vanilla(pattern(helper, TrimPatterns.SENTRY))).orElseThrow();
 		helper.assertTrue(trim.palette() instanceof PaletteSource.None && trim.styleParams().isPresent(), "smithing " + trim);
-		helper.succeed();
-	}
-
-	@GameTest
-	public void applyKeepsPatternAndColors(GameTestHelper helper) {
-		ServerPlayer player = Knows.player(helper);
-		DustTunerMenu menu = tuner(helper, player);
-		ItemStack piece = new ItemStack(Items.IRON_CHESTPLATE);
-		PaletteSource colors = new PaletteSource.Blend(DustComposition.of(TrimMaterials.GOLD));
-		piece.set(TrimsGaloreComponents.TRIM, new TrimsGaloreTrim(pattern(helper, TrimPatterns.SENTRY), colors, Optional.empty()));
-		menu.setSlotItem(DustTunerMenu.TARGET_SLOT, piece);
-		TunerSettings twinkling = new TunerSettings(Optional.of(style(helper, "twinkling")), true,
-			Optional.of(new StyleParams(Map.of("sparkle_ticks", new Value.Num(30)))));
-		helper.assertTrue(DustTuner.apply(player, menu, twinkling).ok(), "apply refused");
-		TrimsGaloreTrim tuned = menu.getSlotItem(DustTunerMenu.TARGET_SLOT).get(TrimsGaloreComponents.TRIM);
-		helper.assertTrue(tuned.pattern() instanceof PatternSource.Vanilla v && v.pattern().is(TrimPatterns.SENTRY), "pattern changed");
-		helper.assertTrue(tuned.palette().equals(colors), "colors changed: " + tuned.palette());
-		helper.assertTrue(tuned.style().get().is(TrimsGalore.id("twinkling")) && tuned.glow()
-			&& tuned.styleParams().orElseThrow().number("sparkle_ticks").orElse(0.0) == 30, "settings not written " + tuned);
-		// A vanilla trim keeps its material palette; a special piece keeps its style.
-		ItemStack vanilla = new ItemStack(Items.DIAMOND_HELMET);
-		var access = helper.getLevel().registryAccess();
-		vanilla.set(DataComponents.TRIM, new ArmorTrim(access.lookupOrThrow(Registries.TRIM_MATERIAL).getOrThrow(TrimMaterials.REDSTONE),
-			pattern(helper, TrimPatterns.WILD)));
-		ItemStack fromVanilla = DustTuner.tune(vanilla, twinkling).orElseThrow();
-		TrimsGaloreTrim converted = fromVanilla.get(TrimsGaloreComponents.TRIM);
-		helper.assertTrue(converted.palette() instanceof PaletteSource.Ref ref && ref.paletteId().getPath().equals("trim/redstone")
-			&& !fromVanilla.has(DataComponents.TRIM), "vanilla trim palette " + converted.palette());
-		ItemStack special = new ItemStack(Items.GOLDEN_BOOTS);
-		special.set(TrimsGaloreComponents.TRIM, new TrimsGaloreTrim(new PatternSource.Vanilla(pattern(helper, TrimPatterns.WILD)),
-			new PaletteSource.None(), Optional.of(style(helper, "magmatic"))));
-		helper.assertTrue(DustTuner.tune(special, twinkling).isEmpty(), "special piece restyled");
-		helper.assertTrue(DustTuner.tune(special, new TunerSettings(Optional.of(style(helper, "magmatic")), true, Optional.empty())).isPresent(),
-			"special piece glow refused");
-		helper.succeed();
-	}
-
-	@GameTest
-	public void copyFromCopiesStyleGlowAndAdvancedButKeepsThePalette(GameTestHelper helper) {
-		ServerPlayer player = Knows.player(helper);
-		DustTunerMenu menu = tuner(helper, player);
-		ItemStack target = new ItemStack(Items.IRON_LEGGINGS);
-		PaletteSource gold = new PaletteSource.Blend(DustComposition.of(TrimMaterials.GOLD));
-		target.set(TrimsGaloreComponents.TRIM, new TrimsGaloreTrim(new PatternSource.Vanilla(pattern(helper, TrimPatterns.COAST)), gold,
-			Optional.of(style(helper, "pulsing")), false, Optional.of(new StyleParams(Map.of("period_ticks", new Value.Num(100))))));
-		ItemStack source = new ItemStack(Items.DIAMOND_CHESTPLATE);
-		PaletteSource custom = new PaletteSource.Colors(TrimPalette.of(0xFF102030, 0xFF203040, 0xFF304050, 0xFF405060, 0xFF506070,
-			0xFF607080, 0xFF708090, 0xFF8090A0));
-		source.set(TrimsGaloreComponents.TRIM, new TrimsGaloreTrim(new PatternSource.Vanilla(pattern(helper, TrimPatterns.EYE)), custom,
-			Optional.of(style(helper, "slime")), true, Optional.of(new StyleParams(Map.of("mix", new Value.Num(0.8), "direction", new Value.Text("up"))))));
-		menu.setSlotItem(DustTunerMenu.TARGET_SLOT, target);
-		menu.setSlotItem(DustTunerMenu.COPY_SLOT, source);
-		TunerSettings copied = TunerSettings.of(menu.getSlotItem(DustTunerMenu.COPY_SLOT)).orElseThrow();
-		helper.assertTrue(DustTuner.apply(player, menu, copied).ok(), "apply of the copy refused");
-		TrimsGaloreTrim result = menu.getSlotItem(DustTunerMenu.TARGET_SLOT).get(TrimsGaloreComponents.TRIM);
-		helper.assertTrue(result.palette().equals(gold), "target lost its palette: " + result.palette());
-		helper.assertTrue(result.pattern() instanceof PatternSource.Vanilla v && v.pattern().is(TrimPatterns.COAST), "target lost its pattern");
-		helper.assertTrue(result.style().get().is(TrimsGalore.id("slime")) && result.glow(), "style/glow not copied " + result);
-		StyleParams params = result.styleParams().orElseThrow();
-		helper.assertTrue(params.number("mix").orElse(0.0) == 0.8 && params.text("direction").orElse("").equals("up")
-			&& !params.values().containsKey("period_ticks"), "advanced not copied: " + params);
-		helper.assertTrue(menu.getSlotItem(DustTunerMenu.COPY_SLOT).get(TrimsGaloreComponents.TRIM).palette().equals(custom), "source changed");
 		helper.succeed();
 	}
 

@@ -1,8 +1,6 @@
 package io.github.mackle449.trimsgalore.tuner;
 
-import io.github.mackle449.trimsgalore.trim.PaletteSource;
 import io.github.mackle449.trimsgalore.trim.StyleParams;
-import io.github.mackle449.trimsgalore.trim.TrimResolver;
 import io.github.mackle449.trimsgalore.trim.TrimStyle;
 import io.github.mackle449.trimsgalore.trim.TrimStyleComponent;
 import io.github.mackle449.trimsgalore.trim.TrimsGaloreComponents;
@@ -41,8 +39,7 @@ public record TunerSettings(Optional<Holder<TrimStyle>> style, boolean glow, Opt
 	}
 
 	/**
-	 * The settings a stack carries, for loading into the tuner: a dust's style, glow and (tuned) params, or a trimmed
-	 * piece's ({@code trimsgalore:trim}, or a vanilla trim = no style). Empty if the stack has neither.
+	 * The settings a stack carries, for loading into the tuner: a dust's style, glow and (tuned) params. Empty if the stack is no dust.
 	 */
 	public static Optional<TunerSettings> of(ItemStack stack) {
 		TrimStyleComponent dust = stack.get(TrimsGaloreComponents.STYLE);
@@ -52,11 +49,6 @@ public record TunerSettings(Optional<Holder<TrimStyle>> style, boolean glow, Opt
 			return Optional.of(new TunerSettings(style, dust != null && dust.glow(),
 				tuned == null ? Optional.empty() : tuned.params()).sanitized());
 		}
-		return TrimResolver.resolve(stack).map(t -> new TunerSettings(t.style(), t.glow(), t.params()).sanitized());
-	}
-
-	/** True if {@code stack} is a special trimmed piece (palette None): its style supplies its colors, so it stays. */
-	public static boolean isSpecialPiece(ItemStack stack) {
-		return TrimResolver.resolve(stack).map(t -> t.palette() instanceof PaletteSource.None).orElse(false);
+		return Optional.empty();
 	}
 }

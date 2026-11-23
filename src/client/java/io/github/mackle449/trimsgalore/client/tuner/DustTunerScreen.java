@@ -1,5 +1,6 @@
 package io.github.mackle449.trimsgalore.client.tuner;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import io.github.mackle449.trimsgalore.TrimsGalore;
 import io.github.mackle449.trimsgalore.client.render.BlendPaletteResolver;
 import io.github.mackle449.trimsgalore.client.render.RainbowPulse;
@@ -14,13 +15,11 @@ import io.github.mackle449.trimsgalore.pricing.PigmentTable;
 import io.github.mackle449.trimsgalore.trim.Oklab;
 import io.github.mackle449.trimsgalore.trim.PaletteSource;
 import io.github.mackle449.trimsgalore.trim.PatternSource;
-import io.github.mackle449.trimsgalore.trim.ResolvedTrim;
 import io.github.mackle449.trimsgalore.trim.StyleEffect;
 import io.github.mackle449.trimsgalore.trim.StyleParamSpec;
 import io.github.mackle449.trimsgalore.trim.StyleParams;
 import io.github.mackle449.trimsgalore.trim.StyleParams.Value;
 import io.github.mackle449.trimsgalore.trim.TrimPalette;
-import io.github.mackle449.trimsgalore.trim.TrimResolver;
 import io.github.mackle449.trimsgalore.trim.TrimStyle;
 import io.github.mackle449.trimsgalore.trim.TrimStyleComponent;
 import io.github.mackle449.trimsgalore.trim.TrimsGaloreComponents;
@@ -72,8 +71,7 @@ import net.minecraft.world.item.equipment.trim.TrimPattern;
  * positions in a 320 x 240 panel. Main page: palette swatches (double-click pins), the color picker (saturation/value
  * square, hue bar, hex, Load...), Sat / Bri / Con / Hue, Blend / Flip / Undo / Redo on the left; armor and dust
  * previews, armor and count arrows, Style, Glow and Advanced... on the right; the dust slot right of the dust preview;
- * Needs (or Modify needs) -> Craft (and Modify) -> output. Tune armor page: the target piece's palette (locked), before
- * | after previews, target slot &lt; copy-from slot, Apply. Advanced page: the style's controls ({@link TunerControls},
+ * Needs (or Modify needs) -> Craft (and Modify) -> output. Advanced page: the style's controls ({@link TunerControls},
  * Pulsing's color-stop timeline on top) beside a 3D preview; opening it turns advanced on for that style.
  *
  * <p>Prices are the server's function on the synced pigments and tuning ({@link DustPricing}); the server prices
@@ -168,16 +166,10 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 	private Page page = Page.MAIN;
 	private boolean modifyHover;
 	private boolean loadOpen;
-	/** The design page's state while the tune page shows a piece (workbench tuEnterTune / tuLeaveTune). */
-	private Stash stash;
 
 	private ItemStack seenDust = ItemStack.EMPTY;
-	private ItemStack seenTarget = ItemStack.EMPTY;
-	private ItemStack seenCopy = ItemStack.EMPTY;
 
 	// widgets
-	private Button designButton;
-	private Button tuneButton;
 	private EditBox hexBox;
 	private Button loadButton;
 	private final Button[] adjustButtons = new Button[8];
@@ -217,9 +209,6 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 	private List<TunerBill.Row> craftRows = List.of();
 	private ArmorStand stand;
 
-	private record Stash(int[] palette, int styleIndex, boolean glow, Map<Identifier, TreeMap<String, Value>> advanced, Set<Identifier> on) {
-	}
-
 	public DustTunerScreen(DustTunerMenu menu, Inventory inventory, Component title) {
 		super(menu, inventory, title, WIDTH, HEIGHT);
 		palette = new TunerPalette(materialPalette("gold").orElse(new int[] {
@@ -243,8 +232,6 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 		if (styles.isEmpty()) {
 			loadRegistries();
 		}
-		designButton = button("mode.design", leftPos + 184, topPos + 4, 64, 14, () -> setTunePage(false));
-		tuneButton = button("mode.tune", leftPos + 250, topPos + 4, 62, 14, () -> setTunePage(true));
 		hexBox = addRenderableWidget(new EditBox(font, leftPos + 108, topPos + 40, 48, 14, Component.translatable("screen.trimsgalore.tuner.hex")));
 		hexBox.setMaxLength(7);
 		hexBox.setResponder(this::hexTyped);
@@ -271,7 +258,7 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 			.bounds(leftPos + 300, topPos + 74, 12, 12).build());
 		styleButton = addRenderableWidget(Button.builder(Component.empty(), b -> cycleStyle(1)).bounds(leftPos + 164, topPos + 92, 148, 20).build());
 		advancedButton = button("advanced", leftPos + 232, topPos + 118, 80, 14, this::openAdvanced);
-		craftButton = button("craft", leftPos + 180, topPos + 214, 60, 14, this::craftOrApply);
+		craftButton = button("craft", leftPos + 180, topPos + 214, 60, 14, this::craft);
 		modifyButton = button("modify", leftPos + 218, topPos + 214, 38, 14, this::modify);
 		resetButton = button("reset", leftPos + 208, topPos + 4, 50, 14, this::resetAdvanced);
 		doneButton = button("done", leftPos + 262, topPos + 4, 50, 14, () -> setPage(Page.MAIN));
@@ -349,46 +336,10 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 		return styleId().map(advancedOn::contains).orElse(false);
 	}
 
-	/** Style, glow and (advanced on) the style's params: what Craft, Modify and Apply send. */
+	/** Style, glow and (advanced on) the style's params: what Craft and Modify send. */
 	public TunerSettings settings() {
 		Optional<StyleParams> params = advancedActive() ? Optional.of(new StyleParams(values())) : Optional.empty();
 		return new TunerSettings(style(), glow, params).sanitized();
-	}
-
-	private boolean tunePage() {
-		return menu.tunePage();
-	}
-
-	private void setTunePage(boolean tune) {
-		if (tune == tunePage()) {
-			return;
-		}
-		if (tune) {
-			stash = new Stash(palette.colors(), styleIndex, glow, deepCopy(advanced), Set.copyOf(advancedOn));
-			seenTarget = ItemStack.EMPTY; // loads the piece on the next tick
-			seenCopy = ItemStack.EMPTY;
-		} else if (stash != null) {
-			palette.set(stash.palette());
-			hsv = null;
-			styleIndex = stash.styleIndex();
-			glow = stash.glow();
-			advanced.clear();
-			advanced.putAll(stash.advanced());
-			advancedOn.clear();
-			advancedOn.addAll(stash.on());
-			stash = null;
-		}
-		menu.setTunePage(tune);
-		minecraft.gameMode.handleInventoryButtonClick(menu.containerId, tune ? DustTunerMenu.BUTTON_TUNE : DustTunerMenu.BUTTON_DESIGN);
-		page = Page.MAIN;
-		menu.setAdvancedPage(false);
-		loadOpen = false;
-	}
-
-	private static Map<Identifier, TreeMap<String, Value>> deepCopy(Map<Identifier, TreeMap<String, Value>> m) {
-		Map<Identifier, TreeMap<String, Value>> out = new HashMap<>();
-		m.forEach((k, v) -> out.put(k, new TreeMap<>(v)));
-		return out;
 	}
 
 	private void setPage(Page p) {
@@ -412,9 +363,6 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 	}
 
 	private void cycleStyle(int dir) {
-		if (tunePage() && TunerSettings.isSpecialPiece(menu.getSlotItem(DustTunerMenu.TARGET_SLOT))) {
-			return; // a special piece's style supplies its colors: it stays
-		}
 		styleIndex = Math.floorMod(styleIndex + dir, styles.size());
 		hsv = null;
 	}
@@ -466,38 +414,14 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 		loadSettings(settings);
 	}
 
-	/** The target piece that appeared: its palette (locked) and settings. */
-	private void loadPiece(ItemStack piece) {
-		TrimResolver.resolve(piece).ifPresent(t -> TunerClient.colors(t.palette(), t.style())
-			.ifPresent(p -> palette.set(p.colors().stream().mapToInt(Integer::intValue).toArray())));
-		TunerSettings.of(piece).ifPresent(this::loadSettings);
-	}
-
 	@Override
 	protected void containerTick() {
 		ItemStack dust = menu.getSlotItem(DustTunerMenu.DUST_SLOT);
 		if (!ItemStack.matches(dust, seenDust)) {
 			boolean sameDust = ItemStack.isSameItemSameComponents(dust, seenDust);
 			seenDust = dust.copy();
-			if (!dust.isEmpty() && !sameDust && !tunePage()) {
+			if (!dust.isEmpty() && !sameDust) {
 				loadDust(dust);
-			}
-		}
-		if (tunePage()) {
-			ItemStack target = menu.getSlotItem(DustTunerMenu.TARGET_SLOT);
-			if (!ItemStack.matches(target, seenTarget)) {
-				seenTarget = target.copy();
-				if (!target.isEmpty()) {
-					loadPiece(target);
-				}
-			}
-			ItemStack copy = menu.getSlotItem(DustTunerMenu.COPY_SLOT);
-			if (!ItemStack.matches(copy, seenCopy)) {
-				seenCopy = copy.copy();
-				if (!copy.isEmpty() && !target.isEmpty()) {
-					// copy from: its style, glow and advanced settings onto the target (the target keeps its palette)
-					TunerSettings.of(copy).ifPresent(this::loadSettings);
-				}
 			}
 		}
 	}
@@ -548,33 +472,26 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 	/** The colors the dust really gets (the price's approximation); the design's own without pigments. */
 	private TrimPalette shownPalette() {
 		DustBill b = bill();
-		if (b == null || tunePage()) {
+		if (b == null) {
 			return TrimPalette.of(palette.colors());
 		}
 		return TrimPalette.of(b.approximated().stream().mapToInt(Integer::intValue).toArray());
 	}
 
 	private boolean showModify() {
-		return !tunePage() && !menu.getSlotItem(DustTunerMenu.DUST_SLOT).isEmpty();
+		return !menu.getSlotItem(DustTunerMenu.DUST_SLOT).isEmpty();
 	}
 
 	private List<TunerBill.Row> shownRows() {
-		if (tunePage()) {
-			return List.of(); // Apply is free (user, 2026-11-20)
-		}
 		bill();
 		return modifyHover && showModify() ? modifyRows() : craftRows;
 	}
 
 	// ---- actions ----------------------------------------------------------------------------------------
 
-	private void craftOrApply() {
-		if (tunePage()) {
-			ClientPlayNetworking.send(new TunerPayloads.Apply(menu.containerId, settings()));
-		} else {
-			ClientPlayNetworking.send(new TunerPayloads.Craft(menu.containerId, java.util.Arrays.stream(palette.colors()).boxed().toList(),
-				settings(), count));
-		}
+	private void craft() {
+		ClientPlayNetworking.send(new TunerPayloads.Craft(menu.containerId, java.util.Arrays.stream(palette.colors()).boxed().toList(),
+			settings(), count));
 	}
 
 	private void modify() {
@@ -615,13 +532,8 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 
 	private void syncWidgets() {
 		boolean main = page == Page.MAIN;
-		boolean design = main && !tunePage();
-		boolean tune = main && tunePage();
+		boolean design = main;
 		boolean popup = design && loadOpen;
-		designButton.visible = main;
-		tuneButton.visible = main;
-		designButton.active = tunePage();
-		tuneButton.active = !tunePage();
 		for (Button b : List.of(loadButton, blendButton, flipButton, undoButton, redoButton, armorPrev, armorNext, minusButton, plusButton)) {
 			b.visible = design && !popup;
 		}
@@ -644,17 +556,12 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 		}
 		styleButton.visible = main && !popup;
 		styleButton.setMessage(Component.translatable("screen.trimsgalore.tuner.style", styleName(style())));
-		styleButton.active = !(tunePage() && TunerSettings.isSpecialPiece(menu.getSlotItem(DustTunerMenu.TARGET_SLOT)));
 		advancedButton.visible = main && style().isPresent() && !popup;
 		boolean modifyShown = design && showModify();
 		craftButton.visible = main;
-		craftButton.setMessage(Component.translatable("screen.trimsgalore.tuner." + (tunePage() ? "apply" : "craft")));
 		craftButton.setWidth(modifyShown ? 36 : 60);
 		modifyButton.visible = modifyShown;
-		if (tune) {
-			ItemStack target = menu.getSlotItem(DustTunerMenu.TARGET_SLOT);
-			craftButton.active = !target.isEmpty() && DustTuner.tune(target, settings()).isPresent();
-		} else if (design) {
+		if (design) {
 			TunerStock stock = stock();
 			bill();
 			craftButton.active = bill != null && stock.anyContainer() && TunerBill.covered(craftRows, stock) && outputFits();
@@ -715,23 +622,10 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 			stand = new ArmorStand(minecraft.level, 0, 0, 0);
 			stand.setId(PREVIEW_ENTITY_ID); // never added to the level, but its renderer reads the id
 		}
-		ItemStack target = menu.getSlotItem(DustTunerMenu.TARGET_SLOT);
 		for (int i = 0; i < PIECES.length; i++) {
-			ItemStack piece;
-			if (tunePage() && !target.isEmpty()) {
-				boolean same = target.getItem() instanceof Item && isPiece(target.getItem(), PIECES[i]);
-				piece = same ? DustTuner.tune(target, settings()).orElse(target) : ItemStack.EMPTY;
-			} else {
-				piece = previewPiece(ARMORS[armorIndex][i]);
-			}
-			stand.setItemSlot(PIECES[i], piece);
+			stand.setItemSlot(PIECES[i], previewPiece(ARMORS[armorIndex][i]));
 		}
 		return stand;
-	}
-
-	private static boolean isPiece(Item item, EquipmentSlot slot) {
-		var equippable = item.components().get(net.minecraft.core.component.DataComponents.EQUIPPABLE);
-		return equippable != null && equippable.slot() == slot;
 	}
 
 	// ---- drawing ----------------------------------------------------------------------------------------
@@ -752,12 +646,8 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 				g.blitSprite(RenderPipelines.GUI_TEXTURED, SLOT_SPRITE, leftPos + slot.x - 1, topPos + slot.y - 1, 18, 18);
 			}
 		}
-		if (tunePage()) {
-			drawTune(g, mouseX, mouseY);
-		} else {
-			drawDesign(g, mouseX, mouseY);
-		}
-		if (!loadOpen || tunePage()) {
+		drawDesign(g, mouseX, mouseY);
+		if (!loadOpen) {
 			drawGlow(g, mouseX, mouseY);
 		}
 	}
@@ -770,26 +660,21 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 		}
 		g.text(font, title, titleLabelX, titleLabelY, TEXT, false);
 		g.text(font, playerInventoryTitle, inventoryLabelX, inventoryLabelY, TEXT, false);
-		if (!tunePage()) {
-			boolean mod = modifyHover && showModify();
-			g.text(font, Component.translatable("screen.trimsgalore.tuner." + (mod ? "modify_needs" : "needs")), 180, 150, TEXT, false);
-			g.text(font, chestLine(), 180, 198, TEXT_GRAY, false);
-			if (!showModify()) {
-				g.text(font, ">", 254, 217, TEXT, false);
+		boolean mod = modifyHover && showModify();
+		g.text(font, Component.translatable("screen.trimsgalore.tuner." + (mod ? "modify_needs" : "needs")), 180, 150, TEXT, false);
+		g.text(font, chestLine(), 180, 198, TEXT_GRAY, false);
+		if (!showModify()) {
+			g.text(font, ">", 254, 217, TEXT, false);
+		}
+		if (!loadOpen) {
+			String[] labels = {"sat", "bri", "con", "hue"};
+			for (int n = 0; n < 4; n++) {
+				g.text(font, Component.translatable("screen.trimsgalore.tuner." + labels[n]), 108, 77 + n * 12, TEXT, false);
 			}
-			if (!loadOpen) {
-				String[] labels = {"sat", "bri", "con", "hue"};
-				for (int n = 0; n < 4; n++) {
-					g.text(font, Component.translatable("screen.trimsgalore.tuner." + labels[n]), 108, 77 + n * 12, TEXT, false);
-				}
-			}
-			if (!loadOpen) {
-				center(g, Component.translatable("screen.trimsgalore.tuner.armor." + ARMOR_KEYS[armorIndex]), 273, 60, TEXT, false);
-				center(g, Component.literal("x" + count), 273, 76, TEXT, false);
-			}
-		} else {
-			g.text(font, ">", 79, 70, TEXT, false);
-			g.text(font, "<", 186, 26, TEXT, false);
+		}
+		if (!loadOpen) {
+			center(g, Component.translatable("screen.trimsgalore.tuner.armor." + ARMOR_KEYS[armorIndex]), 273, 60, TEXT, false);
+			center(g, Component.literal("x" + count), 273, 76, TEXT, false);
 		}
 	}
 
@@ -945,19 +830,6 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 		Identifier sprite = glow ? (hover ? CHECKBOX_ON_HOVER : CHECKBOX_ON) : (hover ? CHECKBOX_HOVER : CHECKBOX);
 		g.blitSprite(RenderPipelines.GUI_TEXTURED, sprite, x, y, 20, 20);
 		g.text(font, Component.translatable("screen.trimsgalore.tuner.glow"), x + 24, y + 6, TEXT, false);
-	}
-
-	private void drawTune(GuiGraphicsExtractor g, int mouseX, int mouseY) {
-		ItemStack target = menu.getSlotItem(DustTunerMenu.TARGET_SLOT);
-		if (!target.isEmpty()) {
-			drawSwatches(g, palette.colors(), false, Optional.empty());
-		}
-		g.fill(leftPos + 8, topPos + 42, leftPos + 74, topPos + 108, WELL);
-		g.fill(leftPos + 90, topPos + 42, leftPos + 156, topPos + 108, WELL);
-		if (!target.isEmpty()) {
-			drawScaled(g, target, 9, 43, 4);
-			drawScaled(g, DustTuner.tune(target, settings()).orElse(target), 91, 43, 4);
-		}
 	}
 
 	// ---- advanced page ----------------------------------------------------------------------------------
@@ -1252,7 +1124,7 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 	// ---- input ------------------------------------------------------------------------------------------
 
 	private int swatchAt(double mx, double my) {
-		if (page != Page.MAIN || tunePage()) {
+		if (page != Page.MAIN) {
 			return -1;
 		}
 		for (int i = 0; i < 8; i++) {
@@ -1287,15 +1159,15 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 			}
 			return super.mouseClicked(event, doubleClick);
 		}
-		if (styleButton.visible && styleButton.active && button == 1 && styleButton.isMouseOver(mx, my)) {
+		if (styleButton.visible && styleButton.active && button == InputConstants.MOUSE_BUTTON_RIGHT && styleButton.isMouseOver(mx, my)) {
 			cycleStyle(-1);
 			return true;
 		}
-		if (button == 0 && !loadOpen && mx >= leftPos + GLOW_X && my >= topPos + GLOW_Y && mx < leftPos + GLOW_X + 20 && my < topPos + GLOW_Y + 20) {
+		if (button == InputConstants.MOUSE_BUTTON_LEFT && !loadOpen && mx >= leftPos + GLOW_X && my >= topPos + GLOW_Y && mx < leftPos + GLOW_X + 20 && my < topPos + GLOW_Y + 20) {
 			glow = !glow;
 			return true;
 		}
-		if (!tunePage() && !loadOpen && button == 0) {
+		if (!loadOpen && button == InputConstants.MOUSE_BUTTON_LEFT) {
 			int swatch = swatchAt(mx, my);
 			if (swatch >= 0) {
 				long now = Util.getMillis();
@@ -1449,7 +1321,7 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 						i = k;
 					}
 				}
-				i = Math.floorMod(i + (button == 1 ? -1 : 1), c.choices().size());
+				i = Math.floorMod(i + (button == InputConstants.MOUSE_BUTTON_RIGHT ? -1 : 1), c.choices().size());
 				values().put(c.param(), c.choices().get(i).value());
 				return true;
 			}
@@ -1639,11 +1511,6 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 	/** Test hook: the palette editor. */
 	public TunerPalette tunerPalette() {
 		return palette;
-	}
-
-	/** Test hook: switches pages like the buttons do. */
-	public void testSetTunePage(boolean tune) {
-		setTunePage(tune);
 	}
 
 	/** Test hook: the Glow checkbox. */

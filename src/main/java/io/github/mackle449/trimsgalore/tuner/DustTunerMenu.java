@@ -1,7 +1,6 @@
 package io.github.mackle449.trimsgalore.tuner;
 
 import io.github.mackle449.trimsgalore.item.TrimsGaloreItems;
-import io.github.mackle449.trimsgalore.trim.TrimResolver;
 import java.util.List;
 import java.util.Optional;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -18,33 +17,22 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
 /**
- * The Dust Tuner's menu (workbench Tuner tab v189): a dust slot (load a dust / Modify), a take-only output, and on the
- * Tune armor page a target piece slot and a "copy from" slot; then the player inventory. No input slots: materials
+ * The Dust Tuner's menu (workbench Tuner tab v189): a dust slot (load a dust / Modify) and a take-only output; then the
+ * player inventory. No input slots: materials
  * come from every adjacent container ({@link TunerStock}), which the menu sends to its player every
- * {@link #STOCK_INTERVAL} ticks when it changed. The page (design or tune) is a menu button
- * ({@link #clickMenuButton}); inactive slots are hidden and skipped. Items left in the four slots go back on close.
- * Craft, Modify and Apply arrive as packets ({@link DustTuner}).
+ * {@link #STOCK_INTERVAL} ticks when it changed. Items left in the two slots go back on close.
+ * Craft and Modify arrive as packets ({@link DustTuner}).
  */
 public class DustTunerMenu extends AbstractContainerMenu {
 	public static final int DUST_SLOT = 0;
-	public static final int TARGET_SLOT = 1;
-	public static final int COPY_SLOT = 2;
-	public static final int OUTPUT_SLOT = 3;
-	private static final int INVENTORY_START = 4;
+	public static final int OUTPUT_SLOT = 1;
+	private static final int INVENTORY_START = 2;
 	private static final int INVENTORY_END = INVENTORY_START + 36;
 	private static final int HOTBAR_START = INVENTORY_END - 9;
-
-	/** Menu buttons: switch to the design page or the tune page. */
-	public static final int BUTTON_DESIGN = 0;
-	public static final int BUTTON_TUNE = 1;
 
 	/** Slot positions in the screen's coordinates (workbench v189; a slot's item sits 1 px inside its 18 px frame). */
 	public static final int DUST_X = 281;
 	public static final int DUST_Y = 22;
-	public static final int TARGET_X = 165;
-	public static final int TARGET_Y = 22;
-	public static final int COPY_X = 195;
-	public static final int COPY_Y = 22;
 	public static final int OUTPUT_X = 271;
 	public static final int OUTPUT_Y = 213;
 	public static final int INVENTORY_X = 8;
@@ -54,14 +42,13 @@ public class DustTunerMenu extends AbstractContainerMenu {
 
 	private final ContainerLevelAccess access;
 	private final Player player;
-	private final Container slots4 = new SimpleContainer(4) {
+	private final Container slots2 = new SimpleContainer(2) {
 		@Override
 		public void setChanged() {
 			super.setChanged();
 			DustTunerMenu.this.slotsChanged(this);
 		}
 	};
-	private boolean tunePage;
 	/** Client only: the Advanced page hides every slot (the workbench draws no inventory there). */
 	private boolean advancedPage;
 	private TunerStock lastStock;
@@ -75,35 +62,13 @@ public class DustTunerMenu extends AbstractContainerMenu {
 		super(DustTuners.MENU, containerId);
 		this.access = access;
 		this.player = inventory.player;
-		addSlot(new PageSlot(slots4, DUST_SLOT, DUST_X, DUST_Y, false) {
+		addSlot(new PageSlot(slots2, DUST_SLOT, DUST_X, DUST_Y) {
 			@Override
 			public boolean mayPlace(ItemStack stack) {
 				return isDust(stack);
 			}
 		});
-		addSlot(new PageSlot(slots4, TARGET_SLOT, TARGET_X, TARGET_Y, true) {
-			@Override
-			public boolean mayPlace(ItemStack stack) {
-				return isPiece(stack);
-			}
-
-			@Override
-			public int getMaxStackSize() {
-				return 1;
-			}
-		});
-		addSlot(new PageSlot(slots4, COPY_SLOT, COPY_X, COPY_Y, true) {
-			@Override
-			public boolean mayPlace(ItemStack stack) {
-				return isPiece(stack);
-			}
-
-			@Override
-			public int getMaxStackSize() {
-				return 1;
-			}
-		});
-		addSlot(new PageSlot(slots4, OUTPUT_SLOT, OUTPUT_X, OUTPUT_Y, false) {
+		addSlot(new PageSlot(slots2, OUTPUT_SLOT, OUTPUT_X, OUTPUT_Y) {
 			@Override
 			public boolean mayPlace(ItemStack stack) {
 				return false;
@@ -119,18 +84,15 @@ public class DustTunerMenu extends AbstractContainerMenu {
 		}
 	}
 
-	/** A tuner slot shown on one page only. */
+	/** A tuner slot, hidden on the Advanced page. */
 	private class PageSlot extends Slot {
-		private final boolean onTunePage;
-
-		PageSlot(Container container, int index, int x, int y, boolean onTunePage) {
+		PageSlot(Container container, int index, int x, int y) {
 			super(container, index, x, y);
-			this.onTunePage = onTunePage;
 		}
 
 		@Override
 		public boolean isActive() {
-			return !advancedPage && tunePage == onTunePage;
+			return !advancedPage;
 		}
 	}
 
@@ -150,41 +112,18 @@ public class DustTunerMenu extends AbstractContainerMenu {
 		return stack.is(TrimsGaloreItems.TRIMMING_DUST);
 	}
 
-	/** What the target and copy-from slots take: a trimmed piece. */
-	public static boolean isPiece(ItemStack stack) {
-		return TrimResolver.resolve(stack).isPresent();
-	}
-
 	public ItemStack getSlotItem(int index) {
-		return slots4.getItem(index);
+		return slots2.getItem(index);
 	}
 
 	/** Server (and tests): replaces a tuner slot's stack. */
 	public void setSlotItem(int index, ItemStack stack) {
-		slots4.setItem(index, stack);
-	}
-
-	public boolean tunePage() {
-		return tunePage;
-	}
-
-	/** Client: the page shown (design or tune); the server learns it through {@link #clickMenuButton}. */
-	public void setTunePage(boolean tune) {
-		tunePage = tune;
+		slots2.setItem(index, stack);
 	}
 
 	/** Client: the Advanced page hides every slot. */
 	public void setAdvancedPage(boolean advanced) {
 		advancedPage = advanced;
-	}
-
-	@Override
-	public boolean clickMenuButton(Player player, int id) {
-		if (id == BUTTON_DESIGN || id == BUTTON_TUNE) {
-			tunePage = id == BUTTON_TUNE;
-			return true;
-		}
-		return false;
 	}
 
 	/** The tuner's level and position (empty for a menu not bound to a block). */
@@ -215,7 +154,7 @@ public class DustTunerMenu extends AbstractContainerMenu {
 		}
 	}
 
-	/** Ignores clicks on slots the current page hides (a hacked or stale client can't use the other page's slots). */
+	/** Ignores clicks on slots the Advanced page hides (a hacked or stale client can't use them). */
 	@Override
 	public void clicked(int slotId, int button, net.minecraft.world.inventory.ContainerInput input, Player player) {
 		if (slotId >= 0 && slotId < INVENTORY_START && !slots.get(slotId).isActive()) {
@@ -236,11 +175,8 @@ public class DustTunerMenu extends AbstractContainerMenu {
 			if (!moveItemStackTo(stack, INVENTORY_START, INVENTORY_END, true)) {
 				return ItemStack.EMPTY;
 			}
-		} else if (!tunePage && isDust(stack) && moveItemStackTo(stack, DUST_SLOT, DUST_SLOT + 1, false)) {
+		} else if (isDust(stack) && moveItemStackTo(stack, DUST_SLOT, DUST_SLOT + 1, false)) {
 			// moved into the dust slot
-		} else if (tunePage && isPiece(stack) && (moveItemStackTo(stack, TARGET_SLOT, TARGET_SLOT + 1, false)
-				|| moveItemStackTo(stack, COPY_SLOT, COPY_SLOT + 1, false))) {
-			// moved into the target (or copy-from) slot
 		} else if (index < HOTBAR_START) {
 			if (!moveItemStackTo(stack, HOTBAR_START, INVENTORY_END, false)) {
 				return ItemStack.EMPTY;
@@ -268,6 +204,6 @@ public class DustTunerMenu extends AbstractContainerMenu {
 	@Override
 	public void removed(Player player) {
 		super.removed(player);
-		access.execute((level, pos) -> clearContainer(player, slots4));
+		access.execute((level, pos) -> clearContainer(player, slots2));
 	}
 }

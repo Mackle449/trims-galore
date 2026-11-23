@@ -8,8 +8,7 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 
 /**
- * The Dust Tuner's packets. Client to server: Craft (design + count), Modify (the dust in the slot), Apply (the tune
- * page's target piece). The client never sends a price: the server prices every design itself ({@link DustTuner}).
+ * The Dust Tuner's packets. Client to server: Craft (design + count), Modify (the dust in the slot). The client never sends a price: the server prices every design itself ({@link DustTuner}).
  * Server to client: the adjacent containers' stock for the open menu.
  */
 public final class TunerPayloads {
@@ -46,20 +45,6 @@ public final class TunerPayloads {
 
 		@Override
 		public Type<Modify> type() {
-			return TYPE;
-		}
-	}
-
-	/** Write style, glow and params onto the target piece (palette kept; free). */
-	public record Apply(int containerId, TunerSettings settings) implements CustomPacketPayload {
-		public static final Type<Apply> TYPE = new Type<>(TrimsGalore.id("tuner_apply"));
-		public static final StreamCodec<RegistryFriendlyByteBuf, Apply> STREAM_CODEC = StreamCodec.composite(
-			ByteBufCodecs.VAR_INT, Apply::containerId,
-			TunerSettings.STREAM_CODEC, Apply::settings,
-			Apply::new);
-
-		@Override
-		public Type<Apply> type() {
 			return TYPE;
 		}
 	}
