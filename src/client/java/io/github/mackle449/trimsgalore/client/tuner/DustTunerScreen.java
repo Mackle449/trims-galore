@@ -122,6 +122,8 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 	private static final int PREVIEW_Y = 22;
 	private static final int PREVIEW_W = 100;
 	private static final int PREVIEW_H = 127;
+	/** The preview armor stand's id: client-only, never in the level (negative ids are never assigned by the server). */
+	private static final int PREVIEW_ENTITY_ID = -0x7475;
 	// the Pulsing timeline (workbench TL)
 	private static final int TL_W = 188;
 	private static final int TL_H = 76;
@@ -444,14 +446,15 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 	private void loadDust(ItemStack dust) {
 		TrimStyleComponent component = dust.get(TrimsGaloreComponents.STYLE);
 		Optional<Holder<TrimStyle>> style = component == null ? Optional.empty() : component.style();
-		boolean special = !dust.has(TrimsGaloreComponents.DUST) && !dust.has(TrimsGaloreComponents.TUNED) && style.isPresent();
-		Optional<TrimPalette> colors = dust.has(TrimsGaloreComponents.TUNED) ? Optional.of(dust.get(TrimsGaloreComponents.TUNED).palette())
+		boolean special = io.github.mackle449.trimsgalore.trim.TunedDust.isSpecial(dust);
+		boolean modifiedSpecial = special && dust.has(TrimsGaloreComponents.TUNED);
+		Optional<TrimPalette> colors = dust.has(TrimsGaloreComponents.TUNED) && !special ? dust.get(TrimsGaloreComponents.TUNED).palette()
 			: dust.has(TrimsGaloreComponents.DUST) ? BlendPaletteResolver.resolve(dust.get(TrimsGaloreComponents.DUST), Optional.empty())
 			: SpecialPresets.palette(new PaletteSource.None(), style);
 		colors.ifPresent(p -> palette.set(p.colors().stream().mapToInt(Integer::intValue).toArray()));
 		hsv = null;
 		TunerSettings settings = TunerSettings.of(dust).orElse(TunerSettings.NONE);
-		if (special) {
+		if (special && !modifiedSpecial) {
 			StyleEffect effect = style.get().value().effect();
 			Map<String, Value> preset = effect instanceof StyleEffect.Pulsing ? TunerPresets.rainbowPulse()
 				: TunerPresets.params(SpecialPresets.presetSettings(effect), style.get().value().params());
@@ -656,6 +659,7 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 			bill();
 			craftButton.active = bill != null && stock.anyContainer() && TunerBill.covered(craftRows, stock) && outputFits();
 			modifyButton.active = modifyShown && bill != null && TunerBill.covered(modifyRows(), stock)
+				&& DustTuner.modifyAllowed(menu.getSlotItem(DustTunerMenu.DUST_SLOT), settings())
 				&& (modifyRows().isEmpty() || stock.anyContainer());
 		}
 		boolean adv = page == Page.ADVANCED;
@@ -709,6 +713,7 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 	private ArmorStand stand() {
 		if (stand == null || stand.level() != minecraft.level) {
 			stand = new ArmorStand(minecraft.level, 0, 0, 0);
+			stand.setId(PREVIEW_ENTITY_ID); // never added to the level, but its renderer reads the id
 		}
 		ItemStack target = menu.getSlotItem(DustTunerMenu.TARGET_SLOT);
 		for (int i = 0; i < PIECES.length; i++) {

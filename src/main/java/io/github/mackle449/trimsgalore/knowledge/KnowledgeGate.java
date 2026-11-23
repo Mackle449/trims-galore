@@ -61,8 +61,7 @@ public final class KnowledgeGate {
 				needed = Math.max(needed, levels.glowLevel());
 			}
 		}
-		if (dust.get(TrimsGaloreComponents.DUST) == null && dust.get(TrimsGaloreComponents.TUNED) == null
-				&& style != null && style.style().isPresent()) {
+		if (io.github.mackle449.trimsgalore.trim.TunedDust.isSpecial(dust)) { // incl. a special dust modified at the tuner
 			needed = Math.max(needed, levels.specialLevel());
 		}
 		return needed;

@@ -57,8 +57,8 @@ public final class TrimmingDustItemModel extends WrapperBakedItemModel {
 	 */
 	public static Optional<TrimPalette> iconPalette(ItemStack stack) {
 		TunedDust tuned = stack.get(TrimsGaloreComponents.TUNED);
-		if (tuned != null) {
-			return Optional.of(tuned.palette());
+		if (tuned != null && tuned.palette().isPresent()) {
+			return tuned.palette();
 		}
 		DustComposition composition = stack.get(TrimsGaloreComponents.DUST);
 		return composition != null
@@ -78,8 +78,7 @@ public final class TrimmingDustItemModel extends WrapperBakedItemModel {
 
 	/** Palette None for special dust (no composition, not tuned), else its colors. */
 	private static PaletteSource source(ItemStack stack, TrimPalette colors) {
-		return stack.get(TrimsGaloreComponents.DUST) == null && stack.get(TrimsGaloreComponents.TUNED) == null
-			? new PaletteSource.None() : new PaletteSource.Colors(colors);
+		return TunedDust.isSpecial(stack) ? new PaletteSource.None() : new PaletteSource.Colors(colors);
 	}
 
 	private static Optional<Holder<TrimStyle>> style(ItemStack stack) {

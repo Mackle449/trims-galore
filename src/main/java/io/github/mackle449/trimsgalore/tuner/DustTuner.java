@@ -109,7 +109,7 @@ public final class DustTuner {
 		if (!KnowledgeGate.allow(player, KnowledgeGate.dustLevel(result))) {
 			return Result.fail("knowledge");
 		}
-		List<Container> containers = menu.containers();
+		List<Container> containers = menu.containers(player);
 		if (containers.isEmpty()) {
 			return Result.fail("no_container");
 		}
@@ -136,14 +136,18 @@ public final class DustTuner {
 		if (table.isEmpty()) {
 			return Result.fail("no_pigments");
 		}
+		if (!modifyAllowed(dust, settings)) {
+			return Result.fail("style_locked");
+		}
 		DustBill bill = DustPricing.price(design.get(), 1, table, tuning);
-		ItemStack result = tunedDust(TrimPalette.of(bill.approximated().stream().mapToInt(Integer::intValue).toArray()), settings, dust.getCount());
+		ItemStack result = TunedDust.isSpecial(dust) ? specialDust(dust, settings)
+			: tunedDust(TrimPalette.of(bill.approximated().stream().mapToInt(Integer::intValue).toArray()), settings, dust.getCount());
 		if (!KnowledgeGate.allow(player, KnowledgeGate.dustLevel(result))) {
 			return Result.fail("knowledge");
 		}
 		List<TunerBill.Row> rows = TunerBill.modify(dust, bill, settings, table, tuning);
 		if (!rows.isEmpty()) {
-			List<Container> containers = menu.containers();
+			List<Container> containers = menu.containers(player);
 			if (containers.isEmpty()) {
 				return Result.fail("no_container");
 			}
@@ -193,6 +197,27 @@ public final class DustTuner {
 		out.set(TrimsGaloreComponents.TRIM, trim);
 		out.remove(DataComponents.TRIM);
 		return Optional.of(out);
+	}
+
+	/**
+	 * True if Modify may write {@code settings} onto {@code dust}: a special dust stays special, so it keeps its own
+	 * style (its preset's settings and glow may change); any other dust takes any settings.
+	 */
+	public static boolean modifyAllowed(ItemStack dust, TunerSettings settings) {
+		if (!TunedDust.isSpecial(dust)) {
+			return true;
+		}
+		TrimStyleComponent own = dust.get(TrimsGaloreComponents.STYLE);
+		return settings.style().isPresent() && TrimStyles.same(own.style().get(), settings.style().get());
+	}
+
+	/** A special dust after Modify: still palette None and its style; the new glow and params (on {@code tuned}). */
+	static ItemStack specialDust(ItemStack dust, TunerSettings settings) {
+		ItemStack out = dust.copy();
+		TrimStyleComponent own = dust.get(TrimsGaloreComponents.STYLE);
+		out.set(TrimsGaloreComponents.STYLE, new TrimStyleComponent(own.style(), settings.glow()));
+		out.set(TrimsGaloreComponents.TUNED, new TunedDust(Optional.empty(), settings.params()));
+		return out;
 	}
 
 	/** {@code count} tuned dusts: these colors and settings, named "Tuned Dust". */

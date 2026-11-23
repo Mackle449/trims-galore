@@ -161,7 +161,7 @@ public class TunerGameTests {
 		TrimStyleComponent style = out.get(TrimsGaloreComponents.STYLE);
 		helper.assertTrue(style != null && style.glow() && style.style().get().is(TrimsGalore.id("pulsing")), "style " + style);
 		DustBill bill = DustPricing.price(new DustDesign(shades, settings.style(), true), 3);
-		helper.assertTrue(tuned.palette().colors().equals(bill.approximated()), "palette is the price's approximation");
+		helper.assertTrue(tuned.palette().orElseThrow().colors().equals(bill.approximated()), "palette is the price's approximation");
 		helper.succeed();
 	}
 
@@ -245,6 +245,40 @@ public class TunerGameTests {
 		put(barrel(helper), added.getFirst().icon().copyWithCount(3));
 		helper.assertTrue(DustTuner.modify(player, menu, shades, pulsingGlow).ok(), "new material stocked");
 		helper.assertTrue(count(helper, added.getFirst().icon().getItem()) == 0 && count(helper, Items.GOLD_INGOT) == 5, "charged wrong");
+		helper.succeed();
+	}
+
+	@GameTest
+	public void modifyKeepsASpecialDustSpecial(GameTestHelper helper) {
+		ServerPlayer player = Knows.player(helper);
+		DustTunerMenu menu = tuner(helper, player);
+		ItemStack special = new ItemStack(TrimsGaloreItems.TRIMMING_DUST, 2);
+		special.set(TrimsGaloreComponents.STYLE, new TrimStyleComponent(style(helper, "magmatic")));
+		menu.setSlotItem(DustTunerMenu.DUST_SLOT, special);
+		put(chest(helper), new ItemStack(Items.GLOW_INK_SAC, 2));
+		put(chest(helper), new ItemStack(Items.TWISTING_VINES, 1)); // unrelated
+		// Switching to another style would end the special: refused, nothing changes.
+		TunerSettings other = new TunerSettings(Optional.of(style(helper, "twinkling")), false, Optional.empty());
+		DustTuner.Result refused = DustTuner.modify(player, menu, palette("gold"), other);
+		helper.assertTrue(!refused.ok() && refused.key().equals("style_locked"), "restyled special dust: " + refused.key());
+		helper.assertTrue(ItemStack.matches(menu.getSlotItem(DustTunerMenu.DUST_SLOT), special), "refused modify changed the dust");
+		// Its own style with new settings and glow: stays special (no palette, no composition), pays only the ink.
+		TunerSettings own = new TunerSettings(Optional.of(style(helper, "magmatic")), true,
+			Optional.of(new StyleParams(Map.of("speed", new Value.Num(2)))));
+		DustTuner.Result ok = DustTuner.modify(player, menu, palette("gold"), own);
+		helper.assertTrue(ok.ok(), "modify refused: " + ok.key());
+		ItemStack out = menu.getSlotItem(DustTunerMenu.DUST_SLOT);
+		TunedDust tuned = out.get(TrimsGaloreComponents.TUNED);
+		helper.assertTrue(out.getCount() == 2 && TunedDust.isSpecial(out) && tuned != null && tuned.palette().isEmpty()
+			&& !out.has(TrimsGaloreComponents.DUST), "no longer special: " + out);
+		helper.assertTrue(out.get(TrimsGaloreComponents.STYLE).glow() && out.get(TrimsGaloreComponents.STYLE).style().get().is(TrimsGalore.id("magmatic")),
+			"style/glow " + out.get(TrimsGaloreComponents.STYLE));
+		helper.assertTrue(tuned.params().orElseThrow().number("speed").orElse(0.0) == 2, "params " + tuned.params());
+		helper.assertTrue(count(helper, Items.GLOW_INK_SAC) == 0 && count(helper, Items.TWISTING_VINES) == 1, "charged wrong");
+		helper.assertTrue(io.github.mackle449.trimsgalore.knowledge.KnowledgeGate.dustLevel(out)
+			>= io.github.mackle449.trimsgalore.knowledge.KnowledgeLevels.current().specialLevel(), "special level lost");
+		TrimsGaloreTrim trim = DustTrimRecipe.dustTrim(out, new PatternSource.Vanilla(pattern(helper, TrimPatterns.SENTRY))).orElseThrow();
+		helper.assertTrue(trim.palette() instanceof PaletteSource.None && trim.styleParams().isPresent(), "smithing " + trim);
 		helper.succeed();
 	}
 

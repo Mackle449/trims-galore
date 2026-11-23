@@ -120,7 +120,7 @@ public record StyleParams(Map<String, Value> values) {
 				continue;
 			}
 			switch (e.getValue()) {
-				case Value.Num n when spec.type() != StyleParamSpec.Type.ENUM -> out.put(e.getKey(), new Value.Num(spec.clampNumber(n.value())));
+				case Value.Num n when spec.type() != StyleParamSpec.Type.ENUM && !spec.type().pairs() -> out.put(e.getKey(), new Value.Num(spec.clampNumber(n.value())));
 				case Value.Text t when spec.type() == StyleParamSpec.Type.ENUM && spec.values().contains(t.value()) -> out.put(e.getKey(), t);
 				case Value.Pairs p when spec.type().pairs() -> out.put(e.getKey(), spec.clampPairs(p));
 				default -> {

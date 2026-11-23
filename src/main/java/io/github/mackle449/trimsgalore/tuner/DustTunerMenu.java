@@ -196,9 +196,9 @@ public class DustTunerMenu extends AbstractContainerMenu {
 		return access.evaluate((level, pos) -> pos);
 	}
 
-	/** Server: the adjacent containers now. */
-	public List<Container> containers() {
-		return access.evaluate(TunerStock::adjacent).orElse(List.of());
+	/** Server: the adjacent storage containers {@code player} could open, now. */
+	public List<Container> containers(Player player) {
+		return access.evaluate((level, pos) -> TunerStock.adjacent(level, pos, player)).orElse(List.of());
 	}
 
 	/** Server: sends the adjacent stock to the player when it changed (checked every {@link #STOCK_INTERVAL} ticks). */
@@ -207,12 +207,21 @@ public class DustTunerMenu extends AbstractContainerMenu {
 		super.broadcastChanges();
 		if (player instanceof ServerPlayer server && --stockTimer <= 0) {
 			stockTimer = STOCK_INTERVAL;
-			TunerStock stock = TunerStock.of(containers());
+			TunerStock stock = TunerStock.of(containers(server));
 			if (!stock.equals(lastStock)) {
 				lastStock = stock;
 				ServerPlayNetworking.send(server, new TunerPayloads.Stock(containerId, stock));
 			}
 		}
+	}
+
+	/** Ignores clicks on slots the current page hides (a hacked or stale client can't use the other page's slots). */
+	@Override
+	public void clicked(int slotId, int button, net.minecraft.world.inventory.ContainerInput input, Player player) {
+		if (slotId >= 0 && slotId < INVENTORY_START && !slots.get(slotId).isActive()) {
+			return;
+		}
+		super.clicked(slotId, button, input, player);
 	}
 
 	@Override

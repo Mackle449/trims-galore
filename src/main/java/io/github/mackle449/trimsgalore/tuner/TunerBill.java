@@ -1,5 +1,6 @@
 package io.github.mackle449.trimsgalore.tuner;
 
+import io.github.mackle449.trimsgalore.TrimsGalore;
 import io.github.mackle449.trimsgalore.pricing.DustBill;
 import io.github.mackle449.trimsgalore.pricing.DustDesign;
 import io.github.mackle449.trimsgalore.pricing.DustPricing;
@@ -54,22 +55,20 @@ public final class TunerBill {
 	/** The rows of a craft of {@code bill} (count already in it). */
 	public static List<Row> craft(DustBill bill, DustTuning tuning, Optional<Holder<TrimStyle>> style) {
 		List<Row> rows = new ArrayList<>();
-		item(tuning.baseItem()).ifPresent(item -> {
-			if (bill.base() > 0) {
-				rows.add(new Row(Kind.BASE, Optional.empty(), bill.base(), new ItemStack(item), s -> s.is(item)));
-			}
-		});
+		if (bill.base() > 0) {
+			Item item = costItem(tuning.baseItem(), DustTuning.DEFAULT.baseItem());
+			rows.add(new Row(Kind.BASE, Optional.empty(), bill.base(), new ItemStack(item), s -> s.is(item)));
+		}
 		bill.materials().forEach((material, count) -> rows.add(material(material, count)));
 		style.ifPresent(s -> {
 			if (bill.additive() > 0) {
 				rows.add(additive(s, bill.additive()));
 			}
 		});
-		item(tuning.glowItem()).ifPresent(item -> {
-			if (bill.glowInk() > 0) {
-				rows.add(new Row(Kind.GLOW, Optional.empty(), bill.glowInk(), new ItemStack(item), s -> s.is(item)));
-			}
-		});
+		if (bill.glowInk() > 0) {
+			Item item = costItem(tuning.glowItem(), DustTuning.DEFAULT.glowItem());
+			rows.add(new Row(Kind.GLOW, Optional.empty(), bill.glowInk(), new ItemStack(item), s -> s.is(item)));
+		}
 		return rows;
 	}
 
@@ -82,7 +81,8 @@ public final class TunerBill {
 		int n = dust.getCount();
 		Set<Identifier> had = dustMaterials(dust, table, tuning);
 		List<Row> rows = new ArrayList<>();
-		for (Identifier material : newBill.materials().keySet()) {
+		boolean special = TunedDust.isSpecial(dust); // stays special: its palette is the preset, no materials
+		for (Identifier material : special ? Set.<Identifier>of() : newBill.materials().keySet()) {
 			if (!had.contains(material)) {
 				rows.add(material(material, tuning.itemsPerMaterial() * n));
 			}
@@ -96,8 +96,8 @@ public final class TunerBill {
 			}
 		});
 		if (settings.glow() && (old == null || !old.glow()) && tuning.glowCount() > 0) {
-			item(tuning.glowItem()).ifPresent(item ->
-				rows.add(new Row(Kind.GLOW, Optional.empty(), tuning.glowCount() * n, new ItemStack(item), s -> s.is(item))));
+			Item item = costItem(tuning.glowItem(), DustTuning.DEFAULT.glowItem());
+			rows.add(new Row(Kind.GLOW, Optional.empty(), tuning.glowCount() * n, new ItemStack(item), s -> s.is(item)));
 		}
 		return rows;
 	}
@@ -113,12 +113,13 @@ public final class TunerBill {
 			composition.weights().keySet().forEach(k -> out.add(k.identifier()));
 		}
 		TunedDust tuned = dust.get(TrimsGaloreComponents.TUNED);
-		if (tuned != null && !table.isEmpty()) {
-			out.addAll(DustPricing.price(new DustDesign(tuned.palette(), Optional.empty(), false), 1, table, tuning).materials().keySet());
+		if (tuned != null && tuned.palette().isPresent() && !table.isEmpty()) {
+			out.addAll(DustPricing.price(new DustDesign(tuned.palette().get(), Optional.empty(), false), 1, table, tuning).materials().keySet());
 		}
 		return out;
 	}
 
+	/** An additive whose ingredient lists no item can't be paid (never free): its row shows a barrier and stays missing. */
 	private static Row additive(Holder<TrimStyle> style, int count) {
 		ItemStack icon = style.value().additive().items().findFirst().map(h -> new ItemStack(h.value())).orElse(new ItemStack(Items.BARRIER));
 		return new Row(Kind.ADDITIVE, Optional.empty(), count, icon, s -> style.value().additive().test(s));
@@ -143,8 +144,21 @@ public final class TunerBill {
 			.filter(item -> providesMaterial(item.getDefaultInstance(), m)).findFirst());
 	}
 
-	private static Optional<Item> item(Identifier id) {
-		return BuiltInRegistries.ITEM.getOptional(id);
+	private static final Set<Identifier> WARNED = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+	/**
+	 * The item {@code id} names; an id that doesn't resolve (a pack typo, a removed mod) must not make the cost free:
+	 * warns once and uses the built-in {@code fallback} instead.
+	 */
+	static Item costItem(Identifier id, Identifier fallback) {
+		Optional<Item> item = BuiltInRegistries.ITEM.getOptional(id).filter(i -> i != Items.AIR);
+		if (item.isPresent()) {
+			return item.get();
+		}
+		if (WARNED.add(id)) {
+			TrimsGalore.LOGGER.warn("dust_tuning names unknown item {}; charging {} instead", id, fallback);
+		}
+		return BuiltInRegistries.ITEM.getValue(fallback);
 	}
 
 	/** True if {@code stock} holds every row. */

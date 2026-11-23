@@ -18,6 +18,11 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BaseContainerBlockEntity;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.tags.TagKey;
+import io.github.mackle449.trimsgalore.TrimsGalore;
 
 /**
  * What the containers next to a Dust Tuner hold, all 6 sides combined: item counts (components ignored for the
@@ -46,13 +51,26 @@ public record TunerStock(boolean anyContainer, Map<Item, Integer> counts) {
 		return n;
 	}
 
-	/** The distinct block-entity containers on the 6 sides of {@code pos} (each counted once). */
-	public static List<Container> adjacent(Level level, BlockPos pos) {
+	/**
+	 * Plain storage the tuner may take from (data: {@code #trimsgalore:tuner_storage}: chests, barrels, shulker boxes,
+	 * hoppers, droppers, dispensers); never furnaces, brewing stands, crafters, lecterns or jukeboxes.
+	 */
+	public static final TagKey<Block> STORAGE = TagKey.create(Registries.BLOCK, TrimsGalore.id("tuner_storage"));
+
+	/**
+	 * The distinct storage containers on the 6 sides of {@code pos} that {@code player} could open (a locked container
+	 * stays closed to the tuner too), each counted once. The screen's ready / missing comes from this same list.
+	 */
+	public static List<Container> adjacent(Level level, BlockPos pos, Player player) {
 		Set<BlockEntity> seen = Collections.newSetFromMap(new IdentityHashMap<>());
 		List<Container> out = new ArrayList<>();
 		for (Direction d : Direction.values()) {
-			BlockEntity be = level.getBlockEntity(pos.relative(d));
-			if (be instanceof Container container && seen.add(be)) {
+			BlockPos at = pos.relative(d);
+			if (!level.getBlockState(at).is(STORAGE)) {
+				continue;
+			}
+			BlockEntity be = level.getBlockEntity(at);
+			if (be instanceof BaseContainerBlockEntity container && container.canOpen(player) && seen.add(be)) {
 				out.add(container);
 			}
 		}

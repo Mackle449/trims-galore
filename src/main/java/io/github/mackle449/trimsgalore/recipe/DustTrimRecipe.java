@@ -86,8 +86,10 @@ public class DustTrimRecipe extends SimpleSmithingRecipe {
 		boolean glow = component != null && component.glow();
 		PaletteSource palette;
 		TunedDust tuned = dust.get(TrimsGaloreComponents.TUNED);
-		if (tuned != null) { // Dust Tuner dust: its own colors and advanced settings
-			return Optional.of(new TrimsGaloreTrim(pattern, new PaletteSource.Colors(tuned.palette()), style, glow, tuned.params()).sanitized());
+		if (tuned != null && (tuned.palette().isPresent() || style.isPresent() && style.get().value().special())) {
+			// Dust Tuner dust: its own colors (or a modified special dust's preset) and advanced settings
+			PaletteSource colors = tuned.palette().<PaletteSource>map(PaletteSource.Colors::new).orElseGet(PaletteSource.None::new);
+			return Optional.of(new TrimsGaloreTrim(pattern, colors, style, glow, tuned.params()).sanitized());
 		}
 		if (composition != null) {
 			palette = new PaletteSource.Blend(composition);
