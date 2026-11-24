@@ -2,7 +2,10 @@
 	"parent": "trimsgalore:echo",
 	"display": {
 		"icon": {
-			"id": "minecraft:echo_shard"
+			"id": "trimsgalore:trimming_dust",
+			"components": {
+				"trimsgalore:style": "trimsgalore:echoing"
+			}
 		},
 		"title": {
 			"translate": "advancements.trimsgalore.set_echoing.title"

@@ -2,7 +2,10 @@
 	"parent": "trimsgalore:slime",
 	"display": {
 		"icon": {
-			"id": "minecraft:slime_ball"
+			"id": "trimsgalore:trimming_dust",
+			"components": {
+				"trimsgalore:style": "trimsgalore:slime"
+			}
 		},
 		"title": {
 			"translate": "advancements.trimsgalore.set_slime.title"

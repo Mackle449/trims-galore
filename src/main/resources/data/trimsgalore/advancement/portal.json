@@ -2,7 +2,10 @@
 	"parent": "trimsgalore:nether",
 	"display": {
 		"icon": {
-			"id": "minecraft:nether_star"
+			"id": "trimsgalore:trimming_dust",
+			"components": {
+				"trimsgalore:style": "trimsgalore:gateway"
+			}
 		},
 		"title": {
 			"translate": "advancements.trimsgalore.portal.title"

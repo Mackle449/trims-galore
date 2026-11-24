@@ -2,7 +2,15 @@
 	"parent": "trimsgalore:mortar",
 	"display": {
 		"icon": {
-			"id": "trimsgalore:trimming_dust"
+			"id": "trimsgalore:trimming_dust",
+			"components": {
+				"trimsgalore:dust": [
+					{
+						"material": "minecraft:gold",
+						"weight": 840
+					}
+				]
+			}
 		},
 		"title": {
 			"translate": "advancements.trimsgalore.dust.title"

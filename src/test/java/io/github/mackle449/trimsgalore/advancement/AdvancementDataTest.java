@@ -56,4 +56,46 @@ class AdvancementDataTest {
 		}
 		assertEquals(1, roots, "one root");
 	}
+
+	private static JsonObject icon(String id) throws IOException {
+		return read(RESOURCES.resolve("data/trimsgalore/advancement/" + id + ".json")).getAsJsonObject("display").getAsJsonObject("icon");
+	}
+
+	/** Expected {material, style}: null material = special dust (no composition component); null style = no style component. */
+	private static void checkDust(String adv, String material, String style) throws IOException {
+		JsonObject icon = icon(adv);
+		assertEquals("trimsgalore:trimming_dust", icon.get("id").getAsString(), adv);
+		JsonObject comps = icon.has("components") ? icon.getAsJsonObject("components") : new JsonObject();
+		if (material == null) {
+			assertTrue(!comps.has("trimsgalore:dust"), adv + ": special dust has no composition");
+		} else {
+			var composition = io.github.mackle449.trimsgalore.trim.DustComposition.CODEC.parse(com.mojang.serialization.JsonOps.INSTANCE, comps.get("trimsgalore:dust")).getOrThrow();
+			assertEquals(io.github.mackle449.trimsgalore.trim.DustComposition.of(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.TRIM_MATERIAL, net.minecraft.resources.Identifier.parse("minecraft:" + material))), composition, adv);
+		}
+		if (style == null) {
+			assertTrue(!comps.has("trimsgalore:style"), adv + ": no style");
+		} else {
+			assertEquals("trimsgalore:" + style, comps.get("trimsgalore:style").getAsString(), adv);
+		}
+	}
+
+	@Test
+	void iconsShowTheStyledDusts() throws IOException {
+		checkDust("dust", "gold", null);
+		checkDust("slime", "emerald", "slime");
+		checkDust("nether", "gold", "pulsing");
+		checkDust("echo", "amethyst", "echoing");
+		checkDust("retune", "lapis", "twinkling");
+		checkDust("portal", null, "gateway");
+		checkDust("every", null, "voided");
+		for (String style : List.of("slime", "pulsing", "twinkling", "magmatic", "echoing", "gateway", "voided")) {
+			checkDust("set_" + style, null, style);
+		}
+		JsonObject trim = icon("trim");
+		assertEquals("minecraft:iron_chestplate", trim.get("id").getAsString());
+		JsonObject t = trim.getAsJsonObject("components").getAsJsonObject("trimsgalore:trim");
+		assertEquals("minecraft:coast", t.get("pattern").getAsString());
+		assertEquals("blend", t.getAsJsonObject("palette").get("type").getAsString());
+		assertEquals("minecraft:gold", t.getAsJsonObject("palette").getAsJsonArray("composition").get(0).getAsJsonObject().get("material").getAsString());
+	}
 }
