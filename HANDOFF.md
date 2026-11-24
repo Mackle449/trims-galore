@@ -26,18 +26,17 @@ Progression (`docs/plans/progression-roadmap.md`): in-game checks once clients r
 - 2026-11-22 (user, v190 mocked, awaiting OK): design pixels clip to the worn armor's texture alpha; editor dims
   cells the armor lacks; station armor cycle + chainmail/turtle; echoing blooms toward the sound (`hitPoint`) (#85).
 ## Done (newest first, keep the last few)
+- 2026-11-24 #102 advancement icons = styled dust items (components); unseen in game.
 - 2026-11-24 #101 color stops = [u, shade, con, bri] (ints +-20, omitted when 0; wire 4 doubles/pair); tuner
-  Advanced Contrast/Brightness rows + adjusted-ramp preview; rainbow preset unadjusted. #100 Keepsake/Archives.
-- 2026-11-24 #98 advancements: 30 JSONs, triggers grind_dust/journal_save/write_design/grind_trim/tune_dust/
-  knowledge_count/special_set; full-set check every 10 ticks. #99 mortar nits.
-- 2026-11-24 #97 mortar look (spring-spun pestle extra model, items cropped at the floor via FloorCrop).
+  Advanced Contrast/Brightness rows + adjusted-ramp preview; rainbow preset unadjusted. #100, #99, #98 advancements, #97.
 - 2026-11-24 #96 journal port: one continuous book (home -> chapter contents + entries -> saved dusts/designs),
   shard 15% / gem 3% chest loot, trimmed_loot GameTest fixed (skip only REPLACED tables). Not yet seen in game.
 ## Next
-1. v190 port (see Decisions) shown again 11-24, awaiting user OK. Nit: k18 counts any patterns.
-2. PR #94 (black-frame guard) waits on the user's client test after a reboot (clients render black since 11-23). Then in game: journal flow, tuner, station, Voided, Iris, twinkling. Test pack: Museum
-   `datapacks/tg_checklist` (`/function tg:checklist`, `tg:sets`).
-3. JEI later. Workbench v210: https://claude.ai/artifact/GYzpwdBMmn2zx4cJGn34gx
+1. Workers `tuner-batch` (v212-v218: snapping + toggle, slide->colors layout, 3D Armor picker, no lapis ramps, user's
+   special Pulsing, 8-hue Oozing rainbow, Gateway 1..6) and `v190-port` (station clipping/dimming/armor cycle, Echoing
+   hitPoint). Specs + reference `workbench-v218.html` in `.git/lean/specs/`. Nit: k18 counts any patterns.
+2. PR #94 waits on the user's client test (clients black since 11-23), then in-game checks (Museum tg_checklist).
+3. JEI later. Workbench v218: https://claude.ai/artifact/GYzpwdBMmn2zx4cJGn34gx
 ## Gotchas / don'ts
 - See `docs/claude/architecture.md` (data, wire ids, mixins, tests; <= 80 lines). Client GameTest screenshots live
   in the worker's worktree (wiped by the next run, removed at merge): review first.
