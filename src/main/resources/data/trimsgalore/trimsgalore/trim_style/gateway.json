@@ -4,7 +4,9 @@
 	"effect": {
 		"type": "trimsgalore:animated_texture",
 		"source": "minecraft:block/nether_portal",
-		"light": 11
+		"light": 11,
+		"lightest_shade": 1,
+		"darkest_shade": 6
 	},
 	"params": {
 		"speed": {
@@ -17,13 +19,13 @@
 			"type": "int",
 			"min": 0,
 			"max": 7,
-			"default": 0
+			"default": 1
 		},
 		"darkest_shade": {
 			"type": "int",
 			"min": 0,
 			"max": 7,
-			"default": 7
+			"default": 6
 		},
 		"light": {
 			"type": "int",

@@ -1,6 +1,5 @@
 package io.github.mackle449.trimsgalore.client.tuner;
 
-import io.github.mackle449.trimsgalore.client.render.RainbowPulse;
 import io.github.mackle449.trimsgalore.client.render.SpecialPresets;
 import io.github.mackle449.trimsgalore.trim.StyleEffect;
 import io.github.mackle449.trimsgalore.trim.StyleParamSpec;
@@ -14,28 +13,28 @@ import java.util.TreeMap;
 /**
  * A special dust loaded into the tuner shows its preset (user, 2026-11-22: "special dusts load the same way, their
  * preset settings shown"): the preset palette ({@link SpecialPresets}) plus the preset effect written back as params
- * ({@link #params}). The rainbow pulse becomes its timeline (workbench {@code ADV_PRESETS.rainbow}): loop 280, fade,
- * a stop on each brightness peak, curve points (k/7, -1) and ((k+0.5)/7, 0), smooth.
+ * ({@link #params}). Special Pulsing becomes its timeline (the user's preset, {@link SpecialPresets#specialPulsing}).
  */
 public final class TunerPresets {
 	private TunerPresets() {
 	}
 
-	/** The rainbow pulse's timeline as Pulsing params. */
-	public static Map<String, Value> rainbowPulse() {
+	/**
+	 * The timeline switching the palette mode from "slide" to "fade between its colors" lays out (workbench {@code mode}
+	 * onchange in {@code tuAdvCtl}): stops [(k+0.5)/8, k, con 0, bri 0], curve points [k/8, -1] and [(k+0.5)/8, 0]
+	 * (k = 0..7), color fade smooth, loop 320. Returned as params to merge over the current values.
+	 */
+	public static Map<String, Value> fadeLayout() {
 		Map<String, Value> out = new TreeMap<>();
 		List<Value.Pair> stops = new ArrayList<>();
 		List<Value.Pair> curve = new ArrayList<>();
-		for (int k = 0; k < 7; k++) {
-			stops.add(new Value.Pair((k + 0.5) / 7, k));
-			curve.add(new Value.Pair(k / 7.0, -1));
-			curve.add(new Value.Pair((k + 0.5) / 7, 0));
+		for (int k = 0; k < 8; k++) {
+			stops.add(new Value.Pair((k + 0.5) / 8, k, 0, 0));
+			curve.add(new Value.Pair(k / 8.0, -1));
+			curve.add(new Value.Pair((k + 0.5) / 8, 0));
 		}
-		out.put("mode", new Value.Text("fade"));
-		out.put("period_ticks", new Value.Num(RainbowPulse.LOOP_TICKS));
-		out.put("past_darkest", new Value.Text("hold"));
-		out.put("smooth", new Value.Num(1));
 		out.put("color_fade", new Value.Text("smooth"));
+		out.put("period_ticks", new Value.Num(320));
 		out.put("stops", new Value.Pairs(stops));
 		out.put("curve", new Value.Pairs(curve));
 		return out;

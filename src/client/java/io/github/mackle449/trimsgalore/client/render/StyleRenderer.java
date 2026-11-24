@@ -172,41 +172,36 @@ public final class StyleRenderer {
 
 	/** As {@link #shiftedPalette(Optional, TrimPalette)} with the trim's params (pulsing {@code period_ticks}). */
 	public static TrimPalette shiftedPalette(Optional<Holder<TrimStyle>> style, Optional<StyleParams> params, TrimPalette palette) {
-		if (StyleSettings.effect(style, params).orElse(null) instanceof StyleEffect.Pulsing pulsing) {
-			if (pulsing.usesTimeline()) { // own curve or color stops: the tuner's timeline, half-tick steps like the rainbow
-				double t = Math.round(clientTime() / RAINBOW_PULSE_STEP) * RAINBOW_PULSE_STEP;
-				return SpecialPresets.rainbowPulse().timeline(palette, t, pulsing);
-			}
-			double time = clientTime();
-			long whole = (long) Math.floor(time);
-			return shiftPalette(palette, shift(pulsing, whole, (float) (time - whole)), pulsing.loop());
-		}
-		return palette;
+		return StyleSettings.effect(style, params).orElse(null) instanceof StyleEffect.Pulsing pulsing ? pulse(pulsing, palette) : palette;
 	}
 
-	/** The rainbow pulse's time step: half a tick, so the texture cache sees a bounded set of palettes per loop. */
+	/** One Pulsing effect's palette now: the timeline (half-tick steps) or the plain slide, on the client clock. */
+	private static TrimPalette pulse(StyleEffect.Pulsing pulsing, TrimPalette palette) {
+		if (pulsing.usesTimeline()) { // own curve or color stops: the tuner's timeline, half-tick steps so the texture cache stays bounded
+			double t = Math.round(clientTime() / RAINBOW_PULSE_STEP) * RAINBOW_PULSE_STEP;
+			return SpecialPresets.rainbowPulse().timeline(palette, t, pulsing);
+		}
+		double time = clientTime();
+		long whole = (long) Math.floor(time);
+		return shiftPalette(palette, shift(pulsing, whole, (float) (time - whole)), pulsing.loop());
+	}
+
+	/** The timeline's time step: half a tick, so the texture cache sees a bounded set of palettes per loop. */
 	public static final double RAINBOW_PULSE_STEP = 0.5;
 
 	/**
 	 * As {@link #shiftedPalette(Optional, TrimPalette)}, but a special Pulsing trim ({@code source} None on an
-	 * {@code special} style; {@code palette} is then its preset palette, {@link SpecialPresets#RAINBOW8}) pulses
-	 * through the rainbow preset ({@link RainbowPulse}) on the client clock, quantized to {@link #RAINBOW_PULSE_STEP}.
+	 * {@code special} style; {@code palette} is then its preset palette, {@link SpecialPresets#SPECIAL_PULSING}) pulses
+	 * through the preset's timeline ({@link SpecialPresets#specialPulsing}).
 	 */
 	public static TrimPalette pulsedPalette(Optional<Holder<TrimStyle>> style, PaletteSource source, TrimPalette palette) {
 		return pulsedPalette(style, Optional.empty(), source, palette);
 	}
 
-	/**
-	 * As {@link #pulsedPalette(Optional, PaletteSource, TrimPalette)} with the trim's params. The special rainbow pulse
-	 * has its own loop (tuner timeline data, step 3), so only the plain slide reads {@code period_ticks}.
-	 */
+	/** As {@link #pulsedPalette(Optional, PaletteSource, TrimPalette)} with the trim's params (applied over the preset). */
 	public static TrimPalette pulsedPalette(Optional<Holder<TrimStyle>> style, Optional<StyleParams> params, PaletteSource source,
 		TrimPalette palette) {
-		if (SpecialPresets.isSpecial(source, style) && style.get().value().effect() instanceof StyleEffect.Pulsing) {
-			double t = Math.round(clientTime() / RAINBOW_PULSE_STEP) * RAINBOW_PULSE_STEP;
-			return SpecialPresets.rainbowPulse().palette(palette, t);
-		}
-		return shiftedPalette(style, params, palette);
+		return StyleSettings.effect(source, style, params).orElse(null) instanceof StyleEffect.Pulsing pulsing ? pulse(pulsing, palette) : palette;
 	}
 
 	/** True if the style's effect pulses (palette shift), which GUI item renders must redraw every frame. */

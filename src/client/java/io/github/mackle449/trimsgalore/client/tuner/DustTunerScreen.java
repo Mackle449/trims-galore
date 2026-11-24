@@ -188,6 +188,7 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 	private Button resetButton;
 	private Button doneButton;
 	private Button patternButton;
+	private Button armorButton;
 	private final List<Button> loadButtons = new ArrayList<>();
 
 	// pointer state
@@ -199,6 +200,8 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 	private long lastSwatchTime;
 	private double advScroll;
 	private int selectedStop = -1;
+	/** Timeline snapping (the Snap button); UI-only, never saved in the dust. */
+	private boolean snapOn = true;
 
 	// caches
 	private DynamicTexture svTexture;
@@ -264,6 +267,8 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 		doneButton = button("done", leftPos + 262, topPos + 4, 50, 14, () -> setPage(Page.MAIN));
 		patternButton = addRenderableWidget(Button.builder(Component.empty(), b -> patternIndex = (patternIndex + 1) % Math.max(1, patterns.size()))
 			.bounds(leftPos + PREVIEW_X, topPos + PREVIEW_Y + PREVIEW_H + 2, PREVIEW_W, 14).build());
+		armorButton = addRenderableWidget(Button.builder(Component.empty(), b -> armorIndex = (armorIndex + 1) % ARMORS.length)
+			.bounds(leftPos + PREVIEW_X, topPos + PREVIEW_Y + PREVIEW_H + 18, PREVIEW_W, 14).build());
 		loadButtons.clear();
 		List<String> entries = new ArrayList<>(LOAD_MATERIALS);
 		entries.addAll(List.of(GENERATORS));
@@ -404,8 +409,7 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 		TunerSettings settings = TunerSettings.of(dust).orElse(TunerSettings.NONE);
 		if (special && !modifiedSpecial) {
 			StyleEffect effect = style.get().value().effect();
-			Map<String, Value> preset = effect instanceof StyleEffect.Pulsing ? TunerPresets.rainbowPulse()
-				: TunerPresets.params(SpecialPresets.presetSettings(effect), style.get().value().params());
+			Map<String, Value> preset = TunerPresets.params(SpecialPresets.presetSettings(effect), style.get().value().params());
 			if (effect instanceof StyleEffect.Twinkling) {
 				preset.put("color", new Value.Text("random")); // opal: each sparkle a random shade
 			}
@@ -573,6 +577,9 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 		resetButton.visible = adv;
 		doneButton.visible = adv;
 		patternButton.visible = adv;
+		armorButton.visible = adv;
+		armorButton.setMessage(Component.translatable("screen.trimsgalore.tuner.armor_button",
+			Component.translatable("screen.trimsgalore.tuner.armor." + ARMOR_KEYS[armorIndex])));
 		patternButton.setMessage(Component.translatable("screen.trimsgalore.tuner.trim",
 			patterns.isEmpty() ? Component.empty() : patterns.get(patternIndex).value().description()));
 		if (!hexBox.isFocused()) {
@@ -840,6 +847,7 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 
 	/** The stop row: shade picker + Delete (34), then contrast and brightness rows (14 each) with the ramp preview. */
 	private static final int STOPS_H = 34 + 2 + 14 + 2 + 14;
+	private static final int SNAP_H = 14;
 	private static final int ADJUST_Y = 36;
 	private static final int ADJUST_ROW = 16;
 	private static final int ADJUST_BTN_X = 92;
@@ -858,6 +866,8 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 		}
 		StyleEffect effect = style().get().value().effect();
 		if (effect instanceof StyleEffect.Pulsing && specs().containsKey("stops") && specs().containsKey("curve")) {
+			rows.add(new Row("snap", y, SNAP_H));
+			y += SNAP_H + 2;
 			rows.add(new Row("timeline", y, TL_H));
 			y += TL_H + 2;
 			rows.add(new Row("stops", y, STOPS_H));
@@ -912,6 +922,9 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 		boolean hover = mouseX >= x && mouseX < x + ADV_W && mouseY >= y && mouseY < y + row.h()
 			&& mouseY >= topPos + ADV_Y && mouseY < topPos + ADV_Y + ADV_H;
 		switch (row.kind()) {
+			case String s when s.equals("snap") -> drawButton(g, x, y, 60, SNAP_H,
+				Component.translatable(snapOn ? "screen.trimsgalore.tuner.snap_on" : "screen.trimsgalore.tuner.snap_off"), true,
+				hover && mouseX < x + 60);
 			case String s when s.equals("timeline") -> drawTimeline(g, x, y);
 			case String s when s.equals("stops") -> {
 				g.text(font, Component.translatable("screen.trimsgalore.tuner.stop_shade"), x, y + 3, TEXT, false);
@@ -1326,6 +1339,12 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 		double lx = mx - x;
 		double ly = my - y;
 		switch (row.kind()) {
+			case String s when s.equals("snap") -> {
+				if (lx < 60 && button == InputConstants.MOUSE_BUTTON_LEFT) {
+					snapOn = !snapOn;
+				}
+				return true;
+			}
 			case String s when s.equals("timeline") -> {
 				timelineClick(lx, ly, doubleClick);
 				return true;
@@ -1365,8 +1384,13 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 						i = k;
 					}
 				}
+				boolean wasFade = values().get("mode") instanceof Value.Text t && "fade".equals(t.value());
 				i = Math.floorMod(i + (button == InputConstants.MOUSE_BUTTON_RIGHT ? -1 : 1), c.choices().size());
 				values().put(c.param(), c.choices().get(i).value());
+				if ("mode".equals(c.param()) && !wasFade && new Value.Text("fade").equals(c.choices().get(i).value())) {
+					values().putAll(TunerPresets.fadeLayout()); // slide -> colors: one stop and dip per shade (workbench)
+					selectedStop = -1;
+				}
 				return true;
 			}
 			case TunerControls.ShadeRow r -> {
@@ -1497,9 +1521,19 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 			return;
 		}
 		double[] ref = list.get(i);
-		ref[0] = uOf(x);
+		boolean free = !snapOn || net.minecraft.client.Minecraft.getInstance().hasAltDown();
+		int xw = TL_W - 2 * TL_X0;
+		List<double[]> targets = dragIsPoint ? stopPoints() : curvePoints(); // a point snaps its time to a stop and vice versa
+		double[] us = targets.stream().mapToDouble(q -> TL_X0 + q[0] * xw).toArray();
+		ref[0] = uOf(TimelineSnap.snap(x, us, SNAP_U_RADIUS, free));
 		if (dragIsPoint) {
-			ref[1] = vOf(y);
+			double[] vs = new double[list.size() - 1];
+			for (int k = 0, n = 0; k < list.size(); k++) {
+				if (k != i) {
+					vs[n++] = TL_TOP - list.get(k)[1] * (TL_BOT - TL_TOP);
+				}
+			}
+			ref[1] = vOf(TimelineSnap.snap(y, vs, SNAP_V_RADIUS, free));
 		}
 		dragRef = ref.clone();
 		list.sort(Comparator.comparingDouble(p -> p[0]));
@@ -1508,6 +1542,10 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 		}
 		writePairs(dragIsPoint ? "curve" : "stops", list);
 	}
+
+	/** Snap radii (pixels) = the hit radii of a stop and a point. */
+	private static final double SNAP_U_RADIUS = 3;
+	private static final double SNAP_V_RADIUS = 4;
 
 	private static int hitStop(List<double[]> stops, double x, int xw) {
 		for (int i = 0; i < stops.size(); i++) {

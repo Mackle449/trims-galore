@@ -42,9 +42,15 @@ mockup and rejected: a pure gold palette priced as five materials.)
     nearest gray material by lightness), with the picked color as the main shade (index 2).
     Each color stop also has its own contrast and brightness (integers -20..20, default 0; workbench v210, 2026-11-24):
     `rampAdj` rescales the stop's ramp lightness around its mean by 1.05^con and shifts it 0.03 per brightness step.
-  - The special rainbow = a "fade between colors" preset over `RAINBOW8`: loop 280, a stop on each brightness peak
-    ((k+0.5)/7, shade k), curve points (k/7, -1) and ((k+0.5)/7, 0), smooth, hold (game: `RainbowPulse`, 2026-11-15).
-    A special dust put in the tuner loads it.
+  - Special Pulsing = the user's preset (2026-11-24, replaces the rainbow): palette #ff4f40 #f07e00 #96aa00 #00c436
+    #00bfe5 #2184ff #a250ff #fa50c1; colors mode, hold, loop 320, smooth curve and fade, curve points (k/8, -1) and
+    ((k+0.5)/8, 0), stops ((k+0.5)/8, shade k, contrast 6) for k = 0..7 (game: `SpecialPresets.specialPulsing`). A
+    special dust put in the tuner loads it.
+  - Timeline (2026-11-24, workbench v212-v218): dragging snaps a point's time to a stop's (and a stop's to a point's),
+    and a point's height to another point's, within the hit radius; the "Snap: on/off" button above the timeline (UI
+    only, not saved) turns it off, Alt frees one drag (`TimelineSnap`). Switching palette to "fade between its colors"
+    lays out 8 stops ((k+0.5)/8, k, 0, 0), curve points (k/8, -1) and ((k+0.5)/8, 0), smooth fade, loop 320. The 3D
+    preview has an "Armor:" cycle under "Trim:" (same armor as the main page). Generated ramps never use lapis as a template.
 - **Twinkling** (user, 2026-11-11): standard sparkles are the palette's lightest shade, all equally bright, rendered
   procedurally (never repeating). **Advanced** (workbench v75): sparkles per tick (per 16x16 texels), sparkle length,
   shape (smooth / blink), size (1 pixel / soft halo / cross / big bloom), color (lightest shade, a picked palette
@@ -82,9 +88,9 @@ mockup and rejected: a pure gold palette priced as five materials.)
 - **Special = presets** (user, 2026-11-13: "special settings should be fully reproducible in the tuner"): a special
   trim is a palette that reproduces the style's own look plus that style's settings, and a special dust put in the tuner
   loads it. Texture styles take 8 shades from their texture by brightness (OKLab mean of each brightness band, brightest
-  = shade 0); rainbow styles use `RAINBOW8` (OKLab L 0.7, C 0.15, hue 0.5 + k/7 turns). Magmatic: lava palette, shades
-  0 to 7. Gateway: portal palette, standard settings. Echoing: the sculk's 8 colors. Voided: vanilla's layer colors
-  normalized, brightness 2. Slime: `RAINBOW8`, saw, mix 0, trim brightness 1. Pulsing: the rainbow preset above. Game
+  = shade 0); rainbow styles use `RAINBOW8` (OKLab L 0.7, C 0.15, hue 0.5 + k/8 turns, 8 distinct hues). Magmatic: lava palette, shades
+  0 to 7. Gateway: portal palette, shades 0 to 7 (standard Gateway = the middle 6, 1..6). Echoing: the sculk's 8 colors. Voided: vanilla's layer colors
+  normalized, brightness 2. Slime: `RAINBOW8`, saw, mix 0, trim brightness 1. Pulsing: the preset above. Game
   (2026-11-15): `SpecialPresets`; the wire stays `PaletteSource.None` + a special style.
 - A **break-it toggle** lifts every limit in the mockup and flags what the server would clamp or reject.
 - Extra controls (per-shade glow, per-piece palettes, animated palettes, timing curves) are decided style by style.

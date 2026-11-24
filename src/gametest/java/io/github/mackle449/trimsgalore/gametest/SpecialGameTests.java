@@ -304,7 +304,7 @@ public class SpecialGameTests {
 			&& gold.get(TrimsGaloreComponents.STYLE).style().get().is(TrimsGalore.id("gateway")), "gold gateway " + gold);
 		// Effect is data: animated_texture on the portal, light 11.
 		StyleEffect effect = style(helper, "gateway").value().effect();
-		helper.assertTrue(effect.equals(new StyleEffect.AnimatedTexture(Identifier.withDefaultNamespace("block/nether_portal"), 1f, 11)), "effect " + effect);
+		helper.assertTrue(effect.equals(new StyleEffect.AnimatedTexture(Identifier.withDefaultNamespace("block/nether_portal"), 1f, 11, 1, 6, true)), "effect " + effect);
 		helper.assertTrue(style(helper, "gateway").value().special(), "gateway is not special");
 
 		// Smithing copies the style: special dust gives palette None + gateway; colored dust keeps its palette.

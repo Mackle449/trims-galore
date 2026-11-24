@@ -157,8 +157,13 @@ class StyleParamsTest {
 		assertEquals("halo", t.get("size").defaultText());
 		assertEquals(StyleEffect.Twinkling.DEFAULT_PEAK, t.get("peak").defaultNumber(), 1e-6);
 		Map<String, StyleParamSpec> g = shippedParams("gateway");
-		assertEquals(StyleEffect.AnimatedTexture.DEFAULT_LIGHTEST_SHADE, g.get("lightest_shade").defaultNumber());
-		assertEquals(StyleEffect.AnimatedTexture.DEFAULT_DARKEST_SHADE, g.get("darkest_shade").defaultNumber());
+		// Gateway standard = the middle 6 shades (user, 2026-11-24); the effect JSON and the params agree.
+		assertEquals(1, g.get("lightest_shade").defaultNumber());
+		assertEquals(6, g.get("darkest_shade").defaultNumber());
+		StyleEffect.AnimatedTexture gateway = (StyleEffect.AnimatedTexture) StyleEffect.CODEC.parse(JsonOps.INSTANCE,
+			shippedStyle("gateway").get("effect")).getOrThrow();
+		assertEquals(1, gateway.lightestShade());
+		assertEquals(6, gateway.darkestShade());
 		Map<String, StyleParamSpec> v = shippedParams("voided");
 		assertEquals(StyleEffect.EndPortal.DEFAULT_NEAREST_SHADE, v.get("nearest_shade").defaultNumber());
 		assertEquals(StyleEffect.EndPortal.DEFAULT_FARTHEST_SHADE, v.get("farthest_shade").defaultNumber());
