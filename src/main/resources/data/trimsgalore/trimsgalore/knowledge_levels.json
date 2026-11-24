@@ -13,7 +13,7 @@
 		"trimsgalore:gateway": 15,
 		"trimsgalore:voided": 15
 	},
-	"glow": 2,
+	"glow": 4,
 	"special": 2,
 	"features": {
 		"trimsgalore:trimming_station": 11,

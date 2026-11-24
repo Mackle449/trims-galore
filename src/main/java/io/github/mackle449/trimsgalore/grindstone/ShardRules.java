@@ -8,7 +8,12 @@ import io.github.mackle449.trimsgalore.trim.PatternSource;
 import io.github.mackle449.trimsgalore.trim.TrimsGaloreComponents;
 import io.github.mackle449.trimsgalore.trim.TrimsGaloreTrim;
 import java.io.Reader;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.fabricmc.fabric.api.resource.v1.ResourceLoader;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.PackType;
@@ -41,8 +46,19 @@ public record ShardRules(int base, int style, int glow, int design) {
 	private static final Identifier FILE = TrimsGalore.id("trimsgalore/shards.json");
 	private static volatile ShardRules current = new ShardRules(1, 1, 1, 1);
 
+	/** The rules the connected server last sent (client side; the defaults until then). */
+	private static volatile ShardRules synced = new ShardRules(1, 1, 1, 1);
+
 	public static ShardRules current() {
 		return current;
+	}
+
+	public static ShardRules synced() {
+		return synced;
+	}
+
+	public static void setSynced(ShardRules rules) {
+		synced = rules;
 	}
 
 	/** Shards for grinding the trim off {@code stack}; 0 if it has no trim. Our trim's extras count; a vanilla trim is just {@code base}. */
@@ -58,6 +74,13 @@ public record ShardRules(int base, int style, int glow, int design) {
 	/** Registers the datapack reload listener that fills {@link #current()}. */
 	public static void register() {
 		ResourceLoader.get(PackType.SERVER_DATA).registerReloadListener(TrimsGalore.id("shards"), new Loader());
+		PayloadTypeRegistry.clientboundPlay().register(ShardRulesPayload.TYPE, ShardRulesPayload.STREAM_CODEC);
+		ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> ServerPlayNetworking.send(handler.getPlayer(), new ShardRulesPayload(current)));
+		ServerLifecycleEvents.END_DATA_PACK_RELOAD.register((server, resourceManager, success) -> {
+			for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+				ServerPlayNetworking.send(player, new ShardRulesPayload(current));
+			}
+		});
 	}
 
 	private static final class Loader extends SimplePreparableReloadListener<ShardRules> {

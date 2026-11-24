@@ -29,8 +29,8 @@ additives and recipes stay (data-only change later).
 
 | Vanilla stage | Knowledge | Unlocks (level) | Ingredients |
 |---|---|---|---|
-| First days | 0-4 | Journal, mortar, dust (0); Glow (2) | flint, bowl, deepslate; glow ink sac |
-| Exploring | 5-9 | Slime (6) | slimeball |
+| First days | 0-4 | Journal, mortar, dust (0); Special dust (2); Glow (4) | flint, bowl, deepslate; stylish gem; glow ink sac |
+| Exploring | 5-9 | Oozing (6) | slimeball |
 | Nether | 10-11 | Pulsing, Twinkling, Magmatic (10); Trimming Station, blank template (11) | blaze powder, glowstone, magma cream; crying obsidian, any trim template |
 | Mid overworld | 12-14 | Echoing, Dust Tuner incl. tune armor (12) | echo shard (ancient cities are mid-game); diamond, copper block, shards |
 | Stronghold & End | 15-16 | Gateway, Voided, tuner advanced (15) | nether star (Wither), dragon's breath (End) |
@@ -39,7 +39,7 @@ additives and recipes stay (data-only change later).
 User review (2026-11-16): tune armor is not its own step (part of the Dust Tuner at 12); Pulsing, Twinkling and
 Magmatic unlock together (10); custom trimming (station + blanks) stays behind the Nether (11), and blanks keep
 crying obsidian. Blank recipe (user): any armor trim template in the center, 4 crying obsidian on the edges
-(plus shape), makes 1 blank; the template is used up. The Nether gate is the knowledge level (11). Slime moved 4 -> 6 to fill Exploring.
+(plus shape), makes 1 blank; the template is used up. The Nether gate is the knowledge level (11). Slime moved 4 -> 6 to fill Exploring, then 6 -> 3, then back to 6 and renamed Oozing; glow 2 -> 4 (user, 2026-11-23).
 Progression approved (user, 2026-11-16: "the progression looks good"). Gate = no interaction below the level
 (`trimming-journal.md` "No interaction without knowledge"). Journal chapters: Dust, Glow, Styles (6), Nether Styles (10), Station (11), Echoing, Dust Tuner (12), Portal Styles.
 Workbench v127.

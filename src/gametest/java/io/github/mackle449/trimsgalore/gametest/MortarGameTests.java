@@ -180,13 +180,13 @@ public class MortarGameTests {
 	}
 
 	@GameTest
-	public void glowNeedsLevelTwo(GameTestHelper helper) {
+	public void glowNeedsLevelFour(GameTestHelper helper) {
 		MortarBlockEntity mortar = place(helper);
-		ServerPlayer player = survivor(helper, 1);
+		ServerPlayer player = survivor(helper, 3);
 		insert(helper, player, dust(TrimMaterials.GOLD), new ItemStack(Items.GLOW_INK_SAC));
-		helper.assertTrue(mortar.result(player) instanceof MortarRules.Result.Refused r && r.key().equals(MortarRules.KNOWLEDGE), "glow at 1");
-		var ok = mortar.result(survivor(helper, 2));
-		helper.assertTrue(ok instanceof MortarRules.Result.Ok(MortarRules.Product p) && p.glow(), "glow at 2: " + ok);
+		helper.assertTrue(mortar.result(player) instanceof MortarRules.Result.Refused r && r.key().equals(MortarRules.KNOWLEDGE), "glow at 3");
+		var ok = mortar.result(survivor(helper, 4));
+		helper.assertTrue(ok instanceof MortarRules.Result.Ok(MortarRules.Product p) && p.glow(), "glow at 4: " + ok);
 		helper.succeed();
 	}
 

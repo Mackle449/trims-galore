@@ -38,7 +38,8 @@
 			"io.github.mackle449.trimsgalore.gametest.JournalClientGameTest",
 			"io.github.mackle449.trimsgalore.gametest.TunerStep2bClientGameTest",
 			"io.github.mackle449.trimsgalore.gametest.TunerClientGameTest",
-			"io.github.mackle449.trimsgalore.gametest.MortarClientGameTest"
+			"io.github.mackle449.trimsgalore.gametest.MortarClientGameTest",
+			"io.github.mackle449.trimsgalore.gametest.ReadabilityClientGameTest"
 		]
 	}
 }

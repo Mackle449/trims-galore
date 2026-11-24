@@ -19,7 +19,7 @@ Replaces the crafting-grid mortar item (`MortarRecipe` family: blend, style, glo
   `client/mortar/MortarRenderer` (items lie in a ring on the bowl floor and shrink toward half size as the grind nears
   its last step).
 - Only mortar ingredients go into the bowl (materials, dust, additives, glow ink sac, stylish gem); anything else is
-  used as usual. Changing the contents restarts the grind.
+  used as usual. Changing the contents restarts the grind. Refusal lines: at most one per player per second.
 - Removed: recipes `trimsgalore:mortar_blend`, `style_dust`, `glow_dust`, `special_dust` (and their serializers),
   `ResultSlotMixin`, the mortar's durability/enchantability (`#minecraft:enchantable/durability` entry). The styling
   JSON's `shard_count`/`special_count` knobs went with `style_dust.json`; the costs are fixed in code (0 shards,

@@ -1,5 +1,8 @@
 package io.github.mackle449.trimsgalore.mortar;
 
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
@@ -21,13 +24,32 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 /**
  * The mortar and pestle (no GUI). Use with an item: one goes into the bowl (only items some mortar recipe uses).
  * Use with an empty hand: grind one step ({@link MortarBlockEntity#grind}); sneaking takes the last item back out.
- * A refusal is one chat line saying why, and consumes nothing.
+ * A refusal is one chat line saying why (at most one per second per player), and consumes nothing.
  */
 public class MortarBlock extends Block implements EntityBlock {
 	private static final VoxelShape SHAPE = Block.box(3, 0, 3, 13, 6, 13);
 
+	/** At most one refusal chat line per player per this many ticks, so spam-clicking an invalid bowl doesn't flood chat. */
+	static final int REFUSAL_COOLDOWN_TICKS = 20;
+	private static final Map<UUID, Long> LAST_REFUSAL = new ConcurrentHashMap<>();
+
 	public MortarBlock(Properties properties) {
 		super(properties);
+	}
+
+	/** True (and records the time) if {@code player} may get a refusal line at {@code now}. */
+	static boolean mayRefuse(Player player, long now) {
+		Long last = LAST_REFUSAL.get(player.getUUID());
+		if (last != null && now - last >= 0 && now - last < REFUSAL_COOLDOWN_TICKS) {
+			return false;
+		}
+		LAST_REFUSAL.put(player.getUUID(), now);
+		return true;
+	}
+
+	/** Forgets a player's refusal cooldown (on disconnect). */
+	public static void forget(Player player) {
+		LAST_REFUSAL.remove(player.getUUID());
 	}
 
 	@Override
@@ -72,7 +94,7 @@ public class MortarBlock extends Block implements EntityBlock {
 			}
 			return InteractionResult.SUCCESS;
 		}
-		if (mortar.grind(server, player) instanceof MortarRules.Result.Refused refused) {
+		if (mortar.grind(server, player) instanceof MortarRules.Result.Refused refused && mayRefuse(player, server.getGameTime())) {
 			player.sendSystemMessage(refused.message());
 		}
 		return InteractionResult.SUCCESS;

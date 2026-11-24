@@ -31,6 +31,12 @@ public final class Grinding {
 		return stack.has(DataComponents.TRIM) || stack.has(TrimsGaloreComponents.TRIM);
 	}
 
+	/** The lone trimmed piece the grindstone would strip for these inputs (client hint and server share it), else empty. */
+	public static ItemStack strippedPiece(ItemStack first, ItemStack second) {
+		ItemStack only = onlyInput(first, second);
+		return trimmed(only) ? only : ItemStack.EMPTY;
+	}
+
 	/**
 	 * The grindstone result for these inputs: {@code vanilla} (what the menu computed) unless a lone trimmed piece is
 	 * in, in which case it is the vanilla result (disenchanted) or a plain copy, with the trim removed.
