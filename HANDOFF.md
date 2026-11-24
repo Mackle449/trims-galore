@@ -24,12 +24,9 @@ Progression (`docs/plans/progression-roadmap.md`): balance pass + journal port (
 - 2026-11-22 (user, v190 mocked, awaiting OK): design pixels clip to the worn armor's texture alpha; editor dims
   cells the armor lacks; station armor cycle + chainmail/turtle; echoing blooms toward the sound (`hitPoint`) (#85).
 ## Done (newest first, keep the last few)
-- 2026-11-23 #95 balance merged: gates as below, shard copy 2 shards, special 0; tuner advanced unlocks with the
-  tuner (user: not separate). Knowledge comes only from templates, never trimmed loot (user).
-- 2026-11-23 #93 mortar block merged (Oozing 6, glow 4, refusal cooldown). #92, #91 (Tune armor removed) merged.
-  Hours report: https://claude.ai/artifact/4BGYz9RjZRoyLFjpZsnbHc. User decisions from it: gates lowered (pulsing/
-  twinkling/magmatic 8, station + its recipes 9, tuner 10, echoing 11, gateway 12, voided 13); shard copy costs 2;
-  stylish gem/special at 0. Journal flow (workbench v197) OK'd.
+- 2026-11-23 #95 balance: pulsing/twinkling/magmatic 8, station + recipes 9, tuner (incl. advanced) 10, echoing 11,
+  gateway 12, voided 13, special 0; shard copy 2. Knowledge only from templates, never trimmed loot (user).
+- #93 mortar, #92, #91 merged. Hours report https://claude.ai/artifact/4BGYz9RjZRoyLFjpZsnbHc; journal v197 OK'd.
 ## Next
 1. Worker `journal-port` (continuous book, old TOC + chapter contents,
    content batch, shards/gems natural loot). Coordinator's unshipped work (mouse fix, tuner textures, journal
@@ -39,8 +36,7 @@ Progression (`docs/plans/progression-roadmap.md`): balance pass + journal port (
    `datapacks/tg_checklist` (`/function tg:checklist`, `tg:sets`).
 3. Open: challenge titles (Goo All Out ... Haute Couture) await user review; advancements after the journal port;
    v190 port (design clipping, echoing blooms) awaits user OK; mortar art in workbench Paint; JEI later (`compat.md`).
-   Pre-existing GameTest failure (logged, not fixed): `trimmed_loot_game_tests_modified_chest_tables_gain_the_
-   trimmed_pool`: pillager_outpost gives 0 trimmed pieces in 600 rolls; `./gradlew build` fails on it.
+   Logged, unfixed: GameTest `..._modified_chest_tables_gain_the_trimmed_pool` fails (pillager_outpost 0 in 600).
    Workbench (v197): https://claude.ai/artifact/GYzpwdBMmn2zx4cJGn34gx
 ## Gotchas / don'ts
 - See `docs/claude/architecture.md` (data, wire ids, mixins, tests; <= 80 lines). Client GameTest screenshots live
