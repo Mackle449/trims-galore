@@ -37,6 +37,7 @@ import net.minecraft.world.phys.Vec3;
  * items share one spin about the bowl's center ({@link MortarSpin}, kept per block entity, client only).
  */
 public class MortarRenderer implements BlockEntityRenderer<MortarBlockEntity, MortarRenderer.State> {
+	private static boolean warnedNoPestle;
 	public static final ExtraModelKey<BlockStateModel> PESTLE = ExtraModelKey.create(() -> "mortar pestle");
 	private static final float PX = 1.0F / 16.0F;
 	private static final float FLOOR = PX;
@@ -93,6 +94,10 @@ public class MortarRenderer implements BlockEntityRenderer<MortarBlockEntity, Mo
 		List<BlockStateModelPart> parts = new ArrayList<>();
 		if (model != null) {
 			model.collectParts(RandomSource.create(42L), parts);
+		}
+		if (parts.isEmpty() && !warnedNoPestle) {
+			warnedNoPestle = true;
+			TrimsGalore.LOGGER.warn("Mortar pestle model {} did not resolve; drawing no pestle", PESTLE);
 		}
 		state.pestle = parts;
 

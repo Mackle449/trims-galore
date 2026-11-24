@@ -22,10 +22,10 @@ public final class MortarSpin {
 	private double lastTime = Double.NaN;
 	private boolean seen;
 
-	/** Notes the bowl's state (a progress increase, or the last step emptying the bowl, adds a turn). */
+	/** Notes the bowl's state (a progress increase of exactly one step, or the last step emptying the bowl, adds a turn; any bigger jump, e.g. after leaving render range, snaps silently). */
 	public void observe(int progress, int steps, int count) {
 		boolean finished = count == 0 && lastCount > 0 && progress == 0 && lastProgress == lastSteps - 1;
-		if (seen && (progress > lastProgress || finished)) {
+		if (seen && (progress == lastProgress + 1 || finished)) {
 			target += STEP;
 		}
 		seen = true;
