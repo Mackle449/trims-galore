@@ -76,4 +76,33 @@ class ArmorCoverageTest {
 		assertEquals("iron", ArmorCoverage.armorOf(Identifier.withDefaultNamespace("iron")));
 		assertEquals("", ArmorCoverage.armorOf(Identifier.fromNamespaceAndPath("mod", "iron")));
 	}
+
+	@Test
+	void hdTexturesDownsampleToTheCellGrid() {
+		int[] hd = new int[128 * 64];
+		hd[3 * 128 + 5] = 255; // one opaque pixel in the 2x2 block of cell (2, 1)
+		int[] cells = ArmorCoverage.downsample(128, 64, hd).orElseThrow();
+		assertEquals(255, cells[cell(2, 1)]);
+		assertEquals(0, cells[cell(3, 1)]);
+		assertTrue(ArmorCoverage.downsample(100, 50, new int[5000]).isEmpty());
+		ArmorCoverage hdCoverage = new ArmorCoverage(id -> ArmorCoverage.downsample(128, 64, hd));
+		assertTrue(hdCoverage.covers("iron", 1, cell(2, 1)));
+		assertFalse(hdCoverage.covers("iron", 1, cell(3, 1)));
+	}
+
+	@Test
+	void nothingIsBlockedWhenNoTextureCanBeRead() {
+		ArmorCoverage none = new ArmorCoverage(id -> Optional.empty());
+		for (int layer = 1; layer <= 2; layer++) {
+			for (int i = 0; i < Cells.COUNT; i++) {
+				assertTrue(none.coveredByAny(layer, i));
+			}
+		}
+	}
+
+	@Test
+	void realTexturesBlockTheUnusedSheet() {
+		assertFalse(coverage.coveredByAny(1, cell(60, 28)));
+		assertTrue(coverage.coveredByAny(1, cell(12, 12)));
+	}
 }
