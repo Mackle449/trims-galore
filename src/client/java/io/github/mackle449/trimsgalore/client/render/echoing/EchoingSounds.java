@@ -129,9 +129,16 @@ public final class EchoingSounds implements SoundEventListener {
 		for (LivingEntity wearer : wearers) {
 			OptionalDouble strength = EchoBlooms.soundStrength(wearer.position().distanceTo(at), footstep, crouching);
 			if (strength.isPresent()) {
-				// The wearer's own step rises from its feet; any other sound starts at a hashed point.
+				// The wearer's own step rises from its feet.
 				boolean own = footstep && source.isPresent() && source.get() == wearer;
-				EchoingTrims.blooms().sound(wearer.getId(), t, strength.getAsDouble(), own, footstep);
+				if (own) {
+					EchoingTrims.blooms().sound(wearer.getId(), t, strength.getAsDouble(), true, footstep);
+				} else {
+					// Heard: the bloom starts on the face toward the sound (user, 2026-11-24).
+					Vec3 d = at.subtract(wearer.position());
+					double[] point = EchoBlooms.hitPoint(d.x, d.y, d.z, wearer.yBodyRot, Math.max(0.1, wearer.getBbHeight()));
+					EchoingTrims.blooms().heard(wearer.getId(), t, strength.getAsDouble(), footstep, point[0], point[1]);
+				}
 			}
 		}
 	}

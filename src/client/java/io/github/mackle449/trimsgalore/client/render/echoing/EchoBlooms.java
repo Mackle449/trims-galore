@@ -205,6 +205,20 @@ public final class EchoBlooms {
 		return true;
 	}
 
+	/**
+	 * As {@link #sound(int, double, double, boolean, boolean)} for a sound heard from elsewhere: the bloom starts at
+	 * {@code (ox, oy)} on the sheet, the face toward the sound ({@link #hitPoint}), not a hashed point.
+	 */
+	public boolean heard(int entity, double t, double strength, boolean footstep, double ox, double oy) {
+		Wearer w = wearers.get(entity);
+		if (w != null && t >= w.last && t - w.last < REST_TICKS) {
+			return false;
+		}
+		push(wearers.computeIfAbsent(entity, id -> new Wearer()), new Bloom(t, strength, false, ox, oy,
+			footstep ? Trigger.FOOTSTEPS : Trigger.SOUNDS));
+		return true;
+	}
+
 	/** The wearer attacked: a strength-1.3 bloom, ignoring the rest (and starting a new one). */
 	public void attack(int entity, double t) {
 		push(wearers.computeIfAbsent(entity, id -> new Wearer()), new Bloom(t, ATTACK, false));
