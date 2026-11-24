@@ -105,12 +105,14 @@ public final class DustTuner {
 		if (!KnowledgeGate.allow(player, KnowledgeGate.dustLevel(result))) {
 			return Result.fail("knowledge");
 		}
-		List<Container> containers = menu.containers(player);
-		if (containers.isEmpty()) {
-			return Result.fail("no_container");
-		}
-		if (!TunerStock.consume(containers, TunerBill.craft(bill, tuning, settings.style()))) {
-			return Result.fail("missing");
+		if (!player.hasInfiniteMaterials()) { // creative: free, no chest needed
+			List<Container> containers = menu.containers(player);
+			if (containers.isEmpty()) {
+				return Result.fail("no_container");
+			}
+			if (!TunerStock.consume(containers, TunerBill.craft(bill, tuning, settings.style()))) {
+				return Result.fail("missing");
+			}
 		}
 		menu.setSlotItem(DustTunerMenu.OUTPUT_SLOT, output.isEmpty() ? result : output.copyWithCount(output.getCount() + count));
 		io.github.mackle449.trimsgalore.advancement.TrimsGaloreTriggers.TUNE_DUST.trigger(player, "craft");
@@ -143,7 +145,7 @@ public final class DustTuner {
 			return Result.fail("knowledge");
 		}
 		List<TunerBill.Row> rows = TunerBill.modify(dust, bill, settings, table, tuning);
-		if (!rows.isEmpty()) {
+		if (!rows.isEmpty() && !player.hasInfiniteMaterials()) { // creative: free, no chest needed
 			List<Container> containers = menu.containers(player);
 			if (containers.isEmpty()) {
 				return Result.fail("no_container");

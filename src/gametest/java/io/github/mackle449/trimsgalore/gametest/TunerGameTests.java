@@ -65,6 +65,7 @@ public class TunerGameTests {
 
 	/** A tuner with a chest east and a barrel west of it, and a menu bound to it (as the block opens it). */
 	private static DustTunerMenu tuner(GameTestHelper helper, ServerPlayer player) {
+		player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL); // mock players may start creative (free tuner)
 		helper.setBlock(TUNER, DustTuners.BLOCK);
 		helper.setBlock(TUNER.east(), Blocks.CHEST);
 		helper.setBlock(TUNER.west(), Blocks.BARREL);
@@ -160,6 +161,29 @@ public class TunerGameTests {
 		helper.assertTrue(style != null && style.glow() && style.style().get().is(TrimsGalore.id("pulsing")), "style " + style);
 		DustBill bill = DustPricing.price(new DustDesign(shades, settings.style(), true), 3);
 		helper.assertTrue(tuned.palette().orElseThrow().colors().equals(bill.approximated()), "palette is the price's approximation");
+		helper.succeed();
+	}
+
+	@GameTest
+	public void creativeCraftsFreeWithoutAChestButSurvivalNeedsOne(GameTestHelper helper) {
+		TunerSettings settings = new TunerSettings(Optional.of(style(helper, "twinkling")), false, Optional.empty());
+		List<Integer> shades = palette("gold");
+		for (boolean creative : new boolean[] {true, false}) {
+			ServerPlayer player = Knows.player(helper);
+			DustTunerMenu menu = tuner(helper, player);
+			helper.setBlock(TUNER.east(), Blocks.AIR); // no chest nearby
+			helper.setBlock(TUNER.west(), Blocks.AIR);
+			player.setGameMode(creative ? net.minecraft.world.level.GameType.CREATIVE : net.minecraft.world.level.GameType.SURVIVAL);
+			DustTuner.Result result = DustTuner.craft(player, menu, shades, settings, 2);
+			if (creative) {
+				helper.assertTrue(result.ok(), "creative craft refused: " + result.key());
+				ItemStack out = menu.getSlotItem(DustTunerMenu.OUTPUT_SLOT);
+				helper.assertTrue(out.is(TrimsGaloreItems.TRIMMING_DUST) && out.getCount() == 2, "creative output " + out);
+			} else {
+				helper.assertTrue(!result.ok() && result.key().equals("no_container"), "survival: " + result.key());
+				helper.assertTrue(menu.getSlotItem(DustTunerMenu.OUTPUT_SLOT).isEmpty(), "survival output filled");
+			}
+		}
 		helper.succeed();
 	}
 
