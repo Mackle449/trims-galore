@@ -323,7 +323,7 @@ final class JournalChapters {
 		}
 
 		Recipe blank() {
-			Slot c = item(Items.CRYING_OBSIDIAN);
+			Slot c = item(io.github.mackle449.trimsgalore.config.TrimsGaloreConfig.displayedItem());
 			return new Recipe(title("blank"), Kind.CRAFT, grid(Slot.EMPTY, c, Slot.EMPTY, c, template(), c, Slot.EMPTY, c, Slot.EMPTY),
 				new ItemStack(TrimsGaloreItems.BLANK_TRIM_TEMPLATE), levels.recipe(TrimsGalore.id("blank_trim_template")), Optional.empty());
 		}
@@ -331,7 +331,7 @@ final class JournalChapters {
 		Recipe copy() {
 			Slot d = item(Items.DIAMOND);
 			Slot t = new Slot(List.of(new ItemStack(TrimsGaloreItems.WRITTEN_TRIM_TEMPLATE), new ItemStack(TrimsGaloreItems.BLANK_TRIM_TEMPLATE)));
-			return new Recipe(title("copy"), Kind.CRAFT, grid(d, t, d, d, item(Items.CRYING_OBSIDIAN),
+			return new Recipe(title("copy"), Kind.CRAFT, grid(d, t, d, d, item(io.github.mackle449.trimsgalore.config.TrimsGaloreConfig.displayedItem()),
 				d, d, d, d), new ItemStack(TrimsGaloreItems.WRITTEN_TRIM_TEMPLATE, 2), levels.recipe(TrimsGalore.id("copy_trim_template")), note("copy.note"));
 		}
 

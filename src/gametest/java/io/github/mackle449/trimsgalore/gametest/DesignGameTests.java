@@ -176,6 +176,22 @@ public class DesignGameTests {
 	}
 
 	@GameTest
+	public void obsidianConfigSwapsTheCopyBlock(GameTestHelper helper) {
+		ItemStack crying = new ItemStack(Items.CRYING_OBSIDIAN);
+		ItemStack plain = new ItemStack(Items.OBSIDIAN);
+		io.github.mackle449.trimsgalore.config.TrimsGaloreConfig.setUseObsidian(true);
+		try {
+			helper.assertTrue(matchesCrafting(helper, copyGrid(written(), plain)), "obsidian copy did not match with the flag on");
+			helper.assertTrue(!matchesCrafting(helper, copyGrid(written(), crying)), "crying obsidian copy matched with the flag on");
+		} finally {
+			io.github.mackle449.trimsgalore.config.TrimsGaloreConfig.setUseObsidian(false);
+		}
+		helper.assertTrue(matchesCrafting(helper, copyGrid(written(), crying)), "default copy broke");
+		helper.assertTrue(!matchesCrafting(helper, copyGrid(written(), plain)), "obsidian copy matched by default");
+		helper.succeed();
+	}
+
+	@GameTest
 	public void stationRecipeTakesAnyMixOfTemplates(GameTestHelper helper) {
 		ServerPlayer player = Knows.player(helper);
 		ItemStack shards = new ItemStack(TrimsGaloreItems.TRIM_SHARDS);
