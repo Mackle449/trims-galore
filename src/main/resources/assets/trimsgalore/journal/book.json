@@ -531,7 +531,7 @@
      "id": "advanced",
      "title": "screen.trimsgalore.journal.book.tuner.advanced",
      "icon": "minecraft:nether_star",
-     "level": 15,
+     "level": "feature:dust_tuner",
      "pages": [
       {
        "type": "text",

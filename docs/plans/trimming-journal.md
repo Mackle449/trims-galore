@@ -73,7 +73,6 @@ be locked behind certain knowledge levels").
   | 11 | Echoing |
   | 12 | Gateway |
   | 13 | Voided |
-  | 15 | Tuner advanced options |
 
 ## Journal screen (user, 2026-11-15; reworked 2026-11-20)
 - A two-page book spread (vanilla page mirrored, `textures/gui/journal_spread.png`; item sprite `trimming_journal.png`) with

@@ -33,7 +33,7 @@ additives and recipes stay (data-only change later).
 | Exploring | 5-7 | Oozing (6) | slimeball |
 | Nether | 8-9 | Pulsing, Twinkling, Magmatic (8); Trimming Station, blank template (9) | blaze powder, glowstone, magma cream; crying obsidian, any trim template |
 | Mid overworld | 10-12 | Dust Tuner (10); Echoing (11); Gateway (12) | echo shard (ancient cities are mid-game); diamond, copper block, shards |
-| Stronghold & End | 13-16 | Voided (13); tuner advanced (15) | nether star (Wither), dragon's breath (End) |
+| Stronghold & End | 13-16 | Voided (13) | nether star (Wither), dragon's breath (End) |
 | Deep dark (skippable) | 17-18 | nothing | Ward and Silence only add knowledge |
 
 User review (2026-11-16): tune armor is not its own step (part of the Dust Tuner at 12); Pulsing, Twinkling and
@@ -73,4 +73,4 @@ One "Trims Galore" tab (data-driven `data/trimsgalore/advancement/`), deepslate 
   JSONs (data only; no code).
 
 ## Balance pass (user, 2026-11-23, from the progression hours report)
-Pulsing/Twinkling/Magmatic 8, Echoing 11, Gateway 12, Voided 13, Trimming Station and its recipes (blank, copy, design) 9, Dust Tuner 10; stylish gem and special dust 0 (Oozing 6, glow 4 stay). Shard copy of a template costs 2 shards (grinding a glow trim returns 2). Tuner advanced stays 15.
+Pulsing/Twinkling/Magmatic 8, Echoing 11, Gateway 12, Voided 13, Trimming Station and its recipes (blank, copy, design) 9, Dust Tuner 10; stylish gem and special dust 0 (Oozing 6, glow 4 stay). Shard copy of a template costs 2 shards (grinding a glow trim returns 2). Tuner advanced options unlock with the tuner (user, 2026-11-23).
