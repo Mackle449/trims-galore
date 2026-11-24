@@ -28,7 +28,7 @@ public final class DesignEditor {
 	public static final EquipmentSlot[] PIECES = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
 
 	/** Both layers at one moment (what an undo step restores). */
-	private record Snapshot(Cells layer1, Cells layer2) {
+	public record Snapshot(Cells layer1, Cells layer2) {
 	}
 
 	private Cells layer1 = Cells.empty();
@@ -110,6 +110,27 @@ public final class DesignEditor {
 		name = design.name();
 		undo.clear();
 		redo.clear();
+		inStroke = false;
+		version++;
+	}
+
+	/** The drawing, name and undo/redo history (snapshots are immutable, so sharing them is safe); not tool or piece. */
+	public record Memory(Cells layer1, Cells layer2, Optional<String> name, List<Snapshot> undo, List<Snapshot> redo) {
+	}
+
+	public Memory memory() {
+		return new Memory(layer1, layer2, name, List.copyOf(undo), List.copyOf(redo));
+	}
+
+	/** Restores a {@link #memory()}; the piece and tool stay. */
+	public void restore(Memory m) {
+		layer1 = m.layer1();
+		layer2 = m.layer2();
+		name = m.name();
+		undo.clear();
+		redo.clear();
+		m.undo().forEach(s -> undo.addLast(s));
+		m.redo().forEach(s -> redo.addLast(s));
 		inStroke = false;
 		version++;
 	}

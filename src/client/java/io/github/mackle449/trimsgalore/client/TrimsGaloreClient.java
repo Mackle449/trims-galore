@@ -39,6 +39,10 @@ public class TrimsGaloreClient implements ClientModInitializer {
 		ClientPlayNetworking.registerGlobalReceiver(KnowledgeLevelsPayload.TYPE, (payload, context) -> KnowledgeLevels.setSynced(payload.levels()));
 		ClientPlayNetworking.registerGlobalReceiver(io.github.mackle449.trimsgalore.grindstone.ShardRulesPayload.TYPE,
 			(payload, context) -> io.github.mackle449.trimsgalore.grindstone.ShardRules.setSynced(payload.rules()));
+		// GUI memory is per session: forget it when the player leaves the world.
+		net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> GuiMemory.clear());
+		// A screen open at disconnect can re-fill the holder in removed() after the clear above, so clear on join too.
+		net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> GuiMemory.clear());
 		TrimsGalore.LOGGER.info("Trims Galore client initialized");
 	}
 }
