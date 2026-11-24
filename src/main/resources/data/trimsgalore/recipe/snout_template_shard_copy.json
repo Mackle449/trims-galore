@@ -4,6 +4,7 @@
 	"ingredients": [
 		"minecraft:snout_armor_trim_smithing_template",
 		"minecraft:blackstone",
+		"trimsgalore:trim_shards",
 		"trimsgalore:trim_shards"
 	],
 	"result": {

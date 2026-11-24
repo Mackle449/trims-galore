@@ -4,6 +4,7 @@
 	"ingredients": [
 		"minecraft:wild_armor_trim_smithing_template",
 		"minecraft:mossy_cobblestone",
+		"trimsgalore:trim_shards",
 		"trimsgalore:trim_shards"
 	],
 	"result": {

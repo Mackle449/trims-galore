@@ -4,6 +4,7 @@
 	"ingredients": [
 		"minecraft:flow_armor_trim_smithing_template",
 		"minecraft:breeze_rod",
+		"trimsgalore:trim_shards",
 		"trimsgalore:trim_shards"
 	],
 	"result": {

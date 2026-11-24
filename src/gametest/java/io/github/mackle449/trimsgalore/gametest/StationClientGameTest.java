@@ -93,7 +93,7 @@ public class StationClientGameTest implements FabricClientGameTest {
 		world.getServer().runOnServer(server -> {
 			ServerPlayer player = server.getPlayerList().getPlayers().get(0);
 			player.teleportTo(player.level(), target.x, pos.getY(), target.z - 1.6, Set.of(), 0f, 30f, false);
-			io.github.mackle449.trimsgalore.knowledge.Knowledge.setLevel(player, 100); // the station needs knowledge 11
+			io.github.mackle449.trimsgalore.knowledge.Knowledge.setLevel(player, 100); // the station needs knowledge 9
 			player.getInventory().add(new ItemStack(Items.IRON_CHESTPLATE));
 			player.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.IRON_CHESTPLATE));
 		});

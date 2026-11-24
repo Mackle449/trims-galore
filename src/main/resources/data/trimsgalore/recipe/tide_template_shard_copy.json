@@ -4,6 +4,7 @@
 	"ingredients": [
 		"minecraft:tide_armor_trim_smithing_template",
 		"minecraft:prismarine",
+		"trimsgalore:trim_shards",
 		"trimsgalore:trim_shards"
 	],
 	"result": {
