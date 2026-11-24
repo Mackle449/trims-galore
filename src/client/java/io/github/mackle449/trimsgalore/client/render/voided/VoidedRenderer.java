@@ -6,6 +6,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import io.github.mackle449.trimsgalore.client.render.CustomTrimTextures;
 import io.github.mackle449.trimsgalore.client.render.LruCache;
+import io.github.mackle449.trimsgalore.client.render.ScaledGuiItems;
 import io.github.mackle449.trimsgalore.client.render.SpecialPresets;
 import io.github.mackle449.trimsgalore.client.render.StyleSettings;
 import io.github.mackle449.trimsgalore.trim.StyleParams;
@@ -272,8 +273,11 @@ public final class VoidedRenderer {
 
 	// ---- items -----------------------------------------------------------------------------------------------
 
-	/** The special-model argument: the mesh to draw (an item slab) and its colors. */
-	public record ItemArgument(float[] mesh, float[] colors) {
+	/**
+	 * The special-model argument: the mesh to draw (an item slab), its colors, and whether it is an enlarged GUI icon
+	 * with screen-anchored stars ({@link ScaledGuiItems}: the mesh carries the slot grain's star coordinate).
+	 */
+	public record ItemArgument(float[] mesh, float[] colors, boolean scaledGuiScreen) {
 	}
 
 	/** Draws an item's Voided layer in item model space, after the layer's item and local transforms. */
@@ -281,8 +285,13 @@ public final class VoidedRenderer {
 		@Override
 		public void submit(ItemArgument argument, PoseStack poseStack, SubmitNodeCollector collector, int light, int overlay,
 			boolean foil, int outlineColor) {
-			collector.submitCustomGeometry(poseStack, VoidedPipeline.item(argument.colors()),
-				(pose, consumer) -> emit(pose, consumer, argument.mesh(), 1f, 1f));
+			collector.submitCustomGeometry(poseStack, VoidedPipeline.item(argument.colors()), (pose, consumer) -> {
+				if (argument.scaledGuiScreen()) {
+					emitScaledGuiItem(pose, consumer, argument.mesh());
+				} else {
+					emit(pose, consumer, argument.mesh(), 1f, 1f);
+				}
+			});
 		}
 
 		@Override
@@ -297,6 +306,22 @@ public final class VoidedRenderer {
 		}
 	};
 
+	/** {@link #emit} for an enlarged GUI icon: posed here, UV = the slot grain's star coordinate ({@link VoidedGuiView#itemUv}). */
+	private static void emitScaledGuiItem(PoseStack.Pose pose, VertexConsumer consumer, float[] mesh) {
+		Matrix4fc matrix = pose.pose();
+		boolean uv = !IrisCompat.shaderPackInUse();
+		Vector3f p = new Vector3f();
+		float[] screen = new float[2];
+		for (int i = 0; i < mesh.length; i += 3) {
+			matrix.transformPosition(mesh[i], mesh[i + 1], mesh[i + 2], p);
+			VertexConsumer vertex = consumer.addVertex(p.x, p.y, p.z);
+			if (uv) {
+				VoidedGuiView.itemUv(p.x, p.y, screen);
+				vertex.setUv(screen[0], screen[1]);
+			}
+		}
+	}
+
 	/**
 	 * Appends the Voided layer for {@code baseTexture}'s opaque texels (an armor icon's trim layer or the dust icon). The
 	 * render is marked animated (GUI items redraw every frame) and keyed by texture and colors for the GUI item cache.
@@ -304,7 +329,10 @@ public final class VoidedRenderer {
 	 */
 	public static boolean appendItemLayer(ItemStackRenderState state, Identifier baseTexture, TrimPalette palette,
 		StyleEffect.EndPortal settings, ModelRenderProperties properties, Matrix4fc localTransform, ItemDisplayContext displayContext) {
-		Optional<float[]> colors = colors(palette, settings);
+		boolean armorAnchor = settings.anchor() == StyleEffect.EndPortal.Anchor.ARMOR;
+		// An enlarged GUI icon (ScaledGuiItems) feeds screen-anchored stars the slot grain's coordinate via the anchor UV.
+		boolean scaledGuiScreen = ScaledGuiItems.extracting() && !armorAnchor;
+		Optional<float[]> colors = colors(palette, settings, armorAnchor || scaledGuiScreen);
 		if (colors.isEmpty()) {
 			return false;
 		}
@@ -319,7 +347,7 @@ public final class VoidedRenderer {
 		layer.setLocalTransform(localTransform);
 		properties.applyToLayer(layer, displayContext);
 		layer.setExtents(() -> new Vector3fc[] {new Vector3f(0, 0, ITEM_Z_BACK), new Vector3f(1, 1, ITEM_Z_FRONT)});
-		layer.setupSpecialModel(ITEM_RENDERER, new ItemArgument(mesh, colors.get()));
+		layer.setupSpecialModel(ITEM_RENDERER, new ItemArgument(mesh, colors.get(), scaledGuiScreen));
 		return true;
 	}
 }

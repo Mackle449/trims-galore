@@ -51,4 +51,16 @@ class VoidedGuiViewTest {
 		// Far above the orthographic layering's 2/512 px that z-fought.
 		assertEquals(true, VoidedGuiView.lift(90f) > 10 * 2f / 512f);
 	}
+
+	@Test
+	void enlargedIconStarsKeepTheSlotGrain() {
+		// A slot icon's star coordinate moves 1/512 per framebuffer pixel across vanilla's 512 px item atlas (y down = v
+		// down); an enlarged icon's moves the same per pixel of its own texture, whatever its scale.
+		float[] a = new float[2];
+		float[] b = new float[2];
+		VoidedGuiView.itemUv(40, 60, a);
+		VoidedGuiView.itemUv(40 + 64, 60 + 32, b);
+		assertEquals(64f / 512f, b[0] - a[0], 1e-6);
+		assertEquals(-32f / 512f, b[1] - a[1], 1e-6);
+	}
 }

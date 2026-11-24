@@ -15,6 +15,9 @@ package io.github.mackle449.trimsgalore.client.render.voided;
  *   perspective layering gives at a normal distance, so the coplanar texel mesh z-fought with the armor on faces turned
  *   away from the viewer. {@link #lift} is the world offset at {@link #VIEW_DISTANCE}, in preview pixels.</li>
  * </ul>
+ *
+ * <p>Enlarged GUI item icons ({@code ScaledGuiItems}) draw in their own picture-in-picture texture at real size; their
+ * stars use the slot icons' grain ({@link #itemUv}).
  */
 public final class VoidedGuiView {
 	/** Blocks between the virtual camera and the piece: a player looking at someone's armor. */
@@ -35,6 +38,22 @@ public final class VoidedGuiView {
 		float halfHeight = VIEW_DISTANCE * (float) Math.tan(Math.toRadians(fovDegrees) / 2);
 		out[0] = 0.5f * px / pxPerBlock / (halfHeight * aspect);
 		out[1] = -0.5f * py / pxPerBlock / halfHeight;
+	}
+
+	/**
+	 * Vanilla's GUI item atlas at its usual (and minimum) size: slot icons take their screen-anchored star coordinate over
+	 * this many framebuffer pixels.
+	 */
+	public static final float ITEM_ATLAS_PX = 512f;
+
+	/**
+	 * The star coordinate for an enlarged GUI icon's vertex at framebuffer pixel ({@code px}, {@code py}) (y down) of its
+	 * own picture-in-picture texture: the slot icons' coordinate (over {@link #ITEM_ATLAS_PX}), so stars keep the slot
+	 * grain at any icon scale, up to a constant offset. Writes u, v into {@code out}.
+	 */
+	public static void itemUv(float px, float py, float[] out) {
+		out[0] = px / ITEM_ATLAS_PX;
+		out[1] = -py / ITEM_ATLAS_PX;
 	}
 
 	/** Preview pixels to move the mesh toward the viewer: the world's layering offset at {@link #VIEW_DISTANCE}. */
