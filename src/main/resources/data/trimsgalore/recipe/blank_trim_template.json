@@ -1,4 +1,7 @@
 {
+	"fabric:load_conditions": [
+		{ "condition": "trimsgalore:config_flag", "value": false }
+	],
 	"type": "minecraft:crafting_shaped",
 	"category": "misc",
 	"pattern": [
