@@ -1,8 +1,8 @@
 # Handoff
-_Updated: 2026-11-23 - at most 45 lines; update in place, don't append._
+_Updated: 2026-11-24 - at most 45 lines; update in place, don't append._
 
 ## Goal right now
-Progression (`docs/plans/progression-roadmap.md`): balance pass + journal port (workers), then advancements.
+Progression (`docs/plans/progression-roadmap.md`): mortar look port (worker), then advancements.
 
 ## Decisions for this phase (and why)
 - Cosmetics (user, 2026-11-10/11): every look change goes to the workbench artifact first (mockups artifact-only);
@@ -21,23 +21,23 @@ Progression (`docs/plans/progression-roadmap.md`): balance pass + journal port (
   not decorating (#88); gem = 2 diamonds + 2 shards (#89).
   Advancements (user, 2026-11-23): one challenge per special style = wear a full 4-piece special set, child of
   that style's advancement; hidden capstone for all seven.
+- Mortar look (user, 2026-11-23, workbench v205): deepslate-tiles bowl (runtime vanilla texture), flint pestle 2x8x2
+  with hand-placed face uvs, items upright quarter-scale spokes sinking per grind, pestle+items spin 1 turn+137.5deg.
 - 2026-11-22 (user, v190 mocked, awaiting OK): design pixels clip to the worn armor's texture alpha; editor dims
   cells the armor lacks; station armor cycle + chainmail/turtle; echoing blooms toward the sound (`hitPoint`) (#85).
 ## Done (newest first, keep the last few)
+- 2026-11-24 #96 journal port: one continuous book (home -> chapter contents + entries -> saved dusts/designs),
+  shard 15% / gem 3% chest loot, trimmed_loot GameTest fixed (skip only REPLACED tables). Not yet seen in game.
 - 2026-11-23 #95 balance: pulsing/twinkling/magmatic 8, station + recipes 9, tuner (incl. advanced) 10, echoing 11,
   gateway 12, voided 13, special 0; shard copy 2. Knowledge only from templates, never trimmed loot (user).
-- #93 mortar, #92, #91 merged. Hours report https://claude.ai/artifact/4BGYz9RjZRoyLFjpZsnbHc; journal v197 OK'd.
 ## Next
-1. Worker `journal-port` (continuous book, old TOC + chapter contents,
-   content batch, shards/gems natural loot). Coordinator's unshipped work (mouse fix, tuner textures, journal
-   recolor + showcase, lang, docs) moved into the journal-port PR via scratchpad `coordinator-local.patch`.
+1. Worker `mortar-look` (ctx_a0892fe891ee, spec `.git/lean/specs/mortar-look.md`) porting the mortar look.
 2. PR #94 (black-frame guard, suite wrapper) waits on the user's client test after a reboot (clients render black
-   since ~18:16 on 11-23). Then in game: tuner, station, Voided, Iris, twinkling. Test pack: Museum
+   since ~18:16 on 11-23). Then in game: journal flow, tuner, station, Voided, Iris, twinkling. Test pack: Museum
    `datapacks/tg_checklist` (`/function tg:checklist`, `tg:sets`).
-3. Open: challenge titles (Goo All Out ... Haute Couture) await user review; advancements after the journal port;
-   v190 port (design clipping, echoing blooms) awaits user OK; mortar art in workbench Paint; JEI later (`compat.md`).
-   Logged, unfixed: GameTest `..._modified_chest_tables_gain_the_trimmed_pool` fails (pillager_outpost 0 in 600).
-   Workbench (v197): https://claude.ai/artifact/GYzpwdBMmn2zx4cJGn34gx
+3. Open: challenge titles (Goo All Out ... Haute Couture) await user review; advancements next (journal port merged);
+   v190 port (design clipping, echoing blooms) awaits user OK; JEI later (`compat.md`).
+   Workbench (v205): https://claude.ai/artifact/GYzpwdBMmn2zx4cJGn34gx
 ## Gotchas / don'ts
 - See `docs/claude/architecture.md` (data, wire ids, mixins, tests; <= 80 lines). Client GameTest screenshots live
   in the worker's worktree (wiped by the next run, removed at merge): review first.
