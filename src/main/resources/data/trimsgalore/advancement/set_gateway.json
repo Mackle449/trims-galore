@@ -1,0 +1,23 @@
+{
+	"parent": "trimsgalore:portal",
+	"display": {
+		"icon": {
+			"id": "minecraft:nether_star"
+		},
+		"title": {
+			"translate": "advancements.trimsgalore.set_gateway.title"
+		},
+		"description": {
+			"translate": "advancements.trimsgalore.set_gateway.description"
+		},
+		"frame": "challenge"
+	},
+	"criteria": {
+		"set": {
+			"trigger": "trimsgalore:special_set",
+			"conditions": {
+				"style": "trimsgalore:gateway"
+			}
+		}
+	}
+}

@@ -1,0 +1,25 @@
+{
+	"parent": "trimsgalore:nether",
+	"display": {
+		"icon": {
+			"id": "minecraft:echo_shard"
+		},
+		"title": {
+			"translate": "advancements.trimsgalore.echo.title"
+		},
+		"description": {
+			"translate": "advancements.trimsgalore.echo.description"
+		},
+		"frame": "task"
+	},
+	"criteria": {
+		"ground": {
+			"trigger": "trimsgalore:grind_dust",
+			"conditions": {
+				"styles": [
+					"trimsgalore:echoing"
+				]
+			}
+		}
+	}
+}

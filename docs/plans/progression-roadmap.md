@@ -51,16 +51,12 @@ Workbench v127.
 - **Tune armor** is part of the Dust Tuner (10), not its own step (user; replaces "tune armor at 16").
 - **Knowledge stays a simple count,** 1 per pattern.
 
-## Advancements (user request 2026-11-16; draft names, workbench Advancements tab v130)
-One "Trims Galore" tab (data-driven `data/trimsgalore/advancement/`), deepslate background. Frames: task, *goal*,
-**challenge**. Root: pick up an armor trim template.
-- Dust branch: Dear Diary (journal) -> Keepsake (save a dust) and Daily Grind (mortar) -> Dust to Dust (first dust)
-  -> Fresh Threads (trim armor), Glow Up (glow), Slimed (Slime) -> *Nether Fashion* (Pulsing/Twinkling/
-  Magmatic) -> Resonance (Echoing), *Beyond the Veil* (Gateway/Voided) -> **Runway Ready** (every style).
-- Custom branch: Blank Slate (blank) -> *Original Work* (write a design) -> Copycat (copy a written template).
-- Tuner branch: Shards of Style (grind a trim) -> *Fine Tuning* (tuner craft) -> Retrofit (restyle armor).
-- Knowledge branch: Apprentice (6) -> Well Traveled (10) -> *Master Trimmer* (15) -> **Seen It All** (18).
-- Needs custom triggers for the mod's actions (grind, write, tune, save) and the knowledge count.
+## Advancements (implemented 2026-11-24; tree = workbench Advancements tab v207)
+One "Trims Galore" tab, `data/trimsgalore/advancement/*.json` (30), deepslate background, titles in `lang/en_us.json`. Levels are no gates.
+Custom triggers (`advancement/TrimsGaloreTriggers`): `grind_dust` (styles/glow/special), `journal_save`, `write_design`, `grind_trim`,
+`tune_dust` (action craft|modify), `knowledge_count` (min), `special_set` (style; worn-armor check every 10 ticks, no mixin).
+Vanilla: `inventory_changed` (template, journal, mortar, blank), `recipe_crafted` (Fresh Threads = the 18 dust_trim recipes; Copycat = copy recipe + written ingredient).
+Tests: `AdvancementDataTest` (JUnit: parents, lang keys), `AdvancementGameTests`.
 
 ## Open
 1. **Portal styles at 15:** the ingredients (Wither, End) are the real gate; 15 is reachable pre-End. Fine?

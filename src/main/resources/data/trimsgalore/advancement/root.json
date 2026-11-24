@@ -1,0 +1,29 @@
+{
+	"display": {
+		"icon": {
+			"id": "minecraft:coast_armor_trim_smithing_template"
+		},
+		"title": {
+			"translate": "advancements.trimsgalore.root.title"
+		},
+		"description": {
+			"translate": "advancements.trimsgalore.root.description"
+		},
+		"frame": "task",
+		"background": "minecraft:block/deepslate",
+		"show_toast": false,
+		"announce_to_chat": false
+	},
+	"criteria": {
+		"template": {
+			"trigger": "minecraft:inventory_changed",
+			"conditions": {
+				"items": [
+					{
+						"items": "#trimsgalore:trim_templates"
+					}
+				]
+			}
+		}
+	}
+}

@@ -1,0 +1,23 @@
+{
+	"parent": "trimsgalore:slime",
+	"display": {
+		"icon": {
+			"id": "minecraft:slime_ball"
+		},
+		"title": {
+			"translate": "advancements.trimsgalore.set_slime.title"
+		},
+		"description": {
+			"translate": "advancements.trimsgalore.set_slime.description"
+		},
+		"frame": "challenge"
+	},
+	"criteria": {
+		"set": {
+			"trigger": "trimsgalore:special_set",
+			"conditions": {
+				"style": "trimsgalore:slime"
+			}
+		}
+	}
+}

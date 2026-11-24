@@ -1,0 +1,23 @@
+{
+	"parent": "trimsgalore:portal",
+	"display": {
+		"icon": {
+			"id": "minecraft:dragon_breath"
+		},
+		"title": {
+			"translate": "advancements.trimsgalore.set_voided.title"
+		},
+		"description": {
+			"translate": "advancements.trimsgalore.set_voided.description"
+		},
+		"frame": "challenge"
+	},
+	"criteria": {
+		"set": {
+			"trigger": "trimsgalore:special_set",
+			"conditions": {
+				"style": "trimsgalore:voided"
+			}
+		}
+	}
+}

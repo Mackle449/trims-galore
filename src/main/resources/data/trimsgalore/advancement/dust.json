@@ -1,0 +1,21 @@
+{
+	"parent": "trimsgalore:mortar",
+	"display": {
+		"icon": {
+			"id": "trimsgalore:trimming_dust"
+		},
+		"title": {
+			"translate": "advancements.trimsgalore.dust.title"
+		},
+		"description": {
+			"translate": "advancements.trimsgalore.dust.description"
+		},
+		"frame": "task"
+	},
+	"criteria": {
+		"ground": {
+			"trigger": "trimsgalore:grind_dust",
+			"conditions": {}
+		}
+	}
+}
