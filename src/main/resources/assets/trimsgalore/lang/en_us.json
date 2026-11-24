@@ -20,6 +20,7 @@
 	"message.trimsgalore.mortar.already_glows": "That dust already glows.",
 	"message.trimsgalore.mortar.tuned": "Tuned dust can't be ground: retune it at the Dust Tuner.",
 	"message.trimsgalore.mortar.special_blend": "Special dust can't be blended.",
+	"message.trimsgalore.mortar.styled_recolor": "Styled dust can't be recolored.",
 	"trim_material.trimsgalore.coal": "Coal",
 	"item.trimsgalore.trim_shards": "Trim Shards",
 	"item.trimsgalore.stylish_gem": "Stylish Gem",

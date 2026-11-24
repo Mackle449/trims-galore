@@ -92,14 +92,24 @@ class MortarRulesTest {
 	}
 
 	@Test
-	void blendKeepsStyleAndGlowOnlyWhenEveryPartHasThem() {
+	void styledDustOnlyBlendsWithTheSameStyle() {
 		Product same = ok(dust(TrimMaterials.GOLD, magmatic, true), dust(TrimMaterials.DIAMOND, magmatic, true));
 		assertEquals(Optional.of(magmatic), same.style());
 		assertTrue(same.glow());
-		Product mixed = ok(dust(TrimMaterials.GOLD, magmatic, true), dust(TrimMaterials.DIAMOND, twinkling, false));
+		assertFalse(ok(dust(TrimMaterials.GOLD, magmatic, true), dust(TrimMaterials.DIAMOND, magmatic, false)).glow());
+		assertEquals(MortarRules.STYLED_RECOLOR, refusal(dust(TrimMaterials.GOLD, magmatic, false), material(TrimMaterials.DIAMOND)));
+		assertEquals(MortarRules.STYLED_RECOLOR, refusal(dust(TrimMaterials.GOLD, magmatic, false), dust(TrimMaterials.DIAMOND, null, false)));
+		assertEquals(MortarRules.STYLED_RECOLOR, refusal(dust(TrimMaterials.GOLD, magmatic, false), dust(TrimMaterials.DIAMOND, twinkling, false)));
+	}
+
+	@Test
+	void glowIsNotAStyleForBlending() {
+		Product p = ok(dust(TrimMaterials.GOLD, null, true), dust(TrimMaterials.DIAMOND, null, true));
+		assertTrue(p.style().isEmpty());
+		assertTrue(p.glow());
+		Product mixed = ok(dust(TrimMaterials.GOLD, null, true), dust(TrimMaterials.DIAMOND, null, false), material(TrimMaterials.IRON));
 		assertTrue(mixed.style().isEmpty());
 		assertFalse(mixed.glow());
-		assertTrue(ok(dust(TrimMaterials.GOLD, magmatic, false), material(TrimMaterials.DIAMOND)).style().isEmpty());
 	}
 
 	@Test
