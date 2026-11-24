@@ -26,6 +26,9 @@ public class TrimsGaloreClient implements ClientModInitializer {
 		ResourceLoader.get(PackType.CLIENT_RESOURCES)
 			.registerReloadListener(TrimsGalore.id("blend_equipment_assets"), BlendPaletteResolver.overrideAssets());
 		TrimmedArmorModels.register();
+		// Enlarged GUI icons render at their drawn size (vanilla's item atlas would blow up Voided's stars).
+		net.fabricmc.fabric.api.client.rendering.v1.PictureInPictureRendererRegistry.register(
+			context -> new io.github.mackle449.trimsgalore.client.render.ScaledGuiItems.Renderer());
 		io.github.mackle449.trimsgalore.client.mortar.MortarRenderer.registerModels();
 		net.fabricmc.fabric.api.client.rendering.v1.BlockEntityRendererRegistry.register(
 			io.github.mackle449.trimsgalore.mortar.Mortars.BLOCK_ENTITY, io.github.mackle449.trimsgalore.client.mortar.MortarRenderer::new);

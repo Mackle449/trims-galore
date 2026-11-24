@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import io.github.mackle449.trimsgalore.TrimsGalore;
 import io.github.mackle449.trimsgalore.client.render.BlendPaletteResolver;
 import io.github.mackle449.trimsgalore.client.render.RainbowPulse;
+import io.github.mackle449.trimsgalore.client.render.ScaledGuiItems;
 import io.github.mackle449.trimsgalore.client.render.SpecialPresets;
 import io.github.mackle449.trimsgalore.client.render.StyleRenderer;
 import io.github.mackle449.trimsgalore.client.render.StyleSettings;
@@ -728,8 +729,10 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 		if (!loadOpen) {
 			g.fill(leftPos + 164, topPos + 20, leftPos + 230, topPos + 86, WELL);
 			g.fill(leftPos + 234, topPos + 20, leftPos + 268, topPos + 54, WELL);
-			drawScaled(g, previewPiece(ARMORS[armorIndex][1]), 165, 21, 4);
-			drawScaled(g, previewDust(), 235, 21, 2);
+			// At real size, not the item atlas blown up (Voided's stars would show as blocks).
+			ScaledGuiItems.draw(g, List.of(
+				new ScaledGuiItems.Icon(previewPiece(ARMORS[armorIndex][1]), leftPos + 165, topPos + 21, 4),
+				new ScaledGuiItems.Icon(previewDust(), leftPos + 235, topPos + 21, 2)));
 		}
 		// bill
 		TunerStock stock = stock();
@@ -835,14 +838,6 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 			}
 			svTexture.upload();
 		}
-	}
-
-	private void drawScaled(GuiGraphicsExtractor g, ItemStack stack, int x, int y, int scale) {
-		g.pose().pushMatrix();
-		g.pose().translate(leftPos + x, topPos + y);
-		g.pose().scale(scale, scale);
-		g.item(stack, 0, 0);
-		g.pose().popMatrix();
 	}
 
 	private void drawGlow(GuiGraphicsExtractor g, int mouseX, int mouseY) {
