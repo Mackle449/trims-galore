@@ -27,7 +27,7 @@ Progression (`docs/plans/progression-roadmap.md`): advancements (PR #98 in revie
   cells the armor lacks; station armor cycle + chainmail/turtle; echoing blooms toward the sound (`hitPoint`) (#85).
 ## Done (newest first, keep the last few)
 - 2026-11-24 #97 mortar look: deepslate_tiles bowl (runtime), flint pestle extra model spun by MortarRenderer
-  (client WeakHashMap spring), upright spoke items sinking 1 px/step cropped at the floor (FloorCrop). Unseen in game.
+  (client WeakHashMap spring), upright spoke items sinking 1 px/step cropped at the floor (FloorCrop); review nits #99.
 - 2026-11-24 #96 journal port: one continuous book (home -> chapter contents + entries -> saved dusts/designs),
   shard 15% / gem 3% chest loot, trimmed_loot GameTest fixed (skip only REPLACED tables). Not yet seen in game.
 ## Next
@@ -36,8 +36,7 @@ Progression (`docs/plans/progression-roadmap.md`): advancements (PR #98 in revie
 2. PR #94 (black-frame guard, suite wrapper) waits on the user's client test after a reboot (clients render black
    since ~18:16 on 11-23). Then in game: journal flow, tuner, station, Voided, Iris, twinkling. Test pack: Museum
    `datapacks/tg_checklist` (`/function tg:checklist`, `tg:sets`).
-3. v190 port awaits OK; JEI later; #97 review nits (5-vertex clip, re-entry extra spin, no warning if pestle model
-   missing) unfixed. Workbench v207: https://claude.ai/artifact/GYzpwdBMmn2zx4cJGn34gx
+3. v190 port awaits OK; JEI later. Workbench v207: https://claude.ai/artifact/GYzpwdBMmn2zx4cJGn34gx
 ## Gotchas / don'ts
 - See `docs/claude/architecture.md` (data, wire ids, mixins, tests; <= 80 lines). Client GameTest screenshots live
   in the worker's worktree (wiped by the next run, removed at merge): review first.
