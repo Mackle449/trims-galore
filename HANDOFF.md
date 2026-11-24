@@ -2,7 +2,7 @@
 _Updated: 2026-11-24 - at most 45 lines; update in place, don't append._
 
 ## Goal right now
-Progression (`docs/plans/progression-roadmap.md`): mortar look port (worker), then advancements.
+Progression (`docs/plans/progression-roadmap.md`): advancements (PR #98 in review), then in-game checks once clients render.
 
 ## Decisions for this phase (and why)
 - Cosmetics (user, 2026-11-10/11): every look change goes to the workbench artifact first (mockups artifact-only);
@@ -26,18 +26,18 @@ Progression (`docs/plans/progression-roadmap.md`): mortar look port (worker), th
 - 2026-11-22 (user, v190 mocked, awaiting OK): design pixels clip to the worn armor's texture alpha; editor dims
   cells the armor lacks; station armor cycle + chainmail/turtle; echoing blooms toward the sound (`hitPoint`) (#85).
 ## Done (newest first, keep the last few)
+- 2026-11-24 #97 mortar look: deepslate_tiles bowl (runtime), flint pestle extra model spun by MortarRenderer
+  (client WeakHashMap spring), upright spoke items sinking 1 px/step cropped at the floor (FloorCrop). Unseen in game.
 - 2026-11-24 #96 journal port: one continuous book (home -> chapter contents + entries -> saved dusts/designs),
   shard 15% / gem 3% chest loot, trimmed_loot GameTest fixed (skip only REPLACED tables). Not yet seen in game.
-- 2026-11-23 #95 balance: pulsing/twinkling/magmatic 8, station + recipes 9, tuner (incl. advanced) 10, echoing 11,
-  gateway 12, voided 13, special 0; shard copy 2. Knowledge only from templates, never trimmed loot (user).
 ## Next
-1. Worker `mortar-look` (ctx_a0892fe891ee, spec `.git/lean/specs/mortar-look.md`) porting the mortar look.
+1. PR #98 advancements: build green (30 JSONs; triggers grind_dust/journal_save/write_design/grind_trim/tune_dust/
+   knowledge_count/special_set; full-set check every 10 ticks). Review, then user's merge OK. Titles are settled.
 2. PR #94 (black-frame guard, suite wrapper) waits on the user's client test after a reboot (clients render black
    since ~18:16 on 11-23). Then in game: journal flow, tuner, station, Voided, Iris, twinkling. Test pack: Museum
    `datapacks/tg_checklist` (`/function tg:checklist`, `tg:sets`).
-3. Open: challenge titles (Goo All Out ... Haute Couture) await user review; advancements next (journal port merged);
-   v190 port (design clipping, echoing blooms) awaits user OK; JEI later (`compat.md`).
-   Workbench (v205): https://claude.ai/artifact/GYzpwdBMmn2zx4cJGn34gx
+3. v190 port awaits OK; JEI later; #97 review nits (5-vertex clip, re-entry extra spin, no warning if pestle model
+   missing) unfixed. Workbench v207: https://claude.ai/artifact/GYzpwdBMmn2zx4cJGn34gx
 ## Gotchas / don'ts
 - See `docs/claude/architecture.md` (data, wire ids, mixins, tests; <= 80 lines). Client GameTest screenshots live
   in the worker's worktree (wiped by the next run, removed at merge): review first.
