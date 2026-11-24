@@ -9,8 +9,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
-import net.minecraft.core.particles.ItemParticleOption;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
@@ -19,7 +17,6 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.Containers;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -108,9 +105,11 @@ public class MortarBlockEntity extends BlockEntity {
 			return result;
 		}
 		List<ItemStack> contents = contents();
-		ItemStack sample = contents.get(level.getRandom().nextInt(contents.size()));
-		level.sendParticles(new ItemParticleOption(ParticleTypes.ITEM, ItemStackTemplate.fromNonEmptyStack(sample)),
-			worldPosition.getX() + 0.5, worldPosition.getY() + 0.35, worldPosition.getZ() + 0.5, 6, 0.12, 0.05, 0.12, 0.05);
+		for (int i = 0; i < 6; i++) { // 6 specks, each from a random part of the bowl
+			ItemStack sample = contents.get(level.getRandom().nextInt(contents.size()));
+			level.sendParticles(MortarParticles.of(sample, level.getRandom()),
+				worldPosition.getX() + 0.5, worldPosition.getY() + 0.35, worldPosition.getZ() + 0.5, 1, 0.12, 0.05, 0.12, 0.05);
+		}
 		progress++;
 		if (progress < steps()) {
 			level.playSound(null, worldPosition, SoundEvents.GRINDSTONE_USE, SoundSource.BLOCKS, 0.35F, 1.4F + level.getRandom().nextFloat() * 0.3F);

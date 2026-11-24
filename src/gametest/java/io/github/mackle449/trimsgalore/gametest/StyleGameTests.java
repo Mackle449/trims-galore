@@ -221,19 +221,14 @@ public class StyleGameTests {
 			dust(DustComposition.of(TrimMaterials.IRON), pulsing), dust(DustComposition.of(TrimMaterials.COPPER), pulsing)));
 		helper.assertTrue(four.getCount() == 4, "crafted " + four);
 		assertStyle(helper, four, "pulsing");
-		// Any unstyled part (material item or plain dust) drops the style: no 1 styled + 7 gold = 8 styled.
+		// Styled dust can't be recolored (user 2026-11-24): any unstyled or differently styled part refuses the blend.
 		ItemStack[] eight = new ItemStack[8];
 		java.util.Arrays.fill(eight, new ItemStack(Items.GOLD_INGOT));
 		eight[0] = goldDust(pulsing);
-		ItemStack many = craft(helper, mortarWith(eight));
-		helper.assertTrue(many.getCount() == 8, "crafted " + many);
-		assertStyle(helper, many, null);
-		assertStyle(helper, craft(helper, mortarWith(goldDust(pulsing), new ItemStack(Items.DIAMOND))), null);
-		assertStyle(helper, craft(helper, mortarWith(goldDust(pulsing), goldDust(null))), null);
-		// A part with another style drops it too (the craft still matches).
-		ItemStack mixed = craft(helper, mortarWith(goldDust(pulsing), goldDust(style(helper, "twinkling"))));
-		helper.assertTrue(mixed.getCount() == 2, "crafted " + mixed);
-		assertStyle(helper, mixed, null);
+		helper.assertFalse(Grind.matches(helper, mortarWith(eight)), "styled dust + materials matched");
+		helper.assertFalse(Grind.matches(helper, mortarWith(goldDust(pulsing), new ItemStack(Items.DIAMOND))), "styled dust + diamond matched");
+		helper.assertFalse(Grind.matches(helper, mortarWith(goldDust(pulsing), goldDust(null))), "styled + plain dust matched");
+		helper.assertFalse(Grind.matches(helper, mortarWith(goldDust(pulsing), goldDust(style(helper, "twinkling")))), "two styles matched");
 		// Special dust is not a part.
 		ItemStack special = new ItemStack(TrimsGaloreItems.TRIMMING_DUST);
 		special.set(TrimsGaloreComponents.STYLE, new TrimStyleComponent(style(helper, "magmatic")));
