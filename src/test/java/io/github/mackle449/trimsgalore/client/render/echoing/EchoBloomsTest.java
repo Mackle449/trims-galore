@@ -235,4 +235,20 @@ class EchoBloomsTest {
 			assertTrue(v >= 0 && v <= 1);
 		}
 	}
+
+	@Test
+	void heardSoundsStartOnTheFaceTowardThem() {
+		EchoBlooms blooms = new EchoBlooms();
+		double[] p = EchoBlooms.hitPoint(0, 0.9, -3, 0, 1.8); // behind
+		assertTrue(blooms.heard(1, 100, 0.8, false, p[0], p[1]));
+		assertFalse(blooms.heard(1, 105, 0.8, false, p[0], p[1]), "rest applies");
+		EchoBlooms.Bloom b = blooms.stored(1).get(0);
+		assertEquals(36, b.ox(), 1e-9);
+		assertEquals(EchoBlooms.Trigger.SOUNDS, b.trigger());
+		assertEquals(EchoBlooms.Face.FRONT, EchoBlooms.hitFace(0, 1, 3, 0, 1.8));
+		assertEquals(EchoBlooms.Face.BACK, EchoBlooms.hitFace(0, 1, -3, 0, 1.8));
+		assertEquals(EchoBlooms.Face.LEFT, EchoBlooms.hitFace(3, 1, 0, 0, 1.8));
+		assertEquals(EchoBlooms.Face.RIGHT, EchoBlooms.hitFace(-3, 1, 0, 0, 1.8));
+		assertEquals(EchoBlooms.Face.TOP, EchoBlooms.hitFace(0, 2.5, 3, 0, 1.8));
+	}
 }

@@ -2,6 +2,7 @@ package io.github.mackle449.trimsgalore.client.station;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import io.github.mackle449.trimsgalore.client.render.BlendPaletteResolver;
+import io.github.mackle449.trimsgalore.client.render.design.ArmorCoverage;
 import io.github.mackle449.trimsgalore.client.render.design.DesignShader;
 import io.github.mackle449.trimsgalore.item.TrimsGaloreItems;
 import io.github.mackle449.trimsgalore.journal.Journal;
@@ -100,8 +101,15 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 		TrimMaterials.AMETHYST, TrimMaterials.REDSTONE, TrimMaterials.LAPIS, TrimMaterials.QUARTZ, TrimMaterials.NETHERITE,
 		TrimMaterials.RESIN, CoalMaterial.KEY);
 	private static final String[] PIECE_KEYS = {"head", "chest", "legs", "feet"};
-	/** Armor sheets shown under the drawing: vanilla humanoid equipment textures (layer 1) and leggings (layer 2). */
-	private static final String[] ARMORS = {"iron", "chainmail", "copper", "gold", "diamond", "netherite"};
+	/** Armor sheets shown under the drawing: the equipment textures (layer 1) and leggings (layer 2), {@link ArmorCoverage#ARMORS}. */
+	private static final List<String> ARMORS = ArmorCoverage.ARMORS;
+	/** Vanilla's undyed leather color, tinting the leather sheet. */
+	private static final int LEATHER_TINT = 0xFFA06540;
+	/** Dims a cell the previewed armor doesn't cover (workbench: 60% black). */
+	private static final int UNCOVERED_DIM = 0x99000000;
+	/** A cell no armor covers: can't be drawn on. */
+	private static final int BLOCKED_FILL = 0xFF141418;
+	private static final int BLOCKED_HATCH = 0xFF3A3A44;
 	private static final int SHEET_W = 64;
 	private static final int SHEET_H = 32;
 
@@ -153,7 +161,12 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 		for (int i = 0; i < tabs.length; i++) {
 			EquipmentSlot piece = DesignEditor.PIECES[i];
 			tabs[i] = addRenderableWidget(Button.builder(Component.translatable("screen.trimsgalore.station.piece." + PIECE_KEYS[i]),
-				b -> editor.setPiece(piece)).bounds(leftPos + 8 + i * 46, topPos + 20, 44, 14).build());
+				b -> {
+				editor.setPiece(piece);
+				if (!ArmorCoverage.armorOk(armor(), piece)) {
+					armorIndex = 0;
+				}
+			}).bounds(leftPos + 8 + i * 46, topPos + 20, 44, 14).build());
 		}
 		nameBox = addRenderableWidget(new EditBox(font, leftPos + 120, topPos + 4, 176, 14, Component.translatable("screen.trimsgalore.station.name")));
 		nameBox.setHint(Component.translatable("screen.trimsgalore.station.name"));
@@ -170,7 +183,7 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 			.bounds(leftPos + 52, topPos + 135, 40, 12).build());
 		clearButton = addRenderableWidget(Button.builder(Component.translatable("screen.trimsgalore.station.clear"), b -> editor.clearPiece())
 			.bounds(leftPos + 96, topPos + 135, 40, 12).build());
-		armorButton = addRenderableWidget(Button.builder(Component.empty(), b -> armorIndex = (armorIndex + 1) % ARMORS.length)
+		armorButton = addRenderableWidget(Button.builder(Component.empty(), b -> cycleArmor(1))
 			.bounds(leftPos + 140, topPos + 135, 68, 12)
 			.tooltip(Tooltip.create(Component.translatable("screen.trimsgalore.station.armor.tooltip"))).build());
 
@@ -257,16 +270,40 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 		return PREVIEW_MATERIALS.get(materialIndex);
 	}
 
-	/** The current armor's sheet for a design layer (1 = outer armor, 2 = leggings). */
-	private Identifier armorSheet(int layer) {
+	private String armor() {
+		return ARMORS.get(armorIndex);
+	}
+
+	/** Next armor in the cycle ({@code step} +-1), skipping the turtle on pieces other than the helmet. */
+	private void cycleArmor(int step) {
+		int n = ARMORS.size();
+		do {
+			armorIndex = ((armorIndex + step) % n + n) % n;
+		} while (!ArmorCoverage.armorOk(armor(), editor.piece()));
+	}
+
+	/** The armor's texture for a design layer (1 = outer armor, 2 = leggings) and a file name ({@code turtle_scute}). */
+	private static Identifier armorSheet(String name, int layer) {
 		String folder = layer == 2 ? "humanoid_leggings/" : "humanoid/";
-		return Identifier.withDefaultNamespace("textures/entity/equipment/" + folder + ARMORS[armorIndex] + ".png");
+		return Identifier.withDefaultNamespace("textures/entity/equipment/" + folder + name + ".png");
 	}
 
 	/** Draws region {@code r} of the current armor sheet at screen ({@code x}, {@code y}), {@code scale} px per texel. */
 	private void drawArmor(GuiGraphicsExtractor g, Region r, int x, int y, int scale) {
-		g.blit(RenderPipelines.GUI_TEXTURED, armorSheet(r.layer()), x, y, r.x(), r.y(), r.w() * scale, r.h() * scale,
-			r.w(), r.h(), SHEET_W, SHEET_H);
+		String armor = armor();
+		boolean leather = "leather".equals(armor);
+		String name = "turtle".equals(armor) ? "turtle_scute" : armor;
+		g.blit(RenderPipelines.GUI_TEXTURED, armorSheet(name, r.layer()), x, y, r.x(), r.y(), r.w() * scale, r.h() * scale,
+			r.w(), r.h(), SHEET_W, SHEET_H, leather ? LEATHER_TINT : 0xFFFFFFFF);
+		if (leather) {
+			g.blit(RenderPipelines.GUI_TEXTURED, armorSheet("leather_overlay", r.layer()), x, y, r.x(), r.y(), r.w() * scale, r.h() * scale,
+				r.w(), r.h(), SHEET_W, SHEET_H);
+		}
+	}
+
+	/** True if no armor of the cycle covers sheet cell ({@code layer}, {@code x}, {@code y}): it can't be drawn on. */
+	private static boolean blocked(int layer, int x, int y) {
+		return !ArmorCoverage.shared().coveredByAny(layer, y * Cells.WIDTH + x);
 	}
 
 	private Optional<TrimPalette> palette() {
@@ -328,7 +365,7 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 		advancedButton.visible = !popupOpen; // under the popup
 		undoButton.active = editor.canUndo();
 		redoButton.active = editor.canRedo();
-		armorButton.setMessage(Component.translatable("screen.trimsgalore.station.armor." + ARMORS[armorIndex]));
+		armorButton.setMessage(Component.translatable("screen.trimsgalore.station.armor." + armor()));
 		materialButton.setMessage(Component.translatable("screen.trimsgalore.station.preview",
 			Component.translatable(material().identifier().toLanguageKey("trim_material"))));
 		writeButton.active = status() == Status.READY;
@@ -459,7 +496,7 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 		for (int i = 0; i <= steps; i++) {
 			double t = (double) i / steps;
 			int[] cell = cellAt(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t);
-			if (cell != null) {
+			if (cell != null && !blocked(cell[0], cell[1], cell[2])) {
 				editor.paint(cell[0], cell[1], cell[2], dragButton == InputConstants.MOUSE_BUTTON_RIGHT);
 			}
 		}
@@ -548,10 +585,24 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 					int sy = r.y() + cy;
 					int px = rx + cx * NET_SCALE;
 					int py = ry + cy * NET_SCALE;
+					if (blocked(r.layer(), sx, sy)) {
+						g.fill(px, py, px + NET_SCALE, py + NET_SCALE, BLOCKED_FILL);
+						for (int m = 0; m < NET_SCALE; m++) {
+							for (int k = 0; k < NET_SCALE; k++) {
+								if ((px + k + py + m) % 4 == 0) {
+									g.fill(px + k, py + m, px + k + 1, py + m + 1, BLOCKED_HATCH);
+								}
+							}
+						}
+						continue;
+					}
 					int pixel = shaded[sy * Cells.WIDTH + sx];
 					if ((pixel >>> 24) != 0) {
 						int shade = Math.max(DesignShader.shadeOf(pixel & 0xFF), 0);
 						g.fill(px, py, px + NET_SCALE, py + NET_SCALE, shadeColor(shade));
+					}
+					if (!ArmorCoverage.shared().covers(armor(), r.layer(), sy * Cells.WIDTH + sx)) {
+						g.fill(px, py, px + NET_SCALE, py + NET_SCALE, UNCOVERED_DIM);
 					}
 					if (editor.cell(r.layer(), sx, sy) >= 2) {
 						g.fill(px, py, px + 2, py + 2, PIN_MARK);
@@ -606,7 +657,8 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 			for (int cy = 0; cy < r.h(); cy++) {
 				for (int cx = 0; cx < r.w(); cx++) {
 					int pixel = shaded[(r.y() + cy) * Cells.WIDTH + r.x() + cx];
-					if ((pixel >>> 24) == 0) {
+					// Worn, a design shows only where the armor's texture is (ArmorCoverage).
+					if ((pixel >>> 24) == 0 || !ArmorCoverage.shared().covers(armor(), r.layer(), (r.y() + cy) * Cells.WIDTH + r.x() + cx)) {
 						continue;
 					}
 					int shade = DesignShader.shadeOf(pixel & 0xFF);
