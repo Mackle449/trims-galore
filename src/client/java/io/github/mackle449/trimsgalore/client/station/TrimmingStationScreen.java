@@ -142,6 +142,8 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 
 	/** The design last loaded from a written template in the input (null while the input has none). */
 	private TrimDesign loadedFromInput;
+	/** The GUI memory is applied once per screen (a resize re-runs init and keeps the live editor). */
+	private boolean memoryRestored;
 
 	private int dragButton = -1;
 	private double lastMouseX;
@@ -173,6 +175,16 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 		nameBox.setMaxLength(TrimDesign.MAX_NAME_LENGTH);
 		nameBox.setValue(editor.name().orElse(""));
 		nameBox.setResponder(editor::setName);
+		if (!memoryRestored) {
+			memoryRestored = true;
+			// A written template in the input wins (containerTick loads it); the memory only fills an otherwise empty editor.
+			if (!menu.getInput().is(TrimsGaloreItems.WRITTEN_TRIM_TEMPLATE)) {
+				io.github.mackle449.trimsgalore.client.GuiMemory.station().ifPresent(m -> {
+					editor.restore(m.editor());
+					nameBox.setValue(m.name());
+				});
+			}
+		}
 
 		advancedButton = addRenderableWidget(Button.builder(Component.empty(), b -> editor.setAdvanced(!editor.advanced()))
 			.bounds(leftPos + 8, topPos + 121, 66, 12)
@@ -529,6 +541,8 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 	@Override
 	public void removed() {
 		editor.endStroke();
+		io.github.mackle449.trimsgalore.client.GuiMemory.rememberStation(
+			new io.github.mackle449.trimsgalore.client.GuiMemory.Station(editor.memory(), nameBox.getValue()));
 		super.removed();
 	}
 

@@ -168,6 +168,8 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 	private boolean loadOpen;
 
 	private ItemStack seenDust = ItemStack.EMPTY;
+	/** The GUI memory is applied once per screen (a resize re-runs init and keeps the live state). */
+	private boolean memoryRestored;
 
 	// widgets
 	private EditBox hexBox;
@@ -234,6 +236,10 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 		super.init();
 		if (styles.isEmpty()) {
 			loadRegistries();
+		}
+		if (!memoryRestored) {
+			memoryRestored = true;
+			io.github.mackle449.trimsgalore.client.GuiMemory.tuner().ifPresent(this::restoreMemory);
 		}
 		hexBox = addRenderableWidget(new EditBox(font, leftPos + 108, topPos + 40, 48, 14, Component.translatable("screen.trimsgalore.tuner.hex")));
 		hexBox.setMaxLength(7);
@@ -1579,8 +1585,29 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 		return hexBox.keyPressed(event) || hexBox.canConsumeInput() || super.keyPressed(event);
 	}
 
+	/** Puts back what the last tuner session left (a dust placed in the slot afterwards still replaces it via loadDust). */
+	private void restoreMemory(io.github.mackle449.trimsgalore.client.GuiMemory.Tuner m) {
+		palette.restore(m.palette());
+		int i = styles.indexOf(Optional.<Holder<TrimStyle>>empty());
+		for (int k = 0; k < styles.size() && m.style().isPresent(); k++) {
+			if (styles.get(k).flatMap(Holder::unwrapKey).map(ResourceKey::identifier).equals(m.style())) {
+				i = k;
+			}
+		}
+		styleIndex = Math.max(0, i);
+		glow = m.glow();
+		count = Math.max(1, Math.min(m.count(), maxCount()));
+		advanced.clear();
+		advanced.putAll(io.github.mackle449.trimsgalore.client.GuiMemory.deepCopy(m.advanced()));
+		advancedOn.clear();
+		advancedOn.addAll(m.advancedOn());
+		hsv = null;
+	}
+
 	@Override
 	public void removed() {
+		io.github.mackle449.trimsgalore.client.GuiMemory.rememberTuner(new io.github.mackle449.trimsgalore.client.GuiMemory.Tuner(
+			palette.memory(), styleId(), glow, count, advanced, advancedOn));
 		super.removed();
 		if (svTexture != null) {
 			minecraft.getTextureManager().release(svId);
