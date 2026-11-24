@@ -242,6 +242,7 @@
 	"screen.trimsgalore.tuner.have": "%s/%s",
 	"screen.trimsgalore.tuner.shade": "Shade %s:",
 	"screen.trimsgalore.tuner.chest.none": "No chest nearby",
+	"screen.trimsgalore.tuner.chest.creative": "Creative: free",
 	"screen.trimsgalore.tuner.chest.ready": "Chest: ready",
 	"screen.trimsgalore.tuner.chest.missing": "Chest: %s missing",
 	"screen.trimsgalore.tuner.armor.iron": "Iron",

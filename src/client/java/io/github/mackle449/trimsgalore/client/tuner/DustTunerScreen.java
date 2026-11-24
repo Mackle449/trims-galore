@@ -568,10 +568,11 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 		if (design) {
 			TunerStock stock = stock();
 			bill();
-			craftButton.active = bill != null && stock.anyContainer() && TunerBill.covered(craftRows, stock) && outputFits();
-			modifyButton.active = modifyShown && bill != null && TunerBill.covered(modifyRows(), stock)
+			boolean free = creative();
+			craftButton.active = bill != null && (free || stock.anyContainer() && TunerBill.covered(craftRows, stock)) && outputFits();
+			modifyButton.active = modifyShown && bill != null && (free || TunerBill.covered(modifyRows(), stock))
 				&& DustTuner.modifyAllowed(menu.getSlotItem(DustTunerMenu.DUST_SLOT), settings())
-				&& (modifyRows().isEmpty() || stock.anyContainer());
+				&& (free || modifyRows().isEmpty() || stock.anyContainer());
 		}
 		boolean adv = page == Page.ADVANCED;
 		resetButton.visible = adv;
@@ -685,7 +686,15 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 		}
 	}
 
+	/** True for a player with infinite materials: tuner recipes are free (the server skips the bill too). */
+	private boolean creative() {
+		return minecraft != null && minecraft.player != null && minecraft.player.hasInfiniteMaterials();
+	}
+
 	private Component chestLine() {
+		if (creative()) {
+			return Component.translatable("screen.trimsgalore.tuner.chest.creative");
+		}
 		TunerStock stock = stock();
 		if (!stock.anyContainer()) {
 			return Component.translatable("screen.trimsgalore.tuner.chest.none");
