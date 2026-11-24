@@ -1,5 +1,6 @@
 package io.github.mackle449.trimsgalore.client.journal;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import com.google.gson.JsonParser;
 import io.github.mackle449.trimsgalore.TrimsGalore;
 import io.github.mackle449.trimsgalore.client.journal.JournalLayout.Laid;
@@ -53,9 +54,10 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
 /**
- * The trimming journal: a two-page book spread (mocked in the workbench's Journal tab) with an Apotheosis-style guide
- * (home contents -> category -> entry pages, from the data file {@link JournalBook#FILE}) and the player's saved dusts
- * and designs. It only shows player data (knowledge and the journal attachment) and sends the save, rename and delete
+ * The trimming journal: one continuous two-page book (mocked in the workbench's Journal tab). The pages are, in order:
+ * the home contents (links to the chapters), then for every unlocked chapter its own contents page (links to its
+ * entries) and its entries' pages (from the data file {@link JournalBook#FILE}), then the player's saved dusts and
+ * designs. Next/previous walk that whole list; locked chapters and entries are skipped. It only shows player data (knowledge and the journal attachment) and sends the save, rename and delete
  * packets, so it needs no menu. Categories, entries and recipes above the player's level show as ??? (levels come from
  * the synced {@link KnowledgeLevels}). Drawn in 320x214 "book units" scaled by a whole number to fit the window; the
  * hit areas are recorded while drawing and used by {@link #mouseClicked}.
@@ -73,25 +75,35 @@ public class JournalScreen extends Screen {
 	private static final int TITLE = 0xFF3A2A14;
 	private static final int FAINT = 0xFF7A6A4A;
 	private static final int MUTED = 0xFF5A4A2A;
-	private static final int FLAVOR = 0xFF7A5230;
 	private static final int LOCKED = 0xFF9A8F78;
 	private static final int RULE = 0xFFCBB98F;
 	private static final int LINK = 0xFF1F2F8A;
 	private static final int LINK_HOT = 0xFF2A4FD6;
 	private static final int RED = 0xFFB0302A;
 
-	/** Where in the book the reader is. */
-	private enum Where {
-		HOME, CATEGORY, ENTRY, DUSTS
+	/** One two-page view of the book; the book is the list of these, in reading order. */
+	sealed interface View {
+		/** The home contents: the chapter links. */
+		record Home() implements View {
+		}
+
+		/** A chapter's contents page: its intro and the links to its entries. */
+		record Chapter(int category) implements View {
+		}
+
+		/** Spread {@code spread} of the run of entries starting at entry {@code first} of a chapter. */
+		record Entries(int category, int first, int spread) implements View {
+		}
+
+		record Dusts(int page) implements View {
+		}
+
+		record Designs(int page) implements View {
+		}
 	}
 
-	/** One two-page view of the saved-dust list. */
-	sealed interface Spread {
-		record Dusts(int page) implements Spread {
-		}
-
-		record Designs(int page) implements Spread {
-		}
+	/** An unlocked run of entries (entry indexes within the chapter) and its laid-out pages. */
+	private record RunPages(List<Integer> entries, JournalLayout.Run run) {
 	}
 
 	private record Hit(int x, int y, int w, int h, Runnable action) {
@@ -103,16 +115,22 @@ public class JournalScreen extends Screen {
 	private RegistryAccess recipesRegistries;
 	private final Map<JournalBook.Pic, ItemStack> pics = new HashMap<>();
 	private final Map<JournalBook.Icon, ItemStack> icons = new HashMap<>();
-	private ItemStack sampleArmor = ItemStack.EMPTY;
+	/** The home page's showcase chestplates (styles and colors the player knows); null = rebuild. */
+	private List<ItemStack> samples;
+	private int samplesKnowledge = -1;
 
-	private Where where = Where.HOME;
-	private int category;
-	private int entry;
-	/** The current entry's run (unlocked entries only), laid out; null = not laid out yet. */
-	private JournalLayout.Run laid;
-	/** The category entry indexes of {@link #laid}'s entries, in order. */
-	private List<Integer> runEntries = List.of();
-	private int spreadIndex;
+	/** Every view of the book in reading order; null = rebuild (knowledge, saved items or levels changed). */
+	private List<View> views;
+	private int viewsKnowledge = -1;
+	private int viewsDusts = -1;
+	private int viewsDesigns = -1;
+	private final Map<Integer, RunPages> runs = new HashMap<>();
+	private final Map<String, Integer> entryViews = new HashMap<>();
+	private final Map<String, Integer> categoryViews = new HashMap<>();
+	private int dustsView;
+	private int designsView;
+	/** The index in {@link #views} being read. */
+	private int pos;
 	/** The saved dust (or design, see {@link #selectedDesign}) being viewed (detail page), or -1 for the book. */
 	private int selected = -1;
 	private boolean selectedDesign;
@@ -191,32 +209,14 @@ public class JournalScreen extends Screen {
 			recipesRegistries = registries();
 			pics.clear();
 			icons.clear();
-			sampleArmor = JournalChapters.armor(registries(), Map.of("gold", 1), List.of(), "pulsing", false);
-			laid = null;
+			samples = null;
+			views = null;
 		}
 		return recipes;
 	}
 
 	private int levelOf(JournalBook.Level level) {
 		return level.resolve(levels());
-	}
-
-	private JournalBook.Category currentCategory() {
-		return book.categories().get(category);
-	}
-
-	/** The saved-dust list's spreads: the dust pages, then the design pages. */
-	List<Spread> dustSpreads() {
-		List<Spread> out = new ArrayList<>();
-		int pages = Math.max(1, (data().size() + PER_PAGE - 1) / PER_PAGE);
-		for (int p = 0; p < pages; p++) {
-			out.add(new Spread.Dusts(p));
-		}
-		int designPages = Math.max(1, (data().designs().size() + DESIGNS_PER_PAGE - 1) / DESIGNS_PER_PAGE);
-		for (int p = 0; p < designPages; p++) {
-			out.add(new Spread.Designs(p));
-		}
-		return out;
 	}
 
 	/** Splits {@code s} into lines of at most {@link JournalLayout#TEXT_WIDTH} px. */
@@ -226,111 +226,160 @@ public class JournalScreen extends Screen {
 		return out;
 	}
 
-	/** The pages of the run holding the current entry (laid out once per run); a recipe the screen cannot build is dropped. */
-	private List<Laid> laid() {
-		return run().pages();
+	private boolean unlocked(JournalBook.Category cat) {
+		return knowledge() >= levelOf(cat.level());
 	}
 
-	private JournalLayout.Run run() {
-		if (laid == null && where == Where.ENTRY) {
-			Map<String, Recipe> known = recipes();
-			JournalBook.Category cat = currentCategory();
-			runEntries = cat.run(entry).stream().filter(i -> knowledge() >= levelOf(cat.entries().get(i).level())).toList();
-			laid = JournalLayout.layoutRun(runEntries.stream().map(i -> cat.entries().get(i).pages()).toList(),
-				key -> Component.translatable(key).getString(), this::wrapLines,
-				l -> !(l instanceof Laid.Recipe r) || known.containsKey(r.recipe()));
+	private boolean unlocked(JournalBook.Entry e) {
+		return knowledge() >= levelOf(e.level());
+	}
+
+	private static String entryKey(String categoryId, String entryId) {
+		return categoryId + "/" + entryId;
+	}
+
+	/** The whole book, in reading order; rebuilt when knowledge, the saved items or the levels change (the reader keeps their place if it still exists). */
+	private List<View> views() {
+		Map<String, Recipe> known = recipes();
+		int k = knowledge();
+		int dusts = data().size();
+		int designs = data().designs().size();
+		if (views != null && k == viewsKnowledge && dusts == viewsDusts && designs == viewsDesigns) {
+			return views;
 		}
-		return laid == null ? new JournalLayout.Run(List.of(), List.of(), List.of()) : laid;
-	}
-
-	/** Opens entry {@code e} of the current category at its first page within its run. */
-	private void openRunEntry(int c, int e) {
-		go(Where.ENTRY, c, e);
-		JournalLayout.Run run = run();
-		int at = runEntries.indexOf(e);
-		if (at >= 0) {
-			spreadIndex = Math.min(run.starts().get(at) / 2, spreadCount() - 1);
+		View current = views == null || pos >= views.size() ? null : views.get(pos);
+		List<View> out = new ArrayList<>();
+		runs.clear();
+		entryViews.clear();
+		categoryViews.clear();
+		out.add(new View.Home());
+		for (int c = 0; c < book.categories().size(); c++) {
+			JournalBook.Category cat = book.categories().get(c);
+			if (!unlocked(cat)) {
+				continue;
+			}
+			categoryViews.put(cat.id(), out.size());
+			out.add(new View.Chapter(c));
+			for (int e = 0; e < cat.entries().size(); e++) {
+				if (e > 0 && cat.entries().get(e).continues()) {
+					continue; // part of the run that began earlier
+				}
+				List<Integer> run = cat.run(e).stream().filter(i -> unlocked(cat.entries().get(i))).toList();
+				if (run.isEmpty()) {
+					continue;
+				}
+				JournalLayout.Run laid = JournalLayout.layoutRun(run.stream().map(i -> cat.entries().get(i).pages()).toList(),
+					key -> Component.translatable(key).getString(), this::wrapLines,
+					l -> !(l instanceof Laid.Recipe r) || known.containsKey(r.recipe()));
+				if (laid.pages().isEmpty()) {
+					continue;
+				}
+				runs.put(c * 1000 + run.get(0), new RunPages(run, laid));
+				int first = out.size();
+				int spreads = Math.max(1, (laid.pages().size() + 1) / 2);
+				for (int s = 0; s < spreads; s++) {
+					out.add(new View.Entries(c, run.get(0), s));
+				}
+				for (int i = 0; i < run.size(); i++) {
+					entryViews.put(entryKey(cat.id(), cat.entries().get(run.get(i)).id()), first + laid.starts().get(i) / 2);
+				}
+			}
 		}
+		dustsView = out.size();
+		for (int p = 0, pages = Math.max(1, (dusts + PER_PAGE - 1) / PER_PAGE); p < pages; p++) {
+			out.add(new View.Dusts(p));
+		}
+		designsView = out.size();
+		for (int p = 0, pages = Math.max(1, (designs + DESIGNS_PER_PAGE - 1) / DESIGNS_PER_PAGE); p < pages; p++) {
+			out.add(new View.Designs(p));
+		}
+		views = List.copyOf(out);
+		viewsKnowledge = k;
+		viewsDusts = dusts;
+		viewsDesigns = designs;
+		int at = current == null ? -1 : views.indexOf(current);
+		pos = at >= 0 ? at : Math.min(pos, views.size() - 1);
+		return views;
 	}
 
-	private int spreadCount() {
-		return switch (where) {
-			case HOME, CATEGORY -> 1;
-			case ENTRY -> Math.max(1, (laid().size() + 1) / 2);
-			case DUSTS -> dustSpreads().size();
-		};
+	private View current() {
+		List<View> all = views();
+		pos = Math.max(0, Math.min(pos, all.size() - 1));
+		return all.get(pos);
 	}
 
 	// ---- test hooks and navigation ---------------------------------------------------------------------------
 
-	/** Number of spreads in the current view. */
+	/** Number of views (two-page spreads) in the whole book. */
 	public int spreads() {
-		return spreadCount();
+		return views().size();
 	}
 
+	/** The index of the current view in the whole book (0 = home). */
+	public int position() {
+		views();
+		return pos;
+	}
+
+	/** The current view, e.g. {@code HOME}, {@code CHAPTER styles}, {@code ENTRY station/build 1}, {@code DUSTS 0}, {@code DESIGNS 0} (test hook). */
+	public String view() {
+		return switch (current()) {
+			case View.Home h -> "HOME";
+			case View.Chapter ch -> "CHAPTER " + book.categories().get(ch.category()).id();
+			case View.Entries en -> "ENTRY " + entryKey(book.categories().get(en.category()).id(), book.categories().get(en.category()).entries().get(en.first()).id()) + " " + en.spread();
+			case View.Dusts d -> "DUSTS " + d.page();
+			case View.Designs d -> "DESIGNS " + d.page();
+		};
+	}
+
+	/** Book units -> GUI-scaled screen coordinates (test hook). */
+	public double[] screenPos(int bx, int by) {
+		return new double[] {left + bx * scale, top + by * scale};
+	}
+
+	/** Turns to the view at {@code index} of the whole book. */
 	public void goSpread(int index) {
 		selected = -1;
 		cancelRename();
-		spreadIndex = Math.max(0, Math.min(index, spreadCount() - 1));
-	}
-
-	private void go(Where to, int c, int e) {
-		where = to;
-		category = c;
-		entry = e;
-		laid = null;
-		spreadIndex = 0;
-		selected = -1;
-		cancelRename();
+		pos = Math.max(0, Math.min(index, views().size() - 1));
 	}
 
 	public void goHome() {
-		go(Where.HOME, 0, 0);
+		goSpread(0);
 	}
 
-	/** The saved-dust list (its first spread). */
+	/** The saved-dust pages (the first one). */
 	public void goDusts() {
-		go(Where.DUSTS, 0, 0);
+		views();
+		goSpread(dustsView);
 	}
 
-	/** The first saved-design spread. */
+	/** The first saved-design page. */
 	public void goDesigns() {
-		go(Where.DUSTS, 0, 0);
-		List<Spread> all = dustSpreads();
-		for (int i = 0; i < all.size(); i++) {
-			if (all.get(i) instanceof Spread.Designs) {
-				spreadIndex = i;
-				return;
-			}
-		}
+		views();
+		goSpread(designsView);
 	}
 
-	/** The category with this id, if it exists and the player has unlocked it. */
+	/** The contents page of the category with this id, if it exists and the player has unlocked it. */
 	public boolean goCategory(String id) {
-		for (int i = 0; i < book.categories().size(); i++) {
-			if (book.categories().get(i).id().equals(id) && knowledge() >= levelOf(book.categories().get(i).level())) {
-				go(Where.CATEGORY, i, 0);
-				return true;
-			}
+		views();
+		Integer at = categoryViews.get(id);
+		if (at == null) {
+			return false;
 		}
-		return false;
+		goSpread(at);
+		return true;
 	}
 
-	/** The entry with this id in that category, if both exist and are unlocked. */
+	/** The first page of the entry with this id in that category, if both exist and are unlocked. */
 	public boolean goEntry(String categoryId, String entryId) {
-		for (int i = 0; i < book.categories().size(); i++) {
-			JournalBook.Category c = book.categories().get(i);
-			if (!c.id().equals(categoryId) || knowledge() < levelOf(c.level())) {
-				continue;
-			}
-			for (int j = 0; j < c.entries().size(); j++) {
-				if (c.entries().get(j).id().equals(entryId) && knowledge() >= levelOf(c.entries().get(j).level())) {
-					openRunEntry(i, j);
-					return true;
-				}
-			}
+		views();
+		Integer at = entryViews.get(entryKey(categoryId, entryId));
+		if (at == null) {
+			return false;
 		}
-		return false;
+		goSpread(at);
+		return true;
 	}
 
 	public void openEntry(int index) {
@@ -366,7 +415,8 @@ public class JournalScreen extends Screen {
 
 	@Override
 	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-		if (event.button() == 0 && !renaming) {
+		// 26.3 numbers mouse buttons LEFT=1, RIGHT=3 (not GLFW's 0/1): always use the InputConstants names
+		if (event.button() == InputConstants.MOUSE_BUTTON_LEFT && !renaming) {
 			double bx = (event.x() - left) / scale;
 			double by = (event.y() - top) / scale;
 			for (int i = hits.size() - 1; i >= 0; i--) {
@@ -432,30 +482,26 @@ public class JournalScreen extends Screen {
 		int by = (my - top) / scale;
 		Ctx c = new Ctx(g, bx, by);
 		book(c);
-		int count = spreadCount();
-		spreadIndex = Math.max(0, Math.min(spreadIndex, count - 1));
+		int count = views().size();
+		View view = current();
 		if (selected >= 0 && selectedDesign) {
 			designPage(c, selected);
 		} else if (selected >= 0) {
 			entryPage(c, selected);
 		} else {
-			switch (where) {
-				case HOME -> contents(c);
-				case CATEGORY -> categoryPages(c);
-				case ENTRY -> entryPages(c);
-				case DUSTS -> {
-					switch (dustSpreads().get(spreadIndex)) {
-						case Spread.Dusts d -> dustPages(c, d.page());
-						case Spread.Designs d -> designPages(c, d.page());
-					}
-				}
+			switch (view) {
+				case View.Home h -> contents(c);
+				case View.Chapter ch -> chapterPages(c, ch.category());
+				case View.Entries en -> entryPages(c, en);
+				case View.Dusts d -> dustPages(c, d.page());
+				case View.Designs d -> designPages(c, d.page());
 			}
-			footer(c);
-			if (spreadIndex > 0) {
-				arrow(c, 22, 190, -1, hit(c, 20, 188, 16, 12, () -> spreadIndex--));
+			// Next/previous walk the whole book, every chapter in turn.
+			if (pos > 0) {
+				arrow(c, 22, 190, -1, hit(c, 20, 188, 16, 12, () -> goSpread(pos - 1)));
 			}
-			if (spreadIndex < count - 1) {
-				arrow(c, 284, 190, 1, hit(c, 282, 188, 16, 12, () -> spreadIndex++));
+			if (pos < count - 1) {
+				arrow(c, 284, 190, 1, hit(c, 282, 188, 16, 12, () -> goSpread(pos + 1)));
 			}
 		}
 		g.pose().popMatrix();
@@ -567,13 +613,13 @@ public class JournalScreen extends Screen {
 		c.g.blit(RenderPipelines.GUI_TEXTURED, SPREAD, 14, 5, 0, 0, 292, 204, 292, 204, 292, 204);
 		// The bookmark returns to the contents.
 		boolean hot = hit(c, 274, 2, 10, 22, this::goHome);
-		int ribbon = hot ? 0xFFE04A3A : 0xFFB0302A;
+		int ribbon = hot ? 0xFF49C3C3 : 0xFF1F95B2;
 		fill(c, 274, 2, 10, 16, ribbon);
 		for (int i = 0; i < 5; i++) {
 			fill(c, 274 + i, 18 + i, 1, 1, ribbon);
 			fill(c, 283 - i, 18 + i, 1, 1, ribbon);
 		}
-		fill(c, 274, 2, 10, 1, 0xFF7A1E1A);
+		fill(c, 274, 2, 10, 1, 0xFF12596D);
 	}
 
 	// ---- item and dust drawing ------------------------------------------------------------------------------------
@@ -714,6 +760,55 @@ public class JournalScreen extends Screen {
 
 	// ---- pages ----------------------------------------------------------------------------------------------------
 
+	/** How long each showcase chestplate shows on the home page. */
+	private static final long SAMPLE_MILLIS = 2500;
+	/** Showcase colorations, paired in turn with each style the player knows. */
+	private static final List<Map<String, Integer>> SAMPLE_COLORS = List.of(Map.of("gold", 1), Map.of("gold", 1, "redstone", 2),
+		Map.of("diamond", 2, "lapis", 1), Map.of("amethyst", 1, "quartz", 1), Map.of("emerald", 1, "iron", 1),
+		Map.of("redstone", 1, "netherite", 1), Map.of("lapis", 1, "amethyst", 2));
+	/** Showcase styles, in unlock order; each appears only once the player's knowledge reaches its level. */
+	/** Showcase armor, cycled alongside the colorations so the material changes too. */
+	private static final List<net.minecraft.world.item.Item> SAMPLE_ARMOR = List.of(net.minecraft.world.item.Items.IRON_CHESTPLATE,
+		net.minecraft.world.item.Items.GOLDEN_CHESTPLATE, net.minecraft.world.item.Items.DIAMOND_CHESTPLATE, net.minecraft.world.item.Items.NETHERITE_CHESTPLATE,
+		net.minecraft.world.item.Items.CHAINMAIL_CHESTPLATE, net.minecraft.world.item.Items.COPPER_CHESTPLATE, net.minecraft.world.item.Items.LEATHER_CHESTPLATE);
+	private static final List<String> SAMPLE_STYLES = List.of("slime", "pulsing", "twinkling", "magmatic", "echoing", "gateway", "voided");
+
+	/**
+	 * The home page's showcase: plain dusts at first, then one chestplate per known style, each in the next
+	 * coloration (glowing every other one once glow is known). Rebuilt when knowledge or the levels change.
+	 */
+	private List<ItemStack> samples(int known) {
+		recipes();
+		if (samples == null || samplesKnowledge != known) {
+			List<ItemStack> out = new ArrayList<>();
+			boolean glow = known >= levels().glowLevel();
+			int color = 0;
+			for (String style : SAMPLE_STYLES) {
+				if (known >= levels().style(TrimsGalore.id(style))) {
+					out.add(onArmor(JournalChapters.armor(registries(), SAMPLE_COLORS.get(color % SAMPLE_COLORS.size()), List.of(), style, glow && color % 2 == 1), color));
+					color++;
+				}
+			}
+			int plain = Math.max(2, 4 - out.size());
+			for (int i = 0; i < plain; i++) {
+				out.add(onArmor(JournalChapters.armor(registries(), SAMPLE_COLORS.get(color % SAMPLE_COLORS.size()), List.of(), null, glow && color % 2 == 1), color));
+				color++;
+			}
+			out.removeIf(ItemStack::isEmpty);
+			if (out.isEmpty()) {
+				out.add(new ItemStack(net.minecraft.world.item.Items.IRON_CHESTPLATE));
+			}
+			samples = out;
+			samplesKnowledge = known;
+		}
+		return samples;
+	}
+
+	/** The same trim on the {@code i}-th showcase armor material. */
+	private static ItemStack onArmor(ItemStack trimmed, int i) {
+		return trimmed.isEmpty() ? trimmed : trimmed.transmuteCopy(SAMPLE_ARMOR.get(i % SAMPLE_ARMOR.size()));
+	}
+
 	private void contents(Ctx c) {
 		int known = knowledge();
 		center(c, Component.translatable("screen.trimsgalore.journal.title"), 86, 20, TITLE);
@@ -723,10 +818,11 @@ public class JournalScreen extends Screen {
 			int x = 28 + (i % 9) * 13;
 			int y = 54 + (i / 9) * 13;
 			boolean on = i < known;
-			fill(c, x, y, 10, 10, on ? 0xFF6B4426 : 0xFFD9CBA5);
-			fill(c, x + 2, y + 2, 6, 6, on ? 0xFFD8B04A : 0xFFE8DCC0);
+			// earned squares use the trim shard / stylish gem cyan ramp (textures/item/trim_shards.png)
+			fill(c, x, y, 10, 10, on ? 0xFF12596D : 0xFFD9CBA5);
+			fill(c, x + 2, y + 2, 6, 6, on ? 0xFF32A9BA : 0xFFE8DCC0);
 			if (on) {
-				fill(c, x + 2, y + 2, 2, 2, 0xFFF6E08A);
+				fill(c, x + 2, y + 2, 2, 2, 0xFF7FF0F0);
 			}
 		}
 		int next = book.nextLevel(levels(), known);
@@ -736,18 +832,20 @@ public class JournalScreen extends Screen {
 			center(c, Component.translatable("screen.trimsgalore.journal.all"), 86, 90, MUTED);
 		}
 		recipes();
-		item(c, sampleArmor, 62, 122, 48);
+		List<ItemStack> showcase = samples(known);
+		item(c, showcase.get((int) (System.currentTimeMillis() / SAMPLE_MILLIS % showcase.size())), 62, 122, 48);
 		text(c, Component.translatable("screen.trimsgalore.journal.contents"), 174, 20, TITLE);
 		fill(c, 174, 30, 118, 1, RULE);
 		List<JournalBook.Category> all = book.categories();
 		for (int i = 0; i < all.size(); i++) {
 			JournalBook.Category cat = all.get(i);
-			int index = i;
-			row(c, 174, 36 + i * 19, cat.icon(), Component.translatable(cat.title()), levelOf(cat.level()), () -> go(Where.CATEGORY, index, 0));
+			row(c, 174, 34 + i * 16, cat.icon(), Component.translatable(cat.title()), levelOf(cat.level()), () -> goCategory(cat.id()));
 		}
-		int y = 36 + all.size() * 19 + 4;
+		int y = 34 + all.size() * 16 + 4;
 		row(c, 174, y, new JournalBook.Icon(TrimsGalore.id("trimming_journal"), Optional.empty()),
 			Component.translatable("screen.trimsgalore.journal.saved_dusts", data().size()), 0, this::goDusts);
+		row(c, 174, y + 16, new JournalBook.Icon(TrimsGalore.id("written_trim_template"), Optional.empty()),
+			Component.translatable("screen.trimsgalore.journal.saved_designs", data().designs().size()), 0, this::goDesigns);
 	}
 
 	/** An icon row in a list: icon + title as a link, or ??? and a lock when the player is below {@code level}. */
@@ -777,38 +875,35 @@ public class JournalScreen extends Screen {
 		});
 	}
 
-	private void categoryPages(Ctx c) {
-		JournalBook.Category cat = currentCategory();
+	/** A chapter's contents page: icon, title and intro on the left, a link to each entry on the right. */
+	private void chapterPages(Ctx c, int index) {
+		JournalBook.Category cat = book.categories().get(index);
 		item(c, iconStack(cat.icon()), 26, 16, 16);
 		text(c, Component.translatable(cat.title()), 46, 20, TITLE);
 		fill(c, 26, 34, 118, 1, RULE);
 		int y = 40;
-		for (String line : wrapLines(Component.translatable(cat.flavor()).getString())) {
-			text(c, line, 26, y, FLAVOR);
-			y += JournalLayout.LINE;
-		}
-		y += 6;
 		for (String line : wrapLines(Component.translatable(cat.intro()).getString())) {
 			text(c, line, 26, y, INK);
 			y += JournalLayout.LINE;
 		}
 		text(c, Component.translatable("screen.trimsgalore.journal.entries"), 174, 20, TITLE);
 		fill(c, 174, 30, 118, 1, RULE);
+		int pitch = cat.entries().size() > 8 ? 15 : cat.entries().size() > 7 ? 17 : 19;
 		for (int i = 0; i < cat.entries().size(); i++) {
 			JournalBook.Entry e = cat.entries().get(i);
-			int index = i;
-			row(c, 174, 36 + i * 19, e.icon(), Component.translatable(e.title()), levelOf(e.level()), () -> openRunEntry(category, index));
+			row(c, 174, 36 + i * pitch, e.icon(), Component.translatable(e.title()), levelOf(e.level()), () -> goEntry(cat.id(), e.id()));
 		}
 	}
 
-	private void entryPages(Ctx c) {
-		List<Laid> pages = laid();
+	private void entryPages(Ctx c, View.Entries view) {
+		JournalBook.Category cat = book.categories().get(view.category());
+		RunPages run = runs.get(view.category() * 1000 + view.first());
+		List<Laid> pages = run.run().pages();
 		for (int side = 0; side < 2; side++) {
-			int index = spreadIndex * 2 + side;
+			int index = view.spread() * 2 + side;
 			if (index < pages.size()) {
-				int starting = run().entryStartingAt(index);
-				bookPage(c, pages.get(index), side,
-					starting >= 0 ? Component.translatable(currentCategory().entries().get(runEntries.get(starting)).title()) : null);
+				int starting = run.run().entryStartingAt(index);
+				bookPage(c, pages.get(index), side, starting >= 0 ? Component.translatable(cat.entries().get(run.entries().get(starting)).title()) : null);
 			}
 		}
 	}
@@ -825,7 +920,7 @@ public class JournalScreen extends Screen {
 				for (int i = 0; i < p.lines().size(); i++) {
 					JournalLayout.Line line = p.lines().get(i);
 					if (!line.text().isEmpty()) {
-						text(c, line.text(), x0, p.top() + i * JournalLayout.LINE, line.flavor() ? FLAVOR : INK);
+						text(c, line.text(), x0, p.top() + i * JournalLayout.LINE, INK);
 					}
 				}
 				p.pic().ifPresent(pic -> {
@@ -873,22 +968,6 @@ public class JournalScreen extends Screen {
 		item(c, stack, x, y, size);
 	}
 
-	/** The "< Back" link (entry -> category, category and dusts -> home) and the n/N counter of an entry. */
-	private void footer(Ctx c) {
-		if (where != Where.HOME) {
-			link(c, Component.translatable("screen.trimsgalore.journal.back_link"), 62, 187, () -> {
-				if (where == Where.ENTRY) {
-					go(Where.CATEGORY, category, 0);
-				} else {
-					goHome();
-				}
-			}, false);
-		}
-		if (where == Where.ENTRY) {
-			center(c, (spreadIndex + 1) + "/" + spreadCount(), 234, 187, FAINT);
-		}
-	}
-
 	private void recipe(Ctx c, Recipe r, int x0, int cx) {
 		boolean locked = knowledge() < r.level();
 		if (locked) {
@@ -911,18 +990,18 @@ public class JournalScreen extends Screen {
 			if (mortar) {
 				itemSlot(c, Slot.of(new ItemStack(TrimsGaloreItems.MORTAR_AND_PESTLE)), x0 + 60, gy + 38, false);
 			}
-			outputSlot(c, r.output(), x0 + 86, gy + 14, locked);
+			outputSlot(c, r.outputSlot(), x0 + 86, gy + 14, locked);
 		} else if (r.kind() == JournalChapters.Kind.SMITH) {
 			for (int i = 0; i < r.inputs().size(); i++) {
 				slotOrLocked(c, r.inputs().get(i), x0 + 2 + i * 18, gy + 18, false, locked);
 			}
 			arrowRight(c, x0 + 62, gy + 22);
-			outputSlot(c, r.output(), x0 + 86, gy + 14, locked);
+			outputSlot(c, r.outputSlot(), x0 + 86, gy + 14, locked);
 		} else {
 			slotOrLocked(c, r.inputs().get(0), x0 + 20, gy + 9, false, locked);
 			slotBg(c, x0 + 20, gy + 30, 18);
 			arrowRight(c, x0 + 48, gy + 22);
-			outputSlot(c, r.output(), x0 + 72, gy + 14, locked);
+			outputSlot(c, r.outputSlot(), x0 + 72, gy + 14, locked);
 			text(c, "+", x0 + 101, gy + 20, FAINT);
 			slotOrLocked(c, Slot.of(r.extra()), x0 + 100, gy + 30, false, locked);
 		}
@@ -941,11 +1020,11 @@ public class JournalScreen extends Screen {
 		}
 	}
 
-	private void outputSlot(Ctx c, ItemStack output, int x, int y, boolean locked) {
+	private void outputSlot(Ctx c, Slot output, int x, int y, boolean locked) {
 		if (locked) {
 			lockedSlot(c, x, y, true);
 		} else {
-			itemSlot(c, Slot.of(output), x, y, true);
+			itemSlot(c, output, x, y, true);
 		}
 	}
 

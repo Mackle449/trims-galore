@@ -1,5 +1,6 @@
 package io.github.mackle449.trimsgalore.client.station;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import io.github.mackle449.trimsgalore.client.render.BlendPaletteResolver;
 import io.github.mackle449.trimsgalore.client.render.design.DesignShader;
 import io.github.mackle449.trimsgalore.item.TrimsGaloreItems;
@@ -410,7 +411,7 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 	@Override
 	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
 		int button = event.button();
-		if (button == 0 || button == 1) {
+		if (button == InputConstants.MOUSE_BUTTON_LEFT || button == InputConstants.MOUSE_BUTTON_RIGHT) { // 26.3: LEFT=1, RIGHT=3
 			if (cellAt(event.x(), event.y()) != null) {
 				dragButton = button;
 				lastMouseX = event.x();
@@ -421,7 +422,7 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 				return true;
 			}
 			int swatch = swatchAt(event.x(), event.y());
-			if (swatch >= 0 && button == 0) {
+			if (swatch >= 0 && button == InputConstants.MOUSE_BUTTON_LEFT) {
 				editor.setShade(swatch);
 				editor.setAdvanced(true);
 				return true;
@@ -459,7 +460,7 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 			double t = (double) i / steps;
 			int[] cell = cellAt(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t);
 			if (cell != null) {
-				editor.paint(cell[0], cell[1], cell[2], dragButton == 1);
+				editor.paint(cell[0], cell[1], cell[2], dragButton == InputConstants.MOUSE_BUTTON_RIGHT);
 			}
 		}
 	}
