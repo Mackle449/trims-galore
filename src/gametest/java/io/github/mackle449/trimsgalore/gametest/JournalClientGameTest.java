@@ -1,5 +1,6 @@
 package io.github.mackle449.trimsgalore.gametest;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.platform.NativeImage;
 import io.github.mackle449.trimsgalore.TrimsGalore;
 import io.github.mackle449.trimsgalore.client.journal.JournalScreen;
@@ -174,7 +175,38 @@ public class JournalClientGameTest implements FabricClientGameTest {
 			failures.add("Save held dust: server journal " + serverSaved + " (want 6), offhand count " + offhand + " (want 1)");
 		}
 		shot(context, dir, "journal_saved_dusts_after_save", s -> s.goDusts());
+
+		// Real mouse input: click the first contents link, then the next-page arrow of an entry run.
+		context.runOnClient(mc -> ((JournalScreen) mc.gui.screen()).goHome());
+		context.waitTicks(3);
+		click(context, 174 + 30, 36 + 6, InputConstants.MOUSE_BUTTON_LEFT);
+		String afterLink = context.computeOnClient(mc -> ((JournalScreen) mc.gui.screen()).view());
+		notes.add("after clicking the first contents link: " + afterLink);
+		if (!afterLink.startsWith("CATEGORY")) {
+			failures.add("clicking a contents link did not open its category: " + afterLink);
+		}
+		context.runOnClient(mc -> ((JournalScreen) mc.gui.screen()).goEntry("station", "write"));
+		context.waitTicks(3);
+		click(context, 290, 194, InputConstants.MOUSE_BUTTON_LEFT);
+		String afterArrow = context.computeOnClient(mc -> ((JournalScreen) mc.gui.screen()).view());
+		notes.add("after clicking the next arrow: " + afterArrow);
+		if (!afterArrow.endsWith("/1")) {
+			failures.add("clicking the next-page arrow did not turn the page: " + afterArrow);
+		}
 		notes.add("screenshots in " + dir);
+	}
+
+	/** Moves the real cursor to book units (bx, by) and clicks {@code button} (an InputConstants.MOUSE_BUTTON_* id; 26.3 LEFT=1). */
+	private void click(ClientGameTestContext context, int bx, int by, int button) {
+		double[] p = context.computeOnClient(mc -> {
+			double[] s = ((JournalScreen) mc.gui.screen()).screenPos(bx, by);
+			double g = mc.getWindow().getGuiScale();
+			return new double[] {s[0] * g, s[1] * g};
+		});
+		context.getInput().setCursorPos(p[0], p[1]);
+		context.waitTicks(2);
+		context.getInput().pressMouse(button);
+		context.waitTicks(3);
 	}
 
 	private PixelImage shot(ClientGameTestContext context, Path dir, String name, java.util.function.Consumer<JournalScreen> navigate) {

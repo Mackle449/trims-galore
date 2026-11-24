@@ -1,5 +1,6 @@
 package io.github.mackle449.trimsgalore.client.journal;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import com.google.gson.JsonParser;
 import io.github.mackle449.trimsgalore.TrimsGalore;
 import io.github.mackle449.trimsgalore.client.journal.JournalLayout.Laid;
@@ -103,7 +104,9 @@ public class JournalScreen extends Screen {
 	private RegistryAccess recipesRegistries;
 	private final Map<JournalBook.Pic, ItemStack> pics = new HashMap<>();
 	private final Map<JournalBook.Icon, ItemStack> icons = new HashMap<>();
-	private ItemStack sampleArmor = ItemStack.EMPTY;
+	/** The home page's showcase chestplates (styles and colors the player knows); null = rebuild. */
+	private List<ItemStack> samples;
+	private int samplesKnowledge = -1;
 
 	private Where where = Where.HOME;
 	private int category;
@@ -191,7 +194,7 @@ public class JournalScreen extends Screen {
 			recipesRegistries = registries();
 			pics.clear();
 			icons.clear();
-			sampleArmor = JournalChapters.armor(registries(), Map.of("gold", 1), List.of(), "pulsing", false);
+			samples = null;
 			laid = null;
 		}
 		return recipes;
@@ -266,6 +269,16 @@ public class JournalScreen extends Screen {
 	/** Number of spreads in the current view. */
 	public int spreads() {
 		return spreadCount();
+	}
+
+	/** The current view, e.g. "CATEGORY 0/0" (test hook). */
+	public String view() {
+		return where + " " + category + "/" + spreadIndex;
+	}
+
+	/** Book units -> GUI-scaled screen coordinates (test hook). */
+	public double[] screenPos(int bx, int by) {
+		return new double[] {left + bx * scale, top + by * scale};
 	}
 
 	public void goSpread(int index) {
@@ -366,7 +379,8 @@ public class JournalScreen extends Screen {
 
 	@Override
 	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-		if (event.button() == 0 && !renaming) {
+		// 26.3 numbers mouse buttons LEFT=1, RIGHT=3 (not GLFW's 0/1): always use the InputConstants names
+		if (event.button() == InputConstants.MOUSE_BUTTON_LEFT && !renaming) {
 			double bx = (event.x() - left) / scale;
 			double by = (event.y() - top) / scale;
 			for (int i = hits.size() - 1; i >= 0; i--) {
@@ -567,13 +581,13 @@ public class JournalScreen extends Screen {
 		c.g.blit(RenderPipelines.GUI_TEXTURED, SPREAD, 14, 5, 0, 0, 292, 204, 292, 204, 292, 204);
 		// The bookmark returns to the contents.
 		boolean hot = hit(c, 274, 2, 10, 22, this::goHome);
-		int ribbon = hot ? 0xFFE04A3A : 0xFFB0302A;
+		int ribbon = hot ? 0xFF49C3C3 : 0xFF1F95B2;
 		fill(c, 274, 2, 10, 16, ribbon);
 		for (int i = 0; i < 5; i++) {
 			fill(c, 274 + i, 18 + i, 1, 1, ribbon);
 			fill(c, 283 - i, 18 + i, 1, 1, ribbon);
 		}
-		fill(c, 274, 2, 10, 1, 0xFF7A1E1A);
+		fill(c, 274, 2, 10, 1, 0xFF12596D);
 	}
 
 	// ---- item and dust drawing ------------------------------------------------------------------------------------
@@ -714,6 +728,55 @@ public class JournalScreen extends Screen {
 
 	// ---- pages ----------------------------------------------------------------------------------------------------
 
+	/** How long each showcase chestplate shows on the home page. */
+	private static final long SAMPLE_MILLIS = 2500;
+	/** Showcase colorations, paired in turn with each style the player knows. */
+	private static final List<Map<String, Integer>> SAMPLE_COLORS = List.of(Map.of("gold", 1), Map.of("gold", 1, "redstone", 2),
+		Map.of("diamond", 2, "lapis", 1), Map.of("amethyst", 1, "quartz", 1), Map.of("emerald", 1, "iron", 1),
+		Map.of("redstone", 1, "netherite", 1), Map.of("lapis", 1, "amethyst", 2));
+	/** Showcase styles, in unlock order; each appears only once the player's knowledge reaches its level. */
+	/** Showcase armor, cycled alongside the colorations so the material changes too. */
+	private static final List<net.minecraft.world.item.Item> SAMPLE_ARMOR = List.of(net.minecraft.world.item.Items.IRON_CHESTPLATE,
+		net.minecraft.world.item.Items.GOLDEN_CHESTPLATE, net.minecraft.world.item.Items.DIAMOND_CHESTPLATE, net.minecraft.world.item.Items.NETHERITE_CHESTPLATE,
+		net.minecraft.world.item.Items.CHAINMAIL_CHESTPLATE, net.minecraft.world.item.Items.COPPER_CHESTPLATE, net.minecraft.world.item.Items.LEATHER_CHESTPLATE);
+	private static final List<String> SAMPLE_STYLES = List.of("slime", "pulsing", "twinkling", "magmatic", "echoing", "gateway", "voided");
+
+	/**
+	 * The home page's showcase: plain dusts at first, then one chestplate per known style, each in the next
+	 * coloration (glowing every other one once glow is known). Rebuilt when knowledge or the levels change.
+	 */
+	private List<ItemStack> samples(int known) {
+		recipes();
+		if (samples == null || samplesKnowledge != known) {
+			List<ItemStack> out = new ArrayList<>();
+			boolean glow = known >= levels().glowLevel();
+			int color = 0;
+			for (String style : SAMPLE_STYLES) {
+				if (known >= levels().style(TrimsGalore.id(style))) {
+					out.add(onArmor(JournalChapters.armor(registries(), SAMPLE_COLORS.get(color % SAMPLE_COLORS.size()), List.of(), style, glow && color % 2 == 1), color));
+					color++;
+				}
+			}
+			int plain = Math.max(2, 4 - out.size());
+			for (int i = 0; i < plain; i++) {
+				out.add(onArmor(JournalChapters.armor(registries(), SAMPLE_COLORS.get(color % SAMPLE_COLORS.size()), List.of(), null, glow && color % 2 == 1), color));
+				color++;
+			}
+			out.removeIf(ItemStack::isEmpty);
+			if (out.isEmpty()) {
+				out.add(new ItemStack(net.minecraft.world.item.Items.IRON_CHESTPLATE));
+			}
+			samples = out;
+			samplesKnowledge = known;
+		}
+		return samples;
+	}
+
+	/** The same trim on the {@code i}-th showcase armor material. */
+	private static ItemStack onArmor(ItemStack trimmed, int i) {
+		return trimmed.isEmpty() ? trimmed : trimmed.transmuteCopy(SAMPLE_ARMOR.get(i % SAMPLE_ARMOR.size()));
+	}
+
 	private void contents(Ctx c) {
 		int known = knowledge();
 		center(c, Component.translatable("screen.trimsgalore.journal.title"), 86, 20, TITLE);
@@ -723,10 +786,11 @@ public class JournalScreen extends Screen {
 			int x = 28 + (i % 9) * 13;
 			int y = 54 + (i / 9) * 13;
 			boolean on = i < known;
-			fill(c, x, y, 10, 10, on ? 0xFF6B4426 : 0xFFD9CBA5);
-			fill(c, x + 2, y + 2, 6, 6, on ? 0xFFD8B04A : 0xFFE8DCC0);
+			// earned squares use the trim shard / stylish gem cyan ramp (textures/item/trim_shards.png)
+			fill(c, x, y, 10, 10, on ? 0xFF12596D : 0xFFD9CBA5);
+			fill(c, x + 2, y + 2, 6, 6, on ? 0xFF32A9BA : 0xFFE8DCC0);
 			if (on) {
-				fill(c, x + 2, y + 2, 2, 2, 0xFFF6E08A);
+				fill(c, x + 2, y + 2, 2, 2, 0xFF7FF0F0);
 			}
 		}
 		int next = book.nextLevel(levels(), known);
@@ -736,7 +800,8 @@ public class JournalScreen extends Screen {
 			center(c, Component.translatable("screen.trimsgalore.journal.all"), 86, 90, MUTED);
 		}
 		recipes();
-		item(c, sampleArmor, 62, 122, 48);
+		List<ItemStack> showcase = samples(known);
+		item(c, showcase.get((int) (System.currentTimeMillis() / SAMPLE_MILLIS % showcase.size())), 62, 122, 48);
 		text(c, Component.translatable("screen.trimsgalore.journal.contents"), 174, 20, TITLE);
 		fill(c, 174, 30, 118, 1, RULE);
 		List<JournalBook.Category> all = book.categories();
