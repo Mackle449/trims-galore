@@ -92,7 +92,7 @@ public record StyleParamSpec(Type type, double min, double max, double defaultNu
 
 	/**
 	 * Pairs as this spec allows them: non-finite pairs dropped, u clamped to 0-{@link StyleEffect.Pulsing#MAX_U}, a stop's
-	 * shade rounded and clamped to 0-7, a curve value clamped to -1..0, sorted by u (stable), at most {@code max} kept.
+	 * shade rounded and clamped to 0-7, its contrast / brightness rounded and clamped to +-20 (curve points carry none), a curve value clamped to -1..0, sorted by u (stable), at most {@code max} kept.
 	 */
 	public StyleParams.Value.Pairs clampPairs(StyleParams.Value.Pairs value) {
 		List<StyleParams.Value.Pair> out = new java.util.ArrayList<>();
@@ -100,9 +100,11 @@ public record StyleParamSpec(Type type, double min, double max, double defaultNu
 			if (!Double.isFinite(p.a()) || !Double.isFinite(p.b())) {
 				continue;
 			}
+			double con = type == Type.STOPS && Double.isFinite(p.c()) ? Math.clamp(Math.rint(p.c()), -StyleEffect.Pulsing.Stop.MAX_ADJUST, StyleEffect.Pulsing.Stop.MAX_ADJUST) : 0;
+			double bri = type == Type.STOPS && Double.isFinite(p.d()) ? Math.clamp(Math.rint(p.d()), -StyleEffect.Pulsing.Stop.MAX_ADJUST, StyleEffect.Pulsing.Stop.MAX_ADJUST) : 0;
 			double u = Math.clamp(p.a(), 0, StyleEffect.Pulsing.MAX_U);
 			double b = type == Type.STOPS ? Math.clamp(Math.rint(p.b()), 0, 7) : Math.clamp(p.b(), -1, 0);
-			out.add(new StyleParams.Value.Pair(u, b));
+			out.add(new StyleParams.Value.Pair(u, b, con, bri));
 		}
 		out.sort(java.util.Comparator.comparingDouble(StyleParams.Value.Pair::a));
 		return new StyleParams.Value.Pairs(out.subList(0, Math.min(out.size(), (int) max)));

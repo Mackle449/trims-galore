@@ -100,8 +100,9 @@ public final class RainbowPulse {
 		if (effect.fadesColors()) {
 			double[][] stops = effect.stops().stream().map(s -> new double[] {s.u(), s.shade()}).toArray(double[][]::new);
 			Segment s = segment(stops, u, effect.colorFade());
-			int[] ra = rampFor(palette.color((int) s.a()[1]));
-			int[] rb = rampFor(palette.color((int) s.b()[1]));
+			List<StyleEffect.Pulsing.Stop> list = effect.stops();
+			int[] ra = stopRamp(palette, list.get(indexOf(stops, s.a())));
+			int[] rb = stopRamp(palette, list.get(indexOf(stops, s.b())));
 			for (int i = 0; i < colors.length; i++) {
 				colors[i] = s.f() > 0 ? mixOk(ra[i], rb[i], s.f()) : ra[i];
 			}
@@ -111,6 +112,49 @@ public final class RainbowPulse {
 			}
 		}
 		return colors;
+	}
+
+	private static int indexOf(double[][] list, double[] ref) {
+		for (int i = 0; i < list.length; i++) {
+			if (list[i] == ref) {
+				return i;
+			}
+		}
+		throw new IllegalStateException("segment point not in list");
+	}
+
+	/** {@code stopRamp}: the stop's palette shade as a generated ramp, then its own contrast / brightness ({@link #rampAdj}). */
+	public int[] stopRamp(TrimPalette palette, StyleEffect.Pulsing.Stop stop) {
+		return rampAdj(rampFor(palette.color(stop.shade())), stop.con(), stop.bri());
+	}
+
+	/** Brightness change per brightness step (OKLab L, workbench {@code rampAdj}). */
+	private static final double BRI_STEP = 0.03;
+	/** Contrast factor per contrast step. */
+	private static final double CON_STEP = 1.05;
+
+	/**
+	 * {@code rampAdj(r, con, bri)}: 0 / 0 returns {@code ramp}; else in OKLab each shade's L becomes
+	 * {@code mean + (L - mean) * 1.05^con + 0.03 * bri} (mean over the shades, clamped to 0..1), a and b unchanged.
+	 */
+	public static int[] rampAdj(int[] ramp, int con, int bri) {
+		if (con == 0 && bri == 0) {
+			return ramp;
+		}
+		double[][] q = new double[ramp.length][];
+		double mean = 0;
+		for (int i = 0; i < ramp.length; i++) {
+			q[i] = SpecialPresets.oklab(ramp[i]);
+			mean += q[i][0];
+		}
+		mean /= ramp.length;
+		double f = Math.pow(CON_STEP, con);
+		int[] out = new int[ramp.length];
+		for (int i = 0; i < out.length; i++) {
+			double l = Math.clamp(mean + (q[i][0] - mean) * f + BRI_STEP * bri, 0.0, 1.0);
+			out[i] = SpecialPresets.fromOklab(l, q[i][1], q[i][2]);
+		}
+		return out;
 	}
 
 	/** {@code advCurve}: the brightness curve at {@code u} (the effect's points, or the standard cosine): -1..0. */

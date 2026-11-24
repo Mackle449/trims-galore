@@ -53,7 +53,7 @@ public final class StyleSettings {
 				p.text("past_darkest").map("loop"::equals).orElse(e.loop()),
 				integer(p, "smooth", e.smooth() ? 1 : 0) != 0,
 				p.text("mode").map("fade"::equals).orElse(e.fade()),
-				p.pairs("stops").map(l -> l.stream().map(q -> new StyleEffect.Pulsing.Stop(q.a(), (int) Math.round(q.b()))).toList())
+				p.pairs("stops").map(l -> l.stream().map(q -> new StyleEffect.Pulsing.Stop(q.a(), (int) Math.round(q.b()), (int) Math.round(q.c()), (int) Math.round(q.d()))).toList())
 					.orElse(e.stops()),
 				p.pairs("curve").map(l -> l.stream().map(q -> new StyleEffect.Pulsing.Point(q.a(), q.b())).toList()).orElse(e.curve()),
 				word(p, "color_fade", StyleEffect.Pulsing.Interp.values(), e.colorFade()));
