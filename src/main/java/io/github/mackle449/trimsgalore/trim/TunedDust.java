@@ -60,5 +60,6 @@ public record TunedDust(Optional<TrimPalette> palette, Optional<StyleParams> par
 	@Override
 	public void addToTooltip(Item.TooltipContext context, Consumer<Component> consumer, TooltipFlag flag, DataComponentGetter components) {
 		consumer.accept(Component.translatable(TOOLTIP_KEY).withStyle(ChatFormatting.GRAY));
+		palette.ifPresent(p -> p.addToTooltip(consumer, flag));
 	}
 }

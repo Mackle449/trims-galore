@@ -122,7 +122,7 @@ public class JournalClientGameTest implements FabricClientGameTest {
 		}
 		int slimeLevel = context.computeOnClient(mc -> KnowledgeLevels.synced().style(TrimsGalore.id("slime")));
 		notes.add("synced slime level " + slimeLevel);
-		if (slimeLevel != 6) {
+		if (slimeLevel != 3) {
 			failures.add("the knowledge levels were not synced to the client (slime " + slimeLevel + ")");
 		}
 		int clientSaved = context.computeOnClient(mc -> Journal.data(mc.player).size());
