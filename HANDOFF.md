@@ -30,9 +30,7 @@ Progression (`docs/plans/progression-roadmap.md`): in-game checks once clients r
   tuner icons via ScaledGuiItems PiP (Journal's scaled icons could use it later). Both unseen in game.
 - 2026-11-24 #106 GuiMemory (client, cleared on DISCONNECT+JOIN) restores tuner/station work; #105 creative tuner
   free. Both unseen in game.
-- 2026-11-24 #104 tuner batch v212-v218 (snap, fade layout, 3D armor cycle, no-lapis ramps, user special Pulsing,
-  RAINBOW8 k/8, gateway 1..6); #103 v190 port (ArmorCoverage reads/downsamples armor alpha, never blocks on a read
-  failure; station armor cycle; Echoing hitPoint; heard steps keep x0.6). All unseen in game.
+- 2026-11-24 #104 tuner batch v212-v218; #103 v190 port (ArmorCoverage never blocks on a read failure). Unseen.
 ## Next
 1. Workers running: tuner-bill-slots (Opus; bill slots, icon Load, default None), mortar-styled-particles
    (styled-blend rule + colored grind particles).
@@ -41,6 +39,6 @@ Progression (`docs/plans/progression-roadmap.md`): in-game checks once clients r
 4. JEI later. Workbench v222: https://claude.ai/artifact/GYzpwdBMmn2zx4cJGn34gx
 ## Gotchas / don'ts
 - See `docs/claude/architecture.md` (data, wire ids, mixins, tests; <= 80 lines). Client GameTest screenshots live
-  in the worker's worktree (wiped by the next run, removed at merge): review first.
+  in the worker's worktree (removed at merge): review first.
 - GitHub: push/gh need `GH_TOKEN=$(gh auth token -u Mackle449)` (account mismatch); plain `git fetch` too
   (`git -c credential.helper= -c "credential.helper=!gh auth git-credential" fetch`), or `ship merge` can't re-park.
