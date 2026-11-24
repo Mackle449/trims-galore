@@ -2,30 +2,48 @@ package io.github.mackle449.trimsgalore.client.mortar;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+import io.github.mackle449.trimsgalore.TrimsGalore;
 import io.github.mackle449.trimsgalore.mortar.MortarBlockEntity;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.WeakHashMap;
+import net.fabricmc.fabric.api.client.model.loading.v1.ExtraModelKey;
+import net.fabricmc.fabric.api.client.model.loading.v1.ModelLoadingPlugin;
+import net.fabricmc.fabric.api.client.model.loading.v1.SimpleUnbakedExtraModel;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
+import net.minecraft.client.renderer.block.dispatch.BlockStateModelPart;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
 import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
 import net.minecraft.client.renderer.item.ItemModelResolver;
 import net.minecraft.client.renderer.item.ItemStackRenderState;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Draws the bowl's items lying flat in a ring on the bowl floor (placeholder look). Grinding shows as the items
- * shrinking toward half size as the progress nears the last step.
+ * Draws the mortar's pestle (an extra block model, so it can turn) and the bowl's items: upright (vanilla extruded
+ * thickness, FIXED), quarter size, standing on the floor as spokes. Grind progress shows as the items losing whole
+ * pixels of height from the top (the floor stays put, so nothing is ever drawn below the 1 px base). Pestle and
+ * items share one spin about the bowl's center ({@link MortarSpin}, kept per block entity, client only).
  */
 public class MortarRenderer implements BlockEntityRenderer<MortarBlockEntity, MortarRenderer.State> {
-	private static final float FLOOR = 1.0F / 16.0F;
-	private static final float RING = 2.2F / 16.0F;
-	private static final float SCALE = 0.3F;
+	public static final ExtraModelKey<BlockStateModel> PESTLE = ExtraModelKey.create(() -> "mortar pestle");
+	private static final float PX = 1.0F / 16.0F;
+	private static final float FLOOR = PX;
+	private static final float OUT = 2 * PX;
+	private static final float SIZE = 0.25F;
+	private static final int HEIGHT_PX = 4;
+
+	private static final Map<MortarBlockEntity, MortarSpin> SPINS = new WeakHashMap<>();
 
 	private final ItemModelResolver itemModelResolver;
 
@@ -33,10 +51,18 @@ public class MortarRenderer implements BlockEntityRenderer<MortarBlockEntity, Mo
 		this.itemModelResolver = context.itemModelResolver();
 	}
 
+	/** Registers the pestle model (Fabric model loading API; JSON {@code models/block/mortar_pestle.json}). */
+	public static void registerModels() {
+		ModelLoadingPlugin.register(context ->
+			context.addModel(PESTLE, SimpleUnbakedExtraModel.blockStateModel(TrimsGalore.id("block/mortar_pestle"))));
+	}
+
 	public static class State extends BlockEntityRenderState {
 		public List<ItemStackRenderState> items = List.of();
-		/** 0 = not started, approaching 1 = the last step. */
-		public float progress;
+		public List<BlockStateModelPart> pestle = List.of();
+		/** Whole pixels the items have lost from the top (0..3). */
+		public int sunk;
+		public float spinDegrees;
 	}
 
 	@Override
@@ -57,28 +83,51 @@ public class MortarRenderer implements BlockEntityRenderer<MortarBlockEntity, Mo
 			items.add(item);
 		}
 		state.items = items;
-		state.progress = mortar.steps() == 0 ? 0 : (float) mortar.progress() / mortar.steps();
+		int steps = mortar.steps();
+		state.sunk = steps == 0 ? 0 : Math.min(HEIGHT_PX - 1, mortar.progress() * HEIGHT_PX / steps);
+
+		BlockStateModel model = Minecraft.getInstance().getModelManager().getModel(PESTLE);
+		List<BlockStateModelPart> parts = new ArrayList<>();
+		if (model != null) {
+			model.collectParts(RandomSource.create(42L), parts);
+		}
+		state.pestle = parts;
+
+		MortarSpin spin = SPINS.computeIfAbsent(mortar, m -> new MortarSpin());
+		spin.observe(mortar.progress(), steps, contents.size());
+		double ticks = (mortar.getLevel() == null ? 0 : mortar.getLevel().getGameTime()) + partialTick;
+		state.spinDegrees = (float) Math.toDegrees(spin.angleAt(ticks / 20.0));
 	}
 
 	@Override
 	public void submit(State state, PoseStack pose, SubmitNodeCollector collector, CameraRenderState camera) {
+		pose.pushPose();
+		pose.translate(0.5F, 0.0F, 0.5F);
+		pose.rotateDegrees(Axis.YP, state.spinDegrees);
+		if (!state.pestle.isEmpty()) {
+			pose.pushPose();
+			pose.translate(-0.5F, 0.0F, -0.5F);
+			collector.submitBlockModel(pose, RenderTypes.cutoutMovingBlock(), state.pestle, new int[0], state.lightCoords,
+				OverlayTexture.NO_OVERLAY, 0);
+			pose.popPose();
+		}
 		int n = state.items.size();
-		float scale = SCALE * (1.0F - 0.5F * state.progress);
+		float size = SIZE * (HEIGHT_PX - state.sunk) / HEIGHT_PX;
 		for (int i = 0; i < n; i++) {
 			ItemStackRenderState item = state.items.get(i);
 			if (item.isEmpty()) {
 				continue;
 			}
 			pose.pushPose();
-			pose.translate(0.5F, FLOOR + 0.01F + i * 0.004F, 0.5F); // a hair apart so stacked items don't z-fight
-			pose.rotateDegrees(Axis.YP, i * 360.0F / Math.max(n, 1) + 20.0F);
+			pose.translate(0.0F, FLOOR + size / 2.0F, 0.0F);
+			pose.rotateDegrees(Axis.YP, i * 360.0F / n + 20.0F);
 			if (n > 1) {
-				pose.translate(RING, 0.0F, 0.0F);
+				pose.translate(OUT, 0.0F, 0.0F);
 			}
-			pose.rotateDegrees(Axis.XP, 90.0F);
-			pose.scale(scale, scale, scale);
+			pose.scale(size, size, size);
 			item.submit(pose, collector, state.lightCoords, OverlayTexture.NO_OVERLAY, 0);
 			pose.popPose();
 		}
+		pose.popPose();
 	}
 }
