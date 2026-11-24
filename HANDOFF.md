@@ -7,7 +7,6 @@ Progression (`docs/plans/progression-roadmap.md`): in-game checks once clients r
 ## Decisions for this phase (and why)
 - Cosmetics (user, 2026-11-10/11): every look change goes to the workbench artifact first (mockups artifact-only);
   workbench = visuals + controls, no prose; ask decisions as real questions. Pulse floor dropped (#51).
-- Style recipes (user, 2026-11-10): see architecture.md. 2026-11-18: Stylish Gem replaced milk; uncolored -> special.
 - Dust tuner (user, 2026-11-11; `dust-tuner.md`): basic + per-style advanced, break-it toggle; discuss before mocking.
   Rule: standard = tuner defaults; workbench = game's exact math (pinned JUnit). Tune armor DROPPED (#91).
   Mortar = physical block, no GUI: up to 8 items, empty-hand right-clicks grind, replaces grid recipes (#93).
