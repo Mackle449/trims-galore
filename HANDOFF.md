@@ -25,6 +25,8 @@ Progression (`docs/plans/progression-roadmap.md`): in-game checks once clients r
   only the bill (v221); default style None (v222). Approved. Mortar: styled dust blends only with same-style dust
   (glow not a style); no dust salvage (2026-11-23).
 ## Done (newest first, keep the last few)
+- 2026-11-24 #110 config/trimsgalore.json useObsidianInsteadOfCryingObsidian (restart) swaps the copy recipe, blank
+  recipes (trimsgalore:config_flag condition) and journal (ConfigSyncPayload on join). Unseen in game.
 - 2026-11-24 #112 journal grinding line notes the styled rule. #109 mortar: styled dust blends only with same-style
   dust (styled_recolor refusal); grind particles colored via MortarParticles (pigment shades / per-style). Unseen.
 - 2026-11-24 #108 mortar item = composite of block/mortar_and_pestle + mortar_pestle (old 2D icon removed). #107
@@ -33,7 +35,8 @@ Progression (`docs/plans/progression-roadmap.md`): in-game checks once clients r
 - 2026-11-24 #106 GuiMemory (client, cleared on DISCONNECT+JOIN) restores tuner/station work; #105 creative tuner
   free. Both unseen in game.
 ## Next
-1. Worker tuner-bill-slots (Opus) running. PR #110 obsidian config (config/trimsgalore.json, restart) awaits merge.
+1. PR #111 tuner bill slots (19 slots by client Layout payload; TunerStock removed; icon Load; style None):
+   worker merging main to fix conflicts, then merge.
 2. Nit: k18 counts any patterns. Snap radius: game strict < radius (workbench < radius+1, harmless).
 3. PR #94 waits on the user's client test (clients black since 11-23), then in-game checks (Museum tg_checklist).
 4. JEI later. Workbench v222: https://claude.ai/artifact/GYzpwdBMmn2zx4cJGn34gx
