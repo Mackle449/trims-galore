@@ -7,77 +7,53 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * The special Pulsing preset (pure): the tuner's advanced Pulsing with the workbench's {@code ADV_PRESETS.rainbow}
- * over {@code ADV_BASE}, ported from {@code uncPulse} / {@code advPal} with only what this preset uses:
- * <ul>
- *   <li>loop {@link #LOOP_TICKS}; mode "colors": stops at u = (k+0.5)/7 on palette shade k (k = 0..6), smooth;</li>
- *   <li>brightness points (k/7, -1) and ((k+0.5)/7, 0), smooth; depth 7; wrap "hold"; no dark floor.</li>
- * </ul>
- * At any moment the whole trim is one color fading to the next: each stop's color gets an 8-shade ramp shaped like the
- * vanilla material nearest in hue ({@code rampFor}), the two ramps mix in OKLab, and the brightness curve slides the
- * result toward its darkest shade ({@code slidePal}). The ramps copy the vanilla material palettes handed in (the
- * game's own copies, in the workbench's {@code M} order).
+ * The Pulsing timeline (pure), ported from the workbench's {@code advPal} / {@code advColorPal} / {@code rampFor}:
+ * with color stops (mode "colors"), at any moment the whole trim is one color fading to the next. Each stop's color
+ * gets an 8-shade ramp shaped like the vanilla material nearest in hue ({@code rampFor}, never lapis: its shade
+ * steps are irregular), the two ramps mix in OKLab, and the brightness curve slides the result toward its darkest
+ * shade. The ramps copy the vanilla material palettes handed in (the game's own copies).
  *
- * <p>{@link #timeline} is the general form (Dust Tuner step 3): the workbench's {@code advPal} for any Pulsing effect's
- * timeline: its color stops (mode fade), color fade, brightness points (or the standard cosine), hold or loop.
+ * <p>{@link #timeline} is the general form (Dust Tuner step 3) for any Pulsing effect's timeline; special Pulsing is
+ * one such effect ({@link SpecialPresets#specialPulsing}).
  */
 public final class RainbowPulse {
-	/** One loop through all seven colors (ticks). */
-	public static final int LOOP_TICKS = 280;
-	/** How far the curve's bottom (-1) slides the palette (shades). */
-	public static final double DEPTH = 7;
 	/** Below this OKLab chroma a color counts as gray ({@code GRAY_C}). */
 	private static final double GRAY_C = 0.035;
-
-	/** Color stops {u, palette index}. */
-	private static final double[][] STOPS = new double[7][];
-	/** Brightness points {u, value}. */
-	private static final double[][] POINTS = new double[14][];
-
-	static {
-		for (int k = 0; k < 7; k++) {
-			STOPS[k] = new double[] {(k + 0.5) / 7, k};
-			POINTS[2 * k] = new double[] {k / 7.0, -1};
-			POINTS[2 * k + 1] = new double[] {(k + 0.5) / 7, 0};
-		}
-	}
+	/** Never a template for generated ramps (workbench {@code VR}): lapis' shade steps are irregular. */
+	static final String EXCLUDED_TEMPLATE = "lapis";
 
 	/** A vanilla material's palette as OKLab L/C/h per shade, with shade 2's values ({@code VR}). */
-	private record MaterialRamp(double[][] lch, double l2, double c2, double h2) {
+	private record MaterialRamp(String name, double[][] lch, double l2, double c2, double h2) {
 	}
 
 	private final List<MaterialRamp> ramps;
 	private final Map<Integer, int[]> rampCache = new HashMap<>();
-	private double lastTime = Double.NaN;
-	private TrimPalette lastInput;
-	private TrimPalette lastOutput;
 
-	/** @param materials the vanilla material palettes, in the workbench's order (at least one) */
-	public RainbowPulse(List<TrimPalette> materials) {
-		if (materials.isEmpty()) {
-			throw new IllegalArgumentException("need at least one material palette");
+	/**
+	 * @param names the vanilla materials' names, in the workbench's order (lapis is skipped as a template)
+	 * @param materials their palettes, same order (at least one besides lapis)
+	 */
+	public RainbowPulse(List<String> names, List<TrimPalette> materials) {
+		if (names.size() != materials.size()) {
+			throw new IllegalArgumentException("one name per palette");
 		}
-		this.ramps = materials.stream().map(p -> {
+		List<MaterialRamp> out = new java.util.ArrayList<>();
+		for (int m = 0; m < materials.size(); m++) {
+			if (EXCLUDED_TEMPLATE.equals(names.get(m))) {
+				continue;
+			}
+			TrimPalette p = materials.get(m);
 			double[][] lch = new double[TrimPalette.SIZE][];
 			for (int i = 0; i < lch.length; i++) {
 				double[] q = SpecialPresets.oklab(p.color(i));
 				lch[i] = new double[] {q[0], Math.hypot(q[1], q[2]), Math.atan2(q[2], q[1])};
 			}
-			return new MaterialRamp(lch, lch[2][0], lch[2][1], lch[2][2]);
-		}).toList();
-	}
-
-	/** The pulsed palette at {@code timeTicks} (workbench {@code advPal(pal, t, rainbow)}); stops pick {@code palette} shades. */
-	public synchronized TrimPalette palette(TrimPalette palette, double timeTicks) {
-		if (timeTicks == lastTime && palette.equals(lastInput)) {
-			return lastOutput; // every armor piece and icon asks for the same moment within a frame
+			out.add(new MaterialRamp(names.get(m), lch, lch[2][0], lch[2][1], lch[2][2]));
 		}
-		double u = ((timeTicks / LOOP_TICKS) % 1 + 1) % 1;
-		int[] colors = colorPalette(palette, u);
-		lastTime = timeTicks;
-		lastInput = palette;
-		lastOutput = TrimPalette.of(slide(colors, -curve(u) * DEPTH));
-		return lastOutput;
+		if (out.isEmpty()) {
+			throw new IllegalArgumentException("need at least one template material palette");
+		}
+		this.ramps = List.copyOf(out);
 	}
 
 	/** The standard brightness curve ({@code ADV_BASE.pts}): as is at 0, darkest halfway. */
@@ -182,27 +158,6 @@ public final class RainbowPulse {
 		return out;
 	}
 
-	/** The brightness curve at {@code u}: -1 (darkest) .. 0 (as is). */
-	static double curve(double u) {
-		Segment s = segment(POINTS, u, StyleEffect.Pulsing.Interp.SMOOTH);
-		return s.a()[1] + (s.b()[1] - s.a()[1]) * s.f();
-	}
-
-	/** {@code advColorPal}: the ramps of the stops around {@code u}, mixed in OKLab. */
-	private int[] colorPalette(TrimPalette palette, double u) {
-		Segment s = segment(STOPS, u, StyleEffect.Pulsing.Interp.SMOOTH);
-		int[] ra = rampFor(palette.color((int) s.a()[1]));
-		int[] rb = rampFor(palette.color((int) s.b()[1]));
-		if (s.f() <= 0) {
-			return ra.clone();
-		}
-		int[] out = new int[TrimPalette.SIZE];
-		for (int i = 0; i < out.length; i++) {
-			out[i] = mixOk(ra[i], rb[i], s.f());
-		}
-		return out;
-	}
-
 	/** The two points around {@code u} and the eased fraction between them ({@code advSeg}, wrapping past the last). */
 	record Segment(double[] a, double[] b, double f) {
 	}
@@ -247,18 +202,7 @@ public final class RainbowPulse {
 			double l = q[0];
 			double chroma = Math.hypot(q[1], q[2]);
 			double h = Math.atan2(q[2], q[1]);
-			MaterialRamp best = ramps.get(0);
-			double bestD = 1e9;
-			for (MaterialRamp v : ramps) {
-				boolean gray = v.c2() < GRAY_C;
-				double d = chroma < GRAY_C
-					? (gray ? Math.abs(v.l2() - l) : 1e9)
-					: (gray ? 1e9 : Math.abs(Math.atan2(Math.sin(h - v.h2()), Math.cos(h - v.h2()))));
-				if (d < bestD) {
-					bestD = d;
-					best = v;
-				}
-			}
+			MaterialRamp best = template(c);
 			int[] out = new int[TrimPalette.SIZE];
 			for (int i = 0; i < out.length; i++) {
 				double[] s = best.lch()[i];
@@ -269,6 +213,31 @@ public final class RainbowPulse {
 			}
 			return out;
 		});
+	}
+
+	/** The material whose shape {@link #rampFor} copies for {@code color}: nearest hue (gray: nearest lightness), never lapis. */
+	String templateFor(int color) {
+		return template(color & 0xFFFFFF).name();
+	}
+
+	private MaterialRamp template(int color) {
+		double[] q = SpecialPresets.oklab(color);
+		double l = q[0];
+		double chroma = Math.hypot(q[1], q[2]);
+		double h = Math.atan2(q[2], q[1]);
+		MaterialRamp best = ramps.get(0);
+		double bestD = 1e9;
+		for (MaterialRamp v : ramps) {
+			boolean gray = v.c2() < GRAY_C;
+			double d = chroma < GRAY_C
+				? (gray ? Math.abs(v.l2() - l) : 1e9)
+				: (gray ? 1e9 : Math.abs(Math.atan2(Math.sin(h - v.h2()), Math.cos(h - v.h2()))));
+			if (d < bestD) {
+				bestD = d;
+				best = v;
+			}
+		}
+		return best;
 	}
 
 	/** {@code slidePal} with no floor: shade i shows the palette at i + s ({@code s <= 0}: unchanged). */

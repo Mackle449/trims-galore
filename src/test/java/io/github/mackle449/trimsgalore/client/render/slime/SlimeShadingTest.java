@@ -85,24 +85,24 @@ class SlimeShadingTest {
 		assertEquals(0f, SLIME.trimBrightness());
 	}
 
-	/** Workbench values (sRGB) for special Slime: RAINBOW8, saw, mix 0, trim brightness 1. */
+	/** Special Slime (RAINBOW8 with 8 distinct hues, saw, mix 0, trim brightness 1); re-pinned 2026-11-24 when RAINBOW8 went from k/7 to k/8 (RAINBOW8 itself is pinned to the workbench). */
 	@Test
 	void specialSlimeMatchesTheWorkbench() {
 		StyleEffect.Slime preset = SpecialPresets.slime(SLIME);
 		assertEquals(new StyleEffect.Slime(60, 24f, 0f, StyleEffect.Slime.Shape.SAW, 1f), preset);
 		TrimPalette rainbow = SpecialPresets.RAINBOW8;
-		assertRgb(new int[] {255, 192, 174}, SlimeShading.colorAtPhase(rainbow, 0, 0, preset));
-		assertRgb(new int[] {188, 74, 62}, SlimeShading.colorAtPhase(rainbow, 4, 0, preset));
-		assertRgb(new int[] {98, 0, 0}, SlimeShading.colorAtPhase(rainbow, 7, 0, preset));
-		assertRgb(new int[] {216, 220, 255}, SlimeShading.colorAtPhase(rainbow, 0, 0.3, preset));
-		assertRgb(new int[] {104, 102, 199}, SlimeShading.colorAtPhase(rainbow, 4, 0.3, preset));
-		assertRgb(new int[] {38, 19, 112}, SlimeShading.colorAtPhase(rainbow, 7, 0.3, preset));
-		assertRgb(new int[] {221, 245, 136}, SlimeShading.colorAtPhase(rainbow, 0, 0.75, preset));
-		assertRgb(new int[] {108, 127, 0}, SlimeShading.colorAtPhase(rainbow, 4, 0.75, preset));
-		assertRgb(new int[] {38, 50, 0}, SlimeShading.colorAtPhase(rainbow, 7, 0.75, preset));
+		assertRgb(new int[] {255, 190, 255}, SlimeShading.colorAtPhase(rainbow, 0, 0, preset));
+		assertRgb(new int[] {174, 74, 139}, SlimeShading.colorAtPhase(rainbow, 4, 0, preset));
+		assertRgb(new int[] {87, 0, 62}, SlimeShading.colorAtPhase(rainbow, 7, 0, preset));
+		assertRgb(new int[] {155, 238, 255}, SlimeShading.colorAtPhase(rainbow, 0, 0.3, preset));
+		assertRgb(new int[] {32, 119, 198}, SlimeShading.colorAtPhase(rainbow, 4, 0.3, preset));
+		assertRgb(new int[] {0, 38, 111}, SlimeShading.colorAtPhase(rainbow, 7, 0.3, preset));
+		assertRgb(new int[] {241, 239, 120}, SlimeShading.colorAtPhase(rainbow, 0, 0.75, preset));
+		assertRgb(new int[] {126, 121, 0}, SlimeShading.colorAtPhase(rainbow, 4, 0.75, preset));
+		assertRgb(new int[] {53, 44, 0}, SlimeShading.colorAtPhase(rainbow, 7, 0.75, preset));
 		// Blend 0: the plain palette color, e.g. index 3.5 (saw at p = 0.5, mix 0).
 		StyleEffect.Slime noBlend = new StyleEffect.Slime(60, 24f, 0f, StyleEffect.Slime.Shape.SAW, 0f);
-		assertRgb(new int[] {0, 180, 203}, SlimeShading.colorAtPhase(rainbow, 2, 0.5, noBlend));
+		assertRgb(new int[] {0, 185, 171}, SlimeShading.colorAtPhase(rainbow, 2, 0.5, noBlend));
 	}
 
 	@Test

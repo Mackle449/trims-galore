@@ -76,7 +76,7 @@ class PulseTimelineTest {
 
 	@Test
 	void timelineMatchesTheWorkbench() throws IOException {
-		RainbowPulse pulse = new RainbowPulse(SpecialPresetsTest.vanillaMaterials());
+		RainbowPulse pulse = new RainbowPulse(SpecialPresets.MATERIALS, SpecialPresetsTest.vanillaMaterials());
 		JsonObject fixtures;
 		try (InputStream in = PulseTimelineTest.class.getResourceAsStream("/pulse/workbench_timeline.json")) {
 			fixtures = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject();
@@ -92,6 +92,12 @@ class PulseTimelineTest {
 				List.of(), Interp.STEP));
 		check(pulse, fixtures, "slide_own_curve", palette("redstone"),
 			new Pulsing(80, 7f, false, true, false, List.of(), List.of(new Point(0.1, -0.2), new Point(0.6, -0.9)), Interp.STEP));
+	}
+
+	static void checkFixture(RainbowPulse pulse, String name, TrimPalette palette, Pulsing effect) throws IOException {
+		try (InputStream in = PulseTimelineTest.class.getResourceAsStream("/pulse/workbench_timeline.json")) {
+			check(pulse, JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject(), name, palette, effect);
+		}
 	}
 
 	private static void check(RainbowPulse pulse, JsonObject fixtures, String name, TrimPalette palette, Pulsing effect) {

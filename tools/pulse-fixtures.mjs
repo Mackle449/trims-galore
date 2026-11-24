@@ -41,7 +41,7 @@ const src = [
   grabFunction("linToOk"), grabFunction("okToLin"), grabFunction("oklab"), grabConst("okRgb"),
   grabFunction("shadeAt"), grabConst("mixOk"), grabFunction("advSeg"), grabConst("advCurve"), grabConst("advU"),
   grabFunction("slidePal"), grabConst("VR"), "const GRAY_C=0.035,rampCache=new Map();", grabFunction("rampFor"),
-  grabFunction("advColorPal"), grabConst("advFloor"), grabFunction("wrapPal"), grabFunction("advSlide"),
+  grabFunction("rampAdj"), grabConst("stopRamp"), grabFunction("advColorPal"), grabConst("advFloor"), grabFunction("wrapPal"), grabFunction("advSlide"),
   "function advPal(pal,t,A){const u=advU(t,A);return advSlide(advColorPal(pal,u,A),advCurve(A,u),A);}",
   "return {P, hex, advPal};",
 ].join("\n");
@@ -57,6 +57,11 @@ const cases = [
     A: { ...base, mode: "colors", loop: 100, cinterp: "step", stops: [[0.05, 0], [0.4, 1], [0.6, 3], [0.9, 4]] }, t: [0, 20, 45, 70, 95] },
   { name: "slide_own_curve", pal: P.redstone.map(hex), A: { ...base, mode: "slide", loop: 80, cinterp: "step", stops: [],
       pts: [[0.1, -0.2], [0.6, -0.9]] }, t: [0, 12, 40, 75] },
+  // The user's special Pulsing (SPECIAL_PULSE, workbench v218): per-stop contrast 6, loop 320.
+  { name: "special_pulsing", pal: ["#ff4f40", "#f07e00", "#96aa00", "#00c436", "#00bfe5", "#2184ff", "#a250ff", "#fa50c1"].map(hex),
+    A: { ...base, mode: "colors", loop: 320, cinterp: "smooth",
+      pts: [0, 1, 2, 3, 4, 5, 6, 7].flatMap(k => [[k / 8, -1], [(k + 0.5) / 8, 0]]),
+      stops: [0, 1, 2, 3, 4, 5, 6, 7].map(k => [(k + 0.5) / 8, k, 6, 0]) }, t: [0, 7, 20, 40, 100, 160, 250, 319] },
 ];
 const out = {};
 for (const c of cases) out[c.name] = c.t.map(t => ({ t, palette: advPal(c.pal, t, c.A).map(rgb => rgb.map(Math.round)) }));

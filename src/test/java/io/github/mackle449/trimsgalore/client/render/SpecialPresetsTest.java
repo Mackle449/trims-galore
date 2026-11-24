@@ -27,7 +27,7 @@ import org.junit.jupiter.api.Test;
  */
 class SpecialPresetsTest {
 	private static final int[][] RAINBOW8 = {
-		{237, 118, 103}, {206, 146, 0}, {124, 177, 69}, {0, 187, 167}, {0, 171, 237}, {151, 142, 247}, {216, 119, 192}, {237, 118, 103}};
+		{237, 118, 103}, {213, 141, 0}, {150, 170, 41}, {0, 187, 132}, {0, 182, 208}, {85, 161, 249}, {171, 135, 238}, {221, 117, 182}};
 
 	@Test
 	void rainbow8MatchesTheWorkbench() {
@@ -35,18 +35,45 @@ class SpecialPresetsTest {
 	}
 
 	@Test
-	void rainbowPulseMatchesTheWorkbench() throws IOException {
-		RainbowPulse pulse = new RainbowPulse(vanillaMaterials());
-		TrimPalette rainbow = SpecialPresets.RAINBOW8;
-		assertPalette(flat(99, 62, 81), pulse.palette(rainbow, 0), 1);
-		assertPalette(new int[][] {{255, 145, 125}, {255, 134, 114}, {237, 118, 103}, {204, 106, 91}, {183, 98, 85}, {162, 93, 83},
-			{130, 81, 73}, {99, 70, 64}}, pulse.palette(rainbow, 20), 1);
-		assertPalette(flat(83, 42, 32), pulse.palette(rainbow, 40), 1);
-		assertPalette(new int[][] {{199, 255, 244}, {97, 237, 208}, {0, 187, 167}, {0, 151, 154}, {0, 120, 143}, {0, 101, 121},
-			{0, 81, 96}, {0, 60, 72}}, pulse.palette(rainbow, 140), 1);
-		assertPalette(flat(52, 87, 138), pulse.palette(rainbow, 200), 1);
-		// One loop is 280 ticks.
-		assertEquals(pulse.palette(rainbow, 20), pulse.palette(rainbow, 300));
+	void rainbow8HuesAreDistinct() {
+		assertTrue(SpecialPresets.RAINBOW8.color(0) != SpecialPresets.RAINBOW8.color(7), "shade 0 and 7 differ");
+		assertEquals(8, java.util.stream.IntStream.range(0, 8).map(SpecialPresets.RAINBOW8::color).distinct().count());
+	}
+
+	@Test
+	void specialPulsingIsTheUsersPreset() throws IOException {
+		assertPalette(new int[][] {{255, 79, 64}, {240, 126, 0}, {150, 170, 0}, {0, 196, 54}, {0, 191, 229}, {33, 132, 255},
+			{162, 80, 255}, {250, 80, 193}}, SpecialPresets.SPECIAL_PULSING, 0);
+		StyleEffect.Pulsing e = SpecialPresets.specialPulsing(new StyleEffect.Pulsing(40, 7f));
+		assertEquals(320, e.periodTicks());
+		assertTrue(e.fade() && !e.loop() && e.smooth());
+		assertEquals(StyleEffect.Pulsing.Interp.SMOOTH, e.colorFade());
+		assertEquals(8, e.stops().size());
+		assertEquals(16, e.curve().size());
+		for (int k = 0; k < 8; k++) {
+			assertEquals(new StyleEffect.Pulsing.Stop((k + 0.5) / 8, k, 6, 0), e.stops().get(k));
+			assertEquals(new StyleEffect.Pulsing.Point(k / 8.0, -1), e.curve().get(2 * k));
+			assertEquals(new StyleEffect.Pulsing.Point((k + 0.5) / 8, 0), e.curve().get(2 * k + 1));
+		}
+		assertEquals(e, SpecialPresets.settings(new StyleEffect.Pulsing(40, 7f)));
+		// special Pulsing at a few ticks = the workbench's advPal (fixtures: tools/pulse-fixtures.mjs, case special_pulsing)
+		PulseTimelineTest.checkFixture(new RainbowPulse(SpecialPresets.MATERIALS, vanillaMaterials()), "special_pulsing",
+			SpecialPresets.SPECIAL_PULSING, e);
+	}
+
+	@Test
+	void generatedRampsNeverUseLapisAsTemplate() throws IOException {
+		RainbowPulse pulse = new RainbowPulse(SpecialPresets.MATERIALS, vanillaMaterials());
+		TrimPalette lapis = vanillaMaterials().get(SpecialPresets.MATERIALS.indexOf("lapis"));
+		for (int k = 0; k < 8; k++) { // lapis' own colors and a hue sweep
+			assertTrue(!"lapis".equals(pulse.templateFor(lapis.color(k))), "lapis shade " + k);
+		}
+		for (int h = 0; h < 360; h += 5) {
+			double a = Math.toRadians(h);
+			for (double l : new double[] {0.4, 0.6, 0.8}) {
+				assertTrue(!"lapis".equals(pulse.templateFor(SpecialPresets.fromOklab(l, 0.12 * Math.cos(a), 0.12 * Math.sin(a)))), "hue " + h);
+			}
+		}
 	}
 
 	@Test
@@ -125,8 +152,12 @@ class SpecialPresetsTest {
 		assertEquals(magmatic, SpecialPresets.settings(magmatic));
 		assertEquals(LavaShading.Range.FULL, SpecialPresets.range(magmatic, true), "special Magmatic spans 0 to 7");
 		assertEquals(LavaShading.Range.MAGMATIC, SpecialPresets.range(magmatic, false));
-		assertEquals(LavaShading.Range.FULL, SpecialPresets.range(gateway, true), "special Gateway = the Gateway defaults");
-		assertEquals(LavaShading.Range.FULL, SpecialPresets.range(gateway, false));
+		assertEquals(LavaShading.Range.FULL, SpecialPresets.range(gateway, true), "special Gateway keeps 0..7");
+		StyleEffect.AnimatedTexture standard = new StyleEffect.AnimatedTexture(Identifier.withDefaultNamespace("block/nether_portal"), 1f, 11, 1, 6, true);
+		StyleEffect.AnimatedTexture special = (StyleEffect.AnimatedTexture) SpecialPresets.presetSettings(standard);
+		assertEquals(0, special.lightestShade());
+		assertEquals(7, special.darkestShade());
+		assertEquals(new LavaShading.Range(1, 6), LavaShading.Range.of(standard));
 	}
 
 	// ---- helpers ----
