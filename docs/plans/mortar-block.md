@@ -19,7 +19,7 @@ Replaces the crafting-grid mortar item (`MortarRecipe` family: blend, style, glo
   `client/mortar/MortarRenderer` + `MortarSpin`.
 - Look (user, approved in the workbench 2026-11-23): bowl = vanilla `block/deepslate_tiles` read at runtime; the flint-toned
   pestle is its own extra model (`models/block/mortar_pestle.json`). Items stand upright (FIXED, 4 px) as spokes on the floor
-  and lose whole pixels of height as the grind progresses (nothing below the 1 px base). A client-only spring spins
+  and sink into the floor in whole pixels as the grind progresses (cropped at the floor, `FloorCrop`; nothing below the 1 px base). A client-only spring spins
   pestle + items (+1 turn + 137.5 deg per step, per block entity).
 - Only mortar ingredients go into the bowl (materials, dust, additives, glow ink sac, stylish gem); anything else is
   used as usual. Changing the contents restarts the grind. Refusal lines: at most one per player per second.

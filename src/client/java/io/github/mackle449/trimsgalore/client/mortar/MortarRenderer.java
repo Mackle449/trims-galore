@@ -31,8 +31,9 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * Draws the mortar's pestle (an extra block model, so it can turn) and the bowl's items: upright (vanilla extruded
- * thickness, FIXED), quarter size, standing on the floor as spokes. Grind progress shows as the items losing whole
- * pixels of height from the top (the floor stays put, so nothing is ever drawn below the 1 px base). Pestle and
+ * thickness, FIXED), quarter size, standing on the floor as spokes. Grind progress sinks them into the floor in whole
+ * pixels; their baked quads are cropped at the floor ({@link FloorCrop}) so nothing is drawn below the base. A
+ * model with no quads (special-rendered) is drawn unsunk instead. Pestle and
  * items share one spin about the bowl's center ({@link MortarSpin}, kept per block entity, client only).
  */
 public class MortarRenderer implements BlockEntityRenderer<MortarBlockEntity, MortarRenderer.State> {
@@ -41,7 +42,6 @@ public class MortarRenderer implements BlockEntityRenderer<MortarBlockEntity, Mo
 	private static final float FLOOR = PX;
 	private static final float OUT = 2 * PX;
 	private static final float SIZE = 0.25F;
-	private static final int HEIGHT_PX = 4;
 
 	private static final Map<MortarBlockEntity, MortarSpin> SPINS = new WeakHashMap<>();
 
@@ -60,8 +60,8 @@ public class MortarRenderer implements BlockEntityRenderer<MortarBlockEntity, Mo
 	public static class State extends BlockEntityRenderState {
 		public List<ItemStackRenderState> items = List.of();
 		public List<BlockStateModelPart> pestle = List.of();
-		/** Whole pixels the items have lost from the top (0..3). */
-		public int sunk;
+		/** Whole pixels each item has sunk into the floor (0..3; 0 for a model that can't be cropped). */
+		public List<Integer> sunk = List.of();
 		public float spinDegrees;
 	}
 
@@ -76,15 +76,18 @@ public class MortarRenderer implements BlockEntityRenderer<MortarBlockEntity, Mo
 		BlockEntityRenderer.super.extractRenderState(mortar, state, partialTick, camera, breakProgress);
 		int seed = (int) mortar.getBlockPos().asLong();
 		List<ItemStackRenderState> items = new ArrayList<>();
+		List<Integer> sunk = new ArrayList<>();
+		int steps = mortar.steps();
+		int sink = FloorCrop.sink(mortar.progress(), steps);
 		List<ItemStack> contents = mortar.contents();
 		for (int i = 0; i < contents.size(); i++) {
 			ItemStackRenderState item = new ItemStackRenderState();
 			itemModelResolver.updateForTopItem(item, contents.get(i), ItemDisplayContext.FIXED, mortar.getLevel(), null, seed + i);
 			items.add(item);
+			sunk.add(!item.isEmpty() && FloorCrop.crop(item, sink) ? sink : 0);
 		}
 		state.items = items;
-		int steps = mortar.steps();
-		state.sunk = steps == 0 ? 0 : Math.min(HEIGHT_PX - 1, mortar.progress() * HEIGHT_PX / steps);
+		state.sunk = sunk;
 
 		BlockStateModel model = Minecraft.getInstance().getModelManager().getModel(PESTLE);
 		List<BlockStateModelPart> parts = new ArrayList<>();
@@ -112,19 +115,18 @@ public class MortarRenderer implements BlockEntityRenderer<MortarBlockEntity, Mo
 			pose.popPose();
 		}
 		int n = state.items.size();
-		float size = SIZE * (HEIGHT_PX - state.sunk) / HEIGHT_PX;
 		for (int i = 0; i < n; i++) {
 			ItemStackRenderState item = state.items.get(i);
 			if (item.isEmpty()) {
 				continue;
 			}
 			pose.pushPose();
-			pose.translate(0.0F, FLOOR + size / 2.0F, 0.0F);
+			pose.translate(0.0F, FLOOR + SIZE / 2.0F - state.sunk.get(i) * PX, 0.0F);
 			pose.rotateDegrees(Axis.YP, i * 360.0F / n + 20.0F);
 			if (n > 1) {
 				pose.translate(OUT, 0.0F, 0.0F);
 			}
-			pose.scale(size, size, size);
+			pose.scale(SIZE, SIZE, SIZE);
 			item.submit(pose, collector, state.lightCoords, OverlayTexture.NO_OVERLAY, 0);
 			pose.popPose();
 		}
