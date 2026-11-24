@@ -50,9 +50,9 @@ be locked behind certain knowledge levels").
 - **No interaction without knowledge (user, 2026-11-16; replaces "only crafting is gated"):** a player below an
   item's or block's level can't use it (scope settled by the user; feedback = action bar "Needs knowledge N" plus a
   soft fail sound):
-  - Blocks: using the Trimming Station (11) or Dust Tuner (12) doesn't open it; the action bar says
+  - Blocks: using the Trimming Station (9) or Dust Tuner (10) doesn't open it; the action bar says
     "Needs knowledge N".
-  - Smithing: a dust whose style (or glow) is above the player's level, or a blank/written template below 11, gives
+  - Smithing: a dust whose style (or glow) is above the player's level, or a blank/written template below 9, gives
     no result.
   - Mortar, glow and stylish gem recipes: no result for a style the player can't use yet (as above).
   - Tuner: locked journal entries, styles and tune armor can't be picked.
@@ -64,14 +64,15 @@ be locked behind certain knowledge levels").
 
   | Knowledge | Unlocks |
   |---|---|
-  | 0 | Journal, mortar and pestle, material dust |
-  | 2 | Special (stylish gem) dust |
+  | 0 | Journal, mortar and pestle, material dust, stylish gem and special dust |
   | 4 | Glow add-on |
   | 6 | Oozing (`trimsgalore:slime`) |
-  | 10 | Pulsing, Twinkling, Magmatic |
-  | 11 | Trimming Station and blank templates (custom designs) |
-  | 12 | Echoing; Dust Tuner (free palettes and tune armor) |
-  | 15 | Gateway, Voided; tuner advanced options |
+  | 8 | Pulsing, Twinkling, Magmatic |
+  | 9 | Trimming Station and blank templates (custom designs) |
+  | 10 | Dust Tuner (free palettes) |
+  | 11 | Echoing |
+  | 12 | Gateway |
+  | 13 | Voided |
 
 ## Journal screen (user, 2026-11-15; reworked 2026-11-20)
 - A two-page book spread (vanilla page mirrored, `textures/gui/journal_spread.png`; item sprite `trimming_journal.png`) with

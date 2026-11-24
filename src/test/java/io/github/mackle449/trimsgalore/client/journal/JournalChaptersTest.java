@@ -37,7 +37,13 @@ class JournalChaptersTest {
 			JsonArray ingredients = recipe.getAsJsonArray("ingredients");
 			assertEquals("minecraft:" + e.getKey() + "_armor_trim_smithing_template", ingredients.get(0).getAsString());
 			assertEquals("minecraft:" + e.getValue(), first(ingredients.get(1)), "block of " + e.getKey());
-			assertTrue(ingredients.toString().contains("trimsgalore:trim_shards"), "shards in " + e.getKey());
+			long shards = 0;
+			for (JsonElement ingredient : ingredients) {
+				if (!ingredient.isJsonArray() && ingredient.getAsString().equals("trimsgalore:trim_shards")) {
+					shards++;
+				}
+			}
+			assertEquals(2, shards, "shard copies take two trim shards (the page shows two): " + e.getKey());
 			assertEquals(2, recipe.getAsJsonObject("result").get("count").getAsInt());
 		}
 	}

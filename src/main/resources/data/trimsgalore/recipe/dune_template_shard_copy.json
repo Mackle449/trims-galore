@@ -4,6 +4,7 @@
 	"ingredients": [
 		"minecraft:dune_armor_trim_smithing_template",
 		"minecraft:sandstone",
+		"trimsgalore:trim_shards",
 		"trimsgalore:trim_shards"
 	],
 	"result": {

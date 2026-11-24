@@ -1,22 +1,22 @@
 {
 	"recipes": {
-		"trimsgalore:blank_trim_template": 11,
-		"trimsgalore:copy_trim_template": 11,
-		"trimsgalore:design_trim": 11
+		"trimsgalore:blank_trim_template": 9,
+		"trimsgalore:copy_trim_template": 9,
+		"trimsgalore:design_trim": 9
 	},
 	"styles": {
 		"trimsgalore:slime": 6,
-		"trimsgalore:pulsing": 10,
-		"trimsgalore:twinkling": 10,
-		"trimsgalore:magmatic": 10,
-		"trimsgalore:echoing": 12,
-		"trimsgalore:gateway": 15,
-		"trimsgalore:voided": 15
+		"trimsgalore:pulsing": 8,
+		"trimsgalore:twinkling": 8,
+		"trimsgalore:magmatic": 8,
+		"trimsgalore:echoing": 11,
+		"trimsgalore:gateway": 12,
+		"trimsgalore:voided": 13
 	},
 	"glow": 4,
-	"special": 2,
+	"special": 0,
 	"features": {
-		"trimsgalore:trimming_station": 11,
-		"trimsgalore:dust_tuner": 12
+		"trimsgalore:trimming_station": 9,
+		"trimsgalore:dust_tuner": 10
 	}
 }
