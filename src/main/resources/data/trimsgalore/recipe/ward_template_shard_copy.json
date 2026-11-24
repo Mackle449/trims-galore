@@ -4,6 +4,7 @@
 	"ingredients": [
 		"minecraft:ward_armor_trim_smithing_template",
 		"minecraft:cobbled_deepslate",
+		"trimsgalore:trim_shards",
 		"trimsgalore:trim_shards"
 	],
 	"result": {

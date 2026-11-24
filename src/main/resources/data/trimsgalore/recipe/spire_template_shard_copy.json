@@ -4,6 +4,7 @@
 	"ingredients": [
 		"minecraft:spire_armor_trim_smithing_template",
 		"minecraft:purpur_block",
+		"trimsgalore:trim_shards",
 		"trimsgalore:trim_shards"
 	],
 	"result": {

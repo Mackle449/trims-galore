@@ -4,6 +4,7 @@
 	"ingredients": [
 		"minecraft:rib_armor_trim_smithing_template",
 		"minecraft:netherrack",
+		"trimsgalore:trim_shards",
 		"trimsgalore:trim_shards"
 	],
 	"result": {

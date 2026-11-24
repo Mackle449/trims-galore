@@ -83,26 +83,26 @@ public class KnowledgeGameTests {
 	}
 
 	@GameTest
-	public void stationRefusesBelowLevelEleven(GameTestHelper helper) {
+	public void stationRefusesBelowLevelNine(GameTestHelper helper) {
 		BlockPos pos = new BlockPos(1, 2, 1);
 		helper.setBlock(pos, TrimmingStations.BLOCK);
-		ServerPlayer low = Knows.player(helper, 10);
+		ServerPlayer low = Knows.player(helper, 8);
 		helper.useBlock(pos, low);
-		helper.assertTrue(!(low.containerMenu instanceof TrimmingStationMenu), "opened at 10");
-		ServerPlayer enough = Knows.player(helper, 11);
+		helper.assertTrue(!(low.containerMenu instanceof TrimmingStationMenu), "opened at 8");
+		ServerPlayer enough = Knows.player(helper, 9);
 		helper.useBlock(pos, enough);
-		helper.assertTrue(enough.containerMenu instanceof TrimmingStationMenu, "did not open at 11");
+		helper.assertTrue(enough.containerMenu instanceof TrimmingStationMenu, "did not open at 9");
 		helper.succeed();
 	}
 
 	@GameTest
-	public void blankTemplateCraftsFromAnyTemplateAtLevelEleven(GameTestHelper helper) {
+	public void blankTemplateCraftsFromAnyTemplateAtLevelNine(GameTestHelper helper) {
 		Item o = Items.CRYING_OBSIDIAN;
 		for (Item template : TEMPLATES) {
-			ItemStack out = craft(helper, Knows.player(helper, 11), null, o, null, o, template, o, null, o, null);
+			ItemStack out = craft(helper, Knows.player(helper, 9), null, o, null, o, template, o, null, o, null);
 			helper.assertTrue(out.is(TrimsGaloreItems.BLANK_TRIM_TEMPLATE) && out.getCount() == 1, template + " gave " + out);
 		}
-		helper.assertTrue(craft(helper, Knows.player(helper, 10), null, o, null, o, TEMPLATES.getFirst(), o, null, o, null).isEmpty(), "crafted at 10");
+		helper.assertTrue(craft(helper, Knows.player(helper, 8), null, o, null, o, TEMPLATES.getFirst(), o, null, o, null).isEmpty(), "crafted at 8");
 		helper.assertTrue(craft(helper, Knows.player(helper, 100), o, o, o, o, TEMPLATES.getFirst(), o, o, o, o).isEmpty(), "filled corners still matched");
 		helper.succeed();
 	}
@@ -148,7 +148,7 @@ public class KnowledgeGameTests {
 		ItemStack o = new ItemStack(Items.CRYING_OBSIDIAN);
 		var gated = net.minecraft.world.level.block.CrafterBlock.getPotentialResults(helper.getLevel(), net.minecraft.world.item.crafting.CraftingInput.of(3, 3,
 			List.of(ItemStack.EMPTY, o, ItemStack.EMPTY, o, new ItemStack(TEMPLATES.getFirst()), o, ItemStack.EMPTY, o, ItemStack.EMPTY)));
-		helper.assertTrue(gated.isEmpty(), "the level-11 blank template autocrafted");
+		helper.assertTrue(gated.isEmpty(), "the level-9 blank template autocrafted");
 		helper.succeed();
 	}
 
@@ -160,7 +160,7 @@ public class KnowledgeGameTests {
 		ItemStack voided = goldDust();
 		voided.set(TrimsGaloreComponents.STYLE, new TrimStyleComponent(helper.getLevel().registryAccess().lookupOrThrow(TrimStyle.KEY)
 			.getOrThrow(ResourceKey.create(TrimStyle.KEY, TrimsGalore.id("voided")))));
-		for (int[] c : new int[][] {{11, 0}, {15, 1}}) {
+		for (int[] c : new int[][] {{9, 0}, {13, 1}}) {
 			ServerPlayer player = Knows.player(helper, c[0]);
 			SmithingMenu menu = new SmithingMenu(1, player.getInventory(), ContainerLevelAccess.create(helper.getLevel(), BlockPos.ZERO));
 			menu.getSlot(SmithingMenu.TEMPLATE_SLOT).set(written.copy());
