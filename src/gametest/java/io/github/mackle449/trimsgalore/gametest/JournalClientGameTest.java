@@ -35,10 +35,12 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.equipment.trim.TrimMaterials;
 
 /**
- * Screenshots of the trimming journal for review by eye at knowledge 18: the home contents, the Styles category, the
- * Echoing entry, a multi-spread entry (Writing and Copying), the saved-dust list and three saved-dust detail pages.
- * Assertions are light: the item's use opens a {@link JournalScreen}, the synced levels reach the client, the saved
- * dust reaches the client, "Save held dust" really saves on the server, and the shots differ from one another.
+ * Screenshots of the trimming journal for review by eye at knowledge 18: the home contents, a chapter contents page,
+ * entries (Echoing, Writing and Copying, Glowing Dust, Copying Templates), the saved-dust and saved-design pages and
+ * three saved-dust detail pages. The book is one continuous list of pages. Assertions are light: the item's use opens
+ * a {@link JournalScreen}, the synced levels reach the client, the saved dust reaches the client, "Save held dust"
+ * really saves on the server, the shots differ from one another, and real clicks walk the book (next from home reaches
+ * a chapter page, a chapter's link opens its entry, the Saved designs link, the next arrow turns one page).
  * Written to {@code build/run/clientGameTest/journal-screenshots}. Local only (not part of {@code ./gradlew build}).
  */
 public class JournalClientGameTest implements FabricClientGameTest {
@@ -132,18 +134,35 @@ public class JournalClientGameTest implements FabricClientGameTest {
 		}
 
 		PixelImage contents = shot(context, dir, "journal_home", s -> s.goHome());
-		shot(context, dir, "journal_category_styles", s -> s.goCategory("styles"));
+		shot(context, dir, "journal_chapter_styles", s -> s.goCategory("styles"));
 		shot(context, dir, "journal_entry_echoing", s -> s.goEntry("styles", "echoing"));
-		shot(context, dir, "journal_entry_multi_1", s -> s.goEntry("station", "write"));
-		shot(context, dir, "journal_entry_multi_2", s -> s.goSpread(1));
+		shot(context, dir, "journal_entry_write_1", s -> s.goEntry("station", "write"));
+		shot(context, dir, "journal_entry_write_2", s -> s.goSpread(s.position() + 1));
 		shot(context, dir, "journal_entry_saved_dusts", s -> s.goEntry("journal", "saved_dusts"));
 		shot(context, dir, "journal_run_1", s -> s.goEntry("journal", "knowledge"));
-		shot(context, dir, "journal_run_2", s -> s.goSpread(1));
-		shot(context, dir, "journal_category_extras", s -> s.goCategory("extras"));
+		shot(context, dir, "journal_run_2", s -> s.goSpread(s.position() + 1));
+		shot(context, dir, "journal_chapter_extras", s -> s.goCategory("extras"));
 		shot(context, dir, "journal_entry_coal", s -> s.goEntry("extras", "coal"));
+		shot(context, dir, "journal_entry_glow", s -> s.goEntry("extras", "glow"));
+		shot(context, dir, "journal_entry_copies", s -> s.goEntry("extras", "copies"));
+		shot(context, dir, "journal_chapter_tuner", s -> s.goCategory("tuner"));
+		shot(context, dir, "journal_entry_retune", s -> s.goEntry("tuner", "retune"));
 		PixelImage dusts = shot(context, dir, "journal_saved_dusts", s -> s.goDusts());
-		if (context.computeOnClient(mc -> ((JournalScreen) mc.gui.screen()).spreads()) < 2) {
-			failures.add("the saved-dust view should have a dust spread and a design spread");
+		shot(context, dir, "journal_saved_designs", s -> s.goDesigns());
+		String lastView = context.computeOnClient(mc -> {
+			JournalScreen screen = (JournalScreen) mc.gui.screen();
+			screen.goSpread(screen.spreads() - 1);
+			return screen.view();
+		});
+		if (!lastView.startsWith("DESIGNS")) {
+			failures.add("the last page of the book should be the saved designs, got " + lastView);
+		}
+		String dustsView = context.computeOnClient(mc -> {
+			((JournalScreen) mc.gui.screen()).goDusts();
+			return ((JournalScreen) mc.gui.screen()).view();
+		});
+		if (!dustsView.startsWith("DUSTS")) {
+			failures.add("goDusts did not reach the saved dusts: " + dustsView);
 		}
 		shot(context, dir, "journal_entry_tree", s -> {
 			s.goDusts();
@@ -176,24 +195,48 @@ public class JournalClientGameTest implements FabricClientGameTest {
 		}
 		shot(context, dir, "journal_saved_dusts_after_save", s -> s.goDusts());
 
-		// Real mouse input: click the first contents link, then the next-page arrow of an entry run.
+		// Real mouse input, through the whole book: next from home, a chapter's entry link, the saved-designs link, a page turn.
 		context.runOnClient(mc -> ((JournalScreen) mc.gui.screen()).goHome());
 		context.waitTicks(3);
+		click(context, 290, 194, InputConstants.MOUSE_BUTTON_LEFT);
+		String afterNext = view(context);
+		notes.add("next from home: " + afterNext);
+		if (!afterNext.startsWith("CHAPTER ")) {
+			failures.add("next from the home page should reach a chapter's contents page: " + afterNext);
+		}
 		click(context, 174 + 30, 36 + 6, InputConstants.MOUSE_BUTTON_LEFT);
-		String afterLink = context.computeOnClient(mc -> ((JournalScreen) mc.gui.screen()).view());
-		notes.add("after clicking the first contents link: " + afterLink);
-		if (!afterLink.startsWith("CATEGORY")) {
-			failures.add("clicking a contents link did not open its category: " + afterLink);
+		String afterEntryLink = view(context);
+		notes.add("after clicking the first entry link: " + afterEntryLink);
+		if (!afterEntryLink.startsWith("ENTRY ")) {
+			failures.add("clicking a chapter's entry link did not open the entry: " + afterEntryLink);
+		}
+		context.runOnClient(mc -> ((JournalScreen) mc.gui.screen()).goHome());
+		context.waitTicks(3);
+		click(context, 174 + 30, 34 + 7 * 16 + 4 + 16 + 6, InputConstants.MOUSE_BUTTON_LEFT);
+		String afterDesigns = view(context);
+		notes.add("after clicking Saved designs: " + afterDesigns);
+		if (!afterDesigns.startsWith("DESIGNS")) {
+			failures.add("clicking the Saved designs link did not open the designs: " + afterDesigns);
 		}
 		context.runOnClient(mc -> ((JournalScreen) mc.gui.screen()).goEntry("station", "write"));
 		context.waitTicks(3);
+		int before = context.computeOnClient(mc -> ((JournalScreen) mc.gui.screen()).position());
 		click(context, 290, 194, InputConstants.MOUSE_BUTTON_LEFT);
-		String afterArrow = context.computeOnClient(mc -> ((JournalScreen) mc.gui.screen()).view());
-		notes.add("after clicking the next arrow: " + afterArrow);
-		if (!afterArrow.endsWith("/1")) {
-			failures.add("clicking the next-page arrow did not turn the page: " + afterArrow);
+		int after = context.computeOnClient(mc -> ((JournalScreen) mc.gui.screen()).position());
+		notes.add("next arrow: " + before + " -> " + after);
+		if (after != before + 1) {
+			failures.add("clicking the next-page arrow did not turn one page: " + before + " -> " + after);
+		}
+		click(context, 28, 194, InputConstants.MOUSE_BUTTON_LEFT);
+		int back = context.computeOnClient(mc -> ((JournalScreen) mc.gui.screen()).position());
+		if (back != before) {
+			failures.add("clicking the previous-page arrow did not turn back: " + after + " -> " + back);
 		}
 		notes.add("screenshots in " + dir);
+	}
+
+	private String view(ClientGameTestContext context) {
+		return context.computeOnClient(mc -> ((JournalScreen) mc.gui.screen()).view());
 	}
 
 	/** Moves the real cursor to book units (bx, by) and clicks {@code button} (an InputConstants.MOUSE_BUTTON_* id; 26.3 LEFT=1). */

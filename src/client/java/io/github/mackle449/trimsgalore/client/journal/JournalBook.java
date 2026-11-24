@@ -63,8 +63,8 @@ public final class JournalBook {
 	}
 
 	public sealed interface Page {
-		/** Flowing text (lang key); {@code flavor} is an in-world line above it (lang key); {@code pic} folds under it or becomes a spot page. */
-		record Text(String key, Optional<String> flavor, Optional<Pic> pic) implements Page {
+		/** Flowing text (lang key); {@code pic} folds under it or becomes a spot page. */
+		record Text(String key, Optional<Pic> pic) implements Page {
 		}
 
 		/** A big picture with a caption (lang key). */
@@ -80,7 +80,7 @@ public final class JournalBook {
 	public record Entry(String id, Icon icon, Level level, String title, List<Page> pages, boolean continues) {
 	}
 
-	public record Category(String id, Icon icon, Level level, String title, String flavor, String intro, List<Entry> entries) {
+	public record Category(String id, Icon icon, Level level, String title, String intro, List<Entry> entries) {
 		/** The indexes of the run (a maximal chain of entries linked by {@code continues}) that contains entry {@code index}. */
 		public List<Integer> run(int index) {
 			int from = index;
@@ -156,7 +156,7 @@ public final class JournalBook {
 				log.accept("Skipped a journal entry in " + id + ": " + e.getMessage());
 			}
 		}
-		return new Category(id, icon(o), level(o), string(o, "title"), string(o, "flavor"), string(o, "intro"), List.copyOf(entries));
+		return new Category(id, icon(o), level(o), string(o, "title"), string(o, "intro"), List.copyOf(entries));
 	}
 
 	private static Entry entry(JsonObject o, Consumer<String> log, String category) {
@@ -185,7 +185,7 @@ public final class JournalBook {
 
 	private static Page page(JsonObject o, Consumer<String> log) {
 		return switch (string(o, "type")) {
-			case "text" -> new Page.Text(string(o, "text"), optString(o, "flavor"), o.has("pic") ? Optional.of(pic(obj(o, "pic"))) : Optional.empty());
+			case "text" -> new Page.Text(string(o, "text"), o.has("pic") ? Optional.of(pic(obj(o, "pic"))) : Optional.empty());
 			case "spot" -> new Page.Spot(pic(obj(o, "pic")), optString(o, "caption"));
 			case "recipe" -> new Page.Recipe(string(o, "recipe"));
 			default -> throw new IllegalArgumentException("unknown page type " + string(o, "type"));
