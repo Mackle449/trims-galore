@@ -2,7 +2,7 @@
 _Updated: 2026-11-24 - at most 45 lines; update in place, don't append._
 
 ## Goal right now
-Progression (`docs/plans/progression-roadmap.md`): advancements (PR #98 in review), then in-game checks once clients render.
+Progression (`docs/plans/progression-roadmap.md`): in-game checks once clients render (journal, mortar, advancements all unseen in game).
 
 ## Decisions for this phase (and why)
 - Cosmetics (user, 2026-11-10/11): every look change goes to the workbench artifact first (mockups artifact-only);
@@ -26,13 +26,14 @@ Progression (`docs/plans/progression-roadmap.md`): advancements (PR #98 in revie
 - 2026-11-22 (user, v190 mocked, awaiting OK): design pixels clip to the worn armor's texture alpha; editor dims
   cells the armor lacks; station armor cycle + chainmail/turtle; echoing blooms toward the sound (`hitPoint`) (#85).
 ## Done (newest first, keep the last few)
+- 2026-11-24 #98 advancements: 30 JSONs, triggers grind_dust/journal_save/write_design/grind_trim/tune_dust/
+  knowledge_count/special_set (TrimsGaloreTriggers); full-set + knowledge checks every 10 ticks. #99 mortar nits.
 - 2026-11-24 #97 mortar look: deepslate_tiles bowl (runtime), flint pestle extra model spun by MortarRenderer
-  (client WeakHashMap spring), upright spoke items sinking 1 px/step cropped at the floor (FloorCrop); review nits #99.
+  (client WeakHashMap spring), upright spoke items sinking 1 px/step cropped at the floor (FloorCrop).
 - 2026-11-24 #96 journal port: one continuous book (home -> chapter contents + entries -> saved dusts/designs),
   shard 15% / gem 3% chest loot, trimmed_loot GameTest fixed (skip only REPLACED tables). Not yet seen in game.
 ## Next
-1. PR #98 advancements: build green (30 JSONs; triggers grind_dust/journal_save/write_design/grind_trim/tune_dust/
-   knowledge_count/special_set; full-set check every 10 ticks). Review, then user's merge OK. Titles are settled.
+1. Open nits from #98 review: Keepsake also fires on design save (spec: dust); k18 counts any patterns.
 2. PR #94 (black-frame guard, suite wrapper) waits on the user's client test after a reboot (clients render black
    since ~18:16 on 11-23). Then in game: journal flow, tuner, station, Voided, Iris, twinkling. Test pack: Museum
    `datapacks/tg_checklist` (`/function tg:checklist`, `tg:sets`).
