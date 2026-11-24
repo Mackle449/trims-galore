@@ -2,7 +2,10 @@
 	"parent": "trimsgalore:nether",
 	"display": {
 		"icon": {
-			"id": "minecraft:magma_cream"
+			"id": "trimsgalore:trimming_dust",
+			"components": {
+				"trimsgalore:style": "trimsgalore:magmatic"
+			}
 		},
 		"title": {
 			"translate": "advancements.trimsgalore.set_magmatic.title"

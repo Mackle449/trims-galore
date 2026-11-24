@@ -2,7 +2,16 @@
 	"parent": "trimsgalore:nether",
 	"display": {
 		"icon": {
-			"id": "minecraft:echo_shard"
+			"id": "trimsgalore:trimming_dust",
+			"components": {
+				"trimsgalore:dust": [
+					{
+						"material": "minecraft:amethyst",
+						"weight": 840
+					}
+				],
+				"trimsgalore:style": "trimsgalore:echoing"
+			}
 		},
 		"title": {
 			"translate": "advancements.trimsgalore.echo.title"

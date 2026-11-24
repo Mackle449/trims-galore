@@ -2,7 +2,21 @@
 	"parent": "trimsgalore:dust",
 	"display": {
 		"icon": {
-			"id": "minecraft:iron_chestplate"
+			"id": "minecraft:iron_chestplate",
+			"components": {
+				"trimsgalore:trim": {
+					"pattern": "minecraft:coast",
+					"palette": {
+						"type": "blend",
+						"composition": [
+							{
+								"material": "minecraft:gold",
+								"weight": 840
+							}
+						]
+					}
+				}
+			}
 		},
 		"title": {
 			"translate": "advancements.trimsgalore.trim.title"

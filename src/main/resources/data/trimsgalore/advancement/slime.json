@@ -2,7 +2,16 @@
 	"parent": "trimsgalore:dust",
 	"display": {
 		"icon": {
-			"id": "minecraft:slime_ball"
+			"id": "trimsgalore:trimming_dust",
+			"components": {
+				"trimsgalore:dust": [
+					{
+						"material": "minecraft:emerald",
+						"weight": 840
+					}
+				],
+				"trimsgalore:style": "trimsgalore:slime"
+			}
 		},
 		"title": {
 			"translate": "advancements.trimsgalore.slime.title"
