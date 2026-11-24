@@ -23,20 +23,19 @@ Progression (`docs/plans/progression-roadmap.md`): in-game checks once clients r
   that style's advancement; hidden capstone for all seven.
 - Mortar look (user, 2026-11-23, workbench v205): deepslate-tiles bowl (runtime vanilla texture), flint pestle 2x8x2
   with hand-placed face uvs, items upright quarter-scale spokes sinking per grind, pestle+items spin 1 turn+137.5deg.
-- 2026-11-22 (user, v190 mocked, awaiting OK): design pixels clip to the worn armor's texture alpha; editor dims
-  cells the armor lacks; station armor cycle + chainmail/turtle; echoing blooms toward the sound (`hitPoint`) (#85).
 ## Done (newest first, keep the last few)
+- 2026-11-24 #104 tuner batch v212-v218 (snap, fade layout, 3D armor cycle, no-lapis ramps, user special Pulsing,
+  RAINBOW8 k/8, gateway 1..6); #103 v190 port (ArmorCoverage reads/downsamples armor alpha, never blocks on a read
+  failure; station armor cycle; Echoing hitPoint; heard steps keep x0.6). All unseen in game.
 - 2026-11-24 #102 advancement icons = styled dust items (components); unseen in game.
 - 2026-11-24 #101 color stops = [u, shade, con, bri] (ints +-20, omitted when 0; wire 4 doubles/pair); tuner
   Advanced Contrast/Brightness rows + adjusted-ramp preview; rainbow preset unadjusted. #100, #99, #98 advancements, #97.
 - 2026-11-24 #96 journal port: one continuous book (home -> chapter contents + entries -> saved dusts/designs),
   shard 15% / gem 3% chest loot, trimmed_loot GameTest fixed (skip only REPLACED tables). Not yet seen in game.
 ## Next
-1. Workers `tuner-batch` (v212-v218: snapping + toggle, slide->colors layout, 3D Armor picker, no lapis ramps, user's
-   special Pulsing, 8-hue Oozing rainbow, Gateway 1..6) and `v190-port` (station clipping/dimming/armor cycle, Echoing
-   hitPoint). Specs + reference `workbench-v218.html` in `.git/lean/specs/`. Nit: k18 counts any patterns.
+1. Nit: k18 counts any patterns. Snap radius: game strict < radius (workbench < radius+1, harmless).
 2. PR #94 waits on the user's client test (clients black since 11-23), then in-game checks (Museum tg_checklist).
-3. JEI later. Workbench v218: https://claude.ai/artifact/GYzpwdBMmn2zx4cJGn34gx
+3. JEI later. Workbench v219: https://claude.ai/artifact/GYzpwdBMmn2zx4cJGn34gx
 ## Gotchas / don'ts
 - See `docs/claude/architecture.md` (data, wire ids, mixins, tests; <= 80 lines). Client GameTest screenshots live
   in the worker's worktree (wiped by the next run, removed at merge): review first.
