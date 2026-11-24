@@ -53,7 +53,7 @@ Workbench v127.
 
 ## Advancements (implemented 2026-11-24; tree = workbench Advancements tab v207)
 One "Trims Galore" tab, `data/trimsgalore/advancement/*.json` (30), deepslate background, titles in `lang/en_us.json`. Levels are no gates.
-Custom triggers (`advancement/TrimsGaloreTriggers`): `grind_dust` (styles/glow/special), `journal_save`, `write_design`, `grind_trim`,
+Custom triggers (`advancement/TrimsGaloreTriggers`): `grind_dust` (styles/glow/special), `journal_save` (kind dust|design), `write_design`, `grind_trim`,
 `tune_dust` (action craft|modify), `knowledge_count` (min), `special_set` (style; worn-armor check every 10 ticks, no mixin).
 Vanilla: `inventory_changed` (template, journal, mortar, blank), `recipe_crafted` (Fresh Threads = the 18 dust_trim recipes; Copycat = copy recipe + written ingredient).
 Tests: `AdvancementDataTest` (JUnit: parents, lang keys), `AdvancementGameTests`.

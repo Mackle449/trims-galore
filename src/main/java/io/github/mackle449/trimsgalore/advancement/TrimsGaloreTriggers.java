@@ -28,7 +28,8 @@ import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
  * <ul>
  * <li>{@code trimsgalore:grind_dust}: a mortar grind gave dust; conditions {@code styles} (any of; empty = any),
  * {@code glow}, {@code special}.</li>
- * <li>{@code trimsgalore:journal_save}: a dust or design was saved in the journal.</li>
+ * <li>{@code trimsgalore:journal_save}: a dust or design was saved in the journal; condition
+ * {@code kind} ({@code dust} | {@code design}).</li>
  * <li>{@code trimsgalore:write_design}: a design was written at the Trimming Station.</li>
  * <li>{@code trimsgalore:grind_trim}: a trimmed piece was ground at a grindstone for shards.</li>
  * <li>{@code trimsgalore:tune_dust}: the Dust Tuner made ({@code craft}) or retuned ({@code modify}) dust.</li>
@@ -43,7 +44,7 @@ public final class TrimsGaloreTriggers {
 	private static final List<EquipmentSlot> ARMOR = List.of(EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET);
 
 	public static final GrindDust GRIND_DUST = register("grind_dust", new GrindDust());
-	public static final Action JOURNAL_SAVE = register("journal_save", new Action());
+	public static final JournalSave JOURNAL_SAVE = register("journal_save", new JournalSave());
 	public static final Action WRITE_DESIGN = register("write_design", new Action());
 	public static final Action GRIND_TRIM = register("grind_trim", new Action());
 	public static final TuneDust TUNE_DUST = register("tune_dust", new TuneDust());
@@ -114,6 +115,25 @@ public final class TrimsGaloreTriggers {
 
 		public void trigger(ServerPlayer player) {
 			trigger(player, instance -> true);
+		}
+	}
+
+	public static final class JournalSave extends SimpleCriterionTrigger<JournalSave.Instance> {
+		public record Instance(Optional<Holder<LootItemCondition>> player, Optional<String> kind) implements SimpleCriterionTrigger.SimpleInstance {
+			static final Codec<Instance> CODEC = RecordCodecBuilder.create(i -> i.group(
+				LootItemCondition.CODEC.optionalFieldOf("player").forGetter(Instance::player),
+				Codec.STRING.optionalFieldOf("kind").forGetter(Instance::kind)
+			).apply(i, Instance::new));
+		}
+
+		@Override
+		public Codec<Instance> codec() {
+			return Instance.CODEC;
+		}
+
+		/** {@code kind} is {@code dust} or {@code design}. */
+		public void trigger(ServerPlayer player, String kind) {
+			trigger(player, instance -> instance.kind().map(kind::equals).orElse(true));
 		}
 	}
 
