@@ -51,7 +51,7 @@ public final class TunerPresets {
 				num(out, "smooth", p.smooth() ? 1 : 0);
 				text(out, "mode", p.fade() ? "fade" : "slide");
 				text(out, "color_fade", p.colorFade().getSerializedName());
-				out.put("stops", new Value.Pairs(p.stops().stream().map(s -> new Value.Pair(s.u(), s.shade())).toList()));
+				out.put("stops", new Value.Pairs(p.stops().stream().map(s -> new Value.Pair(s.u(), s.shade(), s.con(), s.bri())).toList()));
 				out.put("curve", new Value.Pairs(p.curve().stream().map(c -> new Value.Pair(c.u(), c.value())).toList()));
 			}
 			case StyleEffect.Twinkling t -> {

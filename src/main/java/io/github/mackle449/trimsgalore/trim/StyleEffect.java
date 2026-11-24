@@ -80,13 +80,25 @@ public sealed interface StyleEffect {
 		public static final double MAX_U = 0.999;
 
 		/** A color stop: at loop fraction {@code u} the trim shows palette shade {@code shade}'s color. */
-		public record Stop(double u, int shade) {
-			public static final Codec<Stop> CODEC = Codec.DOUBLE.listOf(2, 2).xmap(
-				v -> new Stop(v.get(0), (int) Math.round(v.get(1))), s -> List.of(s.u, (double) s.shade));
+		public record Stop(double u, int shade, int con, int bri) {
+			/** Contrast and brightness steps run -20..20 (workbench {@code rampAdj}); 0 / 0 = the plain ramp. */
+			public static final int MAX_ADJUST = 20;
+
+			/** {@code [u, shade]}, or {@code [u, shade, con, bri]}: old stops without the last two decode to 0 / 0. */
+			public static final Codec<Stop> CODEC = Codec.DOUBLE.listOf(2, 4).xmap(
+				v -> new Stop(v.get(0), (int) Math.round(v.get(1)), v.size() > 2 ? (int) Math.round(v.get(2)) : 0,
+					v.size() > 3 ? (int) Math.round(v.get(3)) : 0),
+				s -> s.con == 0 && s.bri == 0 ? List.of(s.u, (double) s.shade) : List.of(s.u, (double) s.shade, (double) s.con, (double) s.bri));
+
+			public Stop(double u, int shade) {
+				this(u, shade, 0, 0);
+			}
 
 			public Stop {
 				u = Double.isFinite(u) ? Math.clamp(u, 0, MAX_U) : 0;
 				shade = Math.clamp(shade, 0, 7);
+				con = Math.clamp(con, -MAX_ADJUST, MAX_ADJUST);
+				bri = Math.clamp(bri, -MAX_ADJUST, MAX_ADJUST);
 			}
 		}
 

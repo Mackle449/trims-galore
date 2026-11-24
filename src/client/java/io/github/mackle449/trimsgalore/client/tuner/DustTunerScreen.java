@@ -838,6 +838,13 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 	private record Row(Object kind, int y, int h) {
 	}
 
+	/** The stop row: shade picker + Delete (34), then contrast and brightness rows (14 each) with the ramp preview. */
+	private static final int STOPS_H = 34 + 2 + 14 + 2 + 14;
+	private static final int ADJUST_Y = 36;
+	private static final int ADJUST_ROW = 16;
+	private static final int ADJUST_BTN_X = 92;
+	private static final int ADJUST_PREVIEW_X = 132;
+
 	private StyleEffect.Pulsing pulsing() {
 		return style().map(s -> StyleSettings.apply(s.value().effect(), Optional.of(new StyleParams(values()))))
 			.filter(e -> e instanceof StyleEffect.Pulsing).map(e -> (StyleEffect.Pulsing) e).orElse(null);
@@ -853,8 +860,8 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 		if (effect instanceof StyleEffect.Pulsing && specs().containsKey("stops") && specs().containsKey("curve")) {
 			rows.add(new Row("timeline", y, TL_H));
 			y += TL_H + 2;
-			rows.add(new Row("stops", y, 34));
-			y += 36;
+			rows.add(new Row("stops", y, STOPS_H));
+			y += STOPS_H + 2;
 		}
 		for (TunerControls.Ctl ctl : TunerControls.of(effect, specs())) {
 			if (ctl instanceof TunerControls.ShadeRow sr && !values().getOrDefault(sr.whenParam(), new Value.Text("")).equals(new Value.Text(sr.whenWord()))) {
@@ -917,6 +924,26 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 				}
 				drawButton(g, x + 148, y, 40, 14, Component.translatable("screen.trimsgalore.tuner.delete_stop"), sel != null,
 					hover && mouseX >= x + 148 && mouseY >= y && mouseY < y + 14);
+				boolean adjustable = sel != null && adjustableStops();
+				for (int k = 0; k < 2; k++) {
+					int ry = y + ADJUST_Y + k * ADJUST_ROW;
+					int v = sel == null ? 0 : (int) (k == 0 ? sel.c() : sel.d());
+					g.text(font, Component.translatable(k == 0 ? "screen.trimsgalore.tuner.stop_contrast" : "screen.trimsgalore.tuner.stop_brightness", v),
+						x, ry + 3, adjustable ? TEXT : 0xFF808080, false);
+					for (int sign = 0; sign < 2; sign++) {
+						int bx = x + ADJUST_BTN_X + sign * 18;
+						drawButton(g, bx, ry, 16, 14, Component.literal(sign == 0 ? "-" : "+"), adjustable,
+							hover && mouseX >= bx && mouseX < bx + 16 && mouseY >= ry && mouseY < ry + 14);
+					}
+				}
+				if (sel != null) {
+					int[] ramp = SpecialPresets.rainbowPulse().stopRamp(TrimPalette.of(palette.colors()),
+						new StyleEffect.Pulsing.Stop(sel.a(), (int) sel.b(), (int) sel.c(), (int) sel.d()));
+					for (int i = 0; i < 8; i++) {
+						int sx = x + ADJUST_PREVIEW_X + i * 7;
+						g.fill(sx, y + ADJUST_Y, sx + 7, y + ADJUST_Y + 2 * ADJUST_ROW - 2, adjustable ? ramp[i] : dim(ramp[i]));
+					}
+				}
 			}
 			case TunerControls.Slider s -> {
 				double v = number(s.param()) / s.scale();
@@ -1042,16 +1069,24 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 		return out;
 	}
 
+	/** The stops as {u, shade, con, bri}. */
 	private List<double[]> stopPoints() {
 		List<double[]> out = new ArrayList<>();
-		pairs("stops").forEach(p -> out.add(new double[] {p.a(), p.b()}));
+		pairs("stops").forEach(p -> out.add(new double[] {p.a(), p.b(), p.c(), p.d()}));
 		return out;
+	}
+
+	/** Per-stop contrast / brightness only apply in color mode (Pulsing "fade between colors"). */
+	private boolean adjustableStops() {
+		StyleEffect.Pulsing e = pulsing();
+		return e != null && e.fade();
 	}
 
 	private void writePairs(String param, List<double[]> list) {
 		List<double[]> sorted = new ArrayList<>(list);
 		sorted.sort(Comparator.comparingDouble(p -> p[0]));
-		values().put(param, new Value.Pairs(sorted.stream().map(p -> new Value.Pair(p[0], p[1])).toList()));
+		values().put(param, new Value.Pairs(sorted.stream()
+			.map(p -> p.length > 3 ? new Value.Pair(p[0], p[1], p[2], p[3]) : new Value.Pair(p[0], p[1])).toList()));
 	}
 
 	private void drawTimeline(GuiGraphicsExtractor g, int x, int y) {
@@ -1301,9 +1336,18 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 					stops.remove(selectedStop);
 					selectedStop = -1;
 					writePairs("stops", stops);
-				} else if (ly >= 18 && lx >= 0 && lx < 8 * 18 && selectedStop >= 0 && selectedStop < stops.size()) {
+				} else if (ly >= 18 && ly < 34 && lx >= 0 && lx < 8 * 18 && selectedStop >= 0 && selectedStop < stops.size()) {
 					stops.get(selectedStop)[1] = (int) (lx / 18);
 					writePairs("stops", stops);
+				} else if (ly >= ADJUST_Y && selectedStop >= 0 && selectedStop < stops.size() && adjustableStops()) {
+					int k = (int) ((ly - ADJUST_Y) / ADJUST_ROW);
+					int sign = (int) ((lx - ADJUST_BTN_X) / 18);
+					if (k < 2 && ly - ADJUST_Y - k * ADJUST_ROW < 14 && lx >= ADJUST_BTN_X && sign < 2 && (lx - ADJUST_BTN_X) - sign * 18 < 16) {
+						double[] stop = stops.get(selectedStop);
+						int step = (sign == 0 ? -1 : 1) * (hasShiftDown() ? 4 : 1);
+						stop[2 + k] = Math.clamp((int) stop[2 + k] + step, -StyleEffect.Pulsing.Stop.MAX_ADJUST, StyleEffect.Pulsing.Stop.MAX_ADJUST);
+						writePairs("stops", stops);
+					}
 				}
 				return true;
 			}
@@ -1407,7 +1451,7 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 					}
 					shade = (int) at[1];
 				}
-				double[] s = {u, shade};
+				double[] s = {u, shade, 0, 0};
 				stops.add(s);
 				stops.sort(Comparator.comparingDouble(p -> p[0]));
 				i = stops.indexOf(s);

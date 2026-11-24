@@ -34,10 +34,17 @@ public record StyleParams(Map<String, Value> values) {
 			}
 		}
 
-		record Pair(double a, double b) {
-			public static final Codec<Pair> CODEC = Codec.DOUBLE.listOf(2, 2).xmap(v -> new Pair(v.get(0), v.get(1)), p -> List.of(p.a, p.b));
+		/** {@code [a, b]}, or for a color stop {@code [u, shade, con, bri]} (con / bri absent = 0, written only when nonzero). */
+		record Pair(double a, double b, double c, double d) {
+			public Pair(double a, double b) {
+				this(a, b, 0, 0);
+			}
+
+			public static final Codec<Pair> CODEC = Codec.DOUBLE.listOf(2, 4).xmap(
+				v -> new Pair(v.get(0), v.get(1), v.size() > 2 ? v.get(2) : 0, v.size() > 3 ? v.get(3) : 0),
+				p -> p.c == 0 && p.d == 0 ? List.of(p.a, p.b) : List.of(p.a, p.b, p.c, p.d));
 			public static final StreamCodec<ByteBuf, Pair> STREAM_CODEC = StreamCodec.composite(
-				ByteBufCodecs.DOUBLE, Pair::a, ByteBufCodecs.DOUBLE, Pair::b, Pair::new);
+				ByteBufCodecs.DOUBLE, Pair::a, ByteBufCodecs.DOUBLE, Pair::b, ByteBufCodecs.DOUBLE, Pair::c, ByteBufCodecs.DOUBLE, Pair::d, Pair::new);
 		}
 
 		/** Most pairs a value may hold on the wire or on disk (sanitize trims to the spec's own limit). */

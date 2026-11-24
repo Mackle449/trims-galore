@@ -254,6 +254,8 @@
 	"screen.trimsgalore.tuner.value": "%s: %s",
 	"screen.trimsgalore.tuner.stop_shade": "Stop uses shade",
 	"screen.trimsgalore.tuner.delete_stop": "Delete",
+	"screen.trimsgalore.tuner.stop_contrast": "Contrast %s",
+	"screen.trimsgalore.tuner.stop_brightness": "Brightness %s",
 	"screen.trimsgalore.tuner.result.ok": "Done",
 	"screen.trimsgalore.tuner.result.cooldown": "The tuner is still busy",
 	"screen.trimsgalore.tuner.result.bad_design": "That design can't be made",

@@ -40,6 +40,8 @@ mockup and rejected: a pure gold palette priced as five materials.)
     next), shaded with that color's generated 8-shade ramp, and the curve slides through that ramp. A ramp copies the
     shape (lightness steps, chroma ratio, hue drift around shade 2) of the vanilla material nearest in hue (grays: the
     nearest gray material by lightness), with the picked color as the main shade (index 2).
+    Each color stop also has its own contrast and brightness (integers -20..20, default 0; workbench v210, 2026-11-24):
+    `rampAdj` rescales the stop's ramp lightness around its mean by 1.05^con and shifts it 0.03 per brightness step.
   - The special rainbow = a "fade between colors" preset over `RAINBOW8`: loop 280, a stop on each brightness peak
     ((k+0.5)/7, shade k), curve points (k/7, -1) and ((k+0.5)/7, 0), smooth, hold (game: `RainbowPulse`, 2026-11-15).
     A special dust put in the tuner loads it.
