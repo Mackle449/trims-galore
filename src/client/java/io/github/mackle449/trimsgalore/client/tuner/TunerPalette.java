@@ -245,46 +245,6 @@ public final class TunerPalette {
 		selected = SIZE - 1 - selected;
 	}
 
-	/** {@code tuLoad("ramp")}: an 8-shade ramp from the selected shade's hue and chroma. */
-	public static int[] ramp(int color) {
-		double[] q = Oklab.fromArgb(color);
-		double c = Math.hypot(q[1], q[2]);
-		double h = Math.atan2(q[2], q[1]);
-		int[] out = new int[SIZE];
-		for (int i = 0; i < SIZE; i++) {
-			double l = 0.93 - i * 0.09;
-			double k = Math.min(1, Math.min((1 - l) * 2.2, l * 1.6));
-			out[i] = Oklab.toArgb(l, c * k * Math.cos(h), c * k * Math.sin(h));
-		}
-		return out;
-	}
-
-	/** {@code tuLoad("rainbow")}: one brightness, 8 hues. */
-	public static int[] rainbow() {
-		int[] out = new int[SIZE];
-		for (int i = 0; i < SIZE; i++) {
-			double a = i / 8.0 * 2 * Math.PI + 0.5;
-			out[i] = Oklab.toArgb(0.72, 0.16 * Math.cos(a), 0.16 * Math.sin(a));
-		}
-		return out;
-	}
-
-	/** {@code tuLoad("flat")}: every shade = the selected one. */
-	public static int[] flat(int color) {
-		int[] out = new int[SIZE];
-		java.util.Arrays.fill(out, color);
-		return out;
-	}
-
-	/** {@code tuLoad("reverse")}. */
-	public static int[] reversed(int[] palette) {
-		int[] out = new int[SIZE];
-		for (int i = 0; i < SIZE; i++) {
-			out[i] = palette[SIZE - 1 - i];
-		}
-		return out;
-	}
-
 	/** The workbench's {@code rgb2hsv}: {h 0-360, s, v}. */
 	public static double[] rgbToHsv(int argb) {
 		double r = ((argb >> 16) & 0xFF) / 255.0;

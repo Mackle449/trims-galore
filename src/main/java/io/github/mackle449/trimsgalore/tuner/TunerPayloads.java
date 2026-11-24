@@ -2,14 +2,16 @@ package io.github.mackle449.trimsgalore.tuner;
 
 import io.github.mackle449.trimsgalore.TrimsGalore;
 import java.util.List;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.world.item.Item;
 
 /**
- * The Dust Tuner's packets. Client to server: Craft (design + count), Modify (the dust in the slot). The client never sends a price: the server prices every design itself ({@link DustTuner}).
- * Server to client: the adjacent containers' stock for the open menu.
+ * The Dust Tuner's packets, all client to server: Craft (design + count), Modify (the dust in the slot), Layout (which
+ * item each bill slot takes). The client never sends a price: the server prices every design itself ({@link DustTuner}).
  */
 public final class TunerPayloads {
 	private TunerPayloads() {
@@ -49,16 +51,19 @@ public final class TunerPayloads {
 		}
 	}
 
-	/** What the open tuner's neighbours hold. */
-	public record Stock(int containerId, TunerStock stock) implements CustomPacketPayload {
-		public static final Type<Stock> TYPE = new Type<>(TrimsGalore.id("tuner_stock"));
-		public static final StreamCodec<RegistryFriendlyByteBuf, Stock> STREAM_CODEC = StreamCodec.composite(
-			ByteBufCodecs.VAR_INT, Stock::containerId,
-			TunerStock.STREAM_CODEC, Stock::stock,
-			Stock::new);
+	/**
+	 * The client's bill changed: the row icons in bill order, one per ingredient slot. Only where items may go; the
+	 * server checks it ({@link DustTunerMenu#setLayout}) and still prices every craft itself.
+	 */
+	public record Layout(int containerId, List<Item> items) implements CustomPacketPayload {
+		public static final Type<Layout> TYPE = new Type<>(TrimsGalore.id("tuner_layout"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, Layout> STREAM_CODEC = StreamCodec.composite(
+			ByteBufCodecs.VAR_INT, Layout::containerId,
+			ByteBufCodecs.registry(Registries.ITEM).apply(ByteBufCodecs.list(TunerBill.MAX_ROWS)), Layout::items,
+			Layout::new);
 
 		@Override
-		public Type<Stock> type() {
+		public Type<Layout> type() {
 			return TYPE;
 		}
 	}
