@@ -77,13 +77,16 @@ be locked behind certain knowledge levels").
 ## Journal screen (user, 2026-11-15; reworked 2026-11-20)
 - A two-page book spread (vanilla page mirrored, `textures/gui/journal_spread.png`; item sprite `trimming_journal.png`) with
   < > page corners and a red ribbon that returns home. Mock: workbench v186.
-- **Categories -> entries (user, 2026-11-20), Apotheosis-style:** home = knowledge + "Contents" (a row per category, then
-  "Saved dusts"); a category = icon, title, one in-world flavor line, intro, and its "Entries"; an entry = pages, two per
-  spread, with "< Back" and n/N. Plain guide voice; flavor lines only on categories and style entries. Locked rows = ??? + lock.
-- **Data:** `assets/trimsgalore/journal/book.json` lists categories (icon item, `level`, title/flavor/intro lang keys) and
+- **One continuous book (user, 2026-11-23; replaces categories -> entries navigation):** the pages are, in order, the home
+  contents (knowledge + a link per chapter, "Saved dusts (n)" and "Saved designs (n)"), then for every unlocked chapter its
+  own contents page (icon, title, intro; a link per entry) followed by its entries' pages (two per spread, the entry title
+  on its first page), then the saved-dust pages and the saved-design pages last. Next/previous are always available and
+  walk every unlocked page across chapters; locked chapters and entries are skipped (their links show ??? + lock). No
+  flavor lines, no "< Back" or n/N: the red ribbon returns home. Plain guide voice.
+- **Data:** `assets/trimsgalore/journal/book.json` lists categories (icon item, `level`, title/intro lang keys) and
   entries (icon, level, pages); all text is in `en_us.json` under `screen.trimsgalore.journal.book.*`. `level` = a number
   or a synced-level name (`style:slime`, `feature:dust_tuner`, `recipe:x`, `glow`, `special`). Pages: `text` (key, optional
-  `flavor`, optional `pic`), `spot` (pic + caption), `recipe` (a name `JournalChapters.recipes` builds). A pic is an item, a
+  `pic`), `spot` (pic + caption), `recipe` (a name `JournalChapters.recipes` builds). A pic is an item, a
   dust (materials or palette, + style) or a sample armor piece. Text wraps at 118 px, flows onto new pages (13 lines on the
   titled page, 15 after); a pic folds under the last text when >= 36 px remain, else becomes a spot page (`JournalLayout`).
   Parsing is lenient: a bad category, entry or page is skipped and logged.

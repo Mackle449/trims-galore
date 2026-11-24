@@ -33,6 +33,9 @@ Use as a test list before release; re-check versions then.
 - Figura / player-animator: replace the player model (unchecked).
 - Recipe viewers: JEI (26.3), EMI (check 26.3), REI (unchecked): our special recipes (mortar, styling, stylish gem,
   designs) show nothing useful without plugin work; JEI Trim Hider exists because trim recipes flood JEI.
+  2026-11-23 (user): plan JEI and similar recipe-viewer support down the line. Needs: categories for the Dust Tuner,
+  station, mortar styling and grindstone shards; keep those recipes data-readable so a plugin (and the journal)
+  can list them without duplicating logic.
 
 ## APIs
 - Fabric `ArmorRenderer` (fabric-rendering-v1) still the armor hook; check the 0.165.x changelog.
