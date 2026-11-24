@@ -58,9 +58,9 @@ Permanent decisions and gotchas; specs in `docs/plans/` hold the why (styles: `p
     and special Magmatic 0/7). Gateway = `block/nether_portal`, light 11; special palette = `texturePalette` (band means).
   - Voided (`client/render/voided`, end_portal): vanilla's `rendertype_end_portal.fsh` is read from resources at runtime
     and patched (`VoidedShaderPatch`): `COLORS` becomes a 32x1 color strip on `Sampler2` (16-bit per channel, range 8). Colors
-    (`VoidedColors`): layer i = palette shade `round(7 - i*7/15)`, peak channel matched to vanilla's x brightness (default 2,
-    max 8); special preset = vanilla's colors normalized (parsed from the same source; nothing Mojang committed). Star speed/anchor ride in two extra texels of the color strip (`VoidedColors.STRIP_TEXELS`; patched vertex shader reads `UV0` when anchored to armor). Mask:
-    `TrimTexelMesh`, a quad per opaque texel on its cube face (worn; view-offset layering 2) or a texel slab (items).
+    (`VoidedColors`): layer i = palette shade `round(7 - i*7/15)`, peak channel matched to vanilla's x brightness (default 2, max 8); special preset = vanilla's colors normalized (parsed from the same source; nothing Mojang committed).
+    Star speed/anchor ride in extra strip texels (`VoidedColors.STRIP_TEXELS`; patched vertex shader reads `UV0` when anchored). Mask: `TrimTexelMesh`, a quad per opaque texel on its cube face (worn; view-offset layering 2) or a texel slab (items).
+    GUI entity previews (orthographic, `VoidedGuiView`): screen stars = a 3-block virtual camera's coordinate via `UV0`; mesh lifted by the world's offset at 3 blocks.
   - Voided pipeline (`VoidedPipeline`, no mixin): public `PipelineCache.insert`; `ensureCompiled` swaps the cache out and
     back (no getter), recompiles on shader reload; failure logs once and draws the ordinary trim; Iris uses `END_PORTAL`.
   - Echoing (`client/render/echoing`): `block/sculk`'s 8 colors ranked by luminance = palette shades. Lit base = the trim

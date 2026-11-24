@@ -177,6 +177,17 @@ public class TunerClientGameTest implements FabricClientGameTest {
 		context.getInput().setCursorPos(2, 2);
 		shot(context, dir, "tuner_advanced_pulsing");
 
+		// Voided on the Advanced page's 3D stand (review against worn Voided: star size and drift, no z-fighting).
+		context.runOnClient(mc -> {
+			DustTunerScreen s = (DustTunerScreen) mc.gui.screen();
+			s.testSelectStyle("voided");
+			s.testOpenAdvanced();
+		});
+		context.getInput().setCursorPos(WINDOW_W / 2.0, WINDOW_H / 2.0);
+		shot(context, dir, "tuner_preview_voided_t0");
+		context.waitTicks(40);
+		shot(context, dir, "tuner_preview_voided_t1");
+
 		notes.add("screenshots in " + dir);
 	}
 
