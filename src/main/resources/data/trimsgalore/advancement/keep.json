@@ -14,7 +14,10 @@
 	},
 	"criteria": {
 		"saved": {
-			"trigger": "trimsgalore:journal_save"
+			"trigger": "trimsgalore:journal_save",
+			"conditions": {
+				"kind": "dust"
+			}
 		}
 	}
 }

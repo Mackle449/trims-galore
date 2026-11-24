@@ -87,6 +87,24 @@ public class AdvancementGameTests {
 	}
 
 	@GameTest
+	public void journalSavesGrantTheirOwnAdvancementByKind(GameTestHelper helper) {
+		ServerPlayer player = player(helper, 100);
+		ItemStack template = new ItemStack(TrimsGaloreItems.WRITTEN_TRIM_TEMPLATE);
+		template.set(TrimsGaloreComponents.DESIGN, new io.github.mackle449.trimsgalore.trim.TrimDesign(Optional.of("Wing"),
+			io.github.mackle449.trimsgalore.trim.Cells.empty().with(10, 10, io.github.mackle449.trimsgalore.trim.Cells.DRAWN),
+			io.github.mackle449.trimsgalore.trim.Cells.empty()));
+		player.setItemInHand(InteractionHand.OFF_HAND, template);
+		helper.assertTrue(io.github.mackle449.trimsgalore.journal.Journal.saveHeld(player) == io.github.mackle449.trimsgalore.journal.Journal.Result.SAVED, "design not saved");
+		helper.assertTrue(done(helper, player, "save_design") && !done(helper, player, "keep"), "a design grants For the Archives, not Keepsake");
+
+		ServerPlayer other = player(helper, 100);
+		other.setItemInHand(InteractionHand.OFF_HAND, colored());
+		helper.assertTrue(io.github.mackle449.trimsgalore.journal.Journal.saveHeld(other) == io.github.mackle449.trimsgalore.journal.Journal.Result.SAVED, "dust not saved");
+		helper.assertTrue(done(helper, other, "keep") && !done(helper, other, "save_design"), "a dust grants Keepsake, not For the Archives");
+		helper.succeed();
+	}
+
+	@GameTest
 	public void knowledgeCountGrantsTheLadder(GameTestHelper helper) {
 		ServerPlayer player = player(helper, 0);
 		io.github.mackle449.trimsgalore.knowledge.Knowledge.setLevel(player, 6);
