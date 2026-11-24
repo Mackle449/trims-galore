@@ -2,42 +2,42 @@
 _Updated: 2026-11-23 - at most 45 lines; update in place, don't append._
 
 ## Goal right now
-Progression (`docs/plans/progression-roadmap.md`): Dust Tuner step 3 merged (#82). Next: v190 port, step 4.
+Progression (`docs/plans/progression-roadmap.md`): balance pass + journal port (workers), then advancements.
 
 ## Decisions for this phase (and why)
 - Cosmetics (user, 2026-11-10/11): every look change goes to the workbench artifact first (mockups artifact-only);
   workbench = visuals + controls, no prose; ask decisions as real questions. Pulse floor dropped (#51).
 - Style recipes (user, 2026-11-10): see architecture.md. 2026-11-18: Stylish Gem replaced milk; uncolored -> special.
 - Dust tuner (user, 2026-11-11; `dust-tuner.md`): basic + per-style advanced, break-it toggle; discuss before mocking.
-  Rule: standard = tuner defaults; workbench = game's exact math (pinned JUnit).
-- 2026-11-18 (user): pigments = generated JSON from the client jar (servers lack palette PNGs); grindstone removal
-  built now as the only shards source (1 + style + glow + design); journal holds at most 32 saved dusts.
-- 2026-11-19 (user): essence -> trim shards; station = smithing table + 4 shards (corners) + 4 any templates (edges);
-  copy = 7 diamonds + crying obsidian + written/blank -> 2; station writes journal-saved designs onto a blank
-  (designs saved offhand like dusts, own list); Dust Tuner recipe + gradient palette (pins) in `dust-tuner.md`.
-- 2026-11-20 (user): journal = Apotheosis-style categories -> entries, plain guide voice + one in-world line per
-  category; sprite = user's own art (workbench db `sprites/journal`, 2026-11-22); screen = vanilla page mirrored to a spread (v185).
-- 2026-11-22 (user, v190 mocked, awaiting OK): custom design pixels clip to the WORN armor's own texture alpha (per
-  material; chainmail holes clip too); editor dims cells the previewed armor lacks, blocks cells no armor covers;
-  station armor cycle adds chainmail (+ turtle on helmet). Echoing heard blooms start on the face toward the sound
-  (`hitPoint`), heard steps strength max(0.5, 1-0.75d/8) without x0.6. Voided special preset brightness 1 (#85).
-- 2026-11-22 (user): shards pay for making trim things (gems, templates, station), not decorating: mortar styling
-  drops the shard; every dust crafting recipe needs the mortar (#88). Gem = 2 diamonds + 2 shards, diamond shape (#89).
+  Rule: standard = tuner defaults; workbench = game's exact math (pinned JUnit). 2026-11-23: Tune armor DROPPED
+  (tuner = dust only; restyle = new dust + re-trim; no dust salvage; #91). Mortar = physical block, no GUI: up to
+  8 items, empty-hand right-clicks grind (~2/item), chat error if invalid; replaces ALL grid mortar recipes
+  (#93, placeholder art).
+- 2026-11-18/19 (user): pigments = generated JSON from the client jar; grindstone = only shards source (1 + style +
+  glow + design); journal max 32 dusts. Station = smithing table + 4 shards + 4 templates; copy = 7 diamonds + crying
+  obsidian + written/blank -> 2; designs saved offhand like dusts. Tuner recipe + gradient palette in `dust-tuner.md`.
+- 2026-11-23 (user): journal = ONE continuous book (next/prev always; locked entries skipped; saved dusts/designs
+  last); old TOC + per-chapter contents pages. Home chestplate cycles known styles. Shards pay for making trim things,
+  not decorating (#88); gem = 2 diamonds + 2 shards (#89).
+  Advancements (user, 2026-11-23): one challenge per special style = wear a full 4-piece special set, child of
+  that style's advancement; hidden capstone for all seven.
+- 2026-11-22 (user, v190 mocked, awaiting OK): design pixels clip to the worn armor's texture alpha; editor dims
+  cells the armor lacks; station armor cycle + chainmail/turtle; echoing blooms toward the sound (`hitPoint`) (#85).
 ## Done (newest first, keep the last few)
-- 2026-11-23 #90 stylish gem texture: 10-color gradient (user's Paint edit; a db `sprites` save overrides the
-  workbench's built-in icon, so update the db doc too when swapping a sprite). #88 mortar styling costs no shard; glow + special need the mortar. #87 trimmed loot: 20% one
-  leather/chain/copper/gold/iron piece in common chests (`loot/`, `trimsgalore:random_trim`, built-in tables only).
-- 2026-11-22 #82 Dust Tuner block+screen (`tuner/`, `client/tuner/`): server re-prices, pays from adjacent openable
-  `#trimsgalore:tuner_storage`; tuned dust `trimsgalore:tuned {palette, params}`; Modify (special stays special);
-  Tune armor + copy-from; Pulsing color-stop timeline (`stops`/`curve`/`color_fade`); `PricingDataPayload`; dust
-  icons honor tuned params; plain dust grayscale (trim_base ramp).
+- 2026-11-23 #93 mortar block merged (Oozing 6, glow 4, refusal cooldown). #92, #91 (Tune armor removed) merged.
+  Hours report: https://claude.ai/artifact/4BGYz9RjZRoyLFjpZsnbHc. User decisions from it: gates lowered (pulsing/
+  twinkling/magmatic 8, station + its recipes 9, tuner 10, echoing 11, gateway 12, voided 13); shard copy costs 2;
+  stylish gem/special at 0. Journal flow (workbench v197) OK'd.
 ## Next
-0. In game: Dust Tuner (#82), station Journal popup + Write, Voided scale/layers (#81), Iris path, twinkling sizes.
-1. PR #89 (gem recipe) awaits merge. Museum world: real checkout run/saves. After user OKs v190: port design clipping + echoing heard blooms (+ station armor cycle, workbench Voided special 1).
-   Journal gaps: mock (v187) lacks runs + Extras; tuner loading, tuned dust preview, mortar parts, tuner. Advancements last.
-2. Station polish (mocked v106): "Shades" preview, < > arrows; step 4 (3D viewer); drafts in docs/plans.
-3. Textures: user draws in workbench Paint (db `sprites`, pulled to repo). Workbench (v192): https://claude.ai/artifact/GYzpwdBMmn2zx4cJGn34gx
-
+1. Workers: `balance` (gates, copy 2 shards, gem 0) and `journal-port` (continuous book, old TOC + chapter contents,
+   content batch, shards/gems natural loot). Coordinator's unshipped work (mouse fix, tuner textures, journal
+   recolor + showcase, lang, docs) moved into the journal-port PR via scratchpad `coordinator-local.patch`.
+2. PR #94 (black-frame guard, suite wrapper) waits on the user's client test after a reboot (clients render black
+   since ~18:16 on 11-23). Then in game: tuner, station, Voided, Iris, twinkling. Test pack: Museum
+   `datapacks/tg_checklist` (`/function tg:checklist`, `tg:sets`).
+3. Open: challenge titles (Goo All Out ... Haute Couture) await user review; advancements after the journal port;
+   v190 port (design clipping, echoing blooms) awaits user OK; mortar art in workbench Paint; JEI later (`compat.md`).
+   Workbench (v197): https://claude.ai/artifact/GYzpwdBMmn2zx4cJGn34gx
 ## Gotchas / don'ts
 - See `docs/claude/architecture.md` (data, wire ids, mixins, tests; <= 80 lines). Client GameTest screenshots live
   in the worker's worktree (wiped by the next run, removed at merge): review first.
