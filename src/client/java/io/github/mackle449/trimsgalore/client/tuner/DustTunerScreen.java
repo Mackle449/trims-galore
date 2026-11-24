@@ -1588,19 +1588,21 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 	/** Puts back what the last tuner session left (a dust placed in the slot afterwards still replaces it via loadDust). */
 	private void restoreMemory(io.github.mackle449.trimsgalore.client.GuiMemory.Tuner m) {
 		palette.restore(m.palette());
-		int i = styles.indexOf(Optional.<Holder<TrimStyle>>empty());
+		count = Math.max(1, Math.min(m.count(), maxCount()));
+		int i = m.style().isEmpty() ? 0 : -1;
 		for (int k = 0; k < styles.size() && m.style().isPresent(); k++) {
 			if (styles.get(k).flatMap(Holder::unwrapKey).map(ResourceKey::identifier).equals(m.style())) {
 				i = k;
 			}
 		}
-		styleIndex = Math.max(0, i);
-		glow = m.glow();
-		count = Math.max(1, Math.min(m.count(), maxCount()));
-		advanced.clear();
-		advanced.putAll(io.github.mackle449.trimsgalore.client.GuiMemory.deepCopy(m.advanced()));
-		advancedOn.clear();
-		advancedOn.addAll(m.advancedOn());
+		if (i >= 0) { // a style that no longer exists: keep palette and count, skip the style-specific state
+			styleIndex = i;
+			glow = m.glow();
+			advanced.clear();
+			advanced.putAll(io.github.mackle449.trimsgalore.client.GuiMemory.deepCopy(m.advanced()));
+			advancedOn.clear();
+			advancedOn.addAll(m.advancedOn());
+		}
 		hsv = null;
 	}
 
