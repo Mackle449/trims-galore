@@ -1,9 +1,8 @@
 {
 	"parent": "minecraft:block/block",
 	"textures": {
-		"particle": "trimsgalore:block/mortar_and_pestle",
-		"bowl": "trimsgalore:block/mortar_and_pestle",
-		"pestle": "trimsgalore:block/mortar_and_pestle_pestle"
+		"particle": "minecraft:block/deepslate_tiles",
+		"bowl": "minecraft:block/deepslate_tiles"
 	},
 	"elements": [
 		{
@@ -169,48 +168,6 @@
 				},
 				"down": {
 					"texture": "#bowl"
-				}
-			}
-		},
-		{
-			"name": "pestle",
-			"from": [
-				10,
-				2,
-				9
-			],
-			"to": [
-				11.5,
-				10,
-				10.5
-			],
-			"rotation": {
-				"angle": 22.5,
-				"axis": "z",
-				"origin": [
-					10.75,
-					2,
-					9.75
-				]
-			},
-			"faces": {
-				"north": {
-					"texture": "#pestle"
-				},
-				"south": {
-					"texture": "#pestle"
-				},
-				"east": {
-					"texture": "#pestle"
-				},
-				"west": {
-					"texture": "#pestle"
-				},
-				"up": {
-					"texture": "#pestle"
-				},
-				"down": {
-					"texture": "#pestle"
 				}
 			}
 		}
