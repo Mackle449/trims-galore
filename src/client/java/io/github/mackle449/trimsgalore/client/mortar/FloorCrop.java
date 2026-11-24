@@ -21,7 +21,7 @@ public final class FloorCrop {
 	private FloorCrop() {
 	}
 
-	/** A clipped polygon: 4 vertices of xyz and uv. */
+	/** A clipped convex polygon: 4 or 5 vertices of xyz and uv (3 are padded to 4). */
 	public record Poly(float[][] pos, float[][] uv) {
 	}
 
@@ -68,7 +68,40 @@ public final class FloorCrop {
 			p.add(p.get(2));
 			t.add(t.get(2));
 		}
-		return new Poly(p.toArray(new float[0][]), t.toArray(new float[0][]));
+		Poly poly = new Poly(p.toArray(new float[0][]), t.toArray(new float[0][]));
+		return area(poly) < 1e-9F ? null : poly;
+	}
+
+	/** Surface area of a planar convex polygon (vertices in order). */
+	public static float area(Poly poly) {
+		float[][] v = poly.pos();
+		double x = 0;
+		double y = 0;
+		double z = 0;
+		for (int i = 1; i + 1 < v.length; i++) {
+			float ax = v[i][0] - v[0][0];
+			float ay = v[i][1] - v[0][1];
+			float az = v[i][2] - v[0][2];
+			float bx = v[i + 1][0] - v[0][0];
+			float by = v[i + 1][1] - v[0][1];
+			float bz = v[i + 1][2] - v[0][2];
+			x += ay * bz - az * by;
+			y += az * bx - ax * bz;
+			z += ax * by - ay * bx;
+		}
+		return (float) (0.5 * Math.sqrt(x * x + y * y + z * z));
+	}
+
+	/** Splits a clipped polygon into game quads: one for 4 vertices, a fan of two (0-1-2-3, 0-3-4-4) for 5. */
+	public static List<Poly> toQuads(Poly poly) {
+		float[][] p = poly.pos();
+		float[][] t = poly.uv();
+		if (p.length <= 4) {
+			return List.of(poly);
+		}
+		return List.of(
+			new Poly(new float[][] {p[0], p[1], p[2], p[3]}, new float[][] {t[0], t[1], t[2], t[3]}),
+			new Poly(new float[][] {p[0], p[3], p[4], p[4]}, new float[][] {t[0], t[3], t[4], t[4]}));
 	}
 
 	/**
@@ -99,17 +132,14 @@ public final class FloorCrop {
 			float cut = low + cutHeight(high - low, sink);
 			List<BakedQuad> out = new ArrayList<>();
 			for (BakedQuad q : all) {
-				BakedQuad cropped = cropQuad(q, cut);
-				if (cropped != null) {
-					out.add(cropped);
-				}
+				cropQuad(q, cut, out);
 			}
 			layer.setQuads(ItemQuads.split(out));
 		}
 		return true;
 	}
 
-	private static BakedQuad cropQuad(BakedQuad q, float cut) {
+	private static void cropQuad(BakedQuad q, float cut, List<BakedQuad> out) {
 		float[][] pos = new float[4][];
 		float[][] uv = new float[4][];
 		for (int v = 0; v < 4; v++) {
@@ -118,10 +148,12 @@ public final class FloorCrop {
 		}
 		Poly poly = clip(pos, uv, cut);
 		if (poly == null) {
-			return null;
+			return;
 		}
-		return new BakedQuad(vec(poly, 0), vec(poly, 1), vec(poly, 2), vec(poly, 3),
-			uvAt(poly, 0), uvAt(poly, 1), uvAt(poly, 2), uvAt(poly, 3), q.direction(), q.materialInfo());
+		for (Poly part : toQuads(poly)) {
+			out.add(new BakedQuad(vec(part, 0), vec(part, 1), vec(part, 2), vec(part, 3),
+				uvAt(part, 0), uvAt(part, 1), uvAt(part, 2), uvAt(part, 3), q.direction(), q.materialInfo()));
+		}
 	}
 
 	private static Vector3f vec(Poly poly, int i) {

@@ -57,4 +57,31 @@ class FloorCropTest {
 		assertNotNull(kept);
 		assertEquals(4, kept.pos().length);
 	}
+
+	/** A tilted quad with one corner below the cut: five vertices, two quads, same area as the clip. */
+	@Test
+	void rotatedQuadClippedToFiveVerticesSplitsIntoTwoQuads() {
+		float[][] pos = {{0, 0, 0}, {1, 0.5F, 0}, {1, 1.5F, 0}, {0, 1, 0}};
+		float[][] uv = {{0, 1}, {1, 1}, {1, 0}, {0, 0}};
+		FloorCrop.Poly poly = FloorCrop.clip(pos, uv, 0.25F);
+		assertNotNull(poly);
+		assertEquals(5, poly.pos().length);
+		java.util.List<FloorCrop.Poly> quads = FloorCrop.toQuads(poly);
+		assertEquals(2, quads.size());
+		float sum = 0;
+		for (FloorCrop.Poly q : quads) {
+			assertEquals(4, q.pos().length);
+			sum += FloorCrop.area(q);
+		}
+		assertEquals(FloorCrop.area(poly), sum, 1e-6F);
+		// full area 1.0 * ~1 minus the cut corner triangle (0.25 x 0.125 / 2... computed exactly by the clip)
+		assertTrue(sum > 0.9F && sum < 1.1F);
+	}
+
+	@Test
+	void zeroAreaResultIsDropped() {
+		float[][] wall = {{0, 0, 0}, {0, 0, 1}, {0, 0.5F, 1}, {0, 0.5F, 0}};
+		float[][] uv = {{0, 1}, {1, 1}, {1, 0.5F}, {0, 0.5F}};
+		assertNull(FloorCrop.clip(wall, uv, 0.5F));
+	}
 }

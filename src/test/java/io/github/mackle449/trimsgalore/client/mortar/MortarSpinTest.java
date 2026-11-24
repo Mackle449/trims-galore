@@ -53,4 +53,14 @@ class MortarSpinTest {
 			prev = a;
 		}
 	}
+
+	@Test
+	void multiStepJumpSnapsWithoutTurnButSingleStepSpins() {
+		MortarSpin spin = new MortarSpin();
+		spin.observe(1, 8, 4);
+		spin.observe(5, 8, 4); // seen again after being out of range
+		assertEquals(0.0, spin.target());
+		spin.observe(6, 8, 4);
+		assertEquals(MortarSpin.STEP, spin.target(), 1e-9);
+	}
 }
