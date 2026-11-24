@@ -1,6 +1,7 @@
 package io.github.mackle449.trimsgalore.knowledge;
 
 import io.github.mackle449.trimsgalore.TrimsGalore;
+import io.github.mackle449.trimsgalore.advancement.TrimsGaloreTriggers;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashSet;
@@ -88,6 +89,7 @@ public final class Knowledge {
 			return false;
 		}
 		player.setAttached(ATTACHMENT, data.with(pattern));
+		TrimsGaloreTriggers.KNOWLEDGE_COUNT.trigger(player, level(player));
 		Map<Item, Identifier> templates = TemplatePatterns.of(player.level().getServer());
 		Component name = player.registryAccess().lookupOrThrow(Registries.TRIM_PATTERN)
 			.get(ResourceKey.create(Registries.TRIM_PATTERN, pattern))
@@ -100,6 +102,7 @@ public final class Knowledge {
 
 	public static void set(ServerPlayer player, KnowledgeData data) {
 		player.setAttached(ATTACHMENT, data);
+		TrimsGaloreTriggers.KNOWLEDGE_COUNT.trigger(player, data.level());
 	}
 
 	/** Knowledge n = the first n known patterns by id (capped at what exists); returns the level set. For testing. */
@@ -119,7 +122,9 @@ public final class Knowledge {
 		for (int i = 0; i < inventory.getContainerSize(); i++) {
 			recorded += scanStack(player, templates, inventory.getItem(i));
 		}
-		return recorded + scanStack(player, templates, player.containerMenu.getCarried());
+		recorded += scanStack(player, templates, player.containerMenu.getCarried());
+		TrimsGaloreTriggers.KNOWLEDGE_COUNT.trigger(player, level(player)); // catches players who already knew patterns before the advancements existed
+		return recorded;
 	}
 
 	private static int scanStack(ServerPlayer player, Map<Item, Identifier> templates, ItemStack stack) {

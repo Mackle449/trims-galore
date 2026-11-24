@@ -1,0 +1,23 @@
+{
+	"parent": "trimsgalore:tuner",
+	"display": {
+		"icon": {
+			"id": "trimsgalore:dust_tuner"
+		},
+		"title": {
+			"translate": "advancements.trimsgalore.retune.title"
+		},
+		"description": {
+			"translate": "advancements.trimsgalore.retune.description"
+		},
+		"frame": "task"
+	},
+	"criteria": {
+		"retuned": {
+			"trigger": "trimsgalore:tune_dust",
+			"conditions": {
+				"action": "modify"
+			}
+		}
+	}
+}

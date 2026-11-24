@@ -56,6 +56,7 @@ public final class DesignWriter {
 			written.set(TrimsGaloreComponents.DESIGN, design.withCleanName());
 			menu.setOutput(written);
 			LAST_WRITE.put(player.getUUID(), tick);
+			io.github.mackle449.trimsgalore.advancement.TrimsGaloreTriggers.WRITE_DESIGN.trigger(player);
 		} else if (LOGGED.add(player.getUUID() + "/" + result)) {
 			TrimsGalore.LOGGER.warn("Rejected trimming station write from {}: {} (further rejections of this kind are not logged)",
 				player.getGameProfile().name(), result);

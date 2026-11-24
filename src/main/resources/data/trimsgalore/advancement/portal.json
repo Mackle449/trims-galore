@@ -1,0 +1,26 @@
+{
+	"parent": "trimsgalore:nether",
+	"display": {
+		"icon": {
+			"id": "minecraft:nether_star"
+		},
+		"title": {
+			"translate": "advancements.trimsgalore.portal.title"
+		},
+		"description": {
+			"translate": "advancements.trimsgalore.portal.description"
+		},
+		"frame": "goal"
+	},
+	"criteria": {
+		"ground": {
+			"trigger": "trimsgalore:grind_dust",
+			"conditions": {
+				"styles": [
+					"trimsgalore:gateway",
+					"trimsgalore:voided"
+				]
+			}
+		}
+	}
+}

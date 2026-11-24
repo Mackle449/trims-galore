@@ -113,6 +113,7 @@ public final class DustTuner {
 			return Result.fail("missing");
 		}
 		menu.setSlotItem(DustTunerMenu.OUTPUT_SLOT, output.isEmpty() ? result : output.copyWithCount(output.getCount() + count));
+		io.github.mackle449.trimsgalore.advancement.TrimsGaloreTriggers.TUNE_DUST.trigger(player, "craft");
 		return Result.OK;
 	}
 
@@ -152,6 +153,7 @@ public final class DustTuner {
 			}
 		}
 		menu.setSlotItem(DustTunerMenu.DUST_SLOT, result);
+		io.github.mackle449.trimsgalore.advancement.TrimsGaloreTriggers.TUNE_DUST.trigger(player, "modify");
 		return Result.OK;
 	}
 

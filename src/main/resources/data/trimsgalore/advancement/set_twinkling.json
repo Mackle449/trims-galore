@@ -1,0 +1,23 @@
+{
+	"parent": "trimsgalore:nether",
+	"display": {
+		"icon": {
+			"id": "minecraft:glowstone_dust"
+		},
+		"title": {
+			"translate": "advancements.trimsgalore.set_twinkling.title"
+		},
+		"description": {
+			"translate": "advancements.trimsgalore.set_twinkling.description"
+		},
+		"frame": "challenge"
+	},
+	"criteria": {
+		"set": {
+			"trigger": "trimsgalore:special_set",
+			"conditions": {
+				"style": "trimsgalore:twinkling"
+			}
+		}
+	}
+}

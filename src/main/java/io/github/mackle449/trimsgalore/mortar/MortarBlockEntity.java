@@ -1,5 +1,6 @@
 package io.github.mackle449.trimsgalore.mortar;
 
+import io.github.mackle449.trimsgalore.advancement.TrimsGaloreTriggers;
 import io.github.mackle449.trimsgalore.knowledge.Knowledge;
 import io.github.mackle449.trimsgalore.knowledge.KnowledgeLevels;
 import java.util.ArrayList;
@@ -120,6 +121,9 @@ public class MortarBlockEntity extends BlockEntity {
 		progress = 0;
 		changed();
 		Block.popResourceFromFace(level, worldPosition, Direction.UP, product.toStack());
+		if (player instanceof net.minecraft.server.level.ServerPlayer sp) {
+			TrimsGaloreTriggers.GRIND_DUST.trigger(sp, product.style().flatMap(TrimsGaloreTriggers::styleId), product.glow(), product.composition() == null);
+		}
 		level.playSound(null, worldPosition, SoundEvents.ITEM_PICKUP, SoundSource.BLOCKS, 0.6F, 0.9F);
 		return result;
 	}

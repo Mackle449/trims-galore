@@ -37,6 +37,7 @@ public class TrimsGalore implements ModInitializer {
 		TrimmingStations.register();
 		DustTuners.register();
 		TrimsGaloreRecipes.register();
+		io.github.mackle449.trimsgalore.advancement.TrimsGaloreTriggers.register();
 		Knowledge.register();
 		Journal.register();
 		ShardRules.register();

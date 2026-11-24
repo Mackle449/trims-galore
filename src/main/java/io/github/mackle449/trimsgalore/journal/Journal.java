@@ -100,6 +100,7 @@ public final class Journal {
 			result = Result.DUPLICATE;
 		} else {
 			player.setAttached(ATTACHMENT, data.with(read.get()));
+			io.github.mackle449.trimsgalore.advancement.TrimsGaloreTriggers.JOURNAL_SAVE.trigger(player);
 			result = Result.SAVED;
 		}
 		Component message = result == Result.SAVED
@@ -125,6 +126,7 @@ public final class Journal {
 			result = Result.DUPLICATE;
 		} else {
 			player.setAttached(ATTACHMENT, data.withDesign(named));
+			io.github.mackle449.trimsgalore.advancement.TrimsGaloreTriggers.JOURNAL_SAVE.trigger(player);
 			result = Result.SAVED;
 		}
 		Component message = result == Result.SAVED

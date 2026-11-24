@@ -1,0 +1,27 @@
+{
+	"parent": "trimsgalore:slime",
+	"display": {
+		"icon": {
+			"id": "minecraft:blaze_powder"
+		},
+		"title": {
+			"translate": "advancements.trimsgalore.nether.title"
+		},
+		"description": {
+			"translate": "advancements.trimsgalore.nether.description"
+		},
+		"frame": "goal"
+	},
+	"criteria": {
+		"ground": {
+			"trigger": "trimsgalore:grind_dust",
+			"conditions": {
+				"styles": [
+					"trimsgalore:pulsing",
+					"trimsgalore:twinkling",
+					"trimsgalore:magmatic"
+				]
+			}
+		}
+	}
+}

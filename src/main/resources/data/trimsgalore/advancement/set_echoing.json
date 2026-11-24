@@ -1,0 +1,23 @@
+{
+	"parent": "trimsgalore:echo",
+	"display": {
+		"icon": {
+			"id": "minecraft:echo_shard"
+		},
+		"title": {
+			"translate": "advancements.trimsgalore.set_echoing.title"
+		},
+		"description": {
+			"translate": "advancements.trimsgalore.set_echoing.description"
+		},
+		"frame": "challenge"
+	},
+	"criteria": {
+		"set": {
+			"trigger": "trimsgalore:special_set",
+			"conditions": {
+				"style": "trimsgalore:echoing"
+			}
+		}
+	}
+}
