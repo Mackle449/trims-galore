@@ -5,7 +5,7 @@
 		"trimsgalore:design_trim": 11
 	},
 	"styles": {
-		"trimsgalore:slime": 3,
+		"trimsgalore:slime": 6,
 		"trimsgalore:pulsing": 10,
 		"trimsgalore:twinkling": 10,
 		"trimsgalore:magmatic": 10,
@@ -13,7 +13,7 @@
 		"trimsgalore:gateway": 15,
 		"trimsgalore:voided": 15
 	},
-	"glow": 2,
+	"glow": 4,
 	"special": 2,
 	"features": {
 		"trimsgalore:trimming_station": 11,

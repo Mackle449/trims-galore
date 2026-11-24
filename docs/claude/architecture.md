@@ -24,14 +24,14 @@ Permanent decisions and gotchas; specs in `docs/plans/` hold the why (styles: `p
   (`TunerPayloads`); `DustTuner` re-prices with the server tables, takes the exact bill (`TunerBill` rows: material = any item whose `provides_trim_material` matches), 10-tick cooldown. Tuned dust = `trimsgalore:tuned` {palette = `approximated`, params} + `style`, no composition (final: mortar/styling/glow/gem reject it;
   smithing -> `Colors` + params). Modify = new materials vs the dust's (composition keys / tuned price) + new additive + new glow, no gem; a special dust stays special (own style, `tuned` without palette). The tuner makes dust only (Tune armor dropped, user 2026-11-23; restyle = new dust + smithing table). Pigments + tuning synced to clients (`PricingDataPayload`).
 - Coal (`CoalMaterial`): `trimsgalore:coal` trim_material (palette `textures/palettes/trim/coal.png`, ours); coal + charcoal `provides_trim_material` via Fabric's default item component event. Pigments for it come from the same generator.
-- Mixing (`MortarBlendRecipe`): mortar + 1-8 parts (materials or dust) = that many dusts; an additive = no match. A style
-  is kept only if every part is dust of it; special dust = no match. Every crafting recipe that outputs dust needs the mortar (user 2026-11-22; blend, style, glow, special share `MortarRecipe`). Mortar: -1 of 64 durability per craft, Unbreaking/ Mending via `#minecraft:enchantable/durability`, no repair; Unbreaking needs a level (`ResultSlotMixin`).
-- Styling (`StyleDustRecipe`): mortar + 1 dust + 1 additive (no shard: user 2026-11-22; `shard_count` defaults 0 and stays in the JSON so packs can add a cost) = 1 dust, same composition, the additive's style (replaces any; same = no match;
-  special dust takes only `special` styles; glow stays). Uses level registries or `TrimStyles.registries()`.
-- Special: `"special": true` needs an effect with `supportsSpecial()`. Only source: stylish gem + 1 colored dust of it + the mortar (gem consumed; gem = diamond + 4 trim shards, `stylish_gem.json`) (`SpecialDustRecipe`); the mortar restyle of special dust costs a gem too (`special_item`/`special_count` in `style_dust.json`, not the shard; user 2026-11-22) = dust with only `trimsgalore:style`;
+- Mortar (`mortar/`, plan `mortar-block.md`, user 2026-11-23): block `trimsgalore:mortar_and_pestle` (the item places it; no durability, no GUI). Use with an ingredient = 1 into the bowl (max 8; `MortarBlockEntity`, synced, drops contents);
+  sneak + empty hand = last out; empty hand = 1 grind step, 2 per item, then the product pops out on top. Every dust recipe is the pure `MortarRules.grind(parts, levels, knowledge)` (JUnit); a refusal is one chat line (key `message.trimsgalore.mortar.*`, at most 1/s per player), nothing consumed.
+- Mixing: 1-8 parts (materials or dust) = that many dusts. A style is kept only if every part is dust of it; special dust = refused. Styling: 1 dust + 1 additive (no shard) = 1 dust, same composition, the additive's style (replaces any; same = refused;
+  special dust takes only `special` styles; glow stays).
+- Special: `"special": true` needs an effect with `supportsSpecial()`. Only source: stylish gem + 1 colored dust of it in the mortar (gem consumed; gem = diamond + 4 trim shards, `stylish_gem.json`); the mortar restyle of special dust costs a gem too (user 2026-11-22) = dust with only `trimsgalore:style`;
   smithing gives `{palette: None, style}`. Client: a tuner preset (`SpecialPresets`, user 2026-11-13) resolved where palettes are read (`TrimOverlays.palette`, `ItemTrimLayers.customPalette`, dust `iconPalette`).
 - Glow (user, 2026-11-15; replaces the Glowing style): an on/off flag: `trimsgalore:trim.glow` and a dust's `trimsgalore:style` = `{style?, glow?}` (bare id when off; missing = false).
-  `GlowDustRecipe`: mortar + 1 dust + 1 glow ink sac = glowing dust (already glowing = no match). Smithing copies style and glow; the gem and restyling keep it; a blend keeps it only if every part glows. Style id `trimsgalore:glowing` migrates in the codecs.
+  Mortar: 1 dust + 1 glow ink sac = glowing dust (already glowing = refused). Smithing copies style and glow; the gem and restyling keep it; a blend keeps it only if every part glows. Style id `trimsgalore:glowing` migrates in the codecs.
 - Knowledge (user, 2026-11-16; `knowledge/`): recorded trim patterns per player (attachment `trimsgalore:knowledge`, persistent, kept on death, synced; level = count, 18 vanilla).
   A 10-tick server scan of inventory + cursor maps template -> pattern (`TemplatePatterns`, rebuilt on reload). Levels are data: `trimsgalore/knowledge_levels.json` (recipes, styles,
   `glow`, `special`, `features`; missing = 0; `KnowledgeLevels`; synced to clients by `KnowledgeLevelsPayload`). `KnowledgeGate`: below the level a craft/smithing result is empty and the station won't open (action bar + fail
@@ -49,7 +49,7 @@ Permanent decisions and gotchas; specs in `docs/plans/` hold the why (styles: `p
 - Params reach render (`ResolvedTrim.params`, `StyleSettings`): effect JSON -> special preset (`SpecialPresets.presetSettings`) -> each explicit param; absent = keep. The effective `StyleEffect` (fields incl. shades, direction, bloom speed/life, pulsing loop/smooth, twinkling shape/size/color/glow, voided star speed/layers/anchor, echoing breathing/idle/triggers) is what renderers and cache keys read (2b).
   - Glow (`ResolvedTrim.glow`, dust `glow`): `Look.glowing()` = light 15/15 over any style's look (armor: mixin light; items: quad emission). Gateway 11 -> 15.
   - Pulsing: palette shift, never light (`loop` wraps 8 shades, `smooth` 0 = triangle); shades slide toward 7 in OKLab (1/4 steps, no dark floor). Own `curve` or mode `fade` + `stops` = the workbench `advPal` timeline (`RainbowPulse.timeline`, half-tick steps; ramps from the 12 materials incl. coal). Special: `RAINBOW8` rainbow preset.
-  - Slime (`client/render/slime`): trim texture recolored per frame (`SlimeKey`, one step per tick): `shape` (tri/sine/saw)
+  - Slime (shown as "Oozing", user 2026-11-23; `client/render/slime`): trim texture recolored per frame (`SlimeKey`, one step per tick): `shape` (tri/sine/saw)
     of `BodyMap.bodyY/band - t/period` mixed with the own shade; `trim_brightness` pulls L to `RB_L[own]`. Special: RAINBOW8, saw, mix 0, 1.
   - Twinkling (`client/render/overlay`): second full-bright translucent pass, a white alpha mask computed from `sparkles_per_tick`/
     `sparkle_ticks` (`TwinklingMask`: seeded by pixel + cycle, never repeats). Frame keys are `long` steps; cache keeps few. Sparkle = lightest shade (or palette/random/under/white) lifted halfway to white (OKLab L, `liftSparkle`); `TwinklingParams.Kernel` footprints; glow 0 = world light. Special: opal, random lifted shade each.
@@ -68,9 +68,9 @@ Permanent decisions and gotchas; specs in `docs/plans/` hold the why (styles: `p
     (`EchoBlooms`, pure): sounds, entity hits, damage; per-piece trigger flags in `Timing`; a live trigger gives a wearer its own overlay, idle echoes (default every 80 ticks) 4 groups.
 - Designs (`DesignShader`, pure): local shading per piece (`PieceSurface`), tuned by eye 2026-11-10; pinned cells exact.
 
-## Mixins (10; data/API routes first, each documented in its file)
+## Mixins (9; data/API routes first, each documented in its file)
 - `EquipmentLayerRendererMixin`: armor trim; style light, texture swaps (pulsing, slime, magmatic), the twinkling overlay pass, Voided's mesh. `LivingEntityDamageEventMixin`: Echoing hit blooms. `RenderTypeAccessor`: invoker for
-  package-private `RenderType.create`. `ResultSlotMixin`: mortar Unbreaking. `SmithingTrimRecipeMixin`: a vanilla trim drops ours. `CraftingMenuMixin`/`SmithingMenuMixin`/`CrafterBlockMixin`: knowledge gate (Crafters level-0 only).
+  package-private `RenderType.create`. `SmithingTrimRecipeMixin`: a vanilla trim drops ours. `CraftingMenuMixin`/`SmithingMenuMixin`/`CrafterBlockMixin`: knowledge gate (Crafters level-0 only).
   `GrindstoneMenuMixin`/`GrindstoneResultSlotMixin`: trim removal, shards. Access widener: `SmithingTrimRecipe.pattern`, `GrindstoneMenu.repairSlots`.
 
 ## Testing notes

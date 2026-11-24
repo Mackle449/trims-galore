@@ -65,8 +65,9 @@ be locked behind certain knowledge levels").
   | Knowledge | Unlocks |
   |---|---|
   | 0 | Journal, mortar and pestle, material dust |
-  | 2 | Glow add-on; Special (stylish gem) dust |
-  | 3 | Slime |
+  | 2 | Special (stylish gem) dust |
+  | 4 | Glow add-on |
+  | 6 | Oozing (`trimsgalore:slime`) |
   | 10 | Pulsing, Twinkling, Magmatic |
   | 11 | Trimming Station and blank templates (custom designs) |
   | 12 | Echoing; Dust Tuner (free palettes and tune armor) |

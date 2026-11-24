@@ -109,7 +109,7 @@
       },
       {
        "type": "recipe",
-       "recipe": "trimsgalore:mortar_blend"
+       "recipe": "trimsgalore:mortar/blend"
       }
      ]
     },
@@ -147,7 +147,7 @@
       },
       {
        "type": "recipe",
-       "recipe": "trimsgalore:glow_dust"
+       "recipe": "trimsgalore:mortar/glow"
       }
      ]
     }
@@ -205,7 +205,7 @@
       },
       {
        "type": "recipe",
-       "recipe": "trimsgalore:special_dust"
+       "recipe": "trimsgalore:mortar/special"
       }
      ]
     }
@@ -239,7 +239,7 @@
       },
       {
        "type": "recipe",
-       "recipe": "trimsgalore:style_dust/slime"
+       "recipe": "trimsgalore:mortar/style/slime"
       }
      ]
     },
@@ -263,7 +263,7 @@
       },
       {
        "type": "recipe",
-       "recipe": "trimsgalore:style_dust/pulsing"
+       "recipe": "trimsgalore:mortar/style/pulsing"
       }
      ]
     },
@@ -287,7 +287,7 @@
       },
       {
        "type": "recipe",
-       "recipe": "trimsgalore:style_dust/twinkling"
+       "recipe": "trimsgalore:mortar/style/twinkling"
       }
      ]
     },
@@ -311,7 +311,7 @@
       },
       {
        "type": "recipe",
-       "recipe": "trimsgalore:style_dust/magmatic"
+       "recipe": "trimsgalore:mortar/style/magmatic"
       }
      ]
     },
@@ -335,7 +335,7 @@
       },
       {
        "type": "recipe",
-       "recipe": "trimsgalore:style_dust/echoing"
+       "recipe": "trimsgalore:mortar/style/echoing"
       }
      ]
     },
@@ -359,7 +359,7 @@
       },
       {
        "type": "recipe",
-       "recipe": "trimsgalore:style_dust/gateway"
+       "recipe": "trimsgalore:mortar/style/gateway"
       }
      ]
     },
@@ -383,7 +383,7 @@
       },
       {
        "type": "recipe",
-       "recipe": "trimsgalore:style_dust/voided"
+       "recipe": "trimsgalore:mortar/style/voided"
       }
      ]
     }

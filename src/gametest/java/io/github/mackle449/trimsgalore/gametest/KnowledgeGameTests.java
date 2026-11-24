@@ -83,25 +83,6 @@ public class KnowledgeGameTests {
 	}
 
 	@GameTest
-	public void stylingIsEmptyBelowTheStyleLevel(GameTestHelper helper) {
-		ItemStack[] grid = {new ItemStack(TrimsGaloreItems.MORTAR_AND_PESTLE), goldDust(), new ItemStack(Items.SLIME_BALL)};
-		helper.assertTrue(resultOf(menu(helper, Knows.player(helper, 2)), grid).isEmpty(), "crafted slime at 2");
-		ItemStack at3 = resultOf(menu(helper, Knows.player(helper, 3)), new ItemStack(TrimsGaloreItems.MORTAR_AND_PESTLE), goldDust(), new ItemStack(Items.SLIME_BALL));
-		TrimStyleComponent style = at3.get(TrimsGaloreComponents.STYLE);
-		helper.assertTrue(style != null && style.style().isPresent() && style.style().get().is(slime(helper).unwrapKey().orElseThrow()), "not slime at 3: " + at3);
-		helper.succeed();
-	}
-
-	@GameTest
-	public void glowIsEmptyBelowLevelTwo(GameTestHelper helper) {
-		helper.assertTrue(resultOf(menu(helper, Knows.player(helper, 1)), new ItemStack(TrimsGaloreItems.MORTAR_AND_PESTLE), goldDust(), new ItemStack(Items.GLOW_INK_SAC)).isEmpty(), "glow at 1");
-		ItemStack at2 = resultOf(menu(helper, Knows.player(helper, 2)), new ItemStack(TrimsGaloreItems.MORTAR_AND_PESTLE), goldDust(), new ItemStack(Items.GLOW_INK_SAC));
-		TrimStyleComponent style = at2.get(TrimsGaloreComponents.STYLE);
-		helper.assertTrue(style != null && style.glow(), "no glow at 2: " + at2);
-		helper.succeed();
-	}
-
-	@GameTest
 	public void stationRefusesBelowLevelEleven(GameTestHelper helper) {
 		BlockPos pos = new BlockPos(1, 2, 1);
 		helper.setBlock(pos, TrimmingStations.BLOCK);
@@ -151,25 +132,23 @@ public class KnowledgeGameTests {
 	public void smithingGatesStyledDust(GameTestHelper helper) {
 		ItemStack slimeDust = goldDust();
 		slimeDust.set(TrimsGaloreComponents.STYLE, new TrimStyleComponent(slime(helper)));
-		helper.assertTrue(smith(helper, Knows.player(helper, 2), slimeDust).isEmpty(), "slime trim at 2");
-		TrimsGaloreTrim trim = smith(helper, Knows.player(helper, 3), slimeDust).get(TrimsGaloreComponents.TRIM);
-		helper.assertTrue(trim != null && trim.style().isPresent(), "no slime trim at 3");
+		helper.assertTrue(smith(helper, Knows.player(helper, 5), slimeDust).isEmpty(), "slime trim at 5");
+		TrimsGaloreTrim trim = smith(helper, Knows.player(helper, 6), slimeDust).get(TrimsGaloreComponents.TRIM);
+		helper.assertTrue(trim != null && trim.style().isPresent(), "no slime trim at 6");
 		helper.assertTrue(!smith(helper, Knows.player(helper, 0), goldDust()).isEmpty(), "plain dust trim blocked at 0");
 		helper.succeed();
 	}
 
 	@GameTest
 	public void crafterCraftsOnlyUngatedRecipes(GameTestHelper helper) {
-		ItemStack mortar = new ItemStack(TrimsGaloreItems.MORTAR_AND_PESTLE);
+		ItemStack d = new ItemStack(Items.DEEPSLATE);
 		var plain = net.minecraft.world.level.block.CrafterBlock.getPotentialResults(helper.getLevel(), net.minecraft.world.item.crafting.CraftingInput.of(3, 3,
-			List.of(mortar, new ItemStack(Items.GOLD_INGOT), new ItemStack(Items.DIAMOND), ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY)));
-		helper.assertTrue(plain.isPresent(), "plain dust did not autocraft");
-		var styled = net.minecraft.world.level.block.CrafterBlock.getPotentialResults(helper.getLevel(), net.minecraft.world.item.crafting.CraftingInput.of(3, 3,
-			List.of(mortar, goldDust(), new ItemStack(Items.SLIME_BALL), ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY)));
-		helper.assertTrue(styled.isEmpty(), "styled dust autocrafted");
-		var glow = net.minecraft.world.level.block.CrafterBlock.getPotentialResults(helper.getLevel(), net.minecraft.world.item.crafting.CraftingInput.of(3, 3,
-			List.of(mortar, goldDust(), new ItemStack(Items.GLOW_INK_SAC), ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY)));
-		helper.assertTrue(glow.isEmpty(), "glow dust autocrafted");
+			List.of(ItemStack.EMPTY, new ItemStack(Items.FLINT), ItemStack.EMPTY, d, new ItemStack(Items.BOWL), d, d, d, d)));
+		helper.assertTrue(plain.isPresent(), "the level-0 mortar recipe did not autocraft");
+		ItemStack o = new ItemStack(Items.CRYING_OBSIDIAN);
+		var gated = net.minecraft.world.level.block.CrafterBlock.getPotentialResults(helper.getLevel(), net.minecraft.world.item.crafting.CraftingInput.of(3, 3,
+			List.of(ItemStack.EMPTY, o, ItemStack.EMPTY, o, new ItemStack(TEMPLATES.getFirst()), o, ItemStack.EMPTY, o, ItemStack.EMPTY)));
+		helper.assertTrue(gated.isEmpty(), "the level-11 blank template autocrafted");
 		helper.succeed();
 	}
 

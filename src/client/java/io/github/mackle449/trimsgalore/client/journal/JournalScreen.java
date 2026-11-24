@@ -900,11 +900,17 @@ public class JournalScreen extends Screen {
 		fill(c, x0, 30, 118, 1, RULE);
 		center(c, Component.translatable(r.kind().key), cx, 36, FAINT);
 		int gy = 56;
-		if (r.kind() == JournalChapters.Kind.CRAFT) {
+		if (r.kind() == JournalChapters.Kind.CRAFT || r.kind() == JournalChapters.Kind.MORTAR) {
+			boolean mortar = r.kind() == JournalChapters.Kind.MORTAR;
 			for (int i = 0; i < 9; i++) {
-				slotOrLocked(c, r.inputs().get(i), x0 + 2 + (i % 3) * 18, gy + (i / 3) * 18, false, locked);
+				if (!mortar || !r.inputs().get(i).options().isEmpty()) { // the bowl shows only what goes in
+					slotOrLocked(c, r.inputs().get(i), x0 + 2 + (i % 3) * 18, gy + (i / 3) * 18, false, locked);
+				}
 			}
 			arrowRight(c, x0 + 62, gy + 22);
+			if (mortar) {
+				itemSlot(c, Slot.of(new ItemStack(TrimsGaloreItems.MORTAR_AND_PESTLE)), x0 + 60, gy + 38, false);
+			}
 			outputSlot(c, r.output(), x0 + 86, gy + 14, locked);
 		} else if (r.kind() == JournalChapters.Kind.SMITH) {
 			for (int i = 0; i < r.inputs().size(); i++) {
