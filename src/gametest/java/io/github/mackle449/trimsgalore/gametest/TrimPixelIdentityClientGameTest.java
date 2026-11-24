@@ -412,10 +412,25 @@ public class TrimPixelIdentityClientGameTest implements FabricClientGameTest {
 					argb[y * image.getWidth() + x] = image.getPixel(x, y);
 				}
 			}
+			requireRendered(name, argb);
 			return new PixelImage(image.getWidth(), image.getHeight(), argb);
 		} catch (IOException e) {
 			throw new IllegalStateException("Cannot read screenshot " + file, e);
 		}
+	}
+
+	/**
+	 * A screenshot of one flat color means the client drew nothing (seen as all-black frames when the game window
+	 * does not render), so every region comparison would be meaningless: fail with that cause instead.
+	 */
+	private static void requireRendered(String name, int[] argb) {
+		for (int pixel : argb) {
+			if (pixel != argb[0]) {
+				return;
+			}
+		}
+		throw new AssertionError("screenshot " + name + " is one flat color (" + PixelImage.hex(argb[0])
+			+ "): the client rendered nothing, so no trim can be compared. Is the game window drawing at all?");
 	}
 
 	/**
