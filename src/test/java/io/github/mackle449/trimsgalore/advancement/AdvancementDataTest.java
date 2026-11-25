@@ -113,7 +113,7 @@ class AdvancementDataTest {
 			assertTrue(Files.exists(RESOURCES.resolve("data/trimsgalore/recipe/" + id.substring("trimsgalore:".length()) + ".json")), id);
 		}
 		JsonObject lang = read(RESOURCES.resolve("assets/trimsgalore/lang/en_us.json"));
-		assertTrue(lang.get("advancements.trimsgalore.root.description").getAsString().toLowerCase().contains("journal"));
+		assertEquals("Pick up an armor trim template", lang.get("advancements.trimsgalore.root.description").getAsString()); // user, 2026-11-25
 		assertEquals("Oozed", lang.get("advancements.trimsgalore.slime.title").getAsString());
 		assertTrue(lang.get("advancements.trimsgalore.slime.description").getAsString().contains("Oozing"));
 	}
