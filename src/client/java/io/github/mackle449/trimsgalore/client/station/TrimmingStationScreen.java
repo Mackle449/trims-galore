@@ -534,6 +534,20 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 			minecraft.player.closeContainer();
 			return true;
 		}
+		if (!nameBox.isFocused() && event.hasControlDown()) {
+			if (event.key() == InputConstants.KEY_Z) {
+				if (event.hasShiftDown()) {
+					editor.redo();
+				} else {
+					editor.undo();
+				}
+				return true;
+			}
+			if (event.key() == InputConstants.KEY_Y) {
+				editor.redo();
+				return true;
+			}
+		}
 		// Typing in the name box must not trigger inventory keys.
 		return nameBox.keyPressed(event) || nameBox.canConsumeInput() || super.keyPressed(event);
 	}

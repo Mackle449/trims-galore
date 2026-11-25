@@ -55,6 +55,7 @@ public record TrimDesign(Optional<String> name, Cells layer1, Cells layer2) impl
 	private static final int MAX_SHARE_CHARS = SHARE_PREFIX.length() + (MAX_COMPRESSED_BYTES + 2 * MAX_NAME_LENGTH * 3 + 16) * 4 / 3 + 8;
 
 	public static final String NAME_TOOLTIP_KEY = "item.trimsgalore.design.name";
+	public static final String PIECES_TOOLTIP_KEY = "item.trimsgalore.design.pieces";
 
 	/** What the codec reads and writes: {@code cells} is base64 of the compressed payload. */
 	private record Raw(Optional<String> name, String cells) {
@@ -263,5 +264,23 @@ public record TrimDesign(Optional<String> name, Cells layer1, Cells layer2) impl
 	@Override
 	public void addToTooltip(Item.TooltipContext context, Consumer<Component> consumer, TooltipFlag flag, DataComponentGetter components) {
 		name.ifPresent(n -> consumer.accept(Component.translatable(NAME_TOOLTIP_KEY, n).withStyle(ChatFormatting.GRAY)));
+		Component pieces = piecesText();
+		if (pieces != null) {
+			consumer.accept(Component.translatable(PIECES_TOOLTIP_KEY, pieces).withStyle(ChatFormatting.GRAY));
+		}
+	}
+
+	/** The armor pieces this design has parts for, as "helmet, chestplate"; null if none. */
+	public Component piecesText() {
+		String[] keys = {"helmet", "chestplate", "leggings", "boots"};
+		EquipmentSlot[] slots = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
+		net.minecraft.network.chat.MutableComponent out = null;
+		for (int i = 0; i < slots.length; i++) {
+			if (hasPart(slots[i])) {
+				Component piece = Component.translatable("item.trimsgalore.design.piece." + keys[i]);
+				out = out == null ? piece.copy() : out.append(", ").append(piece);
+			}
+		}
+		return out;
 	}
 }

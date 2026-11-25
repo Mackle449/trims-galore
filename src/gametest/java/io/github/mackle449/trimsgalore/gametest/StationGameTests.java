@@ -99,13 +99,13 @@ public class StationGameTests {
 		helper.assertTrue(lines.size() >= 2 && lines.get(1).getString().equals("Written Trim Template"), "tooltip: " + lines);
 		helper.assertTrue(lines.stream().noneMatch(l -> l.getString().contains("\"")), "name line not hidden: " + lines);
 
-		// Unnamed (and whitespace-only) keeps the item's own name, still glints.
+		// Unnamed (and whitespace-only) is named "Design N" by the server, still glints.
 		menu.getSlot(TrimmingStationMenu.OUTPUT_SLOT).set(ItemStack.EMPTY);
 		TrimDesign blankName = new TrimDesign(Optional.of("   "), design().layer1(), Cells.empty());
 		helper.assertTrue(DesignWriter.handle(player, blankName, 200) == Result.WRITTEN, "unnamed write refused");
 		ItemStack plain = menu.getOutput();
-		helper.assertTrue(plain.getHoverName().getString().equals("Written Trim Template"), "plain name: " + plain.getHoverName().getString());
-		helper.assertTrue(plain.get(TrimsGaloreComponents.DESIGN).name().isEmpty(), "blank name was stored");
+		helper.assertTrue(plain.getHoverName().getString().equals("Design 1"), "default name: " + plain.getHoverName().getString());
+		helper.assertTrue(plain.get(TrimsGaloreComponents.DESIGN).name().equals(Optional.of("Design 1")), "default name not stored");
 		helper.assertTrue(Boolean.TRUE.equals(plain.get(net.minecraft.core.component.DataComponents.ENCHANTMENT_GLINT_OVERRIDE)), "plain has no glint");
 		helper.succeed();
 	}

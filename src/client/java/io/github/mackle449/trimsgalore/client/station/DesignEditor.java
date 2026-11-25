@@ -103,14 +103,21 @@ public final class DesignEditor {
 		return new TrimDesign(name, layer1, layer2);
 	}
 
-	/** Replaces everything with {@code design} (cells and name) and forgets the history; the piece and tool stay. */
+	/**
+	 * Replaces the cells and name with {@code design}; the piece and tool stay. A non-empty previous drawing stays
+	 * reachable as one undo step (a load that changes nothing records none); redo is dropped.
+	 */
 	public void load(TrimDesign design) {
+		inStroke = false;
+		if (!layer1.equals(design.layer1()) || !layer2.equals(design.layer2())) {
+			if (!layer1.isEmpty() || !layer2.isEmpty()) {
+				record(snapshot());
+			}
+		}
+		redo.clear();
 		layer1 = design.layer1();
 		layer2 = design.layer2();
 		name = design.name();
-		undo.clear();
-		redo.clear();
-		inStroke = false;
 		version++;
 	}
 
