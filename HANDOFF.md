@@ -27,8 +27,8 @@ Friends' playtest: CurseForge profile with a creative workshop world + survival 
 - 2026-11-24 #114 styles one group at 6 ("styles": 6 int); #116 tuner/station QoL (tooltips, locked styles/glow,
   load keeps undo, Ctrl+Z/Y, Design N, Pieces tooltip); #117 /trimsgalore_client effects on|off (reduce effects),
   pause screens keep trim animation, Voided/Echoing allocations cut; #115 tab icon = written template, Runway Ready
-  = netherite chestplate special Pulsing; #118/#119 root advancement = pick up a template. Worker voided-adv-icons
-  (Opus) on Voided advancement icons (frozen when paused, pixelated, dark).
+  = netherite chestplate special Pulsing; #118/#119 root advancement = pick up a template. #121 Voided GUI icons
+  animate on pause screens (strip time texel) and use slot grain at any atlas size.
 - 2026-11-24 #113 polish (shards, gem, mortar tag/action bar/tooltip, special-dust entry, Oozed, root toast +
   recipe rewards). #111 tuner bill = 19 ingredient slots (client Layout payload, rate-limited; leftovers never
   lost), icon Load, style None, status line. Unseen in game.
