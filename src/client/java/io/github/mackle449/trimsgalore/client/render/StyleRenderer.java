@@ -1,5 +1,6 @@
 package io.github.mackle449.trimsgalore.client.render;
 
+import io.github.mackle449.trimsgalore.client.config.TrimsGaloreClientConfig;
 import io.github.mackle449.trimsgalore.client.render.overlay.OverlayMask;
 import io.github.mackle449.trimsgalore.client.render.overlay.TwinklingParams;
 import io.github.mackle449.trimsgalore.client.render.overlay.TwinklingMask;
@@ -274,17 +275,37 @@ public final class StyleRenderer {
 		return glow ? look.glowing() : look;
 	}
 
-	/** The client level's game time plus partial tick (0 without a level), or the test override. */
+	/** The time every style shows while trim effects are reduced: a static frame (pulsing at its own palette). */
+	public static final double REDUCED_TIME = 0;
+
+	/** Keeps the clock running while a singleplayer pause screen freezes game time ({@link PausableClock}). */
+	private static final PausableClock PAUSABLE = new PausableClock();
+
+	/**
+	 * The style clock: {@link #REDUCED_TIME} while trim effects are reduced; else the test override; else the client
+	 * level's game time plus partial tick, kept running through pause screens (advancement icons animate there), 0
+	 * without a level.
+	 */
 	public static double clientTime() {
+		if (reduced()) {
+			return REDUCED_TIME;
+		}
 		Double override = clockOverride;
 		if (override != null) {
 			return override;
 		}
 		Minecraft minecraft = Minecraft.getInstance();
 		if (minecraft.level == null) {
+			PAUSABLE.reset();
 			return 0;
 		}
-		return minecraft.level.getGameTime() + (double) minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+		double gameTime = minecraft.level.getGameTime() + (double) minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+		return PAUSABLE.time(gameTime, minecraft.isPaused(), net.minecraft.util.Util.getNanos());
+	}
+
+	/** True while the client option "reduce trim effects" is on ({@link TrimsGaloreClientConfig}). */
+	public static boolean reduced() {
+		return TrimsGaloreClientConfig.reduceEffects();
 	}
 
 	/** Pins the style clock to {@code ticks} (null restores the level clock). For client GameTests only. */
@@ -299,7 +320,8 @@ public final class StyleRenderer {
 	 */
 	public static Optional<OverlayMask> overlay(StyleEffect effect) {
 		return switch (effect) {
-			case StyleEffect.Twinkling twinkling -> Optional.of(new TwinklingMask(twinklingParams(twinkling)));
+			// Reduced effects: no sparkles (the trim draws as its palette).
+			case StyleEffect.Twinkling twinkling -> reduced() ? Optional.empty() : Optional.of(new TwinklingMask(twinklingParams(twinkling)));
 			case StyleEffect.Animated animated -> Optional.empty();
 			case StyleEffect.Pulsing pulsing -> Optional.empty();
 			case StyleEffect.EndPortal endPortal -> Optional.empty();

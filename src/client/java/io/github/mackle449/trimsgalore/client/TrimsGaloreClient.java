@@ -20,6 +20,9 @@ import net.minecraft.server.packs.PackType;
 public class TrimsGaloreClient implements ClientModInitializer {
 	@Override
 	public void onInitializeClient() {
+		// Client options (config/trimsgalore-client.json): reduce trim effects, toggled by /trimsgalore_client effects.
+		io.github.mackle449.trimsgalore.client.config.TrimsGaloreClientConfig.load();
+		io.github.mackle449.trimsgalore.client.config.ClientEffectsCommand.register();
 		ResourceLoader.get(PackType.CLIENT_RESOURCES)
 			.registerReloadListener(TrimsGalore.id("custom_trim_textures"), CustomTrimTextures.reloadListener());
 		// Blend palettes honor equipment trim_overrides; vanilla's equipment assets aren't reachable, so we load a copy.
