@@ -1,9 +1,12 @@
 package io.github.mackle449.trimsgalore.client.render.voided;
 
+import com.mojang.blaze3d.ProjectionType;
+import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import io.github.mackle449.trimsgalore.client.render.CustomTrimTextures;
 import io.github.mackle449.trimsgalore.client.render.LruCache;
+import io.github.mackle449.trimsgalore.client.render.ScaledGuiItems;
 import io.github.mackle449.trimsgalore.client.render.SpecialPresets;
 import io.github.mackle449.trimsgalore.client.render.StyleSettings;
 import io.github.mackle449.trimsgalore.trim.StyleParams;
@@ -88,6 +91,11 @@ public final class VoidedRenderer {
 	 * be built. Under an Iris shader pack the colors are unused (vanilla's end portal type draws).
 	 */
 	public static Optional<float[]> colors(TrimPalette palette, StyleEffect.EndPortal settings) {
+		return colors(palette, settings, settings.anchor() == StyleEffect.EndPortal.Anchor.ARMOR);
+	}
+
+	/** As {@link #colors(TrimPalette, StyleEffect.EndPortal)}; {@code uvAnchor}: the shader reads the mesh's UV for the stars. */
+	private static Optional<float[]> colors(TrimPalette palette, StyleEffect.EndPortal settings, boolean uvAnchor) {
 		if (IrisCompat.shaderPackInUse()) {
 			return Optional.of(new float[VoidedColors.WITH_SETTINGS]);
 		}
@@ -96,7 +104,7 @@ public final class VoidedRenderer {
 		}
 		return VoidedPipeline.vanillaColors().map(vanilla -> VoidedColors.withSettings(
 			VoidedColors.layerColors(palette, vanilla, settings.brightness(), settings.nearestShade(), settings.farthestShade()),
-			settings.starSpeed(), settings.anchor() == StyleEffect.EndPortal.Anchor.ARMOR,
+			settings.starSpeed(), uvAnchor,
 			settings.starScale(), settings.layerMin(), settings.layerMax()));
 	}
 
@@ -114,16 +122,20 @@ public final class VoidedRenderer {
 
 	/**
 	 * Submits a worn Voided trim layer in place of the normal trim submit. False (nothing submitted) if the pipeline or
-	 * the base texture isn't available; the caller then draws the ordinary trim.
+	 * the base texture isn't available; the caller then draws the ordinary trim. Under an orthographic projection (a GUI
+	 * entity preview; the world is always perspective) the mesh draws as {@link VoidedGuiView} describes.
 	 */
 	@SuppressWarnings({"unchecked", "rawtypes"})
 	public static boolean submitWorn(OrderedSubmitNodeCollector collector, Model model, Object state, PoseStack poseStack,
 		TrimPalette palette, StyleEffect.EndPortal settings, Identifier baseTexture) {
-		Optional<float[]> colors = colors(palette, settings);
+		boolean armorAnchor = settings.anchor() == StyleEffect.EndPortal.Anchor.ARMOR;
+		boolean gui = RenderSystem.getProjectionType() == ProjectionType.ORTHOGRAPHIC;
+		// A screen-anchored preview feeds the stars a virtual camera's screen coordinate through the anchor attribute.
+		boolean guiScreen = gui && !armorAnchor;
+		Optional<float[]> colors = colors(palette, settings, armorAnchor || guiScreen);
 		if (colors.isEmpty()) {
 			return false;
 		}
-		boolean armorAnchor = settings.anchor() == StyleEffect.EndPortal.Anchor.ARMOR;
 		Map<ModelPart.Cube, float[]> meshes = WORN_MESHES.getOrCreate(baseTexture, id -> new IdentityHashMap<>());
 		if (meshes.isEmpty() && mask(baseTexture).isEmpty()) {
 			return false;
@@ -132,6 +144,7 @@ public final class VoidedRenderer {
 			model.setupAnim(state);
 			PoseStack stack = new PoseStack();
 			stack.last().set(pose);
+			GuiView view = gui ? GuiView.of(pose, guiScreen) : null;
 			ModelPart root = model.root();
 			Optional<TrimTexelMesh.Mask>[] mask = new Optional[1];
 			int[] quads = {0};
@@ -147,7 +160,11 @@ public final class VoidedRenderer {
 					mesh = mask[0].map(m -> TrimTexelMesh.build(faces(cube), m, 0f)).orElse(new float[0]);
 					meshes.put(cube, mesh);
 				}
-				emit(cubePose, consumer, mesh, 1f / 16f, armorAnchor ? 1f / 16f : 0f);
+				if (view == null) {
+					emit(cubePose, consumer, mesh, 1f / 16f, armorAnchor ? 1f / 16f : 0f);
+				} else {
+					emitGui(cubePose, consumer, mesh, armorAnchor ? 1f / 16f : 0f, view);
+				}
 				quads[0] += TrimTexelMesh.quadCount(mesh);
 			});
 			LAST_WORN_QUADS.put(baseTexture.getPath() + "@" + Integer.toHexString(System.identityHashCode(model)), quads[0]);
@@ -215,10 +232,52 @@ public final class VoidedRenderer {
 		}
 	}
 
+	/**
+	 * A GUI preview's drawing parameters: its scale (framebuffer pixels per block, from the entity pose), the player's FOV
+	 * and window aspect for screen-anchored stars ({@code screenUv}), and the depth lift ({@link VoidedGuiView}).
+	 */
+	private record GuiView(float pxPerBlock, float fovDegrees, float aspect, boolean screenUv, float lift) {
+		static GuiView of(PoseStack.Pose pose, boolean screenUv) {
+			float pxPerBlock = pose.pose().getScale(new Vector3f()).y();
+			Minecraft mc = Minecraft.getInstance();
+			float aspect = (float) mc.getWindow().getWidth() / Math.max(1, mc.getWindow().getHeight());
+			return new GuiView(pxPerBlock, mc.options.fov().get(), aspect, screenUv, VoidedGuiView.lift(pxPerBlock));
+		}
+	}
+
+	/**
+	 * {@link #emit} for a GUI preview: positions are posed here and lifted toward the viewer ({@code +z} under the GUI's
+	 * orthographic projection, as vanilla's layering moves it); the UV is the virtual camera's screen coordinate for
+	 * screen-anchored stars, else the piece's own coordinates. Under an Iris pack no UV is written, as in {@link #emit}.
+	 */
+	private static void emitGui(PoseStack.Pose pose, VertexConsumer consumer, float[] mesh, float uvScale, GuiView view) {
+		Matrix4fc matrix = pose.pose();
+		boolean uv = !IrisCompat.shaderPackInUse();
+		Vector3f p = new Vector3f();
+		float[] screen = new float[2];
+		for (int i = 0; i < mesh.length; i += 3) {
+			matrix.transformPosition(mesh[i] / 16f, mesh[i + 1] / 16f, mesh[i + 2] / 16f, p);
+			VertexConsumer vertex = consumer.addVertex(p.x, p.y, p.z + view.lift());
+			if (!uv) {
+				continue;
+			}
+			if (view.screenUv()) {
+				VoidedGuiView.screenUv(p.x, p.y, view.pxPerBlock(), view.fovDegrees(), view.aspect(), screen);
+				vertex.setUv(screen[0], screen[1]);
+			} else {
+				float x = mesh[i] * uvScale, y = mesh[i + 1] * uvScale, z = mesh[i + 2] * uvScale;
+				vertex.setUv(x + z, y + 0.5f * (x - z));
+			}
+		}
+	}
+
 	// ---- items -----------------------------------------------------------------------------------------------
 
-	/** The special-model argument: the mesh to draw (an item slab) and its colors. */
-	public record ItemArgument(float[] mesh, float[] colors) {
+	/**
+	 * The special-model argument: the mesh to draw (an item slab), its colors, and whether it is an enlarged GUI icon
+	 * with screen-anchored stars ({@link ScaledGuiItems}: the mesh carries the slot grain's star coordinate).
+	 */
+	public record ItemArgument(float[] mesh, float[] colors, boolean scaledGuiScreen) {
 	}
 
 	/** Draws an item's Voided layer in item model space, after the layer's item and local transforms. */
@@ -226,8 +285,13 @@ public final class VoidedRenderer {
 		@Override
 		public void submit(ItemArgument argument, PoseStack poseStack, SubmitNodeCollector collector, int light, int overlay,
 			boolean foil, int outlineColor) {
-			collector.submitCustomGeometry(poseStack, VoidedPipeline.item(argument.colors()),
-				(pose, consumer) -> emit(pose, consumer, argument.mesh(), 1f, 1f));
+			collector.submitCustomGeometry(poseStack, VoidedPipeline.item(argument.colors()), (pose, consumer) -> {
+				if (argument.scaledGuiScreen()) {
+					emitScaledGuiItem(pose, consumer, argument.mesh());
+				} else {
+					emit(pose, consumer, argument.mesh(), 1f, 1f);
+				}
+			});
 		}
 
 		@Override
@@ -242,6 +306,22 @@ public final class VoidedRenderer {
 		}
 	};
 
+	/** {@link #emit} for an enlarged GUI icon: posed here, UV = the slot grain's star coordinate ({@link VoidedGuiView#itemUv}). */
+	private static void emitScaledGuiItem(PoseStack.Pose pose, VertexConsumer consumer, float[] mesh) {
+		Matrix4fc matrix = pose.pose();
+		boolean uv = !IrisCompat.shaderPackInUse();
+		Vector3f p = new Vector3f();
+		float[] screen = new float[2];
+		for (int i = 0; i < mesh.length; i += 3) {
+			matrix.transformPosition(mesh[i], mesh[i + 1], mesh[i + 2], p);
+			VertexConsumer vertex = consumer.addVertex(p.x, p.y, p.z);
+			if (uv) {
+				VoidedGuiView.itemUv(p.x, p.y, screen);
+				vertex.setUv(screen[0], screen[1]);
+			}
+		}
+	}
+
 	/**
 	 * Appends the Voided layer for {@code baseTexture}'s opaque texels (an armor icon's trim layer or the dust icon). The
 	 * render is marked animated (GUI items redraw every frame) and keyed by texture and colors for the GUI item cache.
@@ -249,7 +329,10 @@ public final class VoidedRenderer {
 	 */
 	public static boolean appendItemLayer(ItemStackRenderState state, Identifier baseTexture, TrimPalette palette,
 		StyleEffect.EndPortal settings, ModelRenderProperties properties, Matrix4fc localTransform, ItemDisplayContext displayContext) {
-		Optional<float[]> colors = colors(palette, settings);
+		boolean armorAnchor = settings.anchor() == StyleEffect.EndPortal.Anchor.ARMOR;
+		// An enlarged GUI icon (ScaledGuiItems) feeds screen-anchored stars the slot grain's coordinate via the anchor UV.
+		boolean scaledGuiScreen = ScaledGuiItems.extracting() && !armorAnchor;
+		Optional<float[]> colors = colors(palette, settings, armorAnchor || scaledGuiScreen);
 		if (colors.isEmpty()) {
 			return false;
 		}
@@ -264,7 +347,7 @@ public final class VoidedRenderer {
 		layer.setLocalTransform(localTransform);
 		properties.applyToLayer(layer, displayContext);
 		layer.setExtents(() -> new Vector3fc[] {new Vector3f(0, 0, ITEM_Z_BACK), new Vector3f(1, 1, ITEM_Z_FRONT)});
-		layer.setupSpecialModel(ITEM_RENDERER, new ItemArgument(mesh, colors.get()));
+		layer.setupSpecialModel(ITEM_RENDERER, new ItemArgument(mesh, colors.get(), scaledGuiScreen));
 		return true;
 	}
 }

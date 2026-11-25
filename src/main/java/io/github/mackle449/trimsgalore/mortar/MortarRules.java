@@ -52,6 +52,7 @@ public final class MortarRules {
 	public static final String ALREADY_GLOWS = KEY + "already_glows";
 	public static final String TUNED = KEY + "tuned";
 	public static final String SPECIAL_BLEND = KEY + "special_blend";
+	public static final String STYLED_RECOLOR = KEY + "styled_recolor";
 	/** Shared with the knowledge gate: "Needs knowledge %s". */
 	public static final String KNOWLEDGE = "trimsgalore.knowledge.needed";
 
@@ -273,6 +274,7 @@ public final class MortarRules {
 	private static Result blend(List<Part> parts) {
 		List<DustComposition> compositions = new ArrayList<>();
 		Holder<TrimStyle> shared = null;
+		boolean anyStyled = false;
 		boolean allSameStyle = true;
 		boolean allGlow = true;
 		for (Part part : parts) {
@@ -290,14 +292,22 @@ public final class MortarRules {
 				return Result.refused(SPECIAL_BLEND);
 			}
 			allGlow &= dust.glow();
-			if (dust.style().isEmpty() || shared != null && !TrimStyles.same(shared, dust.style().get())) {
+			if (dust.style().isEmpty()) {
 				allSameStyle = false;
 			} else {
-				shared = dust.style().get();
+				anyStyled = true;
+				if (shared != null && !TrimStyles.same(shared, dust.style().get())) {
+					allSameStyle = false;
+				} else {
+					shared = dust.style().get();
+				}
 			}
 			compositions.add(dust.composition());
 		}
-		return ok(parts.size(), DustComposition.blend(compositions), Optional.ofNullable(allSameStyle ? shared : null), allGlow);
+		if (anyStyled && !allSameStyle) {
+			return Result.refused(STYLED_RECOLOR);
+		}
+		return ok(parts.size(), DustComposition.blend(compositions), Optional.ofNullable(anyStyled ? shared : null), allGlow);
 	}
 
 	private static Result ok(int count, @Nullable DustComposition composition, Optional<Holder<TrimStyle>> style, boolean glow) {

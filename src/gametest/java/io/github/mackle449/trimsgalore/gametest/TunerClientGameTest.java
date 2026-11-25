@@ -1,18 +1,27 @@
 package io.github.mackle449.trimsgalore.gametest;
 
+import io.github.mackle449.trimsgalore.TrimsGalore;
 import io.github.mackle449.trimsgalore.client.tuner.DustTunerScreen;
+import io.github.mackle449.trimsgalore.item.TrimsGaloreItems;
 import io.github.mackle449.trimsgalore.knowledge.Knowledge;
 import io.github.mackle449.trimsgalore.pricing.Pigment;
 import io.github.mackle449.trimsgalore.pricing.PigmentTable;
+import io.github.mackle449.trimsgalore.trim.DustComposition;
 import io.github.mackle449.trimsgalore.trim.Oklab;
+import io.github.mackle449.trimsgalore.trim.PaletteSource;
 import io.github.mackle449.trimsgalore.trim.StyleParams.Value;
+import io.github.mackle449.trimsgalore.trim.TrimPalette;
+import io.github.mackle449.trimsgalore.trim.TrimStyle;
+import io.github.mackle449.trimsgalore.trim.TrimStyleComponent;
 import io.github.mackle449.trimsgalore.trim.TrimsGaloreComponents;
+import io.github.mackle449.trimsgalore.trim.TrimsGaloreTrim;
 import io.github.mackle449.trimsgalore.tuner.DustTunerMenu;
 import io.github.mackle449.trimsgalore.tuner.DustTuners;
 import io.github.mackle449.trimsgalore.tuner.TunerBill;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -21,10 +30,17 @@ import net.fabricmc.fabric.api.client.gametest.v1.screenshot.TestScreenshotOptio
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.Holder;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.equipment.trim.TrimMaterials;
+import net.minecraft.world.item.equipment.trim.TrimPattern;
+import net.minecraft.world.item.equipment.trim.TrimPatterns;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
@@ -189,6 +205,27 @@ public class TunerClientGameTest implements FabricClientGameTest {
 			shot(context, dir, "tuner_main_crafted");
 		}
 
+		// Main page with Voided: the enlarged chestplate (x4) and dust (x2) icons next to normal-size Voided slot icons
+		// (review: same star grain, no blown-up star texels), then back to Pulsing.
+		world.getServer().runOnServer(server -> {
+			ServerPlayer player = server.getPlayerList().getPlayers().get(0);
+			Holder<TrimStyle> voided = player.level().registryAccess().lookupOrThrow(TrimStyle.KEY)
+				.getOrThrow(ResourceKey.create(TrimStyle.KEY, TrimsGalore.id("voided")));
+			Holder<TrimPattern> sentry = player.level().registryAccess().lookupOrThrow(Registries.TRIM_PATTERN).getOrThrow(TrimPatterns.SENTRY);
+			ItemStack chest = new ItemStack(Items.IRON_CHESTPLATE);
+			chest.set(TrimsGaloreComponents.TRIM, new TrimsGaloreTrim(sentry, new PaletteSource.Colors(TrimPalette.of(
+				0xFFFFA0A0, 0xFFFF7070, 0xFFF04848, 0xFFD83030, 0xFFC02020, 0xFFA01414, 0xFF800C0C, 0xFF600808)), Optional.of(voided)));
+			ItemStack dust = new ItemStack(TrimsGaloreItems.TRIMMING_DUST);
+			dust.set(TrimsGaloreComponents.DUST, DustComposition.of(TrimMaterials.GOLD));
+			dust.set(TrimsGaloreComponents.STYLE, new TrimStyleComponent(voided));
+			player.getInventory().setItem(9, chest);
+			player.getInventory().setItem(10, dust);
+		});
+		context.runOnClient(mc -> ((DustTunerScreen) mc.gui.screen()).testSelectStyle("voided"));
+		context.getInput().setCursorPos(2, 2);
+		shot(context, dir, "tuner_main_voided_icons");
+		context.runOnClient(mc -> ((DustTunerScreen) mc.gui.screen()).testSelectStyle("pulsing"));
+
 		// Advanced page: Pulsing, fading between three stops with an own curve.
 		context.runOnClient(mc -> {
 			DustTunerScreen s = (DustTunerScreen) mc.gui.screen();
@@ -201,6 +238,17 @@ public class TunerClientGameTest implements FabricClientGameTest {
 		});
 		context.getInput().setCursorPos(2, 2);
 		shot(context, dir, "tuner_advanced_pulsing");
+
+		// Voided on the Advanced page's 3D stand (review against worn Voided: star size and drift, no z-fighting).
+		context.runOnClient(mc -> {
+			DustTunerScreen s = (DustTunerScreen) mc.gui.screen();
+			s.testSelectStyle("voided");
+			s.testOpenAdvanced();
+		});
+		context.getInput().setCursorPos(WINDOW_W / 2.0, WINDOW_H / 2.0);
+		shot(context, dir, "tuner_preview_voided_t0");
+		context.waitTicks(40);
+		shot(context, dir, "tuner_preview_voided_t1");
 
 		notes.add("screenshots in " + dir);
 	}

@@ -26,6 +26,9 @@ public class TrimsGaloreClient implements ClientModInitializer {
 		ResourceLoader.get(PackType.CLIENT_RESOURCES)
 			.registerReloadListener(TrimsGalore.id("blend_equipment_assets"), BlendPaletteResolver.overrideAssets());
 		TrimmedArmorModels.register();
+		// Enlarged GUI icons render at their drawn size (vanilla's item atlas would blow up Voided's stars).
+		net.fabricmc.fabric.api.client.rendering.v1.PictureInPictureRendererRegistry.register(
+			context -> new io.github.mackle449.trimsgalore.client.render.ScaledGuiItems.Renderer());
 		io.github.mackle449.trimsgalore.client.mortar.MortarRenderer.registerModels();
 		net.fabricmc.fabric.api.client.rendering.v1.BlockEntityRendererRegistry.register(
 			io.github.mackle449.trimsgalore.mortar.Mortars.BLOCK_ENTITY, io.github.mackle449.trimsgalore.client.mortar.MortarRenderer::new);
@@ -39,6 +42,10 @@ public class TrimsGaloreClient implements ClientModInitializer {
 		ClientPlayNetworking.registerGlobalReceiver(KnowledgeLevelsPayload.TYPE, (payload, context) -> KnowledgeLevels.setSynced(payload.levels()));
 		ClientPlayNetworking.registerGlobalReceiver(io.github.mackle449.trimsgalore.grindstone.ShardRulesPayload.TYPE,
 			(payload, context) -> io.github.mackle449.trimsgalore.grindstone.ShardRules.setSynced(payload.rules()));
+		ClientPlayNetworking.registerGlobalReceiver(io.github.mackle449.trimsgalore.config.ConfigSyncPayload.TYPE,
+			(payload, context) -> io.github.mackle449.trimsgalore.config.TrimsGaloreConfig.setSynced(payload.useObsidian()));
+		net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT.register((handler, client) ->
+			io.github.mackle449.trimsgalore.config.TrimsGaloreConfig.setSynced(false));
 		// GUI memory is per session: forget it when the player leaves the world.
 		net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> GuiMemory.clear());
 		// A screen open at disconnect can re-fill the holder in removed() after the clear above, so clear on join too.

@@ -269,7 +269,7 @@ public class JournalScreen extends Screen {
 					continue;
 				}
 				JournalLayout.Run laid = JournalLayout.layoutRun(run.stream().map(i -> cat.entries().get(i).pages()).toList(),
-					key -> Component.translatable(key).getString(), this::wrapLines,
+					key -> Component.translatable(obsidianKey(key)).getString(), this::wrapLines,
 					l -> !(l instanceof Laid.Recipe r) || known.containsKey(r.recipe()));
 				if (laid.pages().isEmpty()) {
 					continue;
@@ -1238,5 +1238,14 @@ public class JournalScreen extends Screen {
 		itemSlot(c, Slot.of(new ItemStack(TrimsGaloreItems.MORTAR_AND_PESTLE)), cx - 9, 120, false);
 		fill(c, cx, 138, 1, 6, FAINT);
 		dustPreview(c, e, cx - 16, 146, 32);
+	}
+
+	/** Text that names crying obsidian has a {@code <key>_obsidian} twin shown when the server's config swaps in plain obsidian. */
+	private static String obsidianKey(String key) {
+		if (io.github.mackle449.trimsgalore.config.TrimsGaloreConfig.displayedItem() == net.minecraft.world.item.Items.OBSIDIAN
+			&& net.minecraft.locale.Language.getInstance().has(key + "_obsidian")) {
+			return key + "_obsidian";
+		}
+		return key;
 	}
 }

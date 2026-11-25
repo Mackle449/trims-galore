@@ -16,7 +16,7 @@ import net.minecraft.world.level.Level;
  * Copies a written or blank trim template: exactly vanilla's template duplication layout,
  * <pre>
  * D T D
- * D C D     D diamond, C crying obsidian, T a written template (with a design) or a blank template
+ * D C D     D diamond, C crying obsidian (or obsidian, per the config), T a written template (with a design) or a blank template
  * D D D
  * </pre>
  * gives 2 of T; a written copy keeps {@code trimsgalore:design} (a custom recipe because a data recipe can't copy
@@ -45,7 +45,7 @@ public class CopyTemplateRecipe extends CustomRecipe {
 			ItemStack stack = input.getItem(i);
 			boolean ok = switch (i) {
 				case TEMPLATE_SLOT -> isCopyable(stack);
-				case OBSIDIAN_SLOT -> stack.is(Items.CRYING_OBSIDIAN);
+				case OBSIDIAN_SLOT -> stack.is(io.github.mackle449.trimsgalore.config.TrimsGaloreConfig.obsidianItem());
 				default -> stack.is(Items.DIAMOND);
 			};
 			if (!ok) {
