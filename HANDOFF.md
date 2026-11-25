@@ -33,10 +33,10 @@ Friends' playtest: CurseForge profile with a creative workshop world + survival 
   recipe rewards). #111 tuner bill = 19 ingredient slots (client Layout payload, rate-limited; leftovers never
   lost), icon Load, style None, status line. Unseen in game.
 - 2026-11-25 #122 tuner bill slots accepted nothing (lastLayoutTick overflow); fixed + server GameTest. #94 client
-  GameTests keep running and flag blank screenshots.
+  GameTests keep running and flag blank screenshots. #123 creative = full knowledge (Knowledge.effectiveLevel).
 ## Next
 1. Playtest packs (#120: playtest/datapacks, ./gradlew playtestPacks; /function playtest:workshop|unlock).
-   Next: user tries the workshop in a world; release jar + CurseForge profile test import on a clean install.
+   Plan (user, 11-25): ship a premade creative world (saves/) in the profile export; release jar + clean import.
 2. In-game checks of unseen work (Museum tg_checklist). JEI later. Workbench v224: https://claude.ai/artifact/GYzpwdBMmn2zx4cJGn34gx
 ## Gotchas / don'ts
 - See `docs/claude/architecture.md` (data, wire ids, mixins, tests; <= 80 lines). Client GameTest screenshots live
