@@ -32,11 +32,12 @@ Friends' playtest: CurseForge profile with a creative workshop world + survival 
 - 2026-11-24 #113 polish (shards, gem, mortar tag/action bar/tooltip, special-dust entry, Oozed, root toast +
   recipe rewards). #111 tuner bill = 19 ingredient slots (client Layout payload, rate-limited; leftovers never
   lost), icon Load, style None, status line. Unseen in game.
-- 2026-11-24 #110 obsidian config; #112 journal styled line; #109 mortar styled rule + colored particles. Unseen.
+- 2026-11-25 #122 tuner bill slots accepted nothing (lastLayoutTick overflow); fixed + server GameTest. #94 client
+  GameTests keep running and flag blank screenshots.
 ## Next
-1. #120 playtest packs merged (playtest/datapacks, ./gradlew playtestPacks; /function playtest:workshop|unlock).
-   Next: user tries the workshop in a world; release jar + test import. Worker updating PR #94 + full client run.
-2. PR #94 waits on the user's client test (clients black since 11-23), then in-game checks (Museum tg_checklist).
+1. Playtest packs (#120: playtest/datapacks, ./gradlew playtestPacks; /function playtest:workshop|unlock).
+   Next: user tries the workshop in a world; release jar + CurseForge profile test import on a clean install.
+2. In-game checks of unseen work (Museum tg_checklist).
 3. JEI later. Workbench v224: https://claude.ai/artifact/GYzpwdBMmn2zx4cJGn34gx
 ## Gotchas / don'ts
 - See `docs/claude/architecture.md` (data, wire ids, mixins, tests; <= 80 lines). Client GameTest screenshots live
