@@ -1,6 +1,6 @@
 # Trims Galore playtest workshop: /function playtest:workshop builds it south of you (you stand in the doorway).
 # Re-running rebuilds everything in place (contents of the chests reset).
-fill ~-8 ~-1 ~-1 ~8 ~6 ~11 minecraft:air
+fill ~-8 ~ ~-1 ~8 ~6 ~11 minecraft:air
 execute positioned ~-8 ~-1 ~-1 run kill @e[type=minecraft:item,dx=16,dy=7,dz=12]
 fill ~-7 ~-1 ~0 ~7 ~4 ~10 minecraft:stone_bricks hollow
 fill ~-6 ~-1 ~1 ~6 ~-1 ~9 minecraft:polished_andesite
