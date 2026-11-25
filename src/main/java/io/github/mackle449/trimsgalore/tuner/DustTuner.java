@@ -20,13 +20,12 @@ import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.Container;
 import net.minecraft.world.item.ItemStack;
 
 /**
  * The server side of the Dust Tuner: Craft and Modify. The client sends only the design (shades, style, glow,
  * params) and a count; the server prices it again with {@link DustPricing} (any price the client shows is ignored),
- * takes exactly the bill from the adjacent containers ({@link TunerStock}) and writes the result. Each action returns
+ * takes exactly the bill from the tuner's ingredient slots (extras stay) and writes the result. Each action returns
  * {@link Result}; failures change nothing. Packets go through {@link #handle}, which adds a short per-player cooldown.
  */
 public final class DustTuner {
@@ -63,7 +62,7 @@ public final class DustTuner {
 		}
 		LAST_ACTION.put(player.getUUID(), now);
 		Result result = action.apply(menu);
-		if (!result.ok()) {
+		if (!result.ok() && !"knowledge".equals(result.key())) { // KnowledgeGate.allow already told the player what level is needed
 			player.sendOverlayMessage(result.message());
 		}
 		menu.broadcastChanges();
@@ -105,14 +104,9 @@ public final class DustTuner {
 		if (!KnowledgeGate.allow(player, KnowledgeGate.dustLevel(result))) {
 			return Result.fail("knowledge");
 		}
-		if (!player.hasInfiniteMaterials()) { // creative: free, no chest needed
-			List<Container> containers = menu.containers(player);
-			if (containers.isEmpty()) {
-				return Result.fail("no_container");
-			}
-			if (!TunerStock.consume(containers, TunerBill.craft(bill, tuning, settings.style()))) {
-				return Result.fail("missing");
-			}
+		if (!player.hasInfiniteMaterials() // creative: free, nothing needed in the slots
+			&& !TunerBill.consume(menu.ingredients(), TunerBill.craft(bill, tuning, settings.style()))) {
+			return Result.fail("missing");
 		}
 		menu.setSlotItem(DustTunerMenu.OUTPUT_SLOT, output.isEmpty() ? result : output.copyWithCount(output.getCount() + count));
 		io.github.mackle449.trimsgalore.advancement.TrimsGaloreTriggers.TUNE_DUST.trigger(player, "craft");
@@ -145,14 +139,8 @@ public final class DustTuner {
 			return Result.fail("knowledge");
 		}
 		List<TunerBill.Row> rows = TunerBill.modify(dust, bill, settings, table, tuning);
-		if (!rows.isEmpty() && !player.hasInfiniteMaterials()) { // creative: free, no chest needed
-			List<Container> containers = menu.containers(player);
-			if (containers.isEmpty()) {
-				return Result.fail("no_container");
-			}
-			if (!TunerStock.consume(containers, rows)) {
-				return Result.fail("missing");
-			}
+		if (!player.hasInfiniteMaterials() && !TunerBill.consume(menu.ingredients(), rows)) { // creative: free
+			return Result.fail("missing");
 		}
 		menu.setSlotItem(DustTunerMenu.DUST_SLOT, result);
 		io.github.mackle449.trimsgalore.advancement.TrimsGaloreTriggers.TUNE_DUST.trigger(player, "modify");

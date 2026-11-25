@@ -7,6 +7,7 @@ import io.github.mackle449.trimsgalore.pricing.DustPricing;
 import io.github.mackle449.trimsgalore.pricing.DustTuning;
 import io.github.mackle449.trimsgalore.pricing.PigmentTable;
 import io.github.mackle449.trimsgalore.trim.DustComposition;
+import io.github.mackle449.trimsgalore.trim.TrimPalette;
 import io.github.mackle449.trimsgalore.trim.TrimStyle;
 import io.github.mackle449.trimsgalore.trim.TrimStyleComponent;
 import io.github.mackle449.trimsgalore.trim.TrimStyles;
@@ -21,17 +22,19 @@ import java.util.Set;
 import java.util.TreeSet;
 import java.util.function.Predicate;
 import net.minecraft.core.Holder;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.Container;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.equipment.trim.TrimMaterial;
 
 /**
- * The Dust Tuner's bill as item rows (pure; the server consumes them, the screen shows them): a {@link DustBill}
+ * The Dust Tuner's bill as item rows (pure; the server takes them from the ingredient slots, the screen lays the slots out by them): a {@link DustBill}
  * mapped to items, or the Modify bill. Order as the workbench's {@code tuBill}: base (stylish gem), materials (id
  * order), style additive, glow ink. A material row takes any item whose {@code provides_trim_material} is that
  * material (gold: gold ingots; coal: coal or charcoal); its icon and name are the first such item registered.
@@ -161,13 +164,86 @@ public final class TunerBill {
 		return BuiltInRegistries.ITEM.getValue(fallback);
 	}
 
-	/** True if {@code stock} holds every row. */
-	public static boolean covered(List<Row> rows, TunerStock stock) {
+	/** Most points one shade's price mixes (scheme C: 1-2 points; {@link DustPricing}). */
+	private static final int PRICE_POINTS_PER_SHADE = 2;
+
+	/**
+	 * The most rows a craft bill can have: base, one material per price point of every shade, additive, glow ink. The
+	 * tuner has this many ingredient slots.
+	 */
+	public static final int MAX_ROWS = 3 + TrimPalette.SIZE * PRICE_POINTS_PER_SHADE;
+
+	/**
+	 * What an ingredient slot laid out for {@code item} (a row's icon) accepts, as its row does: any item providing the
+	 * same trim material, anything the style's additive takes, else that item. {@code key} identifies the row kind, so a
+	 * layout can't list one twice.
+	 */
+	public record Accepts(String key, Predicate<ItemStack> matches) {
+	}
+
+	/** The slot rule for a row whose icon is {@code item}; empty for air. */
+	public static Optional<Accepts> accepts(Item item, HolderLookup.Provider registries) {
+		if (item == Items.AIR) {
+			return Optional.empty();
+		}
+		ItemStack stack = item.getDefaultInstance();
+		Holder<TrimMaterial> material = stack.get(DataComponents.PROVIDES_TRIM_MATERIAL);
+		Optional<Identifier> materialId = material == null ? Optional.empty() : material.unwrapKey().map(ResourceKey::identifier);
+		if (materialId.isPresent()) {
+			Identifier id = materialId.get();
+			return Optional.of(new Accepts("material:" + id, s -> providesMaterial(s, id)));
+		}
+		Optional<Holder<TrimStyle>> style = TrimStyles.byAdditive(registries, stack);
+		if (style.isPresent()) {
+			Holder<TrimStyle> s0 = style.get();
+			return Optional.of(new Accepts("additive:" + s0.unwrapKey().map(k -> k.identifier().toString()).orElse(item.toString()),
+				s -> s0.value().additive().test(s)));
+		}
+		return Optional.of(new Accepts("item:" + BuiltInRegistries.ITEM.getKey(item), s -> s.is(item)));
+	}
+
+	/** How many items of {@code row} {@code container} holds (any slot). */
+	public static int have(Container container, Row row) {
+		int n = 0;
+		for (int i = 0; i < container.getContainerSize(); i++) {
+			ItemStack s = container.getItem(i);
+			if (!s.isEmpty() && row.matches().test(s)) {
+				n += s.getCount();
+			}
+		}
+		return n;
+	}
+
+	/** True if {@code container} holds every row. */
+	public static boolean covered(Container container, List<Row> rows) {
 		for (Row row : rows) {
-			if (stock.have(row) < row.count()) {
+			if (have(container, row) < row.count()) {
 				return false;
 			}
 		}
+		return true;
+	}
+
+	/**
+	 * Server: takes exactly {@code rows} from {@code container} (slot order) if every row is there; false and nothing
+	 * taken otherwise. Rows never share items (an additive is never a trim material). Extras stay.
+	 */
+	public static boolean consume(Container container, List<Row> rows) {
+		if (!covered(container, rows)) {
+			return false;
+		}
+		for (Row row : rows) {
+			int left = row.count();
+			for (int i = 0; i < container.getContainerSize() && left > 0; i++) {
+				ItemStack s = container.getItem(i);
+				if (!s.isEmpty() && row.matches().test(s)) {
+					int take = Math.min(left, s.getCount());
+					container.removeItem(i, take);
+					left -= take;
+				}
+			}
+		}
+		container.setChanged();
 		return true;
 	}
 }

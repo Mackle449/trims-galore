@@ -116,7 +116,8 @@ mockup and rejected: a pure gold palette priced as five materials.)
   - 8 swatches. The selected one is edited with a saturation/value square, a hue bar and a hex field; OKLab L/C/h is
     shown. A lightness bar under the swatches shows each shade's brightness; no order is enforced.
   - Starting points: load any vanilla material or the mixer's blend, ramp from one shade, flat (all one color),
-    reverse, rainbow.
+    reverse, rainbow. **Superseded (user, 2026-11-24, workbench v220):** Load... = a 6 x 2 popup of the 12 materials'
+    item icons only (tooltip = name); no ramp/flat/reverse/rainbow.
   - Style: any style (its additive goes on the bill), plus an optional glow add-on (decided 2026-11-15: glow is an on/off flag, see `architecture.md`).
   - Live preview on armor and the dust icon, all styles animating; make 1-8 dusts.
 - **Pricing (server, pure, deterministic):** the client sends the design; the server computes the bill, and the screen
@@ -178,7 +179,10 @@ mockup and rejected: a pure gold palette priced as five materials.)
 ## Workflow (user, 2026-11-15; workbench v106)
 
 > **Superseded (user, 2026-11-23): Tune armor dropped, tuner = dust only.** The Tune armor page, target/copy-from slots, mode toggle, Apply and the server tune path are removed; restyling a trimmed piece = craft a new dust and re-trim at the smithing table. Kept below as history.
-- **Materials come from an adjacent inventory:** "it should pull the materials from an adjacent inventory as long as
+- **Superseded (user, 2026-11-24, workbench v221): bill slots, no chests.** One ingredient slot per bill row in the
+  tuner (ghost item + count when empty, red when short, leftovers of a changed design red after the rows); Craft and
+  Modify take exactly the bill, extras stay; closing returns everything (no block entity). Creative stays free.
+- **Materials come from an adjacent inventory (superseded above):** "it should pull the materials from an adjacent inventory as long as
   they are sufficient". No input slots. Craft takes the whole bill from a container next to the tuner, and only
   when it holds enough of everything. The screen shows ready / N missing / no chest.
 - **Tune armor = the dust-tuning settings on an existing piece:** "you should not be able to change the palette".
