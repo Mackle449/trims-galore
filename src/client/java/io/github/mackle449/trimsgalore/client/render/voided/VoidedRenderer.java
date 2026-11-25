@@ -298,10 +298,10 @@ public final class VoidedRenderer {
 	// ---- items -----------------------------------------------------------------------------------------------
 
 	/**
-	 * The special-model argument: the mesh to draw (an item slab), its colors, and whether it is an enlarged GUI icon
-	 * with screen-anchored stars ({@link ScaledGuiItems}: the mesh carries the slot grain's star coordinate).
+	 * The special-model argument: the mesh to draw (an item slab), its colors, and whether it is a GUI icon with
+	 * screen-anchored stars (the mesh carries the slot grain's star coordinate, {@link VoidedGuiView#itemUv}).
 	 */
-	public record ItemArgument(float[] mesh, float[] colors, boolean scaledGuiScreen) {
+	public record ItemArgument(float[] mesh, float[] colors, boolean guiScreen) {
 	}
 
 	/** Draws an item's Voided layer in item model space, after the layer's item and local transforms. */
@@ -310,8 +310,8 @@ public final class VoidedRenderer {
 		public void submit(ItemArgument argument, PoseStack poseStack, SubmitNodeCollector collector, int light, int overlay,
 			boolean foil, int outlineColor) {
 			collector.submitCustomGeometry(poseStack, VoidedPipeline.item(argument.colors()), (pose, consumer) -> {
-				if (argument.scaledGuiScreen()) {
-					emitScaledGuiItem(pose, consumer, argument.mesh());
+				if (argument.guiScreen()) {
+					emitGuiItem(pose, consumer, argument.mesh());
 				} else {
 					emit(pose, consumer, argument.mesh(), 1f, 1f, !IrisCompat.shaderPackInUse());
 				}
@@ -330,8 +330,11 @@ public final class VoidedRenderer {
 		}
 	};
 
-	/** {@link #emit} for an enlarged GUI icon: posed here, UV = the slot grain's star coordinate ({@link VoidedGuiView#itemUv}). */
-	private static void emitScaledGuiItem(PoseStack.Pose pose, VertexConsumer consumer, float[] mesh) {
+	/**
+	 * {@link #emit} for a GUI icon (vanilla's item atlas, {@link ScaledGuiItems}, oversized items): posed here, in pixels of
+	 * the texture being drawn into, UV = the slot grain's star coordinate ({@link VoidedGuiView#itemUv}).
+	 */
+	private static void emitGuiItem(PoseStack.Pose pose, VertexConsumer consumer, float[] mesh) {
 		Matrix4fc matrix = pose.pose();
 		boolean uv = !IrisCompat.shaderPackInUse();
 		Vector3f p = new Vector3f();
@@ -354,9 +357,11 @@ public final class VoidedRenderer {
 	public static boolean appendItemLayer(ItemStackRenderState state, Identifier baseTexture, TrimPalette palette,
 		StyleEffect.EndPortal settings, ModelRenderProperties properties, Matrix4fc localTransform, ItemDisplayContext displayContext) {
 		boolean armorAnchor = settings.anchor() == StyleEffect.EndPortal.Anchor.ARMOR;
-		// An enlarged GUI icon (ScaledGuiItems) feeds screen-anchored stars the slot grain's coordinate via the anchor UV.
-		boolean scaledGuiScreen = ScaledGuiItems.extracting() && !armorAnchor;
-		Optional<float[]> colors = colors(palette, settings, armorAnchor || scaledGuiScreen);
+		// A GUI icon feeds screen-anchored stars the slot grain's coordinate via the anchor UV: vanilla's item atlas grows
+		// past 512 px when a screen shows many items (the advancements screen at a large GUI scale), and the screen
+		// coordinate spans the whole atlas, so its stars came out magnified; enlarged icons (ScaledGuiItems) likewise.
+		boolean guiScreen = (displayContext == ItemDisplayContext.GUI || ScaledGuiItems.extracting()) && !armorAnchor;
+		Optional<float[]> colors = colors(palette, settings, armorAnchor || guiScreen);
 		if (colors.isEmpty()) {
 			return false;
 		}
@@ -371,7 +376,7 @@ public final class VoidedRenderer {
 		layer.setLocalTransform(localTransform);
 		properties.applyToLayer(layer, displayContext);
 		layer.setExtents(() -> new Vector3fc[] {new Vector3f(0, 0, ITEM_Z_BACK), new Vector3f(1, 1, ITEM_Z_FRONT)});
-		layer.setupSpecialModel(ITEM_RENDERER, new ItemArgument(mesh, colors.get(), scaledGuiScreen));
+		layer.setupSpecialModel(ITEM_RENDERER, new ItemArgument(mesh, colors.get(), guiScreen));
 		return true;
 	}
 }

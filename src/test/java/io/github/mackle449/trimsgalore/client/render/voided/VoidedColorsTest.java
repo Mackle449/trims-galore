@@ -110,4 +110,21 @@ class VoidedColorsTest {
 		assertTrue(VoidedShaderPatch.vanillaColors("void main() {}").isEmpty());
 		assertEquals(Arrays.toString(vanilla), Arrays.toString(VoidedShaderPatch.vanillaColors(vanillaSource).orElseThrow()));
 	}
+
+	@Test
+	void timeTexelCarriesThePauseOffsetAsAWrappedDayFraction() {
+		assertEquals(0.0, VoidedColors.decodeTimeOffset(VoidedColors.timeTexel(0)));
+		// 1 tick = 1/24000 of vanilla's GameTime; 24 bits resolve it to about 0.0014 ticks.
+		double step = 1.0 / VoidedColors.TIME_STEPS;
+		assertEquals(1 / 24000.0, VoidedColors.decodeTimeOffset(VoidedColors.timeTexel(1)), step);
+		assertEquals(0.5, VoidedColors.decodeTimeOffset(VoidedColors.timeTexel(12000)), step);
+		// Whole days wrap away (the shader takes fract(GameTime + offset)), as does a value just under a day.
+		assertEquals(250 / 24000.0, VoidedColors.decodeTimeOffset(VoidedColors.timeTexel(3 * 24000 + 250)), step);
+		assertEquals(0.0, VoidedColors.decodeTimeOffset(VoidedColors.timeTexel(24000 - 1e-6)), step);
+		// Opaque, and the strip from encode starts at offset 0 (so the color key ignores time).
+		int[] strip = VoidedColors.encode(new float[VoidedColors.LAYERS * 3]);
+		assertEquals(VoidedColors.TIME_TEXEL + 1, strip.length);
+		assertEquals(VoidedColors.timeTexel(0), strip[VoidedColors.TIME_TEXEL]);
+		assertEquals(0xFF, VoidedColors.timeTexel(777.25) >>> 24);
+	}
 }

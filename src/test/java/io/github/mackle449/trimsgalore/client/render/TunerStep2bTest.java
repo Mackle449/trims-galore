@@ -370,8 +370,9 @@ class TunerStep2bTest {
 	void voidedShadersReadTheStripForSpeedAndAnchor() throws IOException {
 		String fragment = read("/assets/minecraft/shaders/core/rendertype_end_portal.fsh");
 		String patched = VoidedShaderPatch.patch(fragment).orElseThrow();
-		assertTrue(patched.contains("(GameTime * trimsgalore_starSpeed())"), "star speed scales the shader's game time");
-		assertFalse(patched.replace("(GameTime * trimsgalore_starSpeed())", "").contains("GameTime *"), patched);
+		assertTrue(patched.contains("(trimsgalore_gameTime() * trimsgalore_starSpeed())"), "star speed scales the shader's game time");
+		assertFalse(patched.contains("GameTime *"), patched);
+		assertTrue(patched.contains("return fract(GameTime + "), "the pause offset is added to vanilla's game time");
 		assertTrue(patched.contains("float trimsgalore_starSpeed()"));
 		assertTrue(patched.contains("textureProj(Sampler0, trimsgalore_scaled(texProj0))"), "the sky is scaled too");
 		assertTrue(patched.contains("trimsgalore_scaled(texProj0) * end_portal_layer(float(i + 1))"), "so is every star layer");

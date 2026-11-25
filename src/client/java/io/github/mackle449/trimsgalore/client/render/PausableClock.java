@@ -25,6 +25,14 @@ public final class PausableClock {
 		return gameTime + offset;
 	}
 
+	/**
+	 * Ticks this clock is ahead of game time (as of the last {@link #time} call): 0 until the first pause. Voided's shader
+	 * reads game time itself, so it adds this ({@code VoidedColors#timeTexel}).
+	 */
+	public double offset() {
+		return offset;
+	}
+
 	/** Back to plain game time (a new world). */
 	public void reset() {
 		offset = 0;

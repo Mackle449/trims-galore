@@ -25,13 +25,22 @@ public final class VoidedColors {
 	/**
 	 * Texels in the whole strip: the colors, then two more carrying the style's per-draw settings (a texture instead of a
 	 * custom uniform, which a render type can't bind without a mixin): texel 32 = (star speed hi byte, anchor flag, 0),
-	 * texel 33 = (star speed lo byte, {@code layerMin - 1}, {@code 15 - layerMax}), texel 34 = (star scale hi byte, lo byte, 0).
+	 * texel 33 = (star speed lo byte, {@code layerMin - 1}, {@code 15 - layerMax}), texel 34 = (star scale hi byte, lo byte, 0), texel 35 = the time offset ({@link #TIME_TEXEL}).
 	 * Speed is {@code round(v * 8192)} in 16 bits (scale likewise); the flag is 255 for "armor"; the layer range is stored
 	 * as offsets so the defaults (1 and 15) leave texels 32 and 33 as they were before the range existed. A color array of
 	 * {@link #LAYERS} x 3 floats means speed 1, screen, scale 1, layers 1-15; five more floats are speed, anchor, scale,
 	 * layer min and layer max (a 50-float array, from before scale and range, means their defaults).
 	 */
-	public static final int STRIP_TEXELS = TEXELS + 3;
+	public static final int STRIP_TEXELS = TEXELS + 4;
+	/**
+	 * Texel 35: the pause offset ({@link #timeTexel}), the one texel not derived from the colors. {@link #encode} leaves it
+	 * at 0; the pipeline rewrites it in each strip texture when the offset changes (only while a pause screen is open).
+	 */
+	public static final int TIME_TEXEL = TEXELS + 3;
+	/** The time offset is a fraction of vanilla's {@code GameTime} day ({@link #DAY_TICKS}) in 24 bits (step 0.0014 ticks). */
+	public static final int TIME_STEPS = 1 << 24;
+	/** Vanilla's shader {@code GameTime} is {@code (gameTime % 24000 + partialTick) / 24000}. */
+	public static final double DAY_TICKS = 24000.0;
 	/** Star scale is stored the same way as speed ({@link #SPEED_SCALE}); 4 gives 32768. */
 	public static final double SCALE_SCALE = 8192.0;
 	/** Star layers the shader loops over (1-based layer k = loop index + 1): the range 1-15 of {@code StyleEffect.EndPortal}. */
@@ -117,7 +126,25 @@ public final class VoidedColors {
 		out[TEXELS + 1] = ARGB.color(255, q & 0xFF, min - 1, STAR_LAYERS - max);
 		int s = (int) Math.round(Math.clamp(scale * SCALE_SCALE, 0.0, 65535.0));
 		out[TEXELS + 2] = ARGB.color(255, s >> 8, s & 0xFF, 0);
+		out[TIME_TEXEL] = timeTexel(0);
 		return out;
+	}
+
+	/**
+	 * The strip's time texel for a style clock {@code offsetTicks} ahead of game time ({@code PausableClock#offset}): the
+	 * offset as a fraction of {@link #DAY_TICKS}, wrapped to [0, 1), in 24 bits (r high byte, b low). The shader adds it to
+	 * {@code GameTime} and wraps ({@code fract}), so stars keep drifting while a singleplayer pause freezes game time.
+	 */
+	public static int timeTexel(double offsetTicks) {
+		double days = offsetTicks / DAY_TICKS;
+		days -= Math.floor(days);
+		int q = (int) Math.round(days * TIME_STEPS) & (TIME_STEPS - 1);
+		return ARGB.color(255, q >> 16, (q >> 8) & 0xFF, q & 0xFF);
+	}
+
+	/** What the shader decodes from a {@link #timeTexel}: the offset as a fraction of {@link #DAY_TICKS}, in [0, 1). */
+	public static double decodeTimeOffset(int texel) {
+		return ((ARGB.red(texel) << 16) | (ARGB.green(texel) << 8) | ARGB.blue(texel)) / (double) TIME_STEPS;
 	}
 
 	/** The star scale a strip carries (for tests; what the shader decodes from texel 34). */

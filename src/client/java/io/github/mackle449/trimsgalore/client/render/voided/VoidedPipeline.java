@@ -13,6 +13,7 @@ import com.mojang.renderpearl.api.pipeline.ShaderSource;
 import com.mojang.renderpearl.api.pipeline.ShaderType;
 import io.github.mackle449.trimsgalore.TrimsGalore;
 import io.github.mackle449.trimsgalore.client.mixin.RenderTypeAccessor;
+import io.github.mackle449.trimsgalore.client.render.StyleRenderer;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
@@ -72,6 +73,9 @@ public final class VoidedPipeline {
 	private static float[] vanillaColors;
 	/** Color strip textures by encoded colors, LRU; their ids are recycled so render types stay bounded. */
 	private static final Map<ColorsKey, Identifier> COLOR_TEXTURES = new LinkedHashMap<>(16, 0.75f, true);
+	/** The strip textures by id, with the time texel each holds now ({@link #syncTime}). */
+	private static final Map<Identifier, DynamicTexture> STRIPS = new HashMap<>();
+	private static final Map<Identifier, Integer> STRIP_TIME = new HashMap<>();
 	private static final Map<Identifier, RenderType> WORN_TYPES = new HashMap<>();
 	private static final Map<Identifier, RenderType> ITEM_TYPES = new HashMap<>();
 	private static int nextColorId;
@@ -189,8 +193,10 @@ public final class VoidedPipeline {
 
 	private static Identifier colorTexture(float[] colors) {
 		ColorsKey key = new ColorsKey(VoidedColors.encode(colors));
+		int time = VoidedColors.timeTexel(StyleRenderer.pauseOffset());
 		Identifier known = COLOR_TEXTURES.get(key);
 		if (known != null) {
+			syncTime(known, time);
 			return known;
 		}
 		Identifier id;
@@ -206,10 +212,29 @@ public final class VoidedPipeline {
 		for (int x = 0; x < VoidedColors.STRIP_TEXELS; x++) {
 			image.setPixel(x, 0, key.texels()[x]);
 		}
+		image.setPixel(VoidedColors.TIME_TEXEL, 0, time);
 		DynamicTexture texture = new DynamicTexture(id::toString, image);
 		Minecraft.getInstance().getTextureManager().register(id, texture);
 		COLOR_TEXTURES.put(key, id);
+		STRIPS.put(id, texture);
+		STRIP_TIME.put(id, time);
 		return id;
+	}
+
+	/**
+	 * Vanilla's {@code GameTime} uniform freezes while a singleplayer pause screen is open (the advancements screen), so
+	 * the strip carries the style clock's lead over it ({@link VoidedColors#timeTexel}). The texel is rewritten and the
+	 * strip re-uploaded only when that changes: every frame while paused, never otherwise.
+	 */
+	private static void syncTime(Identifier id, int time) {
+		Integer held = STRIP_TIME.get(id);
+		DynamicTexture texture = STRIPS.get(id);
+		if (texture == null || texture.getPixels() == null || (held != null && held == time)) {
+			return;
+		}
+		texture.getPixels().setPixel(VoidedColors.TIME_TEXEL, 0, time);
+		texture.upload();
+		STRIP_TIME.put(id, time);
 	}
 
 	/** Our shader plus vanilla's, from resources; our fragment is the patched vanilla source. */

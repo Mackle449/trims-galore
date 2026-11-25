@@ -59,8 +59,8 @@ Permanent decisions and gotchas; specs in `docs/plans/` hold the why (styles: `p
   - Voided (`client/render/voided`, end_portal): vanilla's `rendertype_end_portal.fsh` is read from resources at runtime
     and patched (`VoidedShaderPatch`): `COLORS` becomes a 32x1 color strip on `Sampler2` (16-bit per channel, range 8). Colors
     (`VoidedColors`): layer i = palette shade `round(7 - i*7/15)`, peak channel matched to vanilla's x brightness (default 2, max 8); special preset = vanilla's colors normalized (parsed from the same source; nothing Mojang committed).
-    Star speed/anchor ride in extra strip texels (`VoidedColors.STRIP_TEXELS`; patched vertex shader reads `UV0` when anchored). Mask: `TrimTexelMesh`, a quad per opaque texel on its cube face (worn; view-offset layering 2) or a texel slab (items).
-    GUI entity previews (orthographic, `VoidedGuiView`): screen stars = a 3-block virtual camera's coordinate via `UV0`; mesh lifted by the world's offset at 3 blocks.
+    Star speed/anchor ride in extra strip texels (`VoidedColors.STRIP_TEXELS`; patched vertex shader reads `UV0` when anchored); texel 35 = `PausableClock` offset (`timeTexel`, re-uploaded only when it changes) added to the frozen `GameTime` so stars drift on pause screens. Mask: `TrimTexelMesh`, a quad per opaque texel on its cube face (worn; view-offset layering 2) or a texel slab (items).
+    GUI entity previews (orthographic, `VoidedGuiView`): screen stars = a 3-block virtual camera's coordinate via `UV0`; mesh lifted by the world's offset at 3 blocks. GUI item icons (atlas, ScaledGuiItems): stars = pixel / 512 via `UV0` (`itemUv`; the atlas grows to 1024+ with many items, which magnified them).
   - Voided pipeline (`VoidedPipeline`, no mixin): public `PipelineCache.insert`; `ensureCompiled` swaps the cache out and
     back (no getter), recompiles on shader reload; failure logs once and draws the ordinary trim; Iris uses `END_PORTAL`.
   - Echoing (`client/render/echoing`): `block/sculk`'s 8 colors ranked by luminance = palette shades. Lit base = the trim
