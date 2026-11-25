@@ -24,17 +24,18 @@ Pre-playtest review of all in-game features (user, 2026-11-24) before friends pl
   only the bill (v221); default style None (v222). Approved. Mortar: styled dust blends only with same-style dust
   (glow not a style); no dust salvage (2026-11-23).
 ## Done (newest first, keep the last few)
+- 2026-11-24 #114 styles one group at 6 ("styles": 6 int); #116 tuner/station QoL (tooltips, locked styles/glow,
+  load keeps undo, Ctrl+Z/Y, Design N, Pieces tooltip); #117 /trimsgalore_client effects on|off (reduce effects),
+  pause screens keep trim animation, Voided/Echoing allocations cut; #115 tab icon = written template, Runway Ready
+  = netherite chestplate special Pulsing. Unseen in game; ReduceEffectsClientGameTest fixed but not rerun.
 - 2026-11-24 #113 polish (shards, gem, mortar tag/action bar/tooltip, special-dust entry, Oozed, root toast +
   recipe rewards). #111 tuner bill = 19 ingredient slots (client Layout payload, rate-limited; leftovers never
   lost), icon Load, style None, status line. Unseen in game.
 - 2026-11-24 #110 obsidian config option (config/trimsgalore.json, restart). Unseen in game.
 - 2026-11-24 #112 journal grinding line notes the styled rule. #109 mortar: styled dust blends only with same-style
   dust (styled_recolor refusal); grind particles colored via MortarParticles (pigment shades / per-style). Unseen.
-- 2026-11-24 #108 mortar 3D item; #107 Voided GUI preview = world look + ScaledGuiItems PiP for enlarged icons
-  (Journal's scaled icons could use it later). Unseen in game.
 ## Next
-1. PR #114 styles at 6 awaits merge. Next: client batch from the review (tuner/station QoL, reduce-effects
-   option, Voided perf); architecture.md is 81/80 lines (trim in that PR).
+1. User playtests the client; then friends (tell them /trimsgalore knowledge set N, /trimsgalore_client effects).
 2. Nit: k18 counts any patterns. Snap radius: game strict < radius (workbench < radius+1, harmless).
 3. PR #94 waits on the user's client test (clients black since 11-23), then in-game checks (Museum tg_checklist).
 4. JEI later. Workbench v222: https://claude.ai/artifact/GYzpwdBMmn2zx4cJGn34gx
