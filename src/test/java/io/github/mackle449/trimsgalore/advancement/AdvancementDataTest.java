@@ -87,7 +87,9 @@ class AdvancementDataTest {
 		checkDust("echo", "amethyst", "echoing");
 		checkDust("retune", "lapis", "twinkling");
 		checkDust("portal", null, "gateway");
-		checkDust("every", null, "voided");
+		JsonObject runway = icon("every"); // Runway Ready: a netherite chestplate in a special Pulsing trim
+		assertEquals("minecraft:netherite_chestplate", runway.get("id").getAsString());
+		assertEquals("trimsgalore:pulsing", runway.getAsJsonObject("components").getAsJsonObject("trimsgalore:trim").get("style").getAsString());
 		for (String style : List.of("slime", "pulsing", "twinkling", "magmatic", "echoing", "gateway", "voided")) {
 			checkDust("set_" + style, null, style);
 		}

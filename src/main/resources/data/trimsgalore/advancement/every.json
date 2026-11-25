@@ -2,9 +2,13 @@
 	"parent": "trimsgalore:portal",
 	"display": {
 		"icon": {
-			"id": "trimsgalore:trimming_dust",
+			"id": "minecraft:netherite_chestplate",
 			"components": {
-				"trimsgalore:style": "trimsgalore:voided"
+				"trimsgalore:trim": {
+					"pattern": "minecraft:silence",
+					"palette": {"type": "none"},
+					"style": "trimsgalore:pulsing"
+				}
 			}
 		},
 		"title": {
