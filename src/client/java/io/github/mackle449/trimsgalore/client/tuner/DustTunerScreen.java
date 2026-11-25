@@ -312,7 +312,7 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 
 	/** The player's synced knowledge level. */
 	private int known() {
-		return minecraft == null || minecraft.player == null ? Integer.MAX_VALUE : Knowledge.level(minecraft.player);
+		return minecraft == null || minecraft.player == null ? Integer.MAX_VALUE : Knowledge.effectiveLevel(minecraft.player);
 	}
 
 	/** Knowledge {@code style} needs (0 if the player already has it). */

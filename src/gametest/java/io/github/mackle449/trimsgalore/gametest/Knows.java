@@ -14,8 +14,10 @@ final class Knows {
 		return player(helper, 100);
 	}
 
+	/** A survival mock player at {@code level} (mock players start in creative, which has full knowledge). */
 	static ServerPlayer player(GameTestHelper helper, int level) {
 		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
 		Knowledge.setLevel(player, level);
 		return player;
 	}

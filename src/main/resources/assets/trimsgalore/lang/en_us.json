@@ -42,6 +42,7 @@
 	"screen.trimsgalore.station.no_saved": "Save designs in your journal.",
 	"screen.trimsgalore.journal.title": "Trimming Journal",
 	"screen.trimsgalore.journal.knowledge": "Knowledge %s",
+	"screen.trimsgalore.journal.knowledge_creative": "Knowledge: full (creative)",
 	"screen.trimsgalore.journal.more": "Find %s more trim template(s) to learn more.",
 	"screen.trimsgalore.journal.all": "You know every pattern.",
 	"screen.trimsgalore.journal.contents": "Contents",
