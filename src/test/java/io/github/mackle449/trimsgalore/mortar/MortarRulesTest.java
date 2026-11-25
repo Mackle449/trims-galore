@@ -37,7 +37,7 @@ class MortarRulesTest {
 	private static Holder<TrimStyle> magmatic; // special-capable
 	private static Holder<TrimStyle> twinkling; // not special
 	private static final KnowledgeLevels LEVELS = new KnowledgeLevels(Map.of(),
-		Map.of(TrimsGalore.id("magmatic"), 10), Optional.of(2), Optional.of(3), Map.of());
+		Optional.of(10), Optional.of(2), Optional.of(3), Map.of());
 
 	@BeforeAll
 	static void bootstrap() {
@@ -186,8 +186,8 @@ class MortarRulesTest {
 		assertInstanceOf(Result.Ok.class, MortarRules.grind(styling, LEVELS, 10));
 		assertInstanceOf(Result.Refused.class, MortarRules.grind(List.of(dust(TrimMaterials.GOLD, null, false), SAC), LEVELS, 1));
 		assertInstanceOf(Result.Ok.class, MortarRules.grind(List.of(dust(TrimMaterials.GOLD, null, false), SAC), LEVELS, 2));
-		List<Part> gem = List.of(dust(TrimMaterials.GOLD, slimeSpecial(), false), GEM); // unkeyed style: level 0
-		assertEquals(List.of(3), assertInstanceOf(Result.Refused.class, MortarRules.grind(gem, LEVELS, 2)).args());
+		List<Part> gem = List.of(dust(TrimMaterials.GOLD, slimeSpecial(), false), GEM); // any style needs the group level
+		assertEquals(List.of(10), assertInstanceOf(Result.Refused.class, MortarRules.grind(gem, LEVELS, 2)).args());
 		assertInstanceOf(Result.Ok.class, MortarRules.grind(List.of(material(TrimMaterials.GOLD)), LEVELS, 0));
 		// A refusal of the contents wins over knowledge (nothing to gate).
 		assertEquals(MortarRules.EMPTY, assertInstanceOf(Result.Refused.class, MortarRules.grind(List.of(), LEVELS, 0)).key());

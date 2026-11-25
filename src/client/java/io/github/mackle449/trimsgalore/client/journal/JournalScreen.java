@@ -740,7 +740,7 @@ public class JournalScreen extends Screen {
 	/** Knowledge an entry needs: its style, glow, special-ness or (for a tuned palette) the Dust Tuner. */
 	private int need(JournalEntry entry) {
 		KnowledgeLevels levels = levels();
-		int need = entry.style().map(levels::style).orElse(0);
+		int need = entry.style().isPresent() ? levels.styleLevel() : 0;
 		if (entry.glow()) {
 			need = Math.max(need, levels.glowLevel());
 		}
@@ -784,7 +784,7 @@ public class JournalScreen extends Screen {
 			boolean glow = known >= levels().glowLevel();
 			int color = 0;
 			for (String style : SAMPLE_STYLES) {
-				if (known >= levels().style(TrimsGalore.id(style))) {
+				if (known >= levels().styleLevel()) {
 					out.add(onArmor(JournalChapters.armor(registries(), SAMPLE_COLORS.get(color % SAMPLE_COLORS.size()), List.of(), style, glow && color % 2 == 1), color));
 					color++;
 				}

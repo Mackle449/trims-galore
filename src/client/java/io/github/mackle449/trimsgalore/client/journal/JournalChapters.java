@@ -290,7 +290,7 @@ final class JournalChapters {
 			Component name = styleHolder(registries, style(style)).map(h -> h.value().description()).orElse(Component.literal(style));
 			return new Recipe(Component.translatable(PREFIX + "style", name), Kind.MORTAR,
 				grid(item(dust(material, null, false)), additive),
-				dust(material, style, false), levels.style(style(style)), note("style.note"));
+				dust(material, style, false), levels.styleLevel(), note("style.note"));
 		}
 
 		/** The grindstone: a trimmed piece in, the bare piece and a trim shard out. */

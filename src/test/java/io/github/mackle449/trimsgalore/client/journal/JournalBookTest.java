@@ -85,9 +85,9 @@ class JournalBookTest {
 	@Test
 	void levelsResolveFromTheSyncedLevels() {
 		KnowledgeLevels levels = new KnowledgeLevels(Map.of(Identifier.parse("trimsgalore:copy_trim_template"), 11),
-			Map.of(Identifier.parse("trimsgalore:slime"), 3), Optional.of(2), Optional.of(3),
+			Optional.of(3), Optional.of(2), Optional.of(3),
 			Map.of(Identifier.parse("trimsgalore:dust_tuner"), 12));
-		assertEquals(3, new JournalBook.Level(0, "style:slime").resolve(levels));
+		assertEquals(3, new JournalBook.Level(0, "styles").resolve(levels));
 		assertEquals(12, new JournalBook.Level(0, "feature:dust_tuner").resolve(levels));
 		assertEquals(11, new JournalBook.Level(0, "recipe:copy_trim_template").resolve(levels));
 		assertEquals(2, new JournalBook.Level(0, "glow").resolve(levels));
