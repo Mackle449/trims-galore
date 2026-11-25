@@ -1,8 +1,8 @@
 # Handoff
-_Updated: 2026-11-24 - at most 45 lines; update in place, don't append._
+_Updated: 2026-11-25 - at most 45 lines; update in place, don't append._
 
 ## Goal right now
-Pre-playtest review of all in-game features (user, 2026-11-24) before friends play.
+Friends' playtest: CurseForge profile with a creative workshop world + survival world (user, 2026-11-25).
 
 ## Decisions for this phase (and why)
 - Cosmetics (user, 2026-11-10/11): every look change goes to the workbench artifact first (mockups artifact-only);
@@ -27,18 +27,17 @@ Pre-playtest review of all in-game features (user, 2026-11-24) before friends pl
 - 2026-11-24 #114 styles one group at 6 ("styles": 6 int); #116 tuner/station QoL (tooltips, locked styles/glow,
   load keeps undo, Ctrl+Z/Y, Design N, Pieces tooltip); #117 /trimsgalore_client effects on|off (reduce effects),
   pause screens keep trim animation, Voided/Echoing allocations cut; #115 tab icon = written template, Runway Ready
-  = netherite chestplate special Pulsing; #118 root advancement text = pick up a template. Worker voided-adv-icons
-  (Opus) fixing Voided advancement icons (frozen while paused, pixelated, dark).
+  = netherite chestplate special Pulsing; #118/#119 root advancement = pick up a template. Worker voided-adv-icons
+  (Opus) on Voided advancement icons (frozen when paused, pixelated, dark).
 - 2026-11-24 #113 polish (shards, gem, mortar tag/action bar/tooltip, special-dust entry, Oozed, root toast +
   recipe rewards). #111 tuner bill = 19 ingredient slots (client Layout payload, rate-limited; leftovers never
   lost), icon Load, style None, status line. Unseen in game.
-- 2026-11-24 #110 obsidian config option (config/trimsgalore.json, restart). Unseen in game.
-- 2026-11-24 #112 journal grinding line notes the styled rule. #109 mortar: styled dust blends only with same-style
-  dust (styled_recolor refusal); grind particles colored via MortarParticles (pigment shades / per-style). Unseen.
+- 2026-11-24 #110 obsidian config; #112 journal styled line; #109 mortar styled rule + colored particles. Unseen.
 ## Next
-1. User playtests the client; then friends (tell them /trimsgalore knowledge set N, /trimsgalore_client effects).
+1. Worker playtest-datapacks: playtest/ packs (workshop builder, journal on first join). Then release jar + test
+   import on a clean install.
 2. PR #89 (gem 2+2) is redundant after #113: ask before closing. PR #94 waits on the user's client test (clients black since 11-23), then in-game checks (Museum tg_checklist).
-3. JEI later. Workbench v222: https://claude.ai/artifact/GYzpwdBMmn2zx4cJGn34gx
+3. JEI later. Workbench v224: https://claude.ai/artifact/GYzpwdBMmn2zx4cJGn34gx
 ## Gotchas / don'ts
 - See `docs/claude/architecture.md` (data, wire ids, mixins, tests; <= 80 lines). Client GameTest screenshots live
   in the worker's worktree (removed at merge): review first.
