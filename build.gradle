@@ -70,3 +70,17 @@ jar {
 		rename { "${it}_$projectName"}
 	}
 }
+
+// Playtest datapacks (playtest/datapacks/*) are not shipped in the mod jar; this zips each into build/playtest/<name>.zip.
+def playtestZips = file("playtest/datapacks").listFiles({ File f -> f.isDirectory() } as FileFilter).collect { dir ->
+	tasks.register("playtestPack_${dir.name}", Zip) {
+		from(dir)
+		destinationDirectory = layout.buildDirectory.dir("playtest")
+		archiveFileName = "${dir.name}.zip"
+	}
+}
+tasks.register("playtestPacks") {
+	group = "distribution"
+	description = "Zips the playtest datapacks into build/playtest/."
+	dependsOn playtestZips
+}
