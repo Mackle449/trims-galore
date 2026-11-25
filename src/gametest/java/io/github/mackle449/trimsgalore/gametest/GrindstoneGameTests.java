@@ -95,21 +95,21 @@ public class GrindstoneGameTests {
 	}
 
 	@GameTest
-	public void styledGlowingDesignPieceGivesFourShards(GameTestHelper helper) {
+	public void styledGlowingDesignPieceGivesTwoShards(GameTestHelper helper) {
 		ServerPlayer player = Knows.player(helper, 0);
 		ItemStack piece = customTrimmed(helper, new ItemStack(Items.DIAMOND_CHESTPLATE), true, true, true);
 		GrindstoneMenu menu = menu(helper, player, ItemStack.EMPTY, piece); // either input slot works
 		helper.assertTrue(trimless(menu.getSlot(GrindstoneMenu.RESULT_SLOT).getItem()), "trim kept: " + menu.getSlot(GrindstoneMenu.RESULT_SLOT).getItem());
 		menu.clicked(GrindstoneMenu.RESULT_SLOT, 0, ContainerInput.QUICK_MOVE, player);
-		helper.assertTrue(shards(player) == 4, "shards " + shards(player));
+		helper.assertTrue(shards(player) == 2, "shards " + shards(player));
 		helper.assertTrue(player.getInventory().countItem(Items.DIAMOND_CHESTPLATE) == 1, "piece not moved to the inventory");
 		helper.succeed();
 	}
 
 	@GameTest
-	public void shardsCountsOnlyTheExtrasThePieceHas(GameTestHelper helper) {
+	public void onlyADesignAddsAShardStyleAndGlowDoNot(GameTestHelper helper) {
 		boolean[][] flags = {{false, false, false}, {false, true, false}, {false, false, true}, {true, false, false}, {true, true, false}};
-		int[] expected = {1, 2, 2, 2, 3};
+		int[] expected = {1, 1, 1, 2, 2};
 		for (int i = 0; i < flags.length; i++) {
 			ServerPlayer player = Knows.player(helper, 0);
 			ItemStack piece = customTrimmed(helper, new ItemStack(Items.GOLDEN_HELMET), flags[i][0], flags[i][1], flags[i][2]);

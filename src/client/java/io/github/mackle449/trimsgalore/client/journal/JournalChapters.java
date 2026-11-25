@@ -255,7 +255,7 @@ final class JournalChapters {
 		}
 
 		Recipe mortar() {
-			Slot k = tag(TrimsGalore.MOD_ID + ":mortar_stone", Items.DEEPSLATE, Items.COBBLED_DEEPSLATE);
+			Slot k = tag(TrimsGalore.MOD_ID + ":mortar_stone", Items.DEEPSLATE, Items.COBBLED_DEEPSLATE, Items.COBBLESTONE, Items.BLACKSTONE);
 			return new Recipe(title("mortar"), Kind.CRAFT, grid(Slot.EMPTY, item(Items.FLINT), Slot.EMPTY, k, item(Items.BOWL), k, k, k, k),
 				new ItemStack(TrimsGaloreItems.MORTAR_AND_PESTLE), 0, Optional.empty());
 		}
@@ -302,7 +302,8 @@ final class JournalChapters {
 
 		Recipe gem() {
 			Slot s = item(TrimsGaloreItems.TRIM_SHARDS);
-			return new Recipe(title("gem"), Kind.CRAFT, grid(Slot.EMPTY, s, Slot.EMPTY, s, item(Items.DIAMOND), s, Slot.EMPTY, s, Slot.EMPTY),
+			Slot d = item(Items.DIAMOND);
+			return new Recipe(title("gem"), Kind.CRAFT, grid(d, s, Slot.EMPTY, s, d),
 				new ItemStack(TrimsGaloreItems.STYLISH_GEM), levels.specialLevel(), Optional.empty());
 		}
 

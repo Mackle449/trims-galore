@@ -153,19 +153,21 @@ public class SpecialGameTests {
 	}
 
 	@GameTest
-	public void stylishGemRecipeIsDiamondInsideFourShards(GameTestHelper helper) {
+	public void stylishGemRecipeIsTwoDiamondsAndTwoShardsDiagonal(GameTestHelper helper) {
 		ItemStack shards = new ItemStack(TrimsGaloreItems.TRIM_SHARDS);
 		ItemStack diamond = new ItemStack(Items.DIAMOND);
-		CraftingInput good = grid(ItemStack.EMPTY, shards, ItemStack.EMPTY, shards, diamond, shards, ItemStack.EMPTY, shards);
+		CraftingInput good = CraftingInput.of(2, 2, List.of(diamond, shards, shards, diamond));
 		var holder = helper.getLevel().recipeAccess().getRecipeFor(RecipeType.CRAFTING, good, helper.getLevel()).orElse(null);
 		helper.assertTrue(holder != null, "gem recipe did not match");
 		ItemStack out = holder.value().assemble(good);
 		helper.assertTrue(out.is(TrimsGaloreItems.STYLISH_GEM) && out.getCount() == 1, "crafted " + out);
-		// Corners filled, or a missing side, does not craft.
-		CraftingInput corner = grid(shards, shards, ItemStack.EMPTY, shards, diamond, shards, ItemStack.EMPTY, shards);
-		helper.assertTrue(helper.getLevel().recipeAccess().getRecipeFor(RecipeType.CRAFTING, corner, helper.getLevel()).isEmpty(), "corner matched");
-		CraftingInput missing = grid(ItemStack.EMPTY, shards, ItemStack.EMPTY, shards, diamond, shards);
-		helper.assertTrue(helper.getLevel().recipeAccess().getRecipeFor(RecipeType.CRAFTING, missing, helper.getLevel()).isEmpty(), "three sides matched");
+		// Anywhere in the 3x3 grid works; the wrong mix does not craft.
+		helper.assertTrue(helper.getLevel().recipeAccess().getRecipeFor(RecipeType.CRAFTING,
+			grid(ItemStack.EMPTY, diamond, shards, ItemStack.EMPTY, shards, diamond), helper.getLevel()).isPresent(), "shifted recipe did not match");
+		CraftingInput wrong = CraftingInput.of(2, 2, List.of(diamond, diamond, shards, shards));
+		helper.assertTrue(helper.getLevel().recipeAccess().getRecipeFor(RecipeType.CRAFTING, wrong, helper.getLevel()).isEmpty(), "rows matched");
+		CraftingInput old = grid(ItemStack.EMPTY, shards, ItemStack.EMPTY, shards, diamond, shards, ItemStack.EMPTY, shards);
+		helper.assertTrue(helper.getLevel().recipeAccess().getRecipeFor(RecipeType.CRAFTING, old, helper.getLevel()).isEmpty(), "old plus recipe matched");
 		helper.succeed();
 	}
 
@@ -429,7 +431,7 @@ public class SpecialGameTests {
 				"style kept " + out.get(TrimsGaloreComponents.STYLE));
 		}
 		ItemStack armor = new ItemStack(Items.IRON_CHESTPLATE);
-		for (String[] e : new String[][] {{"slime", "Material: Slime"}, {"pulsing", "Material: Rainbow"}}) {
+		for (String[] e : new String[][] {{"slime", "Material: Ooze"}, {"pulsing", "Material: Rainbow"}}) {
 			armor.set(TrimsGaloreComponents.TRIM, new TrimsGaloreTrim(pattern(helper.getLevel().registryAccess()), new PaletteSource.None(),
 				Optional.of(style(helper, e[0]))));
 			String text = tooltip(helper, armor);
