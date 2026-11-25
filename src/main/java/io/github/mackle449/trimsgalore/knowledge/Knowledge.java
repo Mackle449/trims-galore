@@ -78,8 +78,13 @@ public final class Knowledge {
 		return data(player).level();
 	}
 
+	/** The level gates use: full knowledge for players with infinite materials (creative), else {@link #level}. */
+	public static int effectiveLevel(Player player) {
+		return player.hasInfiniteMaterials() ? Integer.MAX_VALUE : level(player);
+	}
+
 	public static boolean has(Player player, int needed) {
-		return needed <= 0 || level(player) >= needed;
+		return needed <= 0 || effectiveLevel(player) >= needed;
 	}
 
 	/** Records {@code pattern}; false if already known. Shows "Recorded: ..." in the action bar for a new one. */

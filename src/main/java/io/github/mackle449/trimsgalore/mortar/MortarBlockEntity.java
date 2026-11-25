@@ -92,7 +92,7 @@ public class MortarBlockEntity extends BlockEntity {
 	public MortarRules.Result result(Player player) {
 		HolderLookup.Provider registries = level == null ? null : level.registryAccess();
 		List<MortarRules.Part> parts = contents().stream().map(s -> MortarRules.part(s, registries)).toList();
-		return MortarRules.grind(parts, KnowledgeLevels.current(), Knowledge.level(player));
+		return MortarRules.grind(parts, KnowledgeLevels.current(), Knowledge.effectiveLevel(player));
 	}
 
 	/**

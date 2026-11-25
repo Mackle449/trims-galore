@@ -83,6 +83,19 @@ public class KnowledgeGameTests {
 	}
 
 	@GameTest
+	public void creativePlayersHaveFullKnowledge(GameTestHelper helper) {
+		ServerPlayer player = Knows.player(helper, 0);
+		helper.assertTrue(!Knowledge.has(player, 1), "survival at 0 is gated");
+		player.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
+		helper.assertTrue(Knowledge.level(player) == 0 && Knowledge.has(player, 18), "creative passes every gate, stored level unchanged");
+		BlockPos pos = new BlockPos(1, 2, 1);
+		helper.setBlock(pos, TrimmingStations.BLOCK);
+		helper.useBlock(pos, player);
+		helper.assertTrue(player.containerMenu instanceof TrimmingStationMenu, "creative opens the station at knowledge 0");
+		helper.succeed();
+	}
+
+	@GameTest
 	public void stationRefusesBelowLevelNine(GameTestHelper helper) {
 		BlockPos pos = new BlockPos(1, 2, 1);
 		helper.setBlock(pos, TrimmingStations.BLOCK);

@@ -187,7 +187,7 @@ public class JournalScreen extends Screen {
 	}
 
 	private int knowledge() {
-		return Knowledge.level(mc().player);
+		return Knowledge.effectiveLevel(mc().player);
 	}
 
 	private JournalData data() {
@@ -812,7 +812,9 @@ public class JournalScreen extends Screen {
 	private void contents(Ctx c) {
 		int known = knowledge();
 		center(c, Component.translatable("screen.trimsgalore.journal.title"), 86, 20, TITLE);
-		center(c, Component.translatable("screen.trimsgalore.journal.knowledge", known), 86, 40, INK);
+		center(c, known == Integer.MAX_VALUE // creative: full knowledge (Knowledge.effectiveLevel)
+			? Component.translatable("screen.trimsgalore.journal.knowledge_creative")
+			: Component.translatable("screen.trimsgalore.journal.knowledge", known), 86, 40, INK);
 		int boxes = Math.max(18, Math.min(known, 27));
 		for (int i = 0; i < boxes; i++) {
 			int x = 28 + (i % 9) * 13;
