@@ -37,8 +37,7 @@ Friends' playtest: CurseForge profile with a creative workshop world + survival 
 ## Next
 1. Playtest packs (#120: playtest/datapacks, ./gradlew playtestPacks; /function playtest:workshop|unlock).
    Next: user tries the workshop in a world; release jar + CurseForge profile test import on a clean install.
-2. In-game checks of unseen work (Museum tg_checklist).
-3. JEI later. Workbench v224: https://claude.ai/artifact/GYzpwdBMmn2zx4cJGn34gx
+2. In-game checks of unseen work (Museum tg_checklist). JEI later. Workbench v224: https://claude.ai/artifact/GYzpwdBMmn2zx4cJGn34gx
 ## Gotchas / don'ts
 - See `docs/claude/architecture.md` (data, wire ids, mixins, tests; <= 80 lines). Client GameTest screenshots live
   in the worker's worktree (removed at merge): review first.
