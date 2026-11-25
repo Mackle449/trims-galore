@@ -29,16 +29,14 @@ Friends' playtest: CurseForge profile with a creative workshop world + survival 
   pause screens keep trim animation, Voided/Echoing allocations cut; #115 tab icon = written template, Runway Ready
   = netherite chestplate special Pulsing; #118/#119 root advancement = pick up a template. #121 Voided GUI icons
   animate on pause screens (strip time texel) and use slot grain at any atlas size.
-- 2026-11-25 #122 tuner bill slots accepted nothing (lastLayoutTick overflow); fixed + server GameTest. #94 client
-  GameTests keep running and flag blank screenshots. #123 creative = full knowledge (Knowledge.effectiveLevel).
-  #124 journal knowledge squares = min(pattern count, 27) (creative showed 27). #125 shorter Trim Shards chapter
-  intro (ran off page; Styled Dust intro may too) + workshop clears from ~ (no trench).
+- 2026-11-25 #122 tuner bill slots fixed (lastLayoutTick overflow). #94 client GameTests flag blank screenshots.
+  #123 creative = full knowledge. #124 knowledge squares <= pattern count. #125 Trim Shards intro shortened (ran
+  off page; Styled Dust may too); workshop clears from ~.
 ## Next
 1. Playtest packs (#120: playtest/datapacks, ./gradlew playtestPacks; /function playtest:workshop|unlock).
    Plan (user, 11-25): ship a premade creative world (saves/) in the profile export; release jar + clean import.
-   Release jar built at #125 (build/libs/trimsgalore-0.1.0.jar, tests pass). Draft world run/saves/Trims Galore
-   Workshop (workshop at 0,-60,0) has the fixed pack zip; user still to check it in game (old trench?). Then the
-   user exports the CurseForge profile and test-imports it on a clean install.
+   Jar built at #125 (build/libs, tests pass). Draft world run/saves/Trims Galore Workshop (0,-60,0) has the fixed
+   pack; user checks it in game (old trench?), then exports the profile and test-imports it on a clean install.
 2. In-game checks of unseen work (Museum tg_checklist). JEI later. Workbench v224: https://claude.ai/artifact/GYzpwdBMmn2zx4cJGn34gx
 ## Gotchas / don'ts
 - See `docs/claude/architecture.md` (data, wire ids, mixins, tests; <= 80 lines). Client GameTest screenshots live
