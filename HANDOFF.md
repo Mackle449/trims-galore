@@ -36,9 +36,8 @@ Pre-playtest review of all in-game features (user, 2026-11-24) before friends pl
   dust (styled_recolor refusal); grind particles colored via MortarParticles (pigment shades / per-style). Unseen.
 ## Next
 1. User playtests the client; then friends (tell them /trimsgalore knowledge set N, /trimsgalore_client effects).
-2. Nit: k18 counts any patterns. Snap radius: game strict < radius (workbench < radius+1, harmless).
-3. PR #94 waits on the user's client test (clients black since 11-23), then in-game checks (Museum tg_checklist).
-4. JEI later. Workbench v222: https://claude.ai/artifact/GYzpwdBMmn2zx4cJGn34gx
+2. PR #94 waits on the user's client test (clients black since 11-23), then in-game checks (Museum tg_checklist).
+3. JEI later. Workbench v222: https://claude.ai/artifact/GYzpwdBMmn2zx4cJGn34gx
 ## Gotchas / don'ts
 - See `docs/claude/architecture.md` (data, wire ids, mixins, tests; <= 80 lines). Client GameTest screenshots live
   in the worker's worktree (removed at merge): review first.
