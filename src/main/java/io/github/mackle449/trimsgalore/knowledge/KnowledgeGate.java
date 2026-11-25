@@ -46,8 +46,7 @@ public final class KnowledgeGate {
 
 	/** Level a style needs (0 if none). */
 	public static int styleLevel(Optional<Holder<TrimStyle>> style) {
-		return style.flatMap(Holder::unwrapKey).map(ResourceKey::identifier)
-			.map(id -> KnowledgeLevels.current().style(id)).orElse(0);
+		return style.isPresent() ? KnowledgeLevels.current().styleLevel() : 0;
 	}
 
 	/** Level for dust: its style, glow and (no composition) special. */

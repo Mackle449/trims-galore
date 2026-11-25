@@ -102,7 +102,7 @@ public final class MortarRules {
 
 		/** The knowledge level this dust needs: its style's, glow's and (no composition) special's. */
 		public int level(KnowledgeLevels levels) {
-			int needed = style.flatMap(Holder::unwrapKey).map(k -> levels.style(k.identifier())).orElse(0);
+			int needed = style.isPresent() ? levels.styleLevel() : 0;
 			if (glow) {
 				needed = Math.max(needed, levels.glowLevel());
 			}

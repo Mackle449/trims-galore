@@ -21,7 +21,7 @@ import net.minecraft.resources.Identifier;
 public final class JournalBook {
 	public static final Identifier FILE = TrimsGalore.id("journal/book.json");
 
-	/** A knowledge level: a number, or a name read from the synced {@link KnowledgeLevels} ({@code style:slime}, {@code feature:dust_tuner}, {@code recipe:x}, {@code glow}, {@code special}). */
+	/** A knowledge level: a number, or a name read from the synced {@link KnowledgeLevels} ({@code styles}, {@code feature:dust_tuner}, {@code recipe:x}, {@code glow}, {@code special}). */
 	public record Level(int fixed, String ref) {
 		public static final Level ZERO = new Level(0, "");
 
@@ -35,11 +35,13 @@ public final class JournalBook {
 			if (ref.equals("special")) {
 				return levels.specialLevel();
 			}
+			if (ref.equals("styles")) {
+				return levels.styleLevel();
+			}
 			int colon = ref.indexOf(':');
 			String kind = ref.substring(0, colon);
 			Identifier id = idOf(ref.substring(colon + 1));
 			return switch (kind) {
-				case "style" -> levels.style(id);
 				case "feature" -> levels.feature(id);
 				default -> levels.recipe(id);
 			};
@@ -241,7 +243,7 @@ public final class JournalBook {
 			return new Level(p.getAsInt(), "");
 		}
 		String ref = p.getAsString();
-		if (!ref.equals("glow") && !ref.equals("special") && ref.indexOf(':') < 0) {
+		if (!ref.equals("glow") && !ref.equals("special") && !ref.equals("styles") && ref.indexOf(':') < 0) {
 			throw new IllegalArgumentException("bad level " + ref);
 		}
 		if (ref.indexOf(':') > 0) {

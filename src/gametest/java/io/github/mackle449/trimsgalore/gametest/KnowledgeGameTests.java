@@ -160,7 +160,7 @@ public class KnowledgeGameTests {
 		ItemStack voided = goldDust();
 		voided.set(TrimsGaloreComponents.STYLE, new TrimStyleComponent(helper.getLevel().registryAccess().lookupOrThrow(TrimStyle.KEY)
 			.getOrThrow(ResourceKey.create(TrimStyle.KEY, TrimsGalore.id("voided")))));
-		for (int[] c : new int[][] {{9, 0}, {13, 1}}) {
+		for (int[] c : new int[][] {{8, 0}, {9, 1}}) {
 			ServerPlayer player = Knows.player(helper, c[0]);
 			SmithingMenu menu = new SmithingMenu(1, player.getInventory(), ContainerLevelAccess.create(helper.getLevel(), BlockPos.ZERO));
 			menu.getSlot(SmithingMenu.TEMPLATE_SLOT).set(written.copy());

@@ -123,10 +123,10 @@ public class JournalClientGameTest implements FabricClientGameTest {
 			failures.add("using the journal did not open a JournalScreen");
 			return;
 		}
-		int slimeLevel = context.computeOnClient(mc -> KnowledgeLevels.synced().style(TrimsGalore.id("slime")));
-		notes.add("synced slime level " + slimeLevel);
+		int slimeLevel = context.computeOnClient(mc -> KnowledgeLevels.synced().styleLevel());
+		notes.add("synced styles level " + slimeLevel);
 		if (slimeLevel != 6) {
-			failures.add("the knowledge levels were not synced to the client (slime " + slimeLevel + ")");
+			failures.add("the knowledge levels were not synced to the client (styles " + slimeLevel + ")");
 		}
 		int clientSaved = context.computeOnClient(mc -> Journal.data(mc.player).size());
 		if (clientSaved != 5) {

@@ -174,14 +174,14 @@
    "id": "styles",
    "title": "screen.trimsgalore.journal.book.styles.title",
    "icon": "minecraft:slime_ball",
-   "level": "style:slime",
+   "level": "styles",
    "intro": "screen.trimsgalore.journal.book.styles.intro",
    "entries": [
     {
      "id": "slime",
      "title": "screen.trimsgalore.journal.book.styles.slime",
      "icon": "minecraft:slime_ball",
-     "level": "style:slime",
+     "level": "styles",
      "pages": [
       {
        "type": "text",
@@ -204,7 +204,7 @@
      "id": "pulsing",
      "title": "screen.trimsgalore.journal.book.styles.pulsing",
      "icon": "minecraft:blaze_powder",
-     "level": "style:pulsing",
+     "level": "styles",
      "pages": [
       {
        "type": "text",
@@ -227,7 +227,7 @@
      "id": "twinkling",
      "title": "screen.trimsgalore.journal.book.styles.twinkling",
      "icon": "minecraft:glowstone_dust",
-     "level": "style:twinkling",
+     "level": "styles",
      "pages": [
       {
        "type": "text",
@@ -250,7 +250,7 @@
      "id": "magmatic",
      "title": "screen.trimsgalore.journal.book.styles.magmatic",
      "icon": "minecraft:magma_cream",
-     "level": "style:magmatic",
+     "level": "styles",
      "pages": [
       {
        "type": "text",
@@ -273,7 +273,7 @@
      "id": "echoing",
      "title": "screen.trimsgalore.journal.book.styles.echoing",
      "icon": "minecraft:echo_shard",
-     "level": "style:echoing",
+     "level": "styles",
      "pages": [
       {
        "type": "text",
@@ -296,7 +296,7 @@
      "id": "gateway",
      "title": "screen.trimsgalore.journal.book.styles.gateway",
      "icon": "minecraft:nether_star",
-     "level": "style:gateway",
+     "level": "styles",
      "pages": [
       {
        "type": "text",
@@ -319,7 +319,7 @@
      "id": "voided",
      "title": "screen.trimsgalore.journal.book.styles.voided",
      "icon": "minecraft:dragon_breath",
-     "level": "style:voided",
+     "level": "styles",
      "pages": [
       {
        "type": "text",

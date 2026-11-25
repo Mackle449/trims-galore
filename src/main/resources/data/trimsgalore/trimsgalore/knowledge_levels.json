@@ -5,15 +5,7 @@
 		"trimsgalore:copy_trim_template": 9,
 		"trimsgalore:design_trim": 9
 	},
-	"styles": {
-		"trimsgalore:slime": 6,
-		"trimsgalore:pulsing": 8,
-		"trimsgalore:twinkling": 8,
-		"trimsgalore:magmatic": 8,
-		"trimsgalore:echoing": 11,
-		"trimsgalore:gateway": 12,
-		"trimsgalore:voided": 13
-	},
+	"styles": 6,
 	"glow": 4,
 	"special": 0,
 	"features": {
