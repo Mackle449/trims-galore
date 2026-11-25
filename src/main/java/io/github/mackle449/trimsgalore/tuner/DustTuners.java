@@ -54,7 +54,7 @@ public final class DustTuners {
 			DustTuner.handle(c.player(), p.containerId(), menu -> DustTuner.modify(c.player(), menu, p.shades(), p.settings())));
 		ServerPlayNetworking.registerGlobalReceiver(TunerPayloads.Layout.TYPE, (p, c) -> {
 			if (c.player().containerMenu instanceof DustTunerMenu menu && menu.containerId == p.containerId()) {
-				menu.setLayout(p.items(), c.player().registryAccess()); // an implausible layout is ignored
+				menu.requestLayout(p.items(), c.player().registryAccess()); // checked and rate-guarded there
 			}
 		});
 		ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> sendPricing(handler.getPlayer()));

@@ -62,7 +62,7 @@ public final class DustTuner {
 		}
 		LAST_ACTION.put(player.getUUID(), now);
 		Result result = action.apply(menu);
-		if (!result.ok()) {
+		if (!result.ok() && !"knowledge".equals(result.key())) { // KnowledgeGate.allow already told the player what level is needed
 			player.sendOverlayMessage(result.message());
 		}
 		menu.broadcastChanges();

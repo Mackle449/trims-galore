@@ -183,11 +183,15 @@ public class DustTunerMenu extends AbstractContainerMenu {
 	 * Lays the ingredient slots out for bill rows whose icons are {@code items} (bill order). Refused (false, nothing
 	 * changes) unless plausible: at most {@link TunerBill#MAX_ROWS} known items, no row kind twice. On the server every
 	 * held stack then moves to its row's slot (stacks of one row merge); what fits no row, or overflows its row's slot,
-	 * goes to the slots after the rows. The client only records it (the server's move syncs back).
+	 * goes to the slots after the rows (then any empty slot; with no room left, back to the player). The same layout
+	 * again changes nothing. The client only records it (the server's move syncs back).
 	 */
 	public boolean setLayout(List<Item> items, HolderLookup.Provider registries) {
 		if (items.size() > INGREDIENT_SLOTS) {
 			return false;
+		}
+		if (items.equals(layoutItems)) {
+			return true;
 		}
 		List<TunerBill.Accepts> next = new ArrayList<>();
 		Set<String> keys = new HashSet<>();
@@ -238,16 +242,72 @@ public class DustTunerMenu extends AbstractContainerMenu {
 				rest.add(s); // no row, an overflow, or a second kind for one row (charcoal beside coal)
 			}
 		}
-		int next = layout.size();
 		for (ItemStack s : rest) {
-			while (!placed[next].isEmpty()) {
-				next++;
+			int free = emptySlot(placed, layout.size());
+			if (free < 0) {
+				free = emptySlot(placed, 0); // more leftovers than slots after the rows: an empty row slot
 			}
-			placed[next] = s; // fits: never more stacks than slots
+			if (free >= 0) {
+				placed[free] = s;
+			} else {
+				player.getInventory().placeItemBackInInventory(s, net.minecraft.util.Prediction.SERVER_ONLY); // no room at all: back to the player (drops if full)
+			}
 		}
 		for (int i = 0; i < INGREDIENT_SLOTS; i++) {
 			ingredients.setItem(i, placed[i]);
 		}
+	}
+
+	private static int emptySlot(ItemStack[] placed, int from) {
+		for (int i = from; i < placed.length; i++) {
+			if (placed[i].isEmpty()) {
+				return i;
+			}
+		}
+		return -1;
+	}
+
+	/** Server: ticks between two applied layout packets (a spam guard; the last one always lands). */
+	static final int LAYOUT_INTERVAL = 4;
+	private List<Item> pendingLayout;
+	private long lastLayoutTick = Long.MIN_VALUE;
+
+	/**
+	 * Server, from the layout packet: an implausible layout is dropped; a valid one applies now, or at most every
+	 * {@link #LAYOUT_INTERVAL} ticks (the latest pending one wins, applied in {@link #broadcastChanges}).
+	 */
+	public void requestLayout(List<Item> items, HolderLookup.Provider registries) {
+		if (items.size() > INGREDIENT_SLOTS || items.equals(layoutItems)) {
+			pendingLayout = null;
+			return;
+		}
+		Set<String> keys = new HashSet<>();
+		for (Item item : items) {
+			Optional<TunerBill.Accepts> accepts = TunerBill.accepts(item, registries);
+			if (accepts.isEmpty() || !keys.add(accepts.get().key())) {
+				return;
+			}
+		}
+		pendingLayout = List.copyOf(items);
+		applyPendingLayout();
+	}
+
+	private void applyPendingLayout() {
+		long now = player.level().getGameTime();
+		if (pendingLayout != null && (now - lastLayoutTick >= LAYOUT_INTERVAL || now < lastLayoutTick)) {
+			lastLayoutTick = now;
+			List<Item> items = pendingLayout;
+			pendingLayout = null;
+			setLayout(items, player.registryAccess());
+		}
+	}
+
+	@Override
+	public void broadcastChanges() {
+		if (!player.level().isClientSide()) {
+			applyPendingLayout();
+		}
+		super.broadcastChanges();
 	}
 
 	/** The tuner's level and position (empty for a menu not bound to a block). */

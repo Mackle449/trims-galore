@@ -239,6 +239,27 @@ public class TunerGameTests {
 	}
 
 	@GameTest
+	public void aSpoofedFullLayoutThenAShortOneLosesNothing(GameTestHelper helper) {
+		ServerPlayer player = Knows.player(helper);
+		DustTunerMenu menu = tuner(helper, player);
+		List<Item> spoofed = List.of(Items.DIRT, Items.STONE, Items.COBBLESTONE, Items.SAND, Items.GRAVEL, Items.OAK_LOG, Items.OAK_PLANKS,
+			Items.STICK, Items.APPLE, Items.BREAD, Items.WHEAT, Items.BONE, Items.STRING, Items.FEATHER, Items.LEATHER, Items.PAPER,
+			Items.BOOK, Items.SNOWBALL, Items.CLAY_BALL);
+		helper.assertTrue(spoofed.size() == DustTunerMenu.INGREDIENT_SLOTS, "need one item per slot: " + DustTunerMenu.INGREDIENT_SLOTS);
+		helper.assertTrue(menu.setLayout(spoofed, helper.getLevel().registryAccess()), "spoofed layout refused");
+		for (Item item : spoofed) {
+			put(helper, menu, new ItemStack(item, 2));
+		}
+		// Every slot holds a stack that fits no row of the new layout: more leftovers than slots after the rows.
+		helper.assertTrue(menu.setLayout(List.of(Items.GOLD_INGOT), helper.getLevel().registryAccess()), "short layout refused");
+		for (Item item : spoofed) {
+			int n = count(menu, item) + player.getInventory().countItem(item);
+			helper.assertTrue(n == 2, item + " lost or duplicated: " + n);
+		}
+		helper.succeed();
+	}
+
+	@GameTest
 	public void closingReturnsTheSlotsToThePlayer(GameTestHelper helper) {
 		ServerPlayer player = Knows.player(helper);
 		DustTunerMenu menu = tuner(helper, player);

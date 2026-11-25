@@ -493,23 +493,72 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 		}
 	}
 
-	/** What the ingredient slot {@code row} shows: its row's icon (none: a leftover), how many it needs now, if short. */
-	private record BillSlot(ItemStack icon, int need, boolean isShort) {
+	/**
+	 * What the ingredient slot {@code row} shows: its row's icon (none after the rows), how many it needs now, if it is
+	 * drawn red (its row short, or a stack that counts toward no row: {@code notOnBill}).
+	 */
+	private record BillSlot(ItemStack icon, int need, boolean isShort, boolean notOnBill) {
 	}
 
 	private BillSlot billSlot(int row, ItemStack held) {
 		List<Item> layout = menu.layoutItems();
-		if (row >= layout.size()) {
-			return new BillSlot(ItemStack.EMPTY, 0, !held.isEmpty());
-		}
-		ItemStack icon = new ItemStack(layout.get(row));
+		ItemStack icon = row < layout.size() ? new ItemStack(layout.get(row)) : ItemStack.EMPTY;
+		TunerBill.Row own = null;
 		for (TunerBill.Row r : shownRows()) {
-			if (r.matches().test(icon)) {
-				int have = TunerBill.have(menu.ingredients(), r);
-				return new BillSlot(icon, r.count(), have < r.count());
+			if (!icon.isEmpty() && r.matches().test(icon)) {
+				own = r;
 			}
 		}
-		return new BillSlot(icon, 0, false); // not on the bill shown now (Modify needs less)
+		int need = own == null ? 0 : own.count(); // 0: not on the bill shown now (Modify needs less)
+		if (held.isEmpty() || own != null && own.matches().test(held)) {
+			return new BillSlot(icon, need, own != null && !held.isEmpty() && TunerBill.have(menu.ingredients(), own) < need, false);
+		}
+		// A second kind for a row (charcoal beside coal) or a leftover of a changed design: neutral while it counts
+		// toward some row, red otherwise.
+		boolean counts = false;
+		for (TunerBill.Row r : craftRows) {
+			counts |= r.matches().test(held);
+		}
+		for (TunerBill.Row r : shownRows()) {
+			counts |= r.matches().test(held);
+		}
+		if (own == null && !counts && !icon.isEmpty()) {
+			counts = icon.getItem() == held.getItem(); // its own slot, off the bill shown now (Modify)
+		}
+		return new BillSlot(icon, need, !counts, !counts);
+	}
+
+	/** A stack in the bill slots that counts toward no row says so in its tooltip. */
+	@Override
+	protected List<Component> getTooltipFromContainerItem(ItemStack stack) {
+		List<Component> lines = super.getTooltipFromContainerItem(stack);
+		if (hoveredSlot != null && hoveredSlot.container == menu.ingredients()
+			&& billSlot(hoveredSlot.getContainerSlot(), hoveredSlot.getItem()).notOnBill()) {
+			lines = new ArrayList<>(lines);
+			lines.add(Component.translatable("screen.trimsgalore.tuner.not_on_bill").withStyle(net.minecraft.ChatFormatting.RED));
+		}
+		return lines;
+	}
+
+	/** Why Craft (or, hovered, Modify) is off; "Creative: free" for infinite materials; empty when it is on. */
+	private Optional<Component> status() {
+		if (creative()) {
+			return Optional.of(Component.translatable("screen.trimsgalore.tuner.creative"));
+		}
+		boolean mod = modifyHover && showModify();
+		if (craftButton == null || (mod ? modifyButton : craftButton).active) {
+			return Optional.empty();
+		}
+		if (bill == null) {
+			return Optional.of(Component.translatable("screen.trimsgalore.tuner.result.no_pigments"));
+		}
+		if (mod && !DustTuner.modifyAllowed(menu.getSlotItem(DustTunerMenu.DUST_SLOT), settings())) {
+			return Optional.of(Component.translatable("screen.trimsgalore.tuner.result.style_locked"));
+		}
+		if (!mod && !outputFits()) {
+			return Optional.of(Component.translatable("screen.trimsgalore.tuner.status.output_full"));
+		}
+		return Optional.of(Component.translatable("screen.trimsgalore.tuner.status.fill"));
 	}
 
 	/** The colors the dust really gets (the price's approximation); the design's own without pigments. */
@@ -689,9 +738,7 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 		g.text(font, playerInventoryTitle, inventoryLabelX, inventoryLabelY, TEXT, false);
 		boolean mod = modifyHover && showModify();
 		g.text(font, Component.translatable("screen.trimsgalore.tuner." + (mod ? "modify_needs" : "needs")), 180, 150, TEXT, false);
-		if (creative()) {
-			g.text(font, Component.translatable("screen.trimsgalore.tuner.creative"), 180, 198, TEXT_GRAY, false);
-		}
+		status().ifPresent(line -> g.text(font, line, 180, 198, TEXT_GRAY, false));
 		if (!showModify()) {
 			g.text(font, ">", 254, 217, TEXT, false);
 		}
