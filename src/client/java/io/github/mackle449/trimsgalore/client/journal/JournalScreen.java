@@ -43,6 +43,7 @@ import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.core.Holder;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
 import net.minecraft.resources.Identifier;
@@ -815,7 +816,7 @@ public class JournalScreen extends Screen {
 		center(c, known == Integer.MAX_VALUE // creative: full knowledge (Knowledge.effectiveLevel)
 			? Component.translatable("screen.trimsgalore.journal.knowledge_creative")
 			: Component.translatable("screen.trimsgalore.journal.knowledge", known), 86, 40, INK);
-		int boxes = Math.max(18, Math.min(known, 27));
+		int boxes = JournalBook.knowledgeSquares(known, (int) registries().lookupOrThrow(Registries.TRIM_PATTERN).listElements().count());
 		for (int i = 0; i < boxes; i++) {
 			int x = 28 + (i % 9) * 13;
 			int y = 54 + (i / 9) * 13;
