@@ -48,6 +48,12 @@ public final class JournalBook {
 		}
 	}
 
+	/** Squares on the contents page: one per knowledge level, at least 18 (never more than the pattern count), at most 27. */
+	public static int knowledgeSquares(int known, int patternCount) {
+		int cap = Math.min(patternCount, 27);
+		return Math.min(Math.max(18, Math.min(known, 27)), Math.max(cap, 0));
+	}
+
 	private static Identifier idOf(String s) {
 		return s.indexOf(':') >= 0 ? Identifier.parse(s) : TrimsGalore.id(s);
 	}
