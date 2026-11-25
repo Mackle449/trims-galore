@@ -294,6 +294,11 @@ public final class StyleRenderer {
 		if (override != null) {
 			return override;
 		}
+		return pausableTime();
+	}
+
+	/** The level's game time plus partial tick through {@link #PAUSABLE}; 0 without a level. */
+	private static double pausableTime() {
 		Minecraft minecraft = Minecraft.getInstance();
 		if (minecraft.level == null) {
 			PAUSABLE.reset();
@@ -301,6 +306,16 @@ public final class StyleRenderer {
 		}
 		double gameTime = minecraft.level.getGameTime() + (double) minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(false);
 		return PAUSABLE.time(gameTime, minecraft.isPaused(), net.minecraft.util.Util.getNanos());
+	}
+
+	/**
+	 * Ticks the style clock runs ahead of the level's game time after singleplayer pauses ({@link PausableClock#offset}),
+	 * for Voided's shader, which reads vanilla's frozen {@code GameTime}: 0 without a level. Ignores the reduced option
+	 * (reduced Voided draws the plain trim) and the test override.
+	 */
+	public static double pauseOffset() {
+		pausableTime();
+		return PAUSABLE.offset();
 	}
 
 	/** True while the client option "reduce trim effects" is on ({@link TrimsGaloreClientConfig}). */

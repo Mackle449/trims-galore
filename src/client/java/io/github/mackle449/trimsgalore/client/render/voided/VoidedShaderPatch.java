@@ -32,6 +32,17 @@ public final class VoidedShaderPatch {
 		""".formatted(COLORS_SAMPLER, VoidedColors.RANGE + ".0");
 
 	private static final Pattern GAME_TIME = Pattern.compile("\\bGameTime\\b");
+	/**
+	 * Vanilla's {@code GameTime} plus the strip's pause offset ({@link VoidedColors#timeTexel}, 24 bits), wrapped like
+	 * vanilla's: a singleplayer pause screen freezes {@code GameTime}, and the style clock keeps running there.
+	 */
+	private static final String TIME_FUNCTION = """
+
+		float trimsgalore_gameTime() {
+		    vec3 t = floor(texelFetch(%1$s, ivec2(%2$d, 0), 0).rgb * 255.0 + 0.5);
+		    return fract(GameTime + (t.r * 65536.0 + t.g * 256.0 + t.b) / %3$s);
+		}
+		""".formatted(COLORS_SAMPLER, VoidedColors.TIME_TEXEL, VoidedColors.TIME_STEPS + ".0");
 	private static final String SPEED_FUNCTION = """
 
 		float trimsgalore_starSpeed() {
@@ -79,11 +90,11 @@ public final class VoidedShaderPatch {
 		if (!COLORS_USE.matcher(out).find()) {
 			return Optional.empty();
 		}
-		// Star speed scales the shader's game time (a texel of the strip, see VoidedColors.STRIP_TEXELS).
+		// Star speed scales the shader's game time plus the pause offset (texels of the strip, see VoidedColors.STRIP_TEXELS).
 		if (!GAME_TIME.matcher(out).find()) {
 			return Optional.empty();
 		}
-		out = GAME_TIME.matcher(out).replaceAll("(GameTime * trimsgalore_starSpeed())");
+		out = GAME_TIME.matcher(out).replaceAll("(trimsgalore_gameTime() * trimsgalore_starSpeed())");
 		// Star scale divides the star-space coordinate (xy; w stays, it is the projection) for the sky and every layer, and
 		// the layer range skips star layer k = i + 1 outside min..max (the sky always draws), as the workbench does.
 		Matcher loop = STAR_LOOP.matcher(out);
@@ -100,7 +111,7 @@ public final class VoidedShaderPatch {
 		out = out.replaceAll("trimsgalore_layerColor\\(([^\\]]*)\\]", "trimsgalore_layerColor(int($1))");
 		Matcher sampler = LAST_SAMPLER.matcher(out);
 		sampler.find();
-		return Optional.of(out.substring(0, sampler.end()) + "\n" + LOOKUP + SPEED_FUNCTION + SETTINGS_FUNCTIONS + out.substring(sampler.end()));
+		return Optional.of(out.substring(0, sampler.end()) + "\n" + LOOKUP + TIME_FUNCTION + SPEED_FUNCTION + SETTINGS_FUNCTIONS + out.substring(sampler.end()));
 	}
 
 	/**

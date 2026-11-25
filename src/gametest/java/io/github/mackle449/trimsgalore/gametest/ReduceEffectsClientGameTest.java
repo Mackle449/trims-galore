@@ -4,13 +4,16 @@ import com.mojang.blaze3d.platform.NativeImage;
 import io.github.mackle449.trimsgalore.TrimsGalore;
 import io.github.mackle449.trimsgalore.client.config.TrimsGaloreClientConfig;
 import io.github.mackle449.trimsgalore.client.render.PixelImage;
+import io.github.mackle449.trimsgalore.item.TrimsGaloreItems;
 import io.github.mackle449.trimsgalore.trim.PaletteSource;
 import io.github.mackle449.trimsgalore.trim.TrimPalette;
 import io.github.mackle449.trimsgalore.trim.TrimStyle;
+import io.github.mackle449.trimsgalore.trim.TrimStyleComponent;
 import io.github.mackle449.trimsgalore.trim.TrimsGaloreComponents;
 import io.github.mackle449.trimsgalore.trim.TrimsGaloreTrim;
 import java.io.IOException;
 import java.io.InputStream;
+import java.lang.reflect.Field;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -25,11 +28,16 @@ import net.fabricmc.fabric.api.client.gametest.v1.screenshot.TestScreenshotOptio
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.render.GuiItemAtlas;
+import net.minecraft.client.gui.render.GuiRenderer;
+import net.minecraft.client.gui.screens.advancements.AdvancementTab;
+import net.minecraft.client.gui.screens.advancements.AdvancementWidget;
 import net.minecraft.client.gui.screens.advancements.AdvancementsScreen;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.item.ItemStack;
@@ -144,7 +152,158 @@ public class ReduceEffectsClientGameTest implements FabricClientGameTest {
 		requireSame("advancements reduced t0 vs t1", rAdvA, rAdvB);
 		context.runOnClient(mc -> TrimsGaloreClientConfig.setReduceEffects(false));
 		context.setScreen(() -> null);
+
+		voidedIconVsSlot(context, world, dir);
 		context.runOnClient(mc -> mc.options.glintSpeed().set(glintSpeed));
+	}
+
+	/** The hotbar slot the dust goes in (not the selected one, whose frame would overlap). */
+	private static final int SLOT = 4;
+
+	/**
+	 * The special Voided dust icon (set_voided) on the advancements screen at a large GUI scale, where vanilla's item atlas
+	 * outgrows 512 px, next to the same dust in a hotbar slot: the advancement icon animates while paused, and the shots
+	 * plus a side-by-side crop ({@code voided_icon_adv_t0_adv_t1_slot.png}) show grain and colors. Mean colors of the
+	 * animated (Voided) pixels go to the notes.
+	 */
+	private void voidedIconVsSlot(ClientGameTestContext context, TestSingleplayerContext world, Path dir) {
+		int[] window = context.computeOnClient(mc -> new int[] {mc.getWindow().getWidth(), mc.getWindow().getHeight()});
+		int guiScale = context.computeOnClient(mc -> mc.options.guiScale().get());
+		context.getInput().resizeWindow(2560, 1440);
+		context.waitTicks(2);
+		context.runOnClient(mc -> mc.options.guiScale().set(6));
+		context.waitTicks(2);
+		int scale = context.computeOnClient(mc -> mc.getWindow().getGuiScale());
+		notes.add("large GUI: window " + context.computeOnClient(mc -> mc.getWindow().getWidth() + "x" + mc.getWindow().getHeight())
+			+ " scale " + scale);
+		int size = 16 * scale;
+		context.getInput().setCursorPos(1, 1); // no hovered widget: hovering darkens the rest of the tab (vanilla fade)
+
+		context.setScreen(() -> new AdvancementsScreen(Minecraft.getInstance().player.connection.getAdvancements()));
+		context.runOnClient(mc -> mc.player.connection.getAdvancements().setSelectedTab(
+			mc.player.connection.getAdvancements().get(TrimsGalore.id("root")), true));
+		context.waitTicks(5);
+		context.computeOnClient(ReduceEffectsClientGameTest::setVoidedIcon);
+		context.waitTicks(2);
+		int[] at = context.computeOnClient(ReduceEffectsClientGameTest::setVoidedIcon);
+		notes.add("set_voided icon at GUI " + at[0] + "," + at[1] + "; item atlas "
+			+ context.computeOnClient(ReduceEffectsClientGameTest::atlasSize) + " px");
+		PixelImage advA = screenShot(context, dir, "voided_adv_large_t0");
+		context.waitTicks(23);
+		PixelImage advB = screenShot(context, dir, "voided_adv_large_t1");
+		notes.add("atlas after shots " + context.computeOnClient(ReduceEffectsClientGameTest::atlasSize) + " px");
+		context.setScreen(() -> null);
+
+		Holder<TrimStyle> voided = style(world, "voided");
+		world.getServer().runCommand("gamemode creative @p");
+		world.getServer().runOnServer(server -> {
+			ServerPlayer player = server.getPlayerList().getPlayers().get(0);
+			ItemStack dust = new ItemStack(TrimsGaloreItems.TRIMMING_DUST);
+			dust.set(TrimsGaloreComponents.STYLE, new TrimStyleComponent(voided));
+			player.getInventory().setItem(SLOT, dust);
+			player.getInventory().setSelectedSlot(0);
+		});
+		hud(context, true);
+		context.waitTicks(10);
+		PixelImage slotA = screenShot(context, dir, "voided_slot_large_t0");
+		context.waitTicks(23);
+		PixelImage slotB = screenShot(context, dir, "voided_slot_large_t1");
+		int[] slot = context.computeOnClient(mc -> new int[] {
+			mc.getWindow().getGuiScaledWidth() / 2 - 88 + 20 * SLOT, mc.getWindow().getGuiScaledHeight() - 19});
+
+		int ax = at[0] * scale, ay = at[1] * scale, sx = slot[0] * scale, sy = slot[1] * scale;
+		long advMoved = PixelImage.compareRegion(advA, ax, ay, advB, ax, ay, size, size).mismatches();
+		notes.add("adv Voided icon t0 vs t1 (paused): " + advMoved + " px differ");
+		if (advMoved == 0) {
+			failures.add("advancements Voided icon frozen while paused");
+		}
+		notes.add("mean Voided color adv " + meanMoving(advA, advB, ax, ay, size) + " vs slot " + meanMoving(slotA, slotB, sx, sy, size));
+		saveCrops(dir.resolve("voided_icon_adv_t0_adv_t1_slot.png"), size,
+			new PixelImage[] {advA, advB, slotA}, new int[][] {{ax, ay}, {ax, ay}, {sx, sy}});
+
+		world.getServer().runOnServer(server -> server.getPlayerList().getPlayers().get(0).getInventory().setItem(SLOT, ItemStack.EMPTY));
+		world.getServer().runCommand("gamemode spectator @p");
+		hud(context, false);
+		context.runOnClient(mc -> mc.options.guiScale().set(guiScale));
+		context.getInput().resizeWindow(window[0], window[1]);
+		context.waitTicks(2);
+	}
+
+	/** The GUI position of set_voided's icon in the open advancements screen's selected tab, scrolled into view. */
+	private static int[] setVoidedIcon(Minecraft mc) {
+		try {
+			AdvancementsScreen screen = (AdvancementsScreen) mc.gui.screen();
+			AdvancementTab tab = (AdvancementTab) field(AdvancementsScreen.class, "selectedTab").get(screen);
+			AdvancementWidget widget = tab.getWidget(mc.player.connection.getAdvancements().get(TrimsGalore.id("set_voided")));
+			Field scrollX = field(AdvancementTab.class, "scrollX");
+			Field scrollY = field(AdvancementTab.class, "scrollY");
+			// Center the widget's icon in the 234 x 113 tab area (scroll clamps).
+			tab.scroll(117 - (scrollX.getDouble(tab) + widget.getX() + 16), 56 - (scrollY.getDouble(tab) + widget.getY() + 13));
+			int left = field(AdvancementsScreen.class, "leftPos").getInt(screen);
+			int top = field(AdvancementsScreen.class, "topPos").getInt(screen);
+			return new int[] {
+				left + 9 + Mth.floor(scrollX.getDouble(tab)) + widget.getX() + 8,
+				top + 18 + Mth.floor(scrollY.getDouble(tab)) + widget.getY() + 5};
+		} catch (ReflectiveOperationException e) {
+			throw new IllegalStateException(e);
+		}
+	}
+
+	private static Field field(Class<?> owner, String name) throws NoSuchFieldException {
+		Field f = owner.getDeclaredField(name);
+		f.setAccessible(true);
+		return f;
+	}
+
+	/** Vanilla's GUI item atlas size (px; 0 before one exists), or -1 if it can't be read. */
+	private static int atlasSize(Minecraft mc) {
+		try {
+			for (Field f : mc.gameRenderer.getClass().getDeclaredFields()) {
+				if (f.getType() == GuiRenderer.class) {
+					f.setAccessible(true);
+					Object atlas = field(GuiRenderer.class, "itemAtlas").get(f.get(mc.gameRenderer));
+					return atlas == null ? 0 : ((GuiItemAtlas) atlas).textureSize();
+				}
+			}
+		} catch (ReflectiveOperationException e) {
+			return -1;
+		}
+		return -1;
+	}
+
+	/** Mean color (hex RGB) of the pixels that changed between two shots in a square region: the Voided texels. */
+	private static String meanMoving(PixelImage a, PixelImage b, int x0, int y0, int size) {
+		long r = 0, g = 0, bl = 0, n = 0;
+		for (int y = y0; y < y0 + size; y++) {
+			for (int x = x0; x < x0 + size; x++) {
+				int p = a.get(x, y);
+				if (p != b.get(x, y)) {
+					r += (p >> 16) & 0xFF;
+					g += (p >> 8) & 0xFF;
+					bl += p & 0xFF;
+					n++;
+				}
+			}
+		}
+		return n == 0 ? "none" : String.format("#%02X%02X%02X over %d px", r / n, g / n, bl / n, n);
+	}
+
+	/** Square crops of {@code shots} side by side (8 px magenta gaps) into one PNG for review. */
+	private static void saveCrops(Path file, int size, PixelImage[] shots, int[][] at) {
+		int gap = 8;
+		try (NativeImage out = new NativeImage(shots.length * (size + gap) - gap, size, true)) {
+			out.fillRect(0, 0, out.getWidth(), size, 0xFFFF00FF);
+			for (int i = 0; i < shots.length; i++) {
+				for (int y = 0; y < size; y++) {
+					for (int x = 0; x < size; x++) {
+						out.setPixel(i * (size + gap) + x, y, shots[i].get(at[i][0] + x, at[i][1] + y));
+					}
+				}
+			}
+			out.writeToFile(file);
+		} catch (IOException e) {
+			throw new IllegalStateException("Cannot write " + file, e);
+		}
 	}
 
 	private static Holder<TrimStyle> style(TestSingleplayerContext world, String id) {

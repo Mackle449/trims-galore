@@ -16,8 +16,10 @@ package io.github.mackle449.trimsgalore.client.render.voided;
  *   away from the viewer. {@link #lift} is the world offset at {@link #VIEW_DISTANCE}, in preview pixels.</li>
  * </ul>
  *
- * <p>Enlarged GUI item icons ({@code ScaledGuiItems}) draw in their own picture-in-picture texture at real size; their
- * stars use the slot icons' grain ({@link #itemUv}).
+ * <p>GUI item icons draw into vanilla's item atlas (at least {@link #ITEM_ATLAS_PX} square, larger when a screen shows
+ * many items) or, enlarged ({@code ScaledGuiItems}), into their own picture-in-picture texture at real size. Vanilla's
+ * screen coordinate spans that whole texture, so the star grain followed its size (blocky stars in a 1024 px atlas);
+ * every GUI icon's stars instead use the grain of the minimum atlas ({@link #itemUv}).
  */
 public final class VoidedGuiView {
 	/** Blocks between the virtual camera and the piece: a player looking at someone's armor. */
@@ -47,9 +49,9 @@ public final class VoidedGuiView {
 	public static final float ITEM_ATLAS_PX = 512f;
 
 	/**
-	 * The star coordinate for an enlarged GUI icon's vertex at framebuffer pixel ({@code px}, {@code py}) (y down) of its
-	 * own picture-in-picture texture: the slot icons' coordinate (over {@link #ITEM_ATLAS_PX}), so stars keep the slot
-	 * grain at any icon scale, up to a constant offset. Writes u, v into {@code out}.
+	 * The star coordinate for a GUI icon's vertex at pixel ({@code px}, {@code py}) (y down) of the texture it draws into
+	 * (the item atlas or an enlarged icon's picture-in-picture texture): the coordinate over {@link #ITEM_ATLAS_PX}, so
+	 * stars keep the slot grain at any atlas size and icon scale, up to a constant offset. Writes u, v into {@code out}.
 	 */
 	public static void itemUv(float px, float py, float[] out) {
 		out[0] = px / ITEM_ATLAS_PX;
