@@ -168,7 +168,7 @@
 	"screen.trimsgalore.journal.book.dust.armor": "Trimming Armor",
 	"screen.trimsgalore.journal.book.dust.title": "Trimming Dust",
 	"screen.trimsgalore.journal.book.dust.intro": "Dust can be blended into colors that no one material has. Use dust at a smithing table like any trim material.",
-	"screen.trimsgalore.journal.book.shards.grind.0": "Put a single trimmed armor piece in a grindstone to strip its trim. Taking the armor out also gives one trim shard per trim, plus one more if it carried a custom design.",
+	"screen.trimsgalore.journal.book.shards.grind.0": "Put a single trimmed armor piece in a grindstone to strip its trim. Taking the armor out also gives one trim shard per trim, plus one more if it carried a custom design. Enchanted armor takes two grinds: enchantments first, then the trim.",
 	"screen.trimsgalore.journal.book.shards.grind": "Grinding Off a Trim",
 	"screen.trimsgalore.journal.book.shards.gem.0": "Two diamonds and two trim shards, set corner to corner in the crafting grid. Stylish gems pay for every craft at the Dust Tuner.\n\nOld trimmers swear a gem ground into a styled dust shows what the style was always meant to look like. Old trimmers swear a lot of things.",
 	"screen.trimsgalore.journal.book.shards.gem": "Stylish Gem",

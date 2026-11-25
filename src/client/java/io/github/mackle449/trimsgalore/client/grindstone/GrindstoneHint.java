@@ -11,14 +11,15 @@ import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.GrindstoneScreen;
 import net.minecraft.network.chat.Component;
-import net.minecraft.tags.EnchantmentTags;
 import net.minecraft.world.inventory.GrindstoneMenu;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * Warns on the grindstone screen what grinding a lone trimmed piece costs: the shards it gives (the server's
- * {@link ShardRules}, synced on join and reload), a lost custom design, removed enchantments. Drawn after the screen extracts its render state (no mixin); the
- * lines sit in the free area right of the input slots, above the inventory. Looks only: no packets, no state.
+ * Warns on the grindstone screen what grinding a lone trimmed piece costs. An enchanted piece: only that its
+ * enchantments are removed (that grind keeps the trim). Otherwise: the shards it gives (the server's
+ * {@link ShardRules}, synced on join and reload) and a lost custom design. Drawn after the screen extracts its render
+ * state (no mixin); the lines sit in the free area right of the input slots, above the inventory. Looks only: no
+ * packets, no state.
  */
 public final class GrindstoneHint {
 	private static final int DARK_GRAY = 0xFF404040;
@@ -39,9 +40,13 @@ public final class GrindstoneHint {
 
 	/** The lines for these two grindstone inputs; empty unless a lone trimmed piece is in. */
 	public static List<Line> lines(ItemStack first, ItemStack second) {
-		ItemStack piece = Grinding.strippedPiece(first, second);
+		ItemStack piece = Grinding.loneTrimmedPiece(first, second);
 		List<Line> lines = new ArrayList<>();
 		if (piece.isEmpty()) {
+			return lines;
+		}
+		if (Grinding.hasRemovableEnchantment(piece)) {
+			lines.add(new Line(Component.translatable("screen.trimsgalore.grindstone.enchantments_removed"), RED));
 			return lines;
 		}
 		int shards = ShardRules.synced().amount(piece);
@@ -52,15 +57,7 @@ public final class GrindstoneHint {
 		if (ours != null && ours.pattern() instanceof PatternSource.Design) {
 			lines.add(new Line(Component.translatable("screen.trimsgalore.grindstone.design_lost"), RED));
 		}
-		if (hasRemovableEnchantment(piece)) {
-			lines.add(new Line(Component.translatable("screen.trimsgalore.grindstone.enchantments_removed"), RED));
-		}
 		return lines;
-	}
-
-	/** Vanilla's one-item grind keeps curses, so only a non-curse enchantment gets removed. */
-	private static boolean hasRemovableEnchantment(ItemStack piece) {
-		return piece.getEnchantments().entrySet().stream().anyMatch(e -> !e.getKey().is(EnchantmentTags.CURSE));
 	}
 
 	public static void register() {

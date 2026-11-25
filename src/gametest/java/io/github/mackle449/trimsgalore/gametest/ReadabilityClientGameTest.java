@@ -16,6 +16,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContex
 import net.fabricmc.fabric.api.client.gametest.v1.screenshot.TestScreenshotOptions;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.gui.screens.inventory.GrindstoneScreen;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -66,15 +67,20 @@ public class ReadabilityClientGameTest implements FabricClientGameTest {
 			context.getInput().setCursorPos(slot[0], slot[1]);
 			context.waitTicks(5);
 			context.takeScreenshot(TestScreenshotOptions.of("tuned_trim_tooltip").disableCounterPrefix().withDestinationDir(dir));
-			// The hint's lines are the same ones drawn; check them against the server's shard math (1 base + 1 design).
+			// The hint's lines are the same ones drawn: enchanted = only that; unenchanted = shards and the lost design.
 			var lines = context.computeOnClient(mc -> {
 				var menu = ((GrindstoneScreen) mc.gui.screen()).getMenu();
 				return GrindstoneHint.lines(menu.getSlot(0).getItem(), menu.getSlot(1).getItem());
 			});
-			if (lines.size() != 3) {
-				throw new AssertionError("grindstone hint lines: " + lines);
+			var unenchanted = context.computeOnClient(mc -> {
+				ItemStack piece = ((GrindstoneScreen) mc.gui.screen()).getMenu().getSlot(0).getItem().copy();
+				piece.remove(DataComponents.ENCHANTMENTS);
+				return GrindstoneHint.lines(piece, ItemStack.EMPTY);
+			});
+			if (lines.size() != 1 || unenchanted.size() != 2) {
+				throw new AssertionError("grindstone hint lines: " + lines + " / unenchanted " + unenchanted);
 			}
-			System.out.println("[Readability] hint lines " + lines + "; screenshots in " + dir);
+			System.out.println("[Readability] hint lines " + lines + " / " + unenchanted + "; screenshots in " + dir);
 		}
 	}
 }
