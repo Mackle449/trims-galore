@@ -30,9 +30,8 @@ Pre-playtest review of all in-game features (user, 2026-11-24) before friends pl
 - 2026-11-24 #110 obsidian config option (config/trimsgalore.json, restart). Unseen in game.
 - 2026-11-24 #112 journal grinding line notes the styled rule. #109 mortar: styled dust blends only with same-style
   dust (styled_recolor refusal); grind particles colored via MortarParticles (pigment shades / per-style). Unseen.
-- 2026-11-24 #108 mortar item = composite of block/mortar_and_pestle + mortar_pestle (old 2D icon removed). #107
-  Voided GUI preview = world look (VoidedGuiView: 3-block virtual camera stars + depth lift under ortho); enlarged
-  tuner icons via ScaledGuiItems PiP (Journal's scaled icons could use it later). Both unseen in game.
+- 2026-11-24 #108 mortar 3D item; #107 Voided GUI preview = world look + ScaledGuiItems PiP for enlarged icons
+  (Journal's scaled icons could use it later). Unseen in game.
 ## Next
 1. PR #114 styles at 6 awaits merge. Next: client batch from the review (tuner/station QoL, reduce-effects
    option, Voided perf); architecture.md is 81/80 lines (trim in that PR).
