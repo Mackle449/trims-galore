@@ -2,8 +2,7 @@
 Permanent decisions and gotchas; specs in `docs/plans/` hold the why (styles: `phase-3-styles.md`, `portal-styles.md`).
 
 ## Platform
-- MC 26.3, Fabric Loader 0.20.1, Fabric API 0.165.2+26.3, Loom 1.19 (non-remap), Java 25. Mod id `trimsgalore`, package
-  `io.github.mackle449.trimsgalore`, MIT. Fabric (Sodium/Iris audience); render code stays in `client/render`, `client/model` (NeoForge port).
+- MC 26.3, Fabric Loader 0.20.1, Fabric API 0.165.2+26.3, Loom 1.19 (non-remap), Java 25. Mod id `trimsgalore`, package `io.github.mackle449.trimsgalore`, MIT. Fabric (Sodium/Iris audience); render code stays in `client/render`, `client/model` (NeoForge port).
 
 ## Data (common)
 - A trim is `trimsgalore:trim` = `{pattern, palette: PaletteSource, style: optional holder}`. Vanilla items keep

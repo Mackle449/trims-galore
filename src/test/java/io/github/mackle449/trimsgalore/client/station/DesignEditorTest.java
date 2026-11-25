@@ -182,11 +182,32 @@ class DesignEditorTest {
 		assertTrue(e.design().validate().isSuccess(), "an over-long name is cut, so the design stays valid");
 
 		DesignEditor other = new DesignEditor();
-		other.paint(1, 9, 9, false);
 		other.load(design);
 		assertEquals(design, other.design());
-		assertFalse(other.canUndo(), "loading starts a fresh history");
-		assertEquals(Cells.EMPTY, other.cell(1, 9, 9));
+		assertFalse(other.canUndo(), "loading over an empty drawing records nothing");
+	}
+
+	@Test
+	void loadKeepsThePreviousDrawingAsOneUndoStep() {
+		DesignEditor e = new DesignEditor();
+		e.paint(1, HEAD_X, HEAD_Y, false);
+		e.paint(1, HEAD_X + 1, HEAD_Y, false);
+		e.setName("Old");
+		DesignEditor source = new DesignEditor();
+		source.paint(1, HEAD_X + 2, HEAD_Y, false);
+		TrimDesign other = source.design();
+		e.load(other);
+		assertEquals(other.layer1(), e.layer(1));
+		assertTrue(e.canUndo());
+		assertEquals(3, e.undoDepth(), "two strokes plus the load");
+		assertTrue(e.undo());
+		assertEquals(Cells.DRAWN, e.cell(1, HEAD_X, HEAD_Y), "undo brings the old drawing back");
+		assertEquals(Cells.DRAWN, e.cell(1, HEAD_X + 1, HEAD_Y));
+		assertEquals(Cells.EMPTY, e.cell(1, HEAD_X + 2, HEAD_Y));
+		assertTrue(e.redo());
+		assertEquals(other.layer1(), e.layer(1));
+		e.load(other);
+		assertEquals(3, e.undoDepth(), "loading the same drawing again records nothing");
 	}
 
 	@Test

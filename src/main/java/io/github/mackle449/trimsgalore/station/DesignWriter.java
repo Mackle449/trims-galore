@@ -7,6 +7,7 @@ import io.github.mackle449.trimsgalore.trim.TrimsGaloreComponents;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import net.minecraft.server.level.ServerPlayer;
@@ -39,9 +40,16 @@ public final class DesignWriter {
 	}
 
 	private static final Map<UUID, Integer> LAST_WRITE = new HashMap<>();
+	/** Written designs per player this session (the N of "Design N"); kept past disconnect so names do not repeat. */
+	private static final Map<UUID, Integer> WRITES = new HashMap<>();
 	private static final Set<String> LOGGED = new HashSet<>();
 
 	private DesignWriter() {
+	}
+
+	/** The name given to an unnamed design: "Design {@code n}". */
+	public static String defaultName(int n) {
+		return "Design " + n;
 	}
 
 	/** Handles one Write; {@code tick} is the server's tick count. Returns what happened (and logs a rejection once). */
@@ -53,7 +61,12 @@ public final class DesignWriter {
 			blanks.shrink(1);
 			menu.setInput(blanks.isEmpty() ? ItemStack.EMPTY : blanks);
 			ItemStack written = new ItemStack(TrimsGaloreItems.WRITTEN_TRIM_TEMPLATE);
-			written.set(TrimsGaloreComponents.DESIGN, design.withCleanName());
+			TrimDesign clean = design.withCleanName();
+			if (clean.name().isEmpty()) {
+				clean = new TrimDesign(Optional.of(defaultName(WRITES.merge(player.getUUID(), 1, Integer::sum))),
+					clean.layer1(), clean.layer2());
+			}
+			written.set(TrimsGaloreComponents.DESIGN, clean);
 			menu.setOutput(written);
 			LAST_WRITE.put(player.getUUID(), tick);
 			io.github.mackle449.trimsgalore.advancement.TrimsGaloreTriggers.WRITE_DESIGN.trigger(player);

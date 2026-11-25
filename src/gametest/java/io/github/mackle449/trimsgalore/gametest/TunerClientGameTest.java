@@ -226,6 +226,19 @@ public class TunerClientGameTest implements FabricClientGameTest {
 		shot(context, dir, "tuner_main_voided_icons");
 		context.runOnClient(mc -> ((DustTunerScreen) mc.gui.screen()).testSelectStyle("pulsing"));
 
+		// Tooltips and locked styles (knowledge 10 opens the tuner; Echoing needs 11).
+		hover(context, mc -> ((DustTunerScreen) mc.gui.screen()).blendButtonCenter());
+		shot(context, dir, "tuner_tooltip_blend");
+		world.getServer().runOnServer(server -> Knowledge.setLevel(server.getPlayerList().getPlayers().get(0), 10));
+		context.runOnClient(mc -> ((DustTunerScreen) mc.gui.screen()).testSelectStyle("echoing"));
+		context.waitTicks(10);
+		hover(context, mc -> ((DustTunerScreen) mc.gui.screen()).styleButtonCenter());
+		shot(context, dir, "tuner_locked_style");
+		world.getServer().runOnServer(server -> Knowledge.setLevel(server.getPlayerList().getPlayers().get(0), 100));
+		context.runOnClient(mc -> ((DustTunerScreen) mc.gui.screen()).testSelectStyle("pulsing"));
+		context.waitTicks(10);
+		context.getInput().setCursorPos(2, 2);
+
 		// Advanced page: Pulsing, fading between three stops with an own curve.
 		context.runOnClient(mc -> {
 			DustTunerScreen s = (DustTunerScreen) mc.gui.screen();

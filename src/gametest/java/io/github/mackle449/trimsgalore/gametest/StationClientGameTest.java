@@ -152,7 +152,7 @@ public class StationClientGameTest implements FabricClientGameTest {
 		press(context, "Copper");
 		press(context, "Gold");
 		screen(context, dir, "station_armor_diamond");
-		press(context, "Shades: Off");
+		press(context, "Pins: Off");
 		screen(context, dir, "station_advanced");
 		notes.add("screenshots in " + dir);
 	}
@@ -174,7 +174,7 @@ public class StationClientGameTest implements FabricClientGameTest {
 			stroke(s, InputConstants.MOUSE_BUTTON_LEFT, s.netCellCenter(layer, r.x() + 7, r.y() + 1), s.netCellCenter(layer, r.x() + 7, r.y() + 4));
 		});
 		context.waitTicks(3); // a frame must render so the button's label shows the new state
-		press(context, "Shades: On"); // back to off, so the net shows the generated shading
+		press(context, "Pins: On"); // back to off, so the net shows the generated shading
 	}
 
 	/** Clicks a screen button by its label, then lets a frame render so labels reflect the new state. */

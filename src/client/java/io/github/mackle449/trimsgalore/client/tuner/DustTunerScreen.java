@@ -8,6 +8,9 @@ import io.github.mackle449.trimsgalore.client.render.ScaledGuiItems;
 import io.github.mackle449.trimsgalore.client.render.SpecialPresets;
 import io.github.mackle449.trimsgalore.client.render.StyleRenderer;
 import io.github.mackle449.trimsgalore.client.render.StyleSettings;
+import io.github.mackle449.trimsgalore.knowledge.Knowledge;
+import io.github.mackle449.trimsgalore.knowledge.KnowledgeGate;
+import io.github.mackle449.trimsgalore.knowledge.KnowledgeLevels;
 import io.github.mackle449.trimsgalore.pricing.DustBill;
 import io.github.mackle449.trimsgalore.pricing.DustDesign;
 import io.github.mackle449.trimsgalore.pricing.DustPricing;
@@ -43,6 +46,7 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.input.KeyEvent;
@@ -264,15 +268,21 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 		String[] kinds = {"sat", "bri", "con", "hue"};
 		for (int n = 0; n < 4; n++) {
 			String kind = kinds[n];
+			Tooltip adjustTip = Tooltip.create(Component.translatable("screen.trimsgalore.tuner.adjust.tooltip." + kind));
 			adjustButtons[n * 2] = addRenderableWidget(Button.builder(Component.literal("-"), b -> palette.adjust(kind, -(hasShiftDown() ? 4 : 1)))
-				.bounds(leftPos + 132, topPos + 75 + n * 12, 11, 11).build());
+				.bounds(leftPos + 132, topPos + 75 + n * 12, 11, 11).tooltip(adjustTip).build());
 			adjustButtons[n * 2 + 1] = addRenderableWidget(Button.builder(Component.literal("+"), b -> palette.adjust(kind, hasShiftDown() ? 4 : 1))
-				.bounds(leftPos + 145, topPos + 75 + n * 12, 11, 11).build());
+				.bounds(leftPos + 145, topPos + 75 + n * 12, 11, 11).tooltip(adjustTip).build());
 		}
 		blendButton = button("blend", leftPos + 8, topPos + 128, 48, 14, palette::blend);
 		flipButton = button("flip", leftPos + 60, topPos + 128, 30, 14, palette::flip);
 		undoButton = button("undo", leftPos + 93, topPos + 128, 30, 14, () -> palette.undo(-1));
 		redoButton = button("redo", leftPos + 126, topPos + 128, 30, 14, () -> palette.undo(1));
+		tip(loadButton, "load");
+		tip(blendButton, "blend");
+		tip(flipButton, "flip");
+		tip(undoButton, "undo");
+		tip(redoButton, "redo");
 		armorPrev = addRenderableWidget(Button.builder(Component.literal("<"), b -> armorIndex = (armorIndex + ARMORS.length - 1) % ARMORS.length)
 			.bounds(leftPos + 234, topPos + 58, 12, 12).build());
 		armorNext = addRenderableWidget(Button.builder(Component.literal(">"), b -> armorIndex = (armorIndex + 1) % ARMORS.length)
@@ -283,6 +293,7 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 			.bounds(leftPos + 300, topPos + 74, 12, 12).build());
 		styleButton = addRenderableWidget(Button.builder(Component.empty(), b -> cycleStyle(1)).bounds(leftPos + 164, topPos + 92, 148, 20).build());
 		advancedButton = button("advanced", leftPos + 232, topPos + 118, 80, 14, this::openAdvanced);
+		tip(advancedButton, "advanced");
 		craftButton = button("craft", leftPos + 180, topPos + 214, 60, 14, this::craft);
 		modifyButton = button("modify", leftPos + 218, topPos + 214, 38, 14, this::modify);
 		resetButton = button("reset", leftPos + 208, topPos + 4, 50, 14, this::resetAdvanced);
@@ -292,6 +303,27 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 		armorButton = addRenderableWidget(Button.builder(Component.empty(), b -> armorIndex = (armorIndex + 1) % ARMORS.length)
 			.bounds(leftPos + PREVIEW_X, topPos + PREVIEW_Y + PREVIEW_H + 18, PREVIEW_W, 14).build());
 		syncWidgets();
+	}
+
+	/** Gives {@code b} the tooltip {@code screen.trimsgalore.tuner.<key>.tooltip}. */
+	private static void tip(Button b, String key) {
+		b.setTooltip(Tooltip.create(Component.translatable("screen.trimsgalore.tuner." + key + ".tooltip")));
+	}
+
+	/** The player's synced knowledge level. */
+	private int known() {
+		return minecraft == null || minecraft.player == null ? Integer.MAX_VALUE : Knowledge.level(minecraft.player);
+	}
+
+	/** Knowledge {@code style} needs (0 if the player already has it). */
+	private int styleNeeds(Optional<Holder<TrimStyle>> style) {
+		int need = KnowledgeGate.styleLevel(style);
+		return need > known() ? need : 0;
+	}
+
+	private int glowNeeds() {
+		int need = KnowledgeLevels.current().glowLevel();
+		return need > known() ? need : 0;
 	}
 
 	private Button button(String key, int x, int y, int w, int h, Runnable action) {
@@ -549,6 +581,10 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 		if (craftButton == null || (mod ? modifyButton : craftButton).active) {
 			return Optional.empty();
 		}
+		int lockedAt = Math.max(styleNeeds(style()), glowNeeds());
+		if (lockedAt > 0) {
+			return Optional.of(Component.translatable("trimsgalore.knowledge.needed", lockedAt));
+		}
 		if (bill == null) {
 			return Optional.of(Component.translatable("screen.trimsgalore.tuner.result.no_pigments"));
 		}
@@ -631,8 +667,17 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 		minusButton.active = count > 1;
 		plusButton.active = count < maxCount();
 		styleButton.visible = main;
-		styleButton.setMessage(Component.translatable("screen.trimsgalore.tuner.style", styleName(style())));
-		advancedButton.visible = main && style().isPresent();
+		int styleNeed = styleNeeds(style());
+		styleButton.setMessage(Component.translatable("screen.trimsgalore.tuner.style", styleName(style()))
+			.withStyle(styleNeed > 0 ? net.minecraft.ChatFormatting.DARK_GRAY : net.minecraft.ChatFormatting.WHITE));
+		styleButton.setTooltip(styleNeed > 0 ? Tooltip.create(Component.translatable("trimsgalore.knowledge.needed", styleNeed)) : null);
+		advancedButton.visible = main;
+		advancedButton.active = style().isPresent();
+		if (style().isPresent()) {
+			tip(advancedButton, "advanced");
+		} else {
+			advancedButton.setTooltip(Tooltip.create(Component.translatable("screen.trimsgalore.tuner.advanced.pick_style")));
+		}
 		boolean modifyShown = design && showModify();
 		craftButton.visible = main;
 		craftButton.setWidth(modifyShown ? 36 : 60);
@@ -640,8 +685,9 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 		if (design) {
 			bill();
 			boolean free = creative();
-			craftButton.active = bill != null && (free || TunerBill.covered(menu.ingredients(), craftRows)) && outputFits();
-			modifyButton.active = modifyShown && bill != null && (free || TunerBill.covered(menu.ingredients(), modifyRows()))
+			boolean locked = styleNeed > 0 || glowNeeds() > 0;
+			craftButton.active = !locked && bill != null && (free || TunerBill.covered(menu.ingredients(), craftRows)) && outputFits();
+			modifyButton.active = modifyShown && !locked && bill != null && (free || TunerBill.covered(menu.ingredients(), modifyRows()))
 				&& DustTuner.modifyAllowed(menu.getSlotItem(DustTunerMenu.DUST_SLOT), settings());
 		}
 		boolean adv = page == Page.ADVANCED;
@@ -864,7 +910,9 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 		int swatch = swatchAt(mouseX, mouseY);
 		DustBill b = bill();
 		if (swatch >= 0 && b != null && !loadOpen) {
-			g.setTooltipForNextFrame(font, List.of(shadeLine(swatch, b)), Optional.empty(), mouseX, mouseY);
+			g.setTooltipForNextFrame(font, List.of(shadeLine(swatch, b),
+				Component.translatable("screen.trimsgalore.tuner.swatch.tooltip").withStyle(net.minecraft.ChatFormatting.GRAY)),
+				Optional.empty(), mouseX, mouseY);
 		}
 	}
 
@@ -949,7 +997,16 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 		boolean hover = mouseX >= x && mouseY >= y && mouseX < x + 20 && mouseY < y + 20;
 		Identifier sprite = glow ? (hover ? CHECKBOX_ON_HOVER : CHECKBOX_ON) : (hover ? CHECKBOX_HOVER : CHECKBOX);
 		g.blitSprite(RenderPipelines.GUI_TEXTURED, sprite, x, y, 20, 20);
-		g.text(font, Component.translatable("screen.trimsgalore.tuner.glow"), x + 24, y + 6, TEXT, false);
+		int need = glowNeeds();
+		g.text(font, Component.translatable("screen.trimsgalore.tuner.glow"), x + 24, y + 6, need > 0 ? 0xFF808080 : TEXT, false);
+		if (need > 0) {
+			g.fill(x, y, x + 20, y + 20, 0x80808080); // greyed
+		}
+		if (hover && !loadOpen) {
+			g.setTooltipForNextFrame(font, List.of(need > 0
+				? Component.translatable("trimsgalore.knowledge.needed", need)
+				: Component.translatable("screen.trimsgalore.tuner.glow.tooltip")), Optional.empty(), mouseX, mouseY);
+		}
 	}
 
 	// ---- advanced page ----------------------------------------------------------------------------------
@@ -1342,7 +1399,9 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 			loadOpen = false; // a click elsewhere closes it and goes on
 		}
 		if (button == InputConstants.MOUSE_BUTTON_LEFT && mx >= leftPos + GLOW_X && my >= topPos + GLOW_Y && mx < leftPos + GLOW_X + 20 && my < topPos + GLOW_Y + 20) {
-			glow = !glow;
+			if (glowNeeds() == 0 || glow) { // a locked box can still be switched off (a loaded setting)
+				glow = !glow;
+			}
 			return true;
 		}
 		if (button == InputConstants.MOUSE_BUTTON_LEFT) {
@@ -1769,6 +1828,16 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 	/** Test hook: the screen position of a bill row's slot center. */
 	public double[] billRowCenter(int i) {
 		return new double[] {leftPos + BILL_X + (i % BILL_PER_ROW) * 18 + 9, topPos + BILL_Y + (i / BILL_PER_ROW) * 18 + 9};
+	}
+
+	/** Test hook: the screen position of the style button's center. */
+	public double[] styleButtonCenter() {
+		return new double[] {styleButton.getX() + styleButton.getWidth() / 2.0, styleButton.getY() + styleButton.getHeight() / 2.0};
+	}
+
+	/** Test hook: the screen position of the Blend button's center. */
+	public double[] blendButtonCenter() {
+		return new double[] {blendButton.getX() + blendButton.getWidth() / 2.0, blendButton.getY() + blendButton.getHeight() / 2.0};
 	}
 
 	/** Test hook: the screen position of a swatch center. */
