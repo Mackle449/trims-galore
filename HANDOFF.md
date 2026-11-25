@@ -29,14 +29,14 @@ Friends' playtest: CurseForge profile with a creative workshop world + survival 
   pause screens keep trim animation, Voided/Echoing allocations cut; #115 tab icon = written template, Runway Ready
   = netherite chestplate special Pulsing; #118/#119 root advancement = pick up a template. #121 Voided GUI icons
   animate on pause screens (strip time texel) and use slot grain at any atlas size.
-- 2026-11-24 #113 polish (shards, gem, mortar tag/action bar/tooltip, special-dust entry, Oozed, root toast +
-  recipe rewards). #111 tuner bill = 19 ingredient slots (client Layout payload, rate-limited; leftovers never
-  lost), icon Load, style None, status line. Unseen in game.
 - 2026-11-25 #122 tuner bill slots accepted nothing (lastLayoutTick overflow); fixed + server GameTest. #94 client
   GameTests keep running and flag blank screenshots. #123 creative = full knowledge (Knowledge.effectiveLevel).
+  #124 journal knowledge squares = min(pattern count, 27) (creative showed 27).
 ## Next
 1. Playtest packs (#120: playtest/datapacks, ./gradlew playtestPacks; /function playtest:workshop|unlock).
    Plan (user, 11-25): ship a premade creative world (saves/) in the profile export; release jar + clean import.
+   Draft world: run/saves/Trims Galore Workshop (workshop at 0,-60,0). Uncommitted in moonfish: workshop.mcfunction
+   line 3 clears from ~ not ~-1 (no trench); fold into this work.
 2. In-game checks of unseen work (Museum tg_checklist). JEI later. Workbench v224: https://claude.ai/artifact/GYzpwdBMmn2zx4cJGn34gx
 ## Gotchas / don'ts
 - See `docs/claude/architecture.md` (data, wire ids, mixins, tests; <= 80 lines). Client GameTest screenshots live
