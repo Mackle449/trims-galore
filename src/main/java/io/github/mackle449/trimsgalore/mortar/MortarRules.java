@@ -1,0 +1,316 @@
+package io.github.mackle449.trimsgalore.mortar;
+
+import io.github.mackle449.trimsgalore.item.TrimsGaloreItems;
+import io.github.mackle449.trimsgalore.knowledge.KnowledgeLevels;
+import io.github.mackle449.trimsgalore.trim.DustComposition;
+import io.github.mackle449.trimsgalore.trim.TrimStyle;
+import io.github.mackle449.trimsgalore.trim.TrimStyleComponent;
+import io.github.mackle449.trimsgalore.trim.TrimStyles;
+import io.github.mackle449.trimsgalore.trim.TrimsGaloreComponents;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import net.minecraft.core.Holder;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.equipment.trim.TrimMaterial;
+import org.jspecify.annotations.Nullable;
+
+/**
+ * Every mortar recipe in one place: what the bowl's contents grind into, or why they don't. {@link #grind} is pure
+ * (parts in, product or refusal out; JUnit-tested); {@link #part} reads an item into a part.
+ * <ul>
+ * <li>Blend: 1-8 trim materials and/or dusts = that many dusts in equal parts; a style stays only if every part is
+ * dust of it, glow only if every part glows. Special dust does not blend.</li>
+ * <li>Style: exactly 1 dust + 1 additive = 1 dust with the additive's style (replaces any; glow stays). Special dust
+ * takes only a {@code special} style and costs 1 stylish gem (user 2026-11-22); styling costs no shard.</li>
+ * <li>Glow: exactly 1 dust + 1 glow ink sac = the same dust glowing.</li>
+ * <li>Special: exactly 1 colored dust of a special-capable style + 1 stylish gem = special dust of that style.</li>
+ * </ul>
+ * Tuned dust is final everywhere. A result needs the knowledge of its style, glow and (special) the special level.
+ */
+public final class MortarRules {
+	public static final int CAPACITY = 8;
+	/** Grind clicks per item in the bowl. */
+	public static final int STEPS_PER_ITEM = 2;
+
+	private static final String KEY = "message.trimsgalore.mortar.";
+	public static final String EMPTY = KEY + "empty";
+	public static final String FULL = KEY + "full";
+	public static final String CANNOT_GRIND = KEY + "cannot_grind";
+	public static final String STYLE_EXACT = KEY + "style_exact";
+	public static final String GLOW_EXACT = KEY + "glow_exact";
+	public static final String GEM_EXACT = KEY + "gem_exact";
+	public static final String GEM_STYLE = KEY + "gem_style";
+	public static final String SPECIAL_GEM = KEY + "special_gem";
+	public static final String SPECIAL_STYLE = KEY + "special_style";
+	public static final String SAME_STYLE = KEY + "same_style";
+	public static final String ALREADY_GLOWS = KEY + "already_glows";
+	public static final String TUNED = KEY + "tuned";
+	public static final String SPECIAL_BLEND = KEY + "special_blend";
+	public static final String STYLED_RECOLOR = KEY + "styled_recolor";
+	/** Shared with the knowledge gate: "Needs knowledge %s". */
+	public static final String KNOWLEDGE = "trimsgalore.knowledge.needed";
+
+	private MortarRules() {
+	}
+
+	/** One item in the bowl, as the rules see it. */
+	public sealed interface Part {
+		/** An item that provides a trim material. */
+		record Material(ResourceKey<TrimMaterial> material) implements Part {
+		}
+
+		/** Trimming dust: colored ({@code composition}), special (no composition, a style) and/or tuned. */
+		record Dust(@Nullable DustComposition composition, Optional<Holder<TrimStyle>> style, boolean glow, boolean tuned) implements Part {
+			boolean special() {
+				return composition == null && !tuned;
+			}
+		}
+
+		/** Some trim style's additive. */
+		record Additive(Holder<TrimStyle> style) implements Part {
+		}
+
+		record GlowInk() implements Part {
+		}
+
+		record Gem() implements Part {
+		}
+
+		/** Anything the mortar can't use (named in the refusal). */
+		record Other(Component name) implements Part {
+		}
+	}
+
+	/** {@code count} dusts with this composition (null = special), style and glow. */
+	public record Product(int count, @Nullable DustComposition composition, Optional<Holder<TrimStyle>> style, boolean glow) {
+		public ItemStack toStack() {
+			ItemStack dust = new ItemStack(TrimsGaloreItems.TRIMMING_DUST, count);
+			if (composition != null) {
+				dust.set(TrimsGaloreComponents.DUST, composition);
+			}
+			if (style.isPresent() || glow) {
+				dust.set(TrimsGaloreComponents.STYLE, new TrimStyleComponent(style, glow));
+			}
+			return dust;
+		}
+
+		/** The knowledge level this dust needs: its style's, glow's and (no composition) special's. */
+		public int level(KnowledgeLevels levels) {
+			int needed = style.isPresent() ? levels.styleLevel() : 0;
+			if (glow) {
+				needed = Math.max(needed, levels.glowLevel());
+			}
+			if (composition == null) {
+				needed = Math.max(needed, levels.specialLevel());
+			}
+			return needed;
+		}
+	}
+
+	/** What grinding gives: a product, or a refusal (a translation key with its arguments) that consumes nothing. */
+	public sealed interface Result {
+		record Ok(Product product) implements Result {
+		}
+
+		record Refused(String key, List<Object> args) implements Result {
+			public Component message() {
+				return Component.translatable(key, args.toArray());
+			}
+		}
+
+		static Result refused(String key, Object... args) {
+			return new Refused(key, List.of(args));
+		}
+	}
+
+	/** Reads {@code stack} as a part; additives come from the style registry in {@code registries}. */
+	public static Part part(ItemStack stack, HolderLookup.@Nullable Provider registries) {
+		if (stack.is(TrimsGaloreItems.TRIMMING_DUST)) {
+			DustComposition composition = stack.get(TrimsGaloreComponents.DUST);
+			TrimStyleComponent style = stack.get(TrimsGaloreComponents.STYLE);
+			Optional<Holder<TrimStyle>> styleHolder = style == null ? Optional.empty() : style.style();
+			boolean tuned = stack.has(TrimsGaloreComponents.TUNED);
+			if (composition == null && styleHolder.isEmpty() && !tuned) {
+				return new Part.Other(stack.getHoverName()); // empty dust is not dust
+			}
+			return new Part.Dust(composition, styleHolder, style != null && style.glow(), tuned);
+		}
+		if (stack.is(TrimsGaloreItems.STYLISH_GEM)) {
+			return new Part.Gem();
+		}
+		if (stack.is(Items.GLOW_INK_SAC)) {
+			return new Part.GlowInk();
+		}
+		Holder<TrimMaterial> material = stack.get(DataComponents.PROVIDES_TRIM_MATERIAL);
+		if (material != null) {
+			Optional<ResourceKey<TrimMaterial>> key = material.unwrapKey();
+			return key.<Part>map(Part.Material::new).orElseGet(() -> new Part.Other(stack.getHoverName()));
+		}
+		if (registries != null) {
+			Optional<Holder<TrimStyle>> style = TrimStyles.byAdditive(registries, stack);
+			if (style.isPresent()) {
+				return new Part.Additive(style.get());
+			}
+		}
+		return new Part.Other(stack.getHoverName());
+	}
+
+	/** Whether {@code stack} goes into the bowl at all (the block refuses anything the mortar can never use). */
+	public static boolean accepts(ItemStack stack, HolderLookup.@Nullable Provider registries) {
+		return !stack.isEmpty() && !(part(stack, registries) instanceof Part.Other);
+	}
+
+	/** Grind clicks the contents take. */
+	public static int steps(int items) {
+		return items * STEPS_PER_ITEM;
+	}
+
+	/** What {@code parts} grind into for a player of {@code knowledge} under {@code levels}. */
+	public static Result grind(List<Part> parts, KnowledgeLevels levels, int knowledge) {
+		Result result = grind(parts);
+		if (result instanceof Result.Ok(Product product)) {
+			int needed = product.level(levels);
+			if (knowledge < needed) {
+				return Result.refused(KNOWLEDGE, needed);
+			}
+		}
+		return result;
+	}
+
+	/** What {@code parts} grind into, ignoring knowledge. */
+	public static Result grind(List<Part> parts) {
+		if (parts.isEmpty()) {
+			return Result.refused(EMPTY);
+		}
+		List<Part.Dust> dusts = new ArrayList<>();
+		List<Part.Additive> additives = new ArrayList<>();
+		int materials = 0;
+		int sacs = 0;
+		int gems = 0;
+		for (Part part : parts) {
+			switch (part) {
+				case Part.Other other -> {
+					return Result.refused(CANNOT_GRIND, other.name());
+				}
+				case Part.Dust dust -> dusts.add(dust);
+				case Part.Additive additive -> additives.add(additive);
+				case Part.Material material -> materials++;
+				case Part.GlowInk sac -> sacs++;
+				case Part.Gem gem -> gems++;
+			}
+		}
+		if (sacs > 0) {
+			return glow(parts.size(), sacs, dusts);
+		}
+		if (!additives.isEmpty()) {
+			return style(parts.size(), additives, dusts, gems);
+		}
+		if (gems > 0) {
+			return special(parts.size(), gems, dusts);
+		}
+		return blend(parts);
+	}
+
+	private static Result glow(int size, int sacs, List<Part.Dust> dusts) {
+		if (sacs != 1 || dusts.size() != 1 || size != 2) {
+			return Result.refused(GLOW_EXACT);
+		}
+		Part.Dust dust = dusts.getFirst();
+		if (dust.tuned()) {
+			return Result.refused(TUNED);
+		}
+		if (dust.glow()) {
+			return Result.refused(ALREADY_GLOWS);
+		}
+		return ok(1, dust.composition(), dust.style(), true);
+	}
+
+	private static Result style(int size, List<Part.Additive> additives, List<Part.Dust> dusts, int gems) {
+		if (additives.size() != 1 || dusts.size() != 1 || size != 2 + gems) {
+			return Result.refused(STYLE_EXACT);
+		}
+		Part.Dust dust = dusts.getFirst();
+		Holder<TrimStyle> style = additives.getFirst().style();
+		if (dust.tuned()) {
+			return Result.refused(TUNED);
+		}
+		if (dust.special()) {
+			// Restyling special dust costs exactly one gem (so one gem does not unlock every special look).
+			if (gems != 1) {
+				return Result.refused(SPECIAL_GEM);
+			}
+			if (!style.value().special()) {
+				return Result.refused(SPECIAL_STYLE);
+			}
+		} else if (gems != 0) {
+			return Result.refused(STYLE_EXACT);
+		}
+		if (dust.style().isPresent() && TrimStyles.same(dust.style().get(), style)) {
+			return Result.refused(SAME_STYLE);
+		}
+		return ok(1, dust.composition(), Optional.of(style), dust.glow());
+	}
+
+	private static Result special(int size, int gems, List<Part.Dust> dusts) {
+		if (gems != 1 || dusts.size() != 1 || size != 2) {
+			return Result.refused(GEM_EXACT);
+		}
+		Part.Dust dust = dusts.getFirst();
+		if (dust.tuned()) {
+			return Result.refused(TUNED);
+		}
+		if (dust.composition() == null || dust.style().isEmpty() || !dust.style().get().value().special()) {
+			return Result.refused(GEM_STYLE);
+		}
+		return ok(1, null, dust.style(), dust.glow());
+	}
+
+	private static Result blend(List<Part> parts) {
+		List<DustComposition> compositions = new ArrayList<>();
+		Holder<TrimStyle> shared = null;
+		boolean anyStyled = false;
+		boolean allSameStyle = true;
+		boolean allGlow = true;
+		for (Part part : parts) {
+			if (part instanceof Part.Material material) {
+				compositions.add(DustComposition.of(material.material()));
+				allSameStyle = false;
+				allGlow = false;
+				continue;
+			}
+			Part.Dust dust = (Part.Dust) part; // grind() routed every other kind elsewhere
+			if (dust.tuned()) {
+				return Result.refused(TUNED);
+			}
+			if (dust.composition() == null) {
+				return Result.refused(SPECIAL_BLEND);
+			}
+			allGlow &= dust.glow();
+			if (dust.style().isEmpty()) {
+				allSameStyle = false;
+			} else {
+				anyStyled = true;
+				if (shared != null && !TrimStyles.same(shared, dust.style().get())) {
+					allSameStyle = false;
+				} else {
+					shared = dust.style().get();
+				}
+			}
+			compositions.add(dust.composition());
+		}
+		if (anyStyled && !allSameStyle) {
+			return Result.refused(STYLED_RECOLOR);
+		}
+		return ok(parts.size(), DustComposition.blend(compositions), Optional.ofNullable(anyStyled ? shared : null), allGlow);
+	}
+
+	private static Result ok(int count, @Nullable DustComposition composition, Optional<Holder<TrimStyle>> style, boolean glow) {
+		return new Result.Ok(new Product(count, composition, style, glow));
+	}
+}

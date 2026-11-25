@@ -29,7 +29,7 @@ public final class JournalLayout {
 	}
 
 	/** One text line; {@code text} is empty for a blank line. */
-	public record Line(String text, boolean flavor) {
+	public record Line(String text) {
 	}
 
 	public sealed interface Laid {
@@ -104,15 +104,11 @@ public final class JournalLayout {
 				case Page.Spot s -> out.add(new Laid.Spot(s.pic(), s.caption()));
 				case Page.Text t -> {
 					List<Line> lines = new ArrayList<>();
-					t.flavor().ifPresent(f -> {
-						wrap.apply(text.apply(f)).forEach(l -> lines.add(new Line(l, true)));
-						lines.add(new Line("", false));
-					});
 					for (String paragraph : text.apply(t.key()).split("\n", -1)) {
 						if (paragraph.isEmpty()) {
-							lines.add(new Line("", false));
+							lines.add(new Line(""));
 						} else {
-							wrap.apply(paragraph).forEach(l -> lines.add(new Line(l, false)));
+							wrap.apply(paragraph).forEach(l -> lines.add(new Line(l)));
 						}
 					}
 					int start = out.size();

@@ -19,7 +19,8 @@
 			"io.github.mackle449.trimsgalore.gametest.JournalGameTests",
 			"io.github.mackle449.trimsgalore.gametest.GrindstoneGameTests",
 			"io.github.mackle449.trimsgalore.gametest.TunerGameTests",
-			"io.github.mackle449.trimsgalore.gametest.TrimmedLootGameTests"
+			"io.github.mackle449.trimsgalore.gametest.TrimmedLootGameTests",
+			"io.github.mackle449.trimsgalore.gametest.AdvancementGameTests"
 		],
 		"fabric-client-gametest": [
 			"io.github.mackle449.trimsgalore.gametest.ClientGameTestSuite::TRIM_PIXEL_IDENTITY",
@@ -38,7 +39,9 @@
 			"io.github.mackle449.trimsgalore.gametest.ClientGameTestSuite::JOURNAL",
 			"io.github.mackle449.trimsgalore.gametest.ClientGameTestSuite::TUNER_STEP_2B",
 			"io.github.mackle449.trimsgalore.gametest.ClientGameTestSuite::TUNER",
+			"io.github.mackle449.trimsgalore.gametest.ClientGameTestSuite::MORTAR",
 			"io.github.mackle449.trimsgalore.gametest.ClientGameTestSuite::READABILITY",
+			"io.github.mackle449.trimsgalore.gametest.ClientGameTestSuite::REDUCE_EFFECTS",
 			"io.github.mackle449.trimsgalore.gametest.ClientGameTestSuite::REPORT"
 		]
 	}

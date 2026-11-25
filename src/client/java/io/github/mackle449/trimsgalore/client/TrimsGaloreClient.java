@@ -13,8 +13,6 @@ import io.github.mackle449.trimsgalore.client.render.echoing.EchoingSounds;
 import net.fabricmc.api.ClientModInitializer;
 import io.github.mackle449.trimsgalore.client.station.TrimmingStationScreen;
 import io.github.mackle449.trimsgalore.station.TrimmingStations;
-import io.github.mackle449.trimsgalore.trim.TrimStyles;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.resource.v1.ResourceLoader;
 import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.server.packs.PackType;
@@ -22,14 +20,21 @@ import net.minecraft.server.packs.PackType;
 public class TrimsGaloreClient implements ClientModInitializer {
 	@Override
 	public void onInitializeClient() {
+		// Client options (config/trimsgalore-client.json): reduce trim effects, toggled by /trimsgalore_client effects.
+		io.github.mackle449.trimsgalore.client.config.TrimsGaloreClientConfig.load();
+		io.github.mackle449.trimsgalore.client.config.ClientEffectsCommand.register();
 		ResourceLoader.get(PackType.CLIENT_RESOURCES)
 			.registerReloadListener(TrimsGalore.id("custom_trim_textures"), CustomTrimTextures.reloadListener());
 		// Blend palettes honor equipment trim_overrides; vanilla's equipment assets aren't reachable, so we load a copy.
 		ResourceLoader.get(PackType.CLIENT_RESOURCES)
 			.registerReloadListener(TrimsGalore.id("blend_equipment_assets"), BlendPaletteResolver.overrideAssets());
-		// The styling recipe predicts its mortar remainder on the client from the joined world registries.
-		ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> TrimStyles.setRegistries(handler.registryAccess()));
 		TrimmedArmorModels.register();
+		// Enlarged GUI icons render at their drawn size (vanilla's item atlas would blow up Voided's stars).
+		net.fabricmc.fabric.api.client.rendering.v1.PictureInPictureRendererRegistry.register(
+			context -> new io.github.mackle449.trimsgalore.client.render.ScaledGuiItems.Renderer());
+		io.github.mackle449.trimsgalore.client.mortar.MortarRenderer.registerModels();
+		net.fabricmc.fabric.api.client.rendering.v1.BlockEntityRendererRegistry.register(
+			io.github.mackle449.trimsgalore.mortar.Mortars.BLOCK_ENTITY, io.github.mackle449.trimsgalore.client.mortar.MortarRenderer::new);
 		// Echoing blooms: client sound listener, local attack input, hits, per-tick pruning (looks only, no packets).
 		EchoingSounds.register();
 		MenuScreens.register(TrimmingStations.MENU, TrimmingStationScreen::new);
@@ -40,6 +45,14 @@ public class TrimsGaloreClient implements ClientModInitializer {
 		ClientPlayNetworking.registerGlobalReceiver(KnowledgeLevelsPayload.TYPE, (payload, context) -> KnowledgeLevels.setSynced(payload.levels()));
 		ClientPlayNetworking.registerGlobalReceiver(io.github.mackle449.trimsgalore.grindstone.ShardRulesPayload.TYPE,
 			(payload, context) -> io.github.mackle449.trimsgalore.grindstone.ShardRules.setSynced(payload.rules()));
+		ClientPlayNetworking.registerGlobalReceiver(io.github.mackle449.trimsgalore.config.ConfigSyncPayload.TYPE,
+			(payload, context) -> io.github.mackle449.trimsgalore.config.TrimsGaloreConfig.setSynced(payload.useObsidian()));
+		net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT.register((handler, client) ->
+			io.github.mackle449.trimsgalore.config.TrimsGaloreConfig.setSynced(false));
+		// GUI memory is per session: forget it when the player leaves the world.
+		net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> GuiMemory.clear());
+		// A screen open at disconnect can re-fill the holder in removed() after the clear above, so clear on join too.
+		net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> GuiMemory.clear());
 		TrimsGalore.LOGGER.info("Trims Galore client initialized");
 	}
 }

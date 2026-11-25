@@ -46,12 +46,17 @@ public final class DustTuners {
 			.register(entries -> entries.accept(ITEM));
 		PayloadTypeRegistry.serverboundPlay().register(TunerPayloads.Craft.TYPE, TunerPayloads.Craft.STREAM_CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(TunerPayloads.Modify.TYPE, TunerPayloads.Modify.STREAM_CODEC);
-		PayloadTypeRegistry.clientboundPlay().register(TunerPayloads.Stock.TYPE, TunerPayloads.Stock.STREAM_CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(TunerPayloads.Layout.TYPE, TunerPayloads.Layout.STREAM_CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(PricingDataPayload.TYPE, PricingDataPayload.STREAM_CODEC);
 		ServerPlayNetworking.registerGlobalReceiver(TunerPayloads.Craft.TYPE, (p, c) ->
 			DustTuner.handle(c.player(), p.containerId(), menu -> DustTuner.craft(c.player(), menu, p.shades(), p.settings(), p.count())));
 		ServerPlayNetworking.registerGlobalReceiver(TunerPayloads.Modify.TYPE, (p, c) ->
 			DustTuner.handle(c.player(), p.containerId(), menu -> DustTuner.modify(c.player(), menu, p.shades(), p.settings())));
+		ServerPlayNetworking.registerGlobalReceiver(TunerPayloads.Layout.TYPE, (p, c) -> {
+			if (c.player().containerMenu instanceof DustTunerMenu menu && menu.containerId == p.containerId()) {
+				menu.requestLayout(p.items(), c.player().registryAccess()); // checked and rate-guarded there
+			}
+		});
 		ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> sendPricing(handler.getPlayer()));
 		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> DustTuner.forget(handler.getPlayer().getUUID()));
 		ServerLifecycleEvents.END_DATA_PACK_RELOAD.register((server, resourceManager, success) -> {

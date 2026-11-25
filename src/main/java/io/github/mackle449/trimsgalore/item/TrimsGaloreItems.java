@@ -1,10 +1,14 @@
 package io.github.mackle449.trimsgalore.item;
 
 import io.github.mackle449.trimsgalore.TrimsGalore;
+import io.github.mackle449.trimsgalore.mortar.Mortars;
 import io.github.mackle449.trimsgalore.trim.TrimsGaloreComponents;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.function.Function;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.Style;
 import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
 import net.minecraft.core.Registry;
 import net.minecraft.core.component.DataComponents;
@@ -12,20 +16,24 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.component.ItemLore;
 import net.minecraft.world.item.component.TooltipDisplay;
 
 public final class TrimsGaloreItems {
 	public static final Item TRIMMING_DUST = register("trimming_dust", Item::new, new Item.Properties());
-	/** Enchantable; the durability tag (data) brings Unbreaking and Mending. No repairable, so the anvil can't mend it. */
+	/** Places the mortar block, where every dust recipe happens ({@code MortarRules}); no durability. */
 	public static final Item MORTAR_AND_PESTLE =
-		register("mortar_and_pestle", Item::new, new Item.Properties().stacksTo(1).durability(64).enchantable(10));
+		register(Mortars.NAME, p -> new BlockItem(Mortars.BLOCK, p), new Item.Properties().component(DataComponents.LORE,
+			new ItemLore(List.of(Component.translatable("item.trimsgalore.mortar_and_pestle.tooltip")
+				.withStyle(Style.EMPTY.withColor(ChatFormatting.GRAY).withItalic(false))))));
 
 	/** Only source: grinding a trim off armor at a grindstone (see {@code Grinding}). */
 	public static final Item TRIM_SHARDS = register("trim_shards", Item::new, new Item.Properties());
 
-	/** Diamond + 4 shards; one gem and one colored styled dust make special dust (see {@code SpecialDustRecipe}). */
+	/** Diamond + 4 shards; one gem and one colored styled dust make special dust (see {@code MortarRules}). */
 	public static final Item STYLISH_GEM = register("stylish_gem", Item::new, new Item.Properties());
 
 	/** Crafted from a netherite upgrade template and later-game materials; the trimming station (step 3) writes it. */

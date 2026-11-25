@@ -104,6 +104,34 @@ public final class TunerPalette {
 		historyTime = 0;
 	}
 
+	/** Everything the palette holds, copied (shades, selection, pins, undo and redo history). */
+	public record Memory(int[] colors, int selected, Set<Integer> pins, java.util.List<int[]> history, java.util.List<int[]> future) {
+	}
+
+	public Memory memory() {
+		return new Memory(colors.clone(), selected, Set.copyOf(pins), copyAll(history), copyAll(future));
+	}
+
+	/** Restores a {@link #memory()} (a copy: later edits don't touch the stored one). */
+	public void restore(Memory m) {
+		colors = opaque(m.colors());
+		selected = Math.clamp(m.selected(), 0, SIZE - 1);
+		pins.clear();
+		pins.addAll(m.pins());
+		history.clear();
+		history.addAll(copyAll(m.history()));
+		future.clear();
+		future.addAll(copyAll(m.future()));
+		historyTime = 0;
+	}
+
+	/** Copies a deque's steps in order (top first). */
+	private static java.util.List<int[]> copyAll(java.util.Collection<int[]> steps) {
+		java.util.List<int[]> out = new java.util.ArrayList<>();
+		steps.forEach(s -> out.add(s.clone()));
+		return out;
+	}
+
 	/** Sets the selected shade (a picker edit; drags coalesce). */
 	public void setColor(int argb, long nowMs) {
 		push(true, nowMs);
@@ -215,46 +243,6 @@ public final class TunerPalette {
 		pins.clear();
 		pins.addAll(flipped);
 		selected = SIZE - 1 - selected;
-	}
-
-	/** {@code tuLoad("ramp")}: an 8-shade ramp from the selected shade's hue and chroma. */
-	public static int[] ramp(int color) {
-		double[] q = Oklab.fromArgb(color);
-		double c = Math.hypot(q[1], q[2]);
-		double h = Math.atan2(q[2], q[1]);
-		int[] out = new int[SIZE];
-		for (int i = 0; i < SIZE; i++) {
-			double l = 0.93 - i * 0.09;
-			double k = Math.min(1, Math.min((1 - l) * 2.2, l * 1.6));
-			out[i] = Oklab.toArgb(l, c * k * Math.cos(h), c * k * Math.sin(h));
-		}
-		return out;
-	}
-
-	/** {@code tuLoad("rainbow")}: one brightness, 8 hues. */
-	public static int[] rainbow() {
-		int[] out = new int[SIZE];
-		for (int i = 0; i < SIZE; i++) {
-			double a = i / 8.0 * 2 * Math.PI + 0.5;
-			out[i] = Oklab.toArgb(0.72, 0.16 * Math.cos(a), 0.16 * Math.sin(a));
-		}
-		return out;
-	}
-
-	/** {@code tuLoad("flat")}: every shade = the selected one. */
-	public static int[] flat(int color) {
-		int[] out = new int[SIZE];
-		java.util.Arrays.fill(out, color);
-		return out;
-	}
-
-	/** {@code tuLoad("reverse")}. */
-	public static int[] reversed(int[] palette) {
-		int[] out = new int[SIZE];
-		for (int i = 0; i < SIZE; i++) {
-			out[i] = palette[SIZE - 1 - i];
-		}
-		return out;
 	}
 
 	/** The workbench's {@code rgb2hsv}: {h 0-360, s, v}. */

@@ -1,11 +1,14 @@
 package io.github.mackle449.trimsgalore.tuner;
 
 import io.github.mackle449.trimsgalore.item.TrimsGaloreItems;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
-import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import java.util.Set;
 import net.minecraft.core.BlockPos;
-import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Inventory;
@@ -13,20 +16,24 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
 /**
- * The Dust Tuner's menu (workbench Tuner tab v189): a dust slot (load a dust / Modify) and a take-only output; then the
- * player inventory. No input slots: materials
- * come from every adjacent container ({@link TunerStock}), which the menu sends to its player every
- * {@link #STOCK_INTERVAL} ticks when it changed. Items left in the two slots go back on close.
- * Craft and Modify arrive as packets ({@link DustTuner}).
+ * The Dust Tuner's menu (workbench Tuner tab v189, bill slots v221): a dust slot (load a dust / Modify), a take-only
+ * output, {@link TunerBill#MAX_ROWS} ingredient slots (one per bill row, user 2026-11-24: no chests), then the player
+ * inventory. The client lays the ingredient slots out by its bill ({@link #setLayout}, sent as
+ * {@link TunerPayloads.Layout}): slot i accepts only row i's items; items whose row went away move to the slots after
+ * the rows (take-only) until taken out. Everything in the tuner's slots goes back to the player on close (no block
+ * entity). Craft and Modify arrive as packets ({@link DustTuner}) and pay from the ingredient slots.
  */
 public class DustTunerMenu extends AbstractContainerMenu {
 	public static final int DUST_SLOT = 0;
 	public static final int OUTPUT_SLOT = 1;
-	private static final int INVENTORY_START = 2;
+	public static final int INGREDIENT_START = 2;
+	public static final int INGREDIENT_SLOTS = TunerBill.MAX_ROWS;
+	private static final int INVENTORY_START = INGREDIENT_START + INGREDIENT_SLOTS;
 	private static final int INVENTORY_END = INVENTORY_START + 36;
 	private static final int HOTBAR_START = INVENTORY_END - 9;
 
@@ -37,8 +44,10 @@ public class DustTunerMenu extends AbstractContainerMenu {
 	public static final int OUTPUT_Y = 213;
 	public static final int INVENTORY_X = 8;
 	public static final int INVENTORY_Y = 160;
-
-	static final int STOCK_INTERVAL = 10;
+	/** The bill's slot frames (workbench v221): 7 per row from (180, 160). */
+	public static final int BILL_X = 180;
+	public static final int BILL_Y = 160;
+	public static final int BILL_PER_ROW = 7;
 
 	private final ContainerLevelAccess access;
 	private final Player player;
@@ -49,10 +58,18 @@ public class DustTunerMenu extends AbstractContainerMenu {
 			DustTunerMenu.this.slotsChanged(this);
 		}
 	};
+	private final Container ingredients = new SimpleContainer(INGREDIENT_SLOTS) {
+		@Override
+		public void setChanged() {
+			super.setChanged();
+			DustTunerMenu.this.slotsChanged(this);
+		}
+	};
+	/** Per bill row (ingredient slot), what it accepts: the client's layout, validated. */
+	private List<TunerBill.Accepts> layout = List.of();
+	private List<Item> layoutItems = List.of();
 	/** Client only: the Advanced page hides every slot (the workbench draws no inventory there). */
 	private boolean advancedPage;
-	private TunerStock lastStock;
-	private int stockTimer;
 
 	public DustTunerMenu(int containerId, Inventory inventory) {
 		this(containerId, inventory, ContainerLevelAccess.NULL);
@@ -74,6 +91,9 @@ public class DustTunerMenu extends AbstractContainerMenu {
 				return false;
 			}
 		});
+		for (int i = 0; i < INGREDIENT_SLOTS; i++) {
+			addSlot(new IngredientSlot(i, BILL_X + 1 + (i % BILL_PER_ROW) * 18, BILL_Y + 1 + (i / BILL_PER_ROW) * 18));
+		}
 		for (int row = 0; row < 3; row++) {
 			for (int col = 0; col < 9; col++) {
 				addSlot(new InventorySlot(inventory, col + row * 9 + 9, INVENTORY_X + col * 18, INVENTORY_Y + row * 18));
@@ -93,6 +113,29 @@ public class DustTunerMenu extends AbstractContainerMenu {
 		@Override
 		public boolean isActive() {
 			return !advancedPage;
+		}
+	}
+
+	/**
+	 * A bill slot: active for a laid-out row or while it holds something (a row that went away: take-only). It takes only
+	 * its row's items.
+	 */
+	private class IngredientSlot extends Slot {
+		private final int row;
+
+		IngredientSlot(int row, int x, int y) {
+			super(ingredients, row, x, y);
+			this.row = row;
+		}
+
+		@Override
+		public boolean isActive() {
+			return !advancedPage && (row < layout.size() || hasItem());
+		}
+
+		@Override
+		public boolean mayPlace(ItemStack stack) {
+			return row < layout.size() && layout.get(row).matches().test(stack);
 		}
 	}
 
@@ -126,6 +169,147 @@ public class DustTunerMenu extends AbstractContainerMenu {
 		advancedPage = advanced;
 	}
 
+	/** The ingredient slots (the bill is paid from them). */
+	public Container ingredients() {
+		return ingredients;
+	}
+
+	/** The row items the ingredient slots are laid out for (the last accepted layout). */
+	public List<Item> layoutItems() {
+		return layoutItems;
+	}
+
+	/**
+	 * Lays the ingredient slots out for bill rows whose icons are {@code items} (bill order). Refused (false, nothing
+	 * changes) unless plausible: at most {@link TunerBill#MAX_ROWS} known items, no row kind twice. On the server every
+	 * held stack then moves to its row's slot (stacks of one row merge); what fits no row, or overflows its row's slot,
+	 * goes to the slots after the rows (then any empty slot; with no room left, back to the player). The same layout
+	 * again changes nothing. The client only records it (the server's move syncs back).
+	 */
+	public boolean setLayout(List<Item> items, HolderLookup.Provider registries) {
+		if (items.size() > INGREDIENT_SLOTS) {
+			return false;
+		}
+		if (items.equals(layoutItems)) {
+			return true;
+		}
+		List<TunerBill.Accepts> next = new ArrayList<>();
+		Set<String> keys = new HashSet<>();
+		for (Item item : items) {
+			Optional<TunerBill.Accepts> accepts = TunerBill.accepts(item, registries);
+			if (accepts.isEmpty() || !keys.add(accepts.get().key())) {
+				return false;
+			}
+			next.add(accepts.get());
+		}
+		layout = List.copyOf(next);
+		layoutItems = List.copyOf(items);
+		if (!player.level().isClientSide()) {
+			rearrange();
+		}
+		return true;
+	}
+
+	/** Server: moves every ingredient stack to its row's slot, the rest after the rows. */
+	private void rearrange() {
+		List<ItemStack> held = new ArrayList<>();
+		for (int i = 0; i < INGREDIENT_SLOTS; i++) {
+			ItemStack s = ingredients.removeItemNoUpdate(i);
+			if (!s.isEmpty()) {
+				held.add(s);
+			}
+		}
+		ItemStack[] placed = new ItemStack[INGREDIENT_SLOTS];
+		Arrays.fill(placed, ItemStack.EMPTY);
+		List<ItemStack> rest = new ArrayList<>();
+		for (ItemStack s : held) {
+			int row = -1;
+			for (int r = 0; r < layout.size() && row < 0; r++) {
+				if (layout.get(r).matches().test(s)) {
+					row = r;
+				}
+			}
+			if (row >= 0 && placed[row].isEmpty()) {
+				placed[row] = s;
+				continue;
+			}
+			if (row >= 0 && ItemStack.isSameItemSameComponents(placed[row], s)) {
+				int move = Math.min(s.getCount(), placed[row].getMaxStackSize() - placed[row].getCount());
+				placed[row].grow(move);
+				s.shrink(move);
+			}
+			if (!s.isEmpty()) {
+				rest.add(s); // no row, an overflow, or a second kind for one row (charcoal beside coal)
+			}
+		}
+		for (ItemStack s : rest) {
+			int free = emptySlot(placed, layout.size());
+			if (free < 0) {
+				free = emptySlot(placed, 0); // more leftovers than slots after the rows: an empty row slot
+			}
+			if (free >= 0) {
+				placed[free] = s;
+			} else {
+				player.getInventory().placeItemBackInInventory(s, net.minecraft.util.Prediction.SERVER_ONLY); // no room at all: back to the player (drops if full)
+			}
+		}
+		for (int i = 0; i < INGREDIENT_SLOTS; i++) {
+			ingredients.setItem(i, placed[i]);
+		}
+	}
+
+	private static int emptySlot(ItemStack[] placed, int from) {
+		for (int i = from; i < placed.length; i++) {
+			if (placed[i].isEmpty()) {
+				return i;
+			}
+		}
+		return -1;
+	}
+
+	/** Server: ticks between two applied layout packets (a spam guard; the last one always lands). */
+	static final int LAYOUT_INTERVAL = 4;
+	private List<Item> pendingLayout;
+	private long lastLayoutTick = Long.MIN_VALUE;
+
+	/**
+	 * Server, from the layout packet: an implausible layout is dropped; a valid one applies now, or at most every
+	 * {@link #LAYOUT_INTERVAL} ticks (the latest pending one wins, applied in {@link #broadcastChanges}).
+	 */
+	public void requestLayout(List<Item> items, HolderLookup.Provider registries) {
+		if (items.size() > INGREDIENT_SLOTS || items.equals(layoutItems)) {
+			pendingLayout = null;
+			return;
+		}
+		Set<String> keys = new HashSet<>();
+		for (Item item : items) {
+			Optional<TunerBill.Accepts> accepts = TunerBill.accepts(item, registries);
+			if (accepts.isEmpty() || !keys.add(accepts.get().key())) {
+				return;
+			}
+		}
+		pendingLayout = List.copyOf(items);
+		applyPendingLayout();
+	}
+
+	private void applyPendingLayout() {
+		long now = player.level().getGameTime();
+		if (pendingLayout != null && (now - lastLayoutTick >= LAYOUT_INTERVAL || now < lastLayoutTick)) {
+			lastLayoutTick = now;
+			List<Item> items = pendingLayout;
+			pendingLayout = null;
+			setLayout(items, player.registryAccess());
+		}
+	}
+
+	@Override
+	public void broadcastChanges() {
+		if (!player.level().isClientSide()) {
+			applyPendingLayout();
+		}
+		super.broadcastChanges();
+	}
+
 	/** The tuner's level and position (empty for a menu not bound to a block). */
 	public Optional<Level> level() {
 		return access.evaluate((level, pos) -> level);
@@ -133,25 +317,6 @@ public class DustTunerMenu extends AbstractContainerMenu {
 
 	public Optional<BlockPos> pos() {
 		return access.evaluate((level, pos) -> pos);
-	}
-
-	/** Server: the adjacent storage containers {@code player} could open, now. */
-	public List<Container> containers(Player player) {
-		return access.evaluate((level, pos) -> TunerStock.adjacent(level, pos, player)).orElse(List.of());
-	}
-
-	/** Server: sends the adjacent stock to the player when it changed (checked every {@link #STOCK_INTERVAL} ticks). */
-	@Override
-	public void broadcastChanges() {
-		super.broadcastChanges();
-		if (player instanceof ServerPlayer server && --stockTimer <= 0) {
-			stockTimer = STOCK_INTERVAL;
-			TunerStock stock = TunerStock.of(containers(server));
-			if (!stock.equals(lastStock)) {
-				lastStock = stock;
-				ServerPlayNetworking.send(server, new TunerPayloads.Stock(containerId, stock));
-			}
-		}
 	}
 
 	/** Ignores clicks on slots the Advanced page hides (a hacked or stale client can't use them). */
@@ -177,6 +342,8 @@ public class DustTunerMenu extends AbstractContainerMenu {
 			}
 		} else if (isDust(stack) && moveItemStackTo(stack, DUST_SLOT, DUST_SLOT + 1, false)) {
 			// moved into the dust slot
+		} else if (moveItemStackTo(stack, INGREDIENT_START, INGREDIENT_START + layout.size(), false)) {
+			// moved into its bill row's slot (mayPlace picks the row)
 		} else if (index < HOTBAR_START) {
 			if (!moveItemStackTo(stack, HOTBAR_START, INVENTORY_END, false)) {
 				return ItemStack.EMPTY;
@@ -204,6 +371,9 @@ public class DustTunerMenu extends AbstractContainerMenu {
 	@Override
 	public void removed(Player player) {
 		super.removed(player);
-		access.execute((level, pos) -> clearContainer(player, slots2));
+		access.execute((level, pos) -> {
+			clearContainer(player, slots2);
+			clearContainer(player, ingredients);
+		});
 	}
 }

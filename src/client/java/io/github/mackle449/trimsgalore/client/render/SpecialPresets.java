@@ -26,19 +26,26 @@ import net.minecraft.resources.Identifier;
  *   <li>Voided: {@link #voidedPalette} of vanilla's layer colors, brightness 1 (user 2026-11-22: 2 was too bright).</li>
  *   <li>Slime: {@link #RAINBOW8}, saw wave, mix 0, trim brightness 1 ({@link #slime}).</li>
  *   <li>Twinkling: {@link #OPAL}, each sparkle a random shade ({@link #opalSparkles}), the standard settings.</li>
- *   <li>Pulsing: {@link #RAINBOW8} through the rainbow pulse ({@link RainbowPulse}).</li>
+ *   <li>Pulsing: the user's preset ({@link #SPECIAL_PULSING}, {@link #specialPulsing}; user, 2026-11-24).</li>
  * </ul>
  * The constants and {@code texturePalette}, {@code voidedPalette}, {@code slime} are pure; {@link #preset} reads vanilla
  * textures through the client (render thread).
  */
 public final class SpecialPresets {
-	/** Eight rainbow shades: shade k is OKLab (0.7, 0.15 cos h, 0.15 sin h) with h = 0.5 + k/7 * 2 pi (k = 7 wraps to 0). */
+	/** Eight rainbow shades: shade k is OKLab (0.7, 0.15 cos h, 0.15 sin h) with h = 0.5 + k/8 * 2 pi (8 distinct hues; workbench {@code RAINBOW8}). */
 	public static final TrimPalette RAINBOW8 = rainbow8();
+	/** Special Pulsing's palette (user's preset, workbench {@code SPECIAL_PULSE.pal}). */
+	public static final TrimPalette SPECIAL_PULSING = TrimPalette.of(
+		0xFFFF4F40, 0xFFF07E00, 0xFF96AA00, 0xFF00C436, 0xFF00BFE5, 0xFF2184FF, 0xFFA250FF, 0xFFFA50C1);
+	/** Special Pulsing's loop (ticks). */
+	public static final int SPECIAL_PULSING_TICKS = 320;
+	/** Per-stop contrast of special Pulsing's stops. */
+	public static final int SPECIAL_PULSING_CONTRAST = 6;
 	/** Eight opal shades: shade k is OKLab (0.95 - 0.05k, 0.05 cos h, 0.05 sin h) with h = 0.5 + k/7 * 2 pi. */
 	public static final TrimPalette OPAL = opal();
 	/** The special Voided brightness. */
 	public static final float VOIDED_BRIGHTNESS = 1f;
-	/** Vanilla trim materials in the workbench's order ({@code M}); the rainbow pulse's ramps copy their shapes. */
+	/** Vanilla trim materials in the workbench's order ({@code M}); generated pulse ramps copy their shapes (lapis excepted). */
 	public static final List<String> MATERIALS =
 		List.of("quartz", "iron", "netherite", "redstone", "copper", "gold", "emerald", "diamond", "lapis", "amethyst", "resin", "coal");
 
@@ -81,7 +88,7 @@ public final class SpecialPresets {
 	/** The preset of an effect (client: reads vanilla textures and shaders); empty if it has none or they can't be read. */
 	public static Optional<Preset> preset(StyleEffect effect) {
 		Optional<TrimPalette> palette = switch (effect) {
-			case StyleEffect.Pulsing pulsing -> Optional.of(RAINBOW8);
+			case StyleEffect.Pulsing pulsing -> Optional.of(SPECIAL_PULSING);
 			case StyleEffect.Slime slime -> Optional.of(RAINBOW8);
 			case StyleEffect.Animated animated -> LavaAnimations.get(animated.texture()).filter(LavaAnimation::hasColors)
 				.map(LavaAnimation::texturePalette);
@@ -92,9 +99,10 @@ public final class SpecialPresets {
 		return palette.map(p -> new Preset(p, settings(effect)));
 	}
 
-	/** The preset's settings for an effect (pure): Slime {@link #slime}, Voided brightness 1, others unchanged. */
+	/** The preset's settings for an effect (pure): Pulsing {@link #specialPulsing}, Slime {@link #slime}, Voided brightness 1, others unchanged. */
 	public static StyleEffect settings(StyleEffect effect) {
 		return switch (effect) {
+			case StyleEffect.Pulsing pulsing -> specialPulsing(pulsing);
 			case StyleEffect.Slime slime -> slime(slime);
 			case StyleEffect.EndPortal endPortal -> new StyleEffect.EndPortal(VOIDED_BRIGHTNESS, endPortal.nearestShade(), endPortal.farthestShade());
 			default -> effect;
@@ -107,8 +115,28 @@ public final class SpecialPresets {
 	 */
 	public static StyleEffect presetSettings(StyleEffect effect) {
 		StyleEffect settings = settings(effect);
-		return settings instanceof StyleEffect.Magmatic m
-			? new StyleEffect.Magmatic(m.source(), m.speed(), 0, 7) : settings;
+		return switch (settings) {
+			case StyleEffect.Magmatic m -> new StyleEffect.Magmatic(m.source(), m.speed(), 0, 7);
+			// Gateway's standard is the middle 6 shades (1..6); its special preset keeps the whole palette (0..7).
+			case StyleEffect.AnimatedTexture a -> new StyleEffect.AnimatedTexture(a.source(), a.speed(), a.light(), 0, 7, a.smoothing());
+			default -> settings;
+		};
+	}
+
+	/**
+	 * The special Pulsing settings (workbench {@code SPECIAL_PULSE.adv}): colors mode ("fade"), hold, loop
+	 * {@link #SPECIAL_PULSING_TICKS}, smooth curve and color fade, curve points (k/8, -1) and ((k+0.5)/8, 0), one stop
+	 * [(k+0.5)/8, k, contrast 6, brightness 0] per shade k = 0..7. The style's own depth stays.
+	 */
+	public static StyleEffect.Pulsing specialPulsing(StyleEffect.Pulsing standard) {
+		List<StyleEffect.Pulsing.Stop> stops = new ArrayList<>();
+		List<StyleEffect.Pulsing.Point> curve = new ArrayList<>();
+		for (int k = 0; k < TrimPalette.SIZE; k++) {
+			stops.add(new StyleEffect.Pulsing.Stop((k + 0.5) / 8, k, SPECIAL_PULSING_CONTRAST, 0));
+			curve.add(new StyleEffect.Pulsing.Point(k / 8.0, -1));
+			curve.add(new StyleEffect.Pulsing.Point((k + 0.5) / 8, 0));
+		}
+		return new StyleEffect.Pulsing(SPECIAL_PULSING_TICKS, standard.depth(), false, true, true, stops, curve, StyleEffect.Pulsing.Interp.SMOOTH);
 	}
 
 	/** The special Slime settings: the style's period, band and direction, saw wave, mix 0, trim brightness 1. */
@@ -118,7 +146,7 @@ public final class SpecialPresets {
 
 	/** The shade range of an animated-texture trim: special Magmatic spans the whole palette, else the style's standard. */
 	public static LavaShading.Range range(StyleEffect.Animated effect, boolean special) {
-		return special && effect instanceof StyleEffect.Magmatic ? LavaShading.Range.FULL : LavaShading.Range.of(effect);
+		return special && effect instanceof StyleEffect.Animated ? LavaShading.Range.FULL : LavaShading.Range.of(effect);
 	}
 
 	/**
@@ -185,16 +213,22 @@ public final class SpecialPresets {
 	}
 
 	/**
-	 * The shared rainbow pulse, its ramps copied from the vanilla material palettes in the active resource packs (the
+	 * The shared pulse timeline, its ramps copied from the vanilla material palettes in the active resource packs (the
 	 * game's own copies, {@link #MATERIALS}); built on first use, dropped on reload. Render thread only.
 	 */
 	public static synchronized RainbowPulse rainbowPulse() {
 		if (rainbowPulse == null) {
+			List<String> names = new ArrayList<>();
 			List<TrimPalette> materials = new ArrayList<>();
 			for (String material : MATERIALS) {
-				BlendPaletteResolver.palette(materialPalette(material)).ifPresent(materials::add);
+				Optional<TrimPalette> palette = BlendPaletteResolver.palette(materialPalette(material));
+				if (palette.isPresent() && !RainbowPulse.EXCLUDED_TEMPLATE.equals(material)) {
+					names.add(material);
+					materials.add(palette.get());
+				}
 			}
-			rainbowPulse = new RainbowPulse(materials.isEmpty() ? List.of(ArmorTrimTextures.GRAY_PALETTE) : materials);
+			rainbowPulse = materials.isEmpty() ? new RainbowPulse(List.of("gray"), List.of(ArmorTrimTextures.GRAY_PALETTE))
+				: new RainbowPulse(names, materials);
 		}
 		return rainbowPulse;
 	}
@@ -225,7 +259,7 @@ public final class SpecialPresets {
 	private static TrimPalette rainbow8() {
 		int[] out = new int[TrimPalette.SIZE];
 		for (int k = 0; k < out.length; k++) {
-			double h = 0.5 + k / 7.0 * 2 * Math.PI;
+			double h = 0.5 + k / 8.0 * 2 * Math.PI;
 			out[k] = fromOklab(0.7, 0.15 * Math.cos(h), 0.15 * Math.sin(h));
 		}
 		return TrimPalette.of(out);

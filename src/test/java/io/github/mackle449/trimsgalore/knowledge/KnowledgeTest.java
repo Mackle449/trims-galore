@@ -65,17 +65,17 @@ class KnowledgeTest {
 	@Test
 	void missingLevelEntriesAreZeroAndPacksOverlay() {
 		KnowledgeLevels base = KnowledgeLevels.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString(
-			"{\"styles\":{\"trimsgalore:slime\":6},\"glow\":2,\"features\":{\"trimsgalore:trimming_station\":11}}")).getOrThrow();
-		assertEquals(6, base.style(TrimsGalore.id("slime")));
-		assertEquals(0, base.style(TrimsGalore.id("voided")));
+			"{\"styles\":6,\"glow\":2,\"features\":{\"trimsgalore:trimming_station\":11}}")).getOrThrow();
+		assertEquals(6, base.styleLevel());
+		assertEquals(0, KnowledgeLevels.EMPTY.styleLevel());
 		assertEquals(0, base.recipe(TrimsGalore.id("anything")));
 		assertEquals(2, base.glowLevel());
 		assertEquals(0, base.specialLevel());
 		assertEquals(11, base.feature(TrimsGalore.id("trimming_station")));
 		assertEquals(0, KnowledgeLevels.EMPTY.feature(TrimsGalore.id("trimming_station")));
-		KnowledgeLevels pack = KnowledgeLevels.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString("{\"styles\":{\"trimsgalore:slime\":1}}")).getOrThrow();
+		KnowledgeLevels pack = KnowledgeLevels.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString("{\"styles\":1}")).getOrThrow();
 		KnowledgeLevels merged = base.overlay(pack);
-		assertEquals(1, merged.style(TrimsGalore.id("slime")));
+		assertEquals(1, merged.styleLevel());
 		assertEquals(2, merged.glowLevel());
 		assertEquals(11, merged.feature(TrimsGalore.id("trimming_station")));
 	}

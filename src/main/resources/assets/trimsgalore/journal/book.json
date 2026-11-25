@@ -5,7 +5,6 @@
    "title": "screen.trimsgalore.journal.book.journal.title",
    "icon": "trimsgalore:trimming_journal",
    "level": 0,
-   "flavor": "screen.trimsgalore.journal.book.journal.flavor",
    "intro": "screen.trimsgalore.journal.book.journal.intro",
    "entries": [
     {
@@ -71,7 +70,6 @@
    "title": "screen.trimsgalore.journal.book.dust.title",
    "icon": "trimsgalore:mortar_and_pestle",
    "level": 0,
-   "flavor": "screen.trimsgalore.journal.book.dust.flavor",
    "intro": "screen.trimsgalore.journal.book.dust.intro",
    "entries": [
     {
@@ -109,7 +107,7 @@
       },
       {
        "type": "recipe",
-       "recipe": "trimsgalore:mortar_blend"
+       "recipe": "trimsgalore:mortar/blend"
       }
      ]
     },
@@ -128,28 +126,6 @@
        "recipe": "trimsgalore:dust_trim"
       }
      ]
-    },
-    {
-     "id": "glow",
-     "title": "screen.trimsgalore.journal.book.dust.glow",
-     "icon": "minecraft:glow_ink_sac",
-     "level": "glow",
-     "pages": [
-      {
-       "type": "text",
-       "text": "screen.trimsgalore.journal.book.dust.glow.0",
-       "pic": {
-        "kind": "armor",
-        "materials": {
-         "emerald": 1
-        }
-       }
-      },
-      {
-       "type": "recipe",
-       "recipe": "trimsgalore:glow_dust"
-      }
-     ]
     }
    ]
   },
@@ -158,7 +134,6 @@
    "title": "screen.trimsgalore.journal.book.shards.title",
    "icon": "trimsgalore:trim_shards",
    "level": 0,
-   "flavor": "screen.trimsgalore.journal.book.shards.flavor",
    "intro": "screen.trimsgalore.journal.book.shards.intro",
    "entries": [
     {
@@ -192,22 +167,6 @@
        "recipe": "trimsgalore:stylish_gem"
       }
      ]
-    },
-    {
-     "id": "special",
-     "title": "screen.trimsgalore.journal.book.shards.special",
-     "icon": "trimsgalore:stylish_gem",
-     "level": "special",
-     "pages": [
-      {
-       "type": "text",
-       "text": "screen.trimsgalore.journal.book.shards.special.0"
-      },
-      {
-       "type": "recipe",
-       "recipe": "trimsgalore:special_dust"
-      }
-     ]
     }
    ]
   },
@@ -215,20 +174,18 @@
    "id": "styles",
    "title": "screen.trimsgalore.journal.book.styles.title",
    "icon": "minecraft:slime_ball",
-   "level": "style:slime",
-   "flavor": "screen.trimsgalore.journal.book.styles.flavor",
+   "level": "styles",
    "intro": "screen.trimsgalore.journal.book.styles.intro",
    "entries": [
     {
      "id": "slime",
      "title": "screen.trimsgalore.journal.book.styles.slime",
      "icon": "minecraft:slime_ball",
-     "level": "style:slime",
+     "level": "styles",
      "pages": [
       {
        "type": "text",
        "text": "screen.trimsgalore.journal.book.styles.slime.0",
-       "flavor": "screen.trimsgalore.journal.book.styles.slime.0.flavor",
        "pic": {
         "kind": "armor",
         "materials": {
@@ -239,7 +196,7 @@
       },
       {
        "type": "recipe",
-       "recipe": "trimsgalore:style_dust/slime"
+       "recipe": "trimsgalore:mortar/style/slime"
       }
      ]
     },
@@ -247,12 +204,11 @@
      "id": "pulsing",
      "title": "screen.trimsgalore.journal.book.styles.pulsing",
      "icon": "minecraft:blaze_powder",
-     "level": "style:pulsing",
+     "level": "styles",
      "pages": [
       {
        "type": "text",
        "text": "screen.trimsgalore.journal.book.styles.pulsing.0",
-       "flavor": "screen.trimsgalore.journal.book.styles.pulsing.0.flavor",
        "pic": {
         "kind": "armor",
         "materials": {
@@ -263,7 +219,7 @@
       },
       {
        "type": "recipe",
-       "recipe": "trimsgalore:style_dust/pulsing"
+       "recipe": "trimsgalore:mortar/style/pulsing"
       }
      ]
     },
@@ -271,12 +227,11 @@
      "id": "twinkling",
      "title": "screen.trimsgalore.journal.book.styles.twinkling",
      "icon": "minecraft:glowstone_dust",
-     "level": "style:twinkling",
+     "level": "styles",
      "pages": [
       {
        "type": "text",
        "text": "screen.trimsgalore.journal.book.styles.twinkling.0",
-       "flavor": "screen.trimsgalore.journal.book.styles.twinkling.0.flavor",
        "pic": {
         "kind": "armor",
         "materials": {
@@ -287,7 +242,7 @@
       },
       {
        "type": "recipe",
-       "recipe": "trimsgalore:style_dust/twinkling"
+       "recipe": "trimsgalore:mortar/style/twinkling"
       }
      ]
     },
@@ -295,12 +250,11 @@
      "id": "magmatic",
      "title": "screen.trimsgalore.journal.book.styles.magmatic",
      "icon": "minecraft:magma_cream",
-     "level": "style:magmatic",
+     "level": "styles",
      "pages": [
       {
        "type": "text",
        "text": "screen.trimsgalore.journal.book.styles.magmatic.0",
-       "flavor": "screen.trimsgalore.journal.book.styles.magmatic.0.flavor",
        "pic": {
         "kind": "armor",
         "materials": {
@@ -311,7 +265,7 @@
       },
       {
        "type": "recipe",
-       "recipe": "trimsgalore:style_dust/magmatic"
+       "recipe": "trimsgalore:mortar/style/magmatic"
       }
      ]
     },
@@ -319,12 +273,11 @@
      "id": "echoing",
      "title": "screen.trimsgalore.journal.book.styles.echoing",
      "icon": "minecraft:echo_shard",
-     "level": "style:echoing",
+     "level": "styles",
      "pages": [
       {
        "type": "text",
        "text": "screen.trimsgalore.journal.book.styles.echoing.0",
-       "flavor": "screen.trimsgalore.journal.book.styles.echoing.0.flavor",
        "pic": {
         "kind": "armor",
         "materials": {
@@ -335,7 +288,7 @@
       },
       {
        "type": "recipe",
-       "recipe": "trimsgalore:style_dust/echoing"
+       "recipe": "trimsgalore:mortar/style/echoing"
       }
      ]
     },
@@ -343,12 +296,11 @@
      "id": "gateway",
      "title": "screen.trimsgalore.journal.book.styles.gateway",
      "icon": "minecraft:nether_star",
-     "level": "style:gateway",
+     "level": "styles",
      "pages": [
       {
        "type": "text",
        "text": "screen.trimsgalore.journal.book.styles.gateway.0",
-       "flavor": "screen.trimsgalore.journal.book.styles.gateway.0.flavor",
        "pic": {
         "kind": "armor",
         "materials": {
@@ -359,7 +311,7 @@
       },
       {
        "type": "recipe",
-       "recipe": "trimsgalore:style_dust/gateway"
+       "recipe": "trimsgalore:mortar/style/gateway"
       }
      ]
     },
@@ -367,12 +319,11 @@
      "id": "voided",
      "title": "screen.trimsgalore.journal.book.styles.voided",
      "icon": "minecraft:dragon_breath",
-     "level": "style:voided",
+     "level": "styles",
      "pages": [
       {
        "type": "text",
        "text": "screen.trimsgalore.journal.book.styles.voided.0",
-       "flavor": "screen.trimsgalore.journal.book.styles.voided.0.flavor",
        "pic": {
         "kind": "armor",
         "materials": {
@@ -383,7 +334,19 @@
       },
       {
        "type": "recipe",
-       "recipe": "trimsgalore:style_dust/voided"
+       "recipe": "trimsgalore:mortar/style/voided"
+      }
+     ]
+    },
+    {
+     "id": "special",
+     "title": "screen.trimsgalore.journal.book.styles.special",
+     "icon": "trimsgalore:stylish_gem",
+     "level": "special",
+     "pages": [
+      {
+       "type": "text",
+       "text": "screen.trimsgalore.journal.book.styles.special.0"
       }
      ]
     }
@@ -394,7 +357,6 @@
    "title": "screen.trimsgalore.journal.book.station.title",
    "icon": "trimsgalore:trimming_station",
    "level": "feature:trimming_station",
-   "flavor": "screen.trimsgalore.journal.book.station.flavor",
    "intro": "screen.trimsgalore.journal.book.station.intro",
    "entries": [
     {
@@ -469,7 +431,6 @@
    "icon": "trimsgalore:dust_tuner",
    "icon_fallback": "minecraft:smithing_table",
    "level": "feature:dust_tuner",
-   "flavor": "screen.trimsgalore.journal.book.tuner.flavor",
    "intro": "screen.trimsgalore.journal.book.tuner.intro",
    "entries": [
     {
@@ -528,10 +489,23 @@
      ]
     },
     {
+     "id": "retune",
+     "title": "screen.trimsgalore.journal.book.tuner.retune",
+     "icon": "trimsgalore:dust_tuner",
+     "icon_fallback": "minecraft:smithing_table",
+     "level": "feature:dust_tuner",
+     "pages": [
+      {
+       "type": "text",
+       "text": "screen.trimsgalore.journal.book.tuner.retune.0"
+      }
+     ]
+    },
+    {
      "id": "advanced",
      "title": "screen.trimsgalore.journal.book.tuner.advanced",
      "icon": "minecraft:nether_star",
-     "level": 15,
+     "level": "feature:dust_tuner",
      "pages": [
       {
        "type": "text",
@@ -546,7 +520,6 @@
    "icon": "minecraft:coal",
    "level": 0,
    "title": "screen.trimsgalore.journal.book.extras.title",
-   "flavor": "screen.trimsgalore.journal.book.extras.flavor",
    "intro": "screen.trimsgalore.journal.book.extras.intro",
    "entries": [
     {
@@ -562,6 +535,60 @@
         "kind": "item",
         "item": "minecraft:coal"
        }
+      }
+     ]
+    },
+    {
+     "id": "glow",
+     "title": "screen.trimsgalore.journal.book.extras.glow",
+     "icon": "minecraft:glow_ink_sac",
+     "level": "glow",
+     "pages": [
+      {
+       "type": "text",
+       "text": "screen.trimsgalore.journal.book.extras.glow.0",
+       "pic": {
+        "kind": "armor",
+        "materials": {
+         "emerald": 1
+        }
+       }
+      },
+      {
+       "type": "recipe",
+       "recipe": "trimsgalore:mortar/glow"
+      }
+     ]
+    },
+    {
+     "id": "copies",
+     "title": "screen.trimsgalore.journal.book.extras.copies",
+     "icon": "minecraft:cobblestone",
+     "level": 0,
+     "pages": [
+      {
+       "type": "text",
+       "text": "screen.trimsgalore.journal.book.extras.copies.0"
+      },
+      {
+       "type": "recipe",
+       "recipe": "trimsgalore:template_shard_copy"
+      }
+     ]
+    },
+    {
+     "id": "journal",
+     "title": "screen.trimsgalore.journal.book.extras.journal",
+     "icon": "trimsgalore:trimming_journal",
+     "level": 0,
+     "pages": [
+      {
+       "type": "text",
+       "text": "screen.trimsgalore.journal.book.extras.journal.0"
+      },
+      {
+       "type": "recipe",
+       "recipe": "trimsgalore:trimming_journal"
       }
      ]
     }

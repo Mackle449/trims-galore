@@ -50,9 +50,9 @@ be locked behind certain knowledge levels").
 - **No interaction without knowledge (user, 2026-11-16; replaces "only crafting is gated"):** a player below an
   item's or block's level can't use it (scope settled by the user; feedback = action bar "Needs knowledge N" plus a
   soft fail sound):
-  - Blocks: using the Trimming Station (11) or Dust Tuner (12) doesn't open it; the action bar says
+  - Blocks: using the Trimming Station (9) or Dust Tuner (10) doesn't open it; the action bar says
     "Needs knowledge N".
-  - Smithing: a dust whose style (or glow) is above the player's level, or a blank/written template below 11, gives
+  - Smithing: a dust whose style (or glow) is above the player's level, or a blank/written template below 9, gives
     no result.
   - Mortar, glow and stylish gem recipes: no result for a style the player can't use yet (as above).
   - Tuner: locked journal entries, styles and tune armor can't be picked.
@@ -64,24 +64,29 @@ be locked behind certain knowledge levels").
 
   | Knowledge | Unlocks |
   |---|---|
-  | 0 | Journal, mortar and pestle, material dust |
-  | 2 | Glow add-on; Special (stylish gem) dust |
-  | 3 | Slime |
-  | 10 | Pulsing, Twinkling, Magmatic |
-  | 11 | Trimming Station and blank templates (custom designs) |
-  | 12 | Echoing; Dust Tuner (free palettes and tune armor) |
-  | 15 | Gateway, Voided; tuner advanced options |
+  | 0 | Journal, mortar and pestle, material dust, stylish gem and special dust |
+  | 4 | Glow add-on |
+  | 6 | Oozing (`trimsgalore:slime`) |
+  | 8 | Pulsing, Twinkling, Magmatic |
+  | 9 | Trimming Station and blank templates (custom designs) |
+  | 10 | Dust Tuner (free palettes) |
+  | 11 | Echoing |
+  | 12 | Gateway |
+  | 13 | Voided |
 
 ## Journal screen (user, 2026-11-15; reworked 2026-11-20)
 - A two-page book spread (vanilla page mirrored, `textures/gui/journal_spread.png`; item sprite `trimming_journal.png`) with
   < > page corners and a red ribbon that returns home. Mock: workbench v186.
-- **Categories -> entries (user, 2026-11-20), Apotheosis-style:** home = knowledge + "Contents" (a row per category, then
-  "Saved dusts"); a category = icon, title, one in-world flavor line, intro, and its "Entries"; an entry = pages, two per
-  spread, with "< Back" and n/N. Plain guide voice; flavor lines only on categories and style entries. Locked rows = ??? + lock.
-- **Data:** `assets/trimsgalore/journal/book.json` lists categories (icon item, `level`, title/flavor/intro lang keys) and
+- **One continuous book (user, 2026-11-23; replaces categories -> entries navigation):** the pages are, in order, the home
+  contents (knowledge + a link per chapter, "Saved dusts (n)" and "Saved designs (n)"), then for every unlocked chapter its
+  own contents page (icon, title, intro; a link per entry) followed by its entries' pages (two per spread, the entry title
+  on its first page), then the saved-dust pages and the saved-design pages last. Next/previous are always available and
+  walk every unlocked page across chapters; locked chapters and entries are skipped (their links show ??? + lock). No
+  flavor lines, no "< Back" or n/N: the red ribbon returns home. Plain guide voice.
+- **Data:** `assets/trimsgalore/journal/book.json` lists categories (icon item, `level`, title/intro lang keys) and
   entries (icon, level, pages); all text is in `en_us.json` under `screen.trimsgalore.journal.book.*`. `level` = a number
   or a synced-level name (`style:slime`, `feature:dust_tuner`, `recipe:x`, `glow`, `special`). Pages: `text` (key, optional
-  `flavor`, optional `pic`), `spot` (pic + caption), `recipe` (a name `JournalChapters.recipes` builds). A pic is an item, a
+  `pic`), `spot` (pic + caption), `recipe` (a name `JournalChapters.recipes` builds). A pic is an item, a
   dust (materials or palette, + style) or a sample armor piece. Text wraps at 118 px, flows onto new pages (13 lines on the
   titled page, 15 after); a pic folds under the last text when >= 36 px remain, else becomes a spot page (`JournalLayout`).
   Parsing is lenient: a bad category, entry or page is skipped and logged.

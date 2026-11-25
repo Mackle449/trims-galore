@@ -1,5 +1,6 @@
 package io.github.mackle449.trimsgalore.gametest;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.platform.NativeImage;
 import io.github.mackle449.trimsgalore.client.render.PixelImage;
 import io.github.mackle449.trimsgalore.client.station.TrimmingStationScreen;
@@ -93,7 +94,7 @@ public class StationClientGameTest implements FabricClientGameTest {
 		world.getServer().runOnServer(server -> {
 			ServerPlayer player = server.getPlayerList().getPlayers().get(0);
 			player.teleportTo(player.level(), target.x, pos.getY(), target.z - 1.6, Set.of(), 0f, 30f, false);
-			io.github.mackle449.trimsgalore.knowledge.Knowledge.setLevel(player, 100); // the station needs knowledge 11
+			io.github.mackle449.trimsgalore.knowledge.Knowledge.setLevel(player, 100); // the station needs knowledge 9
 			player.getInventory().add(new ItemStack(Items.IRON_CHESTPLATE));
 			player.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.IRON_CHESTPLATE));
 		});
@@ -151,7 +152,7 @@ public class StationClientGameTest implements FabricClientGameTest {
 		press(context, "Copper");
 		press(context, "Gold");
 		screen(context, dir, "station_armor_diamond");
-		press(context, "Shades: Off");
+		press(context, "Pins: Off");
 		screen(context, dir, "station_advanced");
 		notes.add("screenshots in " + dir);
 	}
@@ -163,17 +164,17 @@ public class StationClientGameTest implements FabricClientGameTest {
 		context.runOnClient(mc -> {
 			TrimmingStationScreen s = (TrimmingStationScreen) mc.gui.screen();
 			for (int i = 0; i < 4; i++) {
-				stroke(s, 0, s.netCellCenter(layer, r.x() + 1, r.y() + 1 + i), s.netCellCenter(layer, r.x() + 4, r.y() + 1 + i));
+				stroke(s, InputConstants.MOUSE_BUTTON_LEFT, s.netCellCenter(layer, r.x() + 1, r.y() + 1 + i), s.netCellCenter(layer, r.x() + 4, r.y() + 1 + i));
 			}
-			stroke(s, 0, s.netCellCenter(layer, r.x(), r.y() + r.h() - 2), s.netCellCenter(layer, r.x() + r.w() - 1, r.y() + r.h() - 2));
+			stroke(s, InputConstants.MOUSE_BUTTON_LEFT, s.netCellCenter(layer, r.x(), r.y() + r.h() - 2), s.netCellCenter(layer, r.x() + r.w() - 1, r.y() + r.h() - 2));
 			// Advanced: pin two shades in two columns (clicking a swatch turns advanced on).
-			click(s, 0, s.swatchCenter(6));
-			stroke(s, 0, s.netCellCenter(layer, r.x() + 6, r.y() + 1), s.netCellCenter(layer, r.x() + 6, r.y() + 4));
-			click(s, 0, s.swatchCenter(1));
-			stroke(s, 0, s.netCellCenter(layer, r.x() + 7, r.y() + 1), s.netCellCenter(layer, r.x() + 7, r.y() + 4));
+			click(s, InputConstants.MOUSE_BUTTON_LEFT, s.swatchCenter(6));
+			stroke(s, InputConstants.MOUSE_BUTTON_LEFT, s.netCellCenter(layer, r.x() + 6, r.y() + 1), s.netCellCenter(layer, r.x() + 6, r.y() + 4));
+			click(s, InputConstants.MOUSE_BUTTON_LEFT, s.swatchCenter(1));
+			stroke(s, InputConstants.MOUSE_BUTTON_LEFT, s.netCellCenter(layer, r.x() + 7, r.y() + 1), s.netCellCenter(layer, r.x() + 7, r.y() + 4));
 		});
 		context.waitTicks(3); // a frame must render so the button's label shows the new state
-		press(context, "Shades: On"); // back to off, so the net shows the generated shading
+		press(context, "Pins: On"); // back to off, so the net shows the generated shading
 	}
 
 	/** Clicks a screen button by its label, then lets a frame render so labels reflect the new state. */

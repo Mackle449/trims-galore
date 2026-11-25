@@ -83,6 +83,47 @@ public class TrimmedLootGameTests {
 		helper.succeed();
 	}
 
+	private static long count(List<ItemStack> stacks, net.minecraft.world.item.Item item) {
+		return stacks.stream().filter(s -> s.is(item)).count();
+	}
+
+	/** Shards (1-3) in about 15% of the trimmed-armor chests, on top of the armor pool. */
+	@GameTest
+	public void chestsGainTrimShardsAtAboutFifteenPercent(GameTestHelper helper) {
+		for (String chest : new String[] {"chests/simple_dungeon", "chests/village/village_weaponsmith", "chests/pillager_outpost"}) {
+			ResourceKey<LootTable> key = ResourceKey.create(Registries.LOOT_TABLE, Identifier.withDefaultNamespace(chest));
+			List<ItemStack> rolled = roll(helper, key, 2000);
+			long shards = count(rolled, TrimsGaloreItems.TRIM_SHARDS);
+			// 15% of 2000 = 300 (sd ~16)
+			helper.assertTrue(shards > 220 && shards < 380, chest + " gave " + shards + " shard stacks in 2000 rolls");
+			for (ItemStack stack : rolled) {
+				if (stack.is(TrimsGaloreItems.TRIM_SHARDS)) {
+					helper.assertTrue(stack.getCount() >= 1 && stack.getCount() <= 3, chest + " shard stack of " + stack.getCount());
+				}
+			}
+		}
+		helper.succeed();
+	}
+
+	/** One stylish gem in about 3% of the rare chests and trial vault reward tables; common chests never give one. */
+	@GameTest
+	public void rareChestsGainAStylishGemAtAboutThreePercent(GameTestHelper helper) {
+		for (Identifier id : io.github.mackle449.trimsgalore.loot.TrimmedLoot.RARE_CHESTS) {
+			List<ItemStack> rolled = roll(helper, ResourceKey.create(Registries.LOOT_TABLE, id), 4000);
+			long gems = count(rolled, TrimsGaloreItems.STYLISH_GEM);
+			// 3% of 4000 = 120 (sd ~11)
+			helper.assertTrue(gems > 70 && gems < 175, id + " gave " + gems + " gems in 4000 rolls");
+			for (ItemStack stack : rolled) {
+				if (stack.is(TrimsGaloreItems.STYLISH_GEM)) {
+					helper.assertTrue(stack.getCount() == 1, id + " gem stack of " + stack.getCount());
+				}
+			}
+		}
+		ResourceKey<LootTable> common = ResourceKey.create(Registries.LOOT_TABLE, Identifier.withDefaultNamespace("chests/simple_dungeon"));
+		helper.assertTrue(count(roll(helper, common, 2000), TrimsGaloreItems.STYLISH_GEM) == 0, "a common chest gave a stylish gem");
+		helper.succeed();
+	}
+
 	@GameTest
 	public void grindingARolledPieceGivesOneShard(GameTestHelper helper) {
 		ResourceKey<LootTable> key = ResourceKey.create(Registries.LOOT_TABLE, TrimsGalore.id("chests/trimmed_armor"));

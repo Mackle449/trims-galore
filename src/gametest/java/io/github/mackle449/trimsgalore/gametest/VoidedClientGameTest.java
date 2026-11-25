@@ -108,6 +108,7 @@ public class VoidedClientGameTest implements FabricClientGameTest {
 			return BlockPos.containing(x, y, z);
 		});
 		hud(context, false);
+		context.runOnClient(mc -> VoidedRenderer.recordQuadStats = true);
 
 		// ---- worn: only trim pixels change; colored and special; two times differ ----
 		PixelImage untrimmed = wornShot(context, world, dir, "worn_untrimmed", stack -> stack);
@@ -214,6 +215,17 @@ public class VoidedClientGameTest implements FabricClientGameTest {
 		if (still != 0) {
 			failures.add("inventory: the unstyled chestplate changed between shots (" + still + " px)");
 		}
+		// Worn Voided in the inventory's entity preview (the GUI path the Dust Tuner's stand uses), for review against the
+		// worn shots: same star size relative to the piece, no z-fighting.
+		world.getServer().runOnServer(server -> {
+			ServerPlayer player = server.getPlayerList().getPlayers().get(0);
+			player.setItemSlot(EquipmentSlot.HEAD, trim.apply(colored).apply(style).apply(new ItemStack(Items.IRON_HELMET)));
+			player.setItemSlot(EquipmentSlot.CHEST, trim.apply(colored).apply(style).apply(new ItemStack(Items.IRON_CHESTPLATE)));
+			player.setItemSlot(EquipmentSlot.LEGS, trim.apply(colored).apply(style).apply(new ItemStack(Items.IRON_LEGGINGS)));
+			player.setItemSlot(EquipmentSlot.FEET, trim.apply(colored).apply(style).apply(new ItemStack(Items.IRON_BOOTS)));
+		});
+		context.waitTicks(10);
+		shot(context, dir, "inventory_worn_voided_preview");
 		context.setScreen(() -> null);
 		notes.add("screenshots in " + dir);
 	}

@@ -34,7 +34,7 @@ import net.minecraft.world.item.crafting.RecipeHolder;
  */
 public final class KnowledgeGate {
 	public static final Identifier TRIMMING_STATION = TrimsGalore.id("trimming_station");
-	/** Reserved for the Dust Tuner (not built yet). */
+	/** The Dust Tuner block's gate id (see {@code knowledge_levels.json}). */
 	public static final Identifier DUST_TUNER = TrimsGalore.id("dust_tuner");
 
 	/** At most one refusal message + sound per player per this many ticks. */
@@ -46,8 +46,7 @@ public final class KnowledgeGate {
 
 	/** Level a style needs (0 if none). */
 	public static int styleLevel(Optional<Holder<TrimStyle>> style) {
-		return style.flatMap(Holder::unwrapKey).map(ResourceKey::identifier)
-			.map(id -> KnowledgeLevels.current().style(id)).orElse(0);
+		return style.isPresent() ? KnowledgeLevels.current().styleLevel() : 0;
 	}
 
 	/** Level for dust: its style, glow and (no composition) special. */

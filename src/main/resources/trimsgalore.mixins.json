@@ -7,7 +7,6 @@
 		"CrafterBlockMixin",
 		"GrindstoneMenuMixin",
 		"GrindstoneResultSlotMixin",
-		"ResultSlotMixin",
 		"SmithingMenuMixin",
 		"SmithingTrimRecipeMixin"
 	],

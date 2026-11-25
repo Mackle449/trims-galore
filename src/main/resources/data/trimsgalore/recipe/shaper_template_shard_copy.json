@@ -4,6 +4,7 @@
 	"ingredients": [
 		"minecraft:shaper_armor_trim_smithing_template",
 		"minecraft:terracotta",
+		"trimsgalore:trim_shards",
 		"trimsgalore:trim_shards"
 	],
 	"result": {

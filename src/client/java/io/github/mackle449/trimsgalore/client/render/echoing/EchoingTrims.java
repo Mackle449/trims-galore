@@ -150,7 +150,8 @@ public final class EchoingTrims {
 		double breathing = effect.get().breathingSpeed();
 		int frame = animation.get().frameAt(t, breathing);
 		Optional<CustomTrimTextureCache.Entry> entry = Optional.empty();
-		OptionalInt entity = entityId(state, t);
+		// Reduced effects: no blooms or passive echoes, only the static speck frame below.
+		OptionalInt entity = StyleRenderer.reduced() ? OptionalInt.empty() : entityId(state, t);
 		if (entity.isPresent()) {
 			int id = entity.getAsInt();
 			if (BLOOMS.triggered(id, t, timing)) {
@@ -204,9 +205,12 @@ public final class EchoingTrims {
 		return id;
 	}
 
+	/** The armor slots {@link #wears} checks (shared: it runs for every rendered entity each tick). */
+	private static final EquipmentSlot[] ARMOR_SLOTS = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
+
 	/** True if the entity wears any armor piece with an Echoing trim. */
 	public static boolean wears(LivingEntity entity) {
-		for (EquipmentSlot slot : new EquipmentSlot[] {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET}) {
+		for (EquipmentSlot slot : ARMOR_SLOTS) {
 			ItemStack stack = entity.getItemBySlot(slot);
 			if (!stack.isEmpty() && TrimResolver.resolve(stack).map(t -> isEchoing(t.style())).orElse(false)) {
 				return true;
@@ -245,6 +249,13 @@ public final class EchoingTrims {
 	public static void tick(Minecraft minecraft) {
 		if (minecraft.level == null) {
 			reset(minecraft);
+			return;
+		}
+		if (StyleRenderer.reduced()) {
+			// Reduced effects: no blooms, so no wearer scan; an empty wearer set stops sounds and hits at their first check.
+			if (!WEARERS.isEmpty() || bloomTextureCount() > 0) {
+				reset(minecraft);
+			}
 			return;
 		}
 		WEARERS.clear();

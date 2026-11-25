@@ -5,9 +5,6 @@ import com.mojang.serialization.JsonOps;
 import io.github.mackle449.trimsgalore.TrimsGalore;
 import io.github.mackle449.trimsgalore.item.TrimsGaloreItems;
 import io.github.mackle449.trimsgalore.recipe.DustTrimRecipe;
-import io.github.mackle449.trimsgalore.recipe.MortarBlendRecipe;
-import io.github.mackle449.trimsgalore.recipe.StyleDustRecipe;
-import io.github.mackle449.trimsgalore.recipe.SpecialDustRecipe;
 import io.github.mackle449.trimsgalore.trim.DustComposition;
 import io.github.mackle449.trimsgalore.trim.PaletteSource;
 import io.github.mackle449.trimsgalore.trim.StyleEffect;
@@ -45,42 +42,34 @@ import net.minecraft.world.item.equipment.trim.TrimMaterials;
 import net.minecraft.world.item.equipment.trim.TrimPattern;
 import net.minecraft.world.item.equipment.trim.TrimPatterns;
 
-/** Special dust: stylish gem and styling recipes, blending, smithing (palette None), save/load, wire id 3 and tooltips. */
+/** Special dust: stylish gem and styling in the mortar, blending, smithing (palette None), save/load, wire id 3 and tooltips. */
 public class SpecialGameTests {
-	private final MortarBlendRecipe recipe = new MortarBlendRecipe();
-	private final StyleDustRecipe styling = new StyleDustRecipe();
-	private final SpecialDustRecipe gemRecipe = new SpecialDustRecipe();
 
 	private static Holder<TrimStyle> style(GameTestHelper helper, String path) {
 		return helper.getLevel().registryAccess().lookupOrThrow(TrimStyle.KEY)
 			.getOrThrow(ResourceKey.create(TrimStyle.KEY, TrimsGalore.id(path)));
 	}
 
-	private static CraftingInput mortarWith(ItemStack... inputs) {
-		List<ItemStack> items = new ArrayList<>();
-		items.add(new ItemStack(TrimsGaloreItems.MORTAR_AND_PESTLE));
-		items.addAll(List.of(inputs));
-		while (items.size() < 9) {
-			items.add(ItemStack.EMPTY);
-		}
-		return CraftingInput.of(3, 3, items);
+	/** The mortar's bowl (the block is the mortar). */
+	private static ItemStack[] mortarWith(ItemStack... inputs) {
+		return inputs;
 	}
 
-	/** The styling recipe's grid: mortar + inputs (colored dust styling costs no shard, user 2026-11-22). */
-	private static CraftingInput styleWith(ItemStack... inputs) {
-		return mortarWith(inputs);
+	/** The styling bowl (colored dust styling costs no shard, user 2026-11-22). */
+	private static ItemStack[] styleWith(ItemStack... inputs) {
+		return inputs;
 	}
 
-	/** Mortar + inputs + the stylish gem special dust pays for restyling. */
-	private static CraftingInput gemStyleWith(ItemStack... inputs) {
+	/** Inputs + the stylish gem special dust pays for restyling. */
+	private static ItemStack[] gemStyleWith(ItemStack... inputs) {
 		ItemStack[] all = new ItemStack[inputs.length + 1];
 		System.arraycopy(inputs, 0, all, 0, inputs.length);
 		all[inputs.length] = new ItemStack(TrimsGaloreItems.STYLISH_GEM);
-		return mortarWith(all);
+		return all;
 	}
 
-	private ItemStack craft(GameTestHelper helper, CraftingInput input) {
-		return recipe.matches(input, helper.getLevel()) ? recipe.assemble(input) : ItemStack.EMPTY;
+	private static ItemStack craft(GameTestHelper helper, ItemStack[] bowl) {
+		return Grind.out(helper, bowl);
 	}
 
 	private static ItemStack special(GameTestHelper helper, String style) {
@@ -98,17 +87,13 @@ public class SpecialGameTests {
 		return dust;
 	}
 
-	private ItemStack styleCraft(GameTestHelper helper, CraftingInput input) {
-		return styling.matches(input, helper.getLevel()) ? styling.assemble(input) : ItemStack.EMPTY;
+	private static ItemStack styleCraft(GameTestHelper helper, ItemStack[] bowl) {
+		return Grind.out(helper, bowl);
 	}
 
-	/** Gem craft with the mortar prepended (the recipe needs it). */
-	private ItemStack gemCraft(GameTestHelper helper, ItemStack... inputs) {
-		return gemCraftIn(helper, mortarWith(inputs));
-	}
-
-	private ItemStack gemCraftIn(GameTestHelper helper, CraftingInput input) {
-		return gemRecipe.matches(input, helper.getLevel()) ? gemRecipe.assemble(input) : ItemStack.EMPTY;
+	/** The stylish gem in the mortar: the bowl's contents. */
+	private static ItemStack gemCraft(GameTestHelper helper, ItemStack... inputs) {
+		return Grind.out(helper, inputs);
 	}
 
 	private static CraftingInput grid(ItemStack... stacks) {
@@ -136,11 +121,8 @@ public class SpecialGameTests {
 		helper.assertTrue(out.get(TrimsGaloreComponents.DUST) == null, "special dust has a composition");
 		TrimStyleComponent style = out.get(TrimsGaloreComponents.STYLE);
 		helper.assertTrue(style != null && style.style().get().is(TrimsGalore.id("magmatic")), "style " + style);
-		var rest = gemRecipe.remainders(mortarWith(colored(helper, "magmatic"), gem), helper.getLevel());
-		helper.assertTrue(rest.get(0).is(TrimsGaloreItems.MORTAR_AND_PESTLE) && rest.get(0).getDamageValue() == 1, "mortar remainder " + rest.get(0));
-		helper.assertTrue(rest.subList(1, rest.size()).stream().allMatch(ItemStack::isEmpty), "the gem or dust left a remainder " + rest);
-		// Gateway works the same, in any grid position.
-		ItemStack gateway = gemCraft(helper, ItemStack.EMPTY, colored(helper, "gateway"), ItemStack.EMPTY, ItemStack.EMPTY, gem);
+		// Gateway works the same, in any order.
+		ItemStack gateway = gemCraft(helper, colored(helper, "gateway"), gem);
 		helper.assertTrue(gateway.get(TrimsGaloreComponents.DUST) == null && gateway.get(TrimsGaloreComponents.STYLE).style().get().is(TrimsGalore.id("gateway")),
 			"gateway " + gateway);
 		helper.succeed();
@@ -156,12 +138,9 @@ public class SpecialGameTests {
 		helper.assertTrue(gemCraft(helper, gem, special(helper, "magmatic")).isEmpty(), "gem + special dust matched");
 		helper.assertTrue(gemCraft(helper, gem, colored(helper, "magmatic"), colored(helper, "magmatic")).isEmpty(), "gem + two dusts matched");
 		helper.assertTrue(gemCraft(helper, gem, colored(helper, "magmatic"), new ItemStack(Items.STICK)).isEmpty(), "extra item matched");
-		helper.assertTrue(gemCraft(helper, colored(helper, "magmatic")).isEmpty(), "dust without gem matched");
+		helper.assertTrue(gemCraft(helper, colored(helper, "magmatic")).get(TrimsGaloreComponents.DUST) != null, "dust without gem went special");
 		helper.assertTrue(gemCraft(helper, new ItemStack(Items.WATER_BUCKET), colored(helper, "magmatic")).isEmpty(), "water gem matched");
 		helper.assertTrue(gemCraft(helper, gem).isEmpty(), "gem alone matched");
-		// The mortar is part of the recipe: none, or two, does not match.
-		helper.assertTrue(gemCraftIn(helper, grid(gem, colored(helper, "magmatic"))).isEmpty(), "no mortar matched");
-		helper.assertTrue(gemCraft(helper, gem, colored(helper, "magmatic"), new ItemStack(TrimsGaloreItems.MORTAR_AND_PESTLE)).isEmpty(), "two mortars matched");
 		helper.succeed();
 	}
 
@@ -174,19 +153,21 @@ public class SpecialGameTests {
 	}
 
 	@GameTest
-	public void stylishGemRecipeIsDiamondInsideFourShards(GameTestHelper helper) {
+	public void stylishGemRecipeIsTwoDiamondsAndTwoShardsDiagonal(GameTestHelper helper) {
 		ItemStack shards = new ItemStack(TrimsGaloreItems.TRIM_SHARDS);
 		ItemStack diamond = new ItemStack(Items.DIAMOND);
-		CraftingInput good = grid(ItemStack.EMPTY, shards, ItemStack.EMPTY, shards, diamond, shards, ItemStack.EMPTY, shards);
+		CraftingInput good = CraftingInput.of(2, 2, List.of(diamond, shards, shards, diamond));
 		var holder = helper.getLevel().recipeAccess().getRecipeFor(RecipeType.CRAFTING, good, helper.getLevel()).orElse(null);
 		helper.assertTrue(holder != null, "gem recipe did not match");
 		ItemStack out = holder.value().assemble(good);
 		helper.assertTrue(out.is(TrimsGaloreItems.STYLISH_GEM) && out.getCount() == 1, "crafted " + out);
-		// Corners filled, or a missing side, does not craft.
-		CraftingInput corner = grid(shards, shards, ItemStack.EMPTY, shards, diamond, shards, ItemStack.EMPTY, shards);
-		helper.assertTrue(helper.getLevel().recipeAccess().getRecipeFor(RecipeType.CRAFTING, corner, helper.getLevel()).isEmpty(), "corner matched");
-		CraftingInput missing = grid(ItemStack.EMPTY, shards, ItemStack.EMPTY, shards, diamond, shards);
-		helper.assertTrue(helper.getLevel().recipeAccess().getRecipeFor(RecipeType.CRAFTING, missing, helper.getLevel()).isEmpty(), "three sides matched");
+		// Anywhere in the 3x3 grid works; the wrong mix does not craft.
+		helper.assertTrue(helper.getLevel().recipeAccess().getRecipeFor(RecipeType.CRAFTING,
+			grid(ItemStack.EMPTY, diamond, shards, ItemStack.EMPTY, shards, diamond), helper.getLevel()).isPresent(), "shifted recipe did not match");
+		CraftingInput wrong = CraftingInput.of(2, 2, List.of(diamond, diamond, shards, shards));
+		helper.assertTrue(helper.getLevel().recipeAccess().getRecipeFor(RecipeType.CRAFTING, wrong, helper.getLevel()).isEmpty(), "rows matched");
+		CraftingInput old = grid(ItemStack.EMPTY, shards, ItemStack.EMPTY, shards, diamond, shards, ItemStack.EMPTY, shards);
+		helper.assertTrue(helper.getLevel().recipeAccess().getRecipeFor(RecipeType.CRAFTING, old, helper.getLevel()).isEmpty(), "old plus recipe matched");
 		helper.succeed();
 	}
 
@@ -194,7 +175,7 @@ public class SpecialGameTests {
 	public void additiveAloneNoLongerMakesSpecialDust(GameTestHelper helper) {
 		for (Item additive : new Item[] {Items.MAGMA_CREAM, Items.NETHER_STAR, Items.BLAZE_POWDER}) {
 			helper.assertTrue(craft(helper, mortarWith(new ItemStack(additive))).isEmpty(), additive + " alone matched mixing");
-			helper.assertTrue(!styling.matches(styleWith(new ItemStack(additive)), helper.getLevel()), additive + " alone matched styling");
+			helper.assertTrue(!Grind.matches(helper, styleWith(new ItemStack(additive))), additive + " alone matched styling");
 		}
 		helper.succeed();
 	}
@@ -208,11 +189,7 @@ public class SpecialGameTests {
 			"special + additive with nothing extra matched");
 		helper.assertTrue(styleCraft(helper, gemStyleWith(colored(helper, null), new ItemStack(Items.MAGMA_CREAM))).isEmpty(),
 			"colored + additive + gem matched");
-		CraftingInput gemInput = gemStyleWith(special(helper, "magmatic"), new ItemStack(Items.NETHER_STAR));
-		ItemStack out = styleCraft(helper, gemInput);
-		var rest = styling.remainders(gemInput, helper.getLevel());
-		helper.assertTrue(rest.get(0).is(TrimsGaloreItems.MORTAR_AND_PESTLE) && rest.stream().skip(1).allMatch(ItemStack::isEmpty),
-			"gem left a remainder " + rest);
+		ItemStack out = styleCraft(helper, gemStyleWith(special(helper, "magmatic"), new ItemStack(Items.NETHER_STAR)));
 		helper.assertTrue(out.getCount() == 1 && out.get(TrimsGaloreComponents.DUST) == null
 			&& out.get(TrimsGaloreComponents.STYLE).style().get().is(TrimsGalore.id("gateway")), "restyled special dust " + out);
 		// A glow ink sac is no style additive: it cannot style special dust.
@@ -329,7 +306,7 @@ public class SpecialGameTests {
 			&& gold.get(TrimsGaloreComponents.STYLE).style().get().is(TrimsGalore.id("gateway")), "gold gateway " + gold);
 		// Effect is data: animated_texture on the portal, light 11.
 		StyleEffect effect = style(helper, "gateway").value().effect();
-		helper.assertTrue(effect.equals(new StyleEffect.AnimatedTexture(Identifier.withDefaultNamespace("block/nether_portal"), 1f, 11)), "effect " + effect);
+		helper.assertTrue(effect.equals(new StyleEffect.AnimatedTexture(Identifier.withDefaultNamespace("block/nether_portal"), 1f, 11, 1, 6, true)), "effect " + effect);
 		helper.assertTrue(style(helper, "gateway").value().special(), "gateway is not special");
 
 		// Smithing copies the style: special dust gives palette None + gateway; colored dust keeps its palette.
@@ -454,7 +431,7 @@ public class SpecialGameTests {
 				"style kept " + out.get(TrimsGaloreComponents.STYLE));
 		}
 		ItemStack armor = new ItemStack(Items.IRON_CHESTPLATE);
-		for (String[] e : new String[][] {{"slime", "Material: Slime"}, {"pulsing", "Material: Rainbow"}}) {
+		for (String[] e : new String[][] {{"slime", "Material: Ooze"}, {"pulsing", "Material: Rainbow"}}) {
 			armor.set(TrimsGaloreComponents.TRIM, new TrimsGaloreTrim(pattern(helper.getLevel().registryAccess()), new PaletteSource.None(),
 				Optional.of(style(helper, e[0]))));
 			String text = tooltip(helper, armor);

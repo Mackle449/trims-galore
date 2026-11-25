@@ -56,6 +56,9 @@ public final class Grinding {
 	public static void giveShards(Player player, Container inputs) {
 		ItemStack only = onlyInput(inputs.getItem(0), inputs.getItem(1));
 		int amount = only.isEmpty() ? 0 : ShardRules.current().amount(only);
+		if (amount > 0 && player instanceof net.minecraft.server.level.ServerPlayer sp) {
+			io.github.mackle449.trimsgalore.advancement.TrimsGaloreTriggers.GRIND_TRIM.trigger(sp);
+		}
 		while (amount > 0) {
 			ItemStack shards = new ItemStack(TrimsGaloreItems.TRIM_SHARDS, Math.min(amount, 64));
 			amount -= shards.getCount();

@@ -104,20 +104,26 @@ public final class EchoingSounds implements SoundEventListener {
 			|| sound.getSource() == SoundSource.MUSIC || sound.getSource() == SoundSource.MASTER) {
 			return;
 		}
-		// Cheap gate: the per-tick wearer set, then distance; most sounds stop here.
-		if (EchoingTrims.wearers().isEmpty()) {
+		// Cheap gates, allocation-free: the per-tick wearer set (empty while effects are reduced), then squared distance;
+		// most sounds stop here before any list, vector or entity query.
+		List<LivingEntity> all = EchoingTrims.wearers();
+		if (all.isEmpty()) {
 			return;
 		}
-		Vec3 at = new Vec3(sound.getX(), sound.getY(), sound.getZ());
-		List<LivingEntity> wearers = new ArrayList<>();
-		for (LivingEntity wearer : EchoingTrims.wearers()) {
-			if (!wearer.isRemoved() && wearer.position().distanceTo(at) <= EchoBlooms.RANGE_BLOCKS) {
+		double sx = sound.getX(), sy = sound.getY(), sz = sound.getZ();
+		List<LivingEntity> wearers = null;
+		for (LivingEntity wearer : all) {
+			if (!wearer.isRemoved() && wearer.distanceToSqr(sx, sy, sz) <= EchoBlooms.RANGE_BLOCKS * EchoBlooms.RANGE_BLOCKS) {
+				if (wearers == null) {
+					wearers = new ArrayList<>(2);
+				}
 				wearers.add(wearer);
 			}
 		}
-		if (wearers.isEmpty()) {
+		if (wearers == null) {
 			return;
 		}
+		Vec3 at = new Vec3(sx, sy, sz);
 		boolean footstep = isFootstep(sound.getIdentifier().getPath());
 		Optional<LivingEntity> source = footstep
 			? level.getEntitiesOfClass(LivingEntity.class, new AABB(at, at).inflate(STEP_SOURCE_BLOCKS)).stream()
@@ -129,9 +135,16 @@ public final class EchoingSounds implements SoundEventListener {
 		for (LivingEntity wearer : wearers) {
 			OptionalDouble strength = EchoBlooms.soundStrength(wearer.position().distanceTo(at), footstep, crouching);
 			if (strength.isPresent()) {
-				// The wearer's own step rises from its feet; any other sound starts at a hashed point.
+				// The wearer's own step rises from its feet.
 				boolean own = footstep && source.isPresent() && source.get() == wearer;
-				EchoingTrims.blooms().sound(wearer.getId(), t, strength.getAsDouble(), own, footstep);
+				if (own) {
+					EchoingTrims.blooms().sound(wearer.getId(), t, strength.getAsDouble(), true, footstep);
+				} else {
+					// Heard: the bloom starts on the face toward the sound (user, 2026-11-24).
+					Vec3 d = at.subtract(wearer.position());
+					double[] point = EchoBlooms.hitPoint(d.x, d.y, d.z, wearer.yBodyRot, Math.max(0.1, wearer.getBbHeight()));
+					EchoingTrims.blooms().heard(wearer.getId(), t, strength.getAsDouble(), footstep, point[0], point[1]);
+				}
 			}
 		}
 	}

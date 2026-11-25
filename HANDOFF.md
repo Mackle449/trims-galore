@@ -1,45 +1,45 @@
 # Handoff
-_Updated: 2026-11-23 - at most 45 lines; update in place, don't append._
+_Updated: 2026-11-25 - at most 45 lines; update in place, don't append._
 
 ## Goal right now
-Progression (`docs/plans/progression-roadmap.md`): Dust Tuner step 3 merged (#82). Next: v190 port, step 4.
+Friends' playtest: CurseForge profile with a creative workshop world + survival world (user, 2026-11-25).
 
 ## Decisions for this phase (and why)
 - Cosmetics (user, 2026-11-10/11): every look change goes to the workbench artifact first (mockups artifact-only);
   workbench = visuals + controls, no prose; ask decisions as real questions. Pulse floor dropped (#51).
-- Style recipes (user, 2026-11-10): see architecture.md. 2026-11-18: Stylish Gem replaced milk; uncolored -> special.
-- Dust tuner (user, 2026-11-11; `dust-tuner.md`): basic + per-style advanced, break-it toggle; discuss before mocking.
-  Rule: standard = tuner defaults; workbench = game's exact math (pinned JUnit).
-- 2026-11-18 (user): pigments = generated JSON from the client jar (servers lack palette PNGs); grindstone removal
-  built now as the only shards source (1 + style + glow + design); journal holds at most 32 saved dusts.
-- 2026-11-19 (user): essence -> trim shards; station = smithing table + 4 shards (corners) + 4 any templates (edges);
-  copy = 7 diamonds + crying obsidian + written/blank -> 2; station writes journal-saved designs onto a blank
-  (designs saved offhand like dusts, own list); Dust Tuner recipe + gradient palette (pins) in `dust-tuner.md`.
-- 2026-11-20 (user): journal = Apotheosis-style categories -> entries, plain guide voice + one in-world line per
-  category; sprite = user's own art (workbench db `sprites/journal`, 2026-11-22); screen = vanilla page mirrored to a spread (v185).
-- 2026-11-22 (user, v190 mocked, awaiting OK): custom design pixels clip to the WORN armor's own texture alpha (per
-  material; chainmail holes clip too); editor dims cells the previewed armor lacks, blocks cells no armor covers;
-  station armor cycle adds chainmail (+ turtle on helmet). Echoing heard blooms start on the face toward the sound
-  (`hitPoint`), heard steps strength max(0.5, 1-0.75d/8) without x0.6. Voided special preset brightness 1 (#85).
-- 2026-11-22 (user): shards pay for making trim things (gems, templates, station), not decorating: mortar styling
-  drops the shard; every dust crafting recipe needs the mortar (#88). Gem = 2 diamonds + 2 shards, diamond shape (#89).
+- Dust tuner (`dust-tuner.md`): discuss before mocking. Rule: standard = tuner defaults; workbench = game's exact math (pinned JUnit). Tune armor DROPPED (#91).
+  Mortar = physical block, no GUI: up to 8 items, empty-hand right-clicks grind, replaces grid recipes (#93).
+- 2026-11-18/19 (user): pigments = generated JSON from the client jar; grindstone = only shards source; journal max
+  32 dusts. Station = smithing table + 4 shards + 4 templates; copy = 7 diamonds + crying
+  obsidian + written/blank -> 2; designs saved offhand like dusts. Tuner recipe + gradient palette in `dust-tuner.md`.
+- 2026-11-24 review (user): 1 shard per grind (+1 design); gem = 2 diamonds + 2 shards; mortar stone + cobble/
+  blackstone; gating levels kept (playtesters use /trimsgalore knowledge set); all styles one group at 6 (#114).
+  Advancements (user, 2026-11-23): one challenge per special style = wear a full 4-piece special set, child of
+  that style's advancement; hidden capstone for all seven.
+- Mortar look (user, 2026-11-23, workbench v205): deepslate-tiles bowl (runtime vanilla texture), flint pestle 2x8x2
+  with hand-placed face uvs, items upright quarter-scale spokes sinking per grind, pestle+items spin 1 turn+137.5deg.
+- 2026-11-24 (user): tuner free for infinite-materials players (#105). Tuner/station remember work per player,
+  client session only (#106). Tuner Load = compact popup of material icons only (no ramp/flat/reverse/rainbow;
+  v220). Tuner bill = one ingredient slot per bill row, no chests; items return to inventory on close; craft takes
+  only the bill (v221); default style None (v222). Approved. Mortar: styled dust blends only with same-style dust
+  (glow not a style); no dust salvage (2026-11-23).
 ## Done (newest first, keep the last few)
-- 2026-11-23 #90 stylish gem texture: 10-color gradient (user's Paint edit; a db `sprites` save overrides the
-  workbench's built-in icon, so update the db doc too when swapping a sprite). #88 mortar styling costs no shard; glow + special need the mortar. #87 trimmed loot: 20% one
-  leather/chain/copper/gold/iron piece in common chests (`loot/`, `trimsgalore:random_trim`, built-in tables only).
-- 2026-11-22 #82 Dust Tuner block+screen (`tuner/`, `client/tuner/`): server re-prices, pays from adjacent openable
-  `#trimsgalore:tuner_storage`; tuned dust `trimsgalore:tuned {palette, params}`; Modify (special stays special);
-  Tune armor + copy-from; Pulsing color-stop timeline (`stops`/`curve`/`color_fade`); `PricingDataPayload`; dust
-  icons honor tuned params; plain dust grayscale (trim_base ramp).
+- 2026-11-24 #114 styles one group at 6 ("styles": 6 int); #116 tuner/station QoL (tooltips, locked styles/glow,
+  load keeps undo, Ctrl+Z/Y, Design N, Pieces tooltip); #117 /trimsgalore_client effects on|off (reduce effects),
+  pause screens keep trim animation, Voided/Echoing allocations cut; #115 tab icon = written template, Runway Ready
+  = netherite chestplate special Pulsing; #118/#119 root advancement = pick up a template. Worker voided-adv-icons
+  (Opus) on Voided advancement icons (frozen when paused, pixelated, dark).
+- 2026-11-24 #113 polish (shards, gem, mortar tag/action bar/tooltip, special-dust entry, Oozed, root toast +
+  recipe rewards). #111 tuner bill = 19 ingredient slots (client Layout payload, rate-limited; leftovers never
+  lost), icon Load, style None, status line. Unseen in game.
+- 2026-11-24 #110 obsidian config; #112 journal styled line; #109 mortar styled rule + colored particles. Unseen.
 ## Next
-0. In game: Dust Tuner (#82), station Journal popup + Write, Voided scale/layers (#81), Iris path, twinkling sizes.
-1. PR #89 (gem recipe) awaits merge. Museum world: real checkout run/saves. After user OKs v190: port design clipping + echoing heard blooms (+ station armor cycle, workbench Voided special 1).
-   Journal gaps: mock (v187) lacks runs + Extras; tuner loading, tuned dust preview, mortar parts, tuner. Advancements last.
-2. Station polish (mocked v106): "Shades" preview, < > arrows; step 4 (3D viewer); drafts in docs/plans.
-3. Textures: user draws in workbench Paint (db `sprites`, pulled to repo). Workbench (v192): https://claude.ai/artifact/GYzpwdBMmn2zx4cJGn34gx
-
+1. Worker playtest-datapacks: playtest/ packs (workshop builder, journal on first join). Then release jar + test
+   import on a clean install.
+2. PR #89 (gem 2+2) is redundant after #113: ask before closing. PR #94 waits on the user's client test (clients black since 11-23), then in-game checks (Museum tg_checklist).
+3. JEI later. Workbench v224: https://claude.ai/artifact/GYzpwdBMmn2zx4cJGn34gx
 ## Gotchas / don'ts
 - See `docs/claude/architecture.md` (data, wire ids, mixins, tests; <= 80 lines). Client GameTest screenshots live
-  in the worker's worktree (wiped by the next run, removed at merge): review first.
+  in the worker's worktree (removed at merge): review first.
 - GitHub: push/gh need `GH_TOKEN=$(gh auth token -u Mackle449)` (account mismatch); plain `git fetch` too
   (`git -c credential.helper= -c "credential.helper=!gh auth git-credential" fetch`), or `ship merge` can't re-park.

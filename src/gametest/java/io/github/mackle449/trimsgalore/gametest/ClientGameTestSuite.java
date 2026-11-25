@@ -36,7 +36,9 @@ public final class ClientGameTestSuite {
 	public static final FabricClientGameTest JOURNAL = guard(new JournalClientGameTest());
 	public static final FabricClientGameTest TUNER_STEP_2B = guard(new TunerStep2bClientGameTest());
 	public static final FabricClientGameTest TUNER = guard(new TunerClientGameTest());
+	public static final FabricClientGameTest MORTAR = guard(new MortarClientGameTest());
 	public static final FabricClientGameTest READABILITY = guard(new ReadabilityClientGameTest());
+	public static final FabricClientGameTest REDUCE_EFFECTS = guard(new ReduceEffectsClientGameTest());
 
 	/** Last entrypoint: lists every result and fails the run if any wrapped test failed. */
 	public static final FabricClientGameTest REPORT = context -> {

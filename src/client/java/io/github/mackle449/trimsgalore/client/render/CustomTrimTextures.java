@@ -33,6 +33,7 @@ public final class CustomTrimTextures {
 				}
 			}
 			DesignTextureCache.shared().clear();
+			io.github.mackle449.trimsgalore.client.render.design.ArmorCoverage.shared().clear();
 			BlendPaletteResolver.clear();
 			LavaAnimations.reload();
 			SpecialPresets.reload();

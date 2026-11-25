@@ -29,38 +29,34 @@ additives and recipes stay (data-only change later).
 
 | Vanilla stage | Knowledge | Unlocks (level) | Ingredients |
 |---|---|---|---|
-| First days | 0-4 | Journal, mortar, dust (0); Glow (2); Slime (3) | flint, bowl, deepslate; glow ink sac; slimeball |
-| Exploring | 5-9 | nothing | |
-| Nether | 10-11 | Pulsing, Twinkling, Magmatic (10); Trimming Station, blank template (11) | blaze powder, glowstone, magma cream; crying obsidian, any trim template |
-| Mid overworld | 12-14 | Echoing, Dust Tuner incl. tune armor (12) | echo shard (ancient cities are mid-game); diamond, copper block, shards |
-| Stronghold & End | 15-16 | Gateway, Voided, tuner advanced (15) | nether star (Wither), dragon's breath (End) |
+| First days | 0-4 | Journal, mortar, dust, stylish gem and special dust (0); Glow (4) | flint, bowl, deepslate; stylish gem; glow ink sac |
+| Exploring | 5-7 | Oozing (6) | slimeball |
+| Nether | 8-9 | Pulsing, Twinkling, Magmatic (8); Trimming Station, blank template (9) | blaze powder, glowstone, magma cream; crying obsidian, any trim template |
+| Mid overworld | 10-12 | Dust Tuner (10); Echoing (11); Gateway (12) | echo shard (ancient cities are mid-game); diamond, copper block, shards |
+| Stronghold & End | 13-16 | Voided (13) | nether star (Wither), dragon's breath (End) |
 | Deep dark (skippable) | 17-18 | nothing | Ward and Silence only add knowledge |
 
 User review (2026-11-16): tune armor is not its own step (part of the Dust Tuner at 12); Pulsing, Twinkling and
 Magmatic unlock together (10); custom trimming (station + blanks) stays behind the Nether (11), and blanks keep
 crying obsidian. Blank recipe (user): any armor trim template in the center, 4 crying obsidian on the edges
-(plus shape), makes 1 blank; the template is used up. The Nether gate is the knowledge level (11). Slime moved 4 -> 6 to fill Exploring, then 6 -> 3 (2026-11-23).
+(plus shape), makes 1 blank; the template is used up. The Nether gate is the knowledge level (11). Slime moved 4 -> 6 to fill Exploring, then 6 -> 3, then back to 6 and renamed Oozing; glow 2 -> 4 (user, 2026-11-23).
 Progression approved (user, 2026-11-16: "the progression looks good"). Gate = no interaction below the level
-(`trimming-journal.md` "No interaction without knowledge"). Journal chapters: Dust, Glow, Styles (3), Nether Styles (10), Station (11), Echoing, Dust Tuner (12), Portal Styles.
+(`trimming-journal.md` "No interaction without knowledge"). Journal chapters: Dust, Glow, Styles (6), Nether Styles (8), Station (9), Dust Tuner (10), Echoing (11), Portal Styles.
 Workbench v127.
 
 ## Settled (user, 2026-11-16)
 - **Mortar:** blackstone swapped for deepslate, so dust starts in the overworld (open: also accept cobbled
   deepslate, which is what mining drops without silk touch?).
 - **Custom trimming behind the Nether (user):** station and blanks at 11; blanks still use crying obsidian.
-- **Tune armor** is part of the Dust Tuner (12), not its own step (user; replaces "tune armor at 16").
+- **Tune armor** is part of the Dust Tuner (10), not its own step (user; replaces "tune armor at 16").
 - **Knowledge stays a simple count,** 1 per pattern.
 
-## Advancements (user request 2026-11-16; draft names, workbench Advancements tab v130)
-One "Trims Galore" tab (data-driven `data/trimsgalore/advancement/`), deepslate background. Frames: task, *goal*,
-**challenge**. Root: pick up an armor trim template.
-- Dust branch: Dear Diary (journal) -> Keepsake (save a dust) and Daily Grind (mortar) -> Dust to Dust (first dust)
-  -> Fresh Threads (trim armor), Glow Up (glow), Slimed (Slime) -> *Nether Fashion* (Pulsing/Twinkling/
-  Magmatic) -> Resonance (Echoing), *Beyond the Veil* (Gateway/Voided) -> **Runway Ready** (every style).
-- Custom branch: Blank Slate (blank) -> *Original Work* (write a design) -> Copycat (copy a written template).
-- Tuner branch: Shards of Style (grind a trim) -> *Fine Tuning* (tuner craft) -> Retrofit (restyle armor).
-- Knowledge branch: Apprentice (6) -> Well Traveled (10) -> *Master Trimmer* (15) -> **Seen It All** (18).
-- Needs custom triggers for the mod's actions (grind, write, tune, save) and the knowledge count.
+## Advancements (implemented 2026-11-24; tree = workbench Advancements tab v207)
+One "Trims Galore" tab, `data/trimsgalore/advancement/*.json` (30), deepslate background, titles in `lang/en_us.json`. Levels are no gates.
+Custom triggers (`advancement/TrimsGaloreTriggers`): `grind_dust` (styles/glow/special), `journal_save` (kind dust|design), `write_design`, `grind_trim`,
+`tune_dust` (action craft|modify), `knowledge_count` (min), `special_set` (style; worn-armor check every 10 ticks, no mixin).
+Vanilla: `inventory_changed` (template, journal, mortar, blank), `recipe_crafted` (Fresh Threads = the 18 dust_trim recipes; Copycat = copy recipe + written ingredient).
+Tests: `AdvancementDataTest` (JUnit: parents, lang keys), `AdvancementGameTests`.
 
 ## Open
 1. **Portal styles at 15:** the ingredients (Wither, End) are the real gate; 15 is reachable pre-End. Fine?
@@ -71,3 +67,6 @@ One "Trims Galore" tab (data-driven `data/trimsgalore/advancement/`), deepslate 
 - Timeline mockup: workbench Roadmap tab (v127); amber-outlined ingredients come from a later stage (none now).
 - User reviews the rework, then update the level table in `trimming-journal.md` and the affected recipe
   JSONs (data only; no code).
+
+## Balance pass (user, 2026-11-23, from the progression hours report)
+Pulsing/Twinkling/Magmatic 8, Echoing 11, Gateway 12, Voided 13, Trimming Station and its recipes (blank, copy, design) 9, Dust Tuner 10; stylish gem and special dust 0 (Oozing 6, glow 4 stay). Shard copy of a template costs 2 shards (grinding a glow trim returns 2). Tuner advanced options unlock with the tuner (user, 2026-11-23).

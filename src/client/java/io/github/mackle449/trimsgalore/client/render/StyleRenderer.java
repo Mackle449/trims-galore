@@ -1,5 +1,6 @@
 package io.github.mackle449.trimsgalore.client.render;
 
+import io.github.mackle449.trimsgalore.client.config.TrimsGaloreClientConfig;
 import io.github.mackle449.trimsgalore.client.render.overlay.OverlayMask;
 import io.github.mackle449.trimsgalore.client.render.overlay.TwinklingParams;
 import io.github.mackle449.trimsgalore.client.render.overlay.TwinklingMask;
@@ -172,41 +173,36 @@ public final class StyleRenderer {
 
 	/** As {@link #shiftedPalette(Optional, TrimPalette)} with the trim's params (pulsing {@code period_ticks}). */
 	public static TrimPalette shiftedPalette(Optional<Holder<TrimStyle>> style, Optional<StyleParams> params, TrimPalette palette) {
-		if (StyleSettings.effect(style, params).orElse(null) instanceof StyleEffect.Pulsing pulsing) {
-			if (pulsing.usesTimeline()) { // own curve or color stops: the tuner's timeline, half-tick steps like the rainbow
-				double t = Math.round(clientTime() / RAINBOW_PULSE_STEP) * RAINBOW_PULSE_STEP;
-				return SpecialPresets.rainbowPulse().timeline(palette, t, pulsing);
-			}
-			double time = clientTime();
-			long whole = (long) Math.floor(time);
-			return shiftPalette(palette, shift(pulsing, whole, (float) (time - whole)), pulsing.loop());
-		}
-		return palette;
+		return StyleSettings.effect(style, params).orElse(null) instanceof StyleEffect.Pulsing pulsing ? pulse(pulsing, palette) : palette;
 	}
 
-	/** The rainbow pulse's time step: half a tick, so the texture cache sees a bounded set of palettes per loop. */
+	/** One Pulsing effect's palette now: the timeline (half-tick steps) or the plain slide, on the client clock. */
+	private static TrimPalette pulse(StyleEffect.Pulsing pulsing, TrimPalette palette) {
+		if (pulsing.usesTimeline()) { // own curve or color stops: the tuner's timeline, half-tick steps so the texture cache stays bounded
+			double t = Math.round(clientTime() / RAINBOW_PULSE_STEP) * RAINBOW_PULSE_STEP;
+			return SpecialPresets.rainbowPulse().timeline(palette, t, pulsing);
+		}
+		double time = clientTime();
+		long whole = (long) Math.floor(time);
+		return shiftPalette(palette, shift(pulsing, whole, (float) (time - whole)), pulsing.loop());
+	}
+
+	/** The timeline's time step: half a tick, so the texture cache sees a bounded set of palettes per loop. */
 	public static final double RAINBOW_PULSE_STEP = 0.5;
 
 	/**
 	 * As {@link #shiftedPalette(Optional, TrimPalette)}, but a special Pulsing trim ({@code source} None on an
-	 * {@code special} style; {@code palette} is then its preset palette, {@link SpecialPresets#RAINBOW8}) pulses
-	 * through the rainbow preset ({@link RainbowPulse}) on the client clock, quantized to {@link #RAINBOW_PULSE_STEP}.
+	 * {@code special} style; {@code palette} is then its preset palette, {@link SpecialPresets#SPECIAL_PULSING}) pulses
+	 * through the preset's timeline ({@link SpecialPresets#specialPulsing}).
 	 */
 	public static TrimPalette pulsedPalette(Optional<Holder<TrimStyle>> style, PaletteSource source, TrimPalette palette) {
 		return pulsedPalette(style, Optional.empty(), source, palette);
 	}
 
-	/**
-	 * As {@link #pulsedPalette(Optional, PaletteSource, TrimPalette)} with the trim's params. The special rainbow pulse
-	 * has its own loop (tuner timeline data, step 3), so only the plain slide reads {@code period_ticks}.
-	 */
+	/** As {@link #pulsedPalette(Optional, PaletteSource, TrimPalette)} with the trim's params (applied over the preset). */
 	public static TrimPalette pulsedPalette(Optional<Holder<TrimStyle>> style, Optional<StyleParams> params, PaletteSource source,
 		TrimPalette palette) {
-		if (SpecialPresets.isSpecial(source, style) && style.get().value().effect() instanceof StyleEffect.Pulsing) {
-			double t = Math.round(clientTime() / RAINBOW_PULSE_STEP) * RAINBOW_PULSE_STEP;
-			return SpecialPresets.rainbowPulse().palette(palette, t);
-		}
-		return shiftedPalette(style, params, palette);
+		return StyleSettings.effect(source, style, params).orElse(null) instanceof StyleEffect.Pulsing pulsing ? pulse(pulsing, palette) : palette;
 	}
 
 	/** True if the style's effect pulses (palette shift), which GUI item renders must redraw every frame. */
@@ -279,17 +275,37 @@ public final class StyleRenderer {
 		return glow ? look.glowing() : look;
 	}
 
-	/** The client level's game time plus partial tick (0 without a level), or the test override. */
+	/** The time every style shows while trim effects are reduced: a static frame (pulsing at its own palette). */
+	public static final double REDUCED_TIME = 0;
+
+	/** Keeps the clock running while a singleplayer pause screen freezes game time ({@link PausableClock}). */
+	private static final PausableClock PAUSABLE = new PausableClock();
+
+	/**
+	 * The style clock: {@link #REDUCED_TIME} while trim effects are reduced; else the test override; else the client
+	 * level's game time plus partial tick, kept running through pause screens (advancement icons animate there), 0
+	 * without a level.
+	 */
 	public static double clientTime() {
+		if (reduced()) {
+			return REDUCED_TIME;
+		}
 		Double override = clockOverride;
 		if (override != null) {
 			return override;
 		}
 		Minecraft minecraft = Minecraft.getInstance();
 		if (minecraft.level == null) {
+			PAUSABLE.reset();
 			return 0;
 		}
-		return minecraft.level.getGameTime() + (double) minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+		double gameTime = minecraft.level.getGameTime() + (double) minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+		return PAUSABLE.time(gameTime, minecraft.isPaused(), net.minecraft.util.Util.getNanos());
+	}
+
+	/** True while the client option "reduce trim effects" is on ({@link TrimsGaloreClientConfig}). */
+	public static boolean reduced() {
+		return TrimsGaloreClientConfig.reduceEffects();
 	}
 
 	/** Pins the style clock to {@code ticks} (null restores the level clock). For client GameTests only. */
@@ -304,7 +320,8 @@ public final class StyleRenderer {
 	 */
 	public static Optional<OverlayMask> overlay(StyleEffect effect) {
 		return switch (effect) {
-			case StyleEffect.Twinkling twinkling -> Optional.of(new TwinklingMask(twinklingParams(twinkling)));
+			// Reduced effects: no sparkles (the trim draws as its palette).
+			case StyleEffect.Twinkling twinkling -> reduced() ? Optional.empty() : Optional.of(new TwinklingMask(twinklingParams(twinkling)));
 			case StyleEffect.Animated animated -> Optional.empty();
 			case StyleEffect.Pulsing pulsing -> Optional.empty();
 			case StyleEffect.EndPortal endPortal -> Optional.empty();

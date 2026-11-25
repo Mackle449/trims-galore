@@ -34,10 +34,10 @@ class JournalBookTest {
 		assertEquals(List.of(), problems);
 		assertEquals(List.of("journal", "dust", "shards", "styles", "station", "tuner", "extras"),
 			book.categories().stream().map(JournalBook.Category::id).toList());
-		assertEquals(List.of(3, 4, 3, 7, 4, 4, 1), book.categories().stream().map(c -> c.entries().size()).toList());
+		assertEquals(List.of(3, 3, 2, 8, 4, 5, 4), book.categories().stream().map(c -> c.entries().size()).toList());
 		JsonObject lang = resource("/assets/trimsgalore/lang/en_us.json");
 		for (JournalBook.Category c : book.categories()) {
-			for (String key : List.of(c.title(), c.flavor(), c.intro())) {
+			for (String key : List.of(c.title(), c.intro())) {
 				assertTrue(lang.has(key), "missing lang key " + key);
 			}
 			for (JournalBook.Entry e : c.entries()) {
@@ -45,7 +45,6 @@ class JournalBookTest {
 				for (Page p : e.pages()) {
 					if (p instanceof Page.Text t) {
 						assertTrue(lang.has(t.key()), "missing lang key " + t.key());
-						t.flavor().ifPresent(f -> assertTrue(lang.has(f), "missing lang key " + f));
 					}
 				}
 			}
@@ -67,7 +66,7 @@ class JournalBookTest {
 	@Test
 	void continuesParsesAndIsIgnoredOnTheFirstEntry() {
 		String entry = "\"icon\": \"minecraft:book\", \"title\": \"t\", \"pages\": [{\"type\": \"text\", \"text\": \"a\"}]";
-		String json = "{\"categories\": [{\"id\": \"c\", \"icon\": \"minecraft:book\", \"title\": \"t\", \"flavor\": \"f\", \"intro\": \"i\", \"entries\": ["
+		String json = "{\"categories\": [{\"id\": \"c\", \"icon\": \"minecraft:book\", \"title\": \"t\", \"intro\": \"i\", \"entries\": ["
 			+ "{\"id\": \"a\", \"continues\": true, " + entry + "},"
 			+ "{\"id\": \"b\", \"continues\": true, " + entry + "},"
 			+ "{\"id\": \"c\", \"continues\": false, " + entry + "},"
@@ -86,9 +85,9 @@ class JournalBookTest {
 	@Test
 	void levelsResolveFromTheSyncedLevels() {
 		KnowledgeLevels levels = new KnowledgeLevels(Map.of(Identifier.parse("trimsgalore:copy_trim_template"), 11),
-			Map.of(Identifier.parse("trimsgalore:slime"), 3), Optional.of(2), Optional.of(3),
+			Optional.of(3), Optional.of(2), Optional.of(3),
 			Map.of(Identifier.parse("trimsgalore:dust_tuner"), 12));
-		assertEquals(3, new JournalBook.Level(0, "style:slime").resolve(levels));
+		assertEquals(3, new JournalBook.Level(0, "styles").resolve(levels));
 		assertEquals(12, new JournalBook.Level(0, "feature:dust_tuner").resolve(levels));
 		assertEquals(11, new JournalBook.Level(0, "recipe:copy_trim_template").resolve(levels));
 		assertEquals(2, new JournalBook.Level(0, "glow").resolve(levels));
@@ -100,7 +99,7 @@ class JournalBookTest {
 	void badEntriesAndPagesAreSkippedNotThrown() {
 		String json = """
 			{"categories": [
-			 {"id": "ok", "icon": "minecraft:book", "title": "t", "flavor": "f", "intro": "i", "entries": [
+			 {"id": "ok", "icon": "minecraft:book", "title": "t", "intro": "i", "entries": [
 			  {"id": "good", "icon": "minecraft:book", "title": "t", "pages": [
 			    {"type": "text", "text": "a"}, {"type": "bogus"}, {"type": "spot"}, {"type": "recipe", "recipe": "trimsgalore:x"}]},
 			  {"id": "nopages", "icon": "minecraft:book", "title": "t", "pages": [{"type": "bogus"}]},
@@ -125,9 +124,9 @@ class JournalBookTest {
 	void badIdsEmptyPicsAndWrongTypesSkipOnlyTheirLevel() {
 		String json = """
 			{"categories": [
-			 {"id": "a", "icon": "Bad Id!", "title": "t", "flavor": "f", "intro": "i", "entries": []},
-			 {"id": "b", "icon": "minecraft:book", "title": "t", "flavor": "f", "intro": "i", "entries": "nope"},
-			 {"id": "c", "icon": "minecraft:book", "title": "t", "flavor": "f", "intro": "i", "entries": [
+			 {"id": "a", "icon": "Bad Id!", "title": "t", "intro": "i", "entries": []},
+			 {"id": "b", "icon": "minecraft:book", "title": "t", "intro": "i", "entries": "nope"},
+			 {"id": "c", "icon": "minecraft:book", "title": "t", "intro": "i", "entries": [
 			  {"id": "e1", "icon": "minecraft:book", "title": "t", "level": "style:Bad Id", "pages": [{"type": "text", "text": "a"}]},
 			  {"id": "e2", "icon": "minecraft:book", "icon_fallback": "X Y", "title": "t", "pages": [{"type": "text", "text": "a"}]},
 			  {"id": "e3", "icon": "minecraft:book", "title": "t", "pages": "x"},
@@ -180,13 +179,13 @@ class JournalBookTest {
 	private static final JournalBook.Pic PIC = new JournalBook.Pic(JournalBook.Pic.Kind.ITEM, Optional.of(Identifier.parse("minecraft:stick")),
 		Map.of(), List.of(), Optional.empty(), false);
 
-	private static List<Laid> layout(String body, Optional<String> flavor, Optional<JournalBook.Pic> pic) {
-		return JournalLayout.layout(List.of(new Page.Text("k", flavor, pic)), key -> key.equals("k") ? body : "A flavor line.", JournalBookTest::wrap);
+	private static List<Laid> layout(String body, Optional<JournalBook.Pic> pic) {
+		return JournalLayout.layout(List.of(new Page.Text("k", pic)), key -> body, JournalBookTest::wrap);
 	}
 
 	@Test
 	void longTextSplitsIntoThirteenThenFifteenLinePages() {
-		List<Laid> pages = layout(lines(40), Optional.empty(), Optional.empty());
+		List<Laid> pages = layout(lines(40), Optional.empty());
 		assertEquals(3, pages.size());
 		Laid.Lines first = (Laid.Lines) pages.get(0);
 		Laid.Lines second = (Laid.Lines) pages.get(1);
@@ -199,28 +198,25 @@ class JournalBookTest {
 	}
 
 	@Test
-	void flavorLinesComeFirstAndBlankParagraphsKeepASingleBlankLine() {
-		List<Laid> pages = JournalLayout.layout(List.of(new Page.Text("k", Optional.of("f"), Optional.empty())),
-			key -> key.equals("k") ? "one\n\ntwo" : "A flavor line.", JournalBookTest::wrap);
+	void blankParagraphsKeepASingleBlankLine() {
+		List<Laid> pages = JournalLayout.layout(List.of(new Page.Text("k", Optional.empty())), key -> "one\n\ntwo", JournalBookTest::wrap);
 		List<JournalLayout.Line> lines = ((Laid.Lines) pages.get(0)).lines();
-		assertEquals(List.of("A flavor line.", "", "one", "", "two"), lines.stream().map(JournalLayout.Line::text).toList());
-		assertTrue(lines.get(0).flavor());
-		assertFalse(lines.get(2).flavor());
+		assertEquals(List.of("one", "", "two"), lines.stream().map(JournalLayout.Line::text).toList());
 	}
 
 	@Test
 	void picFoldsUnderTheTextWhenThirtySixPixelsRemain() {
 		// Titled page, 3 lines: text ends at 36 + 33 = 69, 113 px remain: folds, 48 px wide (>= 58 remain).
-		Laid.Lines roomy = (Laid.Lines) layout(lines(3), Optional.empty(), Optional.of(PIC)).get(0);
+		Laid.Lines roomy = (Laid.Lines) layout(lines(3), Optional.of(PIC)).get(0);
 		assertTrue(roomy.pic().isPresent());
 		assertEquals(48, JournalLayout.foldSize(roomy.used()));
 		// 10 lines: ends at 146, 36 remain: folds exactly at the limit, 32 px.
-		List<Laid> tight = layout(lines(10), Optional.empty(), Optional.of(PIC));
+		List<Laid> tight = layout(lines(10), Optional.of(PIC));
 		assertEquals(1, tight.size());
 		assertTrue(((Laid.Lines) tight.get(0)).pic().isPresent());
 		assertEquals(32, JournalLayout.foldSize(((Laid.Lines) tight.get(0)).used()));
 		// 11 lines: ends at 157, 25 remain: the picture becomes its own spot page.
-		List<Laid> full = layout(lines(11), Optional.empty(), Optional.of(PIC));
+		List<Laid> full = layout(lines(11), Optional.of(PIC));
 		assertEquals(2, full.size());
 		assertTrue(((Laid.Lines) full.get(0)).pic().isEmpty());
 		assertTrue(full.get(1) instanceof Laid.Spot);
@@ -235,7 +231,7 @@ class JournalBookTest {
 
 	@Test
 	void recipeAndSpotPagesPassThroughAndTextAfterThemUsesPlainPages() {
-		List<Laid> pages = JournalLayout.layout(List.of(new Page.Recipe("r"), new Page.Text("k", Optional.empty(), Optional.empty()),
+		List<Laid> pages = JournalLayout.layout(List.of(new Page.Recipe("r"), new Page.Text("k", Optional.empty()),
 			new Page.Spot(PIC, Optional.of("cap"))), key -> lines(20), JournalBookTest::wrap);
 		assertTrue(pages.get(0) instanceof Laid.Recipe);
 		assertEquals(15, ((Laid.Lines) pages.get(1)).lines().size());
@@ -248,9 +244,9 @@ class JournalBookTest {
 		// Entries of 3, 40 and 2 lines: 1, 3 and 1 pages; each entry's first page uses the titled top.
 		var bodies = List.of(lines(3), lines(40), lines(2));
 		List<List<Page>> entries = List.of(
-			List.of(new Page.Text("e0", Optional.empty(), Optional.empty())),
-			List.of(new Page.Text("e1", Optional.empty(), Optional.empty())),
-			List.of(new Page.Text("e2", Optional.empty(), Optional.empty())));
+			List.of(new Page.Text("e0", Optional.empty())),
+			List.of(new Page.Text("e1", Optional.empty())),
+			List.of(new Page.Text("e2", Optional.empty())));
 		JournalLayout.Run run = JournalLayout.layoutRun(entries, key -> bodies.get(key.charAt(1) - '0'), JournalBookTest::wrap, l -> true);
 		assertEquals(5, run.pages().size());
 		assertEquals(List.of(0, 1, 4), run.starts());
@@ -267,8 +263,8 @@ class JournalBookTest {
 	@Test
 	void aLockedMiddleEntryIsLeftOutOfTheRun() {
 		JournalBook.Icon icon = new JournalBook.Icon(Identifier.parse("minecraft:book"), Optional.empty());
-		List<Page> pages = List.of(new Page.Text("k", Optional.empty(), Optional.empty()));
-		JournalBook.Category cat = new JournalBook.Category("c", icon, JournalBook.Level.ZERO, "t", "f", "i", List.of(
+		List<Page> pages = List.of(new Page.Text("k", Optional.empty()));
+		JournalBook.Category cat = new JournalBook.Category("c", icon, JournalBook.Level.ZERO, "t", "i", List.of(
 			new JournalBook.Entry("a", icon, JournalBook.Level.ZERO, "t", pages, false),
 			new JournalBook.Entry("b", icon, new JournalBook.Level(5, ""), "t", pages, true),
 			new JournalBook.Entry("c", icon, JournalBook.Level.ZERO, "t", pages, true)));
