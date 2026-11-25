@@ -108,6 +108,7 @@ public class VoidedClientGameTest implements FabricClientGameTest {
 			return BlockPos.containing(x, y, z);
 		});
 		hud(context, false);
+		context.runOnClient(mc -> VoidedRenderer.recordQuadStats = true);
 
 		// ---- worn: only trim pixels change; colored and special; two times differ ----
 		PixelImage untrimmed = wornShot(context, world, dir, "worn_untrimmed", stack -> stack);
