@@ -238,6 +238,28 @@ public class TunerGameTests {
 		helper.succeed();
 	}
 
+	/**
+	 * The client's layout packet path ({@link DustTunerMenu#requestLayout}), not {@code setLayout}: the first layout of a
+	 * fresh menu applies at once, a second within the rate limit waits and lands on a later tick. (The first one never
+	 * applied while the last-applied tick started at Long.MIN_VALUE: {@code now - MIN_VALUE} overflowed.)
+	 */
+	@GameTest
+	public void layoutPacketsReachTheSlotsFirstAtOnceThenRateLimited(GameTestHelper helper) {
+		ServerPlayer player = Knows.player(helper);
+		DustTunerMenu menu = tuner(helper, player);
+		List<Item> first = List.of(TrimsGaloreItems.STYLISH_GEM, Items.GOLD_INGOT, Items.LAPIS_LAZULI, Items.BLAZE_POWDER, Items.GLOW_INK_SAC);
+		menu.requestLayout(first, helper.getLevel().registryAccess());
+		helper.assertTrue(menu.layoutItems().equals(first), "first layout packet not applied: " + menu.layoutItems());
+		List<Item> second = List.of(TrimsGaloreItems.STYLISH_GEM, Items.GOLD_INGOT);
+		menu.requestLayout(second, helper.getLevel().registryAccess());
+		helper.assertTrue(menu.layoutItems().equals(first), "second layout applied inside the rate limit");
+		helper.runAfterDelay(6, () -> {
+			menu.broadcastChanges(); // a mock player doesn't tick its menu
+			helper.assertTrue(menu.layoutItems().equals(second), "pending layout never applied: " + menu.layoutItems());
+			helper.succeed();
+		});
+	}
+
 	@GameTest
 	public void aSpoofedFullLayoutThenAShortOneLosesNothing(GameTestHelper helper) {
 		ServerPlayer player = Knows.player(helper);

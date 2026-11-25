@@ -270,7 +270,8 @@ public class DustTunerMenu extends AbstractContainerMenu {
 	/** Server: ticks between two applied layout packets (a spam guard; the last one always lands). */
 	static final int LAYOUT_INTERVAL = 4;
 	private List<Item> pendingLayout;
-	private long lastLayoutTick = Long.MIN_VALUE;
+	/** Not Long.MIN_VALUE: {@code now - MIN_VALUE} overflows negative, so the first layout would never apply. */
+	private long lastLayoutTick = -LAYOUT_INTERVAL;
 
 	/**
 	 * Server, from the layout packet: an implausible layout is dropped; a valid one applies now, or at most every
