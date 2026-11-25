@@ -2,13 +2,12 @@
 	"type": "minecraft:crafting_shaped",
 	"category": "misc",
 	"pattern": [
-		" E ",
-		"EDE",
-		" E "
+		"DS",
+		"SD"
 	],
 	"key": {
-		"E": "trimsgalore:trim_shards",
-		"D": "minecraft:diamond"
+		"D": "minecraft:diamond",
+		"S": "trimsgalore:trim_shards"
 	},
 	"result": {
 		"id": "trimsgalore:stylish_gem"

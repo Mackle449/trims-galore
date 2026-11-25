@@ -1,6 +1,8 @@
 {
 	"values": [
 		"minecraft:deepslate",
-		"minecraft:cobbled_deepslate"
+		"minecraft:cobbled_deepslate",
+		"minecraft:cobblestone",
+		"minecraft:blackstone"
 	]
 }

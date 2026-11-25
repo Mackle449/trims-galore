@@ -11,8 +11,14 @@
 		},
 		"frame": "task",
 		"background": "minecraft:block/deepslate",
-		"show_toast": false,
+		"show_toast": true,
 		"announce_to_chat": false
+	},
+	"rewards": {
+		"recipes": [
+			"trimsgalore:trimming_journal",
+			"trimsgalore:mortar_and_pestle"
+		]
 	},
 	"criteria": {
 		"template": {

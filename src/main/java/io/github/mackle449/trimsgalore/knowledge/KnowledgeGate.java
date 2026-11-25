@@ -34,7 +34,7 @@ import net.minecraft.world.item.crafting.RecipeHolder;
  */
 public final class KnowledgeGate {
 	public static final Identifier TRIMMING_STATION = TrimsGalore.id("trimming_station");
-	/** Reserved for the Dust Tuner (not built yet). */
+	/** The Dust Tuner block's gate id (see {@code knowledge_levels.json}). */
 	public static final Identifier DUST_TUNER = TrimsGalore.id("dust_tuner");
 
 	/** At most one refusal message + sound per player per this many ticks. */

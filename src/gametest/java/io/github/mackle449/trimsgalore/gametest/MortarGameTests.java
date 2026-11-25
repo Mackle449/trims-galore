@@ -152,7 +152,7 @@ public class MortarGameTests {
 		helper.assertTrue(mortar.count() == 2 && mortar.progress() == 0 && drops(helper).isEmpty(), "refused grind changed the bowl");
 		var result = mortar.result(player);
 		helper.assertTrue(result instanceof MortarRules.Result.Refused r && r.key().equals(MortarRules.STYLE_EXACT), "result " + result);
-		// The block's grind reports the same refusal (the chat line it sends).
+		// The block's grind reports the same refusal (the action-bar line it sends).
 		helper.assertTrue(mortar.grind(helper.getLevel(), player) instanceof MortarRules.Result.Refused r2 && r2.key().equals(MortarRules.STYLE_EXACT), "grind");
 		helper.succeed();
 	}

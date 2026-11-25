@@ -6,6 +6,9 @@ import io.github.mackle449.trimsgalore.trim.TrimsGaloreComponents;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.function.Function;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.Style;
 import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
 import net.minecraft.core.Registry;
 import net.minecraft.core.component.DataComponents;
@@ -16,13 +19,16 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.component.ItemLore;
 import net.minecraft.world.item.component.TooltipDisplay;
 
 public final class TrimsGaloreItems {
 	public static final Item TRIMMING_DUST = register("trimming_dust", Item::new, new Item.Properties());
 	/** Places the mortar block, where every dust recipe happens ({@code MortarRules}); no durability. */
 	public static final Item MORTAR_AND_PESTLE =
-		register(Mortars.NAME, p -> new BlockItem(Mortars.BLOCK, p), new Item.Properties());
+		register(Mortars.NAME, p -> new BlockItem(Mortars.BLOCK, p), new Item.Properties().component(DataComponents.LORE,
+			new ItemLore(List.of(Component.translatable("item.trimsgalore.mortar_and_pestle.tooltip")
+				.withStyle(Style.EMPTY.withColor(ChatFormatting.GRAY).withItalic(false))))));
 
 	/** Only source: grinding a trim off armor at a grindstone (see {@code Grinding}). */
 	public static final Item TRIM_SHARDS = register("trim_shards", Item::new, new Item.Properties());

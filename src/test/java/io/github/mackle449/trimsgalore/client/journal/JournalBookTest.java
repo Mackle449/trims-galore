@@ -34,7 +34,7 @@ class JournalBookTest {
 		assertEquals(List.of(), problems);
 		assertEquals(List.of("journal", "dust", "shards", "styles", "station", "tuner", "extras"),
 			book.categories().stream().map(JournalBook.Category::id).toList());
-		assertEquals(List.of(3, 3, 2, 7, 4, 5, 4), book.categories().stream().map(c -> c.entries().size()).toList());
+		assertEquals(List.of(3, 3, 2, 8, 4, 5, 4), book.categories().stream().map(c -> c.entries().size()).toList());
 		JsonObject lang = resource("/assets/trimsgalore/lang/en_us.json");
 		for (JournalBook.Category c : book.categories()) {
 			for (String key : List.of(c.title(), c.intro())) {

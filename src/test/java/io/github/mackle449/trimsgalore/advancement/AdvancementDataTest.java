@@ -98,4 +98,41 @@ class AdvancementDataTest {
 		assertEquals("blend", t.getAsJsonObject("palette").get("type").getAsString());
 		assertEquals("minecraft:gold", t.getAsJsonObject("palette").getAsJsonArray("composition").get(0).getAsJsonObject().get("material").getAsString());
 	}
+
+	@Test
+	void rootToastsAndUnlocksTheJournalAndMortarRecipes() throws IOException {
+		JsonObject root = read(RESOURCES.resolve("data/trimsgalore/advancement/root.json"));
+		assertTrue(root.getAsJsonObject("display").get("show_toast").getAsBoolean(), "root toasts so players find the journal");
+		var recipes = root.getAsJsonObject("rewards").getAsJsonArray("recipes");
+		Set<String> ids = new HashSet<>();
+		recipes.forEach(e -> ids.add(e.getAsString()));
+		assertEquals(Set.of("trimsgalore:trimming_journal", "trimsgalore:mortar_and_pestle"), ids);
+		for (String id : ids) {
+			assertTrue(Files.exists(RESOURCES.resolve("data/trimsgalore/recipe/" + id.substring("trimsgalore:".length()) + ".json")), id);
+		}
+		JsonObject lang = read(RESOURCES.resolve("assets/trimsgalore/lang/en_us.json"));
+		assertTrue(lang.get("advancements.trimsgalore.root.description").getAsString().toLowerCase().contains("journal"));
+		assertEquals("Oozed", lang.get("advancements.trimsgalore.slime.title").getAsString());
+		assertTrue(lang.get("advancements.trimsgalore.slime.description").getAsString().contains("Oozing"));
+	}
+
+	@Test
+	void shardsPayOnePerGrindPlusOneForDesigns() throws IOException {
+		JsonObject shards = read(RESOURCES.resolve("data/trimsgalore/trimsgalore/shards.json"));
+		assertEquals(1, shards.get("base").getAsInt());
+		assertEquals(1, shards.get("design").getAsInt());
+		assertTrue(!shards.has("style") && !shards.has("glow"), "no style/glow bonus");
+	}
+
+	@Test
+	void stylishGemIsTwoDiamondsAndTwoShardsAndMortarStoneTakesFourBlocks() throws IOException {
+		JsonObject gem = read(RESOURCES.resolve("data/trimsgalore/recipe/stylish_gem.json"));
+		assertEquals("DS", gem.getAsJsonArray("pattern").get(0).getAsString());
+		assertEquals("SD", gem.getAsJsonArray("pattern").get(1).getAsString());
+		assertEquals("minecraft:diamond", gem.getAsJsonObject("key").get("D").getAsString());
+		assertEquals("trimsgalore:trim_shards", gem.getAsJsonObject("key").get("S").getAsString());
+		Set<String> stone = new HashSet<>();
+		read(RESOURCES.resolve("data/trimsgalore/tags/item/mortar_stone.json")).getAsJsonArray("values").forEach(e -> stone.add(e.getAsString()));
+		assertEquals(Set.of("minecraft:deepslate", "minecraft:cobbled_deepslate", "minecraft:cobblestone", "minecraft:blackstone"), stone);
+	}
 }

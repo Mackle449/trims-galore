@@ -108,14 +108,14 @@ public class KnowledgeGameTests {
 	}
 
 	@GameTest
-	public void mortarCraftsFromDeepslateAndCobbledDeepslate(GameTestHelper helper) {
-		for (Item stone : List.of(Items.DEEPSLATE, Items.COBBLED_DEEPSLATE)) {
+	public void mortarCraftsFromDeepslateCobblestoneAndBlackstone(GameTestHelper helper) {
+		for (Item stone : List.of(Items.DEEPSLATE, Items.COBBLED_DEEPSLATE, Items.COBBLESTONE, Items.BLACKSTONE)) {
 			ItemStack out = craft(helper, Knows.player(helper, 0), null, Items.FLINT, null, stone, Items.BOWL, stone, stone, stone, stone);
 			helper.assertTrue(out.is(TrimsGaloreItems.MORTAR_AND_PESTLE), stone + " gave " + out);
 		}
-		ItemStack black = craft(helper, Knows.player(helper, 0), null, Items.FLINT, null, Items.BLACKSTONE, Items.BOWL, Items.BLACKSTONE,
-			Items.BLACKSTONE, Items.BLACKSTONE, Items.BLACKSTONE);
-		helper.assertTrue(black.isEmpty(), "blackstone still crafts a mortar");
+		ItemStack mixed = craft(helper, Knows.player(helper, 0), null, Items.FLINT, null, Items.STONE, Items.BOWL, Items.STONE,
+			Items.STONE, Items.STONE, Items.STONE);
+		helper.assertTrue(mixed.isEmpty(), "plain stone crafts a mortar");
 		helper.succeed();
 	}
 

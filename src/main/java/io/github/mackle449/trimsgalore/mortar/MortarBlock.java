@@ -24,12 +24,12 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 /**
  * The mortar and pestle (no GUI). Use with an item: one goes into the bowl (only items some mortar recipe uses).
  * Use with an empty hand: grind one step ({@link MortarBlockEntity#grind}); sneaking takes the last item back out.
- * A refusal is one chat line saying why (at most one per second per player), and consumes nothing.
+ * A refusal is one action-bar line saying why (at most one per second per player), and consumes nothing.
  */
 public class MortarBlock extends Block implements EntityBlock {
 	private static final VoxelShape SHAPE = Block.box(3, 0, 3, 13, 6, 13);
 
-	/** At most one refusal chat line per player per this many ticks, so spam-clicking an invalid bowl doesn't flood chat. */
+	/** At most one refusal line per player per this many ticks, so spam-clicking an invalid bowl doesn't flood chat. */
 	static final int REFUSAL_COOLDOWN_TICKS = 20;
 	private static final Map<UUID, Long> LAST_REFUSAL = new ConcurrentHashMap<>();
 
@@ -75,7 +75,7 @@ public class MortarBlock extends Block implements EntityBlock {
 			if (mortar.insert(stack, player)) {
 				level.playSound(null, pos, SoundEvents.ITEM_FRAME_ADD_ITEM, SoundSource.BLOCKS, 0.6F, 1.2F);
 			} else {
-				player.sendSystemMessage(net.minecraft.network.chat.Component.translatable(MortarRules.FULL));
+				player.sendOverlayMessage(net.minecraft.network.chat.Component.translatable(MortarRules.FULL));
 			}
 		}
 		return InteractionResult.SUCCESS;
@@ -95,7 +95,7 @@ public class MortarBlock extends Block implements EntityBlock {
 			return InteractionResult.SUCCESS;
 		}
 		if (mortar.grind(server, player) instanceof MortarRules.Result.Refused refused && mayRefuse(player, server.getGameTime())) {
-			player.sendSystemMessage(refused.message());
+			player.sendOverlayMessage(refused.message());
 		}
 		return InteractionResult.SUCCESS;
 	}
