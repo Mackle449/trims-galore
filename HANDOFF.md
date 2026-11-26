@@ -29,14 +29,15 @@ Friends' playtest: CurseForge profile with a creative workshop world + survival 
   pause screens keep trim animation, Voided/Echoing allocations cut; #115 tab icon = written template, Runway Ready
   = netherite chestplate special Pulsing; #118/#119 root advancement = pick up a template. #121 Voided GUI icons
   animate on pause screens (strip time texel) and use slot grain at any atlas size.
-- 2026-11-25 #122 tuner bill slots fixed (lastLayoutTick overflow). #94 client GameTests flag blank screenshots.
-  #123 creative = full knowledge. #124 knowledge squares <= pattern count. #125 Trim Shards intro shortened (ran
-  off page; Styled Dust may too); workshop clears from ~.
+- 2026-11-25 #122 tuner bill slots fixed. #123 creative = full knowledge. #124 knowledge squares <= pattern count.
+  #126 enchanted trimmed armor: 1st grind = vanilla disenchant (trim kept, no shards), 2nd strips; curse-only strips.
+  #127 shard copy shaped ' T '/' B '/'S S' (needs crafting table). #128 journal text pass (user), no Special Dust
+  entry/bookmark, gem = plus ' D '/'S S'/' D ', Gateway example diamond, runClient --username Dev.
 ## Next
 1. Playtest packs (#120: playtest/datapacks, ./gradlew playtestPacks; /function playtest:workshop|unlock).
    Plan (user, 11-25): ship a premade creative world (saves/) in the profile export; release jar + clean import.
-   Jar built at #125 (build/libs, tests pass). Draft world run/saves/Trims Galore Workshop (0,-60,0) has the fixed
-   pack; user checks it in game (old trench?), then exports the profile and test-imports it on a clean install.
+   Jar built at #128 merge (build/libs, tests pass). World run/saves/Trims Galore Workshop (0,-60,0): trench filled;
+   before export clear inventory, then move players/ out (old copy: run/workshop-players-backup). Then export+import.
 2. In-game checks of unseen work (Museum tg_checklist). JEI later. Workbench v224: https://claude.ai/artifact/GYzpwdBMmn2zx4cJGn34gx
 ## Gotchas / don'ts
 - See `docs/claude/architecture.md` (data, wire ids, mixins, tests; <= 80 lines). Client GameTest screenshots live
