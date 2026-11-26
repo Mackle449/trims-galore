@@ -293,3 +293,10 @@ the game ports it exactly (pinned JUnit).
 Most texels use shades 0-2 (shades 3-7 barely show; no two-tone control); vivid colors unreachable (dyes as
 pigments?); no style combining (layer stack); glow all-or-nothing (per-shade glow); no set coordination (offset /
 wave across pieces); sparkle color can't be a free pick.
+
+## Future: Gateway texture alignment (user, 2026-11-25; unscheduled)
+A tuner advanced setting for how Gateway's `block/nether_portal` texture lines up on the trim (today: the fixed
+mapping from `LavaShading`/`animated_texture`). To discuss before mocking (workbench first): which controls
+(rotation 0/90/180/270, flip, offset, scale, swirl direction?), whether alignment is per face or continuous across
+the piece/set, and whether Magmatic gets the same setting. Needs an `animated_texture` param, tuner UI, pricing
+unchanged.
