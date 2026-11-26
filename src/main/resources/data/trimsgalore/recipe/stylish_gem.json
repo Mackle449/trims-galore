@@ -2,8 +2,9 @@
 	"type": "minecraft:crafting_shaped",
 	"category": "misc",
 	"pattern": [
-		"DS",
-		"SD"
+		" D ",
+		"S S",
+		" D "
 	],
 	"key": {
 		"D": "minecraft:diamond",

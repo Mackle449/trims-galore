@@ -12,6 +12,13 @@ loom {
 			sourceSet sourceSets.client
 		}
 	}
+
+	runs {
+		client {
+			// Fixed dev name: a random one is a new player (new UUID) per launch, so first-join rewards repeat.
+			programArgs "--username", "Dev"
+		}
+	}
 }
 
 fabricApi {

@@ -304,7 +304,7 @@
        "pic": {
         "kind": "armor",
         "materials": {
-         "amethyst": 1
+         "diamond": 1
         },
         "style": "gateway"
        }
@@ -335,18 +335,6 @@
       {
        "type": "recipe",
        "recipe": "trimsgalore:mortar/style/voided"
-      }
-     ]
-    },
-    {
-     "id": "special",
-     "title": "screen.trimsgalore.journal.book.styles.special",
-     "icon": "trimsgalore:stylish_gem",
-     "level": "special",
-     "pages": [
-      {
-       "type": "text",
-       "text": "screen.trimsgalore.journal.book.styles.special.0"
       }
      ]
     }

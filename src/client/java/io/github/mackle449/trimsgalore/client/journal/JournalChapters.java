@@ -167,7 +167,7 @@ final class JournalChapters {
 			out.put("trimsgalore:mortar/style/twinkling", styled("twinkling", TrimMaterials.LAPIS));
 			out.put("trimsgalore:mortar/style/magmatic", styled("magmatic", TrimMaterials.REDSTONE));
 			out.put("trimsgalore:mortar/style/echoing", styled("echoing", TrimMaterials.AMETHYST));
-			out.put("trimsgalore:mortar/style/gateway", styled("gateway", TrimMaterials.AMETHYST));
+			out.put("trimsgalore:mortar/style/gateway", styled("gateway", TrimMaterials.DIAMOND));
 			out.put("trimsgalore:mortar/style/voided", styled("voided", TrimMaterials.DIAMOND));
 			out.put("trimsgalore:trimming_station", station());
 			out.put("trimsgalore:blank_trim_template", blank());
