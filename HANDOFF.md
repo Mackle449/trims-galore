@@ -1,5 +1,5 @@
 # Handoff
-_Updated: 2026-11-25 - at most 45 lines; update in place, don't append._
+_Updated: 2026-11-26 - at most 45 lines; update in place, don't append._
 
 ## Goal right now
 Friends' playtest: CurseForge profile with a creative workshop world + survival world (user, 2026-11-25).
@@ -32,12 +32,12 @@ Friends' playtest: CurseForge profile with a creative workshop world + survival 
   #126 enchanted trimmed armor: 1st grind = vanilla disenchant (trim kept, no shards), 2nd strips; curse-only strips.
   #127 shard copy shaped ' T '/' B '/'S S' (needs crafting table). #128 journal text pass (user), no Special Dust
   entry/bookmark, gem = plus (#129 journal picture too), Gateway example diamond, runClient --username Dev.
+- 2026-11-26 #130 journal items >16 px via ScaledGuiItems. Profile exported + import tested; jar predates #130.
 ## Next
-1. Playtest packs (#120: playtest/datapacks, ./gradlew playtestPacks; /function playtest:workshop|unlock).
-   Plan (user, 11-25): ship a premade creative world (saves/) in the profile export; release jar + clean import.
-   Release jar built at #129 (build/libs, tests pass). World run/saves/Trims Galore Workshop (0,-60,0): trench filled;
-   before export clear inventory, then move players/ out (old copy: run/workshop-players-backup). Then export+import.
+1. Playtest shipped: CurseForge profile export `curseforge/minecraft/Instances/Trims Galore Playtest/` (jar+world
+   in overrides). For friends to get #130: rebuild jar, swap into profile mods/, re-export.
 2. In-game checks of unseen work (Museum tg_checklist). JEI later. Workbench v224: https://claude.ai/artifact/GYzpwdBMmn2zx4cJGn34gx
+3. Stretch (unscheduled): trim looks on banners/wool/beds/sheep (`stretch-dyeables.md`); Gateway alignment (`dust-tuner.md`).
 ## Gotchas / don'ts
 - See `docs/claude/architecture.md` (data, wire ids, mixins, tests; <= 80 lines). Client GameTest screenshots live
   in the worker's worktree (removed at merge): review first.
