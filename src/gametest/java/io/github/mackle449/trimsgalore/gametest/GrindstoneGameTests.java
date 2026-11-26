@@ -10,6 +10,7 @@ import io.github.mackle449.trimsgalore.trim.TrimDesign;
 import io.github.mackle449.trimsgalore.trim.TrimStyle;
 import io.github.mackle449.trimsgalore.trim.TrimsGaloreComponents;
 import io.github.mackle449.trimsgalore.trim.TrimsGaloreTrim;
+import java.util.Objects;
 import java.util.Optional;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
@@ -120,23 +121,61 @@ public class GrindstoneGameTests {
 	}
 
 	@GameTest
-	public void enchantedTrimmedPieceKeepsVanillaDisenchantAndLosesTrim(GameTestHelper helper) {
+	public void enchantedTrimmedPieceTakesTwoGrinds(GameTestHelper helper) {
+		var enchantments = helper.getLevel().registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
 		for (boolean custom : new boolean[] {false, true}) {
 			ServerPlayer player = Knows.player(helper, 0);
-			ItemStack untrimmed = enchanted(helper, new ItemStack(Items.DIAMOND_CHESTPLATE));
-			ItemStack vanilla = menu(helper, player, untrimmed.copy(), ItemStack.EMPTY).getSlot(GrindstoneMenu.RESULT_SLOT).getItem().copy();
-			ItemStack trimmed = custom ? customTrimmed(helper, untrimmed.copy(), false, false, false) : vanillaTrimmed(helper, untrimmed.copy());
-			GrindstoneMenu menu = menu(helper, player, trimmed, ItemStack.EMPTY);
-			ItemStack result = menu.getSlot(GrindstoneMenu.RESULT_SLOT).getItem();
-			helper.assertTrue(!result.isEmpty() && trimless(result), "custom=" + custom + " result " + result);
-			ItemEnchantments kept = result.get(DataComponents.ENCHANTMENTS);
-			helper.assertTrue(kept != null && kept.equals(vanilla.get(DataComponents.ENCHANTMENTS)) && kept.size() == 1,
-				"custom=" + custom + " enchantments " + kept + " vs vanilla " + vanilla.get(DataComponents.ENCHANTMENTS));
-			helper.assertTrue(ItemStack.isSameItemSameComponents(result, vanilla) || result.getDamageValue() == vanilla.getDamageValue(),
-				"result differs from vanilla beyond the trim");
-			menu.clicked(GrindstoneMenu.RESULT_SLOT, 0, ContainerInput.PICKUP, player);
-			helper.assertTrue(shards(player) == 1, "custom=" + custom + " shards " + shards(player));
+			ItemStack piece = new ItemStack(Items.DIAMOND_CHESTPLATE);
+			piece.enchant(enchantments.getOrThrow(Enchantments.PROTECTION), 2);
+			piece = custom ? customTrimmed(helper, piece, false, false, false) : vanillaTrimmed(helper, piece);
+
+			GrindstoneMenu first = menu(helper, player, piece.copy(), ItemStack.EMPTY);
+			first.clicked(GrindstoneMenu.RESULT_SLOT, 0, ContainerInput.PICKUP, player);
+			ItemStack once = first.getCarried().copy();
+			helper.assertTrue(once.is(Items.DIAMOND_CHESTPLATE) && once.getEnchantments().isEmpty(),
+				"custom=" + custom + " first grind gave " + once);
+			helper.assertTrue(Objects.equals(once.get(DataComponents.TRIM), piece.get(DataComponents.TRIM))
+				&& Objects.equals(once.get(TrimsGaloreComponents.TRIM), piece.get(TrimsGaloreComponents.TRIM)),
+				"custom=" + custom + " first grind changed the trim: " + once);
+			helper.assertTrue(shards(player) == 0, "custom=" + custom + " first grind shards " + shards(player));
+
+			GrindstoneMenu second = menu(helper, player, once, ItemStack.EMPTY);
+			second.clicked(GrindstoneMenu.RESULT_SLOT, 0, ContainerInput.PICKUP, player);
+			ItemStack twice = second.getCarried();
+			helper.assertTrue(twice.is(Items.DIAMOND_CHESTPLATE) && trimless(twice), "custom=" + custom + " second grind gave " + twice);
+			helper.assertTrue(shards(player) == 1, "custom=" + custom + " second grind shards " + shards(player));
 		}
+		helper.succeed();
+	}
+
+	@GameTest
+	public void cursedAndEnchantedTrimmedPieceKeepsCurseAndTrimOnFirstGrind(GameTestHelper helper) {
+		ServerPlayer player = Knows.player(helper, 0);
+		ItemStack untrimmed = enchanted(helper, new ItemStack(Items.DIAMOND_CHESTPLATE));
+		ItemStack vanilla = menu(helper, player, untrimmed.copy(), ItemStack.EMPTY).getSlot(GrindstoneMenu.RESULT_SLOT).getItem().copy();
+		GrindstoneMenu menu = menu(helper, player, vanillaTrimmed(helper, untrimmed.copy()), ItemStack.EMPTY);
+		ItemStack result = menu.getSlot(GrindstoneMenu.RESULT_SLOT).getItem();
+		helper.assertTrue(ItemStack.isSameItemSameComponents(result, vanillaTrimmed(helper, vanilla.copy())),
+			"result differs from vanilla's disenchant plus the trim: " + result);
+		ItemEnchantments kept = result.get(DataComponents.ENCHANTMENTS);
+		helper.assertTrue(kept != null && kept.size() == 1, "enchantments " + kept);
+		menu.clicked(GrindstoneMenu.RESULT_SLOT, 0, ContainerInput.PICKUP, player);
+		helper.assertTrue(shards(player) == 0, "shards " + shards(player));
+		helper.succeed();
+	}
+
+	@GameTest
+	public void curseOnlyTrimmedPieceLosesTrimInOneGrind(GameTestHelper helper) {
+		var enchantments = helper.getLevel().registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
+		ServerPlayer player = Knows.player(helper, 0);
+		ItemStack piece = vanillaTrimmed(helper, new ItemStack(Items.DIAMOND_CHESTPLATE));
+		piece.enchant(enchantments.getOrThrow(Enchantments.BINDING_CURSE), 1);
+		GrindstoneMenu menu = menu(helper, player, piece, ItemStack.EMPTY);
+		menu.clicked(GrindstoneMenu.RESULT_SLOT, 0, ContainerInput.PICKUP, player);
+		ItemStack result = menu.getCarried();
+		helper.assertTrue(result.is(Items.DIAMOND_CHESTPLATE) && trimless(result), "result was " + result);
+		helper.assertTrue(result.getEnchantments().size() == 1, "curse lost: " + result.getEnchantments());
+		helper.assertTrue(shards(player) == 1, "shards " + shards(player));
 		helper.succeed();
 	}
 
