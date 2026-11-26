@@ -36,7 +36,7 @@ import net.minecraft.world.item.equipment.trim.TrimMaterials;
 
 /**
  * Screenshots of the trimming journal for review by eye at knowledge 18: the home contents, a chapter contents page,
- * entries (Echoing, Writing and Copying, Glowing Dust, Copying Templates), the saved-dust and saved-design pages and
+ * entries (Echoing, Voided, Writing and Copying, Glowing Dust, Copying Templates), the saved-dust and saved-design pages and
  * three saved-dust detail pages. The book is one continuous list of pages. Assertions are light: the item's use opens
  * a {@link JournalScreen}, the synced levels reach the client, the saved dust reaches the client, "Save held dust"
  * really saves on the server, the shots differ from one another, and real clicks walk the book (next from home reaches
@@ -136,6 +136,8 @@ public class JournalClientGameTest implements FabricClientGameTest {
 		PixelImage contents = shot(context, dir, "journal_home", s -> s.goHome());
 		shot(context, dir, "journal_chapter_styles", s -> s.goCategory("styles"));
 		shot(context, dir, "journal_entry_echoing", s -> s.goEntry("styles", "echoing"));
+		// Its enlarged example chestplate: stars as fine as a slot icon's.
+		shot(context, dir, "journal_entry_voided", s -> s.goEntry("styles", "voided"));
 		shot(context, dir, "journal_entry_write_1", s -> s.goEntry("station", "write"));
 		shot(context, dir, "journal_entry_write_2", s -> s.goSpread(s.position() + 1));
 		shot(context, dir, "journal_entry_saved_dusts", s -> s.goEntry("journal", "saved_dusts"));
