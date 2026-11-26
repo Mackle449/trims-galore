@@ -7,6 +7,7 @@ import io.github.mackle449.trimsgalore.client.journal.JournalLayout.Laid;
 import io.github.mackle449.trimsgalore.client.journal.JournalChapters.Recipe;
 import io.github.mackle449.trimsgalore.client.journal.JournalChapters.Slot;
 import io.github.mackle449.trimsgalore.client.render.BlendPaletteResolver;
+import io.github.mackle449.trimsgalore.client.render.ScaledGuiItems;
 import io.github.mackle449.trimsgalore.client.render.SpecialPresets;
 import io.github.mackle449.trimsgalore.item.TrimsGaloreItems;
 import io.github.mackle449.trimsgalore.journal.DeleteJournalDesignPayload;
@@ -481,7 +482,7 @@ public class JournalScreen extends Screen {
 		g.pose().scale(scale, scale);
 		int bx = (mx - left) / scale;
 		int by = (my - top) / scale;
-		Ctx c = new Ctx(g, bx, by);
+		Ctx c = new Ctx(g, bx, by, new ArrayList<>(), new ArrayList<>());
 		book(c);
 		int count = views().size();
 		View view = current();
@@ -505,14 +506,20 @@ public class JournalScreen extends Screen {
 				arrow(c, 284, 190, 1, hit(c, 282, 188, 16, 12, () -> goSpread(pos + 1)));
 			}
 		}
+		// The frame's one call for the enlarged items (see ScaledGuiItems), then whatever lies on top of them.
+		ScaledGuiItems.draw(g, c.enlarged);
+		c.veils.forEach(Runnable::run);
 		g.pose().popMatrix();
 		if (tip != null) {
 			g.setTooltipForNextFrame(tip, mx, my);
 		}
 	}
 
-	/** Drawing state for one frame: the graphics, and the mouse in book units. */
-	private record Ctx(GuiGraphicsExtractor g, int mx, int my) {
+	/**
+	 * Drawing state for one frame: the graphics, the mouse in book units, the items drawn larger than a slot (collected
+	 * in screen coordinates) and the drawing that has to cover them.
+	 */
+	private record Ctx(GuiGraphicsExtractor g, int mx, int my, List<ScaledGuiItems.Icon> enlarged, List<Runnable> veils) {
 	}
 
 	private boolean hit(Ctx c, int x, int y, int w, int h, Runnable action) {
@@ -616,6 +623,10 @@ public class JournalScreen extends Screen {
 
 	// ---- item and dust drawing ------------------------------------------------------------------------------------
 
+	/**
+	 * An item {@code size} book units square: 16, or a larger multiple of 16, which is rendered at its drawn size at the
+	 * end of the frame (vanilla's item atlas blown up would show Voided's stars as blocks).
+	 */
 	private void item(Ctx c, ItemStack stack, int x, int y, int size) {
 		if (stack.isEmpty()) {
 			return;
@@ -623,11 +634,7 @@ public class JournalScreen extends Screen {
 		if (size == 16) {
 			c.g.item(stack, x, y);
 		} else {
-			c.g.pose().pushMatrix();
-			c.g.pose().translate(x, y);
-			c.g.pose().scale(size / 16f, size / 16f);
-			c.g.item(stack, 0, 0);
-			c.g.pose().popMatrix();
+			c.enlarged.add(new ScaledGuiItems.Icon(stack, left + x * scale, top + y * scale, size / 16 * scale));
 		}
 	}
 
@@ -1054,7 +1061,7 @@ public class JournalScreen extends Screen {
 			fill(c, x, y + 47, 58, 1, RULE);
 			dustPreview(c, e, x + 13, y + 3, 32);
 			if (locked) {
-				fill(c, x + 13, y + 3, 32, 32, 0x99ECE1C4);
+				c.veils.add(() -> fill(c, x + 13, y + 3, 32, 32, 0x99ECE1C4));
 				lock(c, x + 49, y + 3, 0xFF6B4426);
 			}
 			String name = e.name();
