@@ -153,21 +153,20 @@ public class SpecialGameTests {
 	}
 
 	@GameTest
-	public void stylishGemRecipeIsTwoDiamondsAndTwoShardsDiagonal(GameTestHelper helper) {
+	public void stylishGemRecipeIsTwoDiamondsAndTwoShardsPlus(GameTestHelper helper) {
 		ItemStack shards = new ItemStack(TrimsGaloreItems.TRIM_SHARDS);
 		ItemStack diamond = new ItemStack(Items.DIAMOND);
-		CraftingInput good = CraftingInput.of(2, 2, List.of(diamond, shards, shards, diamond));
+		ItemStack e = ItemStack.EMPTY;
+		CraftingInput good = grid(e, diamond, e, shards, e, shards, e, diamond, e);
 		var holder = helper.getLevel().recipeAccess().getRecipeFor(RecipeType.CRAFTING, good, helper.getLevel()).orElse(null);
 		helper.assertTrue(holder != null, "gem recipe did not match");
 		ItemStack out = holder.value().assemble(good);
 		helper.assertTrue(out.is(TrimsGaloreItems.STYLISH_GEM) && out.getCount() == 1, "crafted " + out);
-		// Anywhere in the 3x3 grid works; the wrong mix does not craft.
-		helper.assertTrue(helper.getLevel().recipeAccess().getRecipeFor(RecipeType.CRAFTING,
-			grid(ItemStack.EMPTY, diamond, shards, ItemStack.EMPTY, shards, diamond), helper.getLevel()).isPresent(), "shifted recipe did not match");
-		CraftingInput wrong = CraftingInput.of(2, 2, List.of(diamond, diamond, shards, shards));
-		helper.assertTrue(helper.getLevel().recipeAccess().getRecipeFor(RecipeType.CRAFTING, wrong, helper.getLevel()).isEmpty(), "rows matched");
-		CraftingInput old = grid(ItemStack.EMPTY, shards, ItemStack.EMPTY, shards, diamond, shards, ItemStack.EMPTY, shards);
-		helper.assertTrue(helper.getLevel().recipeAccess().getRecipeFor(RecipeType.CRAFTING, old, helper.getLevel()).isEmpty(), "old plus recipe matched");
+		// The old diagonal and a swapped plus (shards top/bottom) do not craft.
+		CraftingInput diagonal = CraftingInput.of(2, 2, List.of(diamond, shards, shards, diamond));
+		helper.assertTrue(helper.getLevel().recipeAccess().getRecipeFor(RecipeType.CRAFTING, diagonal, helper.getLevel()).isEmpty(), "old diagonal matched");
+		CraftingInput swapped = grid(e, shards, e, diamond, e, diamond, e, shards, e);
+		helper.assertTrue(helper.getLevel().recipeAccess().getRecipeFor(RecipeType.CRAFTING, swapped, helper.getLevel()).isEmpty(), "swapped plus matched");
 		helper.succeed();
 	}
 

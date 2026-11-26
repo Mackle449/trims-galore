@@ -129,8 +129,7 @@ class AdvancementDataTest {
 	@Test
 	void stylishGemIsTwoDiamondsAndTwoShardsAndMortarStoneTakesFourBlocks() throws IOException {
 		JsonObject gem = read(RESOURCES.resolve("data/trimsgalore/recipe/stylish_gem.json"));
-		assertEquals("DS", gem.getAsJsonArray("pattern").get(0).getAsString());
-		assertEquals("SD", gem.getAsJsonArray("pattern").get(1).getAsString());
+		assertEquals(List.of(" D ", "S S", " D "), gem.getAsJsonArray("pattern").asList().stream().map(e -> e.getAsString()).toList());
 		assertEquals("minecraft:diamond", gem.getAsJsonObject("key").get("D").getAsString());
 		assertEquals("trimsgalore:trim_shards", gem.getAsJsonObject("key").get("S").getAsString());
 		Set<String> stone = new HashSet<>();
