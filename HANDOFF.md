@@ -31,11 +31,11 @@ Friends' playtest: CurseForge profile with a creative workshop world + survival 
 - 2026-11-25 #122 tuner bill slots fixed. #123 creative = full knowledge. #124 knowledge squares <= pattern count.
   #126 enchanted trimmed armor: 1st grind = vanilla disenchant (trim kept, no shards), 2nd strips; curse-only strips.
   #127 shard copy shaped ' T '/' B '/'S S' (needs crafting table). #128 journal text pass (user), no Special Dust
-  entry/bookmark, gem = plus ' D '/'S S'/' D ', Gateway example diamond, runClient --username Dev.
+  entry/bookmark, gem = plus (#129 journal picture too), Gateway example diamond, runClient --username Dev.
 ## Next
 1. Playtest packs (#120: playtest/datapacks, ./gradlew playtestPacks; /function playtest:workshop|unlock).
    Plan (user, 11-25): ship a premade creative world (saves/) in the profile export; release jar + clean import.
-   Jar built at #128 merge (build/libs, tests pass). World run/saves/Trims Galore Workshop (0,-60,0): trench filled;
+   Release jar built at #129 (build/libs, tests pass). World run/saves/Trims Galore Workshop (0,-60,0): trench filled;
    before export clear inventory, then move players/ out (old copy: run/workshop-players-backup). Then export+import.
 2. In-game checks of unseen work (Museum tg_checklist). JEI later. Workbench v224: https://claude.ai/artifact/GYzpwdBMmn2zx4cJGn34gx
 ## Gotchas / don'ts
