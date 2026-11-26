@@ -353,7 +353,8 @@ final class JournalChapters {
 				blocks.add(new ItemStack(Items.COBBLESTONE));
 			}
 			Slot shard = item(TrimsGaloreItems.TRIM_SHARDS);
-			return new Recipe(title("shard_copy"), Kind.CRAFT, grid(new Slot(templates), new Slot(blocks), shard, shard),
+			// The recipe's upside-down T: " T " / "SBS".
+			return new Recipe(title("shard_copy"), Kind.CRAFT, grid(Slot.EMPTY, new Slot(templates), Slot.EMPTY, shard, new Slot(blocks), shard),
 				templates.getFirst().copyWithCount(2), 0, note("shard_copy.note"), ItemStack.EMPTY,
 				templates.stream().map(t -> t.copyWithCount(2)).toList());
 		}

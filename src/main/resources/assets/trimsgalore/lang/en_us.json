@@ -221,7 +221,7 @@
 	"screen.trimsgalore.journal.book.extras.glow": "Glowing Dust",
 	"screen.trimsgalore.journal.book.extras.glow.0": "Put one dust and one glow ink sac in the mortar's bowl and grind with an empty hand: the trim shines at full brightness, even in the dark. The dust keeps its style.",
 	"screen.trimsgalore.journal.book.extras.copies": "Copying Templates",
-	"screen.trimsgalore.journal.book.extras.copies.0": "Any armor trim template can be copied with trim shards. Put a template, the block shown on the next page and two trim shards together, anywhere in the crafting grid, and you get two templates back. Each template uses the block from its own vanilla copy recipe.",
+	"screen.trimsgalore.journal.book.extras.copies.0": "Any armor trim template can be copied with trim shards. Craft an upside-down T: the template on top, and under it the block shown on the next page with a trim shard on either side. You get two templates back. Each template uses the block from its own vanilla copy recipe.",
 	"screen.trimsgalore.journal.book.extras.journal": "Making a Journal",
 	"screen.trimsgalore.journal.book.extras.journal.0": "A book and any armor trim template make a trimming journal. Your knowledge and saved items belong to you, not to the book, so a lost journal costs only another book and template.",
 	"screen.trimsgalore.journal.book.extras.title": "Extras",
