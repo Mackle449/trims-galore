@@ -36,8 +36,8 @@ class JournalChaptersTest {
 			}
 			assertEquals("minecraft:crafting_shaped", recipe.get("type").getAsString(), e.getKey());
 			JsonArray pattern = recipe.getAsJsonArray("pattern");
-			assertEquals(List.of(" T ", "SBS"), pattern.asList().stream().map(JsonElement::getAsString).toList(),
-				"the page draws this upside-down T: " + e.getKey());
+			assertEquals(List.of(" T ", " B ", "S S"), pattern.asList().stream().map(JsonElement::getAsString).toList(),
+				"the page draws this layout: " + e.getKey());
 			JsonObject key = recipe.getAsJsonObject("key");
 			assertEquals("minecraft:" + e.getKey() + "_armor_trim_smithing_template", key.get("T").getAsString());
 			assertEquals("minecraft:" + e.getValue(), first(key.get("B")), "block of " + e.getKey());

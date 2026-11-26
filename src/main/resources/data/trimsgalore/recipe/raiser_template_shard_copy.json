@@ -3,7 +3,8 @@
 	"category": "misc",
 	"pattern": [
 		" T ",
-		"SBS"
+		" B ",
+		"S S"
 	],
 	"key": {
 		"T": "minecraft:raiser_armor_trim_smithing_template",
