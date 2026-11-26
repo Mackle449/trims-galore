@@ -34,16 +34,14 @@ class JournalChaptersTest {
 			try (Reader in = Files.newBufferedReader(file)) {
 				recipe = JsonParser.parseReader(in).getAsJsonObject();
 			}
-			JsonArray ingredients = recipe.getAsJsonArray("ingredients");
-			assertEquals("minecraft:" + e.getKey() + "_armor_trim_smithing_template", ingredients.get(0).getAsString());
-			assertEquals("minecraft:" + e.getValue(), first(ingredients.get(1)), "block of " + e.getKey());
-			long shards = 0;
-			for (JsonElement ingredient : ingredients) {
-				if (!ingredient.isJsonArray() && ingredient.getAsString().equals("trimsgalore:trim_shards")) {
-					shards++;
-				}
-			}
-			assertEquals(2, shards, "shard copies take two trim shards (the page shows two): " + e.getKey());
+			assertEquals("minecraft:crafting_shaped", recipe.get("type").getAsString(), e.getKey());
+			JsonArray pattern = recipe.getAsJsonArray("pattern");
+			assertEquals(List.of(" T ", " B ", "S S"), pattern.asList().stream().map(JsonElement::getAsString).toList(),
+				"the page draws this layout: " + e.getKey());
+			JsonObject key = recipe.getAsJsonObject("key");
+			assertEquals("minecraft:" + e.getKey() + "_armor_trim_smithing_template", key.get("T").getAsString());
+			assertEquals("minecraft:" + e.getValue(), first(key.get("B")), "block of " + e.getKey());
+			assertEquals("trimsgalore:trim_shards", key.get("S").getAsString(), e.getKey());
 			assertEquals(2, recipe.getAsJsonObject("result").get("count").getAsInt());
 		}
 	}

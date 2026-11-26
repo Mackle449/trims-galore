@@ -1,12 +1,16 @@
 {
-	"type": "minecraft:crafting_shapeless",
+	"type": "minecraft:crafting_shaped",
 	"category": "misc",
-	"ingredients": [
-		"minecraft:wild_armor_trim_smithing_template",
-		"minecraft:mossy_cobblestone",
-		"trimsgalore:trim_shards",
-		"trimsgalore:trim_shards"
+	"pattern": [
+		" T ",
+		" B ",
+		"S S"
 	],
+	"key": {
+		"T": "minecraft:wild_armor_trim_smithing_template",
+		"B": "minecraft:mossy_cobblestone",
+		"S": "trimsgalore:trim_shards"
+	},
 	"result": {
 		"id": "minecraft:wild_armor_trim_smithing_template",
 		"count": 2
