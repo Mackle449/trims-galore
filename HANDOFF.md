@@ -27,8 +27,7 @@ Friends' playtest: CurseForge profile with a creative workshop world + survival 
 - 2026-11-24 #114 styles one group at 6 ("styles": 6 int); #116 tuner/station QoL (tooltips, locked styles/glow,
   load keeps undo, Ctrl+Z/Y, Design N, Pieces tooltip); #117 /trimsgalore_client effects on|off (reduce effects),
   pause screens keep trim animation, Voided/Echoing allocations cut; #115 tab icon = written template, Runway Ready
-  = netherite chestplate special Pulsing; #118/#119 root advancement = pick up a template. #121 Voided GUI icons
-  animate on pause screens (strip time texel) and use slot grain at any atlas size.
+  = netherite chestplate special Pulsing; #118/#119 root advancement = template pickup; #121 Voided GUI icons animate.
 - 2026-11-25 #122 tuner bill slots fixed. #123 creative = full knowledge. #124 knowledge squares <= pattern count.
   #126 enchanted trimmed armor: 1st grind = vanilla disenchant (trim kept, no shards), 2nd strips; curse-only strips.
   #127 shard copy shaped ' T '/' B '/'S S' (needs crafting table). #128 journal text pass (user), no Special Dust
