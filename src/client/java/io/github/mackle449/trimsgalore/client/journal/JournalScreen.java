@@ -612,15 +612,6 @@ public class JournalScreen extends Screen {
 
 	private void book(Ctx c) {
 		c.g.blit(RenderPipelines.GUI_TEXTURED, SPREAD, 14, 5, 0, 0, 292, 204, 292, 204, 292, 204);
-		// The bookmark returns to the contents.
-		boolean hot = hit(c, 274, 2, 10, 22, this::goHome);
-		int ribbon = hot ? 0xFF49C3C3 : 0xFF1F95B2;
-		fill(c, 274, 2, 10, 16, ribbon);
-		for (int i = 0; i < 5; i++) {
-			fill(c, 274 + i, 18 + i, 1, 1, ribbon);
-			fill(c, 283 - i, 18 + i, 1, 1, ribbon);
-		}
-		fill(c, 274, 2, 10, 1, 0xFF12596D);
 	}
 
 	// ---- item and dust drawing ------------------------------------------------------------------------------------
