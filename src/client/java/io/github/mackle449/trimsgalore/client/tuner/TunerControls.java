@@ -90,6 +90,11 @@ public final class TunerControls {
 		}
 	}
 
+	/** The one "shade range" row of every style that spans the palette between two shades (either order). */
+	private static ShadePair shadeRange(String a, String b) {
+		return new ShadePair(a, b, "shade_range");
+	}
+
 	private static Choice word(String w) {
 		return new Choice(new Value.Text(w), w);
 	}
@@ -130,19 +135,18 @@ public final class TunerControls {
 			case StyleEffect.Magmatic m -> {
 				rows.add(new Cycle("source", "lava", List.of(word("flow"), word("still"))));
 				rows.add(new Slider("speed", "speed", 0.25, 4, 0.25, 1));
-				rows.add(new Slider("lightest_shade", "lightest_shade", 0, 4, 1, 1));
-				rows.add(new Slider("darkest_shade", "darkest_shade", 2, 7, 1, 1));
+				rows.add(shadeRange("lightest_shade", "darkest_shade"));
 			}
 			case StyleEffect.AnimatedTexture a -> {
 				rows.add(new Slider("speed", "speed", 0.25, 4, 0.25, 1));
-				rows.add(new ShadePair("lightest_shade", "darkest_shade", "swirl_shades"));
+				rows.add(shadeRange("lightest_shade", "darkest_shade"));
 				rows.add(new Slider("light", "light_level", 0, 15, 1, 1));
 				rows.add(new Cycle("smoothing", "smoothing", List.of(num(1, "on"), num(0, "off"))));
 			}
 			case StyleEffect.EndPortal v -> {
 				rows.add(new Slider("brightness", "brightness", 0.5, 8, 0.05, 1));
 				rows.add(new Slider("star_speed", "star_speed", 0.25, 8, 0.25, 1));
-				rows.add(new ShadePair("nearest_shade", "farthest_shade", "layer_shades"));
+				rows.add(shadeRange("nearest_shade", "farthest_shade"));
 				rows.add(new Slider("layer_min", "layer_min", 1, 15, 1, 1));
 				rows.add(new Slider("layer_max", "layer_max", 1, 15, 1, 1));
 				rows.add(new Slider("star_scale", "star_scale", 0.25, 4, 0.05, 1));
