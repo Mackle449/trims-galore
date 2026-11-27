@@ -55,6 +55,14 @@
 				"armor"
 			],
 			"default": "screen"
+		},
+		"background": {
+			"type": "enum",
+			"values": [
+				"sky",
+				"end_sky"
+			],
+			"default": "sky"
 		}
 	},
 	"description": {

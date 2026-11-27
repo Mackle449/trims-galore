@@ -108,13 +108,13 @@ class VoidedColorsTest {
 	}
 
 	@Test
-	void starScaleUpToEightAndTheSpecialFlagRoundTripThroughTheStrip() {
+	void starScaleUpToEightAndTheBackgroundRoundTripThroughTheStrip() {
 		float[] colors = VoidedColors.layerColors(GOLD, vanilla, 2f);
 		for (float scale : new float[] {0.25f, 1f, 4f, 7.95f, 8f}) {
-			for (boolean special : new boolean[] {false, true}) {
-				int[] strip = VoidedColors.encode(VoidedColors.withSettings(colors, 2f, true, scale, 3, 12, special));
+			for (StyleEffect.EndPortal.Background background : StyleEffect.EndPortal.Background.values()) {
+				int[] strip = VoidedColors.encode(VoidedColors.withSettings(colors, 2f, true, scale, 3, 12, background));
 				assertEquals(scale, VoidedColors.decodeScale(strip), 0.5 / VoidedColors.SCALE_SCALE + 1e-6, "scale " + scale);
-				assertEquals(special, VoidedColors.decodeSpecial(strip));
+				assertEquals(background, VoidedColors.decodeBackground(strip));
 				assertEquals(2f, VoidedColors.decodeSpeed(strip));
 				assertEquals(3, VoidedColors.decodeLayerMin(strip));
 				assertEquals(12, VoidedColors.decodeLayerMax(strip));
@@ -122,15 +122,16 @@ class VoidedColorsTest {
 		}
 		assertEquals(8f, StyleEffect.EndPortal.MAX_STAR_SCALE);
 		assertTrue(StyleEffect.EndPortal.MAX_STAR_SCALE * VoidedColors.SCALE_SCALE <= 65535, "the maximum fits 16 bits");
-		assertFalse(VoidedColors.decodeSpecial(VoidedColors.encode(colors)), "a bare color array is a recolor");
+		assertEquals(StyleEffect.EndPortal.Background.SKY, VoidedColors.decodeBackground(VoidedColors.encode(colors)), "a bare color array");
 	}
 
 	@Test
-	void patchedShaderDecodesScaleAndGraysTheSkyUnlessSpecial() {
+	void patchedShaderDecodesScaleAndGraysTheSkyUnlessEndSky() {
 		String patched = VoidedShaderPatch.patch(vanillaSource).orElseThrow();
 		assertTrue(patched.contains("return floor(t.r * 65280.0 + t.g * 255.0 + 0.5) / 4096.0;"), patched);
 		assertTrue(patched.contains("trimsgalore_sky(textureProj(Sampler0, trimsgalore_scaled(texProj0))).rgb"), patched);
-		assertTrue(patched.contains("if (texelFetch(Sampler2, ivec2(" + (VoidedColors.TEXELS + 2) + ", 0), 0).b > 0.5)"), patched);
+		assertTrue(patched.contains("if (int(texelFetch(Sampler2, ivec2(" + (VoidedColors.TEXELS + 2) + ", 0), 0).b * 255.0 + 0.5) == "
+			+ StyleEffect.EndPortal.Background.END_SKY.ordinal() + ")"), patched);
 		assertTrue(patched.contains("return vec4(vec3(dot(sky.rgb, vec3(0.2126, 0.7152, 0.0722))), sky.a);"), patched);
 		assertFalse(patched.contains("trimsgalore_sky(textureProj(Sampler1"), "the star texture is already gray");
 	}

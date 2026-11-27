@@ -1,6 +1,7 @@
 package io.github.mackle449.trimsgalore.client.render.voided;
 
 import io.github.mackle449.trimsgalore.client.render.BlendPaletteResolver;
+import io.github.mackle449.trimsgalore.trim.StyleEffect.EndPortal.Background;
 import io.github.mackle449.trimsgalore.trim.TrimPalette;
 import net.minecraft.util.ARGB;
 
@@ -9,9 +10,10 @@ import net.minecraft.util.ARGB;
  * {@code epTints}, v31): layer {@code i} takes palette shade {@code round(7 - i*7/15)} (back layers dark, front layers
  * light) in linear RGB, scaled so its strongest channel equals the strongest channel of vanilla's color for that
  * layer, times the style's {@code brightness}. (v29 matched luminance, which over-drove red palettes.) Vanilla's colors
- * give a recolor its intensity only, never its hue (user, 2026-11-26): a black shade is black, and the shader draws the
- * sky texture in gray ({@link #skyGray}). Special trims pass their preset palette (vanilla's colors normalized,
- * {@code SpecialPresets.voidedPalette}) and the strip's special flag, which keeps vanilla's purple sky. Pure.
+ * give a trim its intensity only, never its hue (user, 2026-11-26): a black shade is black, and on the standard
+ * {@code sky} background the shader draws the sky texture in gray ({@link #skyGray}); {@code end_sky} keeps vanilla's
+ * purple. Special trims are plain settings: the preset palette (vanilla's colors normalized,
+ * {@code SpecialPresets.voidedPalette}) on {@code end_sky}. Pure.
  */
 public final class VoidedColors {
 	/** Layer colors in vanilla's shader (the sky plus 15 star layers share 16 colors). */
@@ -27,11 +29,11 @@ public final class VoidedColors {
 	 * Texels in the whole strip: the colors, then two more carrying the style's per-draw settings (a texture instead of a
 	 * custom uniform, which a render type can't bind without a mixin): texel 32 = (star speed hi byte, anchor flag, 0),
 	 * texel 33 = (star speed lo byte, {@code layerMin - 1}, {@code 15 - layerMax}), texel 34 = (star scale hi byte, lo byte,
-	 * special flag), texel 35 = the time offset ({@link #TIME_TEXEL}). Speed is {@code round(v * 8192)} and scale
-	 * {@code round(v * 4096)} in 16 bits; the flags are 255 for "armor" and "special"; the layer range is stored as offsets
-	 * so the defaults (1 and 15) leave texels 32 and 33 as they were before the range existed. A color array of
-	 * {@link #LAYERS} x 3 floats means speed 1, screen, scale 1, layers 1-15, recolor; six more floats are speed, anchor,
-	 * scale, layer min, layer max and special (a 50-float array, from before scale, range and special, means their
+	 * background ordinal), texel 35 = the time offset ({@link #TIME_TEXEL}). Speed is {@code round(v * 8192)} and scale
+	 * {@code round(v * 4096)} in 16 bits; the flag is 255 for "armor"; the layer range is stored as offsets so the defaults
+	 * (1 and 15) leave texels 32 and 33 as they were before the range existed. A color array of {@link #LAYERS} x 3 floats
+	 * means speed 1, screen, scale 1, layers 1-15, background {@code sky}; six more floats are speed, anchor, scale, layer
+	 * min, layer max and background ordinal (a 50-float array, from before scale, range and background, means their
 	 * defaults).
 	 */
 	public static final int STRIP_TEXELS = TEXELS + 4;
@@ -46,7 +48,7 @@ public final class VoidedColors {
 	public static final double DAY_TICKS = 24000.0;
 	/** Star scale is stored as {@code round(scale * 4096)} in 16 bits (scale 1 is exact; the maximum, 8, gives 32768). */
 	public static final double SCALE_SCALE = 4096.0;
-	/** Rec.709 weights that turn a recolor's sky sample gray ({@link #skyGray}). */
+	/** Rec.709 weights that turn the sky sample gray on the {@code sky} background ({@link #skyGray}). */
 	static final double[] LUMA = {0.2126, 0.7152, 0.0722};
 	/** Star layers the shader loops over (1-based layer k = loop index + 1): the range 1-15 of {@code StyleEffect.EndPortal}. */
 	public static final int STAR_LAYERS = 15;
@@ -54,7 +56,7 @@ public final class VoidedColors {
 	public static final double SPEED_SCALE = 8192.0;
 	/** Floats in a color array that also carries the speed and anchor (from before scale and range existed). */
 	public static final int WITH_SPEED_ANCHOR = LAYERS * 3 + 2;
-	/** Floats in a color array that carries every setting: 48 colors, star speed, anchor (1 = armor), scale, layer min, layer max, special (1). */
+	/** Floats in a color array that carries every setting: 48 colors, star speed, anchor (1 = armor), scale, layer min, layer max, background ordinal. */
 	public static final int WITH_SETTINGS = LAYERS * 3 + 6;
 
 	private VoidedColors() {
@@ -129,8 +131,8 @@ public final class VoidedColors {
 		out[TEXELS] = ARGB.color(255, q >> 8, armor ? 255 : 0, 0);
 		out[TEXELS + 1] = ARGB.color(255, q & 0xFF, min - 1, STAR_LAYERS - max);
 		int s = (int) Math.round(Math.clamp(scale * SCALE_SCALE, 0.0, 65535.0));
-		boolean special = full && colors[LAYERS * 3 + 5] > 0.5f;
-		out[TEXELS + 2] = ARGB.color(255, s >> 8, s & 0xFF, special ? 255 : 0);
+		int background = full ? Math.clamp(Math.round(colors[LAYERS * 3 + 5]), 0, Background.values().length - 1) : 0;
+		out[TEXELS + 2] = ARGB.color(255, s >> 8, s & 0xFF, background);
 		out[TIME_TEXEL] = timeTexel(0);
 		return out;
 	}
@@ -157,13 +159,13 @@ public final class VoidedColors {
 		return (float) ((ARGB.red(texels[TEXELS + 2]) * 256 + ARGB.green(texels[TEXELS + 2])) / SCALE_SCALE);
 	}
 
-	/** True if a strip is a special trim's: the shader then keeps the sky texture's own colors. */
-	public static boolean decodeSpecial(int[] texels) {
-		return ARGB.blue(texels[TEXELS + 2]) > 127;
+	/** The background a strip carries (what the shader reads from texel 34's blue). */
+	public static Background decodeBackground(int[] texels) {
+		return Background.values()[ARGB.blue(texels[TEXELS + 2])];
 	}
 
 	/**
-	 * What a recolor's sky draws for a sky texture sample (0 to 1), so the palette alone sets the hue: the Rec.709-weighted
+	 * What the {@code sky} background draws for a sky texture sample (0 to 1), so the palette alone sets the hue: the Rec.709-weighted
 	 * sum of the texel as sampled, with no sRGB-to-linear step (the shader multiplies the sample by the layer color the
 	 * same way; workbench v227). The patched shader does the same ({@link VoidedShaderPatch}).
 	 */
@@ -196,25 +198,24 @@ public final class VoidedColors {
 		return withSettings(colors, starSpeed, armor, 1f, 1, STAR_LAYERS);
 	}
 
-	/** As below for a recolor (not special). */
+	/** As below on the standard {@code sky} background. */
 	public static float[] withSettings(float[] colors, float starSpeed, boolean armor, float starScale, int layerMin, int layerMax) {
-		return withSettings(colors, starSpeed, armor, starScale, layerMin, layerMax, false);
+		return withSettings(colors, starSpeed, armor, starScale, layerMin, layerMax, Background.SKY);
 	}
 
 	/**
 	 * {@code colors} (48 floats) with the settings appended: star speed, anchor (true = armor), star scale, the star
-	 * layer range {@code layerMin}-{@code layerMax} (1-15; min above max draws only the sky) and whether the trim is
-	 * special (the sky keeps its own colors).
+	 * layer range {@code layerMin}-{@code layerMax} (1-15; min above max draws only the sky) and the background.
 	 */
 	public static float[] withSettings(float[] colors, float starSpeed, boolean armor, float starScale, int layerMin, int layerMax,
-		boolean special) {
+		Background background) {
 		float[] out = java.util.Arrays.copyOf(colors, WITH_SETTINGS);
 		out[LAYERS * 3] = starSpeed;
 		out[LAYERS * 3 + 1] = armor ? 1f : 0f;
 		out[LAYERS * 3 + 2] = starScale;
 		out[LAYERS * 3 + 3] = layerMin;
 		out[LAYERS * 3 + 4] = layerMax;
-		out[LAYERS * 3 + 5] = special ? 1f : 0f;
+		out[LAYERS * 3 + 5] = background.ordinal();
 		return out;
 	}
 

@@ -79,7 +79,8 @@ mockup and rejected: a pure gold palette priced as five materials.)
 - Voided (user, 2026-11-15; v99): standard brightness 2 (special too). Advanced: brightness (to 8), star speed,
   shade range (palette picker: nearest/farthest layer, standard 0/7, either order), star layers (1-15), stars fixed
   to the screen (standard) or to the armor. All kept, nothing added (user, 2026-11-15). Star scale goes to 8, and
-  recolors carry no end-portal colors (black shade = black, gray sky); only the special skin keeps them (user, 2026-11-26).
+  a black shade is black; advanced "background" = sky (standard, gray) / end sky (vanilla's colors, in the special preset,
+  pickable by anyone; palette-shade backgrounds: separate design, pending) (user, 2026-11-26).
 - Twinkling sparkle lift (user, 2026-11-15: "more apparent, especially on darker palettes like netherite"; v99):
   the sparkle color's OKLab L moves halfway to white (fixed 0.5; slider removed, user 2026-11-15). Netherite sparkle 90 -> 170.
 - Special Twinkling = opal (user, 2026-11-15; v101; replaced v100's glitter, which needed an extra setting): only

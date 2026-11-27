@@ -125,6 +125,7 @@ class SpecialPresetsTest {
 			{142, 255, 253}, {123, 242, 255}}, preset, 1);
 		StyleEffect.EndPortal settings = (StyleEffect.EndPortal) SpecialPresets.settings(new StyleEffect.EndPortal(0.5f));
 		assertEquals(SpecialPresets.VOIDED_BRIGHTNESS, settings.brightness());
+		assertEquals(StyleEffect.EndPortal.Background.END_SKY, settings.background(), "special Voided keeps vanilla's sky");
 		assertEquals(2f, StyleEffect.EndPortal.DEFAULT_BRIGHTNESS);
 		// Workbench pin taken at brightness 2 (the standard default); the special preset itself is 1 (user 2026-11-22).
 		float[] layers = VoidedColors.layerColors(preset, vanilla, StyleEffect.EndPortal.DEFAULT_BRIGHTNESS);

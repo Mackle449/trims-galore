@@ -503,12 +503,37 @@ public sealed interface StyleEffect {
 	/**
 	 * The end portal's starry sky (Voided): every trim texel shows vanilla's {@code end_portal} shader (read at
 	 * runtime), its 16 layer colors replaced by palette shades scaled to vanilla's peak channel per layer, times
-	 * {@code brightness} (default 2, up to 8). Special = a preset palette of vanilla's own layer colors at brightness 2
-	 * (client {@code SpecialPresets}). Screen-fixed, ignores world light, the trim's own shades ignored.
+	 * {@code brightness} (default 2, up to 8). Special = a preset palette of vanilla's own layer colors at brightness 1
+	 * on the {@code end_sky} background (client {@code SpecialPresets}). Screen-fixed, ignores world light, the trim's
+	 * own shades ignored.
 	 */
 	record EndPortal(float brightness, int nearestShade, int farthestShade, float starSpeed, float starScale, int layerMin,
-		int layerMax, Anchor anchor)
+		int layerMax, Anchor anchor, Background background)
 		implements StyleEffect {
+		/**
+		 * What shows behind the stars (tinted by the farthest layer's color): {@code sky} (standard: vanilla's end sky in
+		 * gray, so the palette alone sets the hue) or {@code end_sky} (vanilla's own colored end sky, the special preset's).
+		 * The ordinal rides in the client's color strip ({@code VoidedColors}): add new kinds at the end.
+		 */
+		public enum Background implements StringRepresentable {
+			SKY("sky"),
+			END_SKY("end_sky");
+
+			public static final Codec<Background> CODEC = StringRepresentable.fromEnum(Background::values);
+
+			private final String name;
+
+			Background(String name) {
+				this.name = name;
+			}
+
+			@Override
+			public String getSerializedName() {
+				return name;
+			}
+		}
+
+
 		/** What the stars hold still against: the {@code screen} (vanilla's portal, standard) or the {@code armor} piece. */
 		public enum Anchor implements StringRepresentable {
 			SCREEN("screen"),
@@ -550,7 +575,8 @@ public sealed interface StyleEffect {
 				: DataResult.error(() -> "brightness must be in (0, " + MAX_BRIGHTNESS + "], got " + v))
 				.optionalFieldOf("brightness", DEFAULT_BRIGHTNESS).forGetter(EndPortal::brightness),
 			Codec.intRange(0, 7).optionalFieldOf("nearest_shade", DEFAULT_NEAREST_SHADE).forGetter(EndPortal::nearestShade),
-			Codec.intRange(0, 7).optionalFieldOf("farthest_shade", DEFAULT_FARTHEST_SHADE).forGetter(EndPortal::farthestShade)
+			Codec.intRange(0, 7).optionalFieldOf("farthest_shade", DEFAULT_FARTHEST_SHADE).forGetter(EndPortal::farthestShade),
+			Background.CODEC.optionalFieldOf("background", Background.SKY).forGetter(EndPortal::background)
 		).apply(i, EndPortal::new));
 
 		public EndPortal {
@@ -560,15 +586,21 @@ public sealed interface StyleEffect {
 			require(layerMin >= 1 && layerMin <= STAR_LAYERS, "layer_min must be 1-" + STAR_LAYERS + ", got " + layerMin);
 			require(layerMax >= 1 && layerMax <= STAR_LAYERS, "layer_max must be 1-" + STAR_LAYERS + ", got " + layerMax);
 			require(anchor != null, "anchor must be set");
+			require(background != null, "background must be set");
 			require(validBrightness(brightness), "brightness must be in (0, " + MAX_BRIGHTNESS + "], got " + brightness);
 			require(nearestShade >= 0 && nearestShade <= 7, "nearest_shade must be 0-7, got " + nearestShade);
 			require(farthestShade >= 0 && farthestShade <= 7, "farthest_shade must be 0-7, got " + farthestShade);
 		}
 
-		/** The given brightness and layer shades at vanilla speed and scale, all layers, anchored to the screen. */
-		public EndPortal(float brightness, int nearestShade, int farthestShade) {
+		/** The given brightness, layer shades and background at vanilla speed and scale, all layers, anchored to the screen. */
+		public EndPortal(float brightness, int nearestShade, int farthestShade, Background background) {
 			this(brightness, nearestShade, farthestShade, DEFAULT_STAR_SPEED, DEFAULT_STAR_SCALE, DEFAULT_LAYER_MIN,
-				DEFAULT_LAYER_MAX, Anchor.SCREEN);
+				DEFAULT_LAYER_MAX, Anchor.SCREEN, background);
+		}
+
+		/** As above on the standard {@code sky} background. */
+		public EndPortal(float brightness, int nearestShade, int farthestShade) {
+			this(brightness, nearestShade, farthestShade, Background.SKY);
 		}
 
 		/** The given brightness at the standard layer shades (0 nearest, 7 farthest). */

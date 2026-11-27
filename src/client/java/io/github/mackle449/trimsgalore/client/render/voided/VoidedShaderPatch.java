@@ -1,5 +1,6 @@
 package io.github.mackle449.trimsgalore.client.render.voided;
 
+import io.github.mackle449.trimsgalore.trim.StyleEffect.EndPortal.Background;
 import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -7,7 +8,7 @@ import java.util.regex.Pattern;
 /**
  * Turns vanilla's {@code rendertype_end_portal} fragment shader, read from the client's resources at runtime (this
  * repo never contains it), into Voided's: the {@code COLORS} constant becomes a lookup into a color texture bound as
- * {@code Sampler2} ({@link VoidedColors#encode}), the sky sample turns gray unless the strip says special, and star
+ * {@code Sampler2} ({@link VoidedColors#encode}), the sky sample turns gray unless the strip says {@code end_sky}, and star
  * speed, scale and layer range come from the same strip; everything else is vanilla's. Pure; the patch fails (empty) if
  * the source no longer has the shape it expects, and the caller then draws the trim unstyled.
  */
@@ -72,18 +73,20 @@ public final class VoidedShaderPatch {
 		""".formatted(COLORS_SAMPLER, VoidedColors.TEXELS + 2, VoidedColors.SCALE_SCALE, VoidedColors.TEXELS + 1, VoidedColors.STAR_LAYERS);
 
 	/**
-	 * The sky sample: vanilla's {@code end_sky} is purple, so a recolor takes only its weighted gray ({@link
-	 * VoidedColors#skyGray}) and the palette sets the hue; a special strip (texel 34, blue) keeps the texture's colors.
+	 * The sky sample, by the strip's background (texel 34, blue): vanilla's end sky texture is purple, so {@code sky}
+	 * takes only its weighted gray ({@link VoidedColors#skyGray}) and the palette sets the hue; {@code end_sky} keeps the
+	 * texture's colors.
 	 */
 	private static final String SKY_FUNCTION = """
 
 		vec4 trimsgalore_sky(vec4 sky) {
-		    if (texelFetch(%1$s, ivec2(%2$d, 0), 0).b > 0.5) {
+		    if (int(texelFetch(%1$s, ivec2(%2$d, 0), 0).b * 255.0 + 0.5) == %6$d) {
 		        return sky;
 		    }
 		    return vec4(vec3(dot(sky.rgb, vec3(%3$s, %4$s, %5$s))), sky.a);
 		}
-		""".formatted(COLORS_SAMPLER, VoidedColors.TEXELS + 2, VoidedColors.LUMA[0], VoidedColors.LUMA[1], VoidedColors.LUMA[2]);
+		""".formatted(COLORS_SAMPLER, VoidedColors.TEXELS + 2, VoidedColors.LUMA[0], VoidedColors.LUMA[1], VoidedColors.LUMA[2],
+			Background.END_SKY.ordinal());
 
 	private static final Pattern STAR_LOOP = Pattern.compile("for\\s*\\(\\s*int\\s+i\\s*=\\s*0\\s*;\\s*i\\s*<\\s*PORTAL_LAYERS\\s*;\\s*i\\s*\\+\\+\\s*\\)\\s*\\{");
 	private static final Pattern SKY_SAMPLE = Pattern.compile("textureProj\\s*\\(\\s*Sampler0\\s*,\\s*texProj0\\s*\\)");
