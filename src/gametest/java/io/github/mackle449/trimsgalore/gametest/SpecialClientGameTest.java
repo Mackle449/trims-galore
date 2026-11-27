@@ -269,7 +269,7 @@ public class SpecialClientGameTest implements FabricClientGameTest {
 		if (!resolved.equals(lava)) {
 			failures.add("the resolved special magmatic palette " + hexes(resolved) + " is not the lava's texture palette");
 		}
-		if (!LavaShading.Range.FULL.equals(SpecialPresets.range((StyleEffect.Animated) magmatic.value().effect(), true))) {
+		if (!LavaShading.Range.FULL.equals(LavaShading.Range.of((StyleEffect.Animated) SpecialPresets.presetSettings(magmatic.value().effect())))) {
 			failures.add("special magmatic must shade over 0..7");
 		}
 	}

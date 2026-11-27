@@ -42,15 +42,12 @@ public final class TunerPresets {
 	}
 
 	/**
-	 * The params the tuner shows for a special dust of a style with {@code effect}: the preset (special Twinkling: each
-	 * sparkle a random shade), then the dust's own params (a modified special dust) on top, as rendering applies them. So
-	 * a param the dust doesn't carry keeps the preset's value, not the style's default.
+	 * The params the tuner shows for a special dust of a style with {@code effect}: the preset
+	 * ({@link SpecialPresets#presetSettings}), then the dust's own params (a modified special dust) on top, as rendering
+	 * applies them. So a param the dust doesn't carry keeps the preset's value, not the style's default.
 	 */
 	public static StyleParams special(StyleEffect effect, Map<String, StyleParamSpec> specs, Optional<StyleParams> own) {
 		Map<String, Value> out = params(SpecialPresets.presetSettings(effect), specs);
-		if (effect instanceof StyleEffect.Twinkling) {
-			out.put("color", new Value.Text("random")); // opal
-		}
 		own.ifPresent(p -> out.putAll(p.values()));
 		return new StyleParams(out);
 	}

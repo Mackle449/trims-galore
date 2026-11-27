@@ -107,11 +107,12 @@ public final class TrimmingDustItemModel extends WrapperBakedItemModel {
 		return style == null ? StyleRenderer.Look.NONE : StyleRenderer.look(style.style(), params(stack), style.glow());
 	}
 
-	/** The dust's style overlay (twinkling), drawn over the whole icon; empty if none. */
-	public static Optional<OverlayMask> iconOverlay(ItemStack stack) {
-		TrimStyleComponent style = stack.get(TrimsGaloreComponents.STYLE);
-		PaletteSource source = source(stack, TrimPalette.of(new int[8]));
-		return StyleRenderer.overlay(source, style == null ? Optional.empty() : style.style(), params(stack));
+	/**
+	 * The dust's style overlay (twinkling), drawn over the whole icon; empty if none. {@code colors} is the icon's palette
+	 * ({@link #iconPalette}), which random and under sparkle colors are taken from.
+	 */
+	public static Optional<OverlayMask> iconOverlay(ItemStack stack, TrimPalette colors) {
+		return StyleRenderer.overlay(source(stack, colors), style(stack), params(stack), Optional.of(colors));
 	}
 
 	@Override
@@ -152,7 +153,7 @@ public final class TrimmingDustItemModel extends WrapperBakedItemModel {
 			.orElseGet(() -> new CustomTrimTextureCache.Key(SOURCE_TEXTURE, StyleRenderer.pulsedPalette(style, params, source, colors),
 				CustomTrimTextureCache.Kind.DUST_ICON));
 		if (ItemTrimLayers.appendTexture(state, stack, key, iconLook(stack), baseProperties, baseTransform, displayContext)) {
-			iconOverlay(stack).ifPresent(mask -> ItemTrimLayers.appendOverlay(state, SOURCE_TEXTURE, mask,
+			iconOverlay(stack, colors).ifPresent(mask -> ItemTrimLayers.appendOverlay(state, SOURCE_TEXTURE, mask,
 				TrimOverlays.color(mask, style, params, colors), baseProperties, baseTransform, displayContext));
 			return;
 		}

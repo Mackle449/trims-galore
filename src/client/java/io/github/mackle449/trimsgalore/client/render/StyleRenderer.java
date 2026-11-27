@@ -362,22 +362,17 @@ public final class StyleRenderer {
 	}
 
 	/**
-	 * The overlay of a styled trim with its params and its palette read as colors (what {@code random} and {@code under}
-	 * sparkle colors need). Special Twinkling is the opal preset: each sparkle a random (lifted) opal shade, unless the trim
-	 * sets its own sparkle color.
+	 * The overlay of a styled trim with its effective settings ({@link StyleSettings#effect(PaletteSource, Optional,
+	 * Optional)}) and its palette read as colors (what {@code random} and {@code under} sparkle colors need).
 	 */
 	public static Optional<OverlayMask> overlay(PaletteSource source, Optional<Holder<TrimStyle>> style, Optional<StyleParams> params,
 		Optional<TrimPalette> palette) {
-		Optional<StyleEffect> effect = StyleSettings.effect(style, params);
+		Optional<StyleEffect> effect = StyleSettings.effect(source, style, params);
 		Optional<OverlayMask> mask = effect.flatMap(StyleRenderer::overlay);
 		if (!(effect.orElse(null) instanceof StyleEffect.Twinkling twinkling) || !(mask.orElse(null) instanceof TwinklingMask plain)) {
 			return mask;
 		}
-		StyleEffect.Twinkling.Color color = twinkling.color();
-		if (SpecialPresets.isSpecial(source, style) && color == StyleEffect.Twinkling.Color.LIGHTEST) {
-			return Optional.of(new TwinklingMask(plain.params(), SpecialPresets.opalSparkles()));
-		}
-		return switch (color) {
+		return switch (twinkling.color()) {
 			case RANDOM -> palette.<OverlayMask>map(p -> new TwinklingMask(plain.params(), liftedPalette(p))).or(() -> mask);
 			case UNDER -> palette.<OverlayMask>map(p -> TwinklingMask.under(plain.params(), liftedPalette(p))).or(() -> mask);
 			default -> mask;

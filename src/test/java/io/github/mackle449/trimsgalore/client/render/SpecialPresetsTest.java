@@ -163,9 +163,11 @@ class SpecialPresetsTest {
 		StyleEffect.Magmatic magmatic = new StyleEffect.Magmatic();
 		StyleEffect.AnimatedTexture gateway = new StyleEffect.AnimatedTexture(Identifier.withDefaultNamespace("block/nether_portal"), 1f, 11);
 		assertEquals(magmatic, SpecialPresets.settings(magmatic));
-		assertEquals(LavaShading.Range.FULL, SpecialPresets.range(magmatic, true), "special Magmatic spans 0 to 7");
-		assertEquals(LavaShading.Range.MAGMATIC, SpecialPresets.range(magmatic, false));
-		assertEquals(LavaShading.Range.FULL, SpecialPresets.range(gateway, true), "special Gateway keeps 0..7");
+		assertEquals(LavaShading.Range.FULL, LavaShading.Range.of((StyleEffect.Magmatic) SpecialPresets.presetSettings(magmatic)),
+			"special Magmatic spans 0 to 7");
+		assertEquals(LavaShading.Range.MAGMATIC, LavaShading.Range.of(magmatic));
+		assertEquals(LavaShading.Range.FULL, LavaShading.Range.of((StyleEffect.AnimatedTexture) SpecialPresets.presetSettings(gateway)),
+			"special Gateway keeps 0..7");
 		StyleEffect.AnimatedTexture standard = new StyleEffect.AnimatedTexture(Identifier.withDefaultNamespace("block/nether_portal"), 1f, 11, 1, 6, true);
 		StyleEffect.AnimatedTexture special = (StyleEffect.AnimatedTexture) SpecialPresets.presetSettings(standard);
 		assertEquals(0, special.lightestShade());
