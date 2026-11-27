@@ -451,11 +451,8 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 		hsv = null;
 		TunerSettings settings = TunerSettings.of(dust).orElse(TunerSettings.NONE);
 		if (special && !modifiedSpecial) {
-			StyleEffect effect = style.get().value().effect();
-			Map<String, Value> preset = TunerPresets.params(SpecialPresets.presetSettings(effect), style.get().value().params());
-			if (effect instanceof StyleEffect.Twinkling) {
-				preset.put("color", new Value.Text("random")); // opal: each sparkle a random shade
-			}
+			Map<String, Value> preset = TunerPresets.params(SpecialPresets.presetSettings(style.get().value().effect()),
+				style.get().value().params());
 			settings = new TunerSettings(style, settings.glow(), Optional.of(new StyleParams(preset))).sanitized();
 		}
 		loadSettings(settings);

@@ -52,7 +52,7 @@ Permanent decisions and gotchas; specs in `docs/plans/` hold the why (styles: `p
   - Slime (shown as "Oozing", user 2026-11-23; `client/render/slime`): trim texture recolored per frame (`SlimeKey`, one step per tick): `shape` (tri/sine/saw)
     of `BodyMap.bodyY/band - t/period` mixed with the own shade; `trim_brightness` pulls L to `RB_L[own]`. Special: RAINBOW8, saw, mix 0, 1.
   - Twinkling (`client/render/overlay`): second full-bright translucent pass, a white alpha mask computed from `sparkles_per_tick`/
-    `sparkle_ticks` (`TwinklingMask`: seeded by pixel + cycle, never repeats). Frame keys are `long` steps; cache keeps few. Sparkle = lightest shade (or palette/random/under/white) lifted halfway to white (OKLab L, `liftSparkle`); `TwinklingParams.Kernel` footprints; glow 0 = world light. Special: opal, random lifted shade each.
+    `sparkle_ticks` (`TwinklingMask`: seeded by pixel + cycle, never repeats). Frame keys are `long` steps; cache keeps few. Sparkle = lightest shade (or palette/random/under/white) lifted halfway to white (OKLab L, `liftSparkle`); `TwinklingParams.Kernel` footprints; glow 0 = world light. Special: preset = opal palette + color random (no render branch; the dust icon passes its palette, `under` ranks the icon's own shades).
   - Magmatic / animated_texture (`client/render/lava`): the trim texture recolored per frame from a vanilla animated
     texture read at runtime (v = luminance; `shadeAt(pal, light + (1-v)*(dark-light))`, `LavaShading.Range` Magmatic 0/5, Gateway
     and special Magmatic 0/7). Gateway = `block/nether_portal`, light 11; special palette = `texturePalette` (band means).

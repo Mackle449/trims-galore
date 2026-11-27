@@ -2,6 +2,7 @@ package io.github.mackle449.trimsgalore.client.render;
 
 import com.mojang.blaze3d.platform.NativeImage;
 import io.github.mackle449.trimsgalore.TrimsGalore;
+import io.github.mackle449.trimsgalore.client.model.TrimmingDustItemModel;
 import io.github.mackle449.trimsgalore.client.render.echoing.EchoBlooms;
 import io.github.mackle449.trimsgalore.client.render.echoing.EchoingAnimation;
 import io.github.mackle449.trimsgalore.client.render.echoing.EchoingShading;
@@ -366,11 +367,13 @@ public final class CustomTrimTextureCache {
 			return known;
 		}
 		int[] marks = new int[TrimPalette.SIZE];
+		// The dust icon is not drawn in a key palette: its shades are luminance ranks (the DUST_ICON remap).
+		Kind kind = TrimmingDustItemModel.SOURCE_TEXTURE.equals(baseTexture) ? Kind.DUST_ICON : Kind.TRIM;
 		for (int i = 0; i < marks.length; i++) {
 			marks[i] = 0xFF000000 | 0xFF0000 | i;
 		}
 		int[] out = new int[base.width() * base.height()];
-		try (NativeImage image = paletted(resources, new Key(baseTexture, TrimPalette.of(marks)))) {
+		try (NativeImage image = paletted(resources, new Key(baseTexture, TrimPalette.of(marks), kind))) {
 			for (int y = 0; y < base.height(); y++) {
 				for (int x = 0; x < base.width(); x++) {
 					int argb = image.getPixel(x, y);

@@ -1,7 +1,6 @@
 package io.github.mackle449.trimsgalore.client.render;
 
 import io.github.mackle449.trimsgalore.client.render.lava.LavaAnimation;
-import io.github.mackle449.trimsgalore.client.render.lava.LavaShading;
 import io.github.mackle449.trimsgalore.client.render.voided.VoidedColors;
 import io.github.mackle449.trimsgalore.client.render.voided.VoidedRenderer;
 import io.github.mackle449.trimsgalore.trim.PaletteSource;
@@ -20,12 +19,12 @@ import net.minecraft.resources.Identifier;
  * palette is {@link PaletteSource.None} and its style is {@code special}; the client resolves it here and never draws
  * a trim without a palette.
  * <ul>
- *   <li>Magmatic: {@link #texturePalette} of the lava frames, shades 0 to 7 ({@link #range}).</li>
+ *   <li>Magmatic: {@link #texturePalette} of the lava frames, shades 0 to 7 ({@link #presetSettings}).</li>
  *   <li>Gateway (animated_texture): {@link #texturePalette} of the portal frames, the standard settings.</li>
  *   <li>Echoing: the sculk's own 8 colors ({@code EchoingAnimation.palette}).</li>
  *   <li>Voided: {@link #voidedPalette} of vanilla's layer colors, brightness 1 (user 2026-11-22: 2 was too bright).</li>
  *   <li>Slime: {@link #RAINBOW8}, saw wave, mix 0, trim brightness 1 ({@link #slime}).</li>
- *   <li>Twinkling: {@link #OPAL}, each sparkle a random shade ({@link #opalSparkles}), the standard settings.</li>
+ *   <li>Twinkling: {@link #OPAL}, sparkle color random, else the standard settings.</li>
  *   <li>Pulsing: the user's preset ({@link #SPECIAL_PULSING}, {@link #specialPulsing}; user, 2026-11-24).</li>
  * </ul>
  * The constants and {@code texturePalette}, {@code voidedPalette}, {@code slime} are pure; {@link #preset} reads vanilla
@@ -99,10 +98,14 @@ public final class SpecialPresets {
 		return palette.map(p -> new Preset(p, settings(effect)));
 	}
 
-	/** The preset's settings for an effect (pure): Pulsing {@link #specialPulsing}, Slime {@link #slime}, Voided brightness 1, others unchanged. */
+	/**
+	 * The preset's settings for an effect (pure): Pulsing {@link #specialPulsing}, Slime {@link #slime}, Voided
+	 * brightness 1, Twinkling {@link #twinkling}, others unchanged.
+	 */
 	public static StyleEffect settings(StyleEffect effect) {
 		return switch (effect) {
 			case StyleEffect.Pulsing pulsing -> specialPulsing(pulsing);
+			case StyleEffect.Twinkling twinkling -> twinkling(twinkling);
 			case StyleEffect.Slime slime -> slime(slime);
 			case StyleEffect.EndPortal endPortal -> new StyleEffect.EndPortal(VOIDED_BRIGHTNESS, endPortal.nearestShade(), endPortal.farthestShade());
 			default -> effect;
@@ -110,8 +113,8 @@ public final class SpecialPresets {
 	}
 
 	/**
-	 * Everything a special trim's effect changes (pure): {@link #settings} plus special Magmatic's shades 0 to 7 (see
-	 * {@link #range}). {@link StyleSettings} applies the trim's own params on top of this.
+	 * Everything a special trim's effect changes (pure): {@link #settings} plus special Magmatic's and Gateway's shades
+	 * 0 to 7. {@link StyleSettings} applies the trim's own params on top of this.
 	 */
 	public static StyleEffect presetSettings(StyleEffect effect) {
 		StyleEffect settings = settings(effect);
@@ -144,9 +147,10 @@ public final class SpecialPresets {
 		return new StyleEffect.Slime(standard.periodTicks(), standard.bandPx(), 0f, StyleEffect.Slime.Shape.SAW, 1f, standard.direction());
 	}
 
-	/** The shade range of an animated-texture trim: special Magmatic spans the whole palette, else the style's standard. */
-	public static LavaShading.Range range(StyleEffect.Animated effect, boolean special) {
-		return special && effect instanceof StyleEffect.Animated ? LavaShading.Range.FULL : LavaShading.Range.of(effect);
+	/** The special Twinkling settings: each sparkle a random shade of the palette, else the style's own. */
+	public static StyleEffect.Twinkling twinkling(StyleEffect.Twinkling standard) {
+		return new StyleEffect.Twinkling(standard.sparklesPerTick(), standard.sparkleTicks(), standard.peak(), standard.shape(),
+			standard.size(), StyleEffect.Twinkling.Color.RANDOM, standard.colorShade(), standard.glow());
 	}
 
 	/**
@@ -236,15 +240,6 @@ public final class SpecialPresets {
 	/** Called on resource reload (texture palettes live on their animations, which reload separately). */
 	public static synchronized void reload() {
 		rainbowPulse = null;
-	}
-
-	/** The shades special Twinkling sparkles pick from: {@link #OPAL} with each shade lifted ({@link StyleRenderer#liftSparkle}). */
-	public static TrimPalette opalSparkles() {
-		int[] out = new int[TrimPalette.SIZE];
-		for (int k = 0; k < out.length; k++) {
-			out[k] = StyleRenderer.liftSparkle(OPAL.color(k));
-		}
-		return TrimPalette.of(out);
 	}
 
 	private static TrimPalette opal() {
