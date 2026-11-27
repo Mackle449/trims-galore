@@ -1,5 +1,5 @@
 # Handoff
-_Updated: 2026-11-26 - at most 45 lines; update in place, don't append._
+_Updated: 2026-11-27 - at most 45 lines; update in place, don't append._
 
 ## Goal right now
 Friends' playtest: CurseForge profile with a creative workshop world + survival world (user, 2026-11-25).
@@ -22,22 +22,22 @@ Friends' playtest: CurseForge profile with a creative workshop world + survival 
   only the bill (v221); default style None (v222). Approved. Mortar: styled dust blends only with same-style dust
   (glow not a style); no dust salvage (2026-11-23).
 ## Done (newest first, keep the last few)
-- 2026-11-25 #122 tuner bill slots fixed. #123 creative = full knowledge. #124 knowledge squares <= pattern count.
-  #126 enchanted trimmed armor: 1st grind = vanilla disenchant (trim kept, no shards), 2nd strips; curse-only strips.
-  #127 shard copy shaped ' T '/' B '/'S S' (needs crafting table). #128 journal text pass (user), no Special Dust
-  entry/bookmark, gem = plus (#129 journal picture too), Gateway example diamond, runClient --username Dev.
+- 2026-11-25 #122-#129 tuner bill slots, creative knowledge, enchanted-armor grind, shard copy, journal pass.
 - 2026-11-26 #130 journal items >16 px via ScaledGuiItems. #131 Magmatic/Gateway/Voided share one 'shade range'
   picker (0..7, either order). #132 Voided star_scale max 8; recolors no end-portal hue (black shade = black, param
   background sky|end_sky; special = preset + end_sky, no special-only paths). #133 special Twinkling = preset color random. #134 plans:
   stretch-dyeables, fashion-show (+trailer research), trailer-script (beat-synced shot order, no words).
-  Profile jar predates #130.
+- 2026-11-27 (playtest reports) #135 mortar: N dusts + M same-style additives -> min(N,M), colored dusts blend first,
+  leftovers pop out, mixed additives refused; special = 1 gem per dust. #136 station Load popup: saved designs + all
+  trim patterns (exact pinned copy), per-piece tick boxes. #137 open: Twinkling repaints in place, deferred release.
 ## Next
-1. Playtest shipped: CurseForge profile export `curseforge/minecraft/Instances/Trims Galore Playtest/` (jar+world
-   in overrides). For friends to get #130: rebuild jar, swap into profile mods/, re-export.
+1. Lunar crash (Twinkling stand + helmet; also a 'Jurassic splash potion'): need crash logs. Profile jar predates
+   #130: rebuild, swap into `curseforge/.../Trims Galore Playtest/` mods/, re-export. General perf review running.
+   Designs to match vanilla (user): darker palette on same material + no clipping to armor texture (to dispatch).
 2. In-game checks of unseen work (Museum tg_checklist). JEI later. Workbench v224: https://claude.ai/artifact/GYzpwdBMmn2zx4cJGn34gx
 3. Voided star blend (lighten/darken/mix + strength) + palette-shade backgrounds: workbench v228, awaiting user OK.
    Client rerun of VoidedClientGameTest due; in-game check dust-icon sparkles (special/random/under, #133).
-4. Stretch (unscheduled): trim looks on banners/wool/beds/sheep (`stretch-dyeables.md`); Gateway alignment (`dust-tuner.md`).
+4. Trailer kit: https://claude.ai/artifact/VbZj8Rhg3Y3KykwfPaC2xy (user shortlists tracks -> fit bars). Stretch (unscheduled): trim looks on banners/wool/beds/sheep (`stretch-dyeables.md`); Gateway alignment (`dust-tuner.md`).
 ## Gotchas / don'ts
 - See `docs/claude/architecture.md` (data, wire ids, mixins, tests; <= 80 lines). Client GameTest screenshots live
   in the worker's worktree (removed at merge): review first.
