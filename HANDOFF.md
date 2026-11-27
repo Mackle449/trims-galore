@@ -28,13 +28,15 @@ Friends' playtest: CurseForge profile with a creative workshop world + survival 
   entry/bookmark, gem = plus (#129 journal picture too), Gateway example diamond, runClient --username Dev.
 - 2026-11-26 #130 journal items >16 px via ScaledGuiItems. #131 Magmatic/Gateway/Voided share one 'shade range'
   picker (0..7, either order). #132 Voided star_scale max 8; recolors no end-portal hue (black shade = black, param
-  background sky|end_sky; special = preset + end_sky, no special-only paths). Profile jar predates #130.
+  background sky|end_sky; special = preset + end_sky, no special-only paths). #133 special Twinkling = preset color random. #134 plans:
+  stretch-dyeables, fashion-show (+trailer research), trailer-script (beat-synced shot order, no words).
+  Profile jar predates #130.
 ## Next
 1. Playtest shipped: CurseForge profile export `curseforge/minecraft/Instances/Trims Galore Playtest/` (jar+world
    in overrides). For friends to get #130: rebuild jar, swap into profile mods/, re-export.
 2. In-game checks of unseen work (Museum tg_checklist). JEI later. Workbench v224: https://claude.ai/artifact/GYzpwdBMmn2zx4cJGn34gx
 3. Voided star blend (lighten/darken/mix + strength) + palette-shade backgrounds: workbench v228, awaiting user OK.
-   Twinkling special branch -> preset color=random (worker twinkling-special). Client rerun of VoidedClientGameTest due.
+   Client rerun of VoidedClientGameTest due; in-game check dust-icon sparkles (special/random/under, #133).
 4. Stretch (unscheduled): trim looks on banners/wool/beds/sheep (`stretch-dyeables.md`); Gateway alignment (`dust-tuner.md`).
 ## Gotchas / don'ts
 - See `docs/claude/architecture.md` (data, wire ids, mixins, tests; <= 80 lines). Client GameTest screenshots live
