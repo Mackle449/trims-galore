@@ -201,22 +201,29 @@ public final class VoidedPipeline {
 		}
 		Identifier id;
 		if (COLOR_TEXTURES.size() >= MAX_COLOR_TEXTURES) {
-			// Reuse the least recently used id: rewrite its texture in place, so its render types stay valid.
+			// Reuse the least recently used id: its texture is rewritten in place below (never closed, since a submit made
+			// this frame may still draw it), so its render types stay valid.
 			var eldest = COLOR_TEXTURES.entrySet().iterator().next();
 			id = eldest.getValue();
 			COLOR_TEXTURES.remove(eldest.getKey());
 		} else {
 			id = TrimsGalore.id("voided_colors/" + nextColorId++);
 		}
-		NativeImage image = new NativeImage(VoidedColors.STRIP_TEXELS, 1, false);
+		DynamicTexture texture = STRIPS.get(id);
+		boolean reused = texture != null && texture.getPixels() != null;
+		NativeImage image = reused ? texture.getPixels() : new NativeImage(VoidedColors.STRIP_TEXELS, 1, false);
 		for (int x = 0; x < VoidedColors.STRIP_TEXELS; x++) {
 			image.setPixel(x, 0, key.texels()[x]);
 		}
 		image.setPixel(VoidedColors.TIME_TEXEL, 0, time);
-		DynamicTexture texture = new DynamicTexture(id::toString, image);
-		Minecraft.getInstance().getTextureManager().register(id, texture);
+		if (reused) {
+			texture.upload();
+		} else {
+			texture = new DynamicTexture(id::toString, image);
+			Minecraft.getInstance().getTextureManager().register(id, texture);
+			STRIPS.put(id, texture);
+		}
 		COLOR_TEXTURES.put(key, id);
-		STRIPS.put(id, texture);
 		STRIP_TIME.put(id, time);
 		return id;
 	}

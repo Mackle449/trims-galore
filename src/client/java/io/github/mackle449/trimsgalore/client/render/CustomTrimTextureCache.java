@@ -18,13 +18,16 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Iterator;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Consumer;
+import java.util.function.LongSupplier;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.client.renderer.texture.TextureManager;
 import net.minecraft.client.resources.metadata.texture.PaletteMetadataSection;
@@ -37,11 +40,17 @@ import net.minecraft.server.packs.resources.ResourceManager;
 /**
  * LRU cache of runtime trim textures: custom ({@code PaletteSource.Colors}) palettes, dust icons, style overlay
  * frames ({@link OverlayKey}), magmatic lava frames ({@link LavaKey}) Echoing frames ({@link EchoKey}) and Slime frames ({@link SlimeKey}). Vanilla's {@link PalettedTextureManager} only knows resource-pack palettes and never
- * frees atlas slots, so each gets one {@link DynamicTexture}, released on eviction or {@link #clear()}.
+ * frees atlas slots, so each gets one {@link DynamicTexture}, retired on eviction or {@link #clear()} and released by
+ * the next {@link #releaseRetired()}: a draw submitted earlier in the frame still names its id, so a texture is never
+ * closed, nor its id reused, until the frame is over.
  *
  * <p>Bounded in bytes ({@code width * height * 4} per texture, {@link #DEFAULT_MAX_BYTES} in total), because
- * animated overlays add one texture per frame. Overlay frames are white with alpha = the mask's intensity, so they
- * are palette-independent and keyed only by (base texture, mask incl. params, frame).
+ * animated trims add one texture per frame. Overlay masks never repeat, so they get one texture per (base texture,
+ * mask incl. params) instead, repainted in place when the step changes. Overlay frames are white with alpha = the
+ * mask's intensity unless the mask carries its own colors.
+ *
+ * <p>A failed build is retried after {@link LruCache#RETRY_NANOS} (and logged once per base texture until
+ * {@link #clear()}).
  *
  * <p>Render thread only. Base image/palette are resolved the way vanilla does: the base texture at
  * {@code textures/<id>.png} with its {@code .mcmeta} palette section naming the base palette under
@@ -49,7 +58,7 @@ import net.minecraft.server.packs.resources.ResourceManager;
  * the items atlas {@code paletted_permutations} source keyed on {@code trim_base}) use
  * {@link ArmorTrimTextures#BASE_PALETTE}.
  *
- * <p>Texture ids come from a bounded {@link IdPool} and are reused after eviction (see {@link IdPool} for why).
+ * <p>Texture ids come from a bounded {@link IdPool} and are reused once released (see {@link IdPool} for why).
  * Render types resolve their texture by id at draw time, so a reused id simply shows the new texture.
  */
 public final class CustomTrimTextureCache {
@@ -75,7 +84,8 @@ public final class CustomTrimTextureCache {
 	/**
 	 * One overlay frame over {@code baseTexture}: white, alpha = {@code mask}'s intensity for {@code frame} over
 	 * the base's trim pixels. Keyed by the mask's own equality (value equality for records, as {@code TwinklingMask}).
-	 * {@code frame} is a step that grows without bound; only a few recent steps per (base, mask) stay cached.
+	 * {@code frame} is a step that grows without bound; every step of one (base, mask) shares one texture, which holds
+	 * the step asked for last.
 	 */
 	public record OverlayKey(Identifier baseTexture, OverlayMask mask, long frame) implements TextureKey {
 	}
@@ -116,22 +126,22 @@ public final class CustomTrimTextureCache {
 		implements TextureKey {
 	}
 
-	/** A base texture's per-pixel alpha (row-major); 0 = not trim. */
-	private record OverlayStream(Identifier baseTexture, OverlayMask mask) {
-	}
-
-	/** Overlay steps (half a tick each) kept per base and mask: a few ticks of slack for clock jitter and wearers. */
-	public static final int LIVE_OVERLAY_STEPS = 6;
-
 	/** Slime steps (one per tick) kept per stream (same base, palette, effect, kind): a few ticks of slack, not a period. */
 	public static final int LIVE_SLIME_STEPS = 4;
+	/** Slime streams whose steps are tracked; the least recently drawn one beyond this drops its textures. */
+	private static final int MAX_SLIME_STREAMS = 256;
+	/** Base textures whose alpha channel is memoized. */
+	private static final int MAX_ALPHA_MASKS = 256;
+	/** The {@link OverlayKey#frame} of the key an overlay texture is cached under, whatever step it holds. */
+	private static final long STREAM_FRAME = 0;
 
+	/** A base texture's per-pixel alpha (row-major); 0 = not trim. */
 	public record AlphaMask(int width, int height, int[] alpha) {
 	}
 
 	/**
 	 * Full-texture handle (identity UVs): what step 3's mixin returns where vanilla returns a Handle.
-	 * The backing texture is released when the entry is evicted or the cache is cleared, so never retain
+	 * The backing texture is released soon after the entry is evicted or the cache is cleared, so never retain
 	 * an Entry across frames or resource reloads; call {@link CustomTrimTextureCache#getOrBuild} each time.
 	 */
 	public record Entry(Identifier textureLocation, long bytes) implements PalettedTextureManager.Handle {
@@ -146,10 +156,67 @@ public final class CustomTrimTextureCache {
 		}
 	}
 
-	private final TextureManager textureManager;
+	/** The GPU side of the cache: registers, repaints and closes its textures. */
+	public interface TextureStore {
+		/** Registers a new texture holding {@code image}, which it owns from now on (and closes if this throws). */
+		void create(Identifier id, NativeImage image);
+
+		/** Rewrites a registered texture in place with row-major ARGB {@code pixels} of its own size and uploads it. */
+		void update(Identifier id, int[] pixels);
+
+		/** Unregisters and closes a texture. */
+		void release(Identifier id);
+
+		/** The store backed by the game's texture manager. */
+		static TextureStore of(TextureManager textureManager) {
+			return new TextureStore() {
+				@Override
+				public void create(Identifier id, NativeImage image) {
+					DynamicTexture texture;
+					try {
+						texture = new DynamicTexture(id::toString, image);
+					} catch (RuntimeException e) {
+						image.close();
+						throw e;
+					}
+					try {
+						textureManager.register(id, texture);
+					} catch (RuntimeException e) {
+						texture.close();
+						throw e;
+					}
+				}
+
+				@Override
+				public void update(Identifier id, int[] pixels) {
+					DynamicTexture texture = (DynamicTexture) textureManager.getTexture(id);
+					NativeImage image = texture.getPixels();
+					int width = image.getWidth();
+					for (int i = 0; i < pixels.length; i++) {
+						image.setPixel(i % width, i / width, pixels[i]);
+					}
+					texture.upload();
+				}
+
+				@Override
+				public void release(Identifier id) {
+					textureManager.release(id);
+				}
+			};
+		}
+	}
+
+	private final TextureStore textures;
 	private final LruCache<TextureKey, Entry> cache;
-	/** Base textures' alpha channels (one per base: a handful, a few KiB each), for building overlay frames. */
-	private final Map<Identifier, Optional<AlphaMask>> trimAlpha = new HashMap<>();
+	/** Base textures' alpha channels (a few KiB each), for building frames; a failed read is retried like a build. */
+	private final LruCache<Identifier, AlphaMask> trimAlpha;
+	/** The step each overlay texture holds now, by texture id. */
+	private final Map<Identifier, Long> paintedSteps = new HashMap<>();
+	/** Entries dropped from the cache whose textures and ids wait for {@link #releaseRetired()}. */
+	private final List<Entry> retired = new ArrayList<>();
+	/** Base textures whose build failure has been logged. */
+	private final Set<Identifier> loggedFailures = new HashSet<>();
+	private long textureBuilds;
 	/** Own-shade index per texel of a base texture (twinkling color under), bounded like the other caches. */
 	private static final int MAX_SHADE_INDEX_TEXTURES = 96;
 	private final Map<Identifier, int[]> shadeIndexCache = new java.util.LinkedHashMap<>(16, 0.75f, true) {
@@ -158,17 +225,33 @@ public final class CustomTrimTextureCache {
 			return size() > MAX_SHADE_INDEX_TEXTURES;
 		}
 	};
-	/** Overlay steps held per (base, mask) stream, least recently used first (see {@link #trimOverlaySteps}). */
-	private final Map<OverlayStream, Set<Long>> overlaySteps = new HashMap<>();
 	/** Slime steps held per stream (the key with phase 0), least recently used first (see {@link #trimSlimeSteps}). */
-	private final Map<SlimeKey, Set<Integer>> slimeSteps = new HashMap<>();
+	private final Map<SlimeKey, Set<Integer>> slimeSteps = new LinkedHashMap<>(16, 0.75f, true) {
+		@Override
+		protected boolean removeEldestEntry(Map.Entry<SlimeKey, Set<Integer>> eldest) {
+			if (size() <= MAX_SLIME_STREAMS) {
+				return false;
+			}
+			SlimeKey stream = eldest.getKey();
+			for (int phase : eldest.getValue()) {
+				cache.remove(new SlimeKey(stream.baseTexture(), stream.palette(), stream.effect(), phase, stream.kind()));
+			}
+			return true;
+		}
+	};
 	private final IdPool ids = new IdPool();
 	private final Map<Identifier, Integer> slots = new HashMap<>();
 	private final List<Consumer<Identifier>> releaseListeners = new ArrayList<>();
 
 	public CustomTrimTextureCache(TextureManager textureManager, long maxBytes) {
-		this.textureManager = textureManager;
-		this.cache = new LruCache<>(maxBytes, Entry::bytes, this::release);
+		this(TextureStore.of(textureManager), maxBytes, System::nanoTime);
+	}
+
+	/** A cache over any texture store; failed builds retry {@link LruCache#RETRY_NANOS} of {@code clock} later. */
+	public CustomTrimTextureCache(TextureStore textures, long maxBytes, LongSupplier clock) {
+		this.textures = textures;
+		this.cache = new LruCache<>(maxBytes, Entry::bytes, this::retire, clock, LruCache.RETRY_NANOS);
+		this.trimAlpha = new LruCache<>(MAX_ALPHA_MASKS, a -> 1L, a -> { }, clock, LruCache.RETRY_NANOS);
 	}
 
 	public CustomTrimTextureCache(TextureManager textureManager) {
@@ -177,8 +260,8 @@ public final class CustomTrimTextureCache {
 
 	/**
 	 * Returns the cached entry, building it on first use; empty if the base texture/palette can't be loaded
-	 * (the failure is logged once and remembered until {@link #clear()}). The entry may be closed by a later
-	 * eviction or {@link #clear()}: use it immediately and do not keep it across frames or reloads.
+	 * (tried again after {@link LruCache#RETRY_NANOS}). A later eviction or {@link #clear()} retires the entry and its
+	 * texture closes at the end of that tick: use it immediately and do not keep it across frames or reloads.
 	 */
 	public Optional<Entry> getOrBuild(ResourceManager resources, Identifier baseTexture, TrimPalette palette) {
 		return getOrBuild(resources, new Key(baseTexture, palette));
@@ -186,29 +269,46 @@ public final class CustomTrimTextureCache {
 
 	/** As {@link #getOrBuild(ResourceManager, Identifier, TrimPalette)} for an explicit key (trim, dust icon or overlay frame). */
 	public Optional<Entry> getOrBuild(ResourceManager resources, TextureKey key) {
+		if (key instanceof OverlayKey overlay) {
+			return Optional.ofNullable(overlayTexture(resources, overlay));
+		}
 		Entry entry = cache.getOrCreate(key, k -> build(resources, k));
-		if (entry != null && key instanceof OverlayKey overlay) {
-			trimOverlaySteps(overlay);
-		} else if (entry != null && key instanceof SlimeKey slime) {
+		if (entry != null && key instanceof SlimeKey slime) {
 			trimSlimeSteps(slime);
 		}
 		return Optional.ofNullable(entry);
 	}
 
 	/**
-	 * Overlay steps never repeat, so they would fill the whole byte budget and push out the trim textures: per
-	 * (base, mask) only the {@link #LIVE_OVERLAY_STEPS} most recently used steps stay cached (the current one is the
-	 * most recent, so it is never the one dropped).
+	 * Overlay steps never repeat, so a texture per step would mean a GPU texture built and closed up to twice a tick:
+	 * instead each (base, mask) keeps one, built on first use and repainted in place when another step is asked for.
+	 * A failed repaint keeps the old picture and is not tried again before the next step.
 	 */
-	private void trimOverlaySteps(OverlayKey used) {
-		Set<Long> steps = overlaySteps.computeIfAbsent(new OverlayStream(used.baseTexture(), used.mask()), s -> new LinkedHashSet<>());
-		steps.remove(used.frame());
-		steps.add(used.frame()); // most recently used last
-		Iterator<Long> eldest = steps.iterator();
-		while (steps.size() > LIVE_OVERLAY_STEPS) {
-			cache.remove(new OverlayKey(used.baseTexture(), used.mask(), eldest.next()));
-			eldest.remove();
+	private Entry overlayTexture(ResourceManager resources, OverlayKey wanted) {
+		OverlayKey stream = new OverlayKey(wanted.baseTexture(), wanted.mask(), STREAM_FRAME);
+		Entry entry = cache.getOrCreate(stream, k -> {
+			Entry built = build(resources, wanted);
+			if (built != null) {
+				paintedSteps.put(built.textureLocation(), wanted.frame());
+			}
+			return built;
+		});
+		if (entry == null) {
+			return null;
 		}
+		Long painted = paintedSteps.put(entry.textureLocation(), wanted.frame());
+		if (painted != null && painted != wanted.frame()) {
+			try {
+				Optional<AlphaMask> base = trimAlpha(resources, wanted.baseTexture());
+				if (base.isPresent()) {
+					textures.update(entry.textureLocation(),
+						overlayPixels(resources, base.get(), wanted.baseTexture(), wanted.mask(), wanted.frame()));
+				}
+			} catch (IOException | RuntimeException e) {
+				logFailure(wanted.baseTexture(), e);
+			}
+		}
+		return entry;
 	}
 
 	/** Slime steps cycle through a whole period: per stream only the {@link #LIVE_SLIME_STEPS} most recently used stay cached. */
@@ -224,20 +324,12 @@ public final class CustomTrimTextureCache {
 		}
 	}
 
-	/** The base texture's alpha channel (memoized until {@link #clear()}); empty if it can't be read. */
+	/** The base texture's alpha channel (memoized); empty if it can't be read (tried again later). */
 	public Optional<AlphaMask> trimAlpha(ResourceManager resources, Identifier baseTexture) {
-		if (DesignTextureCache.shared().pixels(baseTexture).isPresent()) {
-			return readAlpha(resources, baseTexture); // generated bases are not memoized (their ids come and go)
-		}
-		Optional<AlphaMask> known = trimAlpha.get(baseTexture);
-		if (known == null) {
-			known = readAlpha(resources, baseTexture);
-			trimAlpha.put(baseTexture, known);
-		}
-		return known;
+		return Optional.ofNullable(trimAlpha.getOrCreate(baseTexture, base -> readAlpha(resources, base).orElse(null)));
 	}
 
-	/** Called with an entry's texture id after its texture is released (eviction or {@link #clear()}). */
+	/** Called with an entry's texture id after its texture is released ({@link #releaseRetired()}). */
 	public void addReleaseListener(Consumer<Identifier> listener) {
 		releaseListeners.add(listener);
 	}
@@ -255,29 +347,54 @@ public final class CustomTrimTextureCache {
 		return cache.maxWeight();
 	}
 
-	/** Texture ids currently handed out (one per live entry; 0 after {@link #clear()}). */
+	/** Texture ids currently handed out: one per live entry, plus retired ones until {@link #releaseRetired()}. */
 	public int liveTextureIds() {
 		return ids.inUse();
 	}
 
-	/** Releases every texture (called on resource reload). */
+	/** Textures built since the cache was made (in-place overlay repaints are not builds). */
+	public long textureBuilds() {
+		return textureBuilds;
+	}
+
+	/** Retires every texture (called on resource reload). */
 	public void clear() {
-		overlaySteps.clear();
 		slimeSteps.clear();
 		cache.clear();
 		trimAlpha.clear();
 		shadeIndexCache.clear();
+		loggedFailures.clear();
 	}
 
-	private void release(Entry entry) {
-		Identifier id = entry.textureLocation();
-		textureManager.release(id);
-		Integer slot = slots.remove(id);
-		if (slot != null) {
-			ids.release(slot);
+	private void retire(Entry entry) {
+		paintedSteps.remove(entry.textureLocation());
+		retired.add(entry);
+	}
+
+	/**
+	 * Closes the textures retired since the last call and frees their ids. Only call between frames (the client calls it
+	 * at the end of each tick): submits made this frame may still draw a retired id.
+	 */
+	public void releaseRetired() {
+		for (Entry entry : retired) {
+			Identifier id = entry.textureLocation();
+			textures.release(id);
+			Integer slot = slots.remove(id);
+			if (slot != null) {
+				ids.release(slot);
+			}
+			for (Consumer<Identifier> listener : releaseListeners) {
+				listener.accept(id);
+			}
 		}
-		for (Consumer<Identifier> listener : releaseListeners) {
-			listener.accept(id);
+		retired.clear();
+	}
+
+	private void logFailure(Identifier baseTexture, Exception e) {
+		if (loggedFailures.add(baseTexture)) {
+			TrimsGalore.LOGGER.error("Failed to build custom trim texture for {}", file(baseTexture), e);
+		} else {
+			TrimsGalore.LOGGER.debug("Failed to build custom trim texture for {} again", file(baseTexture), e);
 		}
 	}
 
@@ -307,7 +424,7 @@ public final class CustomTrimTextureCache {
 		});
 	}
 
-	private static Optional<AlphaMask> readAlpha(ResourceManager resources, Identifier baseTexture) {
+	private Optional<AlphaMask> readAlpha(ResourceManager resources, Identifier baseTexture) {
 		try (NativeImage image = openBase(resources, baseTexture)) {
 			int width = image.getWidth();
 			int height = image.getHeight();
@@ -319,7 +436,7 @@ public final class CustomTrimTextureCache {
 			}
 			return Optional.of(new AlphaMask(width, height, alpha));
 		} catch (IOException | RuntimeException e) {
-			TrimsGalore.LOGGER.error("Failed to read trim texture {} for overlays", baseTexture, e);
+			logFailure(baseTexture, e);
 			return Optional.empty();
 		}
 	}
@@ -335,7 +452,7 @@ public final class CustomTrimTextureCache {
 	}
 
 	/** White (or the mask's own colors) pixels with alpha = the mask's intensity for one frame (only trim pixels can be non-zero). */
-	private NativeImage overlayFrame(ResourceManager resources, AlphaMask base, Identifier baseTexture, OverlayMask mask, long frame)
+	private int[] overlayPixels(ResourceManager resources, AlphaMask base, Identifier baseTexture, OverlayMask mask, long frame)
 		throws IOException {
 		int[] alpha = new int[base.alpha().length];
 		mask.fill(frame, base.width(), base.height(), base.alpha(), alpha);
@@ -346,15 +463,12 @@ public final class CustomTrimTextureCache {
 		} else if (mask.colored()) {
 			mask.fillColors(frame, base.width(), base.height(), rgb);
 		}
-		NativeImage image = new NativeImage(base.width(), base.height(), false);
-		for (int y = 0; y < base.height(); y++) {
-			for (int x = 0; x < base.width(); x++) {
-				int i = y * base.width() + x;
-				int a = base.alpha()[i] == 0 ? 0 : Math.clamp(alpha[i], 0, 255);
-				image.setPixel(x, y, (a << 24) | (rgb[i] & 0xFFFFFF));
-			}
+		int[] out = new int[alpha.length];
+		for (int i = 0; i < out.length; i++) {
+			int a = base.alpha()[i] == 0 ? 0 : Math.clamp(alpha[i], 0, 255);
+			out[i] = (a << 24) | (rgb[i] & 0xFFFFFF);
 		}
-		return image;
+		return out;
 	}
 
 	/**
@@ -490,7 +604,6 @@ public final class CustomTrimTextureCache {
 	}
 
 	private Entry build(ResourceManager resources, TextureKey textureKey) {
-		Identifier file = file(textureKey.baseTexture());
 		try {
 			NativeImage mapped;
 			if (textureKey instanceof OverlayKey overlay) {
@@ -498,7 +611,8 @@ public final class CustomTrimTextureCache {
 				if (base.isEmpty()) {
 					return null;
 				}
-				mapped = overlayFrame(resources, base.get(), overlay.baseTexture(), overlay.mask(), overlay.frame());
+				mapped = image(base.get().width(), base.get().height(),
+					overlayPixels(resources, base.get(), overlay.baseTexture(), overlay.mask(), overlay.frame()));
 			} else if (textureKey instanceof LavaKey lava) {
 				Optional<AlphaMask> base = trimAlpha(resources, lava.baseTexture());
 				if (base.isEmpty()) {
@@ -525,26 +639,17 @@ public final class CustomTrimTextureCache {
 			long bytes = (long) mapped.getWidth() * mapped.getHeight() * 4;
 			int slot = ids.acquire();
 			Identifier id = TrimsGalore.id("custom_trim/" + slot);
-			NativeImage handOver = mapped; // ownership passes to the texture once constructed
-			DynamicTexture texture;
 			try {
-				texture = new DynamicTexture(id::toString, handOver);
+				textures.create(id, mapped); // ownership of the image passes to the store
 			} catch (RuntimeException e) {
-				handOver.close();
-				ids.release(slot);
-				throw e;
-			}
-			try {
-				textureManager.register(id, texture);
-			} catch (RuntimeException e) {
-				texture.close();
 				ids.release(slot);
 				throw e;
 			}
 			slots.put(id, slot);
+			textureBuilds++;
 			return new Entry(id, bytes);
 		} catch (IOException | RuntimeException e) {
-			TrimsGalore.LOGGER.error("Failed to build custom trim texture for {}", file, e);
+			logFailure(textureKey.baseTexture(), e);
 			return null;
 		}
 	}

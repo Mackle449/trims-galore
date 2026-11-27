@@ -42,7 +42,7 @@ Permanent decisions and gotchas; specs in `docs/plans/` hold the why (styles: `p
 
 ## Rendering (client)
 - `Ref` palettes use vanilla `PalettedTextureManager`; `Colors`/`Blend` use our LRU `CustomTrimTextureCache` (vanilla's atlas can't evict),
-  keyed by kind (`TRIM` | `DUST_ICON`), base texture and palette (or style frame keys), 32 MiB, cleared on reload. `BlendPaletteResolver`: vanilla
+  keyed by kind (`TRIM` | `DUST_ICON`), base texture and palette (or style frame keys), 32 MiB, cleared on reload; failed builds retry after 5 s. Dropped textures close, and ids free, only at the end of the tick (a submit may still draw them: never close or re-register one mid-frame; rewrite pixels in place). `BlendPaletteResolver`: vanilla
   `Palette.load`, per-index OKLab blend (one material = its palette), material-only `trim_overrides`, own `EquipmentAssetManager` copy; memoized.
 - Armor: `EquipmentLayerRendererMixin`; icons: Fabric model wrappers in `client/model`. Dust icon: vanilla `item/redstone` read at runtime (never copied), shades by Rec.709 luminance.
 - Style effects share one clock (`StyleRenderer.clientTime`: game time + a real-time offset while a singleplayer pause screen is open, `PausableClock`, so advancement icons animate; tests pin `overrideClock`). No custom shaders except Voided's. All animate on armor, icons, held/dropped items and the dust icon.
@@ -52,7 +52,7 @@ Permanent decisions and gotchas; specs in `docs/plans/` hold the why (styles: `p
   - Slime (shown as "Oozing", user 2026-11-23; `client/render/slime`): trim texture recolored per frame (`SlimeKey`, one step per tick): `shape` (tri/sine/saw)
     of `BodyMap.bodyY/band - t/period` mixed with the own shade; `trim_brightness` pulls L to `RB_L[own]`. Special: RAINBOW8, saw, mix 0, 1.
   - Twinkling (`client/render/overlay`): second full-bright translucent pass, a white alpha mask computed from `sparkles_per_tick`/
-    `sparkle_ticks` (`TwinklingMask`: seeded by pixel + cycle, never repeats). Frame keys are `long` steps; cache keeps few. Sparkle = lightest shade (or palette/random/under/white) lifted halfway to white (OKLab L, `liftSparkle`); `TwinklingParams.Kernel` footprints; glow 0 = world light. Special: preset = opal palette + color random (no render branch; the dust icon passes its palette, `under` ranks the icon's own shades).
+    `sparkle_ticks` (`TwinklingMask`: seeded by pixel + cycle, never repeats). Frame keys are `long` steps (2 per tick); one texture per (base, mask), repainted in place (never a texture per step). Sparkle = lightest shade (or palette/random/under/white) lifted halfway to white (OKLab L, `liftSparkle`); `TwinklingParams.Kernel` footprints; glow 0 = world light. Special: preset = opal palette + color random (no render branch; the dust icon passes its palette, `under` ranks the icon's own shades).
   - Magmatic / animated_texture (`client/render/lava`): the trim texture recolored per frame from a vanilla animated
     texture read at runtime (v = luminance; `shadeAt(pal, light + (1-v)*(dark-light))`, `LavaShading.Range` Magmatic 0/5, Gateway
     and special Magmatic 0/7). Gateway = `block/nether_portal`, light 11; special palette = `texturePalette` (band means).

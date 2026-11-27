@@ -21,6 +21,13 @@ public final class CustomTrimTextures {
 		return instance;
 	}
 
+	/** End of a client tick, between frames: closes the textures the cache retired since the last one. */
+	public static synchronized void releaseRetired() {
+		if (instance != null) {
+			instance.releaseRetired();
+		}
+	}
+
 	/**
 	 * Reload listener: drops every runtime texture (and memoized blend palette) so rebuilt resources are picked up,
 	 * forgets the loaded lava and Voided's meshes.

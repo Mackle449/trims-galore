@@ -10,7 +10,9 @@ import io.github.mackle449.trimsgalore.client.render.overlay.TwinklingMask;
 import io.github.mackle449.trimsgalore.item.TrimsGaloreItems;
 import io.github.mackle449.trimsgalore.trim.DustComposition;
 import io.github.mackle449.trimsgalore.trim.PaletteSource;
+import io.github.mackle449.trimsgalore.trim.PatternSource;
 import io.github.mackle449.trimsgalore.trim.StyleEffect;
+import io.github.mackle449.trimsgalore.trim.StyleParams;
 import io.github.mackle449.trimsgalore.trim.TrimPalette;
 import io.github.mackle449.trimsgalore.trim.TrimStyle;
 import io.github.mackle449.trimsgalore.trim.TrimStyleComponent;
@@ -22,6 +24,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
@@ -31,6 +34,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.screenshot.TestScreenshotOptions;
 import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.core.BlockPos;
@@ -59,9 +63,11 @@ import net.minecraft.world.level.block.Blocks;
  *       trim (where the unstyled trim differs from untrimmed armor).</li>
  *   <li>Item frame (the FIXED item path held and dropped items share) and inventory icons: twinkling chestplate and
  *       dust differ between two times (the GUI item cache must redraw them).</li>
- *   <li>No texture leak: after rendering many hundreds of steps (nothing repeats) the cache holds only a few recent
- *       steps ({@code LIVE_OVERLAY_STEPS}) of overlay frames, far under its byte budget; after a resource reload it
- *       holds 0 bytes and 0 texture ids.</li>
+ *   <li>No texture churn: rendering many hundreds of steps (nothing repeats) builds no new texture (each overlay
+ *       texture is repainted in place) and the cache stays far under its byte budget; after a resource reload it
+ *       holds 0 bytes and, a tick later, 0 texture ids.</li>
+ *   <li>Playtest crash report: a custom Twinkling set on an armor stand, then the player puts on a helmet (world and
+ *       inventory screen) and keeps swapping it, over a few hundred ticks on the live clock.</li>
  * </ul>
  * Screenshots go to {@code twinkling-screenshots/}. Local only, like the other client GameTests.
  */
@@ -181,8 +187,9 @@ public class TwinklingClientGameTest implements FabricClientGameTest {
 		}
 		StyleRenderer.overrideClock(0.0);
 
-		// ---- no frame leak: nothing repeats, so step through many hundreds of steps, then check the cache ----
+		// ---- no texture churn: nothing repeats, so step through many hundreds of steps, then check the cache ----
 		int ticks = 600; // half-tick clock steps, each a new overlay frame
+		long buildsBefore = textureBuilds(context);
 		for (int t = 0; t < ticks; t++) {
 			StyleRenderer.overrideClock(100 + t * 0.5);
 			context.waitTick();
@@ -190,12 +197,17 @@ public class TwinklingClientGameTest implements FabricClientGameTest {
 		long[] afterFrames = cacheStats(context);
 		notes.add("cache after " + ticks + " new steps: " + afterFrames[0] + " B in " + afterFrames[1]
 			+ " textures (budget " + afterFrames[2] + " B)");
-		long liveBound = (CustomTrimTextureCache.LIVE_OVERLAY_STEPS + 2) * WORN_FRAME_BYTES + 128 * 1024; // recent steps + trim textures
+		long liveBound = WORN_FRAME_BYTES + 128 * 1024; // one overlay texture per worn layer + trim textures
+		long built = textureBuilds(context) - buildsBefore;
+		notes.add("texture builds over " + ticks + " new steps: " + built);
+		if (built != 0) {
+			failures.add("new overlay steps must repaint in place, but built " + built + " textures");
+		}
 		if (afterFrames[0] > afterFrames[2] || afterFrames[0] > liveBound) {
 			failures.add("cache not bounded over many steps: " + afterFrames[0] + " B (bound " + liveBound + ", budget " + afterFrames[2] + ")");
 		}
-		if (afterFrames[0] < 2 * WORN_FRAME_BYTES) {
-			failures.add("cache holds too few overlay frames: " + afterFrames[0] + " B");
+		if (afterFrames[0] < WORN_FRAME_BYTES) {
+			failures.add("cache holds no overlay textures: " + afterFrames[0] + " B");
 		}
 
 		// ---- in the world: item frame (the FIXED item path held and dropped items share) ----
@@ -236,6 +248,8 @@ public class TwinklingClientGameTest implements FabricClientGameTest {
 		PixelImage guiPlain = guiShot(context, world, dir, "inventory_unstyled", trim.apply(none), dust.apply(none));
 		requireDiffers("inventory: twinkling vs unstyled icons", slots, gui5, guiPlain);
 
+		crashReport(context, world, dir, styles, origin);
+
 		// ---- reload: nothing styled on screen, then every cached texture must be released ----
 		context.setScreen(() -> null);
 		world.getServer().runOnServer(server -> {
@@ -247,6 +261,7 @@ public class TwinklingClientGameTest implements FabricClientGameTest {
 		long[] beforeReload = cacheStats(context);
 		CompletableFuture<Void> reload = context.computeOnClient(Minecraft::reloadResourcePacks);
 		context.waitFor(mc -> reload.isDone(), 20 * 120);
+		context.waitTicks(2); // retired textures close at the end of a tick
 		long[] afterReload = cacheStats(context);
 		notes.add("cache before reload " + beforeReload[0] + " B / " + beforeReload[1] + " textures, after "
 			+ afterReload[0] + " B / " + afterReload[1] + " textures / " + afterReload[3] + " ids");
@@ -258,6 +273,99 @@ public class TwinklingClientGameTest implements FabricClientGameTest {
 				+ afterReload[3] + " ids left");
 		}
 		notes.add("screenshots in " + dir);
+	}
+
+	/**
+	 * The reported crash: a custom Twinkling set on an armor stand, then the player puts on a Twinkling helmet. Real
+	 * use key, third person, then the inventory screen, swapping helmets so textures are built and dropped while drawn.
+	 * Runs on the live clock; a steady stretch must build no texture.
+	 */
+	private void crashReport(ClientGameTestContext context, TestSingleplayerContext world, Path dir, Styles styles, BlockPos origin) {
+		context.setScreen(() -> null);
+		StyleRenderer.overrideClock(null);
+		Function<String, Function<ItemStack, ItemStack>> custom = color -> stack -> {
+			stack.set(TrimsGaloreComponents.TRIM, new TrimsGaloreTrim(new PatternSource.Vanilla(styles.sentry()),
+				new PaletteSource.Colors(RED), Optional.of(styles.twinkling()), false, Optional.of(new StyleParams(Map.of(
+					"color", new StyleParams.Value.Text(color), "size", new StyleParams.Value.Text("bloom"),
+					"sparkles_per_tick", new StyleParams.Value.Num(64))))));
+			return stack;
+		};
+		world.getServer().runCommand("gamemode creative @p");
+		world.getServer().runOnServer(server -> {
+			ServerPlayer player = server.getPlayerList().getPlayers().get(0);
+			player.getInventory().clearContent();
+			player.level().getEntitiesOfClass(ItemFrame.class, player.getBoundingBox().inflate(8)).forEach(ItemFrame::discard);
+			player.level().setBlockAndUpdate(origin.offset(0, 1, 3), Blocks.AIR.defaultBlockState());
+			ArmorStand stand = new ArmorStand(player.level(), origin.getX() + 1.5, origin.getY(), origin.getZ() + 1.5);
+			stand.setNoGravity(true);
+			stand.setYRot(180f);
+			stand.setItemSlot(EquipmentSlot.HEAD, custom.apply("random").apply(new ItemStack(Items.IRON_HELMET)));
+			stand.setItemSlot(EquipmentSlot.CHEST, custom.apply("random").apply(new ItemStack(Items.IRON_CHESTPLATE)));
+			stand.setItemSlot(EquipmentSlot.LEGS, custom.apply("under").apply(new ItemStack(Items.IRON_LEGGINGS)));
+			stand.setItemSlot(EquipmentSlot.FEET, custom.apply("lightest").apply(new ItemStack(Items.IRON_BOOTS)));
+			player.level().addFreshEntity(stand);
+			player.getInventory().setSelectedSlot(0);
+			player.getInventory().setItem(0, custom.apply("random").apply(new ItemStack(Items.IRON_HELMET)));
+			player.containerMenu.broadcastChanges();
+		});
+		context.runOnClient(mc -> {
+			mc.player.getInventory().setSelectedSlot(0);
+			mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+		});
+		context.waitTicks(40);
+		world.getConnection().waitForChunksRender();
+		shot(context, dir, "crash_report_stand_only");
+		context.getInput().pressKey(options -> options.keyUse); // put the helmet on
+		context.waitTicks(20);
+		if (!context.computeOnClient(mc -> mc.player.getItemBySlot(EquipmentSlot.HEAD).is(Items.IRON_HELMET))) {
+			failures.add("crash report: the use key did not equip the helmet");
+		}
+		shot(context, dir, "crash_report_helmet_on");
+
+		long start = textureBuilds(context);
+		context.waitTicks(200);
+		long steady = textureBuilds(context) - start;
+		notes.add("crash report: " + steady + " texture builds over 200 live ticks (10 s) with a Twinkling stand set and helmet");
+		if (steady != 0) {
+			failures.add("steady Twinkling built " + steady + " textures over 200 ticks");
+		}
+
+		context.setScreen(() -> new InventoryScreen(Minecraft.getInstance().player));
+		context.waitTicks(40);
+		shot(context, dir, "crash_report_inventory");
+		// Swap helmets (new streams, plus a reload-style drop of every texture) while everything is on screen.
+		String[] colors = {"lightest", "palette", "random", "under", "white"};
+		for (int i = 0; i < 20; i++) {
+			String color = colors[i % colors.length];
+			boolean on = i % 4 != 3;
+			world.getServer().runOnServer(server -> {
+				ServerPlayer player = server.getPlayerList().getPlayers().get(0);
+				player.setItemSlot(EquipmentSlot.HEAD, on ? custom.apply(color).apply(new ItemStack(Items.IRON_HELMET)) : ItemStack.EMPTY);
+			});
+			context.waitTicks(5);
+			if (i % 7 == 6) {
+				context.runOnClient(mc -> CustomTrimTextures.cache().clear());
+			}
+		}
+		context.setScreen(() -> null);
+		context.waitTicks(40);
+		long[] stats = cacheStats(context);
+		notes.add("crash report: survived; cache " + stats[0] + " B / " + stats[1] + " textures / " + stats[3] + " ids");
+		if (stats[3] != stats[1]) {
+			failures.add("crash report: " + stats[3] + " texture ids live for " + stats[1] + " textures");
+		}
+		shot(context, dir, "crash_report_end");
+		context.runOnClient(mc -> mc.options.setCameraType(CameraType.FIRST_PERSON));
+		world.getServer().runOnServer(server -> {
+			ServerPlayer player = server.getPlayerList().getPlayers().get(0);
+			player.level().getEntitiesOfClass(ArmorStand.class, player.getBoundingBox().inflate(8)).forEach(ArmorStand::discard);
+			player.getInventory().clearContent();
+		});
+		StyleRenderer.overrideClock(0.0);
+	}
+
+	private static long textureBuilds(ClientGameTestContext context) {
+		return context.computeOnClient(mc -> CustomTrimTextures.cache().textureBuilds());
 	}
 
 	/** {bytes, entries, maxBytes, live texture ids} of the shared cache, read on the render thread. */

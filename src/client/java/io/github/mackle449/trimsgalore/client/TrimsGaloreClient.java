@@ -28,6 +28,9 @@ public class TrimsGaloreClient implements ClientModInitializer {
 		// Blend palettes honor equipment trim_overrides; vanilla's equipment assets aren't reachable, so we load a copy.
 		ResourceLoader.get(PackType.CLIENT_RESOURCES)
 			.registerReloadListener(TrimsGalore.id("blend_equipment_assets"), BlendPaletteResolver.overrideAssets());
+		// Runtime trim textures retired during a frame close between frames, once nothing submitted can still draw them.
+		net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(
+			client -> CustomTrimTextures.releaseRetired());
 		TrimmedArmorModels.register();
 		// Enlarged GUI icons render at their drawn size (vanilla's item atlas would blow up Voided's stars).
 		net.fabricmc.fabric.api.client.rendering.v1.PictureInPictureRendererRegistry.register(
