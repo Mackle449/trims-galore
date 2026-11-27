@@ -130,6 +130,35 @@ public class MortarGameTests {
 	}
 
 	@GameTest
+	public void severalDustsStyleInOneGrindAndTheLeftoversPopOut(GameTestHelper helper) {
+		MortarBlockEntity mortar = place(helper);
+		ServerPlayer player = survivor(helper, 100);
+		insert(helper, player, dust(TrimMaterials.GOLD), dust(TrimMaterials.IRON), new ItemStack(Items.MAGMA_CREAM),
+			new ItemStack(Items.MAGMA_CREAM), new ItemStack(Items.MAGMA_CREAM));
+		for (int i = 0; i < 10; i++) {
+			use(helper, player, ItemStack.EMPTY);
+		}
+		helper.assertTrue(mortar.count() == 0 && mortar.progress() == 0, "bowl not emptied");
+		List<ItemStack> out = drops(helper);
+		int styled = 0;
+		int cream = 0;
+		for (ItemStack stack : out) {
+			if (stack.is(Items.MAGMA_CREAM)) {
+				cream += stack.getCount();
+				continue;
+			}
+			DustComposition dust = stack.get(TrimsGaloreComponents.DUST);
+			TrimStyleComponent style = stack.get(TrimsGaloreComponents.STYLE);
+			helper.assertTrue(stack.is(TrimsGaloreItems.TRIMMING_DUST) && dust != null && dust.weight(TrimMaterials.GOLD) == 420
+				&& dust.weight(TrimMaterials.IRON) == 420, "dropped " + out);
+			helper.assertTrue(style != null && style.style().get().is(TrimsGalore.id("magmatic")), "not magmatic: " + out);
+			styled += stack.getCount();
+		}
+		helper.assertTrue(styled == 2 && cream == 1, "dropped " + out);
+		helper.succeed();
+	}
+
+	@GameTest
 	public void changingTheContentsRestartsTheGrind(GameTestHelper helper) {
 		MortarBlockEntity mortar = place(helper);
 		ServerPlayer player = survivor(helper, 100);
@@ -186,7 +215,7 @@ public class MortarGameTests {
 		insert(helper, player, dust(TrimMaterials.GOLD), new ItemStack(Items.GLOW_INK_SAC));
 		helper.assertTrue(mortar.result(player) instanceof MortarRules.Result.Refused r && r.key().equals(MortarRules.KNOWLEDGE), "glow at 3");
 		var ok = mortar.result(survivor(helper, 4));
-		helper.assertTrue(ok instanceof MortarRules.Result.Ok(MortarRules.Product p) && p.glow(), "glow at 4: " + ok);
+		helper.assertTrue(ok instanceof MortarRules.Result.Ok o && o.product().glow(), "glow at 4: " + ok);
 		helper.succeed();
 	}
 
