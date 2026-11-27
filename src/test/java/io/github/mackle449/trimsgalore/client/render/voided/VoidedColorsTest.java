@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import io.github.mackle449.trimsgalore.trim.StyleEffect;
 import io.github.mackle449.trimsgalore.trim.TrimPalette;
 import java.io.IOException;
 import java.io.InputStream;
@@ -45,7 +46,7 @@ class VoidedColorsTest {
 		double m = Math.max(lin[0], Math.max(lin[1], lin[2]));
 		double[] vc = {vanilla[layer * 3], vanilla[layer * 3 + 1], vanilla[layer * 3 + 2]};
 		if (m <= 1e-6) {
-			return vc;
+			return new double[3];
 		}
 		double k = Math.max(vc[0], Math.max(vc[1], vc[2])) * brightness / m;
 		return new double[] {lin[0] * k, lin[1] * k, lin[2] * k};
@@ -77,9 +78,62 @@ class VoidedColorsTest {
 	}
 
 	@Test
-	void blackShadeKeepsTheVanillaColor() {
+	void blackShadeIsBlackNotVanillas() {
 		TrimPalette black = TrimPalette.of(0xFF000000, 0xFF000000, 0xFF000000, 0xFF000000, 0xFF000000, 0xFF000000, 0xFF000000, 0xFF000000);
-		assertArrayEquals(vanilla, VoidedColors.layerColors(black, vanilla, 1.25f));
+		assertArrayEquals(new float[48], VoidedColors.layerColors(black, vanilla, 1.25f));
+		// One black shade (7, the sky's and the farthest layers') leaves the others colored.
+		int[] shades = new int[8];
+		for (int k = 0; k < 7; k++) {
+			shades[k] = GOLD.color(k);
+		}
+		shades[7] = 0xFF000000;
+		float[] mixed = VoidedColors.layerColors(TrimPalette.of(shades), vanilla, 1.25f);
+		for (int i = 0; i < VoidedColors.LAYERS; i++) {
+			float sum = mixed[i * 3] + mixed[i * 3 + 1] + mixed[i * 3 + 2];
+			assertEquals(VoidedColors.shadeIndex(i) == 7, sum == 0f, "layer " + i);
+		}
+	}
+
+	@Test
+	void recolorSkyIsTheRec709WeightedSumOfTheTexelAsSampled() {
+		// Gray stays itself, black and white too.
+		for (double v : new double[] {0, 0.02, 0.5, 1}) {
+			assertEquals(v, VoidedColors.skyGray(v, v, v), 1e-9, "gray " + v);
+		}
+		assertEquals(0.2126, VoidedColors.skyGray(1, 0, 0), 1e-12);
+		assertEquals(0.7152, VoidedColors.skyGray(0, 1, 0), 1e-12);
+		assertEquals(0.0722, VoidedColors.skyGray(0, 0, 1), 1e-12);
+		// No sRGB-to-linear step: the end sky's mean purple (115, 88, 156) gives 98.65, as sampled.
+		assertEquals(98.65, VoidedColors.skyGray(115 / 255.0, 88 / 255.0, 156 / 255.0) * 255, 0.01);
+	}
+
+	@Test
+	void starScaleUpToEightAndTheBackgroundRoundTripThroughTheStrip() {
+		float[] colors = VoidedColors.layerColors(GOLD, vanilla, 2f);
+		for (float scale : new float[] {0.25f, 1f, 4f, 7.95f, 8f}) {
+			for (StyleEffect.EndPortal.Background background : StyleEffect.EndPortal.Background.values()) {
+				int[] strip = VoidedColors.encode(VoidedColors.withSettings(colors, 2f, true, scale, 3, 12, background));
+				assertEquals(scale, VoidedColors.decodeScale(strip), 0.5 / VoidedColors.SCALE_SCALE + 1e-6, "scale " + scale);
+				assertEquals(background, VoidedColors.decodeBackground(strip));
+				assertEquals(2f, VoidedColors.decodeSpeed(strip));
+				assertEquals(3, VoidedColors.decodeLayerMin(strip));
+				assertEquals(12, VoidedColors.decodeLayerMax(strip));
+			}
+		}
+		assertEquals(8f, StyleEffect.EndPortal.MAX_STAR_SCALE);
+		assertTrue(StyleEffect.EndPortal.MAX_STAR_SCALE * VoidedColors.SCALE_SCALE <= 65535, "the maximum fits 16 bits");
+		assertEquals(StyleEffect.EndPortal.Background.SKY, VoidedColors.decodeBackground(VoidedColors.encode(colors)), "a bare color array");
+	}
+
+	@Test
+	void patchedShaderDecodesScaleAndGraysTheSkyUnlessEndSky() {
+		String patched = VoidedShaderPatch.patch(vanillaSource).orElseThrow();
+		assertTrue(patched.contains("return floor(t.r * 65280.0 + t.g * 255.0 + 0.5) / 4096.0;"), patched);
+		assertTrue(patched.contains("trimsgalore_sky(textureProj(Sampler0, trimsgalore_scaled(texProj0))).rgb"), patched);
+		assertTrue(patched.contains("if (int(texelFetch(Sampler2, ivec2(" + (VoidedColors.TEXELS + 2) + ", 0), 0).b * 255.0 + 0.5) == "
+			+ StyleEffect.EndPortal.Background.END_SKY.ordinal() + ")"), patched);
+		assertTrue(patched.contains("return vec4(vec3(dot(sky.rgb, vec3(0.2126, 0.7152, 0.0722))), sky.a);"), patched);
+		assertFalse(patched.contains("trimsgalore_sky(textureProj(Sampler1"), "the star texture is already gray");
 	}
 
 	@Test

@@ -8,12 +8,13 @@ import io.github.mackle449.trimsgalore.trim.StyleParams.Value;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.TreeMap;
 
 /**
  * A special dust loaded into the tuner shows its preset (user, 2026-11-22: "special dusts load the same way, their
  * preset settings shown"): the preset palette ({@link SpecialPresets}) plus the preset effect written back as params
- * ({@link #params}). Special Pulsing becomes its timeline (the user's preset, {@link SpecialPresets#specialPulsing}).
+ * ({@link #special}). Special Pulsing becomes its timeline (the user's preset, {@link SpecialPresets#specialPulsing}).
  */
 public final class TunerPresets {
 	private TunerPresets() {
@@ -38,6 +39,17 @@ public final class TunerPresets {
 		out.put("stops", new Value.Pairs(stops));
 		out.put("curve", new Value.Pairs(curve));
 		return out;
+	}
+
+	/**
+	 * The params the tuner shows for a special dust of a style with {@code effect}: the preset
+	 * ({@link SpecialPresets#presetSettings}), then the dust's own params (a modified special dust) on top, as rendering
+	 * applies them. So a param the dust doesn't carry keeps the preset's value, not the style's default.
+	 */
+	public static StyleParams special(StyleEffect effect, Map<String, StyleParamSpec> specs, Optional<StyleParams> own) {
+		Map<String, Value> out = params(SpecialPresets.presetSettings(effect), specs);
+		own.ifPresent(p -> out.putAll(p.values()));
+		return new StyleParams(out);
 	}
 
 	/** {@code effect}'s fields as params (the inverse of {@code StyleSettings.apply}), only those {@code specs} declares. */
@@ -85,6 +97,7 @@ public final class TunerPresets {
 				num(out, "layer_min", v.layerMin());
 				num(out, "layer_max", v.layerMax());
 				text(out, "anchor", v.anchor().getSerializedName());
+				text(out, "background", v.background().getSerializedName());
 			}
 			case StyleEffect.Echoing e -> {
 				num(out, "breathing_speed", e.breathingSpeed());
@@ -109,7 +122,7 @@ public final class TunerPresets {
 			}
 		}
 		out.keySet().retainAll(specs.keySet());
-		return StyleParams.sanitize(java.util.Optional.of(new StyleParams(out)), specs).map(p -> (Map<String, Value>) new TreeMap<>(p.values()))
+		return StyleParams.sanitize(Optional.of(new StyleParams(out)), specs).map(p -> (Map<String, Value>) new TreeMap<>(p.values()))
 			.orElseGet(TreeMap::new);
 	}
 

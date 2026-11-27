@@ -63,22 +63,24 @@ mockup and rejected: a pure gold palette priced as five materials.)
   optional style JSON fields.
   Dropped: sideways, diagonals, drip, shade range (always all 8 shades).
 - **Magmatic** (user, 2026-11-12; workbench v83, game #53): standard = lava value straight onto the palette, brightest =
-  shade 0, darkest = shade 5; no hot spots, no hot color. **Advanced:** lava (flowing / still), speed, lightest shade,
-  darkest shade.
+  shade 0, darkest = shade 5; no hot spots, no hot color. **Advanced:** lava (flowing / still), speed, shade range
+  (the same picker as Gateway and Voided, either order: light above dark inverts the lava; user, 2026-11-26).
 - **Gateway** (user, 2026-11-13/15; workbench v96, game 2026-11-15): standard = portal shading over the whole palette
   (brightest swirl = shade 0, darkest = shade 7), light 11, frame smoothing on (4 sub-steps per frame). **Advanced:**
-  speed, swirl shades (lightest and darkest, either order: light above dark inverts the swirl), light level, smoothing.
+  speed, shade range (lightest and darkest, either order: light above dark inverts the swirl), light level, smoothing.
 - **Voided** (user, 2026-11-14): standard and special brightness 2; the tuner goes up to 8 (game: `MAX_BRIGHTNESS` 8,
   color strip range 8). Other options still to discuss.
 - **Echoing** (user, 2026-11-12; workbench v87): standard breathing is twice vanilla sculk speed (a frame every 10
   ticks). **Advanced:** breathing speed, bloom speed, bloom life, bloom color (lightest = standard / a palette shade),
   idle pulse interval (0 = off), blooms on footsteps / sounds / attacks / getting hit. Dropped: speck glow, picked color, shade remap.
 - Gateway (user, 2026-11-15; v88, v97): standard = full range (brightest swirl shade 0, darkest 7, smooth, light 11;
-  contrast dropped). Advanced, all kept: speed, swirl shades (palette picker, two markers, either order = inverted
+  contrast dropped). Advanced, all kept: speed, shade range (palette picker, two markers, either order = inverted
   swirl), light level, smoothing.
 - Voided (user, 2026-11-15; v99): standard brightness 2 (special too). Advanced: brightness (to 8), star speed,
-  layer shades (palette picker: nearest/farthest layer, standard 0/7, either order), star layers (1-15), stars fixed
-  to the screen (standard) or to the armor. All kept, nothing added (user, 2026-11-15).
+  shade range (palette picker: nearest/farthest layer, standard 0/7, either order), star layers (1-15), stars fixed
+  to the screen (standard) or to the armor. All kept, nothing added (user, 2026-11-15). Star scale goes to 8, and
+  a black shade is black; advanced "background" = sky (standard, gray) / end sky (vanilla's colors, in the special preset,
+  pickable by anyone; palette-shade backgrounds: separate design, pending) (user, 2026-11-26).
 - Twinkling sparkle lift (user, 2026-11-15: "more apparent, especially on darker palettes like netherite"; v99):
   the sparkle color's OKLab L moves halfway to white (fixed 0.5; slider removed, user 2026-11-15). Netherite sparkle 90 -> 170.
 - Special Twinkling = opal (user, 2026-11-15; v101; replaced v100's glitter, which needed an extra setting): only

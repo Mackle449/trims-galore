@@ -120,7 +120,7 @@ public final class VoidedRenderer {
 		return VoidedPipeline.vanillaColors().map(vanilla -> VoidedColors.withSettings(
 			VoidedColors.layerColors(palette, vanilla, settings.brightness(), settings.nearestShade(), settings.farthestShade()),
 			settings.starSpeed(), uvAnchor,
-			settings.starScale(), settings.layerMin(), settings.layerMax()));
+			settings.starScale(), settings.layerMin(), settings.layerMax(), settings.background()));
 	}
 
 	public static void clearCaches() {
