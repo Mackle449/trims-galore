@@ -149,7 +149,7 @@ public final class TunerControls {
 				rows.add(shadeRange("nearest_shade", "farthest_shade"));
 				rows.add(new Slider("layer_min", "layer_min", 1, 15, 1, 1));
 				rows.add(new Slider("layer_max", "layer_max", 1, 15, 1, 1));
-				rows.add(new Slider("star_scale", "star_scale", 0.25, 4, 0.05, 1));
+				rows.add(new Slider("star_scale", "star_scale", 0.25, 8, 0.05, 1));
 				rows.add(new Cycle("anchor", "anchor", List.of(word("screen"), word("armor"))));
 			}
 			case StyleEffect.Echoing e -> {

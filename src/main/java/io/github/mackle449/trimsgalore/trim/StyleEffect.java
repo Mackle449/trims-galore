@@ -532,7 +532,7 @@ public sealed interface StyleEffect {
 		/** Star scale: 1 = vanilla's size; above 1 the stars are drawn bigger. */
 		public static final float DEFAULT_STAR_SCALE = 1.0f;
 		public static final float MIN_STAR_SCALE = 0.25f;
-		public static final float MAX_STAR_SCALE = 4.0f;
+		public static final float MAX_STAR_SCALE = 8.0f;
 		/** Vanilla's 15 star layers; the drawn range is {@code layerMin}-{@code layerMax} (min above max shows only the sky). */
 		public static final int STAR_LAYERS = 15;
 		public static final int DEFAULT_LAYER_MIN = 1;

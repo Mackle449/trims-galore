@@ -7,8 +7,9 @@ import java.util.regex.Pattern;
 /**
  * Turns vanilla's {@code rendertype_end_portal} fragment shader, read from the client's resources at runtime (this
  * repo never contains it), into Voided's: the {@code COLORS} constant becomes a lookup into a color texture bound as
- * {@code Sampler2} ({@link VoidedColors#encode}), everything else is vanilla's. Pure; the patch fails (empty) if the
- * source no longer has the shape it expects, and the caller then draws the trim unstyled.
+ * {@code Sampler2} ({@link VoidedColors#encode}), the sky sample turns gray unless the strip says special, and star
+ * speed, scale and layer range come from the same strip; everything else is vanilla's. Pure; the patch fails (empty) if
+ * the source no longer has the shape it expects, and the caller then draws the trim unstyled.
  */
 public final class VoidedShaderPatch {
 	/** The sampler holding the 16 layer colors (2 texels each, see {@link VoidedColors#encode}). */
@@ -68,7 +69,21 @@ public final class VoidedShaderPatch {
 		vec4 trimsgalore_scaled(vec4 p) {
 		    return vec4(p.xy / trimsgalore_starScale(), p.zw);
 		}
-		""".formatted(COLORS_SAMPLER, VoidedColors.TEXELS + 2, "8192.0", VoidedColors.TEXELS + 1, VoidedColors.STAR_LAYERS);
+		""".formatted(COLORS_SAMPLER, VoidedColors.TEXELS + 2, VoidedColors.SCALE_SCALE, VoidedColors.TEXELS + 1, VoidedColors.STAR_LAYERS);
+
+	/**
+	 * The sky sample: vanilla's {@code end_sky} is purple, so a recolor takes only its weighted gray ({@link
+	 * VoidedColors#skyGray}) and the palette sets the hue; a special strip (texel 34, blue) keeps the texture's colors.
+	 */
+	private static final String SKY_FUNCTION = """
+
+		vec4 trimsgalore_sky(vec4 sky) {
+		    if (texelFetch(%1$s, ivec2(%2$d, 0), 0).b > 0.5) {
+		        return sky;
+		    }
+		    return vec4(vec3(dot(sky.rgb, vec3(%3$s, %4$s, %5$s))), sky.a);
+		}
+		""".formatted(COLORS_SAMPLER, VoidedColors.TEXELS + 2, VoidedColors.LUMA[0], VoidedColors.LUMA[1], VoidedColors.LUMA[2]);
 
 	private static final Pattern STAR_LOOP = Pattern.compile("for\\s*\\(\\s*int\\s+i\\s*=\\s*0\\s*;\\s*i\\s*<\\s*PORTAL_LAYERS\\s*;\\s*i\\s*\\+\\+\\s*\\)\\s*\\{");
 	private static final Pattern SKY_SAMPLE = Pattern.compile("textureProj\\s*\\(\\s*Sampler0\\s*,\\s*texProj0\\s*\\)");
@@ -104,14 +119,14 @@ public final class VoidedShaderPatch {
 		out = out.substring(0, loop.end())
 			+ "\n        if (i + 1 < trimsgalore_layerRange().x || i + 1 > trimsgalore_layerRange().y) {\n            continue;\n        }"
 			+ out.substring(loop.end());
-		out = SKY_SAMPLE.matcher(out).replaceAll("textureProj(Sampler0, trimsgalore_scaled(texProj0))");
+		out = SKY_SAMPLE.matcher(out).replaceAll("trimsgalore_sky(textureProj(Sampler0, trimsgalore_scaled(texProj0)))");
 		out = STAR_SAMPLE.matcher(out).replaceAll("trimsgalore_scaled(texProj0)$1");
 		out = COLORS_USE.matcher(out).replaceAll("trimsgalore_layerColor(");
 		// COLORS[x] -> trimsgalore_layerColor(x]: close the call where the subscript closed.
 		out = out.replaceAll("trimsgalore_layerColor\\(([^\\]]*)\\]", "trimsgalore_layerColor(int($1))");
 		Matcher sampler = LAST_SAMPLER.matcher(out);
 		sampler.find();
-		return Optional.of(out.substring(0, sampler.end()) + "\n" + LOOKUP + TIME_FUNCTION + SPEED_FUNCTION + SETTINGS_FUNCTIONS + out.substring(sampler.end()));
+		return Optional.of(out.substring(0, sampler.end()) + "\n" + LOOKUP + TIME_FUNCTION + SPEED_FUNCTION + SETTINGS_FUNCTIONS + SKY_FUNCTION + out.substring(sampler.end()));
 	}
 
 	/**

@@ -81,13 +81,18 @@ public final class VoidedRenderer {
 		return style.isPresent() && style.get().value().effect() instanceof StyleEffect.EndPortal && !StyleRenderer.reduced();
 	}
 
+	/** What a trim draws with: its effective effect, and whether it is special (the sky keeps vanilla's colors). */
+	public record Settings(StyleEffect.EndPortal effect, boolean special) {
+	}
+
 	/**
-	 * The settings to draw with (brightness, nearest and farthest layer shades): the style's effect, the special preset
-	 * for a special trim, then the trim's own params ({@link StyleSettings}); the defaults if it is not Voided.
+	 * The settings to draw with: the style's effect, the special preset for a special trim, then the trim's own params
+	 * ({@link StyleSettings}), the defaults if it is not Voided; and whether the trim is special.
 	 */
-	public static StyleEffect.EndPortal settings(PaletteSource source, Optional<Holder<TrimStyle>> style, Optional<StyleParams> params) {
-		return StyleSettings.effect(source, style, params).orElse(null) instanceof StyleEffect.EndPortal e
+	public static Settings settings(PaletteSource source, Optional<Holder<TrimStyle>> style, Optional<StyleParams> params) {
+		StyleEffect.EndPortal effect = StyleSettings.effect(source, style, params).orElse(null) instanceof StyleEffect.EndPortal e
 			? e : new StyleEffect.EndPortal();
+		return new Settings(effect, SpecialPresets.isSpecial(source, style));
 	}
 
 	/**
@@ -102,25 +107,22 @@ public final class VoidedRenderer {
 	}
 
 	/**
-	 * The 16 layer colors for a palette (a special trim's preset palette) and settings; empty if the pipeline can't
-	 * be built. Under an Iris shader pack the colors are unused (vanilla's end portal type draws).
+	 * The 16 layer colors and settings for a palette (a special trim's preset palette); empty if the pipeline can't be
+	 * built. {@code uvAnchor}: the shader reads the mesh's UV for the stars. Under an Iris shader pack the colors are
+	 * unused (vanilla's end portal type draws).
 	 */
-	public static Optional<float[]> colors(TrimPalette palette, StyleEffect.EndPortal settings) {
-		return colors(palette, settings, settings.anchor() == StyleEffect.EndPortal.Anchor.ARMOR);
-	}
-
-	/** As {@link #colors(TrimPalette, StyleEffect.EndPortal)}; {@code uvAnchor}: the shader reads the mesh's UV for the stars. */
-	private static Optional<float[]> colors(TrimPalette palette, StyleEffect.EndPortal settings, boolean uvAnchor) {
+	private static Optional<float[]> colors(TrimPalette palette, Settings drawn, boolean uvAnchor) {
 		if (IrisCompat.shaderPackInUse()) {
 			return Optional.of(new float[VoidedColors.WITH_SETTINGS]);
 		}
 		if (!VoidedPipeline.ensureCompiled()) {
 			return Optional.empty();
 		}
+		StyleEffect.EndPortal settings = drawn.effect();
 		return VoidedPipeline.vanillaColors().map(vanilla -> VoidedColors.withSettings(
 			VoidedColors.layerColors(palette, vanilla, settings.brightness(), settings.nearestShade(), settings.farthestShade()),
 			settings.starSpeed(), uvAnchor,
-			settings.starScale(), settings.layerMin(), settings.layerMax()));
+			settings.starScale(), settings.layerMin(), settings.layerMax(), drawn.special()));
 	}
 
 	public static void clearCaches() {
@@ -142,8 +144,8 @@ public final class VoidedRenderer {
 	 */
 	@SuppressWarnings({"unchecked", "rawtypes"})
 	public static boolean submitWorn(OrderedSubmitNodeCollector collector, Model model, Object state, PoseStack poseStack,
-		TrimPalette palette, StyleEffect.EndPortal settings, Identifier baseTexture) {
-		boolean armorAnchor = settings.anchor() == StyleEffect.EndPortal.Anchor.ARMOR;
+		TrimPalette palette, Settings settings, Identifier baseTexture) {
+		boolean armorAnchor = settings.effect().anchor() == StyleEffect.EndPortal.Anchor.ARMOR;
 		boolean gui = RenderSystem.getProjectionType() == ProjectionType.ORTHOGRAPHIC;
 		// A screen-anchored preview feeds the stars a virtual camera's screen coordinate through the anchor attribute.
 		boolean guiScreen = gui && !armorAnchor;
@@ -355,8 +357,8 @@ public final class VoidedRenderer {
 	 * False (nothing appended) if the pipeline or texture isn't available.
 	 */
 	public static boolean appendItemLayer(ItemStackRenderState state, Identifier baseTexture, TrimPalette palette,
-		StyleEffect.EndPortal settings, ModelRenderProperties properties, Matrix4fc localTransform, ItemDisplayContext displayContext) {
-		boolean armorAnchor = settings.anchor() == StyleEffect.EndPortal.Anchor.ARMOR;
+		Settings settings, ModelRenderProperties properties, Matrix4fc localTransform, ItemDisplayContext displayContext) {
+		boolean armorAnchor = settings.effect().anchor() == StyleEffect.EndPortal.Anchor.ARMOR;
 		// A GUI icon feeds screen-anchored stars the slot grain's coordinate via the anchor UV: vanilla's item atlas grows
 		// past 512 px when a screen shows many items (the advancements screen at a large GUI scale), and the screen
 		// coordinate spans the whole atlas, so its stars came out magnified; enlarged icons (ScaledGuiItems) likewise.

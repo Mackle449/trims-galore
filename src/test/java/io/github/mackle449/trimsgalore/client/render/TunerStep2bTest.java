@@ -300,7 +300,7 @@ class TunerStep2bTest {
 		assertEquals(standard, apply(standard, "star_speed", 1.0, "star_scale", 1.0, "layer_min", 1, "layer_max", 15, "anchor", "screen"));
 		// Out-of-range values clamp; min above max is allowed (only the sky shows).
 		StyleEffect.EndPortal clamped = (StyleEffect.EndPortal) apply(standard, "star_scale", 9.0, "layer_min", 99, "layer_max", 0);
-		assertEquals(4f, clamped.starScale());
+		assertEquals(8f, clamped.starScale());
 		assertEquals(15, clamped.layerMin());
 		assertEquals(1, clamped.layerMax());
 		// An old stored "layers" param is ignored (the range stays at its defaults).
@@ -321,7 +321,7 @@ class TunerStep2bTest {
 		assertEquals(0.25f, VoidedColors.decodeScale(extremes), 1e-6);
 		assertEquals(15, VoidedColors.decodeLayerMin(extremes));
 		assertEquals(1, VoidedColors.decodeLayerMax(extremes), "min above max survives (the shader then draws only the sky)");
-		assertEquals(4f, VoidedColors.decodeScale(VoidedColors.encode(VoidedColors.withSettings(colors, 1f, false, 4f, 1, 15))), 1e-6);
+		assertEquals(8f, VoidedColors.decodeScale(VoidedColors.encode(VoidedColors.withSettings(colors, 1f, false, 8f, 1, 15))), 1e-6);
 		assertFalse(Arrays.equals(strip, extremes));
 	}
 

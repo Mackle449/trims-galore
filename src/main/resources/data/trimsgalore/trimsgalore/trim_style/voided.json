@@ -33,7 +33,7 @@
 		"star_scale": {
 			"type": "float",
 			"min": 0.25,
-			"max": 4,
+			"max": 8,
 			"default": 1
 		},
 		"layer_min": {

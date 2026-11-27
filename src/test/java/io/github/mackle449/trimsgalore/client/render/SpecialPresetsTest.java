@@ -134,6 +134,18 @@ class SpecialPresetsTest {
 				assertEquals(expected[i][c], layers[i * 3 + c], 0.002, "layer " + i + " channel " + c);
 			}
 		}
+		// The special look (brightness 1) is still vanilla's colors: each shade's first layer matches vanilla's (the preset
+		// is 8-bit sRGB), and every layer keeps vanilla's peak channel (none is black).
+		float[] drawn = VoidedColors.layerColors(preset, vanilla, SpecialPresets.VOIDED_BRIGHTNESS);
+		for (int i = 0; i < VoidedColors.LAYERS; i++) {
+			float peak = Math.max(drawn[i * 3], Math.max(drawn[i * 3 + 1], drawn[i * 3 + 2]));
+			assertEquals(Math.max(vanilla[i * 3], Math.max(vanilla[i * 3 + 1], vanilla[i * 3 + 2])), peak, 1e-6, "peak of layer " + i);
+			if (i == 0 || VoidedColors.shadeIndex(i - 1) != VoidedColors.shadeIndex(i)) {
+				for (int c = 0; c < 3; c++) {
+					assertEquals(vanilla[i * 3 + c], drawn[i * 3 + c], 0.004, "layer " + i + " channel " + c);
+				}
+			}
+		}
 		// Brightness 8 on the brightest vanilla layer still encodes without clipping.
 		float[] max = VoidedColors.layerColors(preset, vanilla, StyleEffect.EndPortal.MAX_BRIGHTNESS);
 		float[] decoded = VoidedColors.decode(VoidedColors.encode(max));
