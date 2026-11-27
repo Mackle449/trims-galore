@@ -16,28 +16,26 @@ Friends' playtest: CurseForge profile with a creative workshop world + survival 
   blackstone; gating levels kept (playtesters use /trimsgalore knowledge set); all styles one group at 6 (#114).
   Advancements (user, 2026-11-23): one challenge per special style = wear a full 4-piece special set, child of
   that style's advancement; hidden capstone for all seven.
-- Mortar look (user, 2026-11-23, workbench v205): deepslate-tiles bowl (runtime vanilla texture), flint pestle 2x8x2
-  with hand-placed face uvs, items upright quarter-scale spokes sinking per grind, pestle+items spin 1 turn+137.5deg.
 - 2026-11-24 (user): tuner free for infinite-materials players (#105). Tuner/station remember work per player,
   client session only (#106). Tuner Load = compact popup of material icons only (no ramp/flat/reverse/rainbow;
   v220). Tuner bill = one ingredient slot per bill row, no chests; items return to inventory on close; craft takes
   only the bill (v221); default style None (v222). Approved. Mortar: styled dust blends only with same-style dust
   (glow not a style); no dust salvage (2026-11-23).
 ## Done (newest first, keep the last few)
-- 2026-11-24 #114 styles one group at 6 ("styles": 6 int); #116 tuner/station QoL (tooltips, locked styles/glow,
-  load keeps undo, Ctrl+Z/Y, Design N, Pieces tooltip); #117 /trimsgalore_client effects on|off (reduce effects),
-  pause screens keep trim animation, Voided/Echoing allocations cut; #115 tab icon = written template, Runway Ready
-  = netherite chestplate special Pulsing; #118/#119 root advancement = template pickup; #121 Voided GUI icons animate.
 - 2026-11-25 #122 tuner bill slots fixed. #123 creative = full knowledge. #124 knowledge squares <= pattern count.
   #126 enchanted trimmed armor: 1st grind = vanilla disenchant (trim kept, no shards), 2nd strips; curse-only strips.
   #127 shard copy shaped ' T '/' B '/'S S' (needs crafting table). #128 journal text pass (user), no Special Dust
   entry/bookmark, gem = plus (#129 journal picture too), Gateway example diamond, runClient --username Dev.
-- 2026-11-26 #130 journal items >16 px via ScaledGuiItems. Profile exported + import tested; jar predates #130.
+- 2026-11-26 #130 journal items >16 px via ScaledGuiItems. #131 Magmatic/Gateway/Voided share one 'shade range'
+  picker (0..7, either order). #132 Voided star_scale max 8; recolors no end-portal hue (black shade = black, param
+  background sky|end_sky; special = preset + end_sky, no special-only paths). Profile jar predates #130.
 ## Next
 1. Playtest shipped: CurseForge profile export `curseforge/minecraft/Instances/Trims Galore Playtest/` (jar+world
    in overrides). For friends to get #130: rebuild jar, swap into profile mods/, re-export.
 2. In-game checks of unseen work (Museum tg_checklist). JEI later. Workbench v224: https://claude.ai/artifact/GYzpwdBMmn2zx4cJGn34gx
-3. Stretch (unscheduled): trim looks on banners/wool/beds/sheep (`stretch-dyeables.md`); Gateway alignment (`dust-tuner.md`).
+3. Voided star blend (lighten/darken/mix + strength) + palette-shade backgrounds: workbench v228, awaiting user OK.
+   Twinkling special branch -> preset color=random (worker twinkling-special). Client rerun of VoidedClientGameTest due.
+4. Stretch (unscheduled): trim looks on banners/wool/beds/sheep (`stretch-dyeables.md`); Gateway alignment (`dust-tuner.md`).
 ## Gotchas / don'ts
 - See `docs/claude/architecture.md` (data, wire ids, mixins, tests; <= 80 lines). Client GameTest screenshots live
   in the worker's worktree (removed at merge): review first.
