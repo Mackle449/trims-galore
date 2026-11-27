@@ -16,8 +16,10 @@ import io.github.mackle449.trimsgalore.trim.PieceRegions.Region;
 import io.github.mackle449.trimsgalore.trim.TrimDesign;
 import io.github.mackle449.trimsgalore.trim.TrimPalette;
 import io.github.mackle449.trimsgalore.trim.TrimsGaloreComponents;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
@@ -27,6 +29,9 @@ import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.core.Holder;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
@@ -36,6 +41,7 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.equipment.trim.TrimMaterial;
 import net.minecraft.world.item.equipment.trim.TrimMaterials;
+import net.minecraft.world.item.equipment.trim.TrimPattern;
 
 /**
  * The trimming station's flat editor. All editing state lives in {@link DesignEditor}; this class lays the current
@@ -51,6 +57,9 @@ import net.minecraft.world.item.equipment.trim.TrimMaterials;
  *
  * <p>A written template appearing in the input slot loads its design into the editor (never consumed); Write is
  * enabled only with a blank in the input, an empty output and a drawing the server would accept.
+ *
+ * <p>The load popup lists the journal's saved designs, then every registered trim pattern ({@link VanillaDesigns});
+ * loading replaces only the ticked pieces and consumes nothing.
  */
 public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStationMenu> {
 	private static final int WIDTH = 304;
@@ -76,14 +85,16 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 	private static final int SWATCH_SIZE = 12;
 	private static final int SWATCH_STEP = 14;
 
-	/** The journal popup over the net: header row, then {@link #POPUP_ROWS} rows of two design buttons. */
+	/** The load popup over the net: header, the piece tick boxes, then {@link #POPUP_ROWS} rows of two design buttons. */
 	private static final int POPUP_X = 8;
 	private static final int POPUP_Y = 36;
 	private static final int POPUP_W = 200;
-	private static final int POPUP_H = 96;
-	private static final int POPUP_ROWS = 6;
+	private static final int POPUP_H = 113;
+	private static final int POPUP_TICKS_Y = POPUP_Y + 15;
+	private static final int POPUP_LIST_Y = POPUP_Y + 32;
+	private static final int POPUP_ROWS = 5;
 	private static final int POPUP_BUTTON_W = 94;
-	private static final int POPUP_BUTTON_H = 14;
+	private static final int POPUP_BUTTON_H = 16;
 
 	private static final int PANEL = 0xFFC6C6C6;
 	private static final int PANEL_LIGHT = 0xFFFFFFFF;
@@ -123,8 +134,13 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 	private Button armorButton;
 	private Button writeButton;
 	private Button journalButton;
-	private final Button[] popupButtons = new Button[POPUP_ROWS * 2];
+	private final LoadPopupWidgets.DesignButton[] popupButtons = new LoadPopupWidgets.DesignButton[POPUP_ROWS * 2];
+	private final LoadPopupWidgets.TickBox[] tickBoxes = new LoadPopupWidgets.TickBox[DesignEditor.PIECES.length];
+	/** The pieces a load replaces: all of them at first, kept while this screen is open. */
+	private final Set<EquipmentSlot> loadPieces = EnumSet.copyOf(List.of(DesignEditor.PIECES));
 	private boolean popupOpen;
+	/** The registered trim patterns in registry order, listed after the saved designs (read when the popup opens). */
+	private List<Holder.Reference<TrimPattern>> patterns = List.of();
 	/** Rows scrolled off the top of the popup (mouse wheel). */
 	private int popupScroll;
 	private EditBox nameBox;
@@ -162,7 +178,7 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 		super.init();
 		for (int i = 0; i < tabs.length; i++) {
 			EquipmentSlot piece = DesignEditor.PIECES[i];
-			tabs[i] = addRenderableWidget(Button.builder(Component.translatable("screen.trimsgalore.station.piece." + PIECE_KEYS[i]),
+			tabs[i] = addRenderableWidget(Button.builder(pieceName(PIECE_KEYS[i]),
 				b -> {
 				editor.setPiece(piece);
 				if (!ArmorCoverage.armorOk(armor(), piece)) {
@@ -207,39 +223,75 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 			.bounds(leftPos + PREVIEW_X, topPos + 118, PREVIEW_W, 14).build());
 		journalButton = addRenderableWidget(Button.builder(Component.translatable("screen.trimsgalore.station.journal"), b -> toggleJournal())
 			.bounds(leftPos + PREVIEW_X, topPos + 21, PREVIEW_W, 12).build());
+		int tickGap = POPUP_W - 8;
+		for (String key : PIECE_KEYS) {
+			tickGap -= LoadPopupWidgets.TickBox.width(pieceName(key));
+		}
+		tickGap /= PIECE_KEYS.length - 1;
+		int tickX = leftPos + POPUP_X + 4;
+		for (int i = 0; i < tickBoxes.length; i++) {
+			EquipmentSlot piece = DesignEditor.PIECES[i];
+			tickBoxes[i] = addRenderableWidget(new LoadPopupWidgets.TickBox(tickX, topPos + POPUP_TICKS_Y, pieceName(PIECE_KEYS[i]),
+				() -> loadPieces.contains(piece), () -> {
+				if (!loadPieces.remove(piece)) {
+					loadPieces.add(piece);
+				}
+			}));
+			tickX += tickBoxes[i].getWidth() + tickGap;
+		}
 		for (int i = 0; i < popupButtons.length; i++) {
 			int slot = i;
-			popupButtons[i] = addRenderableWidget(Button.builder(Component.empty(), b -> loadSaved(popupScroll * 2 + slot))
-				.bounds(leftPos + POPUP_X + 4 + (i % 2) * (POPUP_BUTTON_W + 2), topPos + POPUP_Y + 12 + (i / 2) * POPUP_BUTTON_H,
-					POPUP_BUTTON_W, POPUP_BUTTON_H).build());
+			popupButtons[i] = addRenderableWidget(new LoadPopupWidgets.DesignButton(
+				leftPos + POPUP_X + 4 + (i % 2) * (POPUP_BUTTON_W + 2), topPos + POPUP_LIST_Y + (i / 2) * POPUP_BUTTON_H,
+				POPUP_BUTTON_W, POPUP_BUTTON_H, b -> loadEntry(popupScroll * 2 + slot)));
 		}
 		syncWidgets();
 	}
 
-	/** Shows or hides the saved-designs popup (the journal's design list, synced to the player). */
+	private static Component pieceName(String key) {
+		return Component.translatable("screen.trimsgalore.station.piece." + key);
+	}
+
+	/** Shows or hides the load popup (the journal's design list, synced to the player, then the trim patterns). */
 	private void toggleJournal() {
 		popupOpen = !popupOpen;
 		popupScroll = 0;
+		if (popupOpen) {
+			patterns = minecraft.level.registryAccess().lookupOrThrow(Registries.TRIM_PATTERN).listElements().toList();
+		}
 	}
 
 	private List<TrimDesign> saved() {
 		return Journal.data(minecraft.player).designs();
 	}
 
-	/** Loads saved design {@code index} (and its name) into the editor like a written template in the input, and closes the popup. */
-	private void loadSaved(int index) {
+	private int entryCount() {
+		return saved().size() + patterns.size();
+	}
+
+	/** Loads popup entry {@code index} (a saved design, then a pattern) onto the ticked pieces and closes the popup. */
+	private void loadEntry(int index) {
 		List<TrimDesign> designs = saved();
-		if (index >= 0 && index < designs.size()) {
-			editor.load(designs.get(index));
-			nameBox.setValue(designs.get(index).name().orElse(""));
-			popupOpen = false;
+		if (index < 0 || index >= entryCount() || loadPieces.isEmpty()) {
+			return;
 		}
+		Optional<TrimDesign> design = index < designs.size()
+			? Optional.of(designs.get(index))
+			: VanillaDesigns.load(minecraft.getResourceManager(), patterns.get(index - designs.size()).value());
+		design.ifPresent(d -> {
+			editor.load(d, loadPieces);
+			// The box's responder hands its text to the editor; a partial load leaves the typed name alone.
+			if (loadPieces.size() == DesignEditor.PIECES.length) {
+				nameBox.setValue(d.name().orElse(""));
+			}
+			popupOpen = false;
+		});
 	}
 
 	@Override
 	public boolean mouseScrolled(double mx, double my, double scrollX, double scrollY) {
 		if (popupOpen) {
-			int rows = (saved().size() + 1) / 2;
+			int rows = (entryCount() + 1) / 2;
 			popupScroll = Math.max(0, Math.min(popupScroll - (int) Math.signum(scrollY), Math.max(0, rows - POPUP_ROWS)));
 			return true;
 		}
@@ -374,24 +426,41 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 			tabs[i].active = DesignEditor.PIECES[i] != editor.piece();
 		}
 		advancedButton.setMessage(Component.translatable("screen.trimsgalore.station." + (editor.advanced() ? "advanced.on" : "advanced.off")));
-		advancedButton.visible = !popupOpen; // under the popup
+		// These lie under the popup.
+		advancedButton.visible = !popupOpen;
+		undoButton.visible = !popupOpen;
+		redoButton.visible = !popupOpen;
+		clearButton.visible = !popupOpen;
+		armorButton.visible = !popupOpen;
 		undoButton.active = editor.canUndo();
 		redoButton.active = editor.canRedo();
 		armorButton.setMessage(Component.translatable("screen.trimsgalore.station.armor." + armor()));
 		materialButton.setMessage(Component.translatable("screen.trimsgalore.station.preview",
 			Component.translatable(material().identifier().toLanguageKey("trim_material"))));
 		writeButton.active = status() == Status.READY;
+		for (LoadPopupWidgets.TickBox box : tickBoxes) {
+			box.visible = popupOpen;
+		}
 		List<TrimDesign> designs = saved();
 		for (int i = 0; i < popupButtons.length; i++) {
 			int index = popupScroll * 2 + i;
-			popupButtons[i].visible = popupOpen && index < designs.size();
-			popupButtons[i].active = popupButtons[i].visible;
-			if (popupButtons[i].visible) {
+			popupButtons[i].visible = popupOpen && index < entryCount();
+			popupButtons[i].active = popupButtons[i].visible && !loadPieces.isEmpty();
+			if (!popupButtons[i].visible) {
+				continue;
+			}
+			if (index < designs.size()) {
 				String name = designs.get(index).name().orElse("");
 				while (font.width(name) > POPUP_BUTTON_W - 8 && name.length() > 2) {
 					name = name.substring(0, name.length() - 2) + ".";
 				}
 				popupButtons[i].setMessage(Component.literal(name));
+				popupButtons[i].setIcon(ItemStack.EMPTY);
+			} else {
+				Holder.Reference<TrimPattern> pattern = patterns.get(index - designs.size());
+				popupButtons[i].setMessage(pattern.value().description());
+				popupButtons[i].setIcon(BuiltInRegistries.ITEM.getOptional(VanillaDesigns.templateItemId(pattern.key().identifier()))
+					.map(ItemStack::new).orElse(ItemStack.EMPTY));
 			}
 		}
 	}
@@ -651,9 +720,6 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 		drawWell(g, POPUP_X, POPUP_Y, POPUP_W, POPUP_H);
 		g.text(font, Component.translatable("screen.trimsgalore.station.saved_designs", saved().size(), JournalData.MAX_DESIGNS),
 			leftPos + POPUP_X + 4, topPos + POPUP_Y + 3, 0xFFFFFFFF, false);
-		if (saved().isEmpty()) {
-			g.text(font, Component.translatable("screen.trimsgalore.station.no_saved"), leftPos + POPUP_X + 4, topPos + POPUP_Y + 16, 0xFFA0A0A8, false);
-		}
 	}
 
 	private void drawSwatches(GuiGraphicsExtractor g) {

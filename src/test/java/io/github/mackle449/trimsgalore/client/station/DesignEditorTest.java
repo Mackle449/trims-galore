@@ -17,6 +17,34 @@ class DesignEditorTest {
 	private static final int HEAD_Y = 10;
 
 	@Test
+	void loadingOntoSomePiecesKeepsTheOthersAndTheName() {
+		DesignEditor e = new DesignEditor();
+		e.setName("mine");
+		e.paint(1, HEAD_X, HEAD_Y, false);
+		e.setPiece(EquipmentSlot.CHEST);
+		e.paint(1, 20, 20, false);
+		// Loaded: another helmet cell, a leggings cell, nothing on the chestplate.
+		TrimDesign loaded = new TrimDesign(Optional.of("theirs"), Cells.empty().with(HEAD_X + 1, HEAD_Y, Cells.pinned(2)),
+			Cells.empty().with(20, 20, Cells.pinned(3)));
+
+		e.load(loaded, java.util.Set.of(EquipmentSlot.HEAD, EquipmentSlot.LEGS));
+		assertEquals(Cells.EMPTY, e.cell(1, HEAD_X, HEAD_Y), "a ticked piece is replaced");
+		assertEquals(Cells.pinned(2), e.cell(1, HEAD_X + 1, HEAD_Y));
+		assertEquals(Cells.pinned(3), e.cell(2, 20, 20));
+		assertEquals(Cells.DRAWN, e.cell(1, 20, 20), "an unticked piece stays");
+		assertEquals(Optional.of("mine"), e.name());
+		assertTrue(e.undo(), "one step back to the drawing before the load");
+		assertEquals(Cells.DRAWN, e.cell(1, HEAD_X, HEAD_Y));
+		assertEquals(Cells.EMPTY, e.cell(2, 20, 20));
+
+		e.load(loaded, java.util.Set.of());
+		assertEquals(Cells.DRAWN, e.cell(1, HEAD_X, HEAD_Y), "no ticked piece, no change");
+		e.load(loaded, java.util.Set.of(DesignEditor.PIECES));
+		assertEquals(Optional.of("theirs"), e.name());
+		assertEquals(Cells.EMPTY, e.cell(1, 20, 20), "all pieces: the whole design");
+	}
+
+	@Test
 	void paintDrawsAndEraseClears() {
 		DesignEditor e = new DesignEditor();
 		assertTrue(e.paint(1, HEAD_X, HEAD_Y, false));

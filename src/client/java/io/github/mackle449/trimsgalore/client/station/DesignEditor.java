@@ -5,9 +5,11 @@ import io.github.mackle449.trimsgalore.trim.PieceRegions;
 import io.github.mackle449.trimsgalore.trim.PieceRegions.Region;
 import io.github.mackle449.trimsgalore.trim.TrimDesign;
 import java.util.ArrayDeque;
+import java.util.Arrays;
 import java.util.Deque;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import net.minecraft.world.entity.EquipmentSlot;
 
 /**
@@ -119,6 +121,42 @@ public final class DesignEditor {
 		layer2 = design.layer2();
 		name = design.name();
 		version++;
+	}
+
+	/**
+	 * Loads {@code design} onto {@code pieces} only: their regions take its cells (empty where it has none), the other
+	 * pieces keep theirs. The name is the loaded one only if every piece is loaded. One undo step, like
+	 * {@link #load(TrimDesign)}; no pieces, no change.
+	 */
+	public void load(TrimDesign design, Set<EquipmentSlot> pieces) {
+		if (pieces.containsAll(Arrays.asList(PIECES))) {
+			load(design);
+			return;
+		}
+		if (pieces.isEmpty()) {
+			return;
+		}
+		Cells c1 = layer1;
+		Cells c2 = layer2;
+		for (EquipmentSlot slot : pieces) {
+			for (Region r : PieceRegions.regions(slot)) {
+				for (int y = r.y(); y < r.y() + r.h(); y++) {
+					for (int x = r.x(); x < r.x() + r.w(); x++) {
+						if (r.layer() == 1) {
+							c1 = copy(design.layer1(), c1, x, y);
+						} else {
+							c2 = copy(design.layer2(), c2, x, y);
+						}
+					}
+				}
+			}
+		}
+		load(new TrimDesign(name, c1, c2));
+	}
+
+	private static Cells copy(Cells from, Cells to, int x, int y) {
+		int value = from.get(x, y);
+		return to.get(x, y) == value ? to : to.with(x, y, value);
 	}
 
 	/** The drawing, name and undo/redo history (snapshots are immutable, so sharing them is safe); not tool or piece. */
