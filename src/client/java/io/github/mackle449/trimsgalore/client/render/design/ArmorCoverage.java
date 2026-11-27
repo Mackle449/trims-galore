@@ -19,10 +19,11 @@ import net.minecraft.world.entity.EquipmentSlot;
  * Which cells of the 64x32 sheets a worn armor covers (user, 2026-11-22; workbench {@code stCovers}): a cell is covered
  * where the armor's own equipment texture of that layer ({@code humanoid} = layer 1, {@code humanoid_leggings} = layer 2)
  * has alpha > 0; leather also counts its {@code _overlay}. A turtle shell is a helmet only: layer 1, head cells.
- * Designs clip to it ({@link #clip}) and the station editor dims what the previewed armor lacks.
+ * Editor only: the station dims what the previewed armor lacks and blocks cells no armor covers. Rendering never
+ * clips to it (user, 2026-11-27): a worn design draws all its cells, as a vanilla pattern does.
  *
  * <p>The alpha is read from the client's resources at runtime (never copied), memoized until {@link #clear()}. An armor
- * whose texture can't be read (a modded asset) has no mask: {@link #covers} says true, so nothing is clipped.
+ * whose texture can't be read has no mask: {@link #covers} says true.
  * Render thread (the shared instance reads through the live resource manager).
  */
 public final class ArmorCoverage {
@@ -88,15 +89,6 @@ public final class ArmorCoverage {
 		return !"turtle".equals(armor) || piece == EquipmentSlot.HEAD;
 	}
 
-	/** The armor name of an equipment asset id ({@code minecraft:turtle_scute} = {@code turtle}; others by their path). */
-	public static String armorOf(Identifier equipmentAsset) {
-		if (!"minecraft".equals(equipmentAsset.getNamespace())) {
-			return ""; // a modded asset: no texture of ours to clip to
-		}
-		String path = equipmentAsset.getPath();
-		return "turtle_scute".equals(path) ? "turtle" : path;
-	}
-
 	/** The texture file name of an armor ({@code turtle} is {@code turtle_scute}). */
 	static String textureName(String armor) {
 		return "turtle".equals(armor) ? "turtle_scute" : armor;
@@ -137,7 +129,7 @@ public final class ArmorCoverage {
 	/**
 	 * True if sheet cell {@code cell} ({@code y * 64 + x}) of {@code layer} (1 = outer, 2 = leggings) is covered by
 	 * {@code armor}. A turtle covers only head cells of layer 1, whatever its texture; an armor with no readable
-	 * texture covers everything (nothing clipped).
+	 * texture covers everything.
 	 */
 	public boolean covers(String armor, int layer, int cell) {
 		if ("turtle".equals(armor) && (layer != 1 || !HEAD_CELLS[cell])) {
@@ -175,17 +167,6 @@ public final class ArmorCoverage {
 			}
 		}
 		return any[cell];
-	}
-
-	/** A copy of {@code pixels} (64x32 ARGB) with every cell {@code armor} doesn't cover made transparent. */
-	public int[] clip(int[] pixels, String armor, int layer) {
-		int[] out = pixels.clone();
-		for (int i = 0; i < out.length; i++) {
-			if (!covers(armor, layer, i)) {
-				out[i] = 0;
-			}
-		}
-		return out;
 	}
 
 	/** Forgets the memoized masks (resource reload). */

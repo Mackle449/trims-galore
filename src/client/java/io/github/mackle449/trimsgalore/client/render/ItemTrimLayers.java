@@ -39,8 +39,9 @@ public final class ItemTrimLayers {
 	 * The custom palette to draw if the stack's resolved trim is {@link PaletteSource.Colors},
 	 * {@link PaletteSource.None} (a special trim's preset palette, {@link SpecialPresets}; else trim_base) or
 	 * {@link PaletteSource.Blend} (blended for the item's {@code minecraft:equippable} asset, so gold dust on gold
-	 * armor takes the darker palette as vanilla's icon {@code select} does), or a styled {@link PaletteSource.Ref}
-	 * (its palette as is: the style needs our layer); else vanilla handles it.
+	 * armor takes the darker palette as vanilla's icon {@code select} does), a design's {@link PaletteSource.Ref}
+	 * (likewise darker on its own material's armor), or a styled vanilla pattern's {@code Ref} (its palette as is: the
+	 * style needs our layer); else vanilla handles it.
 	 */
 	public static Optional<TrimPalette> customPalette(ItemStack stack) {
 		return TrimResolver.resolve(stack).flatMap(trim -> switch (trim.palette()) {
@@ -48,8 +49,9 @@ public final class ItemTrimLayers {
 			case PaletteSource.Blend blend -> BlendPaletteResolver.resolve(blend.composition(), equipmentAssetId(stack));
 			case PaletteSource.None none -> SpecialPresets.palette(none, trim.style())
 				.or(() -> BlendPaletteResolver.palette(ArmorTrimTextures.BASE_PALETTE));
-			case PaletteSource.Ref ref -> trim.style().isPresent() || trim.pattern() instanceof PatternSource.Design
-				? BlendPaletteResolver.palette(ref.paletteId()) : Optional.empty();
+			case PaletteSource.Ref ref -> trim.pattern() instanceof PatternSource.Design
+				? BlendPaletteResolver.refPalette(ref.paletteId(), equipmentAssetId(stack))
+				: trim.style().isPresent() ? BlendPaletteResolver.palette(ref.paletteId()) : Optional.empty();
 		});
 	}
 

@@ -59,22 +59,8 @@ class ArmorCoverageTest {
 	}
 
 	@Test
-	void unreadableArmorClipsNothingAndClipZeroesUncovered() {
-		ArmorCoverage none = new ArmorCoverage(id -> Optional.empty());
-		assertTrue(none.covers("mystery", 1, cell(60, 28)));
-		int[] px = new int[Cells.COUNT];
-		java.util.Arrays.fill(px, 0xFFFFFFFF);
-		int[] clipped = coverage.clip(px, "turtle", 1);
-		assertEquals(0xFFFFFFFF, clipped[cell(10, 10)]);
-		assertEquals(0, clipped[cell(20, 20)]);
-		assertEquals(0xFFFFFFFF, px[cell(20, 20)], "input untouched");
-	}
-
-	@Test
-	void armorNames() {
-		assertEquals("turtle", ArmorCoverage.armorOf(Identifier.withDefaultNamespace("turtle_scute")));
-		assertEquals("iron", ArmorCoverage.armorOf(Identifier.withDefaultNamespace("iron")));
-		assertEquals("", ArmorCoverage.armorOf(Identifier.fromNamespaceAndPath("mod", "iron")));
+	void unreadableArmorCoversEverything() {
+		assertTrue(new ArmorCoverage(id -> Optional.empty()).covers("mystery", 1, cell(60, 28)));
 	}
 
 	@Test

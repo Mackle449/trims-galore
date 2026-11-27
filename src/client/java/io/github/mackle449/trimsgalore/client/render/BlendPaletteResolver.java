@@ -100,6 +100,22 @@ public final class BlendPaletteResolver {
 		return result;
 	}
 
+	/**
+	 * A design's {@code Ref} palette on the equipment asset {@code equipmentAssetId}: the asset's darker variant when
+	 * the palette's material has one there (iron on iron), as vanilla draws its patterns. A design draws through our
+	 * cache, which skips vanilla's {@code TrimTextureKey} override lookup.
+	 */
+	public static synchronized Optional<TrimPalette> refPalette(Identifier paletteId, Optional<Identifier> equipmentAssetId) {
+		ClientLevel level = Minecraft.getInstance().level;
+		if (level == null || equipmentAssetId.isEmpty()) {
+			return palette(paletteId);
+		}
+		HolderLookup.RegistryLookup<TrimMaterial> materials = level.registryAccess().lookupOrThrow(Registries.TRIM_MATERIAL);
+		List<EquipmentClientInfo.TrimOverride> overrides = overrideAssets()
+			.get(ResourceKey.create(EquipmentAssets.ROOT_ID, equipmentAssetId.get())).trimOverrides();
+		return palette(refPaletteId(paletteId, overrides, material -> materials.get(material).map(h -> h.value().paletteId())));
+	}
+
 	/** A resource palette's colors by id ({@code textures/palettes/<id>.png}), memoized; empty if unreadable. */
 	public static synchronized Optional<TrimPalette> palette(Identifier paletteId) {
 		ResourceManager resources = Minecraft.getInstance().getResourceManager();
@@ -182,6 +198,21 @@ public final class BlendPaletteResolver {
 			}
 		}
 		return materialPalette;
+	}
+
+	/**
+	 * {@link #paletteFor} for a trim that only knows its palette id: the first material-only override whose material's
+	 * own palette is {@code paletteId} decides (one without a palette keeps it); else {@code paletteId}.
+	 */
+	public static Identifier refPaletteId(Identifier paletteId, List<EquipmentClientInfo.TrimOverride> overrides,
+		Function<ResourceKey<TrimMaterial>, Optional<Identifier>> materialPalette) {
+		for (EquipmentClientInfo.TrimOverride override : overrides) {
+			EquipmentClientInfo.TrimPredicate predicate = override.predicate();
+			if (predicate.pattern().isEmpty() && predicate.material().flatMap(materialPalette).filter(paletteId::equals).isPresent()) {
+				return override.paletteId().orElse(paletteId);
+			}
+		}
+		return paletteId;
 	}
 
 	/**

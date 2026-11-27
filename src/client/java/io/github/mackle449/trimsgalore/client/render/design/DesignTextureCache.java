@@ -24,7 +24,7 @@ import net.minecraft.resources.Identifier;
 public final class DesignTextureCache {
 	private static final DesignTextureCache SHARED = new DesignTextureCache(CustomTrimTextureCache.DEFAULT_MAX_BYTES);
 
-	private record BaseKey(Cells cells, int layer, String armor) {
+	private record BaseKey(Cells cells, int layer) {
 	}
 
 	private record Base(Identifier id, int[] pixels) {
@@ -47,24 +47,13 @@ public final class DesignTextureCache {
 		return base(design.layer(layer), layer);
 	}
 
-	public Identifier base(Cells cells, int layer) {
-		return base(cells, layer, null);
-	}
-
 	/**
-	 * The base for a design worn on {@code armor} (an {@link ArmorCoverage#armorOf} name; null = unclipped): the shaded
-	 * pixels where that armor's texture of the layer is opaque, transparent elsewhere.
+	 * The base for one layer's cells: exactly the design's drawn cells, whatever armor wears it (like a vanilla
+	 * pattern texture, which is never clipped to the armor's own texture).
 	 */
-	public Identifier base(TrimDesign design, int layer, String armor) {
-		return base(design.layer(layer), layer, armor);
-	}
-
-	public Identifier base(Cells cells, int layer, String armor) {
-		Base base = bases.getOrCreate(new BaseKey(cells, layer, armor), k -> {
-			Identifier id = TrimsGalore.id("design/" + nextId++);
-			int[] pixels = DesignShader.shade(cells, layer);
-			return new Base(id, armor == null ? pixels : ArmorCoverage.shared().clip(pixels, armor, layer));
-		});
+	public Identifier base(Cells cells, int layer) {
+		Base base = bases.getOrCreate(new BaseKey(cells, layer),
+			k -> new Base(TrimsGalore.id("design/" + nextId++), DesignShader.shade(cells, layer)));
 		byId.put(base.id(), base.pixels());
 		return base.id();
 	}

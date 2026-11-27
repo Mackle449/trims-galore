@@ -751,8 +751,8 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 			for (int cy = 0; cy < r.h(); cy++) {
 				for (int cx = 0; cx < r.w(); cx++) {
 					int pixel = shaded[(r.y() + cy) * Cells.WIDTH + r.x() + cx];
-					// Worn, a design shows only where the armor's texture is (ArmorCoverage).
-					if ((pixel >>> 24) == 0 || !ArmorCoverage.shared().covers(armor(), r.layer(), (r.y() + cy) * Cells.WIDTH + r.x() + cx)) {
+					// Worn, a design draws every cell, over the armor's holes too.
+					if ((pixel >>> 24) == 0) {
 						continue;
 					}
 					int shade = DesignShader.shadeOf(pixel & 0xFF);
