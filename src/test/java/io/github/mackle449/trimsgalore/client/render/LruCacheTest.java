@@ -79,6 +79,25 @@ class LruCacheTest {
 		assertEquals(2, calls[0]);
 	}
 
+	@Test
+	void failingKeyIsRetriedAfterTheDelayAndThenKept() {
+		long[] now = {1000};
+		LruCache<Integer, String> cache = new LruCache<>(2, v -> 1L, v -> { }, () -> now[0], 10);
+		int[] calls = {0};
+		for (long t : new long[] {1000, 1005, 1009}) {
+			now[0] = t;
+			assertNull(cache.getOrCreate(1, k -> {
+				calls[0]++;
+				return null;
+			}));
+		}
+		assertEquals(1, calls[0]);
+		now[0] = 1010;
+		assertEquals("built", cache.getOrCreate(1, k -> "built"));
+		now[0] = 1011;
+		assertEquals("built", cache.getOrCreate(1, k -> "again"));
+	}
+
 	/** A texture-like value: its weight is its byte size (w * h * 4). */
 	private record Tex(String name, int width, int height) {
 		long bytes() {

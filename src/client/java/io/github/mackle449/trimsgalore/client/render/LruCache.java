@@ -5,6 +5,7 @@ import java.util.LinkedHashMap;
 import java.util.Objects;
 import java.util.function.Consumer;
 import java.util.function.Function;
+import java.util.function.LongSupplier;
 import java.util.function.ToLongFunction;
 
 /**
@@ -15,6 +16,8 @@ import java.util.function.ToLongFunction;
 public final class LruCache<K, V> {
 	/** How many failed keys a weight-bounded cache remembers. */
 	private static final int MAX_FAILED = 256;
+	/** How long a failed key waits before it is built again: 5 seconds in {@link System#nanoTime} units. */
+	public static final long RETRY_NANOS = 5_000_000_000L;
 
 	private final long maxWeight;
 	private final ToLongFunction<? super V> weigher;
@@ -22,15 +25,20 @@ public final class LruCache<K, V> {
 	private final Consumer<? super V> releaser;
 	private final LinkedHashMap<K, Slot<V>> map = new LinkedHashMap<>(16, 0.75f, true);
 	private long totalWeight;
-	/** Keys whose factory returned null: remembered (bounded, LRU) so a failing build is attempted once, not every call. */
-	private final LinkedHashMap<K, Boolean> failed = new LinkedHashMap<>(16, 0.75f, true);
+	private final LongSupplier clock;
+	private final long retryAfter;
+	/**
+	 * Keys whose factory returned null, with the {@link #clock} time it did: remembered (bounded, LRU) so a failing build
+	 * is attempted once per {@link #retryAfter}, not every call.
+	 */
+	private final LinkedHashMap<K, Long> failed = new LinkedHashMap<>(16, 0.75f, true);
 
 	private record Slot<V>(V value, long weight) {
 	}
 
 	/** A cache of at most {@code maxEntries} entries. */
 	public LruCache(int maxEntries, Consumer<? super V> releaser) {
-		this(maxEntries, v -> 1L, Math.max(1, maxEntries), releaser);
+		this(maxEntries, v -> 1L, Math.max(1, maxEntries), releaser, System::nanoTime, RETRY_NANOS);
 	}
 
 	/**
@@ -38,10 +46,17 @@ public final class LruCache<K, V> {
 	 * (alone) rather than refused. Weights are read once, when an entry is stored.
 	 */
 	public LruCache(long maxWeight, ToLongFunction<? super V> weigher, Consumer<? super V> releaser) {
-		this(maxWeight, weigher, MAX_FAILED, releaser);
+		this(maxWeight, weigher, MAX_FAILED, releaser, System::nanoTime, RETRY_NANOS);
 	}
 
-	private LruCache(long maxWeight, ToLongFunction<? super V> weigher, int maxFailed, Consumer<? super V> releaser) {
+	/** As {@link #LruCache(long, ToLongFunction, Consumer)}, retrying a failed key {@code retryAfter} of {@code clock} later. */
+	public LruCache(long maxWeight, ToLongFunction<? super V> weigher, Consumer<? super V> releaser, LongSupplier clock,
+		long retryAfter) {
+		this(maxWeight, weigher, MAX_FAILED, releaser, clock, retryAfter);
+	}
+
+	private LruCache(long maxWeight, ToLongFunction<? super V> weigher, int maxFailed, Consumer<? super V> releaser,
+		LongSupplier clock, long retryAfter) {
 		if (maxWeight < 1) {
 			throw new IllegalArgumentException("the bound must be >= 1, got " + maxWeight);
 		}
@@ -49,21 +64,25 @@ public final class LruCache<K, V> {
 		this.weigher = Objects.requireNonNull(weigher);
 		this.maxFailed = maxFailed;
 		this.releaser = Objects.requireNonNull(releaser);
+		this.clock = Objects.requireNonNull(clock);
+		this.retryAfter = retryAfter;
 	}
 
 	/** Returns the cached value (marking it most recently used) or builds, stores and returns it.
-	 * If the factory returns null the key is negative-cached (until {@link #clear()}) and null is returned without retrying. */
+	 * If the factory returns null, null is returned, and again without calling it until the retry delay has passed (or
+	 * {@link #clear()}). */
 	public V getOrCreate(K key, Function<? super K, ? extends V> factory) {
 		Slot<V> existing = map.get(key);
 		if (existing != null) {
 			return existing.value();
 		}
-		if (failed.containsKey(key)) {
+		Long failedAt = failed.get(key);
+		if (failedAt != null && clock.getAsLong() - failedAt < retryAfter) {
 			return null;
 		}
 		V created = factory.apply(key);
 		if (created == null) {
-			failed.put(key, Boolean.TRUE);
+			failed.put(key, clock.getAsLong());
 			if (failed.size() > maxFailed) {
 				Iterator<K> it = failed.keySet().iterator();
 				it.next();
@@ -71,6 +90,7 @@ public final class LruCache<K, V> {
 			}
 			return null;
 		}
+		failed.remove(key);
 		long weight = weigher.applyAsLong(created);
 		if (weight < 0) {
 			throw new IllegalArgumentException("negative weight " + weight);

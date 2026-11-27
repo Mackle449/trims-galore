@@ -379,8 +379,20 @@ public final class StyleRenderer {
 		};
 	}
 
-	/** Every shade of a palette lifted halfway to white ({@link #liftSparkle}). */
+	/** Lifted palettes by source palette: sparkle colors are asked for on every random or under draw. */
+	private static final java.util.Map<TrimPalette, TrimPalette> LIFTED = new java.util.LinkedHashMap<>(16, 0.75f, true) {
+		@Override
+		protected boolean removeEldestEntry(java.util.Map.Entry<TrimPalette, TrimPalette> eldest) {
+			return size() > 64;
+		}
+	};
+
+	/** Every shade of a palette lifted halfway to white ({@link #liftSparkle}); memoized. Render thread only. */
 	public static TrimPalette liftedPalette(TrimPalette palette) {
+		return LIFTED.computeIfAbsent(palette, StyleRenderer::lift);
+	}
+
+	private static TrimPalette lift(TrimPalette palette) {
 		int[] out = new int[TrimPalette.SIZE];
 		for (int k = 0; k < out.length; k++) {
 			out[k] = liftSparkle(palette.color(k));
