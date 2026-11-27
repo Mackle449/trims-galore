@@ -29,11 +29,11 @@ Friends' playtest: CurseForge profile with a creative workshop world + survival 
   stretch-dyeables, fashion-show (+trailer research), trailer-script (beat-synced shot order, no words).
 - 2026-11-27 (playtest reports) #135 mortar: N dusts + M same-style additives -> min(N,M), colored dusts blend first,
   leftovers pop out, mixed additives refused; special = 1 gem per dust. #136 station Load popup: saved designs + all
-  trim patterns (exact pinned copy), per-piece tick boxes. #137 open: Twinkling repaints in place, deferred release.
+  trim patterns (exact pinned copy), per-piece tick boxes. #137 Twinkling repaints one texture in place, release deferred to tick end.
 ## Next
 1. Lunar crash (Twinkling stand + helmet; also a 'Jurassic splash potion'): need crash logs. Profile jar predates
-   #130: rebuild, swap into `curseforge/.../Trims Galore Playtest/` mods/, re-export. General perf review running.
-   Designs to match vanilla (user): darker palette on same material + no clipping to armor texture (to dispatch).
+   #130: rebuild, swap into `curseforge/.../Trims Galore Playtest/` mods/, re-export. Perf review done: other animated
+   styles still build a texture per step (perf pass next). Worker: designs match vanilla (no clip, darker palette).
 2. In-game checks of unseen work (Museum tg_checklist). JEI later. Workbench v224: https://claude.ai/artifact/GYzpwdBMmn2zx4cJGn34gx
 3. Voided star blend (lighten/darken/mix + strength) + palette-shade backgrounds: workbench v228, awaiting user OK.
    Client rerun of VoidedClientGameTest due; in-game check dust-icon sparkles (special/random/under, #133).
