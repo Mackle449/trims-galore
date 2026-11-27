@@ -96,12 +96,12 @@ public class MortarBlockEntity extends BlockEntity {
 	}
 
 	/**
-	 * One grind step: a refusal (nothing changes) or a step forward; the last step pops the product out on top and
-	 * empties the bowl.
+	 * One grind step: a refusal (nothing changes) or a step forward; the last step pops the dusts and any leftover
+	 * items out on top and empties the bowl.
 	 */
 	public MortarRules.Result grind(ServerLevel level, Player player) {
 		MortarRules.Result result = result(player);
-		if (!(result instanceof MortarRules.Result.Ok(MortarRules.Product product))) {
+		if (!(result instanceof MortarRules.Result.Ok ok)) {
 			return result;
 		}
 		List<ItemStack> contents = contents();
@@ -119,9 +119,14 @@ public class MortarBlockEntity extends BlockEntity {
 		items.clear();
 		progress = 0;
 		changed();
-		Block.popResourceFromFace(level, worldPosition, Direction.UP, product.toStack());
-		if (player instanceof net.minecraft.server.level.ServerPlayer sp) {
-			TrimsGaloreTriggers.GRIND_DUST.trigger(sp, product.style().flatMap(TrimsGaloreTriggers::styleId), product.glow(), product.composition() == null);
+		for (MortarRules.Product product : ok.products()) {
+			Block.popResourceFromFace(level, worldPosition, Direction.UP, product.toStack());
+			if (player instanceof net.minecraft.server.level.ServerPlayer sp) {
+				TrimsGaloreTriggers.GRIND_DUST.trigger(sp, product.style().flatMap(TrimsGaloreTriggers::styleId), product.glow(), product.composition() == null);
+			}
+		}
+		for (int leftover : ok.leftovers()) {
+			Block.popResourceFromFace(level, worldPosition, Direction.UP, contents.get(leftover));
 		}
 		level.playSound(null, worldPosition, SoundEvents.ITEM_PICKUP, SoundSource.BLOCKS, 0.6F, 0.9F);
 		return result;

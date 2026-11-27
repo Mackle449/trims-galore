@@ -200,7 +200,6 @@ public class StyleGameTests {
 		helper.assertFalse(Grind.matches(helper, styleWith(blaze)), "additive alone matched");
 		assertStyle(helper, Grind.out(helper, styleWith(goldDust(null))), null); // a lone dust is a 1-part blend: unchanged
 		helper.assertFalse(Grind.matches(helper, styleWith(goldDust(null), blaze, new ItemStack(Items.GLOWSTONE_DUST))), "two additives matched");
-		helper.assertFalse(Grind.matches(helper, styleWith(goldDust(null), goldDust(null), blaze)), "two dusts matched");
 		helper.assertFalse(Grind.matches(helper, styleWith(goldDust(null), blaze, new ItemStack(Items.STICK))), "extra item matched");
 		helper.assertFalse(Grind.matches(helper, styleWith(goldDust(null), new ItemStack(Items.STICK))), "non-additive matched");
 		helper.assertFalse(Grind.matches(helper, styleWith(new ItemStack(Items.GOLD_INGOT), blaze)), "raw material (not dust) matched");

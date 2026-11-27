@@ -15,9 +15,9 @@ final class Grind {
 			.map(s -> MortarRules.part(s, helper.getLevel().registryAccess())).toList());
 	}
 
-	/** The product, or empty if the mortar refuses. */
+	/** The first product, or empty if the mortar refuses. */
 	static ItemStack out(GameTestHelper helper, ItemStack... bowl) {
-		return result(helper, bowl) instanceof MortarRules.Result.Ok(MortarRules.Product product) ? product.toStack() : ItemStack.EMPTY;
+		return result(helper, bowl) instanceof MortarRules.Result.Ok ok ? ok.product().toStack() : ItemStack.EMPTY;
 	}
 
 	static boolean matches(GameTestHelper helper, ItemStack... bowl) {
