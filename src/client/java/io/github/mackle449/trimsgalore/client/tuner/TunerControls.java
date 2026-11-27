@@ -4,6 +4,7 @@ import io.github.mackle449.trimsgalore.trim.StyleEffect;
 import io.github.mackle449.trimsgalore.trim.StyleParamSpec;
 import io.github.mackle449.trimsgalore.trim.StyleParams.Value;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -149,8 +150,10 @@ public final class TunerControls {
 				rows.add(shadeRange("nearest_shade", "farthest_shade"));
 				rows.add(new Slider("layer_min", "layer_min", 1, 15, 1, 1));
 				rows.add(new Slider("layer_max", "layer_max", 1, 15, 1, 1));
-				rows.add(new Slider("star_scale", "star_scale", 0.25, 4, 0.05, 1));
+				rows.add(new Slider("star_scale", "star_scale", 0.25, 8, 0.05, 1));
 				rows.add(new Cycle("anchor", "anchor", List.of(word("screen"), word("armor"))));
+				rows.add(new Cycle("background", "background", Arrays.stream(StyleEffect.EndPortal.Background.values())
+					.map(b -> word(b.getSerializedName())).toList()));
 			}
 			case StyleEffect.Echoing e -> {
 				rows.add(new Slider("breathing_speed", "breathing_speed", 0.25, 4, 0.25, 1));

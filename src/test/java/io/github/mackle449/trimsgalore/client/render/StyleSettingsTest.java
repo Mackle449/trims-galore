@@ -200,6 +200,13 @@ class StyleSettingsTest {
 
 		StyleEffect.EndPortal voided = (StyleEffect.EndPortal) SpecialPresets.presetSettings(new StyleEffect.EndPortal(5f));
 		assertEquals(1f, voided.brightness(), "special Voided is brightness 1");
+		assertEquals(StyleEffect.EndPortal.Background.END_SKY, voided.background(), "on vanilla's end sky");
+		assertEquals(StyleEffect.EndPortal.Background.SKY,
+			((StyleEffect.EndPortal) StyleSettings.apply(voided, params("background", "sky"))).background(), "a param overrides it");
+		assertEquals(StyleEffect.EndPortal.Background.SKY, new StyleEffect.EndPortal().background(), "the standard look");
+		assertEquals(StyleEffect.EndPortal.Background.END_SKY,
+			((StyleEffect.EndPortal) StyleSettings.apply(new StyleEffect.EndPortal(), params("background", "end_sky"))).background(),
+			"any recolor may take it");
 		assertEquals(6f, ((StyleEffect.EndPortal) StyleSettings.apply(voided, params("brightness", 6.0))).brightness());
 	}
 

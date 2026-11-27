@@ -23,6 +23,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
+import java.util.function.IntPredicate;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
@@ -49,13 +50,23 @@ import net.minecraft.world.level.block.Blocks;
 
 /**
  * Voided (vanilla's end portal shader, patched at runtime, on a per-texel trim mesh): worn colored and special trims
- * change only trim pixels and animate (the shader's GameTime drift: two times differ), item frame and inventory icons
- * show it and animate, and held/dropped items are captured for review. Screenshots go to {@code voided-screenshots/}.
+ * change only trim pixels and animate (the shader's GameTime drift: two times differ), recolors carry no end portal
+ * colors (a gray palette draws gray, a black one black), item frame and inventory icons show it and animate, and
+ * held/dropped items are captured for review. Screenshots go to {@code voided-screenshots/}.
  * Local only, like the other client GameTests.
  */
 public class VoidedClientGameTest implements FabricClientGameTest {
 	private static final TrimPalette RED = TrimPalette.of(
 		0xFFFFA0A0, 0xFFFF7070, 0xFFF04848, 0xFFD83030, 0xFFC02020, 0xFFA01414, 0xFF800C0C, 0xFF600808);
+	private static final TrimPalette GRAY = TrimPalette.of(
+		0xFFF0F0F0, 0xFFD8D8D8, 0xFFC0C0C0, 0xFFA8A8A8, 0xFF909090, 0xFF787878, 0xFF606060, 0xFF484848);
+	private static final TrimPalette BLACK = TrimPalette.of(
+		0xFF000000, 0xFF000000, 0xFF000000, 0xFF000000, 0xFF000000, 0xFF000000, 0xFF000000, 0xFF000000);
+	/** Red front layers over four black back shades: the sky and the far stars must be black. */
+	private static final TrimPalette HALF_BLACK = TrimPalette.of(
+		0xFFFFA0A0, 0xFFFF7070, 0xFFF04848, 0xFFD83030, 0xFF000000, 0xFF000000, 0xFF000000, 0xFF000000);
+	/** Trim pixels allowed to miss a recolor's color rule, as a fraction (edge pixels showing what is behind). */
+	private static final double HUE_TOLERANCE = 0.02;
 	/** Off-trim pixels allowed per shot, as a fraction of the trim's own pixels (pixel centers exactly on a texel edge). */
 	private static final double OFF_TRIM_TOLERANCE = 0.01;
 
@@ -127,10 +138,29 @@ public class VoidedClientGameTest implements FabricClientGameTest {
 		requireDiffers("worn: red voided t0 vs t1", redA, redB);
 		requireDiffers("worn: special voided t0 vs t1", rawA, rawB);
 		requireDiffers("worn: red vs special voided", redA, rawA);
+		// ---- recolors carry no end portal colors: gray draws gray (the purple sky is gray too), black draws black ----
+		PaletteSource netherite = new PaletteSource.Blend(DustComposition.of(TrimMaterials.NETHERITE));
+		PaletteSource halfBlack = new PaletteSource.Colors(HALF_BLACK);
+		PixelImage gray = wornShot(context, world, dir, "worn_gray_voided", trim.apply(new PaletteSource.Colors(GRAY)).apply(style));
+		PixelImage black = wornShot(context, world, dir, "worn_black_voided", trim.apply(new PaletteSource.Colors(BLACK)).apply(style));
+		wornShot(context, world, dir, "worn_netherite_voided", trim.apply(netherite).apply(style));
+		wornShot(context, world, dir, "worn_half_black_voided", trim.apply(halfBlack).apply(style));
+		// Their mask is what Voided draws (plain vs the red Voided shot): the untrimmed shot, the first one taken, can
+		// differ from later ones all over the frame.
+		requireTrimPixels("worn: gray voided is neutral", plain, redA, gray, argb -> spread(argb) <= 3);
+		requireTrimPixels("worn: black voided is black", plain, redA, black, argb -> brightest(argb) <= 8);
+		long tinted = countTrimPixels(plain, redA, rawA, argb -> spread(argb) > 3);
+		notes.add("worn: special voided has " + tinted + " tinted trim px");
+		if (tinted == 0) {
+			failures.add("worn: special voided lost vanilla's colors");
+		}
 		notes.add("worn quads per piece (texture@model): " + context.computeOnClient(mc -> new java.util.TreeMap<>(VoidedRenderer.LAST_WORN_QUADS).toString()));
 		// Close-up and grazing views for review (z-fighting, leaks).
 		look(world, origin, 0.5, 0.3, 1.9, 0f, 10f);
 		wornShot(context, world, dir, "worn_red_voided_closeup", trim.apply(colored).apply(style));
+		wornShot(context, world, dir, "worn_netherite_voided_closeup", trim.apply(netherite).apply(style));
+		wornShot(context, world, dir, "worn_half_black_voided_closeup", trim.apply(halfBlack).apply(style));
+		wornShot(context, world, dir, "worn_special_voided_closeup", trim.apply(special).apply(style));
 		look(world, origin, 1.6, 0.4, 2.4, 70f, 10f);
 		wornShot(context, world, dir, "worn_red_voided_grazing", trim.apply(colored).apply(style));
 		look(world, origin, 0.5, 0.0, 0.0, 0f, 8f);
@@ -321,6 +351,34 @@ public class VoidedClientGameTest implements FabricClientGameTest {
 		if (outside > trimPx * OFF_TRIM_TOLERANCE) {
 			failures.add(what + ": " + outside + " px changed off the trim");
 		}
+	}
+
+	/** {@code styled}'s trim pixels (where {@code drawn} differs from {@code plain}) satisfy {@code rule}. */
+	private void requireTrimPixels(String what, PixelImage plain, PixelImage drawn, PixelImage styled, IntPredicate rule) {
+		long trimPx = countTrimPixels(plain, drawn, styled, argb -> true);
+		long missed = countTrimPixels(plain, drawn, styled, rule.negate());
+		notes.add(what + ": " + missed + " of " + trimPx + " trim px miss");
+		if (trimPx == 0 || missed > trimPx * HUE_TOLERANCE) {
+			failures.add(what + ": " + missed + " of " + trimPx + " trim px miss");
+		}
+	}
+
+	private static long countTrimPixels(PixelImage plain, PixelImage drawn, PixelImage styled, IntPredicate counted) {
+		long n = 0;
+		for (int i = 0; i < plain.argb().length; i++) {
+			if (drawn.argb()[i] != plain.argb()[i] && counted.test(styled.argb()[i])) {
+				n++;
+			}
+		}
+		return n;
+	}
+
+	private static int brightest(int argb) {
+		return Math.max((argb >> 16) & 0xFF, Math.max((argb >> 8) & 0xFF, argb & 0xFF));
+	}
+
+	private static int spread(int argb) {
+		return brightest(argb) - Math.min((argb >> 16) & 0xFF, Math.min((argb >> 8) & 0xFF, argb & 0xFF));
 	}
 
 	private void requireDiffers(String what, PixelImage a, PixelImage b) {

@@ -122,7 +122,7 @@ class StyleParamsTest {
 			"slime", List.of("period_ticks", "band_px", "direction", "shape", "mix", "trim_brightness"),
 			"magmatic", List.of("source", "speed", "lightest_shade", "darkest_shade"),
 			"gateway", List.of("speed", "lightest_shade", "darkest_shade", "light", "smoothing"),
-			"voided", List.of("brightness", "star_speed", "nearest_shade", "farthest_shade", "star_scale", "layer_min", "layer_max", "anchor"),
+			"voided", List.of("brightness", "star_speed", "nearest_shade", "farthest_shade", "star_scale", "layer_min", "layer_max", "anchor", "background"),
 			"echoing", List.of("breathing_speed", "bloom_speed", "bloom_life", "bloom_color", "bloom_shade", "idle_pulse_ticks",
 				"bloom_footsteps", "bloom_sounds", "bloom_attacks", "bloom_hurt"));
 		for (String name : STYLES) {
@@ -146,6 +146,9 @@ class StyleParamsTest {
 		assertEquals(StyleEffect.Pulsing.DEFAULT_PERIOD_TICKS, shippedParams("pulsing").get("period_ticks").defaultNumber());
 		assertEquals(StyleEffect.EndPortal.DEFAULT_BRIGHTNESS, shippedParams("voided").get("brightness").defaultNumber(), 1e-6);
 		assertEquals(StyleEffect.EndPortal.MAX_BRIGHTNESS, shippedParams("voided").get("brightness").max(), 1e-6);
+		assertEquals(StyleEffect.EndPortal.Background.SKY.getSerializedName(), shippedParams("voided").get("background").defaultText());
+		assertEquals(java.util.Arrays.stream(StyleEffect.EndPortal.Background.values()).map(b -> b.getSerializedName()).toList(),
+			shippedParams("voided").get("background").values());
 		assertEquals(11, shippedParams("gateway").get("light").defaultNumber());
 		assertEquals(5, shippedParams("magmatic").get("darkest_shade").defaultNumber());
 		// Standard looks win where the JSON and the game disagreed (user, 2026-11-20).

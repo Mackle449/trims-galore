@@ -23,7 +23,8 @@ import net.minecraft.resources.Identifier;
  *   <li>Magmatic: {@link #texturePalette} of the lava frames, shades 0 to 7 ({@link #range}).</li>
  *   <li>Gateway (animated_texture): {@link #texturePalette} of the portal frames, the standard settings.</li>
  *   <li>Echoing: the sculk's own 8 colors ({@code EchoingAnimation.palette}).</li>
- *   <li>Voided: {@link #voidedPalette} of vanilla's layer colors, brightness 1 (user 2026-11-22: 2 was too bright).</li>
+ *   <li>Voided: {@link #voidedPalette} of vanilla's layer colors, brightness 1 (user 2026-11-22: 2 was too bright),
+ *   background {@code end_sky}.</li>
  *   <li>Slime: {@link #RAINBOW8}, saw wave, mix 0, trim brightness 1 ({@link #slime}).</li>
  *   <li>Twinkling: {@link #OPAL}, each sparkle a random shade ({@link #opalSparkles}), the standard settings.</li>
  *   <li>Pulsing: the user's preset ({@link #SPECIAL_PULSING}, {@link #specialPulsing}; user, 2026-11-24).</li>
@@ -99,12 +100,16 @@ public final class SpecialPresets {
 		return palette.map(p -> new Preset(p, settings(effect)));
 	}
 
-	/** The preset's settings for an effect (pure): Pulsing {@link #specialPulsing}, Slime {@link #slime}, Voided brightness 1, others unchanged. */
+	/**
+	 * The preset's settings for an effect (pure): Pulsing {@link #specialPulsing}, Slime {@link #slime}, Voided brightness 1
+	 * on the {@code end_sky} background, others unchanged.
+	 */
 	public static StyleEffect settings(StyleEffect effect) {
 		return switch (effect) {
 			case StyleEffect.Pulsing pulsing -> specialPulsing(pulsing);
 			case StyleEffect.Slime slime -> slime(slime);
-			case StyleEffect.EndPortal endPortal -> new StyleEffect.EndPortal(VOIDED_BRIGHTNESS, endPortal.nearestShade(), endPortal.farthestShade());
+			case StyleEffect.EndPortal endPortal -> new StyleEffect.EndPortal(VOIDED_BRIGHTNESS, endPortal.nearestShade(), endPortal.farthestShade(),
+				StyleEffect.EndPortal.Background.END_SKY);
 			default -> effect;
 		};
 	}
