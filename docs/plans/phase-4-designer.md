@@ -106,3 +106,10 @@ written template in the output.
 ## Out of scope
 Designs for non-armor items (horse/wolf armor, shields, elytra), editing an applied trim on armor, free colors
 outside the palette, animated designs, per-world design registries, a design browser/gallery.
+
+## Future goals (unscheduled)
+- Custom written-template icon (user, 2026-11-27): the player draws their own icon for a written template in the
+  station (an "Icon" tab beside the four pieces). Drawing only uses the 3 blue shades of the written-template art,
+  painted over the blank trim template icon as the base. Default = today's question-mark written-template icon.
+  Stored in the design component; shown as the item icon, in the journal and in the Load popup.
+  Open: whether copies keep it.
