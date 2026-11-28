@@ -12,6 +12,7 @@ import io.github.mackle449.trimsgalore.trim.TrimStyle;
 import java.util.Optional;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.Holder;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.ARGB;
 import net.minecraft.util.LightCoordsUtil;
 
@@ -25,7 +26,7 @@ import net.minecraft.util.LightCoordsUtil;
  *
  * <p>Pulsing is a <b>palette shift</b> and never touches light or color multipliers: the trim is drawn with
  * {@link #shiftPalette} of its palette, so it looks the same in daylight, at night and in the GUI. The shift is
- * quantized to quarter steps so the texture cache sees a bounded set of palettes.
+ * quantized to quarter steps, so there is a bounded set of palettes to compute and paint.
  */
 public final class StyleRenderer {
 	/** Full block and sky light: what trims with glow on draw with. */
@@ -176,18 +177,15 @@ public final class StyleRenderer {
 		return StyleSettings.effect(style, params).orElse(null) instanceof StyleEffect.Pulsing pulsing ? pulse(pulsing, palette) : palette;
 	}
 
-	/** One Pulsing effect's palette now: the timeline (half-tick steps) or the plain slide, on the client clock. */
+	/**
+	 * One Pulsing effect's palette now: the timeline (half-tick steps) or the plain slide, on the client clock;
+	 * computed once per step ({@link PulsePalettes}).
+	 */
 	private static TrimPalette pulse(StyleEffect.Pulsing pulsing, TrimPalette palette) {
-		if (pulsing.usesTimeline()) { // own curve or color stops: the tuner's timeline, half-tick steps so the texture cache stays bounded
-			double t = Math.round(clientTime() / RAINBOW_PULSE_STEP) * RAINBOW_PULSE_STEP;
-			return SpecialPresets.rainbowPulse().timeline(palette, t, pulsing);
-		}
-		double time = clientTime();
-		long whole = (long) Math.floor(time);
-		return shiftPalette(palette, shift(pulsing, whole, (float) (time - whole)), pulsing.loop());
+		return PulsePalettes.at(pulsing, palette, clientTime(), SpecialPresets::rainbowPulse);
 	}
 
-	/** The timeline's time step: half a tick, so the texture cache sees a bounded set of palettes per loop. */
+	/** The timeline's time step: half a tick, so a loop has a bounded set of palettes. */
 	public static final double RAINBOW_PULSE_STEP = 0.5;
 
 	/**
@@ -203,6 +201,18 @@ public final class StyleRenderer {
 	public static TrimPalette pulsedPalette(Optional<Holder<TrimStyle>> style, Optional<StyleParams> params, PaletteSource source,
 		TrimPalette palette) {
 		return StyleSettings.effect(source, style, params).orElse(null) instanceof StyleEffect.Pulsing pulsing ? pulse(pulsing, palette) : palette;
+	}
+
+	/**
+	 * The texture key of a trim (or dust icon) that is recolored only by its palette, now: a {@code PulseKey} (one
+	 * texture per stream, repainted per step) if its effective effect pulses ({@link #pulsedPalette}), else the plain
+	 * palette key. {@code palette} is the trim's palette read as colors.
+	 */
+	public static CustomTrimTextureCache.TextureKey paletteKey(Identifier base, Optional<Holder<TrimStyle>> style,
+		Optional<StyleParams> params, PaletteSource source, TrimPalette palette, CustomTrimTextureCache.Kind kind) {
+		return StyleSettings.effect(source, style, params).orElse(null) instanceof StyleEffect.Pulsing pulsing
+			? new CustomTrimTextureCache.PulseKey(base, palette, pulsing, kind, pulse(pulsing, palette))
+			: new CustomTrimTextureCache.Key(base, palette, kind);
 	}
 
 	/** True if the style's effect pulses (palette shift), which GUI item renders must redraw every frame. */

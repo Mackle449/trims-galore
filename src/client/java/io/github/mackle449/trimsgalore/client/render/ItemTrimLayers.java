@@ -44,7 +44,12 @@ public final class ItemTrimLayers {
 	 * style needs our layer); else vanilla handles it.
 	 */
 	public static Optional<TrimPalette> customPalette(ItemStack stack) {
-		return TrimResolver.resolve(stack).flatMap(trim -> switch (trim.palette()) {
+		return customPalette(stack, TrimResolver.resolve(stack));
+	}
+
+	/** As {@link #customPalette(ItemStack)} with the stack's trim already resolved (one item update resolves it once). */
+	public static Optional<TrimPalette> customPalette(ItemStack stack, Optional<ResolvedTrim> resolved) {
+		return resolved.flatMap(trim -> switch (trim.palette()) {
 			case PaletteSource.Colors colors -> Optional.of(colors.palette());
 			case PaletteSource.Blend blend -> BlendPaletteResolver.resolve(blend.composition(), equipmentAssetId(stack));
 			case PaletteSource.None none -> SpecialPresets.palette(none, trim.style())
@@ -57,7 +62,11 @@ public final class ItemTrimLayers {
 
 	/** The style look for a trimmed stack's icon layer, now ({@link StyleRenderer.Look#NONE} if unstyled). */
 	public static StyleRenderer.Look trimLook(ItemStack stack) {
-		Optional<ResolvedTrim> trim = TrimResolver.resolve(stack);
+		return trimLook(TrimResolver.resolve(stack));
+	}
+
+	/** As {@link #trimLook(ItemStack)} for a resolved trim. */
+	public static StyleRenderer.Look trimLook(Optional<ResolvedTrim> trim) {
 		return StyleRenderer.look(trim.flatMap(ResolvedTrim::style), trim.flatMap(ResolvedTrim::params), trim.map(ResolvedTrim::glow).orElse(false));
 	}
 
@@ -100,6 +109,13 @@ public final class ItemTrimLayers {
 	/** As above, with the trim style's look applied to the trim layer only. */
 	public static void appendLayer(ItemStackRenderState state, ItemStack stack, TrimPalette palette, StyleRenderer.Look look,
 		ModelRenderProperties properties, Matrix4fc localTransform, ItemDisplayContext displayContext) {
+		appendLayer(state, stack, TrimResolver.resolve(stack), palette, look, properties, localTransform, displayContext);
+	}
+
+	/** As above with the stack's trim already resolved. */
+	public static void appendLayer(ItemStackRenderState state, ItemStack stack, Optional<ResolvedTrim> resolved,
+		TrimPalette palette, StyleRenderer.Look look, ModelRenderProperties properties, Matrix4fc localTransform,
+		ItemDisplayContext displayContext) {
 		Equippable equippable = stack.get(DataComponents.EQUIPPABLE);
 		if (equippable == null) {
 			return;
@@ -109,7 +125,6 @@ public final class ItemTrimLayers {
 			return;
 		}
 		// Every palette kind arrives as colors: a special trim's is its preset palette (see customPalette).
-		Optional<ResolvedTrim> resolved = TrimResolver.resolve(stack);
 		Optional<ResolvedTrim> voided = resolved.filter(t -> VoidedRenderer.isVoided(t.style()));
 		if (voided.isPresent() && VoidedRenderer.appendItemLayer(state, base.get(), palette,
 			VoidedRenderer.settings(voided.get().palette(), voided.get().style(), voided.get().params()), properties, localTransform,
@@ -125,9 +140,10 @@ public final class ItemTrimLayers {
 			.or(() -> resolved.flatMap(t -> LavaTrims.animated(t.palette(), t.style(), t.params())
 				.flatMap(effect -> LavaTrims.key(base.get(), palette, LavaTrims.range(effect), effect))
 				.map(k -> (CustomTrimTextureCache.TextureKey) k)))
-			.orElseGet(() -> new CustomTrimTextureCache.Key(base.get(), resolved
-				.map(t -> StyleRenderer.pulsedPalette(t.style(), t.params(), t.palette(), palette))
-				.orElse(palette)));
+			.orElseGet(() -> resolved
+				.map(t -> StyleRenderer.paletteKey(base.get(), t.style(), t.params(), t.palette(), palette,
+					CustomTrimTextureCache.Kind.TRIM))
+				.orElseGet(() -> new CustomTrimTextureCache.Key(base.get(), palette)));
 		appendTexture(state, stack, key, look, properties, localTransform, displayContext);
 	}
 
@@ -188,15 +204,19 @@ public final class ItemTrimLayers {
 	 */
 	public static void appendTrimOverlay(ItemStackRenderState state, ItemStack stack, TrimPalette palette,
 		ModelRenderProperties properties, Matrix4fc localTransform, ItemDisplayContext displayContext) {
-		Optional<ResolvedTrim> resolvedTrim = TrimResolver.resolve(stack);
-		Optional<OverlayMask> mask = resolvedTrim.flatMap(trim ->
+		appendTrimOverlay(state, stack, TrimResolver.resolve(stack), palette, properties, localTransform, displayContext);
+	}
+
+	/** As above with the stack's trim already resolved. */
+	public static void appendTrimOverlay(ItemStackRenderState state, ItemStack stack, Optional<ResolvedTrim> resolved,
+		TrimPalette palette, ModelRenderProperties properties, Matrix4fc localTransform, ItemDisplayContext displayContext) {
+		Optional<OverlayMask> mask = resolved.flatMap(trim ->
 			StyleRenderer.overlay(trim.palette(), trim.style(), trim.params(), Optional.of(palette)));
 		Equippable equippable = stack.get(DataComponents.EQUIPPABLE);
 		if (equippable == null) {
 			return;
 		}
 		// Echoing: the full-bright speck frame (full color, untinted) over the sculk base.
-		Optional<ResolvedTrim> resolved = TrimResolver.resolve(stack);
 		Optional<Identifier> echoBase = baseTexture(equippable.slot());
 		Optional<CustomTrimTextureCache.EchoKey> echo = resolved.flatMap(t -> echoBase.flatMap(b ->
 			EchoingTrims.key(b, t.style(), t.params(), Optional.of(palette), true)));
@@ -209,7 +229,7 @@ public final class ItemTrimLayers {
 		}
 		baseTexture(equippable.slot()).ifPresent(base ->
 			appendOverlay(state, base, mask.get(),
-				TrimOverlays.color(mask.get(), resolvedTrim.flatMap(ResolvedTrim::style), resolvedTrim.flatMap(ResolvedTrim::params), palette),
+				TrimOverlays.color(mask.get(), resolved.flatMap(ResolvedTrim::style), resolved.flatMap(ResolvedTrim::params), palette),
 				properties, localTransform, displayContext));
 	}
 

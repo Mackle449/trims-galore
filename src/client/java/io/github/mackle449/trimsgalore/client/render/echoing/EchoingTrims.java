@@ -17,6 +17,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -61,9 +62,9 @@ public final class EchoingTrims {
 	private static final Map<WearerTiming, List<EchoBlooms.Bloom>> bloomsByEntity = new HashMap<>();
 	private static double bloomsTime = Double.NaN;
 
-	private static Object lastState;
-	private static double lastStateTime = Double.NaN;
-	private static OptionalInt lastStateId = OptionalInt.empty();
+	/** The entity found for each non-player render state at {@link #stateIdsTime}. */
+	private static final Map<Object, OptionalInt> STATE_IDS = new IdentityHashMap<>();
+	private static double stateIdsTime = Double.NaN;
 
 	private EchoingTrims() {
 	}
@@ -101,7 +102,8 @@ public final class EchoingTrims {
 	/** As above at a trim's own breathing speed (the frame, which the key carries, is where the speed shows). */
 	public static CustomTrimTextureCache.EchoKey key(Identifier base, TrimPalette palette, EchoingAnimation animation, double speed,
 		boolean glow) {
-		return new CustomTrimTextureCache.EchoKey(base, palette, animation, animation.frameAt(StyleRenderer.clientTime(), speed), glow);
+		return new CustomTrimTextureCache.EchoKey(base, palette, animation, animation.frameAt(StyleRenderer.clientTime(), speed), glow,
+			speed);
 	}
 
 	/**
@@ -158,21 +160,21 @@ public final class EchoingTrims {
 				// A real trigger: this wearer's own texture (its blooms plus its group's passive echo).
 				List<EchoBlooms.Bloom> blooms = bloomsNow(id, t, timing);
 				entry = CustomTrimTextures.cache().trimAlpha(minecraft.getResourceManager(), baseTexture).map(alpha ->
-					BLOOM_TEXTURES.texture(minecraft.getTextureManager(), id, baseTexture, palette.get(), animation.get(), alpha,
-						frame, t, blooms, timing));
+					BLOOM_TEXTURES.texture(CustomTrimTextureCache.TextureStore.of(minecraft.getTextureManager()), id, baseTexture,
+						palette.get(), animation.get(), alpha, frame, t, blooms, timing));
 			} else {
 				// Passive echoes only: the shared frame of the wearer's group, at whole ticks.
 				int group = EchoBlooms.passiveGroup(id);
 				long tick = (long) Math.floor(t);
 				if (!EchoBlooms.passive(group, tick, timing).isEmpty()) {
 					entry = CustomTrimTextures.cache().getOrBuild(minecraft.getResourceManager(), new CustomTrimTextureCache.EchoPassiveKey(
-						baseTexture, palette.get(), animation.get(), animation.get().frameAt(tick, breathing), group, tick, timing));
+						baseTexture, palette.get(), animation.get(), animation.get().frameAt(tick, breathing), group, tick, timing, breathing));
 				}
 			}
 		}
 		if (entry.isEmpty()) {
 			entry = CustomTrimTextures.cache().getOrBuild(minecraft.getResourceManager(),
-				new CustomTrimTextureCache.EchoKey(baseTexture, palette.get(), animation.get(), frame, true));
+				new CustomTrimTextureCache.EchoKey(baseTexture, palette.get(), animation.get(), frame, true, breathing));
 		}
 		entry.ifPresent(e -> collector.submitModel(model, state, poseStack, TrimOverlays.wornRenderType(e.textureLocation()),
 			StyleRenderer.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0xFFFFFFFF, e, outlineColor));
@@ -181,28 +183,44 @@ public final class EchoingTrims {
 
 	/**
 	 * The entity a render state was extracted from: a player's or mannequin's id, else the nearest living entity of the
-	 * state's type within {@link #MATCH_DISTANCE} of its position. Memoized for the last state and time (one entity's
-	 * armor pieces share its state).
+	 * state's type within {@link #MATCH_DISTANCE} of its position: one of the tick's {@link #wearers} if one is there
+	 * (no level query), else any (a wearer that appeared since the tick). Memoized per state for one moment.
 	 */
 	public static OptionalInt entityId(Object state, double t) {
 		if (state instanceof AvatarRenderState avatar) {
 			return OptionalInt.of(avatar.id);
 		}
-		if (state == lastState && t == lastStateTime) {
-			return lastStateId;
+		if (t != stateIdsTime) {
+			STATE_IDS.clear();
+			stateIdsTime = t;
 		}
-		OptionalInt id = OptionalInt.empty();
+		return STATE_IDS.computeIfAbsent(state, EchoingTrims::findEntity);
+	}
+
+	private static OptionalInt findEntity(Object state) {
 		Minecraft minecraft = Minecraft.getInstance();
-		if (state instanceof EntityRenderState render && minecraft.level != null) {
-			AABB box = new AABB(render.x, render.y, render.z, render.x, render.y, render.z).inflate(MATCH_DISTANCE);
-			id = minecraft.level.getEntitiesOfClass(LivingEntity.class, box, e -> e.getType() == render.entityType).stream()
-				.min(Comparator.comparingDouble(e -> e.distanceToSqr(render.x, render.y, render.z)))
-				.map(e -> OptionalInt.of(e.getId())).orElse(OptionalInt.empty());
+		if (!(state instanceof EntityRenderState render) || minecraft.level == null) {
+			return OptionalInt.empty();
 		}
-		lastState = state;
-		lastStateTime = t;
-		lastStateId = id;
-		return id;
+		AABB box = new AABB(render.x, render.y, render.z, render.x, render.y, render.z).inflate(MATCH_DISTANCE);
+		LivingEntity best = null;
+		double bestDistance = Double.MAX_VALUE;
+		for (LivingEntity wearer : WEARERS) {
+			if (wearer.getType() == render.entityType && !wearer.isRemoved() && wearer.level() == minecraft.level
+				&& wearer.getBoundingBox().intersects(box)) {
+				double distance = wearer.distanceToSqr(render.x, render.y, render.z);
+				if (distance < bestDistance) {
+					best = wearer;
+					bestDistance = distance;
+				}
+			}
+		}
+		if (best != null) {
+			return OptionalInt.of(best.getId());
+		}
+		return minecraft.level.getEntitiesOfClass(LivingEntity.class, box, e -> e.getType() == render.entityType).stream()
+			.min(Comparator.comparingDouble(e -> e.distanceToSqr(render.x, render.y, render.z)))
+			.map(e -> OptionalInt.of(e.getId())).orElse(OptionalInt.empty());
 	}
 
 	/** The armor slots {@link #wears} checks (shared: it runs for every rendered entity each tick). */
@@ -269,19 +287,22 @@ public final class EchoingTrims {
 		double t = StyleRenderer.clientTime();
 		BLOOMS.prune(t, id -> minecraft.level.getEntity(id) != null, EchoBlooms.Timing.LONGEST);
 		// Kept for the longest bloom life a piece may ask for; each piece repaints its own slot when drawn.
-		BLOOM_TEXTURES.prune(minecraft.getTextureManager(), t,
-			id -> minecraft.level.getEntity(id) != null && BLOOMS.triggered(id, t, EchoBlooms.Timing.LONGEST));
+		BLOOM_TEXTURES.prune(t, id -> minecraft.level.getEntity(id) != null && BLOOMS.triggered(id, t, EchoBlooms.Timing.LONGEST));
 	}
 
 	/** Drops all bloom state and per-wearer textures (disconnect, resource reload). */
 	public static void reset(Minecraft minecraft) {
 		BLOOMS.clear();
-		BLOOM_TEXTURES.clear(minecraft.getTextureManager());
+		BLOOM_TEXTURES.clear();
 		WEARERS.clear();
 		WEARER_IDS.clear();
 		bloomsByEntity.clear();
-		lastState = null;
-		lastStateId = OptionalInt.empty();
+		STATE_IDS.clear();
+	}
+
+	/** End of a client tick, between frames: closes the per-wearer textures dropped since the last one. */
+	public static void releaseRetired(Minecraft minecraft) {
+		BLOOM_TEXTURES.releaseRetired(CustomTrimTextureCache.TextureStore.of(minecraft.getTextureManager()));
 	}
 
 	/** Live per-wearer overlay textures (for tests). */

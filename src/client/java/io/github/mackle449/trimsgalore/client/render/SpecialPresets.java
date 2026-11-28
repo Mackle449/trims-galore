@@ -54,7 +54,14 @@ public final class SpecialPresets {
 		return "coal".equals(material) ? io.github.mackle449.trimsgalore.TrimsGalore.id("trim/coal") : Identifier.withDefaultNamespace("trim/" + material);
 	}
 
+	/** Special Pulsing's stops and curve (every special Pulsing effect shares them). */
+	private static final List<StyleEffect.Pulsing.Stop> SPECIAL_STOPS = specialStops();
+	private static final List<StyleEffect.Pulsing.Point> SPECIAL_CURVE = specialCurve();
+
 	private static RainbowPulse rainbowPulse;
+	/** The Voided preset palette of the vanilla layer colors it was last made from. */
+	private static float[] voidedFrom;
+	private static TrimPalette voided;
 
 	private SpecialPresets() {
 	}
@@ -76,7 +83,7 @@ public final class SpecialPresets {
 
 	/** The preset palette of a special trim (see {@link #preset(PaletteSource, Optional)}). */
 	public static Optional<TrimPalette> palette(PaletteSource source, Optional<Holder<TrimStyle>> style) {
-		return preset(source, style).map(Preset::palette);
+		return isSpecial(source, style) ? presetPalette(style.get().value().effect()) : Optional.empty();
 	}
 
 	/** The effect to draw a trim with: the preset's for a special trim, else the style's own (empty if unstyled). */
@@ -87,16 +94,28 @@ public final class SpecialPresets {
 
 	/** The preset of an effect (client: reads vanilla textures and shaders); empty if it has none or they can't be read. */
 	public static Optional<Preset> preset(StyleEffect effect) {
-		Optional<TrimPalette> palette = switch (effect) {
+		return presetPalette(effect).map(p -> new Preset(p, settings(effect)));
+	}
+
+	/** The preset palette alone (asked for on every draw of a special trim). */
+	private static Optional<TrimPalette> presetPalette(StyleEffect effect) {
+		return switch (effect) {
 			case StyleEffect.Pulsing pulsing -> Optional.of(SPECIAL_PULSING);
 			case StyleEffect.Slime slime -> Optional.of(RAINBOW8);
 			case StyleEffect.Animated animated -> LavaAnimations.get(animated.texture()).filter(LavaAnimation::hasColors)
 				.map(LavaAnimation::texturePalette);
 			case StyleEffect.Echoing echoing -> LavaAnimations.echoing(echoing.source()).map(a -> a.palette());
-			case StyleEffect.EndPortal endPortal -> VoidedRenderer.vanillaColors().map(SpecialPresets::voidedPalette);
+			case StyleEffect.EndPortal endPortal -> VoidedRenderer.vanillaColors().map(SpecialPresets::memoizedVoided);
 			case StyleEffect.Twinkling twinkling -> Optional.of(OPAL);
 		};
-		return palette.map(p -> new Preset(p, settings(effect)));
+	}
+
+	private static synchronized TrimPalette memoizedVoided(float[] vanilla) {
+		if (vanilla != voidedFrom) {
+			voided = voidedPalette(vanilla);
+			voidedFrom = vanilla;
+		}
+		return voided;
 	}
 
 	/**
@@ -134,14 +153,25 @@ public final class SpecialPresets {
 	 * [(k+0.5)/8, k, contrast 6, brightness 0] per shade k = 0..7. The style's own depth stays.
 	 */
 	public static StyleEffect.Pulsing specialPulsing(StyleEffect.Pulsing standard) {
+		return new StyleEffect.Pulsing(SPECIAL_PULSING_TICKS, standard.depth(), false, true, true, SPECIAL_STOPS, SPECIAL_CURVE,
+			StyleEffect.Pulsing.Interp.SMOOTH);
+	}
+
+	private static List<StyleEffect.Pulsing.Stop> specialStops() {
 		List<StyleEffect.Pulsing.Stop> stops = new ArrayList<>();
-		List<StyleEffect.Pulsing.Point> curve = new ArrayList<>();
 		for (int k = 0; k < TrimPalette.SIZE; k++) {
 			stops.add(new StyleEffect.Pulsing.Stop((k + 0.5) / 8, k, SPECIAL_PULSING_CONTRAST, 0));
+		}
+		return List.copyOf(stops);
+	}
+
+	private static List<StyleEffect.Pulsing.Point> specialCurve() {
+		List<StyleEffect.Pulsing.Point> curve = new ArrayList<>();
+		for (int k = 0; k < TrimPalette.SIZE; k++) {
 			curve.add(new StyleEffect.Pulsing.Point(k / 8.0, -1));
 			curve.add(new StyleEffect.Pulsing.Point((k + 0.5) / 8, 0));
 		}
-		return new StyleEffect.Pulsing(SPECIAL_PULSING_TICKS, standard.depth(), false, true, true, stops, curve, StyleEffect.Pulsing.Interp.SMOOTH);
+		return List.copyOf(curve);
 	}
 
 	/** The special Slime settings: the style's period, band and direction, saw wave, mix 0, trim brightness 1. */
@@ -240,8 +270,15 @@ public final class SpecialPresets {
 	}
 
 	/** Called on resource reload (texture palettes live on their animations, which reload separately). */
-	public static synchronized void reload() {
-		rainbowPulse = null;
+	public static void reload() {
+		synchronized (SpecialPresets.class) {
+			rainbowPulse = null;
+			voidedFrom = null;
+			voided = null;
+		}
+		// Outside the lock: both memos have their own, and computing a pulse palette takes this one inside theirs.
+		PulsePalettes.clear();
+		StyleSettings.clearCache();
 	}
 
 	private static TrimPalette opal() {

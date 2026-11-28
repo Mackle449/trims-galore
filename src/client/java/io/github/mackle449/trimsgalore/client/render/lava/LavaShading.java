@@ -90,12 +90,25 @@ public final class LavaShading {
 	 */
 	public static int[] recolor(int[] base, int width, int height, TrimPalette palette, Range range, LavaAnimation animation, int frame) {
 		int[] out = new int[base.length];
+		// The animation tiles, so each of its texels is shaded once however often the base repeats it (0 = not yet: a
+		// shade is opaque).
+		int tileWidth = animation.width();
+		int tileHeight = animation.height();
+		int[] tile = new int[tileWidth * tileHeight];
 		for (int y = 0; y < height; y++) {
 			for (int x = 0; x < width; x++) {
 				int i = y * width + x;
 				int argb = base[i];
 				int alpha = argb >>> 24;
-				out[i] = alpha == 0 ? argb : (alpha << 24) | (shade(palette, animation.value(frame, x, y), range) & 0xFFFFFF);
+				if (alpha == 0) {
+					out[i] = argb;
+					continue;
+				}
+				int t = (y % tileHeight) * tileWidth + x % tileWidth;
+				if (tile[t] == 0) {
+					tile[t] = shade(palette, animation.value(frame, x, y), range);
+				}
+				out[i] = (alpha << 24) | (tile[t] & 0xFFFFFF);
 			}
 		}
 		return out;

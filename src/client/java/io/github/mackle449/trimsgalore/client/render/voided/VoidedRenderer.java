@@ -56,6 +56,11 @@ public final class VoidedRenderer {
 	private static final LruCache<Identifier, Map<ModelPart.Cube, CubeMesh>> WORN_MESHES = new LruCache<>(MAX_BASE_TEXTURES, m -> { });
 	private static final LruCache<Identifier, float[]> ITEM_MESHES = new LruCache<>(MAX_BASE_TEXTURES, m -> { });
 
+	/** Computed colors, shared by every piece and frame that asks for the same look. */
+	private static final VoidedColorMemo COLORS = new VoidedColorMemo();
+	/** What an Iris pack gets: its own end portal ignores the colors. */
+	private static final float[] UNUSED_COLORS = new float[VoidedColors.WITH_SETTINGS];
+
 	/** Quads drawn by the last worn submit, per equipment model (the client GameTest's mesh stats, only while {@link #recordQuadStats}). */
 	public static final Map<String, Integer> LAST_WORN_QUADS = new HashMap<>();
 	/** Set by the client GameTest to fill {@link #LAST_WORN_QUADS} (off in play: it builds a string per piece per frame). */
@@ -112,20 +117,18 @@ public final class VoidedRenderer {
 	/** As {@link #colors(TrimPalette, StyleEffect.EndPortal)}; {@code uvAnchor}: the shader reads the mesh's UV for the stars. */
 	private static Optional<float[]> colors(TrimPalette palette, StyleEffect.EndPortal settings, boolean uvAnchor) {
 		if (IrisCompat.shaderPackInUse()) {
-			return Optional.of(new float[VoidedColors.WITH_SETTINGS]);
+			return Optional.of(UNUSED_COLORS);
 		}
 		if (!VoidedPipeline.ensureCompiled()) {
 			return Optional.empty();
 		}
-		return VoidedPipeline.vanillaColors().map(vanilla -> VoidedColors.withSettings(
-			VoidedColors.layerColors(palette, vanilla, settings.brightness(), settings.nearestShade(), settings.farthestShade()),
-			settings.starSpeed(), uvAnchor,
-			settings.starScale(), settings.layerMin(), settings.layerMax(), settings.background()));
+		return VoidedPipeline.vanillaColors().map(vanilla -> COLORS.get(palette, vanilla, settings, uvAnchor));
 	}
 
 	public static void clearCaches() {
 		WORN_MESHES.clear();
 		ITEM_MESHES.clear();
+		COLORS.clear();
 	}
 
 	private static Optional<TrimTexelMesh.Mask> mask(Identifier baseTexture) {
