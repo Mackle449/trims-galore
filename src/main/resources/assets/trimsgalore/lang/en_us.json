@@ -156,7 +156,7 @@
 	"screen.trimsgalore.journal.book.journal.knowledge": "Knowledge",
 	"screen.trimsgalore.journal.book.journal.saved_dusts.0": "Hold a trimming dust or a trimmed armor piece in your offhand, open the journal and press Save held.\n\nThe journal keeps up to 32 dusts, each with its recipe or palette. Rename or delete them here, or load one at the Dust Tuner.\n\nTo share a dust, hand the dust or the armor to a friend and let them save it.",
 	"screen.trimsgalore.journal.book.journal.saved_dusts": "Saved Dusts",
-	"screen.trimsgalore.journal.book.journal.saved_designs.0": "Hold a written trim template in your offhand and save it to keep its design. Designs have their own list of 32. Load one into the Trimming Station's editor with its Journal button.",
+	"screen.trimsgalore.journal.book.journal.saved_designs.0": "Hold a written trim template in your offhand and save it to keep its design. Designs have their own list of 32. Load one into the Trimming Station's editor with its Load design button.",
 	"screen.trimsgalore.journal.book.journal.saved_designs": "Saved Designs",
 	"screen.trimsgalore.journal.book.journal.title": "The Journal",
 	"screen.trimsgalore.journal.book.journal.intro": "This journal records what you know about trimming and keeps the dusts and designs you want to remember.",
