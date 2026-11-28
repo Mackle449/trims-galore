@@ -271,7 +271,7 @@ final class JournalChapters {
 
 		Recipe journal() {
 			return new Recipe(title("journal"), Kind.CRAFT, grid(item(Items.BOOK), template()),
-				new ItemStack(TrimsGaloreItems.TRIMMING_JOURNAL), levels.recipe(TrimsGalore.id("trimming_journal")), Optional.empty());
+				new ItemStack(TrimsGaloreItems.TRIMMING_JOURNAL), 0, Optional.empty());
 		}
 
 		Recipe dustTrim() {
@@ -304,7 +304,7 @@ final class JournalChapters {
 			Slot s = item(TrimsGaloreItems.TRIM_SHARDS);
 			Slot d = item(Items.DIAMOND);
 			return new Recipe(title("gem"), Kind.CRAFT, grid(Slot.EMPTY, d, Slot.EMPTY, s, Slot.EMPTY, s, Slot.EMPTY, d),
-				new ItemStack(TrimsGaloreItems.STYLISH_GEM), levels.specialLevel(), Optional.empty());
+				new ItemStack(TrimsGaloreItems.STYLISH_GEM), 0, Optional.empty());
 		}
 
 		/** Four stylish gems around a smithing table with a comparator below; the block is unreleased, so its slot may be empty. */
@@ -312,7 +312,7 @@ final class JournalChapters {
 			Slot g = item(TrimsGaloreItems.STYLISH_GEM);
 			ItemStack out = new ItemStack(BuiltInRegistries.ITEM.getValue(TrimsGalore.id("dust_tuner")));
 			return new Recipe(title("tuner"), Kind.CRAFT, grid(g, Slot.EMPTY, g, Slot.EMPTY, item(Items.SMITHING_TABLE), Slot.EMPTY, g, item(Items.COMPARATOR), g),
-				out, levels.feature(TrimsGalore.id("dust_tuner")), Optional.empty());
+				out, 0, Optional.empty());
 		}
 
 		Recipe station() {
@@ -320,20 +320,20 @@ final class JournalChapters {
 			Slot t = anyTemplate();
 			return new Recipe(title("station"), Kind.CRAFT, grid(s, t, s, t, item(Items.SMITHING_TABLE), t, s, t, s),
 				new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(TrimsGalore.id("trimming_station"))),
-				levels.feature(TrimsGalore.id("trimming_station")), Optional.empty());
+				0, Optional.empty());
 		}
 
 		Recipe blank() {
 			Slot c = item(io.github.mackle449.trimsgalore.config.TrimsGaloreConfig.displayedItem());
 			return new Recipe(title("blank"), Kind.CRAFT, grid(Slot.EMPTY, c, Slot.EMPTY, c, template(), c, Slot.EMPTY, c, Slot.EMPTY),
-				new ItemStack(TrimsGaloreItems.BLANK_TRIM_TEMPLATE), levels.recipe(TrimsGalore.id("blank_trim_template")), Optional.empty());
+				new ItemStack(TrimsGaloreItems.BLANK_TRIM_TEMPLATE), 0, Optional.empty());
 		}
 
 		Recipe copy() {
 			Slot d = item(Items.DIAMOND);
 			Slot t = new Slot(List.of(new ItemStack(TrimsGaloreItems.WRITTEN_TRIM_TEMPLATE), new ItemStack(TrimsGaloreItems.BLANK_TRIM_TEMPLATE)));
 			return new Recipe(title("copy"), Kind.CRAFT, grid(d, t, d, d, item(io.github.mackle449.trimsgalore.config.TrimsGaloreConfig.displayedItem()),
-				d, d, d, d), new ItemStack(TrimsGaloreItems.WRITTEN_TRIM_TEMPLATE, 2), levels.recipe(TrimsGalore.id("copy_trim_template")), note("copy.note"));
+				d, d, d, d), new ItemStack(TrimsGaloreItems.WRITTEN_TRIM_TEMPLATE, 2), 0, note("copy.note"));
 		}
 
 		/** Every shard copy recipe on one page: the template, its block and the shards, cycling in step. */
@@ -363,7 +363,7 @@ final class JournalChapters {
 		Recipe designTrim() {
 			ItemStack dust = dust(TrimMaterials.GOLD, null, false);
 			return new Recipe(title("design_trim"), Kind.SMITH, List.of(item(TrimsGaloreItems.WRITTEN_TRIM_TEMPLATE), item(Items.IRON_CHESTPLATE), item(dust)),
-				armor(dust), levels.recipe(TrimsGalore.id("design_trim")), note("design_trim.note"));
+				armor(dust), 0, note("design_trim.note"));
 		}
 	}
 

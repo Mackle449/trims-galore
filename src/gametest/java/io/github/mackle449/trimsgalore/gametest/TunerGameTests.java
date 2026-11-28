@@ -2,6 +2,7 @@ package io.github.mackle449.trimsgalore.gametest;
 
 import io.github.mackle449.trimsgalore.TrimsGalore;
 import io.github.mackle449.trimsgalore.item.TrimsGaloreItems;
+import io.github.mackle449.trimsgalore.knowledge.Knowledge;
 import io.github.mackle449.trimsgalore.pricing.DustBill;
 import io.github.mackle449.trimsgalore.pricing.DustDesign;
 import io.github.mackle449.trimsgalore.pricing.DustPricing;
@@ -177,6 +178,27 @@ public class TunerGameTests {
 				helper.assertTrue(!result.ok() && result.key().equals("missing"), "survival: " + result.key());
 				helper.assertTrue(menu.getSlotItem(DustTunerMenu.OUTPUT_SLOT).isEmpty(), "survival output filled");
 			}
+		}
+		helper.succeed();
+	}
+
+	@GameTest
+	public void styledDustIsRefusedBelowItsLevelUnlessKnowledgeIsOff(GameTestHelper helper) {
+		ServerPlayer player = Knows.player(helper, 5);
+		DustTunerMenu menu = tuner(helper, player);
+		TunerSettings settings = new TunerSettings(Optional.of(style(helper, "twinkling")), false, Optional.empty());
+		List<Integer> shades = palette("gold");
+		stock(helper, menu, rows(shades, settings, 1), 0);
+		DustTuner.Result refused = DustTuner.craft(player, menu, shades, settings, 1);
+		helper.assertTrue(!refused.ok() && refused.key().equals("knowledge"), "at 5: " + refused.key());
+		helper.assertTrue(menu.getSlotItem(DustTunerMenu.OUTPUT_SLOT).isEmpty(), "output filled");
+		Knowledge.setLevel(player, 0);
+		io.github.mackle449.trimsgalore.config.TrimsGaloreConfig.setRequireKnowledge(false);
+		try {
+			DustTuner.Result result = DustTuner.craft(player, menu, shades, settings, 1);
+			helper.assertTrue(result.ok(), "refused with knowledge off: " + result.key());
+		} finally {
+			io.github.mackle449.trimsgalore.config.TrimsGaloreConfig.setRequireKnowledge(true);
 		}
 		helper.succeed();
 	}

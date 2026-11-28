@@ -4,7 +4,7 @@ import io.github.mackle449.trimsgalore.knowledge.Knowledge;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 
-/** Test players with a set knowledge level; the gate is on for every crafting, smithing and station test. */
+/** Test players with a set knowledge level; the knowledge gates are on unless a test turns them off. */
 final class Knows {
 	private Knows() {
 	}

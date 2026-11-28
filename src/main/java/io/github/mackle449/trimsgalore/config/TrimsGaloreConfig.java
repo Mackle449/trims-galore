@@ -18,10 +18,18 @@ import net.minecraft.world.item.Items;
  */
 public final class TrimsGaloreConfig {
 	public static final String FLAG_KEY = "useObsidianInsteadOfCryingObsidian";
+	public static final String KNOWLEDGE_KEY = "requireKnowledge";
 	private static final String COMMENT = "Changes need a game restart (and, on a server, the server's value is what players see).";
 
 	/** Use regular obsidian wherever the mod's recipes use crying obsidian. */
 	private static volatile boolean useObsidian;
+	/** False = every knowledge gate passes and the journal shows every chapter; knowledge is still counted. */
+	private static volatile boolean requireKnowledge = true;
+
+	/** The file's flags. */
+	public record Values(boolean useObsidian, boolean requireKnowledge) {
+		public static final Values DEFAULTS = new Values(false, true);
+	}
 
 	private TrimsGaloreConfig() {
 	}
@@ -30,11 +38,21 @@ public final class TrimsGaloreConfig {
 		return useObsidian;
 	}
 
-	/** The server's flag as last synced to this client (crying obsidian until received); never read by the server. */
-	private static volatile boolean synced;
+	public static boolean requireKnowledge() {
+		return requireKnowledge;
+	}
 
-	public static void setSynced(boolean value) {
-		synced = value;
+	/** The server's flags as last synced to this client (the defaults until received); never read by the server. */
+	private static volatile boolean synced;
+	private static volatile boolean syncedRequireKnowledge = true;
+
+	public static void setSynced(boolean obsidian, boolean knowledge) {
+		synced = obsidian;
+		syncedRequireKnowledge = knowledge;
+	}
+
+	public static boolean syncedRequireKnowledge() {
+		return syncedRequireKnowledge;
 	}
 
 	/** The item the journal's recipe pages show: the server's flag, crying obsidian until received. */
@@ -47,55 +65,69 @@ public final class TrimsGaloreConfig {
 		useObsidian = value;
 	}
 
+	/** Sets the flag at runtime (tests). */
+	public static void setRequireKnowledge(boolean value) {
+		requireKnowledge = value;
+	}
+
 	/** The block item the mod's recipes ask for. */
 	public static Item obsidianItem() {
 		return useObsidian ? Items.OBSIDIAN : Items.CRYING_OBSIDIAN;
 	}
 
-	/** Parses config text; never throws: anything unusable gives the defaults (flag false). */
-	public static boolean parseUseObsidian(String json) {
+	/** Parses config text; never throws: anything unusable gives that key's default. */
+	public static Values parse(String json) {
 		try {
 			JsonElement root = JsonParser.parseString(json);
 			if (!root.isJsonObject()) {
 				TrimsGalore.LOGGER.warn("trimsgalore.json is not a JSON object; using defaults");
-				return false;
+				return Values.DEFAULTS;
 			}
-			JsonElement flag = root.getAsJsonObject().get(FLAG_KEY);
-			if (flag == null) {
-				return false;
-			}
-			if (flag.isJsonPrimitive() && flag.getAsJsonPrimitive().isBoolean()) {
-				return flag.getAsBoolean();
-			}
-			TrimsGalore.LOGGER.warn("trimsgalore.json: '{}' must be true or false; using false", FLAG_KEY);
+			JsonObject o = root.getAsJsonObject();
+			return new Values(flag(o, FLAG_KEY, Values.DEFAULTS.useObsidian()),
+				flag(o, KNOWLEDGE_KEY, Values.DEFAULTS.requireKnowledge()));
 		} catch (RuntimeException e) {
 			TrimsGalore.LOGGER.warn("trimsgalore.json is not valid JSON ({}); using defaults", e.getMessage());
 		}
-		return false;
+		return Values.DEFAULTS;
+	}
+
+	private static boolean flag(JsonObject o, String key, boolean fallback) {
+		JsonElement flag = o.get(key);
+		if (flag == null) {
+			return fallback;
+		}
+		if (flag.isJsonPrimitive() && flag.getAsJsonPrimitive().isBoolean()) {
+			return flag.getAsBoolean();
+		}
+		TrimsGalore.LOGGER.warn("trimsgalore.json: '{}' must be true or false; using {}", key, fallback);
+		return fallback;
 	}
 
 	/** Default file text. */
 	public static String defaultText() {
 		JsonObject o = new JsonObject();
 		o.addProperty("_comment", COMMENT);
-		o.addProperty(FLAG_KEY, false);
+		o.addProperty(FLAG_KEY, Values.DEFAULTS.useObsidian());
+		o.addProperty(KNOWLEDGE_KEY, Values.DEFAULTS.requireKnowledge());
 		return new com.google.gson.GsonBuilder().setPrettyPrinting().create().toJson(o) + "\n";
 	}
 
 	/** Loads (creating the file if missing) at mod init. */
 	public static void load() {
 		Path file = FabricLoader.getInstance().getConfigDir().resolve("trimsgalore.json");
+		Values values = Values.DEFAULTS;
 		try {
 			if (Files.exists(file)) {
-				useObsidian = parseUseObsidian(Files.readString(file, StandardCharsets.UTF_8));
+				values = parse(Files.readString(file, StandardCharsets.UTF_8));
 			} else {
 				Files.createDirectories(file.getParent());
 				Files.writeString(file, defaultText(), StandardCharsets.UTF_8);
-				useObsidian = false;
 			}
 		} catch (IOException e) {
 			TrimsGalore.LOGGER.warn("Could not read or write {}: {}; using defaults", file, e.getMessage());
-			useObsidian = false;
 		}
+		useObsidian = values.useObsidian();
+		requireKnowledge = values.requireKnowledge();
 	}
 }

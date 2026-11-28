@@ -68,7 +68,6 @@ class KnowledgeTest {
 			"{\"styles\":6,\"glow\":2,\"features\":{\"trimsgalore:trimming_station\":11}}")).getOrThrow();
 		assertEquals(6, base.styleLevel());
 		assertEquals(0, KnowledgeLevels.EMPTY.styleLevel());
-		assertEquals(0, base.recipe(TrimsGalore.id("anything")));
 		assertEquals(2, base.glowLevel());
 		assertEquals(0, base.specialLevel());
 		assertEquals(11, base.feature(TrimsGalore.id("trimming_station")));
@@ -78,6 +77,14 @@ class KnowledgeTest {
 		assertEquals(1, merged.styleLevel());
 		assertEquals(2, merged.glowLevel());
 		assertEquals(11, merged.feature(TrimsGalore.id("trimming_station")));
+	}
+
+	@Test
+	void anOldFileWithRecipeLevelsStillLoads() {
+		KnowledgeLevels old = KnowledgeLevels.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString(
+			"{\"recipes\":{\"trimsgalore:blank_trim_template\":9},\"styles\":6}")).getOrThrow();
+		assertEquals(6, old.styleLevel());
+		assertFalse(KnowledgeLevels.CODEC.encodeStart(JsonOps.INSTANCE, old).getOrThrow().getAsJsonObject().has("recipes"));
 	}
 
 	private static Holder<TrimPattern> pattern(ResourceKey<TrimPattern> key) {

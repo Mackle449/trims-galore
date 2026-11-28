@@ -35,7 +35,8 @@ public class TrimsGalore implements ModInitializer {
 			io.github.mackle449.trimsgalore.config.ConfigSyncPayload.TYPE, io.github.mackle449.trimsgalore.config.ConfigSyncPayload.STREAM_CODEC);
 		net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents.JOIN.register((handler, sender, server) ->
 			net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(handler.getPlayer(),
-				new io.github.mackle449.trimsgalore.config.ConfigSyncPayload(io.github.mackle449.trimsgalore.config.TrimsGaloreConfig.useObsidian())));
+				new io.github.mackle449.trimsgalore.config.ConfigSyncPayload(io.github.mackle449.trimsgalore.config.TrimsGaloreConfig.useObsidian(),
+					io.github.mackle449.trimsgalore.config.TrimsGaloreConfig.requireKnowledge())));
 		TrimStyles.register();
 		CoalMaterial.register();
 		TrimsGaloreComponents.register();

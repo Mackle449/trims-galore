@@ -9,7 +9,6 @@ import io.github.mackle449.trimsgalore.client.render.SpecialPresets;
 import io.github.mackle449.trimsgalore.client.render.StyleRenderer;
 import io.github.mackle449.trimsgalore.client.render.StyleSettings;
 import io.github.mackle449.trimsgalore.knowledge.Knowledge;
-import io.github.mackle449.trimsgalore.knowledge.KnowledgeGate;
 import io.github.mackle449.trimsgalore.knowledge.KnowledgeLevels;
 import io.github.mackle449.trimsgalore.pricing.DustBill;
 import io.github.mackle449.trimsgalore.pricing.DustDesign;
@@ -317,12 +316,12 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 
 	/** Knowledge {@code style} needs (0 if the player already has it). */
 	private int styleNeeds(Optional<Holder<TrimStyle>> style) {
-		int need = KnowledgeGate.styleLevel(style);
+		int need = style.isPresent() ? KnowledgeLevels.synced().styleLevel() : 0;
 		return need > known() ? need : 0;
 	}
 
 	private int glowNeeds() {
-		int need = KnowledgeLevels.current().glowLevel();
+		int need = KnowledgeLevels.synced().glowLevel();
 		return need > known() ? need : 0;
 	}
 

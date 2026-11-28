@@ -41,23 +41,14 @@ be locked behind certain knowledge levels").
   Datapack patterns count too, so the levels are thresholds on the count.
 - **Recording is automatic (user):** any armor trim template that enters the player's inventory records its pattern.
   The template isn't consumed.
-- **The gate:** gated recipes check the crafting player's knowledge.
-  - Each recipe JSON has one data-driven `knowledge` field.
-  - The result slot stays empty below that level, and the recipe book shows the recipe as locked.
-  - Vanilla recipe matching has no player, so this needs the existing `ResultSlotMixin` (or a Fabric hook) to read the
-    player.
-  - The station and tuner screens refuse to work below their level.
-- **No interaction without knowledge (user, 2026-11-16; replaces "only crafting is gated"):** a player below an
-  item's or block's level can't use it (scope settled by the user; feedback = action bar "Needs knowledge N" plus a
-  soft fail sound):
-  - Blocks: using the Trimming Station (9) or Dust Tuner (10) doesn't open it; the action bar says
-    "Needs knowledge N".
-  - Smithing: a dust whose style (or glow) is above the player's level, or a blank/written template below 9, gives
-    no result.
-  - Mortar, glow and stylish gem recipes: no result for a style the player can't use yet (as above).
-  - Tuner: locked journal entries, styles and tune armor can't be picked.
-  - Still allowed: holding, trading, dropping, placing and breaking the items/blocks, and wearing or seeing armor
-    that is already trimmed (user: nothing else is blocked).
+- **No crafting gates (user, 2026-11-28):** every recipe (crafting grid, smithing table, Crafter) always works at any
+  level. Knowledge gates only the following (feedback = action bar "Needs knowledge N" plus a soft fail sound):
+  - Blocks: using the Trimming Station (9) or Dust Tuner (10) doesn't open it.
+  - Mortar and tuner: no styled, glow or special dust above the player's level; nothing is consumed.
+  - Tuner: locked journal entries and styles can't be picked.
+  - Config `requireKnowledge=false` (`config.md`) turns all of this off and opens every journal chapter.
+  - Still allowed: crafting, smithing, holding, trading, dropping, placing and breaking the items/blocks, and
+    wearing or seeing armor that is already trimmed.
 - **The journal item (user):** a book + any armor trim template, with the template consumed (user, 2026-11-20). That template is the
   player's first recorded pattern. Using the journal opens the knowledge and designs screen.
 - **Levels (reworked 2026-11-16 to match ingredients, see `progression-roadmap.md`; awaiting user review):**

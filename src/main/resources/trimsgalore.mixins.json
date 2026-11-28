@@ -3,11 +3,8 @@
 	"package": "io.github.mackle449.trimsgalore.mixin",
 	"compatibilityLevel": "JAVA_25",
 	"mixins": [
-		"CraftingMenuMixin",
-		"CrafterBlockMixin",
 		"GrindstoneMenuMixin",
 		"GrindstoneResultSlotMixin",
-		"SmithingMenuMixin",
 		"SmithingTrimRecipeMixin"
 	],
 	"injectors": {
