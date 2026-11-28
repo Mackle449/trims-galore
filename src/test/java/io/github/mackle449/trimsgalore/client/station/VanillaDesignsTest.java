@@ -6,7 +6,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.mojang.blaze3d.platform.NativeImage;
 import io.github.mackle449.trimsgalore.client.render.CustomTrimTextureCache;
-import io.github.mackle449.trimsgalore.client.render.design.ArmorCoverage;
 import io.github.mackle449.trimsgalore.client.render.design.DesignShader;
 import io.github.mackle449.trimsgalore.client.render.design.DesignTextureCache;
 import io.github.mackle449.trimsgalore.trim.Cells;
@@ -14,10 +13,8 @@ import io.github.mackle449.trimsgalore.trim.PieceRegions;
 import io.github.mackle449.trimsgalore.trim.TrimDesign;
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.UncheckedIOException;
 import java.util.Optional;
 import java.util.stream.IntStream;
-import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.EquipmentSlot;
 import org.junit.jupiter.api.Test;
 
@@ -61,7 +58,7 @@ class VanillaDesignsTest {
 	@Test
 	void aLoadedVanillaDesignValidatesAndDrawsLikeThePattern() throws IOException {
 		DesignTextureCache bases = new DesignTextureCache(CustomTrimTextureCache.DEFAULT_MAX_BYTES);
-		ArmorCoverage coverage = new ArmorCoverage(VanillaDesignsTest::chainmailAlpha);
+		int[][] chainmail = {texture("entity/equipment/humanoid/chainmail"), texture("entity/equipment/humanoid_leggings/chainmail")};
 		int overHoles = 0;
 		for (String pattern : PATTERNS) {
 			int[] source1 = texture("trims/entity/humanoid/" + pattern);
@@ -80,7 +77,7 @@ class VanillaDesignsTest {
 							int i = y * Cells.WIDTH + x;
 							int expected = (source[i] >>> 24) == 0 ? 0 : source[i];
 							assertEquals(expected, base[i], pattern + " " + slot + " at " + x + "," + y);
-							if (expected != 0 && !coverage.covers("chainmail", layer, i)) {
+							if (expected != 0 && (chainmail[layer - 1][i] >>> 24) == 0) {
 								overHoles++;
 							}
 						}
@@ -89,15 +86,6 @@ class VanillaDesignsTest {
 			}
 		}
 		assertTrue(overHoles > 0, "the patterns draw over chainmail's holes");
-	}
-
-	private static Optional<int[]> chainmailAlpha(Identifier id) {
-		try {
-			int[] argb = texture(id.getPath().substring("textures/".length(), id.getPath().length() - ".png".length()));
-			return Optional.of(IntStream.of(argb).map(p -> p >>> 24).toArray());
-		} catch (IOException e) {
-			throw new UncheckedIOException(e);
-		}
 	}
 
 	/** A 64x32 client-jar texture under {@code textures/} as ARGB. */

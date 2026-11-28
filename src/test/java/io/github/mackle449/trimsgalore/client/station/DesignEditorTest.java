@@ -5,8 +5,13 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.mackle449.trimsgalore.trim.Cells;
+import io.github.mackle449.trimsgalore.trim.PieceRegions;
 import io.github.mackle449.trimsgalore.trim.TrimDesign;
+import java.awt.image.BufferedImage;
+import java.io.IOException;
+import java.io.InputStream;
 import java.util.Optional;
+import javax.imageio.ImageIO;
 import net.minecraft.world.entity.EquipmentSlot;
 import org.junit.jupiter.api.Test;
 
@@ -249,5 +254,57 @@ class DesignEditorTest {
 		v = e.version();
 		e.undo();
 		assertTrue(e.version() != v);
+	}
+
+	/** Cells no armor's texture covers (once blocked in the editor) are drawn like any other: renders are unclipped. */
+	@Test
+	void aCellNoArmorCoversCanBeDrawn() throws IOException {
+		DesignEditor editor = new DesignEditor();
+		int uncovered = 0;
+		for (EquipmentSlot piece : DesignEditor.PIECES) {
+			editor.setPiece(piece);
+			for (PieceRegions.Region r : editor.regions()) {
+				boolean[] covered = coveredByAnyArmor(r.layer());
+				for (int y = r.y(); y < r.y() + r.h(); y++) {
+					for (int x = r.x(); x < r.x() + r.w(); x++) {
+						if (!covered[y * Cells.WIDTH + x]) {
+							assertTrue(editor.paint(r.layer(), x, y, false), piece + " " + x + "," + y);
+							assertEquals(Cells.DRAWN, editor.cell(r.layer(), x, y));
+							uncovered++;
+						}
+					}
+				}
+			}
+		}
+		assertTrue(uncovered > 0, "the armor textures leave some piece cells open");
+	}
+
+	@Test
+	void theTurtleShellIsOfferedForTheHelmetOnly() {
+		assertFalse(DesignEditor.armorOk("turtle", EquipmentSlot.CHEST));
+		assertTrue(DesignEditor.armorOk("turtle", EquipmentSlot.HEAD));
+		assertTrue(DesignEditor.armorOk("iron", EquipmentSlot.FEET));
+	}
+
+	/** The sheet cells of a layer that some armor's own texture (client jar) has an opaque pixel in. */
+	private static boolean[] coveredByAnyArmor(int layer) throws IOException {
+		boolean[] out = new boolean[Cells.COUNT];
+		String folder = layer == 2 ? "humanoid_leggings/" : "humanoid/";
+		for (String armor : DesignEditor.ARMORS) {
+			String name = "turtle".equals(armor) ? "turtle_scute" : armor;
+			for (String texture : "leather".equals(armor) ? new String[] {name, "leather_overlay"} : new String[] {name}) {
+				try (InputStream in = DesignEditorTest.class
+					.getResourceAsStream("/assets/minecraft/textures/entity/equipment/" + folder + texture + ".png")) {
+					if (in == null) {
+						continue; // the turtle has no leggings sheet
+					}
+					BufferedImage image = ImageIO.read(in);
+					for (int i = 0; i < out.length; i++) {
+						out[i] |= image.getRGB(i % Cells.WIDTH, i / Cells.WIDTH) >>> 24 != 0;
+					}
+				}
+			}
+		}
+		return out;
 	}
 }

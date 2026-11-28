@@ -2,7 +2,6 @@ package io.github.mackle449.trimsgalore.client.station;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import io.github.mackle449.trimsgalore.client.render.BlendPaletteResolver;
-import io.github.mackle449.trimsgalore.client.render.design.ArmorCoverage;
 import io.github.mackle449.trimsgalore.client.render.design.DesignShader;
 import io.github.mackle449.trimsgalore.item.TrimsGaloreItems;
 import io.github.mackle449.trimsgalore.journal.Journal;
@@ -112,15 +111,10 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 		TrimMaterials.AMETHYST, TrimMaterials.REDSTONE, TrimMaterials.LAPIS, TrimMaterials.QUARTZ, TrimMaterials.NETHERITE,
 		TrimMaterials.RESIN, CoalMaterial.KEY);
 	private static final String[] PIECE_KEYS = {"head", "chest", "legs", "feet"};
-	/** Armor sheets shown under the drawing: the equipment textures (layer 1) and leggings (layer 2), {@link ArmorCoverage#ARMORS}. */
-	private static final List<String> ARMORS = ArmorCoverage.ARMORS;
+	/** Armor sheets shown under the drawing: the equipment textures (layer 1) and leggings (layer 2). */
+	private static final List<String> ARMORS = DesignEditor.ARMORS;
 	/** Vanilla's undyed leather color, tinting the leather sheet. */
 	private static final int LEATHER_TINT = 0xFFA06540;
-	/** Dims a cell the previewed armor doesn't cover (workbench: 60% black). */
-	private static final int UNCOVERED_DIM = 0x99000000;
-	/** A cell no armor covers: can't be drawn on. */
-	private static final int BLOCKED_FILL = 0xFF141418;
-	private static final int BLOCKED_HATCH = 0xFF3A3A44;
 	private static final int SHEET_W = 64;
 	private static final int SHEET_H = 32;
 
@@ -181,7 +175,7 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 			tabs[i] = addRenderableWidget(Button.builder(pieceName(PIECE_KEYS[i]),
 				b -> {
 				editor.setPiece(piece);
-				if (!ArmorCoverage.armorOk(armor(), piece)) {
+				if (!DesignEditor.armorOk(armor(), piece)) {
 					armorIndex = 0;
 				}
 			}).bounds(leftPos + 8 + i * 46, topPos + 20, 44, 14).build());
@@ -343,7 +337,7 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 		int n = ARMORS.size();
 		do {
 			armorIndex = ((armorIndex + step) % n + n) % n;
-		} while (!ArmorCoverage.armorOk(armor(), editor.piece()));
+		} while (!DesignEditor.armorOk(armor(), editor.piece()));
 	}
 
 	/** The armor's texture for a design layer (1 = outer armor, 2 = leggings) and a file name ({@code turtle_scute}). */
@@ -363,11 +357,6 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 			g.blit(RenderPipelines.GUI_TEXTURED, armorSheet("leather_overlay", r.layer()), x, y, r.x(), r.y(), r.w() * scale, r.h() * scale,
 				r.w(), r.h(), SHEET_W, SHEET_H);
 		}
-	}
-
-	/** True if no armor of the cycle covers sheet cell ({@code layer}, {@code x}, {@code y}): it can't be drawn on. */
-	private static boolean blocked(int layer, int x, int y) {
-		return !ArmorCoverage.shared().coveredByAny(layer, y * Cells.WIDTH + x);
 	}
 
 	private Optional<TrimPalette> palette() {
@@ -577,7 +566,7 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 		for (int i = 0; i <= steps; i++) {
 			double t = (double) i / steps;
 			int[] cell = cellAt(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t);
-			if (cell != null && !blocked(cell[0], cell[1], cell[2])) {
+			if (cell != null) {
 				editor.paint(cell[0], cell[1], cell[2], dragButton == InputConstants.MOUSE_BUTTON_RIGHT);
 			}
 		}
@@ -682,24 +671,10 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 					int sy = r.y() + cy;
 					int px = rx + cx * NET_SCALE;
 					int py = ry + cy * NET_SCALE;
-					if (blocked(r.layer(), sx, sy)) {
-						g.fill(px, py, px + NET_SCALE, py + NET_SCALE, BLOCKED_FILL);
-						for (int m = 0; m < NET_SCALE; m++) {
-							for (int k = 0; k < NET_SCALE; k++) {
-								if ((px + k + py + m) % 4 == 0) {
-									g.fill(px + k, py + m, px + k + 1, py + m + 1, BLOCKED_HATCH);
-								}
-							}
-						}
-						continue;
-					}
 					int pixel = shaded[sy * Cells.WIDTH + sx];
 					if ((pixel >>> 24) != 0) {
 						int shade = Math.max(DesignShader.shadeOf(pixel & 0xFF), 0);
 						g.fill(px, py, px + NET_SCALE, py + NET_SCALE, shadeColor(shade));
-					}
-					if (!ArmorCoverage.shared().covers(armor(), r.layer(), sy * Cells.WIDTH + sx)) {
-						g.fill(px, py, px + NET_SCALE, py + NET_SCALE, UNCOVERED_DIM);
 					}
 					if (editor.cell(r.layer(), sx, sy) >= 2) {
 						g.fill(px, py, px + 2, py + 2, PIN_MARK);

@@ -17,7 +17,8 @@ import net.minecraft.world.entity.EquipmentSlot;
  * {@link Cells} layers and the name), the piece being edited, the tool (plain or pinned shade) and the undo history.
  *
  * <p>Coordinates are sheet coordinates of a layer (0-63, 0-31). A cell is editable only if it lies inside one of the
- * current piece's {@link PieceRegions} on that layer; every other edit is ignored.
+ * current piece's {@link PieceRegions} on that layer; every other edit is ignored. What the previewed armor's own
+ * texture leaves open does not matter (user, 2026-11-27): a worn design draws those cells too.
  *
  * <p><b>Strokes.</b> A drag is one undo step: {@link #beginStroke()}, any number of {@link #paint}, {@link #endStroke()}.
  * The step is recorded on the first paint that changes something (a stroke that changes nothing leaves no step), and
@@ -28,6 +29,14 @@ public final class DesignEditor {
 	/** Undo steps kept (the spec asks for at least 32). */
 	public static final int UNDO_LIMIT = 64;
 	public static final EquipmentSlot[] PIECES = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
+
+	/** The armors the station can show under the drawing, in cycle order (equipment asset names; turtle = its scute). */
+	public static final List<String> ARMORS = List.of("iron", "chainmail", "copper", "gold", "diamond", "netherite", "leather", "turtle");
+
+	/** True if the armor cycle offers {@code armor} for {@code piece}: everything, but the turtle only for the helmet. */
+	public static boolean armorOk(String armor, EquipmentSlot piece) {
+		return !"turtle".equals(armor) || piece == EquipmentSlot.HEAD;
+	}
 
 	/** Both layers at one moment (what an undo step restores). */
 	public record Snapshot(Cells layer1, Cells layer2) {
