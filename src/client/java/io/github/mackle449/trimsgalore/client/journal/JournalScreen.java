@@ -70,7 +70,7 @@ public class JournalScreen extends Screen {
 	/** Saved dusts per page. */
 	private static final int PER_PAGE = 6;
 	/** Saved designs per page (one row each). */
-	private static final int DESIGNS_PER_PAGE = 11;
+	private static final int DESIGNS_PER_PAGE = 9;
 	private static final Identifier SPREAD = TrimsGalore.id("textures/gui/journal_spread.png");
 
 	private static final int INK = 0xFF000000;
@@ -1084,19 +1084,20 @@ public class JournalScreen extends Screen {
 			if (index >= data.designs().size()) {
 				break;
 			}
-			int y = 32 + k * 14;
-			boolean hot = hit(c, 24, y, 120, 13, () -> {
+			int y = 32 + k * 16;
+			boolean hot = hit(c, 24, y, 120, 16, () -> {
 				selected = index;
 				selectedDesign = true;
 				cancelRename();
 			});
-			fill(c, 24, y, 120, 13, hot ? 0xFFE8DAB0 : 0xFFECE1C4);
-			fill(c, 24, y + 12, 120, 1, RULE);
+			fill(c, 24, y, 120, 16, hot ? 0xFFE8DAB0 : 0xFFECE1C4);
+			item(c, new ItemStack(TrimsGaloreItems.WRITTEN_TRIM_TEMPLATE), 25, y, 16);
+			fill(c, 24, y + 15, 120, 1, RULE);
 			String name = data.designs().get(index).name().orElse("");
-			while (font.width(name) > 114 && name.length() > 2) {
+			while (font.width(name) > 96 && name.length() > 2) {
 				name = name.substring(0, name.length() - 2) + ".";
 			}
-			text(c, name, 28, y + 3, INK);
+			text(c, name, 44, y + 4, INK);
 		}
 		savePanel(c, data);
 	}

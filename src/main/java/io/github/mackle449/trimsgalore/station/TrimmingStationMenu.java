@@ -16,7 +16,7 @@ import net.minecraft.world.item.ItemStack;
  * is a finished write, so it is returned too).
  *
  * <p>The menu itself never writes: {@link DesignWriter} does, when the client's Write packet arrives. A written
- * template in the input only feeds the client editor and is never consumed.
+ * template in the input feeds its design to the client editor; only a Write consumes it (a rewrite).
  */
 public class TrimmingStationMenu extends AbstractContainerMenu {
 	public static final int INPUT_SLOT = 0;
@@ -78,7 +78,7 @@ public class TrimmingStationMenu extends AbstractContainerMenu {
 		return output.getItem(0);
 	}
 
-	/** Server side: replaces the input stack (the write consumed a blank). */
+	/** Server side: replaces the input stack (the write consumed a template). */
 	void setInput(ItemStack stack) {
 		input.setItem(0, stack);
 	}

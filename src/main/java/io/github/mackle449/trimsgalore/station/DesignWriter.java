@@ -15,9 +15,9 @@ import net.minecraft.world.item.ItemStack;
 
 /**
  * Server side of the station's Write button. A write is accepted only if the player has a station menu open, the
- * input holds a blank template, the output is empty, the player's write cooldown is clear and the design passes
- * {@link TrimDesign#validate()}. Then one blank is consumed and a written template carrying the design goes in the
- * output. Any failure changes nothing and is logged once per player and reason (so spam cannot flood the log).
+ * input holds a blank or a written template, the output is empty, the player's write cooldown is clear and the design
+ * passes {@link TrimDesign#validate()}. Then one input template is consumed (writing onto a written one rewrites it)
+ * and a new written template carrying the design goes in the output. Any failure changes nothing and is logged once per player and reason (so spam cannot flood the log).
  *
  * <p>The cooldown is one accepted write per {@link #COOLDOWN_TICKS} server ticks per player; rejected attempts do not
  * restart it. Elapsed time is measured on the caller's tick counter (negative elapsed, from a restarted server, counts
@@ -31,8 +31,8 @@ public final class DesignWriter {
 		WRITTEN,
 		/** The player has no trimming station menu open. */
 		NOT_OPEN,
-		/** The input slot does not hold a blank template (empty, or a written one). */
-		NO_BLANK,
+		/** The input slot holds no blank or written template. */
+		NO_TEMPLATE,
 		OUTPUT_FULL,
 		COOLDOWN,
 		/** The design failed {@link TrimDesign#validate()}. */
@@ -57,9 +57,9 @@ public final class DesignWriter {
 		Result result = check(player, design, tick);
 		if (result == Result.WRITTEN) {
 			TrimmingStationMenu menu = (TrimmingStationMenu) player.containerMenu;
-			ItemStack blanks = menu.getInput();
-			blanks.shrink(1);
-			menu.setInput(blanks.isEmpty() ? ItemStack.EMPTY : blanks);
+			ItemStack templates = menu.getInput();
+			templates.shrink(1);
+			menu.setInput(templates.isEmpty() ? ItemStack.EMPTY : templates);
 			ItemStack written = new ItemStack(TrimsGaloreItems.WRITTEN_TRIM_TEMPLATE);
 			TrimDesign clean = design.withCleanName();
 			if (clean.name().isEmpty()) {
@@ -82,8 +82,8 @@ public final class DesignWriter {
 		if (!(player.containerMenu instanceof TrimmingStationMenu menu)) {
 			return Result.NOT_OPEN;
 		}
-		if (!menu.getInput().is(TrimsGaloreItems.BLANK_TRIM_TEMPLATE)) {
-			return Result.NO_BLANK;
+		if (!TrimmingStationMenu.isInput(menu.getInput())) {
+			return Result.NO_TEMPLATE;
 		}
 		if (!menu.getOutput().isEmpty()) {
 			return Result.OUTPUT_FULL;

@@ -24,6 +24,10 @@ public class StationGameTests {
 		return new TrimDesign(Optional.of("Station"), l1, Cells.empty());
 	}
 
+	private static TrimDesign edited() {
+		return new TrimDesign(Optional.of("Edited"), design().layer1().with(23, 24, Cells.DRAWN), Cells.empty());
+	}
+
 	/** A well-formed object whose cells fail validation (value 10 fits 4 bits but is not a cell value). */
 	private static TrimDesign malformed() {
 		return new TrimDesign(Optional.empty(), Cells.empty().with(22, 24, Cells.DRAWN).with(12, 10, 10), Cells.empty());
@@ -122,22 +126,45 @@ public class StationGameTests {
 	}
 
 	@GameTest
-	public void writeRejectedWithoutABlank(GameTestHelper helper) {
+	public void writeRejectedWithoutATemplate(GameTestHelper helper) {
 		ServerPlayer player = Knows.player(helper);
 		TrimmingStationMenu menu = open(helper, player, ItemStack.EMPTY);
-		helper.assertTrue(DesignWriter.handle(player, design(), 100) == Result.NO_BLANK, "empty input accepted");
+		helper.assertTrue(DesignWriter.handle(player, design(), 100) == Result.NO_TEMPLATE, "empty input accepted");
 		helper.assertTrue(menu.getInput().isEmpty() && menu.getOutput().isEmpty(), "empty write had side effects");
 		helper.succeed();
 	}
 
 	@GameTest
-	public void writeRejectedWithAWrittenTemplateInTheInput(GameTestHelper helper) {
+	public void writeOntoAWrittenTemplateRewritesIt(GameTestHelper helper) {
 		ServerPlayer player = Knows.player(helper);
 		TrimmingStationMenu menu = open(helper, player, written());
-		helper.assertTrue(DesignWriter.handle(player, design(), 100) == Result.NO_BLANK, "written input accepted");
-		helper.assertTrue(menu.getInput().is(TrimsGaloreItems.WRITTEN_TRIM_TEMPLATE) && menu.getInput().getCount() == 1,
-			"written template changed: " + menu.getInput());
-		helper.assertTrue(menu.getOutput().isEmpty(), "output set by a rejected write");
+		// A rejected rewrite leaves the written template and its design alone.
+		helper.assertTrue(DesignWriter.handle(player, malformed(), 100) == Result.INVALID, "malformed rewrite accepted");
+		helper.assertTrue(menu.getInput().getCount() == 1 && design().equals(menu.getInput().get(TrimsGaloreComponents.DESIGN))
+			&& menu.getOutput().isEmpty(), "rejected rewrite had side effects");
+		helper.assertTrue(DesignWriter.handle(player, edited(), 100) == Result.WRITTEN, "rewrite refused");
+		helper.assertTrue(menu.getInput().isEmpty(), "written input not consumed: " + menu.getInput());
+		ItemStack out = menu.getOutput();
+		helper.assertTrue(out.is(TrimsGaloreItems.WRITTEN_TRIM_TEMPLATE) && out.getCount() == 1, "output was " + out);
+		helper.assertTrue(edited().equals(out.get(TrimsGaloreComponents.DESIGN)), "output does not carry the new design");
+		helper.succeed();
+	}
+
+	@GameTest
+	public void writeOntoAStackOfWrittenTemplatesRewritesOne(GameTestHelper helper) {
+		ServerPlayer player = Knows.player(helper);
+		ItemStack stack = written();
+		stack.setCount(3);
+		TrimmingStationMenu menu = open(helper, player, stack);
+		helper.assertTrue(DesignWriter.handle(player, edited(), 100) == Result.WRITTEN, "rewrite refused");
+		helper.assertTrue(menu.getInput().getCount() == 2 && design().equals(menu.getInput().get(TrimsGaloreComponents.DESIGN)),
+			"the rest of the stack changed: " + menu.getInput());
+		helper.assertTrue(menu.getOutput().getCount() == 1 && edited().equals(menu.getOutput().get(TrimsGaloreComponents.DESIGN)),
+			"output was " + menu.getOutput());
+		// Same cooldown as writing a blank.
+		menu.getSlot(TrimmingStationMenu.OUTPUT_SLOT).set(ItemStack.EMPTY);
+		helper.assertTrue(DesignWriter.handle(player, edited(), 101) == Result.COOLDOWN, "rewrite ignored the cooldown");
+		helper.assertTrue(menu.getInput().getCount() == 2 && menu.getOutput().isEmpty(), "cooldown rejection had side effects");
 		helper.succeed();
 	}
 

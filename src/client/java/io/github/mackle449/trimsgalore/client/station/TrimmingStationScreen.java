@@ -54,8 +54,9 @@ import net.minecraft.world.item.equipment.trim.TrimPattern;
  * The net and the preview are both colored with the preview material's palette and drawn over a vanilla armor sheet (the {@link #ARMORS} button picks which), so the
  * player sees the armor they are drawing on; the sheet is read from the client's resources, never shipped.
  *
- * <p>A written template appearing in the input slot loads its design into the editor (never consumed); Write is
- * enabled only with a blank in the input, an empty output and a drawing the server would accept.
+ * <p>A written template appearing in the input slot loads its design into the editor (loading consumes nothing); Write
+ * is enabled only with a blank or written template in the input (a written one is rewritten), an empty output and a
+ * drawing the server would accept.
  *
  * <p>The load popup lists the journal's saved designs, then every registered trim pattern ({@link VanillaDesigns});
  * loading replaces only the ticked pieces and consumes nothing.
@@ -386,7 +387,7 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 	}
 
 	private enum Status {
-		READY("ready"), NO_INPUT("no_input"), WRITTEN_INPUT("written_input"), TAKE_OUTPUT("take_output"), EMPTY("empty");
+		READY("ready"), REWRITE("rewrite"), NO_INPUT("no_input"), TAKE_OUTPUT("take_output"), EMPTY("empty");
 
 		final String key;
 
@@ -403,10 +404,15 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 		if (input.isEmpty()) {
 			return Status.NO_INPUT;
 		}
-		if (!input.is(TrimsGaloreItems.BLANK_TRIM_TEMPLATE)) {
-			return Status.WRITTEN_INPUT;
+		if (!designValid) {
+			return Status.EMPTY;
 		}
-		return designValid ? Status.READY : Status.EMPTY;
+		return input.is(TrimsGaloreItems.WRITTEN_TRIM_TEMPLATE) ? Status.REWRITE : Status.READY;
+	}
+
+	private boolean canWrite() {
+		Status status = status();
+		return status == Status.READY || status == Status.REWRITE;
 	}
 
 	private void syncWidgets() {
@@ -426,7 +432,7 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 		armorButton.setMessage(Component.translatable("screen.trimsgalore.station.armor." + armor()));
 		materialButton.setMessage(Component.translatable("screen.trimsgalore.station.preview",
 			Component.translatable(material().identifier().toLanguageKey("trim_material"))));
-		writeButton.active = status() == Status.READY;
+		writeButton.active = canWrite();
 		for (LoadPopupWidgets.TickBox box : tickBoxes) {
 			box.visible = popupOpen;
 		}
@@ -439,12 +445,8 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 				continue;
 			}
 			if (index < designs.size()) {
-				String name = designs.get(index).name().orElse("");
-				while (font.width(name) > POPUP_BUTTON_W - 8 && name.length() > 2) {
-					name = name.substring(0, name.length() - 2) + ".";
-				}
-				popupButtons[i].setMessage(Component.literal(name));
-				popupButtons[i].setIcon(ItemStack.EMPTY);
+				popupButtons[i].setMessage(Component.literal(designs.get(index).name().orElse("")));
+				popupButtons[i].setIcon(new ItemStack(TrimsGaloreItems.WRITTEN_TRIM_TEMPLATE));
 			} else {
 				Holder.Reference<TrimPattern> pattern = patterns.get(index - designs.size());
 				popupButtons[i].setMessage(pattern.value().description());
@@ -470,7 +472,7 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 	}
 
 	private void write() {
-		if (status() == Status.READY) {
+		if (canWrite()) {
 			ClientPlayNetworking.send(new WriteDesignPayload(editor.design()));
 		}
 	}
