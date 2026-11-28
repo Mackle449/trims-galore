@@ -52,7 +52,8 @@ Done when:
   - Smithing: written template + armor + material or dust gives the trimmed armor; the template is consumed.
   - Trimming Station: crafted from a smithing table + 2 copper ingots + 2 amethyst shards.
 - **Station flow:** put in a blank (or a written template to load and edit its design), draw, press Write; the
-  output slot gives a written template. Loading a written template doesn't consume it; writing needs a blank.
+  output slot gives a written template. Loading a written template doesn't consume it; Write does, rewriting it
+  (one of a stack; user, 2026-11-27).
 - **Item icons:** custom designs use the vanilla per-slot trim icon overlay (vanilla icons don't vary by pattern
   either). The written template has its own icon.
 - **Share codes:** `tg1:` + base64url of the compressed design. Export copies to the clipboard; import pastes into
@@ -77,7 +78,8 @@ style takes a generated base texture without its own special case.
 
 **Station (common + client).** `TrimmingStationBlock` + `TrimmingStationMenu` (input slot, output slot). The
 client `TrimmingStationScreen` holds the in-progress design; Write sends `WriteDesignPayload(design)` C2S; the
-server validates, checks the cooldown and that the input is a blank, then puts the written template in the output.
+server validates, checks the cooldown and that the input is a blank or written template, consumes one, then puts the
+written template in the output.
 - **Editor:** piece tabs, draw/erase, advanced toggle with a shade picker (0-7), undo, clear, name field,
   export/import, preview material picker (any palette, preview only).
 - **Flat view:** the piece's UV faces laid out as a net, always available.
@@ -94,7 +96,7 @@ server validates, checks the cooldown and that the input is a blank, then puts t
    Client GameTest: a fixed design renders only inside its drawn pixels on each piece; pinned shades read back as
    the palette's shade; a styled design animates. Screenshots.
 3. **Station + flat editor.** Block, menu, screen, flat net editor, advanced shades, `WriteDesignPayload`,
-   validation and cooldown. GameTests: write from blank, reject without a blank, reject a malformed design,
+   validation and cooldown. GameTests: write from blank, rewrite a written one, reject without a template, reject a malformed design,
    cooldown.
 4. **3D viewer.** Model preview with rotation; then paint-on-model picking (or view-only fallback, decided in the
    step).
