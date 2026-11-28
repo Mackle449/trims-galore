@@ -23,17 +23,17 @@ Friends' playtest: CurseForge profile with a creative workshop world + survival 
   (glow not a style); no dust salvage (2026-11-23).
 ## Done (newest first, keep the last few)
 - 2026-11-25 #122-#129 tuner bill slots, creative knowledge, enchanted-armor grind, shard copy, journal pass.
-- 2026-11-26 #130 journal items >16 px via ScaledGuiItems. #131 Magmatic/Gateway/Voided share one 'shade range'
-  picker (0..7, either order). #132 Voided star_scale max 8; recolors no end-portal hue (black shade = black, param
-  background sky|end_sky; special = preset + end_sky, no special-only paths). #133 special Twinkling = preset color random. #134 plans:
-  stretch-dyeables, fashion-show (+trailer research), trailer-script (beat-synced shot order, no words).
+- 2026-11-26 #130 journal items >16 px. #131 one 'shade range' picker. #132 Voided star_scale 8, recolors no end-portal
+  hue (background sky|end_sky). #133 special Twinkling = preset. #134 plans (stretch-dyeables, fashion-show, trailer).
 - 2026-11-27 (playtest reports) #135 mortar: N dusts + M same-style additives -> min(N,M), colored dusts blend first,
   leftovers pop out, mixed additives refused; special = 1 gem per dust. #136 station Load popup: saved designs + all
   trim patterns (exact pinned copy), per-piece tick boxes. #137 Twinkling repaints one texture in place, release deferred to tick end.
+  #138 designs unclipped + darker palette on same material (like vanilla), editor draws any cell (workbench v229).
 ## Next
 1. Lunar crash (Twinkling stand + helmet; also a 'Jurassic splash potion'): need crash logs. Profile jar predates
-   #130: rebuild, swap into `curseforge/.../Trims Galore Playtest/` mods/, re-export. Perf review done: other animated
-   styles still build a texture per step (perf pass next). Worker: designs match vanilla (no clip, darker palette).
+   #130: rebuild, swap into `curseforge/.../Trims Galore Playtest/` mods/, re-export. Worker perf-pass running (animated
+   styles repaint in place; must stay pixel-identical). User checks #138 in game (vanilla vs loaded design).
+   Client GameTests render all black here (cause unknown; likely window minimized): needs a look.
 2. In-game checks of unseen work (Museum tg_checklist). JEI later. Workbench v224: https://claude.ai/artifact/GYzpwdBMmn2zx4cJGn34gx
 3. Voided star blend (lighten/darken/mix + strength) + palette-shade backgrounds: workbench v228, awaiting user OK.
    Client rerun of VoidedClientGameTest due; in-game check dust-icon sparkles (special/random/under, #133).
