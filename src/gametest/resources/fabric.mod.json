@@ -37,6 +37,7 @@
 			"io.github.mackle449.trimsgalore.gametest.ClientGameTestSuite::SLIME",
 			"io.github.mackle449.trimsgalore.gametest.ClientGameTestSuite::DESIGN",
 			"io.github.mackle449.trimsgalore.gametest.ClientGameTestSuite::STATION",
+			"io.github.mackle449.trimsgalore.gametest.ClientGameTestSuite::VANILLA_MATCH",
 			"io.github.mackle449.trimsgalore.gametest.ClientGameTestSuite::JOURNAL",
 			"io.github.mackle449.trimsgalore.gametest.ClientGameTestSuite::TUNER_STEP_2B",
 			"io.github.mackle449.trimsgalore.gametest.ClientGameTestSuite::TUNER",

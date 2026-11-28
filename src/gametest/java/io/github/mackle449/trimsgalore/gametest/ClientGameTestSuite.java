@@ -33,6 +33,7 @@ public final class ClientGameTestSuite {
 	public static final FabricClientGameTest SLIME = guard(new SlimeClientGameTest());
 	public static final FabricClientGameTest DESIGN = guard(new DesignClientGameTest());
 	public static final FabricClientGameTest STATION = guard(new StationClientGameTest());
+	public static final FabricClientGameTest VANILLA_MATCH = guard(new VanillaMatchClientGameTest());
 	public static final FabricClientGameTest JOURNAL = guard(new JournalClientGameTest());
 	public static final FabricClientGameTest TUNER_STEP_2B = guard(new TunerStep2bClientGameTest());
 	public static final FabricClientGameTest TUNER = guard(new TunerClientGameTest());

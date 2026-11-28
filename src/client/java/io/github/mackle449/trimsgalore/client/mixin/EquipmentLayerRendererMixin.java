@@ -112,7 +112,7 @@ public class EquipmentLayerRendererMixin {
 		}
 		Minecraft minecraft = Minecraft.getInstance();
 		PalettedTextureManager palettes = minecraft.getPalettedTextureManager();
-		Identifier base = ArmorTrimTextures.baseTexture(trim, layerType, assetKey.identifier());
+		Identifier base = ArmorTrimTextures.baseTexture(trim, layerType);
 		// Styles and designs read every palette kind as colors; a special trim's is its preset palette (SpecialPresets).
 		Optional<TrimPalette> colors = trim.style().isPresent() || trim.pattern() instanceof PatternSource.Design
 			? TrimOverlays.palette(trim, Optional.of(assetKey.identifier())) : Optional.empty();
@@ -195,7 +195,7 @@ public class EquipmentLayerRendererMixin {
 		if (trim != null && VoidedRenderer.isVoided(trim.style())) {
 			Optional<TrimPalette> palette = TrimOverlays.palette(trim, Optional.of(assetKey.identifier()));
 			if (palette.isPresent() && VoidedRenderer.submitWorn(collector, model, state, poseStack, palette.get(),
-				VoidedRenderer.settings(trim.palette(), trim.style(), trim.params()), ArmorTrimTextures.baseTexture(trim, layerType, assetKey.identifier()))) {
+				VoidedRenderer.settings(trim.palette(), trim.style(), trim.params()), ArmorTrimTextures.baseTexture(trim, layerType))) {
 				return;
 			}
 		}
@@ -205,7 +205,7 @@ public class EquipmentLayerRendererMixin {
 		original.call(collector, model, state, poseStack, renderType, packedLight, packedOverlay, color, uvMapping, outlineColor);
 		if (trim != null && trim.style().isPresent()) {
 			TrimOverlays.submitWorn(collector, model, state, poseStack, trim,
-				ArmorTrimTextures.baseTexture(trim, layerType, assetKey.identifier()),
+				ArmorTrimTextures.baseTexture(trim, layerType),
 				Optional.of(assetKey.identifier()), outlineColor);
 		}
 	}

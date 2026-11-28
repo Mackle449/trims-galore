@@ -1,6 +1,5 @@
 package io.github.mackle449.trimsgalore.client.render;
 
-import io.github.mackle449.trimsgalore.client.render.design.ArmorCoverage;
 import io.github.mackle449.trimsgalore.client.render.design.DesignShader;
 import io.github.mackle449.trimsgalore.client.render.design.DesignTextureCache;
 import io.github.mackle449.trimsgalore.trim.DustComposition;
@@ -40,19 +39,10 @@ public final class ArmorTrimTextures {
 	 * or a design's generated base for this layer (leggings sheet = layer 2, every other layer type = layer 1).
 	 */
 	public static Identifier baseTexture(ResolvedTrim trim, EquipmentClientInfo.LayerType layerType) {
-		return baseTexture(trim, layerType, null);
-	}
-
-	/**
-	 * As above for the equipment asset being worn ({@code minecraft:iron}, ...): a design's pixels are clipped to where
-	 * that armor's own texture of the layer is opaque ({@link ArmorCoverage}); a null asset leaves it unclipped.
-	 */
-	public static Identifier baseTexture(ResolvedTrim trim, EquipmentClientInfo.LayerType layerType, Identifier equipmentAsset) {
 		return switch (trim.pattern()) {
 			case PatternSource.Vanilla vanilla -> baseTexture(vanilla.pattern().value().assetId(), layerType.trimAssetPrefix());
 			case PatternSource.Design design -> DesignTextureCache.shared()
-				.base(design.design(), layerType == EquipmentClientInfo.LayerType.HUMANOID_LEGGINGS ? 2 : 1,
-					equipmentAsset == null ? null : ArmorCoverage.armorOf(equipmentAsset));
+				.base(design.design(), layerType == EquipmentClientInfo.LayerType.HUMANOID_LEGGINGS ? 2 : 1);
 		};
 	}
 

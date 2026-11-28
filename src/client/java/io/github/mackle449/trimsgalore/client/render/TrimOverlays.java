@@ -5,6 +5,7 @@ import io.github.mackle449.trimsgalore.client.mixin.RenderTypeAccessor;
 import io.github.mackle449.trimsgalore.client.render.echoing.EchoingTrims;
 import io.github.mackle449.trimsgalore.client.render.overlay.OverlayMask;
 import io.github.mackle449.trimsgalore.trim.PaletteSource;
+import io.github.mackle449.trimsgalore.trim.PatternSource;
 import io.github.mackle449.trimsgalore.trim.ResolvedTrim;
 import io.github.mackle449.trimsgalore.trim.StyleParams;
 import io.github.mackle449.trimsgalore.trim.TrimPalette;
@@ -80,13 +81,16 @@ public final class TrimOverlays {
 	}
 
 	/**
-	 * The palette a worn trim draws with, read as colors (Ref palettes are read from resources): a special trim
+	 * The palette a worn trim draws with, read as colors (Ref palettes are read from resources; a design's takes the
+	 * asset's darker variant, {@link BlendPaletteResolver#refPalette}): a special trim
 	 * ({@code None} on a special style) takes its preset palette ({@link SpecialPresets}); any other {@code None}
 	 * (or a preset that can't be read) takes trim_base.
 	 */
 	public static Optional<TrimPalette> palette(ResolvedTrim trim, Optional<Identifier> equipmentAssetId) {
 		return switch (trim.palette()) {
-			case PaletteSource.Ref ref -> BlendPaletteResolver.palette(ref.paletteId());
+			case PaletteSource.Ref ref -> trim.pattern() instanceof PatternSource.Design
+				? BlendPaletteResolver.refPalette(ref.paletteId(), equipmentAssetId)
+				: BlendPaletteResolver.palette(ref.paletteId());
 			case PaletteSource.Colors colors -> Optional.of(colors.palette());
 			case PaletteSource.Blend blend -> BlendPaletteResolver.resolve(blend.composition(), equipmentAssetId);
 			case PaletteSource.None none -> SpecialPresets.palette(none, trim.style())

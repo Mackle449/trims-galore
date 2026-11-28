@@ -188,6 +188,20 @@ class BlendPaletteResolverTest {
 		assertTrue(!onGoldArmor.equals(elsewhere));
 	}
 
+	/** A design's material {@code Ref}: darker only on the asset that overrides that material, as vanilla's patterns. */
+	@Test
+	void aRefPaletteTakesItsMaterialsOverrideOnThatAsset() {
+		assertEquals(palette("gold_darker"), refPaletteId("gold", GOLD_ASSET_OVERRIDES));
+		assertEquals(palette("lapis"), refPaletteId("lapis", GOLD_ASSET_OVERRIDES), "another material on that armor");
+		assertEquals(palette("iron"), refPaletteId("iron", GOLD_ASSET_OVERRIDES), "a texture-only override keeps the palette");
+		assertEquals(palette("gold"), refPaletteId("gold", List.of()), "armor without overrides (chainmail)");
+		assertEquals(palette("unknown"), refPaletteId("unknown", GOLD_ASSET_OVERRIDES), "no material has this palette");
+	}
+
+	private static Identifier refPaletteId(String path, List<EquipmentClientInfo.TrimOverride> overrides) {
+		return BlendPaletteResolver.refPaletteId(palette(path), overrides, key -> Optional.ofNullable(MATERIAL_PALETTES.get(key)));
+	}
+
 	// ---- missing keys -------------------------------------------------------------------------------------
 
 	@Test

@@ -5,7 +5,9 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.mojang.blaze3d.platform.NativeImage;
+import io.github.mackle449.trimsgalore.client.render.CustomTrimTextureCache;
 import io.github.mackle449.trimsgalore.client.render.design.DesignShader;
+import io.github.mackle449.trimsgalore.client.render.design.DesignTextureCache;
 import io.github.mackle449.trimsgalore.trim.Cells;
 import io.github.mackle449.trimsgalore.trim.PieceRegions;
 import io.github.mackle449.trimsgalore.trim.TrimDesign;
@@ -13,10 +15,13 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.util.Optional;
 import java.util.stream.IntStream;
+import net.minecraft.world.entity.EquipmentSlot;
 import org.junit.jupiter.api.Test;
 
 class VanillaDesignsTest {
 	private static final int[] KEYS = IntStream.range(0, 8).map(DesignShader::argb).toArray();
+	private static final String[] PATTERNS = {"bolt", "coast", "dune", "eye", "flow", "host", "raiser", "rib", "sentry",
+		"shaper", "silence", "snout", "spire", "tide", "vex", "ward", "wayfinder", "wild"};
 
 	@Test
 	void theEightKeyColorsBecomeTheirPinnedShades() {
@@ -46,37 +51,46 @@ class VanillaDesignsTest {
 		assertTrue(VanillaDesigns.convert(100, 50, new int[5000], KEYS, 1).isEmpty());
 	}
 
-	/** Against the client jar's own textures: valid, and the design's base equals the pattern's base inside the pieces. */
+	/**
+	 * Against the client jar's own textures: every vanilla pattern, loaded as a design, gives each piece the base the
+	 * pattern itself has inside that piece's regions, including cells chainmail leaves open (never clipped to an armor).
+	 */
 	@Test
 	void aLoadedVanillaDesignValidatesAndDrawsLikeThePattern() throws IOException {
-		for (String pattern : new String[] {"coast", "silence", "ward", "vex"}) {
-			int[] source1 = texture("humanoid", pattern);
-			int[] source2 = texture("humanoid_leggings", pattern);
+		DesignTextureCache bases = new DesignTextureCache(CustomTrimTextureCache.DEFAULT_MAX_BYTES);
+		int[][] chainmail = {texture("entity/equipment/humanoid/chainmail"), texture("entity/equipment/humanoid_leggings/chainmail")};
+		int overHoles = 0;
+		for (String pattern : PATTERNS) {
+			int[] source1 = texture("trims/entity/humanoid/" + pattern);
+			int[] source2 = texture("trims/entity/humanoid_leggings/" + pattern);
 			TrimDesign design = new TrimDesign(Optional.of(pattern),
 				VanillaDesigns.convert(Cells.WIDTH, Cells.HEIGHT, source1, KEYS, 1),
 				VanillaDesigns.convert(Cells.WIDTH, Cells.HEIGHT, source2, KEYS, 2));
 			assertTrue(design.validate().isSuccess(), pattern);
-			for (int layer = 1; layer <= 2; layer++) {
+			for (EquipmentSlot slot : new EquipmentSlot[] {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET}) {
+				int layer = slot == EquipmentSlot.LEGS ? 2 : 1;
 				int[] source = layer == 1 ? source1 : source2;
-				int[] shaded = DesignShader.shade(design.layer(layer), layer);
-				for (PieceRegions.Region r : PieceRegions.all()) {
-					if (r.layer() != layer) {
-						continue;
-					}
+				int[] base = bases.pixels(bases.base(design.partFor(slot).orElseThrow(), layer)).orElseThrow();
+				for (PieceRegions.Region r : PieceRegions.regions(slot)) {
 					for (int y = r.y(); y < r.y() + r.h(); y++) {
 						for (int x = r.x(); x < r.x() + r.w(); x++) {
 							int i = y * Cells.WIDTH + x;
 							int expected = (source[i] >>> 24) == 0 ? 0 : source[i];
-							assertEquals(expected, shaded[i], pattern + " layer " + layer + " at " + x + "," + y);
+							assertEquals(expected, base[i], pattern + " " + slot + " at " + x + "," + y);
+							if (expected != 0 && (chainmail[layer - 1][i] >>> 24) == 0) {
+								overHoles++;
+							}
 						}
 					}
 				}
 			}
 		}
+		assertTrue(overHoles > 0, "the patterns draw over chainmail's holes");
 	}
 
-	private static int[] texture(String folder, String pattern) throws IOException {
-		String path = "/assets/minecraft/textures/trims/entity/" + folder + "/" + pattern + ".png";
+	/** A 64x32 client-jar texture under {@code textures/} as ARGB. */
+	private static int[] texture(String name) throws IOException {
+		String path = "/assets/minecraft/textures/" + name + ".png";
 		try (InputStream in = VanillaDesignsTest.class.getResourceAsStream(path)) {
 			assertNotNull(in, path + " not on the test classpath");
 			try (NativeImage image = NativeImage.read(in)) {
