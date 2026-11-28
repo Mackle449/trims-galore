@@ -56,7 +56,11 @@ public final class DustIconMapper {
 
 	/** Recolors {@code argb} (the redstone texture) with {@code palette}; returns a new array. */
 	public static int[] remap(int[] argb, TrimPalette palette) {
-		Map<Integer, Integer> indices = shadeIndices(argb);
+		return remap(argb, shadeIndices(argb), palette);
+	}
+
+	/** As {@link #remap(int[], TrimPalette)} with the pixels' {@link #shadeIndices} already known. */
+	static int[] remap(int[] argb, Map<Integer, Integer> indices, TrimPalette palette) {
 		int[] out = new int[argb.length];
 		for (int i = 0; i < out.length; i++) {
 			int pixel = argb[i];

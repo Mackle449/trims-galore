@@ -5,13 +5,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.mojang.blaze3d.platform.NativeImage;
 import io.github.mackle449.trimsgalore.client.render.design.DesignTextureCache;
 import io.github.mackle449.trimsgalore.client.render.overlay.TwinklingMask;
 import io.github.mackle449.trimsgalore.client.render.overlay.TwinklingParams;
 import io.github.mackle449.trimsgalore.trim.Cells;
-import java.util.HashMap;
-import java.util.Map;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.ResourceManager;
 import org.junit.jupiter.api.Test;
@@ -21,44 +18,6 @@ class CustomTrimTextureCacheTest {
 	/** One 64x32 texture. */
 	private static final long FRAME_BYTES = 64 * 32 * 4;
 	private static final ResourceManager NO_RESOURCES = ResourceManager.Empty.INSTANCE;
-
-	/** What the GPU would hold: each registered id's pixels, with counts of every call. */
-	private static final class FakeStore implements CustomTrimTextureCache.TextureStore {
-		final Map<Identifier, int[]> live = new HashMap<>();
-		int creates;
-		int updates;
-		int releases;
-		boolean failing;
-
-		@Override
-		public void create(Identifier id, NativeImage image) {
-			try (image) {
-				if (failing) {
-					throw new IllegalStateException("no GPU");
-				}
-				assertTrue(!live.containsKey(id), "created over a live texture " + id);
-				int[] pixels = new int[image.getWidth() * image.getHeight()];
-				for (int i = 0; i < pixels.length; i++) {
-					pixels[i] = image.getPixel(i % image.getWidth(), i / image.getWidth());
-				}
-				live.put(id, pixels);
-				creates++;
-			}
-		}
-
-		@Override
-		public void update(Identifier id, int[] pixels) {
-			assertTrue(live.containsKey(id), "updated a dead texture " + id);
-			live.put(id, pixels.clone());
-			updates++;
-		}
-
-		@Override
-		public void release(Identifier id) {
-			assertTrue(live.remove(id) != null, "released a dead texture " + id);
-			releases++;
-		}
-	}
 
 	/** A generated (design) base: needs no resources. */
 	private static Identifier base() {
@@ -77,7 +36,7 @@ class CustomTrimTextureCacheTest {
 
 	@Test
 	void twinklingStepsShareOneTextureAndLookLikeFreshBuilds() {
-		FakeStore store = new FakeStore();
+		FakeTextureStore store = new FakeTextureStore();
 		CustomTrimTextureCache cache = new CustomTrimTextureCache(store, CustomTrimTextureCache.DEFAULT_MAX_BYTES, () -> 0);
 		Identifier base = base();
 		Identifier texture = cache.getOrBuild(NO_RESOURCES, twinkle(base, 8, 0)).orElseThrow().textureLocation();
@@ -97,7 +56,7 @@ class CustomTrimTextureCacheTest {
 		// The repainted texture holds exactly what a texture built for that step would.
 		for (long step : new long[] {1199, 3, 700}) {
 			cache.getOrBuild(NO_RESOURCES, twinkle(base, 8, step));
-			FakeStore fresh = new FakeStore();
+			FakeTextureStore fresh = new FakeTextureStore();
 			Identifier built = new CustomTrimTextureCache(fresh, FRAME_BYTES, () -> 0)
 				.getOrBuild(NO_RESOURCES, twinkle(base, 8, step)).orElseThrow().textureLocation();
 			assertArrayEquals(fresh.live.get(built), store.live.get(texture), "step " + step);
@@ -109,7 +68,7 @@ class CustomTrimTextureCacheTest {
 
 	@Test
 	void releaseWaitsForTheEndOfTheFrameAndTheIdWithIt() {
-		FakeStore store = new FakeStore();
+		FakeTextureStore store = new FakeTextureStore();
 		CustomTrimTextureCache cache = new CustomTrimTextureCache(store, FRAME_BYTES, () -> 0); // room for one texture
 		Identifier base = base();
 		Identifier first = cache.getOrBuild(NO_RESOURCES, twinkle(base, 8, 0)).orElseThrow().textureLocation();
@@ -134,7 +93,7 @@ class CustomTrimTextureCacheTest {
 
 	@Test
 	void aFailedBuildIsRetriedLater() {
-		FakeStore store = new FakeStore();
+		FakeTextureStore store = new FakeTextureStore();
 		long[] now = {0};
 		CustomTrimTextureCache cache = new CustomTrimTextureCache(store, FRAME_BYTES * 4, () -> now[0]);
 		Identifier base = base();
@@ -151,7 +110,7 @@ class CustomTrimTextureCacheTest {
 
 	@Test
 	void aMissingBaseIsRetriedNotRememberedForEver() {
-		FakeStore store = new FakeStore();
+		FakeTextureStore store = new FakeTextureStore();
 		long[] now = {0};
 		CustomTrimTextureCache cache = new CustomTrimTextureCache(store, FRAME_BYTES * 4, () -> now[0]);
 		Identifier gone = Identifier.fromNamespaceAndPath("trimsgalore", "design/not_generated");

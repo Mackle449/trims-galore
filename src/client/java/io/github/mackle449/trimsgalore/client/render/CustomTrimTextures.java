@@ -2,6 +2,7 @@ package io.github.mackle449.trimsgalore.client.render;
 
 import io.github.mackle449.trimsgalore.client.render.design.DesignTextureCache;
 import io.github.mackle449.trimsgalore.client.render.echoing.EchoingTrims;
+import io.github.mackle449.trimsgalore.client.render.voided.VoidedPipeline;
 import io.github.mackle449.trimsgalore.client.render.voided.VoidedRenderer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.server.packs.resources.ResourceManager;
@@ -21,11 +22,16 @@ public final class CustomTrimTextures {
 		return instance;
 	}
 
-	/** End of a client tick, between frames: closes the textures the cache retired since the last one. */
+	/**
+	 * End of a client tick, between frames: closes the trim textures retired since the last one (the cache's and
+	 * Echoing's per-wearer ones) and ages Voided's color strips.
+	 */
 	public static synchronized void releaseRetired() {
 		if (instance != null) {
 			instance.releaseRetired();
 		}
+		EchoingTrims.releaseRetired(Minecraft.getInstance());
+		VoidedPipeline.endTick();
 	}
 
 	/**

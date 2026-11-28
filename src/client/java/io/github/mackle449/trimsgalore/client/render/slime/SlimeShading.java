@@ -6,6 +6,7 @@ import io.github.mackle449.trimsgalore.client.render.DustIconMapper;
 import io.github.mackle449.trimsgalore.client.render.lava.LavaShading;
 import io.github.mackle449.trimsgalore.trim.StyleEffect;
 import io.github.mackle449.trimsgalore.trim.TrimPalette;
+import java.util.HashMap;
 import java.util.Map;
 
 /**
@@ -92,14 +93,21 @@ public final class SlimeShading {
 	public static int[] paint(int[] alpha, int[] shades, int width, int height, TrimPalette palette, StyleEffect.Slime effect, int step) {
 		double timePhase = step / (double) Math.max(1, effect.periodTicks());
 		int[] out = new int[alpha.length];
+		// A texel's color depends only on its own shade and body height: each pair is computed once per frame.
+		@SuppressWarnings("unchecked")
+		Map<Double, Integer>[] colors = new Map[256]; // by own shade: an index into a base palette
 		for (int i = 0; i < out.length; i++) {
 			int a = alpha[i] >>> 24;
 			if (a == 0 || shades[i] < 0) {
 				out[i] = alpha[i];
 				continue;
 			}
+			int own = shades[i];
 			double bodyY = BodyMap.bodyY(i % width, i / width, width);
-			int c = color(palette, shades[i], bodyY, effect, timePhase);
+			if (colors[own] == null) {
+				colors[own] = new HashMap<>();
+			}
+			int c = colors[own].computeIfAbsent(bodyY, y -> color(palette, own, y, effect, timePhase));
 			out[i] = a << 24 | (c & 0xFFFFFF); // the base's alpha is kept
 		}
 		return out;

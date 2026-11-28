@@ -1,7 +1,9 @@
 package io.github.mackle449.trimsgalore.client.model;
 
 import io.github.mackle449.trimsgalore.client.render.ItemTrimLayers;
+import io.github.mackle449.trimsgalore.trim.ResolvedTrim;
 import io.github.mackle449.trimsgalore.trim.TrimPalette;
+import io.github.mackle449.trimsgalore.trim.TrimResolver;
 import java.util.Optional;
 import net.fabricmc.fabric.api.client.model.loading.v1.wrapper.WrapperBakedItemModel;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -38,7 +40,9 @@ public final class TrimmedArmorItemModel extends WrapperBakedItemModel {
 	@Override
 	public void update(ItemStackRenderState state, ItemStack stack, ItemModelResolver resolver,
 		ItemDisplayContext displayContext, ClientLevel level, ItemOwner owner, int seed) {
-		Optional<TrimPalette> palette = ItemTrimLayers.customPalette(stack);
+		// Resolved once per update: GUI items update every frame.
+		Optional<ResolvedTrim> trim = TrimResolver.resolve(stack);
+		Optional<TrimPalette> palette = ItemTrimLayers.customPalette(stack, trim);
 		if (palette.isEmpty()) {
 			wrapped.update(state, stack, resolver, displayContext, level, owner, seed);
 			return;
@@ -51,8 +55,9 @@ public final class TrimmedArmorItemModel extends WrapperBakedItemModel {
 		}
 		wrapped.update(state, base, resolver, displayContext, level, owner, seed);
 		// A trim style (pulsing palette shift, glow) changes only this trim layer, never the armor base.
-		ItemTrimLayers.appendLayer(state, stack, palette.get(), ItemTrimLayers.trimLook(stack), baseProperties, baseTransform, displayContext);
+		ItemTrimLayers.appendLayer(state, stack, trim, palette.get(), ItemTrimLayers.trimLook(trim), baseProperties, baseTransform,
+			displayContext);
 		// Twinkling draws its sparkle frames as one more layer over the trim.
-		ItemTrimLayers.appendTrimOverlay(state, stack, palette.get(), baseProperties, baseTransform, displayContext);
+		ItemTrimLayers.appendTrimOverlay(state, stack, trim, palette.get(), baseProperties, baseTransform, displayContext);
 	}
 }

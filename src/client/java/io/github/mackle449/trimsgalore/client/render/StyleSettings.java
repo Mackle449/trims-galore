@@ -5,6 +5,8 @@ import io.github.mackle449.trimsgalore.trim.ResolvedTrim;
 import io.github.mackle449.trimsgalore.trim.StyleEffect;
 import io.github.mackle449.trimsgalore.trim.StyleParams;
 import io.github.mackle449.trimsgalore.trim.TrimStyle;
+import java.util.IdentityHashMap;
+import java.util.Map;
 import java.util.Optional;
 import net.minecraft.core.Holder;
 import net.minecraft.util.StringRepresentable;
@@ -18,10 +20,26 @@ import net.minecraft.util.StringRepresentable;
  * </ol>
  * A trim with no params is exactly the effect (and preset), so standard looks never change. Pure; params are expected
  * to be sanitized already ({@code TrimsGaloreTrim.sanitized}) but are clamped here to what the effect accepts, so a
- * stray value can never throw while drawing.
+ * stray value can never throw while drawing. {@link #apply} is pure; {@code effect} remembers its answers.
  */
 public final class StyleSettings {
 	private StyleSettings() {
+	}
+
+	/** Effective effects remembered before the memo is dropped and rebuilt. */
+	static final int MAX_PLANS = 1024;
+
+	/**
+	 * Effective effects by the identity of the style's effect and of the trim's params (null = none), one per
+	 * special-or-not: a trim component keeps both instances, so every piece and frame of a trim is answered by two
+	 * identity lookups, with the same instance. Dropped on resource reload and when full.
+	 */
+	private static final Map<StyleEffect, Map<StyleParams, Plan>> PLANS = new IdentityHashMap<>();
+	private static int plans;
+
+	private static final class Plan {
+		private Optional<StyleEffect> plain;
+		private Optional<StyleEffect> special;
 	}
 
 	/** The effective effect of a resolved trim; empty if unstyled. */
@@ -31,12 +49,43 @@ public final class StyleSettings {
 
 	/** The effective effect for a palette source, style and params (effect, then preset if special, then params). */
 	public static Optional<StyleEffect> effect(PaletteSource source, Optional<Holder<TrimStyle>> style, Optional<StyleParams> params) {
-		return SpecialPresets.effect(source, style).map(e -> apply(e, params));
+		return style.isEmpty() ? Optional.empty()
+			: plan(style.get().value().effect(), SpecialPresets.isSpecial(source, style), params);
 	}
 
 	/** The style's effect with only the params applied (no preset): for what presets never touch (looks, overlays). */
 	public static Optional<StyleEffect> effect(Optional<Holder<TrimStyle>> style, Optional<StyleParams> params) {
-		return style.map(s -> apply(s.value().effect(), params));
+		return style.isEmpty() ? Optional.empty() : plan(style.get().value().effect(), false, params);
+	}
+
+	private static synchronized Optional<StyleEffect> plan(StyleEffect own, boolean special, Optional<StyleParams> params) {
+		StyleParams key = params.orElse(null);
+		Map<StyleParams, Plan> byParams = PLANS.get(own);
+		Plan plan = byParams == null ? null : byParams.get(key);
+		if (plan == null) {
+			if (plans >= MAX_PLANS) {
+				clearCache();
+			}
+			plan = new Plan();
+			PLANS.computeIfAbsent(own, e -> new IdentityHashMap<>()).put(key, plan);
+			plans++;
+		}
+		Optional<StyleEffect> known = special ? plan.special : plan.plain;
+		if (known == null) {
+			known = Optional.of(apply(special ? SpecialPresets.presetSettings(own) : own, params));
+			if (special) {
+				plan.special = known;
+			} else {
+				plan.plain = known;
+			}
+		}
+		return known;
+	}
+
+	/** Forgets every remembered effective effect (resource reload). */
+	public static synchronized void clearCache() {
+		PLANS.clear();
+		plans = 0;
 	}
 
 	/** {@code effect} with {@code params} applied; unchanged for none. */

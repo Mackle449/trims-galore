@@ -142,8 +142,9 @@ public class EquipmentLayerRendererMixin {
 		// Pulsing: the palette read as colors (a Ref too), slid toward its darkest color for now.
 		Optional<Object> pulsed = StyleRenderer.isPulsing(trim.style())
 			? colors
-				.map(palette -> StyleRenderer.pulsedPalette(trim.style(), trim.params(), trim.palette(), palette))
-				.flatMap(shifted -> CustomTrimTextures.cache().getOrBuild(minecraft.getResourceManager(), base, shifted))
+				.map(palette -> StyleRenderer.paletteKey(base, trim.style(), trim.params(), trim.palette(), palette,
+					io.github.mackle449.trimsgalore.client.render.CustomTrimTextureCache.Kind.TRIM))
+				.flatMap(pulseKey -> CustomTrimTextures.cache().getOrBuild(minecraft.getResourceManager(), pulseKey))
 				.map(entry -> (Object) entry)
 			: Optional.empty();
 		if (pulsed.isPresent()) {

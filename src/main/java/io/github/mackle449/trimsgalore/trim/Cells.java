@@ -29,6 +29,8 @@ public final class Cells {
 	private static final Cells BLANK = new Cells(new byte[PACKED_BYTES]);
 
 	private final byte[] packed;
+	/** {@link #hashCode}, computed on first use (0 = not yet): render caches hash cells several times a frame. */
+	private int hash;
 
 	private Cells(byte[] packed) {
 		this.packed = packed;
@@ -137,7 +139,12 @@ public final class Cells {
 
 	@Override
 	public int hashCode() {
-		return Arrays.hashCode(packed);
+		int h = hash;
+		if (h == 0) {
+			h = Arrays.hashCode(packed);
+			hash = h;
+		}
+		return h;
 	}
 
 	@Override

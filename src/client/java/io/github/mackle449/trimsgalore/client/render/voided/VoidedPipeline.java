@@ -19,7 +19,7 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.HashMap;
-import java.util.LinkedHashMap;
+import java.util.IdentityHashMap;
 import java.util.Map;
 import java.util.Optional;
 import net.minecraft.client.Minecraft;
@@ -66,34 +66,51 @@ public final class VoidedPipeline {
 		.withDepthStencilState(DepthStencilState.DEFAULT)
 		.build();
 
-	private static final int MAX_COLOR_TEXTURES = 64;
+	/** Color strips kept before an idle one is reused... */
+	private static final int SOFT_COLOR_TEXTURES = 64;
+	/** ...the most there ever are (32x1 textures)... */
+	private static final int MAX_COLOR_TEXTURES = 1024;
+	/** ...and how many ticks a strip must have been unused to be reused below that. */
+	private static final int IDLE_TICKS = 20;
+	/** Encoded color arrays remembered. */
+	private static final int MAX_ENCODED = 1024;
 
 	private static PipelineCache compiledInto;
 	private static boolean failed;
 	private static float[] vanillaColors;
-	/** Color strip textures by encoded colors, LRU; their ids are recycled so render types stay bounded. */
-	private static final Map<ColorsKey, Identifier> COLOR_TEXTURES = new LinkedHashMap<>(16, 0.75f, true);
+	/** Strip ids by encoded colors; recycled, so render types stay bounded. */
+	private static final LeasePool<ColorsKey> STRIP_IDS = new LeasePool<>(SOFT_COLOR_TEXTURES, MAX_COLOR_TEXTURES, IDLE_TICKS);
+	/** Each color array's encoded strip, by identity ({@link VoidedColorMemo} hands out one array per look). */
+	private static final Map<float[], ColorsKey> ENCODED = new IdentityHashMap<>();
 	/** The strip textures by id, with the time texel each holds now ({@link #syncTime}). */
 	private static final Map<Identifier, DynamicTexture> STRIPS = new HashMap<>();
 	private static final Map<Identifier, Integer> STRIP_TIME = new HashMap<>();
 	private static final Map<Identifier, RenderType> WORN_TYPES = new HashMap<>();
 	private static final Map<Identifier, RenderType> ITEM_TYPES = new HashMap<>();
-	private static int nextColorId;
 	private static RenderType wornFallback;
 	private static RenderType itemFallback;
 
 	private VoidedPipeline() {
 	}
 
-	private record ColorsKey(int[] texels) {
+	/** A strip's texels, hashed once. */
+	private static final class ColorsKey {
+		private final int[] texels;
+		private final int hash;
+
+		private ColorsKey(int[] texels) {
+			this.texels = texels;
+			this.hash = Arrays.hashCode(texels);
+		}
+
 		@Override
 		public boolean equals(Object o) {
-			return o instanceof ColorsKey k && Arrays.equals(texels, k.texels);
+			return o == this || o instanceof ColorsKey k && hash == k.hash && Arrays.equals(texels, k.texels);
 		}
 
 		@Override
 		public int hashCode() {
-			return Arrays.hashCode(texels);
+			return hash;
 		}
 	}
 
@@ -192,28 +209,28 @@ public final class VoidedPipeline {
 	}
 
 	private static Identifier colorTexture(float[] colors) {
-		ColorsKey key = new ColorsKey(VoidedColors.encode(colors));
+		ColorsKey key = ENCODED.get(colors);
+		if (key == null) {
+			if (ENCODED.size() >= MAX_ENCODED) {
+				ENCODED.clear();
+			}
+			key = new ColorsKey(VoidedColors.encode(colors));
+			ENCODED.put(colors, key);
+		}
 		int time = VoidedColors.timeTexel(StyleRenderer.pauseOffset());
-		Identifier known = COLOR_TEXTURES.get(key);
-		if (known != null) {
-			syncTime(known, time);
-			return known;
+		LeasePool.Lease lease = STRIP_IDS.lease(key);
+		Identifier id = TrimsGalore.id("voided_colors/" + lease.id());
+		if (!lease.write()) {
+			syncTime(id, time);
+			return id;
 		}
-		Identifier id;
-		if (COLOR_TEXTURES.size() >= MAX_COLOR_TEXTURES) {
-			// Reuse the least recently used id: its texture is rewritten in place below (never closed, since a submit made
-			// this frame may still draw it), so its render types stay valid.
-			var eldest = COLOR_TEXTURES.entrySet().iterator().next();
-			id = eldest.getValue();
-			COLOR_TEXTURES.remove(eldest.getKey());
-		} else {
-			id = TrimsGalore.id("voided_colors/" + nextColorId++);
-		}
+		// A new id, or one idle long enough to take over: its texture is rewritten in place (never closed, since render
+		// types name the id).
 		DynamicTexture texture = STRIPS.get(id);
 		boolean reused = texture != null && texture.getPixels() != null;
 		NativeImage image = reused ? texture.getPixels() : new NativeImage(VoidedColors.STRIP_TEXELS, 1, false);
 		for (int x = 0; x < VoidedColors.STRIP_TEXELS; x++) {
-			image.setPixel(x, 0, key.texels()[x]);
+			image.setPixel(x, 0, key.texels[x]);
 		}
 		image.setPixel(VoidedColors.TIME_TEXEL, 0, time);
 		if (reused) {
@@ -223,9 +240,13 @@ public final class VoidedPipeline {
 			Minecraft.getInstance().getTextureManager().register(id, texture);
 			STRIPS.put(id, texture);
 		}
-		COLOR_TEXTURES.put(key, id);
 		STRIP_TIME.put(id, time);
 		return id;
+	}
+
+	/** End of a client tick: ages the color strips ({@link LeasePool}). */
+	public static void endTick() {
+		STRIP_IDS.tick();
 	}
 
 	/**

@@ -21,7 +21,6 @@ import net.minecraft.client.resources.model.cuboid.FaceBakery;
 import net.minecraft.client.resources.model.geometry.BakedQuad;
 import net.minecraft.client.resources.model.geometry.ItemQuads;
 import net.minecraft.resources.Identifier;
-import net.minecraft.util.ARGB;
 import org.joml.Vector3fc;
 
 /**
@@ -34,8 +33,8 @@ import org.joml.Vector3fc;
  * brightness) and emissive (full-bright light emission). Unstyled icons use {@link Variant#PLAIN}, exactly the
  * quads they always had. A style overlay frame ({@link #getOverlay}) is tinted, emissive and always translucent,
  * with the trim's geometry (its frames are mostly transparent, so their own alpha would give each frame other
- * quads). Quads are cached per texture id and variant and dropped when the cache releases that id (ids are reused,
- * see {@link IdPool}). Render thread only.
+ * quads). Quads are cached per texture id (and variant and shape) and dropped when the cache releases that id (ids are
+ * reused, see {@link IdPool}). Render thread only.
  */
 public final class ItemTrimQuads {
 	/** Maps FaceBakery's sprite-relative UVs 1:1 onto a whole texture (u0 = v0 = 0, u1 = v1 = 1). */
@@ -66,23 +65,36 @@ public final class ItemTrimQuads {
 		}
 	}
 
-	private record Key(Identifier texture, Variant variant) {
+	private record Key(Variant variant, TrimShape shape) {
 	}
 
-	private final Map<Key, Baked> byTexture = new HashMap<>();
+	/** Trim and dust quads by texture id: one bake per (variant, shape) the texture has shown. */
+	private final Map<Identifier, Map<Key, Baked>> byTexture = new HashMap<>();
+	/** Overlay quads by texture id: they take the base trim's shape, whatever the frame. */
+	private final Map<Identifier, Map<Variant, Baked>> overlays = new HashMap<>();
+	private final CustomTrimTextureCache cache;
 
 	public ItemTrimQuads(CustomTrimTextureCache cache) {
-		cache.addReleaseListener(id -> byTexture.keySet().removeIf(key -> key.texture().equals(id)));
+		this.cache = cache;
+		cache.addReleaseListener(id -> {
+			byTexture.remove(id);
+			overlays.remove(id);
+		});
 	}
 
-	/** Quads for a live cache entry; {@code pixels} supplies the entry's image on first use (not retained). */
+	/** Quads for a live cache entry; {@code pixels} supplies its image if the cache doesn't know its shape (not retained). */
 	public Baked get(Identifier textureId, Supplier<NativeImage> pixels) {
 		return get(textureId, Variant.PLAIN, pixels);
 	}
 
-	/** As {@link #get(Identifier, Supplier)} for a style variant. */
+	/**
+	 * As {@link #get(Identifier, Supplier)} for a style variant. A repainted texture keeps its quads while the new
+	 * frame leaves the same texels clear (and is as translucent); another shape is baked once and kept too.
+	 */
 	public Baked get(Identifier textureId, Variant variant, Supplier<NativeImage> pixels) {
-		return byTexture.computeIfAbsent(new Key(textureId, variant), key -> bake(textureId, pixels.get(), variant));
+		TrimShape shape = cache.shape(textureId).orElseGet(() -> shapeOf(pixels.get()));
+		return byTexture.computeIfAbsent(textureId, id -> new HashMap<>(4))
+			.computeIfAbsent(new Key(variant, shape), key -> bake(textureId, shape, variant));
 	}
 
 	public static Baked bake(Identifier textureId, NativeImage image) {
@@ -105,13 +117,27 @@ public final class ItemTrimQuads {
 	/** As {@link #getOverlay(Identifier, CustomTrimTextureCache.AlphaMask)}; {@code fullBright} false takes world light. */
 	public Baked getOverlay(Identifier textureId, CustomTrimTextureCache.AlphaMask geometry, boolean fullBright) {
 		Variant variant = fullBright ? OVERLAY : OVERLAY_WORLD;
-		return byTexture.computeIfAbsent(new Key(textureId, variant), key -> bake(textureId, geometry.width(), geometry.height(),
-			(x, y) -> geometry.alpha()[y * geometry.width() + x] == 0, true, variant));
+		return overlays.computeIfAbsent(textureId, id -> new HashMap<>(2))
+			.computeIfAbsent(variant, v -> bake(textureId, geometry.width(), geometry.height(),
+				(x, y) -> geometry.alpha()[y * geometry.width() + x] == 0, true, v));
 	}
 
 	public static Baked bake(Identifier textureId, NativeImage image, Variant variant) {
-		return bake(textureId, image.getWidth(), image.getHeight(), (x, y) -> ARGB.alpha(image.getPixel(x, y)) == 0,
-			hasTranslucentPixels(image), variant);
+		return bake(textureId, shapeOf(image), variant);
+	}
+
+	private static Baked bake(Identifier textureId, TrimShape shape, Variant variant) {
+		return bake(textureId, shape.width(), shape.height(), (x, y) -> shape.transparent().get(y * shape.width() + x),
+			shape.translucent(), variant);
+	}
+
+	private static TrimShape shapeOf(NativeImage image) {
+		int width = image.getWidth();
+		int[] argb = new int[width * image.getHeight()];
+		for (int i = 0; i < argb.length; i++) {
+			argb[i] = image.getPixel(i % width, i / width);
+		}
+		return TrimShape.of(width, image.getHeight(), argb);
 	}
 
 	private static Baked bake(Identifier textureId, int width, int height, ItemTrimGeometry.AlphaMask transparent,
@@ -134,18 +160,6 @@ public final class ItemTrimQuads {
 		}
 		Vector3fc[] extents = CuboidItemModelWrapper.computeExtents(quads);
 		return new Baked(ItemQuads.split(quads), () -> extents);
-	}
-
-	private static boolean hasTranslucentPixels(NativeImage image) {
-		for (int y = 0; y < image.getHeight(); y++) {
-			for (int x = 0; x < image.getWidth(); x++) {
-				int alpha = ARGB.alpha(image.getPixel(x, y));
-				if (alpha != 0 && alpha != 255) {
-					return true;
-				}
-			}
-		}
-		return false;
 	}
 
 	private static TextureAtlasSprite unitSprite() {

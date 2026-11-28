@@ -147,11 +147,10 @@ public final class TrimmingDustItemModel extends WrapperBakedItemModel {
 			return;
 		}
 		// Magmatic / gateway: the icon's pixels are recolored from this frame (alpha of the vanilla icon = the shape);
-		// else the palette, pulsed (see StyleRenderer#pulsedPalette).
+		// else the palette, pulsed (see StyleRenderer#paletteKey).
 		CustomTrimTextureCache.TextureKey key = LavaTrims.animated(source, style, params)
 			.<CustomTrimTextureCache.TextureKey>flatMap(effect -> LavaTrims.key(SOURCE_TEXTURE, colors, LavaTrims.range(effect), effect).map(k -> k))
-			.orElseGet(() -> new CustomTrimTextureCache.Key(SOURCE_TEXTURE, StyleRenderer.pulsedPalette(style, params, source, colors),
-				CustomTrimTextureCache.Kind.DUST_ICON));
+			.orElseGet(() -> StyleRenderer.paletteKey(SOURCE_TEXTURE, style, params, source, colors, CustomTrimTextureCache.Kind.DUST_ICON));
 		if (ItemTrimLayers.appendTexture(state, stack, key, iconLook(stack), baseProperties, baseTransform, displayContext)) {
 			iconOverlay(stack, colors).ifPresent(mask -> ItemTrimLayers.appendOverlay(state, SOURCE_TEXTURE, mask,
 				TrimOverlays.color(mask, style, params, colors), baseProperties, baseTransform, displayContext));
