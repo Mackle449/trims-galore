@@ -33,13 +33,12 @@ Friends' playtest: CurseForge profile with a creative workshop world + survival 
   gated; station use 9, tuner use 10, styles 6, glow 4 stay; `requireKnowledge` config (false = no gates; recipe
   pages stay hidden until chapters unlock). #143 tuner Advanced with style None = 3D viewer only. Zip predates #141.
 ## Next
-1. Lunar crash (Twinkling stand + helmet; 'Jurassic splash potion'): need crash logs. Zip to resend:
-   `curseforge/.../Trims Galore Playtest/Trims Galore Playtest.zip` (old as .bak). Black client frames were the PC
-   (fixed by restart). #141 journal wording + drawn-icon goal.
+1. Lunar crash (Twinkling stand + helmet; 'Jurassic splash potion'): need crash logs. Zip: `curseforge/.../Trims
+   Galore Playtest/Trims Galore Playtest.zip`. Black client frames were the PC (restart fixed).
 2. In-game checks of unseen work (Museum tg_checklist). JEI later. Workbench v224: https://claude.ai/artifact/GYzpwdBMmn2zx4cJGn34gx
 3. Voided star blend (lighten/darken/mix + strength) + palette-shade backgrounds: workbench v228, awaiting user OK.
    Client rerun of VoidedClientGameTest due; in-game check dust-icon sparkles (special/random/under, #133).
-4. Trailer kit: https://claude.ai/artifact/VbZj8Rhg3Y3KykwfPaC2xy (user shortlists tracks -> fit bars). Stretch (unscheduled): trim looks on banners/wool/beds/sheep (`stretch-dyeables.md`); Gateway alignment (`dust-tuner.md`).
+4. Trailer kit: https://claude.ai/artifact/VbZj8Rhg3Y3KykwfPaC2xy. Stretch: dyeables, drawn template icon, Gateway align.
 ## Gotchas / don'ts
 - See `docs/claude/architecture.md` (data, wire ids, mixins, tests; <= 80 lines). Client GameTest screenshots live
   in the worker's worktree (removed at merge): review first.
