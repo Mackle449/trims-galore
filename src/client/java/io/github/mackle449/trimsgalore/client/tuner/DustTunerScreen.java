@@ -77,7 +77,8 @@ import net.minecraft.world.item.equipment.trim.TrimPattern;
  * Needs (or Modify needs): one ingredient slot per bill row (v221: ghost icon + count when empty, red when short,
  * leftovers of a changed design red after the rows) -> Craft (and Modify) -> output. Load... = a 6 x 2 popup of
  * material icons (v220). Advanced page: the style's controls ({@link TunerControls},
- * Pulsing's color-stop timeline on top) beside a 3D preview; opening it turns advanced on for that style.
+ * Pulsing's color-stop timeline on top) beside a 3D preview; opening it turns advanced on for that style. With style
+ * None it is only the 3D preview (no controls, Reset off) and nothing turns advanced.
  *
  * <p>Prices are the server's function on the synced pigments and tuning ({@link DustPricing}); the server prices
  * every craft again and ignores the screen. The bill's item list goes to the server as the slot layout
@@ -398,9 +399,11 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 	}
 
 	private void openAdvanced() {
-		styleId().ifPresent(advancedOn::add); // opening the page turns advanced on for the style (user, 2026-11-15)
-		values();
-		setPage(Page.ADVANCED);
+		styleId().ifPresent(id -> {
+			advancedOn.add(id); // opening the page turns advanced on for the style (user, 2026-11-15)
+			values();
+		});
+		setPage(Page.ADVANCED); // style None: just the 3D preview (user, 2026-11-28)
 	}
 
 	private void resetAdvanced() {
@@ -666,12 +669,7 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 			.withStyle(styleNeed > 0 ? net.minecraft.ChatFormatting.DARK_GRAY : net.minecraft.ChatFormatting.WHITE));
 		styleButton.setTooltip(styleNeed > 0 ? Tooltip.create(Component.translatable("trimsgalore.knowledge.needed", styleNeed)) : null);
 		advancedButton.visible = main;
-		advancedButton.active = style().isPresent();
-		if (style().isPresent()) {
-			tip(advancedButton, "advanced");
-		} else {
-			advancedButton.setTooltip(Tooltip.create(Component.translatable("screen.trimsgalore.tuner.advanced.pick_style")));
-		}
+		tip(advancedButton, style().isPresent() ? "advanced" : "advanced.none");
 		boolean modifyShown = design && showModify();
 		craftButton.visible = main;
 		craftButton.setWidth(modifyShown ? 36 : 60);
@@ -686,6 +684,7 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 		}
 		boolean adv = page == Page.ADVANCED;
 		resetButton.visible = adv;
+		resetButton.active = style().isPresent(); // None has nothing to reset
 		doneButton.visible = adv;
 		patternButton.visible = adv;
 		armorButton.visible = adv;

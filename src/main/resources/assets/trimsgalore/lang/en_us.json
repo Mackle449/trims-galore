@@ -254,7 +254,7 @@
 	"screen.trimsgalore.tuner.adjust.tooltip.con": "Contrast of the selected shade (shift: 4 steps).",
 	"screen.trimsgalore.tuner.adjust.tooltip.hue": "Hue of the selected shade (shift: 4 steps).",
 	"screen.trimsgalore.tuner.advanced.tooltip": "Fine settings for this style.",
-	"screen.trimsgalore.tuner.advanced.pick_style": "Pick a style first",
+	"screen.trimsgalore.tuner.advanced.none.tooltip": "See the design in 3D.",
 	"screen.trimsgalore.tuner.glow.tooltip": "The trim glows in the dark.",
 	"screen.trimsgalore.tuner.swatch.tooltip": "Double-click to pin this shade. Blend needs 2+ pins.",
 	"screen.trimsgalore.tuner.craft": "Craft",
