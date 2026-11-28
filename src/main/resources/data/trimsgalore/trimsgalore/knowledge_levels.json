@@ -1,10 +1,4 @@
 {
-	"recipes": {
-		"trimsgalore:blank_trim_template": 9,
-		"trimsgalore:blank_trim_template_obsidian": 9,
-		"trimsgalore:copy_trim_template": 9,
-		"trimsgalore:design_trim": 9
-	},
 	"styles": 6,
 	"glow": 4,
 	"special": 0,

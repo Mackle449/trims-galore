@@ -1,27 +1,28 @@
 package io.github.mackle449.trimsgalore.config;
 
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import io.github.mackle449.trimsgalore.config.TrimsGaloreConfig.Values;
 import org.junit.jupiter.api.Test;
 
 class TrimsGaloreConfigTest {
 	@Test
-	void defaultTextParsesToFalse() {
-		assertFalse(TrimsGaloreConfig.parseUseObsidian(TrimsGaloreConfig.defaultText()));
+	void defaultTextParsesToTheDefaults() {
+		assertEquals(new Values(false, true), TrimsGaloreConfig.parse(TrimsGaloreConfig.defaultText()));
 	}
 
 	@Test
-	void flagOn() {
-		assertTrue(TrimsGaloreConfig.parseUseObsidian("{\"useObsidianInsteadOfCryingObsidian\": true}"));
+	void eachFlagReadsOnItsOwn() {
+		assertEquals(new Values(true, true), TrimsGaloreConfig.parse("{\"useObsidianInsteadOfCryingObsidian\": true}"));
+		assertEquals(new Values(false, false), TrimsGaloreConfig.parse("{\"requireKnowledge\": false}"));
+		assertEquals(new Values(true, true),
+			TrimsGaloreConfig.parse("{\"useObsidianInsteadOfCryingObsidian\": true, \"requireKnowledge\": \"no\"}"));
 	}
 
 	@Test
-	void missingKeyAndBadJsonUseDefaults() {
-		assertFalse(TrimsGaloreConfig.parseUseObsidian("{}"));
-		assertFalse(TrimsGaloreConfig.parseUseObsidian("{not json"));
-		assertFalse(TrimsGaloreConfig.parseUseObsidian(""));
-		assertFalse(TrimsGaloreConfig.parseUseObsidian("[1, 2]"));
-		assertFalse(TrimsGaloreConfig.parseUseObsidian("{\"useObsidianInsteadOfCryingObsidian\": \"yes\"}"));
+	void missingKeysAndBadJsonUseDefaults() {
+		for (String json : new String[] {"{}", "{not json", "", "[1, 2]", "{\"useObsidianInsteadOfCryingObsidian\": \"yes\"}"}) {
+			assertEquals(Values.DEFAULTS, TrimsGaloreConfig.parse(json), json);
+		}
 	}
 }

@@ -36,7 +36,7 @@ import org.junit.jupiter.api.Test;
 class MortarRulesTest {
 	private static Holder<TrimStyle> magmatic; // special-capable
 	private static Holder<TrimStyle> twinkling; // not special
-	private static final KnowledgeLevels LEVELS = new KnowledgeLevels(Map.of(),
+	private static final KnowledgeLevels LEVELS = new KnowledgeLevels(
 		Optional.of(10), Optional.of(2), Optional.of(3), Map.of());
 
 	@BeforeAll

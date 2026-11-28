@@ -20,14 +20,14 @@ import net.minecraft.util.profiling.ProfilerFiller;
 /**
  * The knowledge level each gated thing needs, from {@code data/trimsgalore/trimsgalore/knowledge_levels.json}
  * (merged across packs, later packs win per key; reloaded with datapacks). A missing entry is level 0 (ungated).
+ * Recipes have no levels (user, 2026-11-28); an older file's {@code recipes} map is ignored.
  *
- * @param recipes   recipe id -> level
  * @param styles    one level at which every trim style unlocks together ("styled dust"); the old per-style map is no longer read
  * @param glow      level for glow dust
  * @param special level for special (stylish gem) dust
  * @param features  block or feature id (e.g. {@code trimsgalore:trimming_station}) -> level
  */
-public record KnowledgeLevels(Map<Identifier, Integer> recipes, Optional<Integer> styles,
+public record KnowledgeLevels(Optional<Integer> styles,
 		Optional<Integer> glow, Optional<Integer> special, Map<Identifier, Integer> features) {
 	/** The name the special level had before the rename; still accepted when reading. */
 	public static final String LEGACY_UNCOLORED = "uncolored";
@@ -35,16 +35,15 @@ public record KnowledgeLevels(Map<Identifier, Integer> recipes, Optional<Integer
 	private static final Codec<Map<Identifier, Integer>> LEVELS = Codec.unboundedMap(Identifier.CODEC, LEVEL);
 
 	public static final Codec<KnowledgeLevels> CODEC = RecordCodecBuilder.create(i -> i.group(
-		LEVELS.optionalFieldOf("recipes", Map.of()).forGetter(KnowledgeLevels::recipes),
 		LEVEL.optionalFieldOf("styles").forGetter(KnowledgeLevels::styles),
 		LEVEL.optionalFieldOf("glow").forGetter(KnowledgeLevels::glow),
 		LEVEL.optionalFieldOf("special").forGetter(KnowledgeLevels::special),
 		LEVEL.optionalFieldOf(LEGACY_UNCOLORED).forGetter(l -> Optional.empty()), // read only; never written
 		LEVELS.optionalFieldOf("features", Map.of()).forGetter(KnowledgeLevels::features)
-	).apply(i, (recipes, styles, glow, special, legacy, features) ->
-		new KnowledgeLevels(recipes, styles, glow, special.or(() -> legacy), features)));
+	).apply(i, (styles, glow, special, legacy, features) ->
+		new KnowledgeLevels(styles, glow, special.or(() -> legacy), features)));
 
-	public static final KnowledgeLevels EMPTY = new KnowledgeLevels(Map.of(), Optional.empty(), Optional.empty(), Optional.empty(), Map.of());
+	public static final KnowledgeLevels EMPTY = new KnowledgeLevels(Optional.empty(), Optional.empty(), Optional.empty(), Map.of());
 
 	private static final Identifier FILE = TrimsGalore.id("trimsgalore/knowledge_levels.json");
 	private static volatile KnowledgeLevels current = EMPTY;
@@ -62,10 +61,6 @@ public record KnowledgeLevels(Map<Identifier, Integer> recipes, Optional<Integer
 
 	public static void setSynced(KnowledgeLevels levels) {
 		synced = levels;
-	}
-
-	public int recipe(Identifier id) {
-		return recipes.getOrDefault(id, 0);
 	}
 
 	/** The level every trim style needs (they unlock as one group). */
@@ -87,7 +82,7 @@ public record KnowledgeLevels(Map<Identifier, Integer> recipes, Optional<Integer
 
 	/** This with {@code higher}'s entries taking priority (a pack loaded later). */
 	public KnowledgeLevels overlay(KnowledgeLevels higher) {
-		return new KnowledgeLevels(merge(recipes, higher.recipes), higher.styles.isPresent() ? higher.styles : styles,
+		return new KnowledgeLevels(higher.styles.isPresent() ? higher.styles : styles,
 			higher.glow.isPresent() ? higher.glow : glow, higher.special.isPresent() ? higher.special : special,
 			merge(features, higher.features));
 	}

@@ -41,7 +41,7 @@ Magmatic unlock together (10); custom trimming (station + blanks) stays behind t
 crying obsidian. Blank recipe (user): any armor trim template in the center, 4 crying obsidian on the edges
 (plus shape), makes 1 blank; the template is used up. The Nether gate is the knowledge level (11). Slime moved 4 -> 6 to fill Exploring, then 6 -> 3, then back to 6 and renamed Oozing; glow 2 -> 4 (user, 2026-11-23).
 Progression approved (user, 2026-11-16: "the progression looks good"). Gate = no interaction below the level
-(`trimming-journal.md` "No interaction without knowledge"). Journal chapters: Dust, Glow, Styles (6), Nether Styles (8), Station (9), Dust Tuner (10), Echoing (11), Portal Styles.
+(since 2026-11-28 never for recipes: "No crafting gates" below). Journal chapters: Dust, Glow, Styles (6), Nether Styles (8), Station (9), Dust Tuner (10), Echoing (11), Portal Styles.
 Workbench v127.
 
 ## Settled (user, 2026-11-16)
@@ -57,6 +57,11 @@ Custom triggers (`advancement/TrimsGaloreTriggers`): `grind_dust` (styles/glow/s
 `tune_dust` (action craft|modify), `knowledge_count` (min), `special_set` (style; worn-armor check every 10 ticks, no mixin).
 Vanilla: `inventory_changed` (template, journal, mortar, blank), `recipe_crafted` (Fresh Threads = the 18 dust_trim recipes; Copycat = copy recipe + written ingredient).
 Tests: `AdvancementDataTest` (JUnit: parents, lang keys), `AdvancementGameTests`.
+
+## No crafting gates (user, 2026-11-28, from the progression hours v2 report)
+Replaces "Gate = no interaction" for recipes: every recipe is always craftable (station, tuner, blank, copy, design
+trim at the smithing table). Knowledge gates only using the station (9) and tuner (10), and styled (6), glow (4) and
+special (0) dust results. `requireKnowledge=false` (`config.md`) turns every gate off.
 
 ## Open
 1. **Portal styles at 15:** the ingredients (Wither, End) are the real gate; 15 is reachable pre-End. Fine?

@@ -271,7 +271,7 @@ public class JournalScreen extends Screen {
 					continue;
 				}
 				JournalLayout.Run laid = JournalLayout.layoutRun(run.stream().map(i -> cat.entries().get(i).pages()).toList(),
-					key -> Component.translatable(obsidianKey(key)).getString(), this::wrapLines,
+					key -> pageText(key, levelOf(cat.level())), this::wrapLines,
 					l -> !(l instanceof Laid.Recipe r) || known.containsKey(r.recipe()));
 				if (laid.pages().isEmpty()) {
 					continue;
@@ -809,7 +809,8 @@ public class JournalScreen extends Screen {
 	}
 
 	private void contents(Ctx c) {
-		int known = knowledge();
+		boolean open = !mc().player.hasInfiniteMaterials() && !Knowledge.required(mc().player); // the config: nothing is locked
+		int known = open ? Knowledge.level(mc().player) : knowledge(); // still counted when nothing needs it
 		center(c, Component.translatable("screen.trimsgalore.journal.title"), 86, 20, TITLE);
 		center(c, known == Integer.MAX_VALUE // creative: full knowledge (Knowledge.effectiveLevel)
 			? Component.translatable("screen.trimsgalore.journal.knowledge_creative")
@@ -827,13 +828,15 @@ public class JournalScreen extends Screen {
 			}
 		}
 		int next = book.nextLevel(levels(), known);
-		if (next > 0) {
-			wrapCentered(c, Component.translatable("screen.trimsgalore.journal.more", next - known), 86, 90, 120, MUTED);
-		} else {
-			center(c, Component.translatable("screen.trimsgalore.journal.all"), 86, 90, MUTED);
+		if (!open) { // "find more to learn more" means nothing when nothing needs knowledge
+			if (next > 0) {
+				wrapCentered(c, Component.translatable("screen.trimsgalore.journal.more", next - known), 86, 90, 120, MUTED);
+			} else {
+				center(c, Component.translatable("screen.trimsgalore.journal.all"), 86, 90, MUTED);
+			}
 		}
 		recipes();
-		List<ItemStack> showcase = samples(known);
+		List<ItemStack> showcase = samples(knowledge());
 		item(c, showcase.get((int) (System.currentTimeMillis() / SAMPLE_MILLIS % showcase.size())), 62, 122, 48);
 		text(c, Component.translatable("screen.trimsgalore.journal.contents"), 174, 20, TITLE);
 		fill(c, 174, 30, 118, 1, RULE);
@@ -1242,12 +1245,19 @@ public class JournalScreen extends Screen {
 		dustPreview(c, e, cx - 16, 146, 32);
 	}
 
-	/** Text that names crying obsidian has a {@code <key>_obsidian} twin shown when the server's config swaps in plain obsidian. */
-	private static String obsidianKey(String key) {
+	/**
+	 * A page's text, given the level using its chapter's block needs as {@code %s}. Variants win when the lang file has
+	 * them: {@code <key>_obsidian} when the server's recipes use obsidian, {@code <key>_open} when no knowledge is needed.
+	 */
+	private String pageText(String key, int level) {
+		var language = net.minecraft.locale.Language.getInstance();
 		if (io.github.mackle449.trimsgalore.config.TrimsGaloreConfig.displayedItem() == net.minecraft.world.item.Items.OBSIDIAN
-			&& net.minecraft.locale.Language.getInstance().has(key + "_obsidian")) {
-			return key + "_obsidian";
+			&& language.has(key + "_obsidian")) {
+			key = key + "_obsidian";
 		}
-		return key;
+		if ((level <= 0 || !Knowledge.required(mc().player)) && language.has(key + "_open")) {
+			key = key + "_open";
+		}
+		return Component.translatable(key, level).getString();
 	}
 }

@@ -1,6 +1,15 @@
 # Config options (plan, draft)
 _Drafted 2026-11-18 at the user's request: "config options to disable certain progression locks and reconfigure
-the mod in general". Future work; nothing here is built. Decisions at the end._
+the mod in general". Mostly future work (built so far: below). Decisions at the end._
+
+## Built
+`config/trimsgalore.json` (server side, read once at init, restart to change, synced to clients on join):
+| Key | Default | Effect |
+|---|---|---|
+| `useObsidianInsteadOfCryingObsidian` | false | the mod's recipes use obsidian |
+| `requireKnowledge` | true | false = every knowledge gate passes (station, tuner, styles, glow, special) and every journal chapter is open; knowledge is still counted and advancements work (user, 2026-11-28; replaces the `knowledge.enabled` candidate) |
+
+A file written before a key existed keeps that key's default; add the line to change it.
 
 Done when: a server owner can turn progression locks off (all or one by one) and retune the mod's gameplay
 numbers without a datapack, and a player can tune client-only visuals, all from one documented config.
@@ -19,11 +28,9 @@ numbers without a datapack, and a player can tune client-only visuals, all from 
 ### Progression (server)
 | Option | Default | Effect |
 |---|---|---|
-| `knowledge.enabled` | true | false = every gate passes; recording, the journal and advancements still work |
 | `knowledge.unlocked` | [] | feature keys that ignore their level (e.g. `"trimming_station"`, `"style:gateway"`) |
 | `knowledge.level_scale` | 1.0 | multiplies every level (rounded), for shorter or longer progression |
 | `knowledge.count_datapack_patterns` | true | whether non-vanilla trim patterns raise knowledge |
-| `knowledge.gate_crafters` | true | whether the Crafter block also respects gates (today: level-0 recipes only) |
 | `knowledge.feedback` | "action_bar" | "action_bar", "chat" or "none" for the "Needs knowledge N" message |
 
 ### Station and designs (server)
@@ -55,11 +62,11 @@ numbers without a datapack, and a player can tune client-only visuals, all from 
 - In-game screen: later, as optional Mod Menu + YACL/Cloth integration (see Decisions).
 - Sync: the server config rides the same Fabric networking we use for knowledge; client UI (journal ???, action
   bar) reads the synced copy.
-- Tests: JUnit for the codec (defaults, partial file, bad values); one server GameTest that `knowledge.enabled=false`
-  lets a level-0 player craft a level-15 style.
+- Tests: JUnit for the codec (defaults, partial file, bad values); one server GameTest that `requireKnowledge=false`
+  lets a level-0 player use every gate (built).
 
 ## Decisions (user, 2026-11-18)
 1. **GUI:** config file first; an optional Mod Menu screen later, once options settle.
 2. **Per-player overrides:** none; `/trimsgalore knowledge set` is enough (a player's level decides everything).
-3. **First slice:** `knowledge.enabled`, `knowledge.unlocked`, `styles.disabled` (server only; no client file yet).
+3. **First slice:** `knowledge.enabled` (built as `requireKnowledge`), `knowledge.unlocked`, `styles.disabled` (server only; no client file yet).
 4. **Format:** JSON, read by our own codec loader (no dependency).

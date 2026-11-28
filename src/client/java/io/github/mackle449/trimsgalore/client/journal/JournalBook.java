@@ -21,7 +21,11 @@ import net.minecraft.resources.Identifier;
 public final class JournalBook {
 	public static final Identifier FILE = TrimsGalore.id("journal/book.json");
 
-	/** A knowledge level: a number, or a name read from the synced {@link KnowledgeLevels} ({@code styles}, {@code feature:dust_tuner}, {@code recipe:x}, {@code glow}, {@code special}). */
+	/**
+	 * A knowledge level: a number, or a name read from the synced {@link KnowledgeLevels} ({@code styles},
+	 * {@code feature:dust_tuner}, {@code glow}, {@code special}). The older {@code recipe:x} and {@code style:x} names still
+	 * parse and mean 0.
+	 */
 	public record Level(int fixed, String ref) {
 		public static final Level ZERO = new Level(0, "");
 
@@ -41,10 +45,7 @@ public final class JournalBook {
 			int colon = ref.indexOf(':');
 			String kind = ref.substring(0, colon);
 			Identifier id = idOf(ref.substring(colon + 1));
-			return switch (kind) {
-				case "feature" -> levels.feature(id);
-				default -> levels.recipe(id);
-			};
+			return kind.equals("feature") ? levels.feature(id) : 0;
 		}
 	}
 

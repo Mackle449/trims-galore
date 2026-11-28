@@ -2,6 +2,7 @@ package io.github.mackle449.trimsgalore.knowledge;
 
 import io.github.mackle449.trimsgalore.TrimsGalore;
 import io.github.mackle449.trimsgalore.advancement.TrimsGaloreTriggers;
+import io.github.mackle449.trimsgalore.config.TrimsGaloreConfig;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashSet;
@@ -78,9 +79,17 @@ public final class Knowledge {
 		return data(player).level();
 	}
 
-	/** The level gates use: full knowledge for players with infinite materials (creative), else {@link #level}. */
+	/**
+	 * The level gates use: full knowledge for players with infinite materials (creative) and when the config turns
+	 * {@code requireKnowledge} off, else {@link #level}.
+	 */
 	public static int effectiveLevel(Player player) {
-		return player.hasInfiniteMaterials() ? Integer.MAX_VALUE : level(player);
+		return player.hasInfiniteMaterials() || !required(player) ? Integer.MAX_VALUE : level(player);
+	}
+
+	/** The config's {@code requireKnowledge} as it applies to {@code player}: a client player reads the server's synced value. */
+	public static boolean required(Player player) {
+		return player.level().isClientSide() ? TrimsGaloreConfig.syncedRequireKnowledge() : TrimsGaloreConfig.requireKnowledge();
 	}
 
 	public static boolean has(Player player, int needed) {
