@@ -22,18 +22,18 @@ Friends' playtest: CurseForge profile with a creative workshop world + survival 
   only the bill (v221); default style None (v222). Approved. Mortar: styled dust blends only with same-style dust
   (glow not a style); no dust salvage (2026-11-23).
 ## Done (newest first, keep the last few)
-- 2026-11-25 #122-#129 tuner bill slots, creative knowledge, enchanted-armor grind, shard copy, journal pass.
-- 2026-11-26 #130 journal items >16 px. #131 one 'shade range' picker. #132 Voided star_scale 8, recolors no end-portal
+- 2026-11-25/26 #122-#129 tuner/journal/grind fixes. #130 journal items >16 px. #131 one 'shade range' picker. #132 Voided star_scale 8, recolors no end-portal
   hue (background sky|end_sky). #133 special Twinkling = preset. #134 plans (stretch-dyeables, fashion-show, trailer).
 - 2026-11-27 (playtest reports) #135 mortar: N dusts + M same-style additives -> min(N,M), colored dusts blend first,
   leftovers pop out, mixed additives refused; special = 1 gem per dust. #136 station Load popup: saved designs + all
   trim patterns (exact pinned copy), per-piece tick boxes. #137 Twinkling repaints one texture in place, release deferred to tick end.
   #138 designs unclipped + darker palette on same material (like vanilla), editor draws any cell (workbench v229).
+  #139 station rewrites written templates; saved designs show the written icon. #140 perf pass (one repainted
+  texture per animation stream, memos; 9940 frames identical by JUnit). Playtest jar + zip rebuilt (20:02).
 ## Next
-1. Lunar crash (Twinkling stand + helmet; also a 'Jurassic splash potion'): need crash logs. Profile jar predates
-   #130: rebuild, swap into `curseforge/.../Trims Galore Playtest/` mods/, re-export. Worker perf-pass running (animated
-   styles repaint in place; must stay pixel-identical). User checks #138 in game (vanilla vs loaded design).
-   Client GameTests render all black here (cause unknown; likely window minimized): needs a look.
+1. Lunar crash (Twinkling stand + helmet; 'Jurassic splash potion'): need crash logs. Zip to resend:
+   `curseforge/.../Trims Galore Playtest/Trims Galore Playtest.zip` (old as .bak). Black client frames were the PC
+   (fixed by restart). #141 journal wording + drawn-icon goal.
 2. In-game checks of unseen work (Museum tg_checklist). JEI later. Workbench v224: https://claude.ai/artifact/GYzpwdBMmn2zx4cJGn34gx
 3. Voided star blend (lighten/darken/mix + strength) + palette-shade backgrounds: workbench v228, awaiting user OK.
    Client rerun of VoidedClientGameTest due; in-game check dust-icon sparkles (special/random/under, #133).
