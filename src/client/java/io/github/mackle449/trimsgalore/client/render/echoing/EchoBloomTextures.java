@@ -17,7 +17,8 @@ import net.minecraft.resources.Identifier;
  * palette). Only blooming wearers get one; it is repainted while blooming (every quarter tick, the ring moves 0.19
  * texel, and whenever its blooms change) and dropped once the wearer stops blooming or is no longer drawn. A dropped
  * texture closes, and its id frees, at the next {@link #releaseRetired} (the end of a tick: a submitted draw may still
- * name it). Ids come from an {@link IdPool} so the per-id render types stay bounded. Render thread only.
+ * name it). Ids come from an {@link IdPool} so the per-id render types stay bounded. Under a shader pack a blooming
+ * wearer has a second texture with the blooms alone ({@code glowOnly}, the emissive pass). Render thread only.
  */
 final class EchoBloomTextures {
 	/** Slots not drawn for this many ticks are released. */
@@ -25,7 +26,8 @@ final class EchoBloomTextures {
 	/** Repaints per tick at most. */
 	private static final int PAINTS_PER_TICK = 4;
 
-	private record Key(int entity, Identifier base, TrimPalette palette, EchoingAnimation animation, EchoBlooms.Timing timing) {
+	private record Key(int entity, Identifier base, TrimPalette palette, EchoingAnimation animation, EchoBlooms.Timing timing,
+		boolean glowOnly) {
 	}
 
 	private static final class Slot {
@@ -53,16 +55,26 @@ final class EchoBloomTextures {
 	CustomTrimTextureCache.Entry texture(CustomTrimTextureCache.TextureStore textures, int entity, Identifier base,
 		TrimPalette palette, EchoingAnimation animation, CustomTrimTextureCache.AlphaMask alpha, int frame, double t,
 		List<EchoBlooms.Bloom> blooms, EchoBlooms.Timing timing) {
+		return texture(textures, entity, base, palette, animation, alpha, frame, t, blooms, timing, false);
+	}
+
+	/** As above; {@code glowOnly} paints the blooms alone ({@link EchoingShading#paintBloomGlow}) into their own texture. */
+	CustomTrimTextureCache.Entry texture(CustomTrimTextureCache.TextureStore textures, int entity, Identifier base,
+		TrimPalette palette, EchoingAnimation animation, CustomTrimTextureCache.AlphaMask alpha, int frame, double t,
+		List<EchoBlooms.Bloom> blooms, EchoBlooms.Timing timing, boolean glowOnly) {
 		// The timing is part of the key: two pieces with different bloom speed or life never share a slot.
-		Key key = new Key(entity, base, palette, animation, timing);
+		Key key = new Key(entity, base, palette, animation, timing, glowOnly);
 		Slot slot = slots.get(key);
 		long step = (long) Math.floor(t * PAINTS_PER_TICK);
 		// Repaint on a new quarter tick, sculk frame or bloom (a bloom added within the same step must show at once).
 		if (slot == null || step != slot.paintedStep || frame != slot.paintedFrame || !blooms.equals(slot.paintedBlooms)) {
 			int w = alpha.width();
 			int h = alpha.height();
-			int[] pixels = EchoingShading.paintOverlay(alpha.alpha(), w, h, EchoingShading.shades(palette), animation, frame,
-				(x, y) -> EchoBlooms.field(blooms, x, y, w, h, t, timing), timing.bloomShade());
+			EchoingShading.Shades shades = EchoingShading.shades(palette);
+			EchoingShading.Field field = (x, y) -> EchoBlooms.field(blooms, x, y, w, h, t, timing);
+			int[] pixels = glowOnly
+				? EchoingShading.paintBloomGlow(alpha.alpha(), w, h, shades, animation, frame, field, timing.bloomShade())
+				: EchoingShading.paintOverlay(alpha.alpha(), w, h, shades, animation, frame, field, timing.bloomShade());
 			if (slot == null) {
 				slot = create(textures, w, h, pixels);
 				slots.put(key, slot);

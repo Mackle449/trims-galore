@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import io.github.mackle449.trimsgalore.client.render.CustomTrimTextureCache;
 import io.github.mackle449.trimsgalore.client.render.CustomTrimTextures;
 import io.github.mackle449.trimsgalore.client.render.LavaAnimations;
+import io.github.mackle449.trimsgalore.client.render.ShaderGlow;
 import io.github.mackle449.trimsgalore.client.render.StyleRenderer;
 import io.github.mackle449.trimsgalore.client.render.StyleSettings;
 import io.github.mackle449.trimsgalore.client.render.TrimOverlays;
@@ -132,7 +133,8 @@ public final class EchoingTrims {
 
 	/**
 	 * Submits the full-bright overlay of a worn Echoing trim layer (specks plus the wearer's or its group's blooms),
-	 * right after the trim's own submit. False if the trim is not Echoing; true if it is (even when nothing could draw).
+	 * right after the trim's own submit; under a shader pack also the emissive pass over the blooms alone
+	 * ({@link ShaderGlow}). False if the trim is not Echoing; true if it is (even when nothing could draw).
 	 */
 	@SuppressWarnings({"unchecked", "rawtypes"})
 	public static boolean submitWorn(OrderedSubmitNodeCollector collector, Model model, Object state, PoseStack poseStack,
@@ -152,6 +154,10 @@ public final class EchoingTrims {
 		double breathing = effect.get().breathingSpeed();
 		int frame = animation.get().frameAt(t, breathing);
 		Optional<CustomTrimTextureCache.Entry> entry = Optional.empty();
+		// The blooms alone, built only when the shader-pack pass will draw them.
+		ShaderGlow.Pass pass = ShaderGlow.passNow(trim);
+		boolean bloomPass = pass.part() == ShaderGlow.Part.BLOOMS;
+		Optional<CustomTrimTextureCache.Entry> glow = Optional.empty();
 		// Reduced effects: no blooms or passive echoes, only the static speck frame below.
 		OptionalInt entity = StyleRenderer.reduced() ? OptionalInt.empty() : entityId(state, t);
 		if (entity.isPresent()) {
@@ -159,16 +165,27 @@ public final class EchoingTrims {
 			if (BLOOMS.triggered(id, t, timing)) {
 				// A real trigger: this wearer's own texture (its blooms plus its group's passive echo).
 				List<EchoBlooms.Bloom> blooms = bloomsNow(id, t, timing);
-				entry = CustomTrimTextures.cache().trimAlpha(minecraft.getResourceManager(), baseTexture).map(alpha ->
-					BLOOM_TEXTURES.texture(CustomTrimTextureCache.TextureStore.of(minecraft.getTextureManager()), id, baseTexture,
-						palette.get(), animation.get(), alpha, frame, t, blooms, timing));
+				Optional<CustomTrimTextureCache.AlphaMask> trimAlpha =
+					CustomTrimTextures.cache().trimAlpha(minecraft.getResourceManager(), baseTexture);
+				CustomTrimTextureCache.TextureStore textures = CustomTrimTextureCache.TextureStore.of(minecraft.getTextureManager());
+				entry = trimAlpha.map(alpha -> BLOOM_TEXTURES.texture(textures, id, baseTexture, palette.get(), animation.get(), alpha,
+					frame, t, blooms, timing));
+				if (bloomPass) {
+					glow = trimAlpha.map(alpha -> BLOOM_TEXTURES.texture(textures, id, baseTexture, palette.get(), animation.get(), alpha,
+						frame, t, blooms, timing, true));
+				}
 			} else {
 				// Passive echoes only: the shared frame of the wearer's group, at whole ticks.
 				int group = EchoBlooms.passiveGroup(id);
 				long tick = (long) Math.floor(t);
 				if (!EchoBlooms.passive(group, tick, timing).isEmpty()) {
-					entry = CustomTrimTextures.cache().getOrBuild(minecraft.getResourceManager(), new CustomTrimTextureCache.EchoPassiveKey(
-						baseTexture, palette.get(), animation.get(), animation.get().frameAt(tick, breathing), group, tick, timing, breathing));
+					CustomTrimTextureCache.EchoPassiveKey passive = new CustomTrimTextureCache.EchoPassiveKey(
+						baseTexture, palette.get(), animation.get(), animation.get().frameAt(tick, breathing), group, tick, timing, breathing);
+					entry = CustomTrimTextures.cache().getOrBuild(minecraft.getResourceManager(), passive);
+					if (bloomPass) {
+						glow = CustomTrimTextures.cache().getOrBuild(minecraft.getResourceManager(),
+							new CustomTrimTextureCache.EchoPassiveGlowKey(passive));
+					}
 				}
 			}
 		}
@@ -178,6 +195,7 @@ public final class EchoingTrims {
 		}
 		entry.ifPresent(e -> collector.submitModel(model, state, poseStack, TrimOverlays.wornRenderType(e.textureLocation()),
 			StyleRenderer.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0xFFFFFFFF, e, outlineColor));
+		glow.ifPresent(g -> ShaderGlow.submit(pass, collector, model, state, poseStack, g.textureLocation(), g, 0xFFFFFF));
 		return true;
 	}
 

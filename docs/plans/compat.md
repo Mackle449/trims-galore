@@ -62,6 +62,13 @@ Use as a test list before release; re-check versions then.
   Still the pack's: a floor of about (5,6,7) at night, a ceiling about 201, bloom, fog, sharpening, vignette. The
   fog floor was measured at night in the overworld; other times, dimensions, pack settings and packs untested. Don't assign our
   core shader to a pack program: Iris then runs the pack's program instead of ours.
+- Styles bloom without the glow flag (2026-11-28; Twinkling sparkles, Gateway, Echoing blooms, Magmatic hot spots; what
+  each pass covers and its strength: architecture.md). Same pack, wide night shot, mean luminance of a stand's screen box
+  without -> with the pass: Twinkling 33.6 -> 49.3, Gateway 19.9 -> 23.5, Echoing 38.1 -> 53.9, Magmatic 38.7 -> 40.0
+  (subtle: only small spots), unstyled control 15.0 -> 15.1. All strengths 0.7 (Gateway 0.7 x 11/15), not yet user
+  tuned. Armor only: held, dropped and framed items don't take the pass (as with glow). Shaders off: no pass submitted;
+  repeat shots differ by 1 per channel on the Gateway stand only (vanilla's block light flicker at its light 11). The
+  client run flagged that as a failure; the check now allows 1, not rerun since. Other packs untested.
 
 ## APIs
 - Fabric `ArmorRenderer` (fabric-rendering-v1) still the armor hook; check the 0.165.x changelog.

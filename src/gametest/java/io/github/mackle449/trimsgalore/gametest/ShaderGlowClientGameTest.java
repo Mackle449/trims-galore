@@ -7,6 +7,7 @@ import io.github.mackle449.trimsgalore.client.render.IrisCompat;
 import io.github.mackle449.trimsgalore.client.render.PixelImage;
 import io.github.mackle449.trimsgalore.client.render.ShaderGlow;
 import io.github.mackle449.trimsgalore.client.render.StyleRenderer;
+import io.github.mackle449.trimsgalore.client.render.echoing.EchoingTrims;
 import io.github.mackle449.trimsgalore.client.render.voided.VoidedPipeline;
 import io.github.mackle449.trimsgalore.client.render.voided.VoidedRenderer;
 import io.github.mackle449.trimsgalore.trim.PaletteSource;
@@ -53,6 +54,10 @@ import net.minecraft.world.level.block.Blocks;
  * Complementary Reimagined). Armor stands at night against a black wall: with shaders off the emissive pass is never
  * submitted and shots with it enabled and disabled are compared; with the pack on, each scene is shot without the pass
  * ("before") and with it ("after", plus stronger values to tune {@link ShaderGlow#STRENGTH}).
+ *
+ * <p>Styles without glow (Twinkling, Gateway, Echoing mid-bloom, Magmatic, plus an unstyled control) get the same
+ * shaders-off checks (nothing submitted, identical shots) and, with the pack on, wide and close shots before and after,
+ * each style submitting its own pass; the glowing groups must submit no style's pass on top of glow's.
  *
  * <p>Voided: standard, special, light recolor, armor-anchored and black stands (a black void shows any lighting left
  * in it) are shot with shaders off and with the pack on, where the world route paints its own star textures (two clock times), plus the hand and the
@@ -120,9 +125,28 @@ public class ShaderGlowClientGameTest implements FabricClientGameTest {
 		new Look("lapis_echoing_glow", TrimMaterials.LAPIS, "echoing", true, false),
 		new Look("amethyst_voided_glow", TrimMaterials.AMETHYST, "voided", true, false));
 
+	/** The styles that bloom under a pack without the glow flag, and an unstyled control. */
+	private static final List<Look> STYLES = List.of(
+		new Look("twinkling", TrimMaterials.EMERALD, "twinkling", false, false),
+		new Look("gateway", TrimMaterials.AMETHYST, "gateway", false, false),
+		new Look("echoing", TrimMaterials.DIAMOND, "echoing", false, false),
+		new Look("magmatic", TrimMaterials.GOLD, "magmatic", false, false),
+		new Look("plain_control", TrimMaterials.REDSTONE, null, false, false));
+	private static final int ECHOING_STAND = 2;
+	/** The style clock for the style shots. */
+	private static final double STYLE_TIME = 200.0;
+	/** The passes only a style without glow submits. */
+	private static final List<ShaderGlow.Part> STYLE_PARTS =
+		List.of(ShaderGlow.Part.SPARKLES, ShaderGlow.Part.HOT_SPOTS, ShaderGlow.Part.BLOOMS);
+
 	/** The shaders-off Voided shots match if at most this many pixels differ, by at most this much per channel. */
 	private static final int NOISE_PIXELS = 32;
 	private static final int NOISE_DELTA = 16;
+	/**
+	 * Shaders-off style shots may differ by this much per channel anywhere: Gateway draws at block light 11, which
+	 * vanilla's lightmap flickers at random every tick.
+	 */
+	private static final int FLICKER_DELTA = 1;
 
 	private static final EquipmentSlot[] SLOTS = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
 
@@ -138,6 +162,7 @@ public class ShaderGlowClientGameTest implements FabricClientGameTest {
 				StyleRenderer.overrideClock(null);
 				ShaderGlow.overrideStrength(null);
 				context.runOnClient(mc -> {
+					EchoingTrims.blooms().clear();
 					setShaders(false);
 					CustomTrimTextures.cache().clear();
 				});
@@ -198,6 +223,16 @@ public class ShaderGlowClientGameTest implements FabricClientGameTest {
 		check(ShaderGlow.submitted() == before, "the pass was submitted with shaders off");
 		notes.add("shaders off: " + (ShaderGlow.submitted() - before) + " passes submitted; enabled vs disabled on the stands: "
 			+ stands(offDisabled, offEnabled).describe());
+		long stylesStart = ShaderGlow.submitted();
+		styleScene(context, world, origin);
+		PixelImage stylesEnabled = shot(context, dir, "off_styles_pass_enabled");
+		ShaderGlow.overrideStrength(0f);
+		context.waitTicks(10);
+		PixelImage stylesDisabled = shot(context, dir, "off_styles_pass_disabled");
+		ShaderGlow.overrideStrength(null);
+		check(ShaderGlow.submitted() == stylesStart, "a style pass was submitted with shaders off");
+		checkSame(stylesDisabled, stylesEnabled, "styles, shaders off, pass disabled vs enabled");
+		StyleRenderer.overrideClock(10.0);
 		long paintsAtStart = VoidedRenderer.projectedPaints();
 		voidedShots(context, world, dir, origin, "off");
 		PixelImage voidedStill = stillShot(context, world, dir, origin, "off_voided_still");
@@ -217,12 +252,16 @@ public class ShaderGlowClientGameTest implements FabricClientGameTest {
 				equip(world, group == 0 ? GROUP_A : GROUP_B);
 				wideCamera(world, origin);
 				context.waitTicks(40);
+				List<Long> styleParts = counts(STYLE_PARTS);
 				packShot(context, dir, "pack_" + name + "_before", 0f);
 				long submitted = ShaderGlow.submitted();
 				packShot(context, dir, "pack_" + name + "_after", null);
 				check(ShaderGlow.submitted() > submitted, name + ": no emissive pass was submitted with the pack on");
 				packShot(context, dir, "pack_" + name + "_strength100", 1f);
+				check(counts(STYLE_PARTS).equals(styleParts), name + ": a glowing trim took a style pass on top of glow's");
 			}
+			stylePackShots(context, world, dir, origin);
+			StyleRenderer.overrideClock(10.0);
 			equip(world, GROUP_A);
 			closeCamera(world, origin, 1);
 			context.waitTicks(40);
@@ -260,7 +299,69 @@ public class ShaderGlowClientGameTest implements FabricClientGameTest {
 		PixelImage offAgain = shot(context, dir, "off_again_groupA");
 		check(ShaderGlow.submitted() == after, "the pass was submitted after shaders were switched off");
 		notes.add("shaders off again vs first off shot on the stands: " + stands(offEnabled, offAgain).describe());
+		styleScene(context, world, origin);
+		PixelImage stylesAgain = shot(context, dir, "off_again_styles");
+		check(ShaderGlow.submitted() == after, "a style pass was submitted after shaders were switched off");
+		checkSame(stylesEnabled, stylesAgain, "styles, shaders off before vs after the pack");
 		notes.add("screenshots in " + dir);
+	}
+
+	/**
+	 * The style stands at {@link #STYLE_TIME}, wide: the Echoing one with a hit and an attack bloom mid-spread (added
+	 * after the equip sounds; the attack's rest time keeps later sounds out).
+	 */
+	private static void styleScene(ClientGameTestContext context, TestSingleplayerContext world, BlockPos origin) {
+		equip(world, STYLES);
+		world.getServer().runCommand("time set midnight");
+		wideCamera(world, origin);
+		StyleRenderer.overrideClock(STYLE_TIME);
+		context.waitTicks(100);
+		int echoing = world.getServer().computeOnServer(server -> {
+			ServerPlayer player = server.getPlayerList().getPlayers().get(0);
+			return player.level().getEntitiesOfClass(ArmorStand.class, player.getBoundingBox().inflate(12),
+				stand -> stand.entityTags().contains("shader_glow_" + ECHOING_STAND)).get(0).getId();
+		});
+		context.runOnClient(mc -> {
+			EchoingTrims.blooms().clear();
+			EchoingTrims.blooms().hit(echoing, STYLE_TIME - 24, 24, 25);
+			EchoingTrims.blooms().attack(echoing, STYLE_TIME - 8);
+		});
+		context.waitTicks(5);
+	}
+
+	/** Pack on: the style stands without the passes and with them, wide and then each style close up. */
+	private void stylePackShots(ClientGameTestContext context, TestSingleplayerContext world, Path dir, BlockPos origin) {
+		styleScene(context, world, origin);
+		context.waitTicks(40);
+		long none = ShaderGlow.submitted();
+		packShot(context, dir, "pack_styles_before", 0f);
+		check(ShaderGlow.submitted() == none, "a pass was submitted at strength 0");
+		List<ShaderGlow.Part> parts = List.of(ShaderGlow.Part.SPARKLES, ShaderGlow.Part.TRIM, ShaderGlow.Part.BLOOMS,
+			ShaderGlow.Part.HOT_SPOTS);
+		List<Long> start = counts(parts);
+		packShot(context, dir, "pack_styles_after", null);
+		List<Long> end = counts(parts);
+		for (int i = 0; i < parts.size(); i++) {
+			check(end.get(i) > start.get(i), STYLES.get(i).name() + ": no " + parts.get(i) + " pass was submitted with the pack on");
+		}
+		for (int i = 0; i < parts.size(); i++) {
+			closeCamera(world, origin, i);
+			context.waitTicks(30);
+			packShot(context, dir, "pack_style_" + STYLES.get(i).name() + "_before", 0f);
+			packShot(context, dir, "pack_style_" + STYLES.get(i).name() + "_after", null);
+		}
+		ShaderGlow.overrideStrength(null);
+	}
+
+	private static List<Long> counts(List<ShaderGlow.Part> parts) {
+		return parts.stream().map(ShaderGlow::submitted).toList();
+	}
+
+	/** Two shaders-off shots that must show the same stands. */
+	private void checkSame(PixelImage a, PixelImage b, String what) {
+		PixelImage.Diff diff = stands(a, b);
+		check(diff.maxChannelDelta() <= FLICKER_DELTA, what + " differ: " + diff.describe());
+		notes.add(what + ": " + diff.describe());
 	}
 
 	/** The moving Voided stands at two clock times (wide), then close-ups of the special and the light one. */

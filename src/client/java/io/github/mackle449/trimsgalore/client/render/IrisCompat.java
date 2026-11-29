@@ -11,7 +11,8 @@ import net.minecraft.util.Util;
  * reflection once. Everything answers "no Iris" when Iris is absent or the API can't be reached.
  *
  * <p>Who asks: Voided draws a CPU-painted portal in the world under a shader pack (Iris replaces mod core shaders
- * there), and glowing worn trims add an emissive pass ({@link ShaderGlow}); both hand their pipeline to the pack here.
+ * there), and the lit parts of worn trims add an emissive pass ({@link ShaderGlow}); both hand their pipeline to the
+ * pack here.
  *
  * <p>{@link #shaderPackInUse} is cached for {@link #RECHECK_NANOS} (about a frame): renderers ask per piece and per
  * item every frame, and a reflective call each time added up with several Voided wearers in view. A pack change reloads
