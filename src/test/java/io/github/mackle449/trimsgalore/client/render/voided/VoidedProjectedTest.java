@@ -10,6 +10,9 @@ import io.github.mackle449.trimsgalore.trim.StyleEffect.EndPortal.Background;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.Arrays;
+import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import javax.imageio.ImageIO;
 import org.junit.jupiter.api.Test;
 
@@ -156,24 +159,52 @@ class VoidedProjectedTest {
 		int[] gray = new int[SIZE * SIZE], colored = new int[SIZE * SIZE];
 		field.paint(VoidedColors.withSettings(colors, 1f, false, 1f, 2, 1, Background.SKY), 0, gray);
 		field.paint(VoidedColors.withSettings(colors, 1f, false, 1f, 2, 1, Background.END_SKY), 0, colored);
-		assertTrue(Arrays.stream(gray).allMatch(c -> ((c >> 16) & 0xFF) == (c & 0xFF) && ((c >> 8) & 0xFF) == (c & 0xFF)));
+		// Every gray texel is a gray painted through the pack's inverse (which isn't gray itself: the pack's fog is blue).
+		Set<Integer> grays = IntStream.rangeClosed(0, 4095)
+			.mapToObj(i -> VoidedPackColor.paint(i / 4095f, i / 4095f, i / 4095f)).collect(Collectors.toSet());
+		assertTrue(Arrays.stream(gray).allMatch(grays::contains));
 		assertFalse(Arrays.equals(gray, colored));
-		// Painted through the pack's curve.
+		// Painted through the pack's inverse.
 		int sample = texture("environment/end_sky.png")[0];
-		assertEquals(VoidedStarField.painted((sample >> 16) & 0xFF), (colored[0] >> 16) & 0xFF, 1.0);
+		int expected = VoidedPackColor.paint(((sample >> 16) & 0xFF) / 255f, ((sample >> 8) & 0xFF) / 255f, (sample & 0xFF) / 255f);
+		assertEquals(expected, colored[0]);
 	}
 
 	@Test
-	void darkColorsArePaintedFarDarkerForThePacksToneCurve() {
-		double before = 0;
-		for (int shown = 0; shown <= 255; shown++) {
-			double paint = VoidedStarField.painted(shown);
-			assertTrue(paint >= before && paint <= 255, "rises with the color: " + shown);
-			assertTrue(shown > 128 || paint <= shown * 0.75, "dark colors are painted darker: " + shown + " as " + paint);
-			before = paint;
+	void theBlackVoidIsThePacksFogAndWhatItCantShowClamps() {
+		assertArrayEquals(new double[] {4.66, 5.51, 7.14}, VoidedPackColor.shown(0, 0, 0), 0.05);
+		assertEquals(0xFF000000, VoidedPackColor.paint(0f, 0f, 0f));
+		assertEquals(0xFFFFFFFF, VoidedPackColor.paint(1f, 1f, 1f));
+		assertEquals(0xFFFFFFFF, VoidedPackColor.paint(1.5f, 2f, 1.5f));
+		assertEquals(201.5, VoidedPackColor.shown(255, 255, 255)[1], 0.5);
+	}
+
+	@Test
+	void paintedColorsShowAsWanted() {
+		int[] values = {10, 16, 23, 40, 64, 96, 140, 180};
+		for (int r : values) {
+			for (int g : values) {
+				for (int b : values) {
+					double[] painted = VoidedPackColor.painted(r, g, b);
+					double[] shown = VoidedPackColor.shown(painted[0], painted[1], painted[2]);
+					boolean reachable = Arrays.stream(painted).allMatch(c -> c > 0.01 && c < 254.99);
+					if (reachable) {
+						assertArrayEquals(new double[] {r, g, b}, shown, 0.5, r + "," + g + "," + b);
+					}
+					if (r == g && g == b) {
+						assertTrue(reachable, "every gray here can be shown: " + r);
+					}
+				}
+			}
 		}
-		assertEquals(0, VoidedStarField.painted(0));
-		assertEquals(2.9, VoidedStarField.painted(10), 1e-9);
-		assertEquals(255, VoidedStarField.painted(255), 1e-9);
+		// Through the table, rounded to whole painted values: the dim sky tints and a light background.
+		for (int[] wanted : new int[][] {{5, 2, 23}, {3, 12, 21}, {16, 19, 20}, {23, 4, 0}, {60, 60, 70}, {180, 175, 160}}) {
+			int argb = VoidedPackColor.paint(wanted[0] / 255f, wanted[1] / 255f, wanted[2] / 255f);
+			double[] shown = VoidedPackColor.shown((argb >> 16) & 0xFF, (argb >> 8) & 0xFF, argb & 0xFF);
+			double[] floor = VoidedPackColor.shown(0, 0, 0);
+			for (int c = 0; c < 3; c++) {
+				assertEquals(Math.max(wanted[c], floor[c]), shown[c], 2.5, Arrays.toString(wanted) + " shows " + Arrays.toString(shown));
+			}
+		}
 	}
 }

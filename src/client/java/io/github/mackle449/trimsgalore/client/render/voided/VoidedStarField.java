@@ -10,7 +10,8 @@ import net.minecraft.util.ARGB;
  * the end portal texture times layer color {@code l - 1}, each layer scaled, rotated, offset and drifting as in the
  * shader. The texture covers one unit of the star coordinate (a screen, before the star scale, which the vertex UVs
  * apply). To repeat seamlessly each layer's rotation and scale is rounded to a whole-number matrix, so angles and sizes
- * are close to vanilla's, not equal. Deterministic. Pure.
+ * are close to vanilla's, not equal. Each color is then painted so the shader pack shows it as it is
+ * ({@link VoidedPackColor}). Deterministic.
  *
  * <p>Painting is cheap because only lit star texels are drawn: their places are worked out once, and a layer's drift is
  * a whole-texel shift of them.
@@ -18,24 +19,11 @@ import net.minecraft.util.ARGB;
 final class VoidedStarField {
 	/** The painted texture's side (a power of two). */
 	static final int SIZE = 512;
-	/**
-	 * {@code {color wanted on screen, value to paint}} (0-255), straight lines between: Complementary raises the emissive
-	 * entity program's color to 1.5, takes it as linear light and tone maps it, which brightens dark colors (by
-	 * calculation a 10 painted as is would show as about 60). Calculated for its default tone settings on grays; nothing
-	 * above 206 can be shown. <b>In game it takes too much off the darks</b> (client run 2026-11-28): dim background
-	 * tints and faint stars come out nearly black.
-	 */
-	static final double[][] PACK_CURVE = {
-		{0, 0}, {2, 0.3}, {4, 0.8}, {6, 1.5}, {10, 2.9}, {14, 4.4}, {20, 6.9}, {28, 10.7}, {38, 16.1}, {50, 23.5},
-		{64, 32.8}, {90, 51.8}, {128, 89.8}, {150, 119}, {170, 155}, {185, 191}, {200, 234}, {206, 255}, {255, 255}};
 	/** Star texels no brighter than this (0-255, strongest channel) are left out: too faint to show. */
 	static final int FAINT = 8;
 
 	private static final int MASK = SIZE - 1;
 	private static final int SHIFT = Integer.numberOfTrailingZeros(SIZE);
-	/** {@link #painted} for 4096 steps of a color channel. */
-	private static final int[] OUTPUT = output();
-
 	/**
 	 * One star layer: the whole-number matrix {@code [[a, -b], [b, a]]} from texture coordinate to star texture
 	 * coordinate, and the lit texels at offset zero ({@code at} = texel index, {@code star} = index into the lit colors).
@@ -177,7 +165,7 @@ final class VoidedStarField {
 			}
 		}
 		for (int i = 0; i < SIZE * SIZE; i++) {
-			out[i] = 0xFF000000 | out(sum[i * 3]) << 16 | out(sum[i * 3 + 1]) << 8 | out(sum[i * 3 + 2]);
+			out[i] = VoidedPackColor.paint(sum[i * 3], sum[i * 3 + 1], sum[i * 3 + 2]);
 		}
 	}
 
@@ -197,27 +185,5 @@ final class VoidedStarField {
 				sum[to + 2] = b * colors[2];
 			}
 		}
-	}
-
-	private static int out(float v) {
-		return OUTPUT[(int) (Math.min(v, 1f) * (OUTPUT.length - 1) + 0.5f)];
-	}
-
-	/** The value to paint (0-255) for a color channel meant to show as {@code shown} (0-255): {@link #PACK_CURVE}. */
-	static double painted(double shown) {
-		int i = 1;
-		while (i < PACK_CURVE.length - 1 && PACK_CURVE[i][0] < shown) {
-			i++;
-		}
-		double[] a = PACK_CURVE[i - 1], b = PACK_CURVE[i];
-		return a[1] + (b[1] - a[1]) * Math.clamp((shown - a[0]) / (b[0] - a[0]), 0.0, 1.0);
-	}
-
-	private static int[] output() {
-		int[] table = new int[4096];
-		for (int i = 0; i < table.length; i++) {
-			table[i] = (int) Math.round(painted(i * 255.0 / (table.length - 1)));
-		}
-		return table;
 	}
 }

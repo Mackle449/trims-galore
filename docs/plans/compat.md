@@ -51,14 +51,16 @@ Use as a test list before release; re-check versions then.
   real shader (see architecture.md). Seen in the shader client run: stars on worn armor and the held item, the real
   shader on GUI icons. First version looked pale and lit (user review 2026-11-28): Iris blends
   `gbuffers_spidereyes` additively by default (`ProgramId.SpiderEyes`), so the armor's color showed through; it writes
-  color only, so the armor's `colortex6` data also drove reflections and SSAO there; and `color^1.5` is tone mapped as
-  linear light (by calculation a painted 10 would show as ~59; `VoidedStarField.PACK_CURVE`, worked out for default tone settings). A
+  color only, so the armor's `colortex6` data also drove reflections and SSAO there; and the painted colors were not
+  adjusted for the pack's tone mapping. A
   white pass through `gbuffers_textured` alone underneath blew the void out white; with the black clear pass through
   `gbuffers_armor_glint` added (seen in the third client run) the void is flat and dark, the same on every face.
-  **Open:** it is now darker than without shaders (Voided pixels, sky only: about (5,6,7) against e.g. (5,2,23)), so
-  the background tint and faint stars are mostly lost, the special look's most: `PACK_CURVE` takes too much off the
-  darks. Still the pack's: bloom, fog, sharpening,
-  vignette; brightest stars cap near 206/255. Other packs untested. Don't assign our
+  Colors (fourth run): the first curve left everything near black because `composite1` gamma-decodes (^2.2) after
+  the eyes program's ^1.5, so linear light is painted^3.3. `VoidedPackColor` inverts that whole chain; void pixel
+  means, shaders off vs pack: special close-up (4,10,19) vs (7,12,21), light close-up (32,34,34) vs (29,31,31);
+  the wide sky-only shot runs darker (special (3,12,20) vs (5,7,14), light (17,20,21) vs (13,16,17)).
+  Still the pack's: a floor of about (5,6,7) at night, a ceiling about 201, bloom, fog, sharpening, vignette. The
+  fog floor was measured at night in the overworld; other times, dimensions, pack settings and packs untested. Don't assign our
   core shader to a pack program: Iris then runs the pack's program instead of ours.
 
 ## APIs
