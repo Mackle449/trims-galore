@@ -28,17 +28,18 @@ Friends' playtest: CurseForge profile with a creative workshop world + survival 
 - 2026-11-28 (user, hours report v2 https://claude.ai/artifact/5MumQvR5jmP5ZTjZkMMYhE) #142 recipes never knowledge-
   gated; station use 9, tuner use 10, styles 6, glow 4 stay; `requireKnowledge` config (false = no gates; recipe
   pages stay hidden until chapters unlock). #143 tuner Advanced with style None = 3D viewer only. #144 glow blooms under Iris packs (additive
-  emissive pass, ShaderGlow.STRENGTH 0.7; dev `-Pshaders` = Sodium+Iris+Complementary). Zip predates #141.
+  emissive pass, ShaderGlow.STRENGTH 0.7; dev `-Pshaders` = Sodium+Iris+Complementary). #146 Voided under packs:
+  CPU-projected flat void (3 opaque passes, VoidedPackColor calibrated to Complementary night); GUI = real shader.
+  Zip predates #141.
 ## Next
-1. Lunar crash (Twinkling stand + helmet; 'Jurassic splash potion'): need crash logs. Zip: `curseforge/.../Trims
-   Galore Playtest/Trims Galore Playtest.zip`. Black client frames were the PC (restart fixed).
-2. #145 compat plan + trailer look. Worker voided-iris: projected portal under packs (Voided black under
-   Complementary today). In-game checks of unseen work (Museum tg_checklist). JEI later. Workbench v224: https://claude.ai/artifact/GYzpwdBMmn2zx4cJGn34gx
+1. Lunar crash (Twinkling stand + helmet; 'Jurassic splash potion'): need crash logs. Zip: `.../Playtest.zip`.
+2. #145 compat plan + trailer look. Unseen under packs: Voided day/Nether/End, scale/speed/anchor, tuner
+   3D preview. In-game checks of unseen work (Museum tg_checklist). JEI later. Workbench v224: https://claude.ai/artifact/GYzpwdBMmn2zx4cJGn34gx
 3. Voided star blend (lighten/darken/mix + strength) + palette-shade backgrounds: workbench v228, awaiting user OK.
    Client rerun of VoidedClientGameTest due; in-game check dust-icon sparkles (special/random/under, #133).
 4. Trailer kit: https://claude.ai/artifact/VbZj8Rhg3Y3KykwfPaC2xy. Stretch: dyeables, drawn template icon, Gateway align.
 ## Gotchas / don'ts
 - See `docs/claude/architecture.md` (data, wire ids, mixins, tests; <= 80 lines). Client GameTest screenshots live
-  in the worker's worktree (removed at merge): review first.
+  in the worker's worktree (removed at merge): review first; copy shots out of build/ before rebuilding.
 - GitHub: push/gh need `GH_TOKEN=$(gh auth token -u Mackle449)` (account mismatch); plain `git fetch` too
   (`git -c credential.helper= -c "credential.helper=!gh auth git-credential" fetch`), or `ship merge` can't re-park.
