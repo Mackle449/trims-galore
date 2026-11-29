@@ -40,7 +40,7 @@ Use as a test list before release; re-check versions then.
 ## Shader packs (2026-11-28; Iris 1.11.7, Sodium 0.9.2, Complementary Reimagined r5.10, MC 26.3)
 - Glow item: built, **look unverified** (`ShaderGlow`, see architecture.md). Two client runs failed to shoot it: a wrong
   Iris shadow program name (fixed), then the client closed 12 s into the test. Next: `./gradlew runClientGameTest
-  -Pshaders` (screenshots in `build/run/clientGameTest/shader-screenshots/`), then tune `ShaderGlow.STRENGTH` (0.35).
+  -Pshaders` (screenshots in `build/run/clientGameTest/shader-screenshots/`), `ShaderGlow.STRENGTH` = 0.7 (user, 2026-11-28, from the screenshots).
 - What Complementary treats as emissive on entities (from its sources): `emission` from IPBR entity/item ids, or
   LabPBR specular maps (pack setting); its "Glowing Armor Trims" option (off by default) covers only item ids
   `trim_<vanilla material>` (our trims report `trim_custom`). Bloom is whole-image, so brighter pixels bloom more.

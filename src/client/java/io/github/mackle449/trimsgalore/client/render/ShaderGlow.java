@@ -37,7 +37,7 @@ import net.minecraft.util.ARGB;
  */
 public final class ShaderGlow {
 	/** How much of the trim's own color the pass adds, 0..1: the one strength knob. */
-	public static final float STRENGTH = 0.35f;
+	public static final float STRENGTH = 0.7f;
 
 	private static volatile Float strengthOverride;
 	private static long submitted;
