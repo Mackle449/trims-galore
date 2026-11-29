@@ -114,6 +114,35 @@ public final class LavaShading {
 		return out;
 	}
 
+	/** Source values up to this are not hot (the shader-pack pass leaves them alone). */
+	public static final float HOT_FROM = 0.25f;
+	/** Source values from this on are fully hot: about 12% of vanilla's flowing lava (30% with the ramp; user, 2026-11-28: more hot spots). */
+	public static final float HOT_FULL = 0.4f;
+
+	/** How hot field value {@code v} is, 0..1: a ramp from {@link #HOT_FROM} to {@link #HOT_FULL}. */
+	public static float hotness(float v) {
+		return Math.clamp((v - HOT_FROM) / (HOT_FULL - HOT_FROM), 0f, 1f);
+	}
+
+	/**
+	 * The hot spots of a recolored frame ({@link #recolor} of the same animation frame): its colors, with each trim
+	 * pixel's alpha scaled by the {@link #hotness} of its source value; everything else is fully transparent. The source
+	 * decides, not the shade drawn, so a palette or shade range never widens the spots.
+	 */
+	public static int[] hotSpots(int[] recolored, int width, int height, LavaAnimation animation, int frame) {
+		int[] out = new int[recolored.length];
+		for (int y = 0; y < height; y++) {
+			for (int x = 0; x < width; x++) {
+				int i = y * width + x;
+				int alpha = Math.round((recolored[i] >>> 24) * hotness(animation.value(frame, x, y)));
+				if (alpha > 0) {
+					out[i] = (alpha << 24) | (recolored[i] & 0xFFFFFF);
+				}
+			}
+		}
+		return out;
+	}
+
 	/** The palette shade of field value {@code v}: {@code shadeAt(palette, shadeIndex(v, range))}. */
 	public static int shade(TrimPalette palette, float v, Range range) {
 		return shadeAt(palette, shadeIndex(v, range));

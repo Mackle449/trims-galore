@@ -110,7 +110,8 @@ public final class TrimOverlays {
 
 	/**
 	 * As above with the trim layer's packed light: a mask that is not {@link OverlayMask#fullBright} (twinkling
-	 * {@code glow} off) takes it instead of full-bright.
+	 * {@code glow} off) takes it instead of full-bright. Under a shader pack, twinkling sparkles then draw again in the
+	 * emissive pass ({@link ShaderGlow}).
 	 */
 	@SuppressWarnings({"unchecked", "rawtypes"})
 	public static void submitWorn(OrderedSubmitNodeCollector collector, Model model, Object state, PoseStack poseStack,
@@ -135,7 +136,13 @@ public final class TrimOverlays {
 			return;
 		}
 		RenderType renderType = wornRenderType(entry.get().textureLocation());
+		int tint = color(mask.get(), trim.style(), trim.params(), palette.get());
 		collector.submitModel(model, state, poseStack, renderType, mask.get().fullBright() ? StyleRenderer.FULL_BRIGHT : packedLight,
-			OverlayTexture.NO_OVERLAY, color(mask.get(), trim.style(), trim.params(), palette.get()), entry.get(), outlineColor);
+			OverlayTexture.NO_OVERLAY, tint, entry.get(), outlineColor);
+		// The same frame is the sparkle mask of the shader-pack pass: it adds over the sparkles only.
+		ShaderGlow.Pass pass = ShaderGlow.passNow(trim);
+		if (pass.part() == ShaderGlow.Part.SPARKLES) {
+			ShaderGlow.submit(pass, collector, model, state, poseStack, entry.get().textureLocation(), entry.get(), tint);
+		}
 	}
 }

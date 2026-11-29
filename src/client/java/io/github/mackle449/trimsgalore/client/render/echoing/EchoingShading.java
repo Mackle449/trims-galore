@@ -159,6 +159,29 @@ public final class EchoingShading {
 		return Math.clamp(Math.round(a * 255), 0, 255);
 	}
 
+	/**
+	 * The blooms alone (the shader-pack pass): trim texels the field reaches take the bloom color at alpha = bloom
+	 * strength (scaled by the trim alpha), so the pass fades with the bloom; specks and the base are left out.
+	 */
+	public static int[] paintBloomGlow(int[] trimAlpha, int width, int height, Shades shades, EchoingAnimation animation, int frame,
+		Field field, int bloomShade) {
+		int[] out = new int[trimAlpha.length];
+		for (int y = 0; y < height; y++) {
+			for (int x = 0; x < width; x++) {
+				int i = y * width + x;
+				if (trimAlpha[i] == 0) {
+					continue;
+				}
+				double b = Math.clamp(field.at(x, y), 0.0, 1.0);
+				int a = alpha(b) * trimAlpha[i] / 255;
+				if (a > 0) {
+					out[i] = a << 24 | (bloomColor(shades, animation.index(frame, x, y), b, bloomShade) & 0xFFFFFF);
+				}
+			}
+		}
+		return out;
+	}
+
 	/** The lit base frame: trim texels (alpha != 0) take {@link #base} with their alpha; others are transparent. */
 	public static int[] paintBase(int[] trimAlpha, int width, int height, Shades shades, EchoingAnimation animation, int frame) {
 		int[] out = new int[trimAlpha.length];

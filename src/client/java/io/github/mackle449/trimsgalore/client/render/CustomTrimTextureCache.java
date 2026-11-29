@@ -32,7 +32,7 @@ import net.minecraft.server.packs.resources.ResourceManager;
 /**
  * LRU cache of runtime trim textures: custom ({@code PaletteSource.Colors}) palettes, dust icons and every animated
  * style ({@link PulseKey}, {@link OverlayKey}, {@link LavaKey}, {@link EchoKey}, {@link EchoPassiveKey},
- * {@link SlimeKey}). Vanilla's {@link PalettedTextureManager} only knows resource-pack palettes and never frees atlas
+ * {@link SlimeKey}; under a shader pack also the pass masks {@link LavaGlowKey} and {@link EchoPassiveGlowKey}). Vanilla's {@link PalettedTextureManager} only knows resource-pack palettes and never frees atlas
  * slots, so each gets a {@link DynamicTexture}, retired on eviction or {@link #clear()} and released by the next
  * {@link #releaseRetired()}: a draw submitted earlier in the frame still names its id, so a texture is never closed,
  * nor its id reused, until the frame is over.
@@ -68,7 +68,8 @@ public final class CustomTrimTextureCache {
 	}
 
 	/** Anything the cache can build a texture for; every key names the base texture it is derived from. */
-	public sealed interface TextureKey permits Key, PulseKey, OverlayKey, LavaKey, EchoKey, EchoPassiveKey, SlimeKey {
+	public sealed interface TextureKey permits Key, PulseKey, OverlayKey, LavaKey, LavaGlowKey, EchoKey, EchoPassiveKey,
+		EchoPassiveGlowKey, SlimeKey {
 		Identifier baseTexture();
 
 		/**
@@ -128,6 +129,19 @@ public final class CustomTrimTextureCache {
 		}
 	}
 
+	/** The hot spots of one lava frame, for the shader-pack pass ({@link LavaShading#hotSpots} of {@code lava}'s picture). */
+	public record LavaGlowKey(LavaKey lava) implements TextureKey {
+		@Override
+		public Identifier baseTexture() {
+			return lava.baseTexture();
+		}
+
+		@Override
+		public LavaGlowKey stream() {
+			return new LavaGlowKey(lava.stream());
+		}
+	}
+
 	/**
 	 * One frame of an Echoing trim over {@code baseTexture}'s trim pixels: the lit base ({@code glow} false: the sculk
 	 * ranks mapped onto {@code palette}, base alpha kept) or the shared full-bright speck overlay ({@code glow} true:
@@ -163,6 +177,19 @@ public final class CustomTrimTextureCache {
 		@Override
 		public EchoPassiveKey stream() {
 			return new EchoPassiveKey(baseTexture, palette, animation, 0, group, 0, timing, speed);
+		}
+	}
+
+	/** The echoes alone of one passive group frame, for the shader-pack pass ({@link EchoingShading#paintBloomGlow}). */
+	public record EchoPassiveGlowKey(EchoPassiveKey echo) implements TextureKey {
+		@Override
+		public Identifier baseTexture() {
+			return echo.baseTexture();
+		}
+
+		@Override
+		public EchoPassiveGlowKey stream() {
+			return new EchoPassiveGlowKey(echo.stream());
 		}
 	}
 
@@ -462,8 +489,11 @@ public final class CustomTrimTextureCache {
 			case PulseKey k -> paletted(resources, k.baseTexture(), base, k.palette(), k.kind());
 			case OverlayKey k -> overlayPixels(resources, base, k);
 			case LavaKey k -> lavaPixels(base, k);
+			case LavaGlowKey k -> LavaShading.hotSpots(lavaPixels(base, k.lava()), base.width, base.height, k.lava().animation(),
+				k.lava().frame());
 			case EchoKey k -> echoPixels(base, k);
 			case EchoPassiveKey k -> echoPassivePixels(base, k);
+			case EchoPassiveGlowKey k -> echoPassiveGlowPixels(base, k.echo());
 			case SlimeKey k -> slimePixels(resources, base, k);
 		};
 	}
@@ -554,6 +584,15 @@ public final class CustomTrimTextureCache {
 		List<EchoBlooms.Bloom> passive = EchoBlooms.passive(key.group(), key.tick(), key.timing());
 		return EchoingShading.paintOverlay(base.alpha().alpha(), w, h, EchoingShading.shades(key.palette()), key.animation(), key.frame(),
 			(x, y) -> EchoBlooms.field(passive, x, y, w, h, key.tick(), key.timing()), key.timing().bloomShade());
+	}
+
+	/** That group's passive echoes alone, as {@link #echoPassivePixels} blooms them. */
+	private static int[] echoPassiveGlowPixels(TrimBase base, EchoPassiveKey key) {
+		int w = base.width;
+		int h = base.height;
+		List<EchoBlooms.Bloom> passive = EchoBlooms.passive(key.group(), key.tick(), key.timing());
+		return EchoingShading.paintBloomGlow(base.alpha().alpha(), w, h, EchoingShading.shades(key.palette()), key.animation(),
+			key.frame(), (x, y) -> EchoBlooms.field(passive, x, y, w, h, key.tick(), key.timing()), key.timing().bloomShade());
 	}
 
 	/** A Slime frame: each texel's own shade (base palette index, or dust-icon rank) mixed into the scrolling gradient. */
