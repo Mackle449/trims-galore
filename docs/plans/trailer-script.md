@@ -29,3 +29,8 @@ plus the logo. Cut ON the beat; actions (click, grind hit, trim applying) land o
 - Hands and GUI visible: first-person screen capture at GUI scale 3-4, slightly slowed cursor movements.
 - Pick the track first, then lay a beat grid in the editor and cut to it; record extra length on every action.
 - Teasers: bars 5-12 (mixing), 14-18 (styles), 19-25 (tuner + station) each stand alone.
+
+## Look (user, 2026-11-28)
+- Basic shader pack (Complementary Reimagined) for lighting; glowing trims bloom under it (#144, strength 0.7).
+  Voided draws solid black under Complementary: film Voided shots with shaders off.
+- Tools: Flashback (keyframed camera) for orbit/hero shots, OBS for GUI shots; edited by hand in CapCut Pro.

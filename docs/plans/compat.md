@@ -50,3 +50,22 @@ Use as a test list before release; re-check versions then.
 ## APIs
 - Fabric `ArmorRenderer` (fabric-rendering-v1) still the armor hook; check the 0.165.x changelog.
 - No trim API beyond vanilla registries; Simple Trims (1.20.1) is stale.
+
+## Compat plan: shaders and performance mods (user, 2026-11-28; unscheduled)
+Goal: every style looks right (or degrades on purpose) with Iris shader packs and the common performance mods.
+All integrations optional (compileOnly / soft checks); Fabric API stays the only required dependency.
+1. Audit (read-only): every render path that needs a custom shader/pipeline (VoidedPipeline, the patched
+   end_portal shader, any `RenderType.create` with a custom program) or a mixin target these mods replace
+   (`EquipmentLayerRendererMixin` ordinals, item quads, GUI item rendering). Output: path -> risk -> fix.
+2. Compat dev run: a separate Gradle run config (not the release build) with Sodium, Iris + one common pack
+   (Complementary Reimagined or BSL), ModernFix (`dynamic_resources`, `faster_texture_stitching`), ImmediatelyFast,
+   Entity Texture Features / Entity Model Features, Entity Culling, via `modLocalRuntime`.
+3. Fixes:
+   - Voided under a shader pack: detect via the Iris API (`isShaderPackInUse`) and draw a baked animated texture
+     through the normal trim path (like the other styles). Close to the real look, not identical (the pack lights it).
+     Under Complementary it currently draws solid black (see Shader packs); trailer: film Voided with shaders off.
+   - Glow under shaders: done (#144; see Shader packs above): additive emissive pass under a pack, strength 0.7.
+   - Whatever the matrix finds (ModernFix texture reloads, ImmediatelyFast batching of our item quads, ETF trim
+     layer replacement).
+4. One test pass: every style (incl. special, designs, glow) x each mod, side-by-side screenshots; record results
+   in this file. Lunar Client is closed source: test only via player reports.
