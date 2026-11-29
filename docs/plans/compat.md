@@ -45,7 +45,13 @@ Use as a test list before release; re-check versions then.
   LabPBR specular maps (pack setting); its "Glowing Armor Trims" option (off by default) covers only item ids
   `trim_<vanilla material>` (our trims report `trim_custom`). Bloom is whole-image, so brighter pixels bloom more.
   `gbuffers_spidereyes` writes unlit color^1.5 (boost only on endermen and wardens).
-- Voided: **solid black** on armor under this pack (the vanilla `END_PORTAL` fallback shows no stars). Not fixed.
+- Voided: was **solid black** on armor: our fallback drew vanilla's `END_PORTAL` (position-only vertices), which Iris
+  maps to `gbuffers_block`; that program multiplies by a vertex color it never got (GL default 0). Fixed 2026-11-28
+  (user picked it): in the world a screen-projected, CPU-painted portal through `gbuffers_spidereyes`, in the GUI our
+  real shader (see architecture.md). Seen in the shader client run: stars on worn armor and the held item, the real
+  shader on GUI icons. The world look is paler than without shaders (dark parts lifted: the `1/1.5` pre-compensation,
+  `VoidedStarField.PACK_GAMMA`, plus the pack's tone mapping): not tuned yet. Other packs untested. Don't assign our
+  core shader to a pack program: Iris then runs the pack's program instead of ours.
 
 ## APIs
 - Fabric `ArmorRenderer` (fabric-rendering-v1) still the armor hook; check the 0.165.x changelog.

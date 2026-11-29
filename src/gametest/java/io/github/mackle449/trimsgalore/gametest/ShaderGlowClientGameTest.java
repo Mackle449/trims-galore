@@ -7,9 +7,13 @@ import io.github.mackle449.trimsgalore.client.render.IrisCompat;
 import io.github.mackle449.trimsgalore.client.render.PixelImage;
 import io.github.mackle449.trimsgalore.client.render.ShaderGlow;
 import io.github.mackle449.trimsgalore.client.render.StyleRenderer;
+import io.github.mackle449.trimsgalore.client.render.voided.VoidedPipeline;
+import io.github.mackle449.trimsgalore.client.render.voided.VoidedRenderer;
 import io.github.mackle449.trimsgalore.trim.PaletteSource;
 import io.github.mackle449.trimsgalore.trim.PatternSource;
+import io.github.mackle449.trimsgalore.trim.StyleParams;
 import io.github.mackle449.trimsgalore.trim.TrimDesign;
+import io.github.mackle449.trimsgalore.trim.TrimPalette;
 import io.github.mackle449.trimsgalore.trim.TrimStyle;
 import io.github.mackle449.trimsgalore.trim.TrimsGaloreComponents;
 import io.github.mackle449.trimsgalore.trim.TrimsGaloreTrim;
@@ -22,12 +26,15 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.TreeMap;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.screenshot.TestScreenshotOptions;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.CloudStatus;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
@@ -45,15 +52,55 @@ import net.minecraft.world.level.block.Blocks;
  * Glowing trims under a shader pack, run alone by {@code ./gradlew runClientGameTest -Pshaders} (Sodium + Iris +
  * Complementary Reimagined). Armor stands at night against a black wall: with shaders off the emissive pass is never
  * submitted and shots with it enabled and disabled are compared; with the pack on, each scene is shot without the pass
- * ("before") and with it ("after", plus stronger values to tune {@link ShaderGlow#STRENGTH}). Screenshots go to
- * {@code shader-screenshots/}. Iris is reached by reflection: it is not a compile dependency.
+ * ("before") and with it ("after", plus stronger values to tune {@link ShaderGlow#STRENGTH}).
+ *
+ * <p>Voided: standard, special, light recolor and armor-anchored stands (and an unstyled one) are shot with shaders off
+ * and with the pack on, where the world route paints its own star textures (two clock times), plus the hand and the
+ * inventory. With only the sky drawn (it doesn't move), the shaders-off shot before the pack and the one after it must
+ * be identical, and nothing may be painted while shaders are off. Screenshots go to {@code shader-screenshots/}. Iris is reached by
+ * reflection: it is not a compile dependency.
  */
 public class ShaderGlowClientGameTest implements FabricClientGameTest {
 	/** Set by build.gradle under {@code -Pshaders}: the shader pack zip to load. */
 	static final String PACK_PROPERTY = "trimsgalore.shaderpack";
 
-	/** One armor stand: its trim's material, style (null = none), glow, and whether it wears a drawn design. */
-	private record Look(String name, ResourceKey<TrimMaterial> material, String style, boolean glow, boolean design) {
+	/**
+	 * One armor stand: its trim's material, style (null = none), glow, whether it wears a drawn design, a palette used
+	 * instead of the material's (null = the material's) and style params (null = none).
+	 */
+	private record Look(String name, ResourceKey<TrimMaterial> material, String style, boolean glow, boolean design,
+		PaletteSource palette, StyleParams params) {
+		private Look(String name, ResourceKey<TrimMaterial> material, String style, boolean glow, boolean design) {
+			this(name, material, style, glow, design, null, null);
+		}
+	}
+
+	/** A pale recolor, so the sky behind the stars (the farthest shade) is light. */
+	private static final PaletteSource LIGHT = new PaletteSource.Colors(TrimPalette.of(
+		0xFFFFFFFF, 0xFFFFF4D8, 0xFFFFE8C0, 0xFFF8E0C8, 0xFFF0E0E0, 0xFFE8E8F0, 0xFFE0F0F8, 0xFFE8F8FF));
+
+	/**
+	 * The Voided stands, moving or still (for shots compared pixel by pixel): still draws no star layers (first above
+	 * last), because {@code star_speed} can't be 0 (the style clamps it to 0.1) and the shader's time can't be pinned.
+	 */
+	private static List<Look> voided(boolean still) {
+		StyleParams plain = still ? params("layer_min", 15, "layer_max", 1) : null;
+		StyleParams armor = still ? params("layer_min", 15, "layer_max", 1, "anchor", "armor") : params("anchor", "armor");
+		return List.of(
+			new Look("voided_standard", TrimMaterials.AMETHYST, "voided", false, false, null, plain),
+			new Look("voided_special", TrimMaterials.AMETHYST, "voided", false, false, new PaletteSource.None(), plain),
+			new Look("voided_light", TrimMaterials.QUARTZ, "voided", false, false, LIGHT, plain),
+			new Look("voided_gold_armor_anchor", TrimMaterials.GOLD, "voided", false, false, null, armor),
+			new Look("amethyst_unstyled", TrimMaterials.AMETHYST, null, false, false));
+	}
+
+	private static StyleParams params(Object... pairs) {
+		TreeMap<String, StyleParams.Value> out = new TreeMap<>();
+		for (int i = 0; i < pairs.length; i += 2) {
+			out.put((String) pairs[i], pairs[i + 1] instanceof String t
+				? new StyleParams.Value.Text(t) : new StyleParams.Value.Num(((Number) pairs[i + 1]).doubleValue()));
+		}
+		return new StyleParams(out);
 	}
 
 	private static final List<Look> GROUP_A = List.of(
@@ -143,6 +190,10 @@ public class ShaderGlowClientGameTest implements FabricClientGameTest {
 		check(ShaderGlow.submitted() == before, "the pass was submitted with shaders off");
 		notes.add("shaders off: " + (ShaderGlow.submitted() - before) + " passes submitted; enabled vs disabled on the stands: "
 			+ stands(offDisabled, offEnabled).describe());
+		long paintsAtStart = VoidedRenderer.projectedPaints();
+		voidedShots(context, world, dir, origin, "off");
+		PixelImage voidedStill = stillShot(context, world, dir, origin, "off_voided_still");
+		check(VoidedRenderer.projectedPaints() == paintsAtStart, "Voided painted a star texture with shaders off");
 
 		// ---- pack on ----
 		installPack(context);
@@ -169,11 +220,25 @@ public class ShaderGlowClientGameTest implements FabricClientGameTest {
 			packShot(context, dir, "pack_pulsing_after", null);
 			packShot(context, dir, "pack_pulsing_strength070", 0.7f);
 			packShot(context, dir, "pack_pulsing_strength100", 1f);
+			ShaderGlow.overrideStrength(null);
+
+			// ---- Voided: the projected route in the world, the real shader in the GUI ----
+			long paints = VoidedRenderer.projectedPaints();
+			voidedShots(context, world, dir, origin, "pack");
+			check(VoidedRenderer.projectedPaints() > paints, "no Voided star texture was painted with the pack on");
+			check(context.computeOnClient(mc -> VoidedPipeline.ensureCompiled()), "the Voided pipeline did not compile with the pack on");
+			handAndInventory(context, world, dir, origin);
 		}
 
 		// ---- shaders off again ----
 		ShaderGlow.overrideStrength(null);
 		context.runOnClient(mc -> setShaders(false));
+		long paintsOff = VoidedRenderer.projectedPaints();
+		PixelImage voidedStillAgain = stillShot(context, world, dir, origin, "off_again_voided_still");
+		PixelImage.Diff voidedDiff = stands(voidedStill, voidedStillAgain);
+		check(voidedDiff.identical(), "Voided with shaders off differs after using the pack: " + voidedDiff.describe());
+		check(VoidedRenderer.projectedPaints() == paintsOff, "Voided painted a star texture after shaders were switched off");
+		notes.add("Voided, shaders off before vs after the pack: " + voidedDiff.describe());
 		wideCamera(world, origin);
 		equip(world, GROUP_A);
 		context.waitTicks(100);
@@ -182,6 +247,69 @@ public class ShaderGlowClientGameTest implements FabricClientGameTest {
 		check(ShaderGlow.submitted() == after, "the pass was submitted after shaders were switched off");
 		notes.add("shaders off again vs first off shot on the stands: " + stands(offEnabled, offAgain).describe());
 		notes.add("screenshots in " + dir);
+	}
+
+	/** The moving Voided stands at two clock times (wide), then close-ups of the special and the light one. */
+	private static void voidedShots(ClientGameTestContext context, TestSingleplayerContext world, Path dir, BlockPos origin,
+		String prefix) {
+		equip(world, voided(false));
+		world.getServer().runCommand("time set midnight");
+		wideCamera(world, origin);
+		StyleRenderer.overrideClock(10.0);
+		context.waitTicks(100);
+		shot(context, dir, prefix + "_voided_t0");
+		StyleRenderer.overrideClock(4010.0);
+		context.waitTicks(40);
+		shot(context, dir, prefix + "_voided_t1");
+		StyleRenderer.overrideClock(10.0);
+		for (int stand : new int[] {1, 2}) {
+			closeCamera(world, origin, stand);
+			context.waitTicks(40);
+			shot(context, dir, prefix + "_voided_close_" + voided(false).get(stand).name());
+		}
+	}
+
+	/** The wide shot of the still Voided stands, at the same time of night each time. */
+	private static PixelImage stillShot(ClientGameTestContext context, TestSingleplayerContext world, Path dir, BlockPos origin,
+		String name) {
+		equip(world, voided(true));
+		world.getServer().runCommand("time set midnight");
+		wideCamera(world, origin);
+		StyleRenderer.overrideClock(10.0);
+		context.waitTicks(120);
+		world.getServer().runCommand("time set midnight");
+		context.waitTicks(5);
+		return shot(context, dir, name);
+	}
+
+	/** A special Voided chestplate in the first-person hand (world route) and in the inventory (GUI route), pack on. */
+	private static void handAndInventory(ClientGameTestContext context, TestSingleplayerContext world, Path dir, BlockPos origin) {
+		world.getServer().runCommand("gamemode creative @p");
+		world.getServer().runOnServer(server -> {
+			ServerPlayer player = server.getPlayerList().getPlayers().get(0);
+			var voided = server.registryAccess().lookupOrThrow(TrimStyle.KEY)
+				.getOrThrow(ResourceKey.create(TrimStyle.KEY, TrimsGalore.id("voided")));
+			var silence = server.registryAccess().lookupOrThrow(Registries.TRIM_PATTERN).getOrThrow(TrimPatterns.SILENCE);
+			ItemStack chestplate = new ItemStack(Items.IRON_CHESTPLATE);
+			chestplate.set(TrimsGaloreComponents.TRIM,
+				new TrimsGaloreTrim(silence, new PaletteSource.None(), Optional.of(voided)));
+			player.getInventory().setSelectedSlot(0);
+			player.getInventory().setItem(0, chestplate.copy());
+			player.getInventory().setItem(9, chestplate.copy());
+			player.setItemSlot(EquipmentSlot.CHEST, chestplate.copy());
+		});
+		wideCamera(world, origin);
+		context.runOnClient(mc -> mc.gui.hud.toggle());
+		context.waitTicks(40);
+		shot(context, dir, "pack_voided_hand");
+		context.setScreen(() -> new InventoryScreen(Minecraft.getInstance().player));
+		context.getInput().setCursorPos(2, 2);
+		context.waitTicks(20);
+		shot(context, dir, "pack_voided_inventory");
+		context.setScreen(() -> null);
+		context.runOnClient(mc -> mc.gui.hud.toggle());
+		world.getServer().runOnServer(server -> server.getPlayerList().getPlayers().get(0).getInventory().clearContent());
+		world.getServer().runCommand("gamemode spectator @p");
 	}
 
 	private void check(boolean ok, String failure) {
@@ -234,8 +362,9 @@ public class ShaderGlowClientGameTest implements FabricClientGameTest {
 						});
 						PatternSource pattern = look.design()
 							? new PatternSource.Design(design.partFor(slot).orElseThrow()) : new PatternSource.Vanilla(silence);
+						PaletteSource palette = look.palette() != null ? look.palette() : new PaletteSource.Ref(material.paletteId());
 						stack.set(TrimsGaloreComponents.TRIM,
-							new TrimsGaloreTrim(pattern, new PaletteSource.Ref(material.paletteId()), style, look.glow()));
+							new TrimsGaloreTrim(pattern, palette, style, look.glow(), Optional.ofNullable(look.params())));
 						stand.setItemSlot(slot, stack);
 					}
 				}

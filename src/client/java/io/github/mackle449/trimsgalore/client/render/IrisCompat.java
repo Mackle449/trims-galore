@@ -10,8 +10,8 @@ import net.minecraft.util.Util;
  * The only door to Iris, without depending on it: its public v0 API ({@code IrisApi.getInstance()}) is looked up by
  * reflection once. Everything answers "no Iris" when Iris is absent or the API can't be reached.
  *
- * <p>Who asks: Voided falls back to vanilla's end portal render type under a shader pack (Iris ignores mod core shaders
- * then), and glowing worn trims add an emissive pass ({@link ShaderGlow}).
+ * <p>Who asks: Voided draws a CPU-painted portal in the world under a shader pack (Iris replaces mod core shaders
+ * there), and glowing worn trims add an emissive pass ({@link ShaderGlow}); both hand their pipeline to the pack here.
  *
  * <p>{@link #shaderPackInUse} is cached for {@link #RECHECK_NANOS} (about a frame): renderers ask per piece and per
  * item every frame, and a reflective call each time added up with several Voided wearers in view. A pack change reloads
@@ -98,7 +98,7 @@ public final class IrisCompat {
 	 * its entity program in the shadow pass ({@code assignPipeline} / {@code assignPipelineShadow}). Iris refuses a second
 	 * assignment, so call once per pipeline. False (logged) if Iris is absent or refuses.
 	 */
-	static boolean assignEmissiveEntities(RenderPipeline pipeline) {
+	public static boolean assignEmissiveEntities(RenderPipeline pipeline) {
 		resolve();
 		if (inUse == null) {
 			return false;
@@ -108,7 +108,7 @@ public final class IrisCompat {
 			assign("assignPipelineShadow", "net.irisshaders.iris.api.v0.IrisShadowProgram", "SHADOW_ENTITIES", pipeline);
 			return true;
 		} catch (ReflectiveOperationException | RuntimeException e) {
-			TrimsGalore.LOGGER.warn("Iris would not take {}; glowing trims draw without the emissive pass", pipeline, e);
+			TrimsGalore.LOGGER.warn("Iris would not take {}; what it draws is left out under shader packs", pipeline, e);
 			return false;
 		}
 	}
