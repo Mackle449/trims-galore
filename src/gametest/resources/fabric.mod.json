@@ -45,6 +45,7 @@
 			"io.github.mackle449.trimsgalore.gametest.ClientGameTestSuite::READABILITY",
 			"io.github.mackle449.trimsgalore.gametest.ClientGameTestSuite::REDUCE_EFFECTS",
 			"io.github.mackle449.trimsgalore.gametest.ClientGameTestSuite::PERF",
+			"io.github.mackle449.trimsgalore.gametest.ClientGameTestSuite::SHADER_GLOW",
 			"io.github.mackle449.trimsgalore.gametest.ClientGameTestSuite::REPORT"
 		]
 	}

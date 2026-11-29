@@ -13,6 +13,7 @@ import com.mojang.renderpearl.api.pipeline.ShaderSource;
 import com.mojang.renderpearl.api.pipeline.ShaderType;
 import io.github.mackle449.trimsgalore.TrimsGalore;
 import io.github.mackle449.trimsgalore.client.mixin.RenderTypeAccessor;
+import io.github.mackle449.trimsgalore.client.render.IrisCompat;
 import io.github.mackle449.trimsgalore.client.render.StyleRenderer;
 import java.io.IOException;
 import java.io.InputStream;

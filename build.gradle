@@ -21,6 +21,46 @@ loom {
 	}
 }
 
+// Dev only (-Pshaders): the dev client also loads Sodium + Iris (never in the jar) and gets Complementary Reimagined in
+// run/shaderpacks/ (gitignored; the pack is never committed). runClientGameTest -Pshaders runs only the shader check.
+def shaders = providers.gradleProperty("shaders").present
+def shaderpack = file("run/shaderpacks/ComplementaryReimagined_r5.10.zip")
+
+repositories {
+	exclusiveContent {
+		forRepository {
+			maven {
+				name = "Modrinth"
+				url = "https://api.modrinth.com/maven"
+			}
+		}
+		filter { includeGroup "maven.modrinth" }
+	}
+}
+
+tasks.register("downloadShaderpack") {
+	description = "Downloads Complementary Reimagined into run/shaderpacks/."
+	def target = shaderpack
+	def source = "https://cdn.modrinth.com/data/HVnmMxH1/versions/RKfUB9VC/ComplementaryReimagined_r5.10.zip"
+	def sha1 = "ce5f303920c12f858c6b4c27a521fe7a1ba70aea"
+	outputs.file(target)
+	doLast {
+		byte[] bytes = new URI(source).toURL().bytes
+		def got = java.security.MessageDigest.getInstance("SHA-1").digest(bytes).encodeHex().toString()
+		if (got != sha1) {
+			throw new GradleException("Shader pack checksum mismatch: " + got)
+		}
+		target.parentFile.mkdirs()
+		target.bytes = bytes
+	}
+}
+
+if (shaders) {
+	tasks.matching { it.name in ["runClient", "runClientGameTest"] }.configureEach {
+		dependsOn "downloadShaderpack"
+	}
+}
+
 fabricApi {
 	// Adds a "gametest" source set and the runGameTest task (headless server GameTests).
 	configureTests {
@@ -32,7 +72,18 @@ fabricApi {
 	}
 }
 
+if (shaders) {
+	loom.runs.matching { it.name == "clientGameTest" }.configureEach {
+		vmArg "-Dtrimsgalore.shaderpack=${shaderpack}"
+	}
+}
+
 dependencies {
+	if (shaders) {
+		runtimeOnly "maven.modrinth:sodium:bAZQdGpg" // mc26.3-0.9.2-fabric, what this Iris requires
+		runtimeOnly "maven.modrinth:iris:vTN4NRGW" // 1.11.7+26.3-fabric
+	}
+
 	minecraft "com.mojang:minecraft:${project.minecraft_version}"
 	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
 	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"

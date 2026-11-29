@@ -11,6 +11,7 @@ import io.github.mackle449.trimsgalore.client.render.ArmorTrimTextures;
 import io.github.mackle449.trimsgalore.client.render.BlendPaletteResolver;
 import io.github.mackle449.trimsgalore.client.render.CustomTrimTextures;
 import io.github.mackle449.trimsgalore.client.render.LavaTrims;
+import io.github.mackle449.trimsgalore.client.render.ShaderGlow;
 import io.github.mackle449.trimsgalore.client.render.StyleRenderer;
 import io.github.mackle449.trimsgalore.client.render.TrimOverlays;
 import io.github.mackle449.trimsgalore.client.render.SpecialPresets;
@@ -51,7 +52,8 @@ import org.spongepowered.asm.mixin.injection.At;
  * data or API route to render {@code trimsgalore:trim} (custom palettes) on worn armor, so two minimal
  * MixinExtras wraps in {@code renderLayers} substitute our resolved trim. A third wrap, on the trim layer's
  * {@code submitModel}, applies the trim style's light and submits the style's overlay pass right after
- * the trim (no API exposes those per layer or adds a pass to it). Magmatic trims also swap the texture handle for
+ * the trim (no API exposes those per layer or adds a pass to it); a glowing trim also gets the shader-pack pass
+ * ({@code ShaderGlow}) there, with the same texture. Magmatic trims also swap the texture handle for
  * the lava-recolored frame in the texture wrap (a special trim draws its preset palette), Echoing trims for the sculk frame (its overlay goes through the same
  * overlay call, which also receives the entity's render state, so no extra mixin finds the wearer). A drawn design takes the same wraps with a generated base texture. A Voided trim replaces the trim submit with its
  * end-portal texel mesh ({@code VoidedRenderer}). Stacks without
@@ -204,6 +206,10 @@ public class EquipmentLayerRendererMixin {
 			packedLight = StyleRenderer.look(trim.style(), trim.params(), trim.glow()).light(packedLight);
 		}
 		original.call(collector, model, state, poseStack, renderType, packedLight, packedOverlay, color, uvMapping, outlineColor);
+		// Under a shader pack the lightmap alone barely blooms: a glowing trim adds an emissive pass (no pack: nothing).
+		if (trim != null && trim.glow() && uvMapping instanceof PalettedTextureManager.Handle handle) {
+			ShaderGlow.submitWorn(collector, model, state, poseStack, handle.textureLocation(), uvMapping);
+		}
 		if (trim != null && trim.style().isPresent()) {
 			TrimOverlays.submitWorn(collector, model, state, poseStack, trim,
 				ArmorTrimTextures.baseTexture(trim, layerType),

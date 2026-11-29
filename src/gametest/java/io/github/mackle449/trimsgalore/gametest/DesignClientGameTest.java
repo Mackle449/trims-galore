@@ -89,7 +89,7 @@ public class DesignClientGameTest implements FabricClientGameTest {
 	}
 
 	/** The cells of every piece: all faces drawn (or only the front faces), plus pins in each front face's first row. */
-	private static TrimDesign design(boolean frontOnly) {
+	static TrimDesign design(boolean frontOnly) {
 		Cells l1 = Cells.empty();
 		Cells l2 = Cells.empty();
 		for (EquipmentSlot slot : SLOTS) {
