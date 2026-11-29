@@ -5,6 +5,7 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import io.github.mackle449.trimsgalore.client.render.CustomTrimTextures;
+import io.github.mackle449.trimsgalore.client.render.IrisCompat;
 import io.github.mackle449.trimsgalore.client.render.LruCache;
 import io.github.mackle449.trimsgalore.client.render.ScaledGuiItems;
 import io.github.mackle449.trimsgalore.client.render.SpecialPresets;

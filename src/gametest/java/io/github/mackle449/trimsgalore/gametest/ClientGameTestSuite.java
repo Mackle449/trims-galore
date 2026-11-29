@@ -42,6 +42,9 @@ public final class ClientGameTestSuite {
 	public static final FabricClientGameTest REDUCE_EFFECTS = guard(new ReduceEffectsClientGameTest());
 	public static final FabricClientGameTest PERF = guard(new PerfClientGameTest());
 
+	/** Runs only (and alone) under {@code -Pshaders}, which loads Iris and names the shader pack. */
+	public static final FabricClientGameTest SHADER_GLOW = guard(new ShaderGlowClientGameTest());
+
 	/** Last entrypoint: lists every result and fails the run if any wrapped test failed. */
 	public static final FabricClientGameTest REPORT = context -> {
 		LOGGER.info("[ClientGameTests] passed {}: {}", PASSED.size(), PASSED);
@@ -56,7 +59,12 @@ public final class ClientGameTestSuite {
 
 	private static FabricClientGameTest guard(FabricClientGameTest test) {
 		String name = test.getClass().getSimpleName();
+		boolean shaderTest = test instanceof ShaderGlowClientGameTest;
 		return context -> {
+			// The other tests assume vanilla rendering, and the shader check needs Iris: -Pshaders picks one set.
+			if (shaderTest != (System.getProperty(ShaderGlowClientGameTest.PACK_PROPERTY) != null)) {
+				return;
+			}
 			LOGGER.info("[ClientGameTests] START {}", name);
 			try {
 				test.runTest(context);
