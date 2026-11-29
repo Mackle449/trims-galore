@@ -2,24 +2,16 @@ package io.github.mackle449.trimsgalore.client.render.voided;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.mackle449.trimsgalore.client.render.IrisCompat;
-import io.github.mackle449.trimsgalore.trim.StyleEffect.EndPortal.Background;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.Arrays;
-import java.util.Set;
-import java.util.stream.Collectors;
-import java.util.stream.IntStream;
-import javax.imageio.ImageIO;
 import org.junit.jupiter.api.Test;
 
-/** Voided under a shader pack: which draws take the projected route, its screen coordinate and its painted texture. */
+/** Voided under a shader pack: which draws take the projected route, where it samples, and the offscreen star pass's math. */
 class VoidedProjectedTest {
-	private static final int SIZE = VoidedStarField.SIZE;
-
 	@Test
 	void onlyWorldDrawsUnderAPackLeaveTheShader() {
 		for (boolean gui : new boolean[] {false, true}) {
@@ -50,124 +42,91 @@ class VoidedProjectedTest {
 		assertTrue(Float.isFinite(uv[0]) && uv[0] > 0.5f && uv[1] > 0.5f, "behind the camera stays finite and unflipped");
 	}
 
-	/** A star texture with one lit texel, and a black sky. */
-	private static VoidedStarField oneStar(int x, int y) {
-		int[] stars = new int[256 * 256];
-		Arrays.fill(stars, 0xFF000000);
-		stars[y * 256 + x] = 0xFFFFFFFF;
-		return new VoidedStarField(stars, 256, 256, new int[] {0xFF000000}, 1, 1);
-	}
-
-	/** A color array with every layer white, drawing the layers {@code min}-{@code max}. */
-	private static float[] white(int min, int max, float speed) {
-		float[] colors = new float[48];
-		Arrays.fill(colors, 1f);
-		return VoidedColors.withSettings(colors, speed, false, 1f, min, max, Background.SKY);
-	}
-
 	@Test
-	void aStarLandsWhereTheShaderSamplesIt() {
-		int starX = 40, starY = 200;
-		VoidedStarField field = oneStar(starX, starY);
-		int[] out = new int[SIZE * SIZE];
-		for (int layer = 1; layer <= VoidedColors.STAR_LAYERS; layer++) {
-			for (double time : new double[] {0, 0.3721}) {
-				field.paint(white(layer, layer, 1f), time, out);
-				int[] m = VoidedStarField.layerMatrix(layer);
-				double[] offset = VoidedStarField.layerOffset(layer, time);
-				double scale = Math.hypot(m[0], m[1]);
-				// Painted texels are placed and shifted in whole texels: within a few of them, in star texture units.
-				double tolerance = 3 * scale / SIZE + 0.5 / 256;
-				int lit = 0;
-				for (int py = 0; py < SIZE; py++) {
-					for (int px = 0; px < SIZE; px++) {
-						if ((out[py * SIZE + px] & 0xFFFFFF) == 0) {
-							continue;
-						}
-						lit++;
-						double u = (px + 0.5) / SIZE, v = (py + 0.5) / SIZE;
-						double su = m[0] * u - m[1] * v + offset[0];
-						double sv = m[1] * u + m[0] * v + offset[1];
-						assertTrue(wrapped(su - (starX + 0.5) / 256) <= tolerance && wrapped(sv - (starY + 0.5) / 256) <= tolerance,
-							"layer " + layer + " at " + time + ": painted texel " + px + "," + py + " samples " + su + "," + sv);
-					}
+	void theAnchoredDomainHoldsWornPiecesAndItems() {
+		float[] uv = new float[2];
+		// Worn: part-local model pixels (armor inflation included) over 16; items: the slab in 0-1 item space.
+		for (float[] p : new float[][] {{-9, -9, -9}, {9, 13, 9}, {-9, 13, 9}, {9, -9, -9}, {0, 0, 0}}) {
+			VoidedProjection.anchorUv(p[0] / 16, p[1] / 16, p[2] / 16, uv);
+			assertTrue(uv[0] > 0 && uv[0] < 1 && uv[1] > 0 && uv[1] < 1, Arrays.toString(p) + " -> " + Arrays.toString(uv));
+		}
+		for (float x : new float[] {0, 1}) {
+			for (float y : new float[] {0, 1}) {
+				for (float z : new float[] {7.5f / 16, 8.5f / 16}) {
+					VoidedProjection.anchorUv(x, y, z, uv);
+					assertTrue(uv[0] > 0 && uv[0] < 1 && uv[1] > 0 && uv[1] < 1, x + "," + y + "," + z);
 				}
-				int copies = m[0] * m[0] + m[1] * m[1];
-				assertTrue(lit >= copies && lit <= copies * 9, "layer " + layer + ": " + lit + " texels for " + copies + " copies");
 			}
 		}
-	}
-
-	private static double wrapped(double d) {
-		return Math.abs(d - Math.round(d));
-	}
-
-	@Test
-	void layerRangeAndBlackColorsDrawNothingMore() {
-		VoidedStarField field = oneStar(3, 5);
-		int[] out = new int[SIZE * SIZE];
-		field.paint(white(9, 3, 1f), 0.5, out);
-		assertTrue(Arrays.stream(out).allMatch(argb -> argb == 0xFF000000), "min above max draws only the (black) sky");
-		field.paint(VoidedColors.withSettings(new float[48], 1f, false, 1f, 1, 15, Background.END_SKY), 0.5, out);
-		assertTrue(Arrays.stream(out).allMatch(argb -> argb == 0xFF000000), "black layer colors are black");
-	}
-
-	private static int[] texture(String path) throws IOException {
-		try (InputStream in = VoidedProjectedTest.class.getResourceAsStream("/assets/minecraft/textures/" + path)) {
-			var image = ImageIO.read(in);
-			return image.getRGB(0, 0, image.getWidth(), image.getHeight(), null, 0, image.getWidth());
-		}
-	}
-
-	private static VoidedStarField vanillaField() throws IOException {
-		int[] stars = texture("entity/end_portal/end_portal.png");
-		int[] sky = texture("environment/end_sky.png");
-		int starSide = (int) Math.sqrt(stars.length), skySide = (int) Math.sqrt(sky.length);
-		return new VoidedStarField(stars, starSide, starSide, sky, skySide, skySide);
+		// The offscreen pass's star coordinate at that uv is the anchored shader's (x + z, y + (x - z) / 2).
+		VoidedProjection.anchorUv(0.3f, -0.2f, 0.1f, uv);
+		assertEquals(0.4f, VoidedProjection.ANCHOR_MIN + uv[0] * VoidedProjection.ANCHOR_SPAN, 1e-6f);
+		assertEquals(-0.1f, VoidedProjection.ANCHOR_MIN + uv[1] * VoidedProjection.ANCHOR_SPAN, 1e-6f);
 	}
 
 	@Test
-	void framesAreDeterministicAndDrift() throws IOException {
-		VoidedStarField field = vanillaField();
-		float[] colors = white(1, 15, 1f);
-		for (int i = 0; i < 48; i++) {
-			colors[i] = 0.2f;
+	void theGpuLevelRuleIsTheTables() {
+		for (int i = 0; i <= VoidedPackColor.FINE; i++) {
+			float v = i / (float) VoidedPackColor.FINE;
+			assertEquals(VoidedPackColor.levelOf(v), VoidedPackColor.glslLevel(v), "fine step " + i);
 		}
-		int[] first = new int[SIZE * SIZE], again = new int[SIZE * SIZE], later = new int[SIZE * SIZE], fresh = new int[SIZE * SIZE];
-		field.paint(colors, 0.25, first);
+		java.util.Random random = new java.util.Random(7);
+		for (int n = 0; n < 100_000; n++) {
+			float v = random.nextFloat() * 1.2f - 0.1f;
+			assertEquals(VoidedPackColor.levelOf(v), VoidedPackColor.glslLevel(v), "value " + v);
+		}
+		String glsl = VoidedPackColor.glsl("Sampler3");
+		assertTrue(glsl.contains("floor(clamp(c, 0.0, 1.0) * 4095.0 + 0.5)"), glsl);
+		assertTrue(glsl.contains("floor(sqrt(fine / 4095.0) * 95.0 + 0.5)"), glsl);
+		assertTrue(glsl.contains("texelFetch(Sampler3, ivec2((l.b % 12) * 96 + l.r, (l.b / 12) * 96 + l.g), 0)"), glsl);
+	}
+
+	@Test
+	void theGpuTableIsWhatTheJavaInversePaints() {
 		long start = System.nanoTime();
-		field.paint(colors, 0.26, later);
-		System.out.println("[Voided projected] one repaint: " + (System.nanoTime() - start) / 1_000_000 + " ms");
-		field.paint(colors, 0.25, again);
-		vanillaField().paint(colors, 0.25, fresh);
-		assertArrayEquals(first, again, "the same settings and time paint the same texture, whatever was painted between");
-		assertArrayEquals(first, fresh);
-		assertFalse(Arrays.equals(first, later), "stars drift with time");
-		int[] still = new int[SIZE * SIZE];
-		float[] stopped = colors.clone();
-		stopped[48] = 0f;
-		field.paint(stopped, 0.25, still);
-		field.paint(stopped, 0.9, later);
-		assertArrayEquals(still, later, "star speed 0 holds still");
+		int[] atlas = VoidedPackColor.lutAtlas();
+		System.out.println("[Voided pack table] built in " + (System.nanoTime() - start) / 1_000_000 + " ms");
+		assertEquals(VoidedPackColor.ATLAS_WIDTH * VoidedPackColor.ATLAS_HEIGHT, atlas.length);
+		assertEquals(VoidedPackColor.LEVELS * VoidedPackColor.LEVELS * VoidedPackColor.LEVELS, atlas.length, "every level triple once");
+		java.util.Random random = new java.util.Random(11);
+		float[][] samples = new float[2000][];
+		for (int n = 0; n < samples.length; n++) {
+			samples[n] = new float[] {random.nextFloat(), random.nextFloat(), random.nextFloat()};
+		}
+		samples[0] = new float[] {0, 0, 0};
+		samples[1] = new float[] {1, 1, 1};
+		samples[2] = new float[] {5 / 255f, 2 / 255f, 23 / 255f};
+		for (float[] c : samples) {
+			// The texel the GLSL fetches for c, by its level rule and layout.
+			int i = VoidedPackColor.glslLevel(c[0]), j = VoidedPackColor.glslLevel(c[1]), k = VoidedPackColor.glslLevel(c[2]);
+			int x = (k % VoidedPackColor.TILES) * VoidedPackColor.LEVELS + i;
+			int y = (k / VoidedPackColor.TILES) * VoidedPackColor.LEVELS + j;
+			assertEquals(VoidedPackColor.paint(c[0], c[1], c[2]), atlas[y * VoidedPackColor.ATLAS_WIDTH + x], Arrays.toString(c));
+		}
 	}
 
 	@Test
-	void theSkyBackgroundIsGrayAndEndSkyKeepsItsColors() throws IOException {
-		VoidedStarField field = vanillaField();
-		float[] colors = new float[48];
-		colors[0] = colors[1] = colors[2] = 1f; // only the sky has a color
-		int[] gray = new int[SIZE * SIZE], colored = new int[SIZE * SIZE];
-		field.paint(VoidedColors.withSettings(colors, 1f, false, 1f, 2, 1, Background.SKY), 0, gray);
-		field.paint(VoidedColors.withSettings(colors, 1f, false, 1f, 2, 1, Background.END_SKY), 0, colored);
-		// Every gray texel is a gray painted through the pack's inverse (which isn't gray itself: the pack's fog is blue).
-		Set<Integer> grays = IntStream.rangeClosed(0, 4095)
-			.mapToObj(i -> VoidedPackColor.paint(i / 4095f, i / 4095f, i / 4095f)).collect(Collectors.toSet());
-		assertTrue(Arrays.stream(gray).allMatch(grays::contains));
-		assertFalse(Arrays.equals(gray, colored));
-		// Painted through the pack's inverse.
-		int sample = texture("environment/end_sky.png")[0];
-		int expected = VoidedPackColor.paint(((sample >> 16) & 0xFF) / 255f, ((sample >> 8) & 0xFF) / 255f, (sample & 0xFF) / 255f);
-		assertEquals(expected, colored[0]);
+	void theOffscreenShaderIsThePatchedPortalThroughThePacksInverse() throws IOException {
+		String vanilla;
+		try (InputStream in = VoidedProjectedTest.class.getResourceAsStream("/assets/minecraft/shaders/core/rendertype_end_portal.fsh")) {
+			vanilla = new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+		}
+		String patched = VoidedShaderPatch.patch(vanilla).orElseThrow();
+		String offscreen = VoidedShaderPatch.patchOffscreen(patched).orElseThrow();
+		assertEquals(1, offscreen.split("void main\\(\\)", -1).length - 1, "one main");
+		assertTrue(offscreen.contains("void trimsgalore_portal()"), offscreen);
+		assertTrue(offscreen.contains("fragColor = trimsgalore_packColor(fragColor.rgb);"), offscreen);
+		assertTrue(offscreen.contains("uniform sampler2D " + VoidedShaderPatch.PACK_LUT_SAMPLER + ";"));
+		// Fog off: the macro comes after fog.glsl's include (its definition stays intact) and before the call.
+		int macro = offscreen.indexOf("#define apply_fog(");
+		assertTrue(macro > offscreen.indexOf("#include <minecraft:fog.glsl>") && macro < offscreen.indexOf("fragColor = apply_fog("), offscreen);
+		// Everything else is the patched shader: strip colors, scale, range, sky.
+		assertTrue(offscreen.contains("trimsgalore_layerColor(int(i))") && offscreen.contains("trimsgalore_scaled(texProj0)"));
+		assertTrue(VoidedShaderPatch.patchOffscreen("void f() {}").isEmpty());
+		String vertex = VoidedShaderPatch.offscreenVertex();
+		assertTrue(vertex.contains("texProj0 = vec4(uv, 0.0, 1.0);"), vertex);
+		assertTrue(vertex.contains("if (texelFetch(Sampler2, ivec2(" + VoidedColors.TEXELS + ", 0), 0).g > 0.5)"), vertex);
+		assertTrue(vertex.contains("texProj0.xy = -2.0 + uv * 4.0;"), vertex);
 	}
 
 	@Test

@@ -151,6 +151,66 @@ public final class VoidedShaderPatch {
 		return Optional.of(out.substring(0, proj.start()) + anchored + out.substring(proj.end()));
 	}
 
+	/** The offscreen star pass's sampler for the shader pack's inverse ({@link VoidedPackColor#lutAtlas}). */
+	public static final String PACK_LUT_SAMPLER = "Sampler3";
+	private static final Pattern MAIN = Pattern.compile("void\\s+main\\s*\\(\\s*\\)");
+
+	/**
+	 * The offscreen star pass's fragment ({@link VoidedStarTargets}) from {@link #patch}'s output: no fog (a function-like
+	 * macro ahead of {@code main} makes {@code apply_fog} return its color; the pack fogs the drawn void itself), and
+	 * {@code main} wrapped so its color goes through the shader pack's inverse ({@link VoidedPackColor#glsl}). Empty
+	 * unless there is exactly one {@code main}.
+	 */
+	public static Optional<String> patchOffscreen(String patched) {
+		Matcher main = MAIN.matcher(patched);
+		if (!main.find()) {
+			return Optional.empty();
+		}
+		int start = main.start(), end = main.end();
+		if (main.find()) {
+			return Optional.empty();
+		}
+		return Optional.of(patched.substring(0, start)
+			+ "uniform sampler2D " + PACK_LUT_SAMPLER + ";\n" + VoidedPackColor.glsl(PACK_LUT_SAMPLER)
+			+ "\n#define apply_fog(color, spherical, cylindrical, environmentalStart, environmentalEnd, renderStart, renderEnd, fogColor) (color)\n\n"
+			+ "void trimsgalore_portal()" + patched.substring(end)
+			+ "\nvoid main() {\n    trimsgalore_portal();\n    fragColor = trimsgalore_packColor(fragColor.rgb);\n}\n");
+	}
+
+	/**
+	 * The offscreen star pass's vertex shader (ours, no vanilla source): one triangle over the target, star coordinate =
+	 * the target's uv (0-1, what vanilla's {@code projection_from_position} gives at that screen point), or with the armor
+	 * anchor (strip texel 32, green) the anchored domain {@link VoidedProjection#ANCHOR_MIN} + uv *
+	 * {@link VoidedProjection#ANCHOR_SPAN}. No fog distances (the fragment ignores them).
+	 */
+	public static String offscreenVertex() {
+		return """
+			#version 330
+			#extension GL_ARB_separate_shader_objects : require
+
+			uniform sampler2D %1$s;
+
+			layout(location = 0) out vec4 texProj0;
+			layout(location = 1) out float sphericalVertexDistance;
+			layout(location = 2) out float cylindricalVertexDistance;
+
+			void main() {
+			    vec2 uv = vec2((gl_VertexIndex << 1) & 2, gl_VertexIndex & 2);
+			    gl_Position = vec4(uv * 2.0 - 1.0, 0.0, 1.0);
+			    texProj0 = vec4(uv, 0.0, 1.0);
+			    if (texelFetch(%1$s, ivec2(%2$d, 0), 0).g > 0.5) {
+			        texProj0.xy = %3$s + uv * %4$s;
+			    }
+			    sphericalVertexDistance = 0.0;
+			    cylindricalVertexDistance = 0.0;
+			}
+			""".formatted(COLORS_SAMPLER, VoidedColors.TEXELS, glslFloat(VoidedProjection.ANCHOR_MIN), glslFloat(VoidedProjection.ANCHOR_SPAN));
+	}
+
+	private static String glslFloat(float v) {
+		return Float.toString(v);
+	}
+
 	/** Vanilla's 16 layer colors (linear RGB, 48 floats) from the same source; empty if it can't be read. */
 	public static Optional<float[]> vanillaColors(String vanilla) {
 		Matcher constant = COLORS_CONSTANT.matcher(vanilla);

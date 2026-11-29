@@ -5,12 +5,12 @@ import io.github.mackle449.trimsgalore.client.render.IrisCompat;
 /**
  * How a Voided draw reaches the screen (pure). Iris replaces mod core shaders with the pack's programs only while it
  * draws the world, so without a pack, and in every GUI draw, Voided's own shader works; in the world under a pack the
- * mesh is projected on the CPU instead ({@link VoidedProjected}).
+ * mesh samples stars drawn offscreen by our shader instead ({@link VoidedProjected}).
  */
 enum VoidedRoute {
 	/** Our patched end portal shader ({@link VoidedPipeline}). */
 	SHADER,
-	/** Screen-projected UVs over a CPU-painted star texture, through the pack's emissive entity program. */
+	/** Screen-projected UVs over stars our shader drew offscreen ({@link VoidedStarTargets}), through the pack's emissive entity program. */
 	PROJECTED,
 	/** Nothing: the pack's shadow map, where the armor under the trim already casts the shadow. */
 	NONE;

@@ -129,9 +129,17 @@ public final class VoidedRenderer {
 		VoidedProjected.reload();
 	}
 
-	/** How many star textures the shader pack route has painted (for the client GameTest). */
+	/** How many offscreen star passes the shader pack route has drawn (for the client GameTest). */
 	public static long projectedPaints() {
 		return VoidedProjected.paints();
+	}
+
+	/**
+	 * Draws the shader pack route's stars for the looks drawn last frame ({@link VoidedStarTargets}); called at the end of
+	 * level extraction, before the world pass in which Iris would swap our program.
+	 */
+	public static void drawPackStars() {
+		VoidedStarTargets.drawPending();
 	}
 
 	/** How a draw happening now reaches the screen; {@code gui} = a GUI draw. */
