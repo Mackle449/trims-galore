@@ -24,6 +24,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.Model;
 import net.minecraft.client.model.geom.ModelPart;
@@ -31,8 +32,6 @@ import net.minecraft.client.renderer.OrderedSubmitNodeCollector;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.item.ItemStackRenderState;
 import net.minecraft.client.renderer.item.ModelRenderProperties;
-import net.minecraft.client.renderer.rendertype.LayeringTransform;
-import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.special.SpecialModelRenderer;
 import net.minecraft.core.Holder;
 import net.minecraft.resources.Identifier;
@@ -159,8 +158,8 @@ public final class VoidedRenderer {
 	 * entity preview; the world is always perspective) the mesh draws as {@link VoidedGuiView} describes.
 	 */
 	@SuppressWarnings({"unchecked", "rawtypes"})
-	public static boolean submitWorn(OrderedSubmitNodeCollector collector, Model model, Object state, PoseStack poseStack,
-		TrimPalette palette, StyleEffect.EndPortal settings, Identifier baseTexture) {
+	public static boolean submitWorn(SubmitNodeCollector submits, OrderedSubmitNodeCollector collector, Model model,
+		Object state, PoseStack poseStack, TrimPalette palette, StyleEffect.EndPortal settings, Identifier baseTexture) {
 		boolean armorAnchor = settings.anchor() == StyleEffect.EndPortal.Anchor.ARMOR;
 		boolean gui = RenderSystem.getProjectionType() == ProjectionType.ORTHOGRAPHIC;
 		// A screen-anchored preview feeds the stars a virtual camera's screen coordinate through the anchor attribute.
@@ -179,9 +178,8 @@ public final class VoidedRenderer {
 			return true;
 		}
 		boolean projected = route == VoidedRoute.PROJECTED;
-		RenderType type = projected
-			? VoidedProjected.type(colors.get(), VoidedPipeline.WORN_LAYERING, true) : VoidedPipeline.worn(colors.get());
-		collector.submitCustomGeometry(poseStack, type, (pose, consumer) -> {
+		// The pass's vertices: {@code underlay} = one of the projected route's passes under the color.
+		Function<Boolean, SubmitNodeCollector.CustomGeometryRenderer> pass = underlay -> (pose, consumer) -> {
 			model.setupAnim(state);
 			PoseStack stack = WORN_STACK;
 			stack.last().set(pose);
@@ -202,7 +200,9 @@ public final class VoidedRenderer {
 					return;
 				}
 				float[] mesh = cached.mesh();
-				if (projected) {
+				if (underlay) {
+					VoidedProjected.emitUnderlay(cubePose, consumer, mesh, 1f / 16f);
+				} else if (projected) {
 					VoidedProjected.emit(cubePose, consumer, mesh, 1f / 16f, 1f / 16f, colors.get());
 				} else if (view == null) {
 					emit(cubePose, consumer, mesh, 1f / 16f, armorAnchor ? 1f / 16f : 0f);
@@ -214,7 +214,15 @@ public final class VoidedRenderer {
 			if (recordQuadStats) {
 				LAST_WORN_QUADS.put(baseTexture.getPath() + "@" + Integer.toHexString(System.identityHashCode(model)), quads[0]);
 			}
-		});
+		};
+		if (projected) {
+			for (VoidedProjected.Underlay under : VoidedProjected.Underlay.values()) {
+				submits.order(under.order)
+					.submitCustomGeometry(poseStack, VoidedProjected.underlayType(under, true), pass.apply(true));
+			}
+		}
+		collector.submitCustomGeometry(poseStack,
+			projected ? VoidedProjected.colorType(colors.get(), true) : VoidedPipeline.worn(colors.get()), pass.apply(false));
 		return true;
 	}
 
@@ -335,8 +343,11 @@ public final class VoidedRenderer {
 				return;
 			}
 			if (route == VoidedRoute.PROJECTED) {
-				collector.submitCustomGeometry(poseStack,
-					VoidedProjected.type(argument.colors(), LayeringTransform.VIEW_OFFSET_Z_LAYERING, false),
+				for (VoidedProjected.Underlay under : VoidedProjected.Underlay.values()) {
+					collector.order(under.order).submitCustomGeometry(poseStack, VoidedProjected.underlayType(under, false),
+						(pose, consumer) -> VoidedProjected.emitUnderlay(pose, consumer, argument.mesh(), 1f));
+				}
+				collector.submitCustomGeometry(poseStack, VoidedProjected.colorType(argument.colors(), false),
 					(pose, consumer) -> VoidedProjected.emit(pose, consumer, argument.mesh(), 1f, 1f, argument.colors()));
 				return;
 			}

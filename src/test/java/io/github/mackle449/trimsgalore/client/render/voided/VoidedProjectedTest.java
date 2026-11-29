@@ -158,9 +158,22 @@ class VoidedProjectedTest {
 		field.paint(VoidedColors.withSettings(colors, 1f, false, 1f, 2, 1, Background.END_SKY), 0, colored);
 		assertTrue(Arrays.stream(gray).allMatch(c -> ((c >> 16) & 0xFF) == (c & 0xFF) && ((c >> 8) & 0xFF) == (c & 0xFF)));
 		assertFalse(Arrays.equals(gray, colored));
-		// Painted for the pack's color^1.5: raising it back gives the sky sample.
+		// Painted through the pack's curve.
 		int sample = texture("environment/end_sky.png")[0];
-		double red = Math.pow(((colored[0] >> 16) & 0xFF) / 255.0, VoidedStarField.PACK_GAMMA) * 255;
-		assertEquals((sample >> 16) & 0xFF, red, 1.5);
+		assertEquals(VoidedStarField.painted((sample >> 16) & 0xFF), (colored[0] >> 16) & 0xFF, 1.0);
+	}
+
+	@Test
+	void darkColorsArePaintedFarDarkerForThePacksToneCurve() {
+		double before = 0;
+		for (int shown = 0; shown <= 255; shown++) {
+			double paint = VoidedStarField.painted(shown);
+			assertTrue(paint >= before && paint <= 255, "rises with the color: " + shown);
+			assertTrue(shown > 128 || paint <= shown * 0.75, "dark colors are painted darker: " + shown + " as " + paint);
+			before = paint;
+		}
+		assertEquals(0, VoidedStarField.painted(0));
+		assertEquals(2.9, VoidedStarField.painted(10), 1e-9);
+		assertEquals(255, VoidedStarField.painted(255), 1e-9);
 	}
 }

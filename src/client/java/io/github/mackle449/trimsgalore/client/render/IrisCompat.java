@@ -113,6 +113,24 @@ public final class IrisCompat {
 		}
 	}
 
+	/**
+	 * Tells Iris to draw {@code pipeline} with the pack's {@code program} (an {@code IrisProgram} name), outside the
+	 * shadow pass; once per pipeline. False (logged) if Iris is absent or refuses.
+	 */
+	public static boolean assignMain(RenderPipeline pipeline, String program) {
+		resolve();
+		if (inUse == null) {
+			return false;
+		}
+		try {
+			assign("assignPipeline", "net.irisshaders.iris.api.v0.IrisProgram", program, pipeline);
+			return true;
+		} catch (ReflectiveOperationException | RuntimeException e) {
+			TrimsGalore.LOGGER.warn("Iris would not take {}; what it draws is left out under shader packs", pipeline, e);
+			return false;
+		}
+	}
+
 	private static void assign(String method, String programType, String program, RenderPipeline pipeline)
 		throws ReflectiveOperationException {
 		Class<?> programs = Class.forName(programType);

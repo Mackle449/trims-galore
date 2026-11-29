@@ -19,16 +19,21 @@ final class VoidedStarField {
 	/** The painted texture's side (a power of two). */
 	static final int SIZE = 512;
 	/**
-	 * Complementary draws the emissive entity program as {@code color^1.5}; colors are painted raised to the inverse so
-	 * they come out as chosen (before the pack's own tone mapping).
+	 * {@code {color wanted on screen, value to paint}} (0-255), straight lines between: Complementary raises the emissive
+	 * entity program's color to 1.5, takes it as linear light and tone maps it, which brightens dark colors (by
+	 * calculation a 10 painted as is would show as about 60). Calculated for its default tone settings on grays; nothing
+	 * above 206 can be shown. <b>In game it takes too much off the darks</b> (client run 2026-11-28): dim background
+	 * tints and faint stars come out nearly black.
 	 */
-	static final double PACK_GAMMA = 1.5;
+	static final double[][] PACK_CURVE = {
+		{0, 0}, {2, 0.3}, {4, 0.8}, {6, 1.5}, {10, 2.9}, {14, 4.4}, {20, 6.9}, {28, 10.7}, {38, 16.1}, {50, 23.5},
+		{64, 32.8}, {90, 51.8}, {128, 89.8}, {150, 119}, {170, 155}, {185, 191}, {200, 234}, {206, 255}, {255, 255}};
 	/** Star texels no brighter than this (0-255, strongest channel) are left out: too faint to show. */
 	static final int FAINT = 8;
 
 	private static final int MASK = SIZE - 1;
 	private static final int SHIFT = Integer.numberOfTrailingZeros(SIZE);
-	/** Precomputed {@code color^(1/gamma)} as bytes. */
+	/** {@link #painted} for 4096 steps of a color channel. */
 	private static final int[] OUTPUT = output();
 
 	/**
@@ -198,10 +203,20 @@ final class VoidedStarField {
 		return OUTPUT[(int) (Math.min(v, 1f) * (OUTPUT.length - 1) + 0.5f)];
 	}
 
+	/** The value to paint (0-255) for a color channel meant to show as {@code shown} (0-255): {@link #PACK_CURVE}. */
+	static double painted(double shown) {
+		int i = 1;
+		while (i < PACK_CURVE.length - 1 && PACK_CURVE[i][0] < shown) {
+			i++;
+		}
+		double[] a = PACK_CURVE[i - 1], b = PACK_CURVE[i];
+		return a[1] + (b[1] - a[1]) * Math.clamp((shown - a[0]) / (b[0] - a[0]), 0.0, 1.0);
+	}
+
 	private static int[] output() {
 		int[] table = new int[4096];
 		for (int i = 0; i < table.length; i++) {
-			table[i] = (int) Math.round(Math.pow(i / (double) (table.length - 1), 1 / PACK_GAMMA) * 255);
+			table[i] = (int) Math.round(painted(i * 255.0 / (table.length - 1)));
 		}
 		return table;
 	}
