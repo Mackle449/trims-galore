@@ -29,7 +29,7 @@ Friends' playtest: CurseForge profile with a creative workshop world + survival 
   gated; station use 9, tuner use 10, styles 6, glow 4 stay; `requireKnowledge` config (false = no gates; recipe
   pages stay hidden until chapters unlock). #143 tuner Advanced with style None = 3D viewer only. #144 glow blooms under Iris packs (additive
   emissive pass, ShaderGlow.STRENGTH 0.7; dev `-Pshaders` = Sodium+Iris+Complementary). #146 Voided under packs:
-  CPU-projected flat void (3 opaque passes, VoidedPackColor calibrated to Complementary night); GUI = real shader.
+  CPU-projected flat void (3 opaque passes, VoidedPackColor calibrated to Complementary night); GUI = real shader. #147 Twinkling sparkles, Gateway, Echoing blooms, Magmatic hot spots bloom under packs.
   Zip predates #141.
 ## Next
 1. Lunar crash (Twinkling stand + helmet; 'Jurassic splash potion'): need crash logs. Zip: `.../Playtest.zip`.
