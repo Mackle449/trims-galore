@@ -115,9 +115,9 @@ public final class LavaShading {
 	}
 
 	/** Source values up to this are not hot (the shader-pack pass leaves them alone). */
-	public static final float HOT_FROM = 0.4f;
-	/** Source values from this on are fully hot: about 4% of vanilla's flowing lava (12% with the ramp). */
-	public static final float HOT_FULL = 0.6f;
+	public static final float HOT_FROM = 0.25f;
+	/** Source values from this on are fully hot: about 12% of vanilla's flowing lava (30% with the ramp; user, 2026-11-28: more hot spots). */
+	public static final float HOT_FULL = 0.4f;
 
 	/** How hot field value {@code v} is, 0..1: a ramp from {@link #HOT_FROM} to {@link #HOT_FULL}. */
 	public static float hotness(float v) {

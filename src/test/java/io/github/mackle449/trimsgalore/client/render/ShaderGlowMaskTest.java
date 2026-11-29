@@ -19,8 +19,8 @@ class ShaderGlowMaskTest {
 
 	@Test
 	void magmaticKeepsOnlyTheHotSpotsOfTheFrame() {
-		// Source values 0, 0.4 (still cold), 0.5 (half hot), 0.6 and 1 (hot); the last pixel is not trim.
-		float[][] luma = {{0f, 0.4f, 0.5f, 0.6f, 1f, 1f}};
+		// Source values 0, 0.25 (still cold), 0.325 (half hot), 0.4 and 1 (hot); the last pixel is not trim.
+		float[][] luma = {{0f, 0.25f, 0.325f, 0.4f, 1f, 1f}};
 		LavaAnimation animation = new LavaAnimation(6, 1, luma, new int[] {0}, new int[] {1});
 		int[] base = {0xFF000000, 0xFF000000, 0xFF000000, 0xFF000000, 0xFF000000, 0};
 		int[] frame = LavaShading.recolor(base, 6, 1, PALETTE, LavaShading.Range.MAGMATIC, animation, 0);
