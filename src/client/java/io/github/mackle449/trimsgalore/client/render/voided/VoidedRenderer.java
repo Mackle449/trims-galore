@@ -24,6 +24,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.Model;
 import net.minecraft.client.model.geom.ModelPart;
@@ -45,7 +46,8 @@ import org.joml.Vector3fc;
  * in place of the trim layer. Worn armor walks the armor model's visible cubes (posed by the model's own
  * {@code setupAnim}); item icons, held, dropped and framed items and the dust icon add a special-model layer with the
  * item slab mesh. Meshes are cached per base texture (worn: per cube of the model too; cubes are stable within a baked
- * model), bounded, and cleared on resource reload; a drawn design's generated base is just another base texture.
+ * model), bounded, and cleared on resource reload; a drawn design's generated base is just another base texture. In
+ * the world under a shader pack the same meshes draw through {@link VoidedProjected} instead ({@link VoidedRoute}).
  * Render thread only.
  */
 public final class VoidedRenderer {
@@ -59,9 +61,6 @@ public final class VoidedRenderer {
 
 	/** Computed colors, shared by every piece and frame that asks for the same look. */
 	private static final VoidedColorMemo COLORS = new VoidedColorMemo();
-	/** What an Iris pack gets: its own end portal ignores the colors. */
-	private static final float[] UNUSED_COLORS = new float[VoidedColors.WITH_SETTINGS];
-
 	/** Quads drawn by the last worn submit, per equipment model (the client GameTest's mesh stats, only while {@link #recordQuadStats}). */
 	public static final Map<String, Integer> LAST_WORN_QUADS = new HashMap<>();
 	/** Set by the client GameTest to fill {@link #LAST_WORN_QUADS} (off in play: it builds a string per piece per frame). */
@@ -98,10 +97,10 @@ public final class VoidedRenderer {
 
 	/**
 	 * Vanilla's 16 layer colors (for the special preset palette), compiling the pipeline if needed; empty if it can't
-	 * be built or an Iris shader pack draws vanilla's end portal instead.
+	 * be built.
 	 */
 	public static Optional<float[]> vanillaColors() {
-		if (IrisCompat.shaderPackInUse() || !VoidedPipeline.ensureCompiled()) {
+		if (!VoidedPipeline.ensureCompiled()) {
 			return Optional.empty();
 		}
 		return VoidedPipeline.vanillaColors();
@@ -109,7 +108,7 @@ public final class VoidedRenderer {
 
 	/**
 	 * The 16 layer colors for a palette (a special trim's preset palette) and settings; empty if the pipeline can't
-	 * be built. Under an Iris shader pack the colors are unused (vanilla's end portal type draws).
+	 * be built.
 	 */
 	public static Optional<float[]> colors(TrimPalette palette, StyleEffect.EndPortal settings) {
 		return colors(palette, settings, settings.anchor() == StyleEffect.EndPortal.Anchor.ARMOR);
@@ -117,9 +116,6 @@ public final class VoidedRenderer {
 
 	/** As {@link #colors(TrimPalette, StyleEffect.EndPortal)}; {@code uvAnchor}: the shader reads the mesh's UV for the stars. */
 	private static Optional<float[]> colors(TrimPalette palette, StyleEffect.EndPortal settings, boolean uvAnchor) {
-		if (IrisCompat.shaderPackInUse()) {
-			return Optional.of(UNUSED_COLORS);
-		}
 		if (!VoidedPipeline.ensureCompiled()) {
 			return Optional.empty();
 		}
@@ -130,6 +126,23 @@ public final class VoidedRenderer {
 		WORN_MESHES.clear();
 		ITEM_MESHES.clear();
 		COLORS.clear();
+		VoidedProjected.reload();
+	}
+
+	/** How many star textures the shader pack route has painted (for the client GameTest). */
+	public static long projectedPaints() {
+		return VoidedProjected.paints();
+	}
+
+	/** How a draw happening now reaches the screen; {@code gui} = a GUI draw. */
+	private static VoidedRoute route(boolean gui) {
+		IrisCompat.State iris = IrisCompat.state();
+		return VoidedRoute.choose(iris, gui, iris == IrisCompat.State.PACK && IrisCompat.renderingShadowPass());
+	}
+
+	/** False only under a shader pack when the world route can't draw: the trim then draws unstyled everywhere. */
+	private static boolean routable() {
+		return !IrisCompat.shaderPackInUse() || VoidedProjected.available();
 	}
 
 	private static Optional<TrimTexelMesh.Mask> mask(Identifier baseTexture) {
@@ -145,23 +158,28 @@ public final class VoidedRenderer {
 	 * entity preview; the world is always perspective) the mesh draws as {@link VoidedGuiView} describes.
 	 */
 	@SuppressWarnings({"unchecked", "rawtypes"})
-	public static boolean submitWorn(OrderedSubmitNodeCollector collector, Model model, Object state, PoseStack poseStack,
-		TrimPalette palette, StyleEffect.EndPortal settings, Identifier baseTexture) {
+	public static boolean submitWorn(SubmitNodeCollector submits, OrderedSubmitNodeCollector collector, Model model,
+		Object state, PoseStack poseStack, TrimPalette palette, StyleEffect.EndPortal settings, Identifier baseTexture) {
 		boolean armorAnchor = settings.anchor() == StyleEffect.EndPortal.Anchor.ARMOR;
 		boolean gui = RenderSystem.getProjectionType() == ProjectionType.ORTHOGRAPHIC;
 		// A screen-anchored preview feeds the stars a virtual camera's screen coordinate through the anchor attribute.
 		boolean guiScreen = gui && !armorAnchor;
 		Optional<float[]> colors = colors(palette, settings, armorAnchor || guiScreen);
-		if (colors.isEmpty()) {
+		if (colors.isEmpty() || !routable()) {
 			return false;
 		}
 		Map<ModelPart.Cube, CubeMesh> meshes = WORN_MESHES.getOrCreate(baseTexture, id -> new IdentityHashMap<>());
 		if (meshes.isEmpty() && mask(baseTexture).isEmpty()) {
 			return false;
 		}
-		// Asked once per piece, not per cube (IrisCompat itself asks Iris at most once per frame).
-		boolean uv = !IrisCompat.shaderPackInUse();
-		collector.submitCustomGeometry(poseStack, VoidedPipeline.worn(colors.get()), (pose, consumer) -> {
+		// Asked once per piece, not per cube.
+		VoidedRoute route = route(gui);
+		if (route == VoidedRoute.NONE) {
+			return true;
+		}
+		boolean projected = route == VoidedRoute.PROJECTED;
+		// The pass's vertices: {@code underlay} = one of the projected route's passes under the color.
+		Function<Boolean, SubmitNodeCollector.CustomGeometryRenderer> pass = underlay -> (pose, consumer) -> {
 			model.setupAnim(state);
 			PoseStack stack = WORN_STACK;
 			stack.last().set(pose);
@@ -182,17 +200,29 @@ public final class VoidedRenderer {
 					return;
 				}
 				float[] mesh = cached.mesh();
-				if (view == null) {
-					emit(cubePose, consumer, mesh, 1f / 16f, armorAnchor ? 1f / 16f : 0f, uv);
+				if (underlay) {
+					VoidedProjected.emitUnderlay(cubePose, consumer, mesh, 1f / 16f);
+				} else if (projected) {
+					VoidedProjected.emit(cubePose, consumer, mesh, 1f / 16f, 1f / 16f, colors.get());
+				} else if (view == null) {
+					emit(cubePose, consumer, mesh, 1f / 16f, armorAnchor ? 1f / 16f : 0f);
 				} else {
-					emitGui(cubePose, consumer, mesh, armorAnchor ? 1f / 16f : 0f, view, uv);
+					emitGui(cubePose, consumer, mesh, armorAnchor ? 1f / 16f : 0f, view);
 				}
 				quads[0] += TrimTexelMesh.quadCount(mesh);
 			});
 			if (recordQuadStats) {
 				LAST_WORN_QUADS.put(baseTexture.getPath() + "@" + Integer.toHexString(System.identityHashCode(model)), quads[0]);
 			}
-		});
+		};
+		if (projected) {
+			for (VoidedProjected.Underlay under : VoidedProjected.Underlay.values()) {
+				submits.order(under.order)
+					.submitCustomGeometry(poseStack, VoidedProjected.underlayType(under, true), pass.apply(true));
+			}
+		}
+		collector.submitCustomGeometry(poseStack,
+			projected ? VoidedProjected.colorType(colors.get(), true) : VoidedPipeline.worn(colors.get()), pass.apply(false));
 		return true;
 	}
 
@@ -246,18 +276,16 @@ public final class VoidedRenderer {
 	/**
 	 * Emits the mesh. The pipeline's second vertex attribute is the piece's own coordinates (blocks, {@code uvScale} per
 	 * mesh unit; 0 = unused, screen anchor): the anchored shader reads it instead of the screen position, so the stars ride
-	 * on the piece. Under an Iris pack vanilla's position-only pipeline draws, so no UV is written ({@code uv} false).
+	 * on the piece.
 	 */
-	private static void emit(PoseStack.Pose pose, VertexConsumer consumer, float[] mesh, float scale, float uvScale, boolean uv) {
+	private static void emit(PoseStack.Pose pose, VertexConsumer consumer, float[] mesh, float scale, float uvScale) {
 		Matrix4fc matrix = pose.pose();
 		for (int i = 0; i < mesh.length; i += 3) {
 			float x = mesh[i] * uvScale;
 			float y = mesh[i + 1] * uvScale;
 			float z = mesh[i + 2] * uvScale;
-			VertexConsumer vertex = consumer.addVertex(matrix, mesh[i] * scale, mesh[i + 1] * scale, mesh[i + 2] * scale);
-			if (uv) {
-				vertex.setUv(x + z, y + 0.5f * (x - z));
-			}
+			consumer.addVertex(matrix, mesh[i] * scale, mesh[i + 1] * scale, mesh[i + 2] * scale)
+				.setUv(x + z, y + 0.5f * (x - z));
 		}
 	}
 
@@ -277,18 +305,15 @@ public final class VoidedRenderer {
 	/**
 	 * {@link #emit} for a GUI preview: positions are posed here and lifted toward the viewer ({@code +z} under the GUI's
 	 * orthographic projection, as vanilla's layering moves it); the UV is the virtual camera's screen coordinate for
-	 * screen-anchored stars, else the piece's own coordinates. Under an Iris pack no UV is written, as in {@link #emit}.
+	 * screen-anchored stars, else the piece's own coordinates.
 	 */
-	private static void emitGui(PoseStack.Pose pose, VertexConsumer consumer, float[] mesh, float uvScale, GuiView view, boolean uv) {
+	private static void emitGui(PoseStack.Pose pose, VertexConsumer consumer, float[] mesh, float uvScale, GuiView view) {
 		Matrix4fc matrix = pose.pose();
 		Vector3f p = new Vector3f();
 		float[] screen = new float[2];
 		for (int i = 0; i < mesh.length; i += 3) {
 			matrix.transformPosition(mesh[i] / 16f, mesh[i + 1] / 16f, mesh[i + 2] / 16f, p);
 			VertexConsumer vertex = consumer.addVertex(p.x, p.y, p.z + view.lift());
-			if (!uv) {
-				continue;
-			}
 			if (view.screenUv()) {
 				VoidedGuiView.screenUv(p.x, p.y, view.pxPerBlock(), view.fovDegrees(), view.aspect(), screen);
 				vertex.setUv(screen[0], screen[1]);
@@ -302,10 +327,10 @@ public final class VoidedRenderer {
 	// ---- items -----------------------------------------------------------------------------------------------
 
 	/**
-	 * The special-model argument: the mesh to draw (an item slab), its colors, and whether it is a GUI icon with
-	 * screen-anchored stars (the mesh carries the slot grain's star coordinate, {@link VoidedGuiView#itemUv}).
+	 * The special-model argument: the mesh to draw (an item slab), its colors, whether it is a GUI icon, and whether it is
+	 * one with screen-anchored stars (the mesh carries the slot grain's star coordinate, {@link VoidedGuiView#itemUv}).
 	 */
-	public record ItemArgument(float[] mesh, float[] colors, boolean guiScreen) {
+	public record ItemArgument(float[] mesh, float[] colors, boolean gui, boolean guiScreen) {
 	}
 
 	/** Draws an item's Voided layer in item model space, after the layer's item and local transforms. */
@@ -313,11 +338,24 @@ public final class VoidedRenderer {
 		@Override
 		public void submit(ItemArgument argument, PoseStack poseStack, SubmitNodeCollector collector, int light, int overlay,
 			boolean foil, int outlineColor) {
+			VoidedRoute route = route(argument.gui() || RenderSystem.getProjectionType() == ProjectionType.ORTHOGRAPHIC);
+			if (route == VoidedRoute.NONE || route == VoidedRoute.PROJECTED && !VoidedProjected.available()) {
+				return;
+			}
+			if (route == VoidedRoute.PROJECTED) {
+				for (VoidedProjected.Underlay under : VoidedProjected.Underlay.values()) {
+					collector.order(under.order).submitCustomGeometry(poseStack, VoidedProjected.underlayType(under, false),
+						(pose, consumer) -> VoidedProjected.emitUnderlay(pose, consumer, argument.mesh(), 1f));
+				}
+				collector.submitCustomGeometry(poseStack, VoidedProjected.colorType(argument.colors(), false),
+					(pose, consumer) -> VoidedProjected.emit(pose, consumer, argument.mesh(), 1f, 1f, argument.colors()));
+				return;
+			}
 			collector.submitCustomGeometry(poseStack, VoidedPipeline.item(argument.colors()), (pose, consumer) -> {
 				if (argument.guiScreen()) {
 					emitGuiItem(pose, consumer, argument.mesh());
 				} else {
-					emit(pose, consumer, argument.mesh(), 1f, 1f, !IrisCompat.shaderPackInUse());
+					emit(pose, consumer, argument.mesh(), 1f, 1f);
 				}
 			});
 		}
@@ -340,16 +378,13 @@ public final class VoidedRenderer {
 	 */
 	private static void emitGuiItem(PoseStack.Pose pose, VertexConsumer consumer, float[] mesh) {
 		Matrix4fc matrix = pose.pose();
-		boolean uv = !IrisCompat.shaderPackInUse();
 		Vector3f p = new Vector3f();
 		float[] screen = new float[2];
 		for (int i = 0; i < mesh.length; i += 3) {
 			matrix.transformPosition(mesh[i], mesh[i + 1], mesh[i + 2], p);
 			VertexConsumer vertex = consumer.addVertex(p.x, p.y, p.z);
-			if (uv) {
-				VoidedGuiView.itemUv(p.x, p.y, screen);
-				vertex.setUv(screen[0], screen[1]);
-			}
+			VoidedGuiView.itemUv(p.x, p.y, screen);
+			vertex.setUv(screen[0], screen[1]);
 		}
 	}
 
@@ -364,9 +399,10 @@ public final class VoidedRenderer {
 		// A GUI icon feeds screen-anchored stars the slot grain's coordinate via the anchor UV: vanilla's item atlas grows
 		// past 512 px when a screen shows many items (the advancements screen at a large GUI scale), and the screen
 		// coordinate spans the whole atlas, so its stars came out magnified; enlarged icons (ScaledGuiItems) likewise.
-		boolean guiScreen = (displayContext == ItemDisplayContext.GUI || ScaledGuiItems.extracting()) && !armorAnchor;
+		boolean gui = displayContext == ItemDisplayContext.GUI || ScaledGuiItems.extracting();
+		boolean guiScreen = gui && !armorAnchor;
 		Optional<float[]> colors = colors(palette, settings, armorAnchor || guiScreen);
-		if (colors.isEmpty()) {
+		if (colors.isEmpty() || !routable()) {
 			return false;
 		}
 		float[] mesh = ITEM_MESHES.getOrCreate(baseTexture, id -> mask(id).map(m -> TrimTexelMesh.itemSlab(m, ITEM_Z_BACK, ITEM_Z_FRONT)).orElse(null));
@@ -380,7 +416,7 @@ public final class VoidedRenderer {
 		layer.setLocalTransform(localTransform);
 		properties.applyToLayer(layer, displayContext);
 		layer.setExtents(() -> new Vector3fc[] {new Vector3f(0, 0, ITEM_Z_BACK), new Vector3f(1, 1, ITEM_Z_FRONT)});
-		layer.setupSpecialModel(ITEM_RENDERER, new ItemArgument(mesh, colors.get(), guiScreen));
+		layer.setupSpecialModel(ITEM_RENDERER, new ItemArgument(mesh, colors.get(), gui, guiScreen));
 		return true;
 	}
 }

@@ -45,7 +45,23 @@ Use as a test list before release; re-check versions then.
   LabPBR specular maps (pack setting); its "Glowing Armor Trims" option (off by default) covers only item ids
   `trim_<vanilla material>` (our trims report `trim_custom`). Bloom is whole-image, so brighter pixels bloom more.
   `gbuffers_spidereyes` writes unlit color^1.5 (boost only on endermen and wardens).
-- Voided: **solid black** on armor under this pack (the vanilla `END_PORTAL` fallback shows no stars). Not fixed.
+- Voided: was **solid black** on armor: our fallback drew vanilla's `END_PORTAL` (position-only vertices), which Iris
+  maps to `gbuffers_block`; that program multiplies by a vertex color it never got (GL default 0). Fixed 2026-11-28
+  (user picked it): in the world a screen-projected, CPU-painted portal through `gbuffers_spidereyes`, in the GUI our
+  real shader (see architecture.md). Seen in the shader client run: stars on worn armor and the held item, the real
+  shader on GUI icons. First version looked pale and lit (user review 2026-11-28): Iris blends
+  `gbuffers_spidereyes` additively by default (`ProgramId.SpiderEyes`), so the armor's color showed through; it writes
+  color only, so the armor's `colortex6` data also drove reflections and SSAO there; and the painted colors were not
+  adjusted for the pack's tone mapping. A
+  white pass through `gbuffers_textured` alone underneath blew the void out white; with the black clear pass through
+  `gbuffers_armor_glint` added (seen in the third client run) the void is flat and dark, the same on every face.
+  Colors (fourth run): the first curve left everything near black because `composite1` gamma-decodes (^2.2) after
+  the eyes program's ^1.5, so linear light is painted^3.3. `VoidedPackColor` inverts that whole chain; void pixel
+  means, shaders off vs pack: special close-up (4,10,19) vs (7,12,21), light close-up (32,34,34) vs (29,31,31);
+  the wide sky-only shot runs darker (special (3,12,20) vs (5,7,14), light (17,20,21) vs (13,16,17)).
+  Still the pack's: a floor of about (5,6,7) at night, a ceiling about 201, bloom, fog, sharpening, vignette. The
+  fog floor was measured at night in the overworld; other times, dimensions, pack settings and packs untested. Don't assign our
+  core shader to a pack program: Iris then runs the pack's program instead of ours.
 
 ## APIs
 - Fabric `ArmorRenderer` (fabric-rendering-v1) still the armor hook; check the 0.165.x changelog.

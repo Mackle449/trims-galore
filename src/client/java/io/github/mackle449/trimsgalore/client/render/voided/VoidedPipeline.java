@@ -13,7 +13,6 @@ import com.mojang.renderpearl.api.pipeline.ShaderSource;
 import com.mojang.renderpearl.api.pipeline.ShaderType;
 import io.github.mackle449.trimsgalore.TrimsGalore;
 import io.github.mackle449.trimsgalore.client.mixin.RenderTypeAccessor;
-import io.github.mackle449.trimsgalore.client.render.IrisCompat;
 import io.github.mackle449.trimsgalore.client.render.StyleRenderer;
 import java.io.IOException;
 import java.io.InputStream;
@@ -41,7 +40,8 @@ import net.minecraft.util.Util;
  * the client's resources, patched ({@link VoidedShaderPatch}) and compiled into our own pipeline, which is inserted
  * into the game's current {@link PipelineCache}. No mixin: the pipeline is not one of vanilla's static pipelines, so
  * nothing else compiles it; a shader reload replaces the cache, which {@link #ensureCompiled} notices and recompiles.
- * The vertex shader is vanilla's own, by id. Render thread only.
+ * The vertex shader is vanilla's own, by id. Under a shader pack this draws GUI icons and previews only; in the world
+ * {@link VoidedProjected} does ({@link VoidedRoute}). Render thread only.
  */
 public final class VoidedPipeline {
 	/** Vanilla's shader (vertex and fragment), read at runtime. */
@@ -88,8 +88,6 @@ public final class VoidedPipeline {
 	private static final Map<Identifier, Integer> STRIP_TIME = new HashMap<>();
 	private static final Map<Identifier, RenderType> WORN_TYPES = new HashMap<>();
 	private static final Map<Identifier, RenderType> ITEM_TYPES = new HashMap<>();
-	private static RenderType wornFallback;
-	private static RenderType itemFallback;
 
 	private VoidedPipeline() {
 	}
@@ -166,37 +164,17 @@ public final class VoidedPipeline {
 	public static final LayeringTransform WORN_LAYERING = new LayeringTransform("trimsgalore_voided_layering",
 		matrix -> RenderSystem.getProjectionType().applyLayeringTransform(matrix, 2f));
 
-	/** The worn render type drawing with {@code colors} (48 floats); vanilla's end portal pipeline under an Iris pack. */
+	/** The worn render type drawing with {@code colors} (48 floats). */
 	public static RenderType worn(float[] colors) {
-		if (IrisCompat.shaderPackInUse()) {
-			return wornFallback == null ? wornFallback = vanillaType("trimsgalore_voided_worn_vanilla", WORN_LAYERING) : wornFallback;
-		}
 		return WORN_TYPES.computeIfAbsent(colorTexture(colors), id -> create("trimsgalore_voided_worn", id, WORN_LAYERING));
 	}
 
 	/**
 	 * The item render type drawing with {@code colors} (48 floats): view-offset layering at strength 1 lifts it off the
-	 * coplanar item layer below. Vanilla's end portal pipeline under an Iris pack.
+	 * coplanar item layer below.
 	 */
 	public static RenderType item(float[] colors) {
-		if (IrisCompat.shaderPackInUse()) {
-			return itemFallback == null
-				? itemFallback = vanillaType("trimsgalore_voided_item_vanilla", LayeringTransform.VIEW_OFFSET_Z_LAYERING) : itemFallback;
-		}
 		return ITEM_TYPES.computeIfAbsent(colorTexture(colors), id -> create("trimsgalore_voided_item", id, LayeringTransform.VIEW_OFFSET_Z_LAYERING));
-	}
-
-	/**
-	 * Under an Iris shader pack our core shader is ignored (Iris docs, core-shaders.md), so the mesh draws with vanilla's
-	 * own end portal pipeline instead: vanilla's colors, which the pack may restyle.
-	 */
-	private static RenderType vanillaType(String name, LayeringTransform layering) {
-		return RenderTypeAccessor.trimsgalore$create(name, RenderSetup.builder(RenderPipelines.END_PORTAL)
-			.withTexture("Sampler0", AbstractEndPortalRenderer.END_SKY_LOCATION)
-			.withTexture("Sampler1", AbstractEndPortalRenderer.END_PORTAL_LOCATION)
-			.setLayeringTransform(layering)
-			.setOutline(RenderSetup.OutlineProperty.AFFECTS_OUTLINE)
-			.createRenderSetup());
 	}
 
 	private static RenderType create(String name, Identifier colors, LayeringTransform layering) {
@@ -245,9 +223,10 @@ public final class VoidedPipeline {
 		return id;
 	}
 
-	/** End of a client tick: ages the color strips ({@link LeasePool}). */
+	/** End of a client tick: ages the color strips and the projected route's textures ({@link LeasePool}). */
 	public static void endTick() {
 		STRIP_IDS.tick();
+		VoidedProjected.endTick();
 	}
 
 	/**

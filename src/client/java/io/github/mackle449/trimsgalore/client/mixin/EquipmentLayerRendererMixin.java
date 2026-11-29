@@ -28,6 +28,7 @@ import java.util.function.Function;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.Model;
 import net.minecraft.client.renderer.OrderedSubmitNodeCollector;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.layers.EquipmentLayerRenderer;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.texture.UvMapping;
@@ -191,13 +192,14 @@ public class EquipmentLayerRendererMixin {
 		int packedLight, int packedOverlay, int color, UvMapping uvMapping, int outlineColor, Operation<Void> original,
 		@Share("trimsgalore$resolved") LocalRef<ResolvedTrim> resolved,
 		@Local(argsOnly = true) EquipmentClientInfo.LayerType layerType,
-		@Local(argsOnly = true) ResourceKey<EquipmentAsset> assetKey
+		@Local(argsOnly = true) ResourceKey<EquipmentAsset> assetKey,
+		@Local(argsOnly = true) SubmitNodeCollector submits
 	) {
 		ResolvedTrim trim = resolved.get();
 		// Voided: the trim's texels become an end-portal mesh drawn instead of the trim layer (falls back if unavailable).
 		if (trim != null && VoidedRenderer.isVoided(trim.style())) {
 			Optional<TrimPalette> palette = TrimOverlays.palette(trim, Optional.of(assetKey.identifier()));
-			if (palette.isPresent() && VoidedRenderer.submitWorn(collector, model, state, poseStack, palette.get(),
+			if (palette.isPresent() && VoidedRenderer.submitWorn(submits, collector, model, state, poseStack, palette.get(),
 				VoidedRenderer.settings(trim.palette(), trim.style(), trim.params()), ArmorTrimTextures.baseTexture(trim, layerType))) {
 				return;
 			}
