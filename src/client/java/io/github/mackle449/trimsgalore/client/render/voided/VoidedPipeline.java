@@ -104,7 +104,9 @@ public final class VoidedPipeline {
 
 	private static PipelineCache compiledInto;
 	private static boolean failed;
-	/** {@link #STARS} compiled into {@link #compiledInto}; null if that failed (the pack path then can't draw). */
+	/** The cache {@link #STARS} was last compiled into (lazily, on first shader pack use after each reload). */
+	private static PipelineCache starsCompiledInto;
+	/** {@link #STARS} compiled into {@link #starsCompiledInto}; null if that failed (the pack path then can't draw). */
 	private static CompiledRenderPipeline stars;
 	private static float[] vanillaColors;
 	/** Strip ids by encoded colors; recycled, so render types stay bounded. */
@@ -157,7 +159,6 @@ public final class VoidedPipeline {
 		}
 		compiledInto = current;
 		failed = true;
-		stars = null;
 		ResourceManager resources = Minecraft.getInstance().getResourceManager();
 		try (Source source = new Source(resources)) {
 			if (source.patched.isEmpty() || source.patchedVertex.isEmpty()) {
@@ -173,7 +174,6 @@ public final class VoidedPipeline {
 			}
 			current.insert(PIPELINE, compiled);
 			failed = false;
-			compileStars(current, source);
 			return true;
 		} catch (IOException | RuntimeException e) {
 			TrimsGalore.LOGGER.error("Voided: cannot build the end portal pipeline; Voided trims draw unstyled", e);
@@ -181,13 +181,13 @@ public final class VoidedPipeline {
 		}
 	}
 
-	/** Compiles {@link #STARS}; a failure only costs the shader pack route (logged once per reload). */
-	private static void compileStars(PipelineCache cache, Source source) {
-		if (source.patchedOffscreen.isEmpty()) {
-			TrimsGalore.LOGGER.error("Voided: cannot build the offscreen star shader; Voided trims draw unstyled under shader packs");
-			return;
-		}
-		try {
+	/** Compiles {@link #STARS} into {@code cache}; a failure only costs the shader pack route (logged once per reload). */
+	private static void compileStars(PipelineCache cache) {
+		try (Source source = new Source(Minecraft.getInstance().getResourceManager())) {
+			if (source.patchedOffscreen.isEmpty()) {
+				TrimsGalore.LOGGER.error("Voided: cannot build the offscreen star shader; Voided trims draw unstyled under shader packs");
+				return;
+			}
 			CompiledRenderPipeline compiled = RenderSystem.getDevice()
 				.compilePipeline(STARS, source, Util.backgroundExecutor()).join().finishCompile();
 			if (compiled == null) {
@@ -196,17 +196,26 @@ public final class VoidedPipeline {
 			}
 			cache.insert(STARS, compiled);
 			stars = compiled;
-		} catch (RuntimeException e) {
+		} catch (IOException | RuntimeException e) {
 			TrimsGalore.LOGGER.error("Voided: cannot build the offscreen star pipeline; Voided trims draw unstyled under shader packs", e);
 		}
 	}
 
 	/**
 	 * The compiled offscreen star pipeline (held, so the draw never goes through a pipeline lookup a shader pack could
-	 * redirect), compiling if needed; empty if it can't be built.
+	 * redirect), compiling if needed; empty if it can't be built. Only the shader pack route asks, so players without a
+	 * pack never compile it; a shader reload replaces the cache and the next ask recompiles.
 	 */
 	static Optional<CompiledRenderPipeline> stars() {
-		return ensureCompiled() ? Optional.ofNullable(stars) : Optional.empty();
+		if (!ensureCompiled()) {
+			return Optional.empty();
+		}
+		if (starsCompiledInto != compiledInto) {
+			starsCompiledInto = compiledInto;
+			stars = null;
+			compileStars(compiledInto);
+		}
+		return Optional.ofNullable(stars);
 	}
 
 	/** Vanilla's 16 layer colors as read from its shader (48 floats); empty before the first successful compile. */

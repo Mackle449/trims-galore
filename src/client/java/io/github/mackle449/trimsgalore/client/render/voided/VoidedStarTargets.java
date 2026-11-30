@@ -40,7 +40,9 @@ import org.joml.Vector4f;
  * <p>When: at the end of level extraction ({@link #drawPending}), before {@code LevelRenderer.render}, the only window in
  * which Iris swaps programs for pipelines; looks are the ones drawn in the previous frame, and the clock is the previous
  * frame's {@code GameTime} (one frame behind, the same every frame). A target new to a look is cleared to black (the
- * pack adds the color pass, so black shows nothing) until its first pass. Render thread only.
+ * pack adds the color pass, so black shows nothing) until its first pass. With no shader pack in use the targets and
+ * the table's texture are released (they come back on the next pack frame); the texture manager closes whatever is
+ * left at shutdown. Render thread only.
  */
 final class VoidedStarTargets {
 	/** The anchored domain's target side, texels ({@link VoidedProjection#ANCHOR_SPAN} units: 512 a unit). */
@@ -153,35 +155,38 @@ final class VoidedStarTargets {
 		LeasePool.Lease lease = IDS.lease(look);
 		Identifier name = TrimsGalore.id("voided_stars/" + lease.id());
 		Target target = TARGETS.get(lease.id());
-		int[] size = size(look);
 		if (target == null) {
-			target = new Target(name.toString(), size[0], size[1]);
+			target = new Target(name.toString(), width(look), height(look));
 			Minecraft.getInstance().getTextureManager().register(name, target);
 			TARGETS.put(lease.id(), target);
 			target.clear();
 		} else if (lease.write()) {
 			// Another look's stars until the next pass: black instead.
-			target.fit(size[0], size[1]);
+			target.fit(width(look), height(look));
 			target.clear();
 		}
 		PENDING.put(lease.id(), look);
 		return name;
 	}
 
-	/** A look's target size: the window, or the anchored domain. */
-	private static int[] size(Look look) {
-		if (look.anchored()) {
-			return new int[] {ANCHOR_SIZE, ANCHOR_SIZE};
-		}
-		var window = Minecraft.getInstance().getWindow();
-		return new int[] {Math.max(1, window.getWidth()), Math.max(1, window.getHeight())};
+	/** A look's target width: the window's, or the anchored domain's (field reads, no allocation: per piece). */
+	private static int width(Look look) {
+		return look.anchored() ? ANCHOR_SIZE : Math.max(1, Minecraft.getInstance().getWindow().getWidth());
+	}
+
+	private static int height(Look look) {
+		return look.anchored() ? ANCHOR_SIZE : Math.max(1, Minecraft.getInstance().getWindow().getHeight());
 	}
 
 	/** Draws the stars of every look drawn since the last call (end of level extraction, outside the world pass). */
 	static void drawPending() {
-		// Shaders just switched off: last frame's looks need no stars any more.
-		if (PENDING.isEmpty() || !IrisCompat.shaderPackInUse()) {
+		// Shaders off (or just switched off): no stars needed, so their GPU memory goes too.
+		if (!IrisCompat.shaderPackInUse()) {
 			PENDING.clear();
+			release();
+			return;
+		}
+		if (PENDING.isEmpty()) {
 			return;
 		}
 		Optional<CompiledRenderPipeline> pipeline = VoidedPipeline.stars();
@@ -199,8 +204,7 @@ final class VoidedStarTargets {
 		for (Map.Entry<Integer, Look> entry : PENDING.entrySet()) {
 			Target target = TARGETS.get(entry.getKey());
 			Look look = entry.getValue();
-			int[] size = size(look);
-			target.fit(size[0], size[1]);
+			target.fit(width(look), height(look));
 			AbstractTexture strip = textures.getTexture(VoidedPipeline.strip(look.colors));
 			try (RenderPass pass = encoder.createRenderPass(() -> "Trims Galore Voided stars", target.getTextureView(), Optional.empty())) {
 				pass.setPipeline(pipeline.get());
@@ -239,6 +243,25 @@ final class VoidedStarTargets {
 		lut = new DynamicTexture(LUT::toString, image);
 		Minecraft.getInstance().getTextureManager().register(LUT, lut);
 		return lut;
+	}
+
+	/**
+	 * Closes and unregisters every target and the table's texture (the table's pixels stay, to upload again). The lease
+	 * ids stay: {@link #texture} recreates a missing target, cleared, under its old name, which render types still name.
+	 */
+	private static void release() {
+		if (TARGETS.isEmpty() && lut == null) {
+			return;
+		}
+		TextureManager textures = Minecraft.getInstance().getTextureManager();
+		for (Integer id : TARGETS.keySet()) {
+			textures.release(TrimsGalore.id("voided_stars/" + id));
+		}
+		TARGETS.clear();
+		if (lut != null) {
+			textures.release(LUT);
+			lut = null;
+		}
 	}
 
 	/** End of a client tick: ages the targets ({@link LeasePool}). */
