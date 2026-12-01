@@ -1,5 +1,5 @@
 # Handoff
-_Updated: 2026-11-28 - at most 45 lines; update in place, don't append._
+_Updated: 2026-11-30 - at most 45 lines; update in place, don't append._
 
 ## Goal right now
 Friends' playtest: CurseForge profile with a creative workshop world + survival world (user, 2026-11-25).
@@ -19,19 +19,19 @@ Friends' playtest: CurseForge profile with a creative workshop world + survival 
 - 2026-11-24 (user): tuner free in creative (#105); tuner/station remember work per session (#106); tuner Load =
   material icons (v220), bill slots (v221), default style None (v222). Styled dust blends only with same style.
 ## Done (newest first, keep the last few)
-- 2026-11-27 (playtest reports) #135 mortar: N dusts + M same-style additives -> min(N,M), colored dusts blend first,
-  leftovers pop out, mixed additives refused; special = 1 gem per dust. #136 station Load popup: saved designs + all
-  trim patterns (exact pinned copy), per-piece tick boxes. #137 Twinkling repaints one texture in place, release deferred to tick end.
-  #138 designs unclipped + darker palette on same material (like vanilla), editor draws any cell (workbench v229).
-  #139 station rewrites written templates; saved designs show the written icon. #140 perf pass (one repainted
-  texture per animation stream, memos; 9940 frames identical by JUnit). Playtest jar + zip rebuilt (20:02).
 - 2026-11-28 (user, hours report v2 https://claude.ai/artifact/5MumQvR5jmP5ZTjZkMMYhE) #142 recipes never knowledge-
   gated; station use 9, tuner use 10, styles 6, glow 4 stay; `requireKnowledge` config (false = no gates; recipe
   pages stay hidden until chapters unlock). #143 tuner Advanced with style None = 3D viewer only. #144 glow blooms under Iris packs (additive
   emissive pass, ShaderGlow.STRENGTH 0.7; dev `-Pshaders` = Sodium+Iris+Complementary). #146 Voided under packs:
   CPU-projected flat void (3 opaque passes, VoidedPackColor calibrated to Complementary night); GUI = real shader. #147 Twinkling sparkles, Gateway, Echoing blooms, Magmatic hot spots bloom under packs.
   Zip predates #141.
+- 2026-11-30 #148 Voided under packs: stars drawn every frame by our own shader offscreen at END_EXTRACTION
+  (`VoidedStarTargets`, exact vanilla layers, sub-tick time; anchor = 2048 px target; inverse = LUT of VoidedPackColor);
+  targets/LUT freed with no pack, STARS compiled lazily. Fixes pixelated + jittery stars (user, runClient -Pshaders).
 ## Next
+0. Magmatic whole-trim glow under packs (user picked A, 2026-11-29): cold glow 0.4 eased (smoothstep 0.1-0.55) to
+   full on hot spots; local WIP commit on `Mackle449/magmatic-whole-glow` (unpushed; JUnit passes). Awaiting user OK of
+   defaults via https://claude.ai/artifact/KhrRJYtMDrnmev39Uw1Sgc sliders, then build + ship. Check #148 smoothness in game.
 1. Lunar crash (Twinkling stand + helmet; 'Jurassic splash potion'): need crash logs. Zip: `.../Playtest.zip`.
 2. #145 compat plan + trailer look. Unseen under packs: Voided day/Nether/End, scale/speed/anchor, tuner
    3D preview. In-game checks of unseen work (Museum tg_checklist). JEI later. Workbench v224: https://claude.ai/artifact/GYzpwdBMmn2zx4cJGn34gx
