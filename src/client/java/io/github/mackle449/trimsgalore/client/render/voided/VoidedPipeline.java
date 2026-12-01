@@ -4,6 +4,8 @@ import com.mojang.blaze3d.pipeline.PipelineCache;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.renderpearl.api.GpuFormat;
+import com.mojang.renderpearl.api.pipeline.BindGroupLayout;
 import com.mojang.renderpearl.api.pipeline.ColorTargetState;
 import com.mojang.renderpearl.api.pipeline.CompiledRenderPipeline;
 import com.mojang.renderpearl.api.pipeline.DepthStencilState;
@@ -11,6 +13,7 @@ import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
 import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import com.mojang.renderpearl.api.pipeline.ShaderSource;
 import com.mojang.renderpearl.api.pipeline.ShaderType;
+import com.mojang.renderpearl.api.pipeline.UniformType;
 import io.github.mackle449.trimsgalore.TrimsGalore;
 import io.github.mackle449.trimsgalore.client.mixin.RenderTypeAccessor;
 import io.github.mackle449.trimsgalore.client.render.StyleRenderer;
@@ -41,7 +44,8 @@ import net.minecraft.util.Util;
  * into the game's current {@link PipelineCache}. No mixin: the pipeline is not one of vanilla's static pipelines, so
  * nothing else compiles it; a shader reload replaces the cache, which {@link #ensureCompiled} notices and recompiles.
  * The vertex shader is vanilla's own, by id. Under a shader pack this draws GUI icons and previews only; in the world
- * {@link VoidedProjected} does ({@link VoidedRoute}). Render thread only.
+ * {@link VoidedProjected} does ({@link VoidedRoute}), sampling stars that {@link #STARS} drew offscreen with the same
+ * patched fragment ({@link VoidedStarTargets}). Render thread only.
  */
 public final class VoidedPipeline {
 	/** Vanilla's shader (vertex and fragment), read at runtime. */
@@ -67,6 +71,28 @@ public final class VoidedPipeline {
 		.withDepthStencilState(DepthStencilState.DEFAULT)
 		.build();
 
+	/** The offscreen star pass's shader id (vertex: ours; fragment: {@link VoidedShaderPatch#patchOffscreen}). */
+	static final Identifier STARS_SHADER = TrimsGalore.id("core/voided_stars");
+	/** Sky, stars, color strip and the shader pack's inverse ({@link VoidedShaderPatch#PACK_LUT_SAMPLER}). */
+	private static final BindGroupLayout STAR_SAMPLERS = BindGroupLayout.builder()
+		.withUniform("Sampler0", UniformType.COMBINED_IMAGE_SAMPLER)
+		.withUniform("Sampler1", UniformType.COMBINED_IMAGE_SAMPLER)
+		.withUniform(VoidedShaderPatch.COLORS_SAMPLER, UniformType.COMBINED_IMAGE_SAMPLER)
+		.withUniform(VoidedShaderPatch.PACK_LUT_SAMPLER, UniformType.COMBINED_IMAGE_SAMPLER)
+		.build();
+	/** The offscreen star pass: one triangle over an RGBA8 target, no depth, no blending, no vertex buffer. */
+	static final RenderPipeline STARS = RenderPipeline.builder()
+		.withLocation(TrimsGalore.id("pipeline/voided_stars"))
+		.withBindGroupLayout(BindGroupLayouts.GLOBALS)
+		.withBindGroupLayout(BindGroupLayouts.FOG)
+		.withVertexShader(STARS_SHADER)
+		.withFragmentShader(STARS_SHADER)
+		.withBindGroupLayout(STAR_SAMPLERS)
+		.withShaderDefine("PORTAL_LAYERS", PORTAL_LAYERS)
+		.withColorTargetState(new ColorTargetState(Optional.empty(), GpuFormat.RGBA8_UNORM, ColorTargetState.WRITE_ALL))
+		.withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
+		.build();
+
 	/** Color strips kept before an idle one is reused... */
 	private static final int SOFT_COLOR_TEXTURES = 64;
 	/** ...the most there ever are (32x1 textures)... */
@@ -78,6 +104,10 @@ public final class VoidedPipeline {
 
 	private static PipelineCache compiledInto;
 	private static boolean failed;
+	/** The cache {@link #STARS} was last compiled into (lazily, on first shader pack use after each reload). */
+	private static PipelineCache starsCompiledInto;
+	/** {@link #STARS} compiled into {@link #starsCompiledInto}; null if that failed (the pack path then can't draw). */
+	private static CompiledRenderPipeline stars;
 	private static float[] vanillaColors;
 	/** Strip ids by encoded colors; recycled, so render types stay bounded. */
 	private static final LeasePool<ColorsKey> STRIP_IDS = new LeasePool<>(SOFT_COLOR_TEXTURES, MAX_COLOR_TEXTURES, IDLE_TICKS);
@@ -151,6 +181,43 @@ public final class VoidedPipeline {
 		}
 	}
 
+	/** Compiles {@link #STARS} into {@code cache}; a failure only costs the shader pack route (logged once per reload). */
+	private static void compileStars(PipelineCache cache) {
+		try (Source source = new Source(Minecraft.getInstance().getResourceManager())) {
+			if (source.patchedOffscreen.isEmpty()) {
+				TrimsGalore.LOGGER.error("Voided: cannot build the offscreen star shader; Voided trims draw unstyled under shader packs");
+				return;
+			}
+			CompiledRenderPipeline compiled = RenderSystem.getDevice()
+				.compilePipeline(STARS, source, Util.backgroundExecutor()).join().finishCompile();
+			if (compiled == null) {
+				TrimsGalore.LOGGER.error("Voided: the offscreen star shader failed to compile; Voided trims draw unstyled under shader packs");
+				return;
+			}
+			cache.insert(STARS, compiled);
+			stars = compiled;
+		} catch (IOException | RuntimeException e) {
+			TrimsGalore.LOGGER.error("Voided: cannot build the offscreen star pipeline; Voided trims draw unstyled under shader packs", e);
+		}
+	}
+
+	/**
+	 * The compiled offscreen star pipeline (held, so the draw never goes through a pipeline lookup a shader pack could
+	 * redirect), compiling if needed; empty if it can't be built. Only the shader pack route asks, so players without a
+	 * pack never compile it; a shader reload replaces the cache and the next ask recompiles.
+	 */
+	static Optional<CompiledRenderPipeline> stars() {
+		if (!ensureCompiled()) {
+			return Optional.empty();
+		}
+		if (starsCompiledInto != compiledInto) {
+			starsCompiledInto = compiledInto;
+			stars = null;
+			compileStars(compiledInto);
+		}
+		return Optional.ofNullable(stars);
+	}
+
 	/** Vanilla's 16 layer colors as read from its shader (48 floats); empty before the first successful compile. */
 	public static Optional<float[]> vanillaColors() {
 		return Optional.ofNullable(vanillaColors);
@@ -185,6 +252,11 @@ public final class VoidedPipeline {
 			.setLayeringTransform(layering)
 			.setOutline(RenderSetup.OutlineProperty.AFFECTS_OUTLINE)
 			.createRenderSetup());
+	}
+
+	/** The color strip for {@code colors} (48+ floats), with the pause offset current (for the offscreen star pass). */
+	static Identifier strip(float[] colors) {
+		return colorTexture(colors);
 	}
 
 	private static Identifier colorTexture(float[] colors) {
@@ -252,12 +324,14 @@ public final class VoidedPipeline {
 		final String vanilla;
 		final Optional<String> patched;
 		final Optional<String> patchedVertex;
+		final Optional<String> patchedOffscreen;
 
 		Source(ResourceManager resources) throws IOException {
 			this.resources = resources;
 			this.vanilla = read(VANILLA_SHADER, ShaderType.FRAGMENT);
 			this.patched = VoidedShaderPatch.patch(vanilla);
 			this.patchedVertex = VoidedShaderPatch.patchVertex(read(VANILLA_SHADER, ShaderType.VERTEX));
+			this.patchedOffscreen = patched.flatMap(VoidedShaderPatch::patchOffscreen);
 			this.includes = ShaderManager.listAllIncludes(resources);
 		}
 
@@ -274,6 +348,9 @@ public final class VoidedPipeline {
 			}
 			if (id.equals(FRAGMENT) && type == ShaderType.VERTEX) {
 				return patchedVertex.orElse(null);
+			}
+			if (id.equals(STARS_SHADER)) {
+				return type == ShaderType.FRAGMENT ? patchedOffscreen.orElse(null) : VoidedShaderPatch.offscreenVertex();
 			}
 			try {
 				return read(id, type);

@@ -32,6 +32,9 @@ public class TrimsGaloreClient implements ClientModInitializer {
 		net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(
 			client -> CustomTrimTextures.releaseRetired());
 		TrimmedArmorModels.register();
+		// Voided under shader packs: stars drawn offscreen by our shader before the world pass (Iris swaps programs only in it).
+		net.fabricmc.fabric.api.client.rendering.v1.level.LevelExtractionEvents.END_EXTRACTION.register(
+			context -> io.github.mackle449.trimsgalore.client.render.voided.VoidedRenderer.drawPackStars());
 		// Enlarged GUI icons render at their drawn size (vanilla's item atlas would blow up Voided's stars).
 		net.fabricmc.fabric.api.client.rendering.v1.PictureInPictureRendererRegistry.register(
 			context -> new io.github.mackle449.trimsgalore.client.render.ScaledGuiItems.Renderer());

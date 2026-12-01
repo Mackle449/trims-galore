@@ -1,8 +1,11 @@
 package io.github.mackle449.trimsgalore.client.render.voided;
 
+import java.util.stream.IntStream;
+
 /**
- * What Complementary Reimagined (r5.10, default settings) does to the color {@link VoidedProjected} paints, and the
- * inverse: the color to paint so the void shows as it does without shaders. From the pack's sources, in order:
+ * What Complementary Reimagined (r5.10, default settings) does to the color the pack-path Voided pass draws, and the
+ * inverse: the color to draw so the void shows as it does without shaders. The GPU star pass ({@link VoidedStarTargets})
+ * looks the inverse up in {@link #lutAtlas}, the same table {@link #paint} reads, by the same level rule ({@link #glsl}). From the pack's sources, in order:
  * {@code gbuffers_spidereyes} writes color^1.5; {@code composite1} takes that as gamma color (^2.2, so linear light is
  * painted^3.3) and adds the scene's fog light; {@code composite5} mixes in bloom, tone maps (Lottes, then sRGB, a lift
  * and a desaturation of the darks, a path to white) and raises saturation; {@code final} dithers. The bloom share and
@@ -32,8 +35,11 @@ final class VoidedPackColor {
 	private static final double[] TONED = toned();
 
 	/** Wanted values per channel in the inverse table, closer together in the darks (their square roots are even). */
-	private static final int LEVELS = 96;
-	private static final int FINE = 4095;
+	static final int LEVELS = 96;
+	static final int FINE = 4095;
+	/** {@link #lutAtlas}: blue level {@code k}'s red x green slice sits at tile {@code (k % TILES, k / TILES)}. */
+	static final int TILES = 12;
+	static final int ATLAS_WIDTH = LEVELS * TILES, ATLAS_HEIGHT = LEVELS * (LEVELS / TILES);
 	/** The table level nearest a wanted channel value, in {@link #FINE} steps of 0-1. */
 	private static final byte[] LEVEL = levels();
 	/** The color to paint (opaque ARGB; 0 = not worked out yet) per wanted level triple. */
@@ -51,12 +57,54 @@ final class VoidedPackColor {
 		int at = (i * LEVELS + j) * LEVELS + k;
 		int argb = table[at];
 		if (argb == 0) {
-			double[] painted = painted(wanted(i), wanted(j), wanted(k));
-			argb = 0xFF000000 | (int) Math.round(painted[0]) << 16 | (int) Math.round(painted[1]) << 8
-				| (int) Math.round(painted[2]);
+			argb = argb(painted(wanted(i), wanted(j), wanted(k)));
 			table[at] = argb;
 		}
 		return argb;
+	}
+
+	/**
+	 * The whole inverse table as one texture (opaque ARGB, row-major, {@link #ATLAS_WIDTH} x {@link #ATLAS_HEIGHT}): texel
+	 * ({@code (k % TILES) * LEVELS + i}, {@code (k / TILES) * LEVELS + j}) = {@link #paint} at levels i, j, k (red, green,
+	 * blue). Pure and thread-safe (it never touches the lazy table); about 885k inverses, so it runs in parallel.
+	 */
+	static int[] lutAtlas() {
+		int[] out = new int[ATLAS_WIDTH * ATLAS_HEIGHT];
+		IntStream.range(0, LEVELS * LEVELS * LEVELS).parallel().forEach(n -> {
+			int i = n % LEVELS, j = n / LEVELS % LEVELS, k = n / (LEVELS * LEVELS);
+			out[((k / TILES) * LEVELS + j) * ATLAS_WIDTH + (k % TILES) * LEVELS + i] = argb(painted(wanted(i), wanted(j), wanted(k)));
+		});
+		return out;
+	}
+
+	/**
+	 * The GLSL twin of {@link #paint} over {@link #lutAtlas} bound as {@code sampler}: the same clamp, {@link #FINE} step and
+	 * level rounding ({@link #glslLevel} is its Java mirror), then a texel fetch.
+	 */
+	static String glsl(String sampler) {
+		return """
+
+			vec4 trimsgalore_packColor(vec3 c) {
+			    vec3 fine = floor(clamp(c, 0.0, 1.0) * %2$d.0 + 0.5);
+			    ivec3 l = ivec3(floor(sqrt(fine / %2$d.0) * %3$d.0 + 0.5));
+			    return vec4(texelFetch(%1$s, ivec2((l.b %% %4$d) * %5$d + l.r, (l.b / %4$d) * %5$d + l.g), 0).rgb, 1.0);
+			}
+			""".formatted(sampler, FINE, LEVELS - 1, TILES, LEVELS);
+	}
+
+	/** {@link #glsl}'s level of a channel, in float arithmetic as the GPU does it (pinned against {@link #levelOf}). */
+	static int glslLevel(float v) {
+		float fine = (float) Math.floor(Math.clamp(v, 0f, 1f) * (float) FINE + 0.5f);
+		return (int) Math.floor((float) Math.sqrt(fine / (float) FINE) * (float) (LEVELS - 1) + 0.5f);
+	}
+
+	/** The table level of a channel value (what {@link #paint} looks up). */
+	static int levelOf(float v) {
+		return level(v);
+	}
+
+	private static int argb(double[] painted) {
+		return 0xFF000000 | (int) Math.round(painted[0]) << 16 | (int) Math.round(painted[1]) << 8 | (int) Math.round(painted[2]);
 	}
 
 	/** The pack's color on screen (0-255) for a painted color (0-255), at the screen's center. */

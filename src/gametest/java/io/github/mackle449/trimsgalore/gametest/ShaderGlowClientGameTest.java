@@ -276,6 +276,16 @@ public class ShaderGlowClientGameTest implements FabricClientGameTest {
 			voidedShots(context, world, dir, origin, "pack");
 			check(VoidedRenderer.projectedPaints() > paints, "no Voided star texture was painted with the pack on");
 			check(context.computeOnClient(mc -> VoidedPipeline.ensureCompiled()), "the Voided pipeline did not compile with the pack on");
+			// Smoothness evidence (a note, not a check): moving stands shot back to back; stars drawn every frame from the
+			// sub-tick clock differ even when no game tick passed between the two.
+			equip(world, voided(false));
+			wideCamera(world, origin);
+			context.waitTicks(40);
+			long tickA = context.computeOnClient(mc -> mc.level.getGameTime());
+			PixelImage frameA = shot(context, dir, "pack_voided_frame_a");
+			PixelImage frameB = shot(context, dir, "pack_voided_frame_b");
+			long tickB = context.computeOnClient(mc -> mc.level.getGameTime());
+			notes.add("Voided pack, back-to-back shots (game tick " + tickA + " to " + tickB + "): " + differences(frameA, frameB));
 			stillShot(context, world, dir, origin, "pack_voided_still");
 			handAndInventory(context, world, dir, origin);
 		}

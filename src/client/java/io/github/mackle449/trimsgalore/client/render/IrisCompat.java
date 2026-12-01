@@ -10,7 +10,7 @@ import net.minecraft.util.Util;
  * The only door to Iris, without depending on it: its public v0 API ({@code IrisApi.getInstance()}) is looked up by
  * reflection once. Everything answers "no Iris" when Iris is absent or the API can't be reached.
  *
- * <p>Who asks: Voided draws a CPU-painted portal in the world under a shader pack (Iris replaces mod core shaders
+ * <p>Who asks: Voided draws a flat portal mesh in the world under a shader pack (Iris replaces mod core shaders
  * there), and the lit parts of worn trims add an emissive pass ({@link ShaderGlow}); both hand their pipeline to the
  * pack here.
  *
