@@ -70,6 +70,15 @@ Use as a test list before release; re-check versions then.
   repeat shots differ by 1 per channel on the Gateway stand only (vanilla's block light flicker at its light 11). The
   client run flagged that as a failure; the check now allows 1, not rerun since. Other packs untested.
 
+## Dynamic light (2026-11-30; LambDynamicLights 4.13.0+26.3)
+- Built: glow-on trim = block light 7, white (LDL light is uncolored; colored light and per-style brightness are not
+  planned here). Data only (see architecture.md, Platform); LDL is `suggests`, never required.
+- LDL takes the max item luminance of each equipment slot of players, mobs and armor stands, so a glowing piece also
+  counts when held; dropped or framed items follow LDL's own settings (unchecked).
+- Seen (`runClientGameTest -Pldl -Pshaders` with a throwaway test, armor stand at midnight): item luminance 0 with glow
+  off, 7 on, dynamic light 6.5 at the stand and 2.4 two blocks aside, the same under Complementary. Lit floor and wall
+  are clear without a pack and faint under it. Other packs untested.
+
 ## APIs
 - Fabric `ArmorRenderer` (fabric-rendering-v1) still the armor hook; check the 0.165.x changelog.
 - No trim API beyond vanilla registries; Simple Trims (1.20.1) is stale.
