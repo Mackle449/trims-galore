@@ -10,17 +10,15 @@ Friends' playtest: CurseForge profile with a creative workshop world + survival 
 - Dust tuner (`dust-tuner.md`): discuss before mocking. Rule: standard = tuner defaults; workbench = game's exact math (pinned JUnit). Tune armor DROPPED (#91).
   Mortar = physical block, no GUI: up to 8 items, empty-hand right-clicks grind, replaces grid recipes (#93).
 - 2026-11-18/19 (user): pigments = generated JSON from the client jar; grindstone = only shards source; journal max
-  32 dusts. Station = smithing table + 4 shards + 4 templates; copy = 7 diamonds + crying
-  obsidian + written/blank -> 2; designs saved offhand like dusts. Tuner recipe + gradient palette in `dust-tuner.md`.
+  32 dusts. Station = smithing table + 4 shards + 4 templates; copy = 7 diamonds + crying obsidian + written/blank -> 2;
+  designs offhand like dusts. Tuner recipe + gradient palette in `dust-tuner.md`.
 - 2026-11-24 review (user): 1 shard per grind (+1 design); gem = 2 diamonds + 2 shards; mortar stone + cobble/
   blackstone; gating levels kept (playtesters use /trimsgalore knowledge set); all styles one group at 6 (#114).
-  Advancements (user, 2026-11-23): one challenge per special style = wear a full 4-piece special set, child of
-  that style's advancement; hidden capstone for all seven.
+  Advancements (2026-11-23): per special style, wear a full 4-piece set; hidden capstone for all seven.
 - 2026-11-24 (user): tuner free in creative (#105); tuner/station remember work per session (#106); tuner Load =
   material icons (v220), bill slots (v221), default style None (v222). Styled dust blends only with same style.
 ## Done (newest first, keep the last few)
-- 2026-11-28 #142-#147: recipes never knowledge-gated + `requireKnowledge` config; glow/Voided/special styles bloom
-  under Iris packs (dev `-Pshaders` = Sodium+Iris+Complementary). Hours report: https://claude.ai/artifact/5MumQvR5jmP5ZTjZkMMYhE
+- 2026-11-28 #142-#147: `requireKnowledge` config; styles bloom under Iris packs (dev `-Pshaders`).
 - 2026-11-30 #148 Voided under packs: stars drawn every frame by our own shader offscreen at END_EXTRACTION
   (`VoidedStarTargets`, exact vanilla layers, sub-tick time; anchor = 2048 px target; inverse = LUT of VoidedPackColor);
   targets/LUT freed with no pack, STARS compiled lazily. Fixes pixelated + jittery stars (user, runClient -Pshaders).
