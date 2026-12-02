@@ -1,5 +1,5 @@
 # Handoff
-_Updated: 2026-11-30 - at most 45 lines; update in place, don't append._
+_Updated: 2026-12-02 - at most 45 lines; update in place, don't append._
 
 ## Goal right now
 Friends' playtest: CurseForge profile with a creative workshop world + survival world (user, 2026-11-25).
@@ -19,22 +19,24 @@ Friends' playtest: CurseForge profile with a creative workshop world + survival 
 - 2026-11-24 (user): tuner free in creative (#105); tuner/station remember work per session (#106); tuner Load =
   material icons (v220), bill slots (v221), default style None (v222). Styled dust blends only with same style.
 ## Done (newest first, keep the last few)
-- 2026-11-28 (user, hours report v2 https://claude.ai/artifact/5MumQvR5jmP5ZTjZkMMYhE) #142 recipes never knowledge-
-  gated; station use 9, tuner use 10, styles 6, glow 4 stay; `requireKnowledge` config (false = no gates; recipe
-  pages stay hidden until chapters unlock). #143 tuner Advanced with style None = 3D viewer only. #144 glow blooms under Iris packs (additive
-  emissive pass, ShaderGlow.STRENGTH 0.7; dev `-Pshaders` = Sodium+Iris+Complementary). #146 Voided under packs:
-  CPU-projected flat void (3 opaque passes, VoidedPackColor calibrated to Complementary night); GUI = real shader. #147 Twinkling sparkles, Gateway, Echoing blooms, Magmatic hot spots bloom under packs.
-  Zip predates #141.
+- 2026-11-28 #142-#147: recipes never knowledge-gated + `requireKnowledge` config; glow/Voided/special styles bloom
+  under Iris packs (dev `-Pshaders` = Sodium+Iris+Complementary). Hours report: https://claude.ai/artifact/5MumQvR5jmP5ZTjZkMMYhE
 - 2026-11-30 #148 Voided under packs: stars drawn every frame by our own shader offscreen at END_EXTRACTION
   (`VoidedStarTargets`, exact vanilla layers, sub-tick time; anchor = 2048 px target; inverse = LUT of VoidedPackColor);
   targets/LUT freed with no pack, STARS compiled lazily. Fixes pixelated + jittery stars (user, runClient -Pshaders).
+- 2026-12-02 #149 glow-on trims give block light 7 via optional LambDynamicLights 4.13.0+26.3 (data-only: custom
+  `trimsgalore:trim` component predicate + dynamiclights JSON; friends must install LDL; dev -Pldl). White only:
+  colored light would need our own screen-space pass (deferred, user OK). Held pieces light too; faint under Complementary.
+  #150 station 3D panel (workbench v234 approved): 3D On/Off opens a panel right of the GUI, stand wears only the
+  focused piece with the unsaved design, drag yaw/pitch, wheel zoom, Reset, Walk On/Off (WalkCycle); hover texel
+  outlined on every face (TexelFaces, JUnit); PreviewStand shared with tuner. Needs in-game look (framing, outline).
 ## Next
 0. Magmatic whole-trim glow under packs (user picked A, 2026-11-29): cold glow 0.4 eased (smoothstep 0.1-0.55) to
    full on hot spots; local WIP commit on `Mackle449/magmatic-whole-glow` (unpushed; JUnit passes). Awaiting user OK of
    defaults via https://claude.ai/artifact/KhrRJYtMDrnmev39Uw1Sgc sliders, then build + ship. Check #148 smoothness in game.
 1. Lunar crash (Twinkling stand + helmet; 'Jurassic splash potion'): need crash logs. Zip: `.../Playtest.zip`.
 2. #145 compat plan + trailer look. Unseen under packs: Voided day/Nether/End, scale/speed/anchor, tuner
-   3D preview. In-game checks of unseen work (Museum tg_checklist). JEI later. Workbench v224: https://claude.ai/artifact/GYzpwdBMmn2zx4cJGn34gx
+   3D preview. Tell playtesters to add LambDynamicLights. In-game checks of unseen work (Museum tg_checklist). JEI later. Workbench v224: https://claude.ai/artifact/GYzpwdBMmn2zx4cJGn34gx
 3. Voided star blend (lighten/darken/mix + strength) + palette-shade backgrounds: workbench v228, awaiting user OK.
    Client rerun of VoidedClientGameTest due; in-game check dust-icon sparkles (special/random/under, #133).
 4. Trailer kit: https://claude.ai/artifact/VbZj8Rhg3Y3KykwfPaC2xy. Stretch: dyeables, drawn template icon, Gateway align.
