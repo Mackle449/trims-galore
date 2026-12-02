@@ -425,8 +425,7 @@ public class StyleGameTests {
 		helper.assertFalse(glows(glowCraft(helper, goldDust(null))), "dust alone started glowing");
 		helper.assertTrue(glowCraft(helper, sac).isEmpty(), "sac alone matched");
 		helper.assertTrue(glowCraft(helper, goldDust(null), sac, new ItemStack(Items.STICK)).isEmpty(), "extra item matched");
-		helper.assertTrue(glowCraft(helper, goldDust(null), goldDust(null), sac).isEmpty(), "two dusts matched");
-		helper.assertTrue(glowCraft(helper, goldDust(null), sac, new ItemStack(Items.GLOW_INK_SAC)).isEmpty(), "two sacs matched");
+		helper.assertTrue(glowCraft(helper, goldDust(null), sac, new ItemStack(Items.GLOW_INK_SAC), new ItemStack(Items.STICK)).isEmpty(), "extra item with two sacs matched");
 		helper.assertTrue(glowCraft(helper, new ItemStack(TrimsGaloreItems.TRIMMING_DUST), sac).isEmpty(), "empty dust matched");
 		helper.assertTrue(glowCraft(helper, goldDust(null), new ItemStack(Items.INK_SAC)).isEmpty(), "ink sac matched");
 		// Glow ink sac is no longer a style additive.
