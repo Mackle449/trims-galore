@@ -101,6 +101,48 @@ public class PlaytestPacksGameTests {
 	}
 
 	@GameTest
+	public void shaderLabBuildsStandsWithValidTrimsAndControls(GameTestHelper helper) {
+		MinecraftServer server = helper.getLevel().getServer();
+		BlockPos origin = helper.absolutePos(new BlockPos(0, 40, 0));
+		var source = source(helper, origin);
+		String[] controls = {"midnight", "sunrise", "noon", "sunset", "clear", "rain", "thunder"};
+		// The control functions only need to parse (running them would change the shared test server's time/weather).
+		for (String control : controls) {
+			CommandFunction.fromLines(Identifier.fromNamespaceAndPath("playtest", "lab_" + control), server.getFunctions().getDispatcher(), source, lines("trims_galore_shader_lab", "lab_" + control));
+		}
+		for (int pass = 0; pass < 2; pass++) { // twice: re-running rebuilds in place (no duplicate stands)
+			run(helper, "trims_galore_shader_lab", "shaderlab", source);
+			var level = helper.getLevel();
+			var box = net.minecraft.world.phys.AABB.encapsulatingFullBlocks(origin.offset(-16, -1, -1), origin.offset(17, 13, 22));
+			var stands = level.getEntitiesOfClass(net.minecraft.world.entity.decoration.ArmorStand.class, box);
+			helper.assertTrue(stands.size() == 16, "expected 16 stands, found " + stands.size() + " (pass " + pass + ")");
+			java.util.Set<String> seen = new java.util.HashSet<>();
+			for (var stand : stands) {
+				for (var slot : List.of(net.minecraft.world.entity.EquipmentSlot.HEAD, net.minecraft.world.entity.EquipmentSlot.CHEST,
+					net.minecraft.world.entity.EquipmentSlot.LEGS, net.minecraft.world.entity.EquipmentSlot.FEET)) {
+					helper.assertTrue(stand.getItemBySlot(slot).has(io.github.mackle449.trimsgalore.trim.TrimsGaloreComponents.TRIM), "stand piece without a trim in " + slot);
+				}
+				var trim = stand.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST).get(io.github.mackle449.trimsgalore.trim.TrimsGaloreComponents.TRIM);
+				seen.add(trim.style().map(h -> h.unwrapKey().orElseThrow().identifier().getPath()).orElse("plain") + (trim.glow() ? "+glow" : ""));
+			}
+			for (String style : List.of("plain", "echoing", "gateway", "magmatic", "pulsing", "slime", "twinkling", "voided")) {
+				helper.assertTrue(seen.contains(style) && seen.contains(style + "+glow"), "missing stand for " + style + " (seen " + seen + ")");
+			}
+			for (int i = 0; i < controls.length; i++) {
+				BlockPos wall = origin.offset(-9 + 3 * i, 1, 2);
+				helper.assertTrue(level.getBlockState(wall).is(Blocks.COMMAND_BLOCK), "control block missing at " + wall);
+				helper.assertTrue(level.getBlockState(wall.north()).is(Blocks.STONE_BUTTON), "button missing at " + wall.north());
+			}
+			helper.assertTrue(level.getBlockState(origin.offset(0, -1, 10)).is(Blocks.SMOOTH_BASALT), "floor missing");
+			helper.assertTrue(level.getBlockState(origin.offset(0, 6, 10)).isAir(), "roof or clutter above the lab");
+		}
+		// Back to the usual cycles so other tests see a normal server.
+		server.getFunctions().execute(CommandFunction.fromLines(Identifier.fromNamespaceAndPath("playtest", "restore"), server.getFunctions().getDispatcher(), source,
+			List.of("gamerule advance_time true", "gamerule advance_weather true")), source);
+		helper.succeed();
+	}
+
+	@GameTest
 	public void unlockSetsKnowledge(GameTestHelper helper) {
 		ServerPlayer player = Knows.player(helper, 0);
 		run(helper, "trims_galore_workshop", "unlock", source(helper, helper.absolutePos(BlockPos.ZERO)).withEntity(player));
