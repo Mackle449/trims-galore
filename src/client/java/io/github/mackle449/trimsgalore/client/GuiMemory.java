@@ -23,8 +23,14 @@ public final class GuiMemory {
 		}
 	}
 
-	/** The station's restorable state (not tools, shade or the preview piece). */
-	public record Station(DesignEditor.Memory editor, String name) {
+	/**
+	 * The station's restorable state (not tools, shade or the preview piece); {@code view3d} = the 3D view is open,
+	 * {@code walk} = its stand walks.
+	 */
+	public record Station(DesignEditor.Memory editor, String name, boolean view3d, boolean walk) {
+		public Station(DesignEditor.Memory editor, String name) {
+			this(editor, name, false, false);
+		}
 	}
 
 	private static Tuner tuner;

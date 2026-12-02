@@ -2,6 +2,7 @@ package io.github.mackle449.trimsgalore.client.tuner;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import io.github.mackle449.trimsgalore.TrimsGalore;
+import io.github.mackle449.trimsgalore.client.PreviewStand;
 import io.github.mackle449.trimsgalore.client.render.BlendPaletteResolver;
 import io.github.mackle449.trimsgalore.client.render.RainbowPulse;
 import io.github.mackle449.trimsgalore.client.render.ScaledGuiItems;
@@ -47,7 +48,6 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
-import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.renderer.RenderPipelines;
@@ -61,7 +61,6 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.util.Util;
 import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Item;
@@ -138,8 +137,6 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 	private static final int PREVIEW_Y = 22;
 	private static final int PREVIEW_W = 100;
 	private static final int PREVIEW_H = 127;
-	/** The preview armor stand's id: client-only, never in the level (negative ids are never assigned by the server). */
-	private static final int PREVIEW_ENTITY_ID = -0x7475;
 	// the Pulsing timeline (workbench TL)
 	private static final int TL_W = 188;
 	private static final int TL_H = 76;
@@ -232,7 +229,7 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 	private String billKey = "";
 	private DustBill bill;
 	private List<TunerBill.Row> craftRows = List.of();
-	private ArmorStand stand;
+	private final PreviewStand preview = new PreviewStand();
 
 	public DustTunerScreen(DustTunerMenu menu, Inventory inventory, Component title) {
 		super(menu, inventory, title, WIDTH, HEIGHT);
@@ -721,28 +718,24 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 
 	/** An armor piece wearing the design (the colors the dust gets) with the current settings. */
 	private ItemStack previewPiece(Item item) {
-		ItemStack stack = new ItemStack(item);
-		pattern().ifPresent(p -> {
+		return pattern().map(p -> {
 			TunerSettings s = settings();
-			stack.set(TrimsGaloreComponents.TRIM, new TrimsGaloreTrim(new PatternSource.Vanilla(p), new PaletteSource.Colors(shownPalette()),
-				s.style(), s.glow(), s.params()).sanitized());
-		});
-		return stack;
+			return PreviewStand.trimmed(item, new TrimsGaloreTrim(new PatternSource.Vanilla(p), new PaletteSource.Colors(shownPalette()),
+				s.style(), s.glow(), s.params()));
+		}).orElseGet(() -> new ItemStack(item));
 	}
 
 	private ItemStack previewDust() {
 		return DustTuner.tunedDust(shownPalette(), settings(), 1);
 	}
 
-	private ArmorStand stand() {
-		if (stand == null || stand.level() != minecraft.level) {
-			stand = new ArmorStand(minecraft.level, 0, 0, 0);
-			stand.setId(PREVIEW_ENTITY_ID); // never added to the level, but its renderer reads the id
-		}
+	/** Dresses the preview stand in the current armor wearing the design. */
+	private void dressStand() {
+		ItemStack[] pieces = new ItemStack[PIECES.length];
 		for (int i = 0; i < PIECES.length; i++) {
-			stand.setItemSlot(PIECES[i], previewPiece(ARMORS[armorIndex][i]));
+			pieces[i] = previewPiece(ARMORS[armorIndex][i]);
 		}
-		return stand;
+		preview.wearing(pieces);
 	}
 
 	// ---- drawing ----------------------------------------------------------------------------------------
@@ -1078,7 +1071,8 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 		int px = leftPos + PREVIEW_X;
 		int py = topPos + PREVIEW_Y;
 		g.fill(px, py, px + PREVIEW_W, py + PREVIEW_H, WELL);
-		InventoryScreen.extractEntityInInventoryFollowsMouse(g, px, py, px + PREVIEW_W, py + PREVIEW_H, 45, 0.0625f, mouseX, mouseY, stand());
+		dressStand();
+		preview.drawFollowsMouse(g, px, py, px + PREVIEW_W, py + PREVIEW_H, 45, 0.0625f, mouseX, mouseY);
 	}
 
 	private void drawAdvRow(GuiGraphicsExtractor g, Row row, int x, int y, int mouseX, int mouseY) {
