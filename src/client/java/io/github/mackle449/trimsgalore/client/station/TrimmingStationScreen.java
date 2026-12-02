@@ -2,7 +2,9 @@ package io.github.mackle449.trimsgalore.client.station;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import io.github.mackle449.trimsgalore.client.GuiMemory;
+import io.github.mackle449.trimsgalore.client.ArmorSets;
 import io.github.mackle449.trimsgalore.client.PreviewStand;
+import io.github.mackle449.trimsgalore.client.PreviewViewer;
 import io.github.mackle449.trimsgalore.client.render.BlendPaletteResolver;
 import io.github.mackle449.trimsgalore.client.render.design.DesignShader;
 import io.github.mackle449.trimsgalore.item.TrimsGaloreItems;
@@ -22,7 +24,6 @@ import io.github.mackle449.trimsgalore.trim.TrimsGaloreComponents;
 import io.github.mackle449.trimsgalore.trim.TrimsGaloreTrim;
 import java.util.EnumSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
@@ -45,7 +46,6 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.item.equipment.trim.TrimMaterial;
 import net.minecraft.world.item.equipment.trim.TrimMaterials;
 import net.minecraft.world.item.equipment.trim.TrimPattern;
@@ -69,7 +69,7 @@ import net.minecraft.world.item.equipment.trim.TrimPattern;
  * <p>The load popup lists the journal's saved designs, then every registered trim pattern ({@link VanillaDesigns});
  * loading replaces only the ticked pieces and consumes nothing.
  *
- * <p>"3D: On" opens a panel to the right of the GUI ({@link StationViewer}): an armor stand wearing only the selected
+ * <p>"3D: On" opens a panel to the right of the GUI ({@link PreviewViewer}): an armor stand wearing only the selected
  * tab's piece of the selected armor with its part of the unsaved design (preview material palette, never stored or
  * sent), and the texel under the net's hover cell outlined on the model. The GUI moves left so both fit; a window too narrow lays the panel over
  * the screen's right edge instead. Panel clicks never reach the net or the slots.
@@ -112,7 +112,6 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 	private static final int PANEL = 0xFFC6C6C6;
 	private static final int PANEL_LIGHT = 0xFFFFFFFF;
 	private static final int PANEL_DARK = 0xFF555555;
-	private static final int WELL = 0xFF2A2A30;
 	private static final int CHECKER_A = 0xFF4A4A52;
 	private static final int CHECKER_B = 0xFF42424A;
 	private static final int PIN_MARK = 0xFFFFAA00;
@@ -135,27 +134,6 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 	/** The 3D toggle in the free bottom of the right column. */
 	private static final int VIEW_BUTTON_X = 216;
 	private static final int VIEW_BUTTON_Y = 224;
-	/** The 3D panel: beside the GUI ({@link #PANEL_GAP} apart), the view well and the Reset and Walk buttons (panel-relative). */
-	private static final int PANEL_W = 160;
-	private static final int PANEL_GAP = 4;
-	private static final int VIEW_X = 6;
-	private static final int VIEW_Y = 6;
-	private static final int VIEW_W = 148;
-	private static final int VIEW_H = 208;
-	private static final int RESET_Y = 220;
-	private static final int RESET_W = 48;
-	private static final int WALK_W = 64;
-	/** The 3D stand's piece by {@link #ARMORS} name (helmet, chestplate, leggings, boots; turtle: helmet only). */
-	private static final Map<String, Item[]> ARMOR_SETS = Map.of(
-		"iron", new Item[] {Items.IRON_HELMET, Items.IRON_CHESTPLATE, Items.IRON_LEGGINGS, Items.IRON_BOOTS},
-		"chainmail", new Item[] {Items.CHAINMAIL_HELMET, Items.CHAINMAIL_CHESTPLATE, Items.CHAINMAIL_LEGGINGS, Items.CHAINMAIL_BOOTS},
-		"copper", new Item[] {Items.COPPER_HELMET, Items.COPPER_CHESTPLATE, Items.COPPER_LEGGINGS, Items.COPPER_BOOTS},
-		"gold", new Item[] {Items.GOLDEN_HELMET, Items.GOLDEN_CHESTPLATE, Items.GOLDEN_LEGGINGS, Items.GOLDEN_BOOTS},
-		"diamond", new Item[] {Items.DIAMOND_HELMET, Items.DIAMOND_CHESTPLATE, Items.DIAMOND_LEGGINGS, Items.DIAMOND_BOOTS},
-		"netherite", new Item[] {Items.NETHERITE_HELMET, Items.NETHERITE_CHESTPLATE, Items.NETHERITE_LEGGINGS, Items.NETHERITE_BOOTS},
-		"leather", new Item[] {Items.LEATHER_HELMET, Items.LEATHER_CHESTPLATE, Items.LEATHER_LEGGINGS, Items.LEATHER_BOOTS},
-		"turtle", new Item[] {Items.TURTLE_HELMET, null, null, null});
-
 	private final DesignEditor editor = new DesignEditor();
 	private final Button[] tabs = new Button[DesignEditor.PIECES.length];
 	private Button advancedButton;
@@ -166,16 +144,8 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 	private Button armorButton;
 	private Button writeButton;
 	private Button journalButton;
-	private Button viewButton;
-	/** In the 3D panel; drawn by {@link #drawView}, above the panel (not a renderable). */
-	private Button resetButton;
-	private Button walkButton;
-	private final StationViewer viewer = new StationViewer();
-	/** The 3D panel is open (remembered for the session in {@link GuiMemory.Station}). */
-	private boolean view3d;
-	/** Screen x of the 3D panel (set by {@link #init}). */
-	private int panelX;
-	private boolean viewDragging;
+	/** The shared 3D panel; its open and walk state are remembered per session in {@link GuiMemory.Station}. */
+	private final PreviewViewer viewer = new PreviewViewer();
 	private final LoadPopupWidgets.DesignButton[] popupButtons = new LoadPopupWidgets.DesignButton[POPUP_ROWS * 2];
 	private final LoadPopupWidgets.TickBox[] tickBoxes = new LoadPopupWidgets.TickBox[DesignEditor.PIECES.length];
 	/** The pieces a load replaces: all of them at first, kept while this screen is open. */
@@ -213,19 +183,14 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 		titleLabelY = 6;
 		inventoryLabelX = TrimmingStationMenu.INVENTORY_X;
 		inventoryLabelY = TrimmingStationMenu.INVENTORY_Y - 10;
-		view3d = GuiMemory.station().map(GuiMemory.Station::view3d).orElse(false);
+		viewer.setOpen(GuiMemory.station().map(GuiMemory.Station::view3d).orElse(false));
 		viewer.setWalking(GuiMemory.station().map(GuiMemory.Station::walk).orElse(false));
 	}
 
 	@Override
 	protected void init() {
 		super.init();
-		int total = imageWidth + PANEL_GAP + PANEL_W;
-		if (view3d && width >= total) {
-			leftPos = (width - total) / 2;
-		}
-		// Too narrow for both: the panel lies over the screen's right edge (over the GUI if it must).
-		panelX = Math.max(0, Math.min(leftPos + imageWidth + PANEL_GAP, width - PANEL_W));
+		leftPos = viewer.init(width, leftPos, imageWidth, topPos, imageHeight, this::addWidget);
 		for (int i = 0; i < tabs.length; i++) {
 			EquipmentSlot piece = DesignEditor.PIECES[i];
 			tabs[i] = addRenderableWidget(Button.builder(pieceName(PIECE_KEYS[i]),
@@ -273,15 +238,7 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 			.bounds(leftPos + PREVIEW_X, topPos + 118, PREVIEW_W, 14).build());
 		journalButton = addRenderableWidget(Button.builder(Component.translatable("screen.trimsgalore.station.journal"), b -> toggleJournal())
 			.bounds(leftPos + PREVIEW_X, topPos + 21, PREVIEW_W, 12).build());
-		viewButton = addRenderableWidget(Button.builder(Component.empty(), b -> {
-			view3d = !view3d;
-			viewDragging = false;
-			rebuildWidgets();
-		}).bounds(leftPos + VIEW_BUTTON_X, topPos + VIEW_BUTTON_Y, PREVIEW_W, 12).build());
-		resetButton = addWidget(Button.builder(Component.translatable("screen.trimsgalore.station.view3d.reset"), b -> viewer.reset())
-			.bounds(panelX + VIEW_X, topPos + RESET_Y, RESET_W, 12).build());
-		walkButton = addWidget(Button.builder(Component.empty(), b -> viewer.setWalking(!viewer.walking()))
-			.bounds(panelX + VIEW_X + RESET_W + 4, topPos + RESET_Y, WALK_W, 12).build());
+		addRenderableWidget(viewer.toggleButton(leftPos + VIEW_BUTTON_X, topPos + VIEW_BUTTON_Y, PREVIEW_W, this::rebuildWidgets));
 		int tickGap = POPUP_W - 8;
 		for (String key : PIECE_KEYS) {
 			tickGap -= LoadPopupWidgets.TickBox.width(pieceName(key));
@@ -349,8 +306,7 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 
 	@Override
 	public boolean mouseScrolled(double mx, double my, double scrollX, double scrollY) {
-		if (inView(mx, my)) {
-			viewer.scroll(scrollY);
+		if (viewer.mouseScrolled(mx, my, scrollY)) {
 			return true;
 		}
 		if (popupOpen) {
@@ -501,10 +457,7 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 		materialButton.setMessage(Component.translatable("screen.trimsgalore.station.preview",
 			Component.translatable(material().identifier().toLanguageKey("trim_material"))));
 		writeButton.active = canWrite();
-		viewButton.setMessage(Component.translatable("screen.trimsgalore.station.view3d." + (view3d ? "on" : "off")));
-		resetButton.visible = view3d;
-		walkButton.visible = view3d;
-		walkButton.setMessage(Component.translatable("screen.trimsgalore.station.view3d." + (viewer.walking() ? "walk.on" : "walk.off")));
+		viewer.sync();
 		for (LoadPopupWidgets.TickBox box : tickBoxes) {
 			box.visible = popupOpen;
 		}
@@ -573,7 +526,7 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 
 	/** The editor cell under a screen position: {layer, x, y}, or null if it is not on one of the net's regions. */
 	private int[] cellAt(double mx, double my) {
-		if (popupOpen || inPanel(mx, my)) {
+		if (popupOpen || viewer.inPanel(mx, my)) {
 			return null;
 		}
 		int[] b = bounds();
@@ -592,15 +545,11 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 	@Override
 	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
 		int button = event.button();
-		if (inPanel(event.x(), event.y())) {
-			if (resetButton.mouseClicked(event, doubleClick) || walkButton.mouseClicked(event, doubleClick)) {
-				return true;
-			}
-			if (button == InputConstants.MOUSE_BUTTON_LEFT && inView(event.x(), event.y())) {
-				viewDragging = true;
+		if (viewer.mouseClicked(event, doubleClick)) {
+			if (viewer.dragging()) {
 				setFocused(null);
 			}
-			return true; // the panel may lie over the GUI: nothing under it gets the click
+			return true;
 		}
 		if (button == InputConstants.MOUSE_BUTTON_LEFT || button == InputConstants.MOUSE_BUTTON_RIGHT) { // 26.3: LEFT=1, RIGHT=3
 			if (cellAt(event.x(), event.y()) != null) {
@@ -624,8 +573,7 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 
 	@Override
 	public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
-		if (viewDragging) {
-			viewer.drag(dx, dy);
+		if (viewer.mouseDragged(dx, dy)) {
 			return true;
 		}
 		if (dragButton >= 0) {
@@ -639,8 +587,7 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 
 	@Override
 	public boolean mouseReleased(MouseButtonEvent event) {
-		if (viewDragging) {
-			viewDragging = false;
+		if (viewer.mouseReleased()) {
 			return true;
 		}
 		if (dragButton >= 0) {
@@ -654,20 +601,7 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 	/** The panel counts as inside the GUI, so a click there never drops the carried stack. */
 	@Override
 	protected boolean hasClickedOutside(double mx, double my, int xo, int yo) {
-		return super.hasClickedOutside(mx, my, xo, yo) && !inPanel(mx, my);
-	}
-
-	private boolean inPanel(double mx, double my) {
-		return view3d && mx >= panelX && mx < panelX + PANEL_W && my >= topPos && my < topPos + imageHeight;
-	}
-
-	private boolean inView(double mx, double my) {
-		return view3d && mx >= panelX + VIEW_X && mx < panelX + VIEW_X + VIEW_W && my >= topPos + VIEW_Y && my < topPos + VIEW_Y + VIEW_H;
-	}
-
-	/** True when the panel could not fit beside the GUI and lies over the screen. */
-	private boolean panelOverlays() {
-		return panelX < leftPos + imageWidth + PANEL_GAP;
+		return super.hasClickedOutside(mx, my, xo, yo) && !viewer.inPanel(mx, my);
 	}
 
 	/** Paints every cell along the segment (a fast drag would otherwise skip cells). */
@@ -684,7 +618,7 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 	}
 
 	private int swatchAt(double mx, double my) {
-		if (popupOpen || inPanel(mx, my)) {
+		if (popupOpen || viewer.inPanel(mx, my)) {
 			return -1;
 		}
 		for (int i = 0; i < 8; i++) {
@@ -725,7 +659,7 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 	public void removed() {
 		editor.endStroke();
 		GuiMemory.rememberStation(
-			new GuiMemory.Station(editor.memory(), nameBox.getValue(), view3d, viewer.walking()));
+			new GuiMemory.Station(editor.memory(), nameBox.getValue(), viewer.open(), viewer.walking()));
 		super.removed();
 	}
 
@@ -747,7 +681,7 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 			leftPos + PREVIEW_X, topPos + 136, PREVIEW_W, TEXT_GRAY, false);
 		g.textWithWordWrap(font, Component.translatable("screen.trimsgalore.station.help"),
 			leftPos + PREVIEW_X, topPos + HELP_Y, PREVIEW_W, TEXT_GRAY, false);
-		if (view3d && !panelOverlays()) {
+		if (viewer.open() && !viewer.overlays()) {
 			drawView(g, mouseX, mouseY, partialTick);
 		}
 	}
@@ -755,27 +689,16 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 	@Override
 	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
 		super.extractRenderState(g, mouseX, mouseY, partialTick);
-		if (view3d && panelOverlays()) {
+		if (viewer.overlays()) {
 			drawView(g, mouseX, mouseY, partialTick); // after the GUI it lies over
 		}
 	}
 
-	/** The 3D panel: vanilla panel look, the dark view well with the stand, and the Reset and Walk buttons. */
+	/** The shared 3D panel, with the station's texel outline over the stand. */
 	private void drawView(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
-		int x = panelX;
-		int y = topPos;
-		g.fill(x, y, x + PANEL_W, y + imageHeight, PANEL_LIGHT);
-		g.fill(x + 1, y + 1, x + PANEL_W, y + imageHeight, PANEL_DARK);
-		g.fill(x + 1, y + 1, x + PANEL_W - 1, y + imageHeight - 1, PANEL);
-		int vx = x + VIEW_X;
-		int vy = y + VIEW_Y;
-		g.fill(vx - 1, vy - 1, vx + VIEW_W + 1, vy + VIEW_H + 1, PANEL_DARK);
-		g.fill(vx, vy, vx + VIEW_W + 1, vy + VIEW_H + 1, PANEL_LIGHT);
-		g.fill(vx, vy, vx + VIEW_W, vy + VIEW_H, WELL);
 		viewer.dress(List.of(editor.version(), materialIndex, armorIndex, editor.piece()), this::standPieces);
-		viewer.draw(g, vx, vy, vx + VIEW_W, vy + VIEW_H, editor.piece(), cellAt(mouseX, mouseY), partialTick);
-		resetButton.extractRenderState(g, mouseX, mouseY, partialTick);
-		walkButton.extractRenderState(g, mouseX, mouseY, partialTick);
+		int[] hover = cellAt(mouseX, mouseY);
+		viewer.draw(g, mouseX, mouseY, partialTick, editor.piece(), hover == null ? null : (gg, view) -> StationOutline.draw(gg, view, hover));
 	}
 
 	/**
@@ -784,7 +707,7 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 	 * built for the preview only, never stored or sent).
 	 */
 	private ItemStack[] standPieces() {
-		Item[] set = ARMOR_SETS.getOrDefault(armor(), ARMOR_SETS.get("iron"));
+		Item[] set = ArmorSets.items(armor());
 		TrimDesign design = editor.design();
 		Optional<Identifier> paletteId = minecraft.level.registryAccess().lookupOrThrow(Registries.TRIM_MATERIAL).get(material())
 			.map(h -> h.value().paletteId());
@@ -812,7 +735,7 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 	private void drawWell(GuiGraphicsExtractor g, int x, int y, int w, int h) {
 		g.fill(leftPos + x - 1, topPos + y - 1, leftPos + x + w + 1, topPos + y + h + 1, PANEL_DARK);
 		g.fill(leftPos + x, topPos + y, leftPos + x + w + 1, topPos + y + h + 1, PANEL_LIGHT);
-		g.fill(leftPos + x, topPos + y, leftPos + x + w, topPos + y + h, WELL);
+		g.fill(leftPos + x, topPos + y, leftPos + x + w, topPos + y + h, PreviewViewer.WELL);
 	}
 
 	private void drawNet(GuiGraphicsExtractor g, int mouseX, int mouseY) {

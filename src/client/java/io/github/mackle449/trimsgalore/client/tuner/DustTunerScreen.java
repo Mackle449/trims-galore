@@ -2,7 +2,9 @@ package io.github.mackle449.trimsgalore.client.tuner;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import io.github.mackle449.trimsgalore.TrimsGalore;
+import io.github.mackle449.trimsgalore.client.ArmorSets;
 import io.github.mackle449.trimsgalore.client.PreviewStand;
+import io.github.mackle449.trimsgalore.client.PreviewViewer;
 import io.github.mackle449.trimsgalore.client.render.BlendPaletteResolver;
 import io.github.mackle449.trimsgalore.client.render.RainbowPulse;
 import io.github.mackle449.trimsgalore.client.render.ScaledGuiItems;
@@ -60,7 +62,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.util.Util;
-import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Item;
@@ -76,8 +77,9 @@ import net.minecraft.world.item.equipment.trim.TrimPattern;
  * Needs (or Modify needs): one ingredient slot per bill row (v221: ghost icon + count when empty, red when short,
  * leftovers of a changed design red after the rows) -> Craft (and Modify) -> output. Load... = a 6 x 2 popup of
  * material icons (v220). Advanced page: the style's controls ({@link TunerControls},
- * Pulsing's color-stop timeline on top) beside a 3D preview; opening it turns advanced on for that style. With style
- * None it is only the 3D preview (no controls, Reset off) and nothing turns advanced.
+ * Pulsing's color-stop timeline on top) with the pattern, armor and 3D buttons beside it; opening it turns advanced on
+ * for that style. With style None it has no controls (Reset off) and nothing turns advanced. "3D: On" (Main and Advanced)
+ * opens the shared {@link PreviewViewer} panel beside the GUI.
  *
  * <p>Prices are the server's function on the synced pigments and tuning ({@link DustPricing}); the server prices
  * every craft again and ignores the screen. The bill's item list goes to the server as the slot layout
@@ -89,7 +91,6 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 
 	private static final int TEXT = 0xFF404040;
 	private static final int TEXT_GRAY = 0xFF606060;
-	private static final int WELL = 0xFF2A2A30;
 	private static final Identifier SLOT_SPRITE = Identifier.withDefaultNamespace("container/slot");
 	private static final Identifier BUTTON = Identifier.withDefaultNamespace("widget/button");
 	private static final Identifier BUTTON_HOVER = Identifier.withDefaultNamespace("widget/button_highlighted");
@@ -133,10 +134,10 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 	private static final int ADV_Y = 22;
 	private static final int ADV_W = 188;
 	private static final int ADV_H = 188;
-	private static final int PREVIEW_X = 212;
-	private static final int PREVIEW_Y = 22;
-	private static final int PREVIEW_W = 100;
-	private static final int PREVIEW_H = 127;
+	/** The pattern and armor cycle buttons, then the 3D toggle (the page's right column). */
+	private static final int CYCLE_X = 212;
+	private static final int CYCLE_Y = 151;
+	private static final int CYCLE_W = 100;
 	// the Pulsing timeline (workbench TL)
 	private static final int TL_W = 188;
 	private static final int TL_H = 76;
@@ -148,15 +149,6 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 
 	/** Workbench order of the style cycle (STYLES); others after by id. */
 	private static final List<String> STYLE_ORDER = List.of("pulsing", "twinkling", "magmatic", "gateway", "voided", "echoing", "slime");
-	private static final Item[][] ARMORS = {
-		{Items.IRON_HELMET, Items.IRON_CHESTPLATE, Items.IRON_LEGGINGS, Items.IRON_BOOTS},
-		{Items.GOLDEN_HELMET, Items.GOLDEN_CHESTPLATE, Items.GOLDEN_LEGGINGS, Items.GOLDEN_BOOTS},
-		{Items.DIAMOND_HELMET, Items.DIAMOND_CHESTPLATE, Items.DIAMOND_LEGGINGS, Items.DIAMOND_BOOTS},
-		{Items.NETHERITE_HELMET, Items.NETHERITE_CHESTPLATE, Items.NETHERITE_LEGGINGS, Items.NETHERITE_BOOTS},
-		{Items.COPPER_HELMET, Items.COPPER_CHESTPLATE, Items.COPPER_LEGGINGS, Items.COPPER_BOOTS},
-		{Items.LEATHER_HELMET, Items.LEATHER_CHESTPLATE, Items.LEATHER_LEGGINGS, Items.LEATHER_BOOTS}};
-	private static final String[] ARMOR_KEYS = {"iron", "gold", "diamond", "netherite", "copper", "leather"};
-	private static final EquipmentSlot[] PIECES = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
 	private static final List<String> LOAD_MATERIALS =
 		List.of("quartz", "iron", "netherite", "redstone", "copper", "gold", "emerald", "diamond", "lapis", "amethyst", "resin", "coal");
 	/** The Load popup's icon per material (vanilla items). */
@@ -229,7 +221,10 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 	private String billKey = "";
 	private DustBill bill;
 	private List<TunerBill.Row> craftRows = List.of();
-	private final PreviewStand preview = new PreviewStand();
+	/** The shared 3D panel (open + walk remembered per session in {@link GuiMemory.Tuner}). */
+	private final PreviewViewer viewer = new PreviewViewer();
+	private Button mainViewButton;
+	private Button advancedViewButton;
 
 	public DustTunerScreen(DustTunerMenu menu, Inventory inventory, Component title) {
 		super(menu, inventory, title, WIDTH, HEIGHT);
@@ -258,6 +253,7 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 			memoryRestored = true;
 			io.github.mackle449.trimsgalore.client.GuiMemory.tuner().ifPresent(this::restoreMemory);
 		}
+		leftPos = viewer.init(width, leftPos, imageWidth, topPos, imageHeight, this::addWidget);
 		hexBox = addRenderableWidget(new EditBox(font, leftPos + 108, topPos + 40, 48, 14, Component.translatable("screen.trimsgalore.tuner.hex")));
 		hexBox.setMaxLength(7);
 		hexBox.setResponder(this::hexTyped);
@@ -280,9 +276,9 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 		tip(flipButton, "flip");
 		tip(undoButton, "undo");
 		tip(redoButton, "redo");
-		armorPrev = addRenderableWidget(Button.builder(Component.literal("<"), b -> armorIndex = (armorIndex + ARMORS.length - 1) % ARMORS.length)
+		armorPrev = addRenderableWidget(Button.builder(Component.literal("<"), b -> armorIndex = (armorIndex + ArmorSets.FULL.size() - 1) % ArmorSets.FULL.size())
 			.bounds(leftPos + 234, topPos + 58, 12, 12).build());
-		armorNext = addRenderableWidget(Button.builder(Component.literal(">"), b -> armorIndex = (armorIndex + 1) % ARMORS.length)
+		armorNext = addRenderableWidget(Button.builder(Component.literal(">"), b -> armorIndex = (armorIndex + 1) % ArmorSets.FULL.size())
 			.bounds(leftPos + 300, topPos + 58, 12, 12).build());
 		minusButton = addRenderableWidget(Button.builder(Component.literal("-"), b -> count = Math.max(1, count - 1))
 			.bounds(leftPos + 234, topPos + 74, 12, 12).build());
@@ -296,9 +292,11 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 		resetButton = button("reset", leftPos + 208, topPos + 4, 50, 14, this::resetAdvanced);
 		doneButton = button("done", leftPos + 262, topPos + 4, 50, 14, () -> setPage(Page.MAIN));
 		patternButton = addRenderableWidget(Button.builder(Component.empty(), b -> patternIndex = (patternIndex + 1) % Math.max(1, patterns.size()))
-			.bounds(leftPos + PREVIEW_X, topPos + PREVIEW_Y + PREVIEW_H + 2, PREVIEW_W, 14).build());
-		armorButton = addRenderableWidget(Button.builder(Component.empty(), b -> armorIndex = (armorIndex + 1) % ARMORS.length)
-			.bounds(leftPos + PREVIEW_X, topPos + PREVIEW_Y + PREVIEW_H + 18, PREVIEW_W, 14).build());
+			.bounds(leftPos + CYCLE_X, topPos + CYCLE_Y, CYCLE_W, 14).build());
+		armorButton = addRenderableWidget(Button.builder(Component.empty(), b -> armorIndex = (armorIndex + 1) % ArmorSets.FULL.size())
+			.bounds(leftPos + CYCLE_X, topPos + CYCLE_Y + 16, CYCLE_W, 14).build());
+		mainViewButton = addRenderableWidget(viewer.toggleButton(leftPos + 232, topPos + 134, 80, this::rebuildWidgets));
+		advancedViewButton = addRenderableWidget(viewer.toggleButton(leftPos + CYCLE_X, topPos + CYCLE_Y + 32, CYCLE_W, this::rebuildWidgets));
 		syncWidgets();
 	}
 
@@ -400,7 +398,7 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 			advancedOn.add(id); // opening the page turns advanced on for the style (user, 2026-11-15)
 			values();
 		});
-		setPage(Page.ADVANCED); // style None: just the 3D preview (user, 2026-11-28)
+		setPage(Page.ADVANCED); // style None: no controls (user, 2026-11-28)
 	}
 
 	private void resetAdvanced() {
@@ -684,9 +682,12 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 		resetButton.active = style().isPresent(); // None has nothing to reset
 		doneButton.visible = adv;
 		patternButton.visible = adv;
+		mainViewButton.visible = main;
+		advancedViewButton.visible = adv;
+		viewer.sync();
 		armorButton.visible = adv;
 		armorButton.setMessage(Component.translatable("screen.trimsgalore.tuner.armor_button",
-			Component.translatable("screen.trimsgalore.tuner.armor." + ARMOR_KEYS[armorIndex])));
+			Component.translatable("screen.trimsgalore.tuner.armor." + ArmorSets.FULL.get(armorIndex))));
 		patternButton.setMessage(Component.translatable("screen.trimsgalore.tuner.trim",
 			patterns.isEmpty() ? Component.empty() : patterns.get(patternIndex).value().description()));
 		if (!hexBox.isFocused()) {
@@ -729,13 +730,23 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 		return DustTuner.tunedDust(shownPalette(), settings(), 1);
 	}
 
-	/** Dresses the preview stand in the current armor wearing the design. */
-	private void dressStand() {
-		ItemStack[] pieces = new ItemStack[PIECES.length];
-		for (int i = 0; i < PIECES.length; i++) {
-			pieces[i] = previewPiece(ARMORS[armorIndex][i]);
+	/** The 3D stand's pieces: the selected armor's four, wearing the design with the current settings. */
+	private ItemStack[] standPieces() {
+		Item[] set = ArmorSets.items(ArmorSets.FULL.get(armorIndex));
+		ItemStack[] pieces = new ItemStack[PreviewStand.PIECES.length];
+		for (int i = 0; i < pieces.length; i++) {
+			pieces[i] = previewPiece(set[i]);
 		}
-		preview.wearing(pieces);
+		return pieces;
+	}
+
+	/**
+	 * The shared 3D panel. The stand is redressed only when what it wears changes (the styles animate on their own
+	 * clock, so a still look needs no new stacks).
+	 */
+	private void drawView(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+		viewer.dress(List.of(armorIndex, patternIndex, shownPalette(), settings()), this::standPieces);
+		viewer.draw(g, mouseX, mouseY, partialTick, null, null);
 	}
 
 	// ---- drawing ----------------------------------------------------------------------------------------
@@ -749,6 +760,9 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 		g.fill(leftPos + 1, topPos + 1, leftPos + WIDTH - 1, topPos + HEIGHT - 1, 0xFFC6C6C6);
 		if (page == Page.ADVANCED) {
 			drawAdvanced(g, mouseX, mouseY);
+			if (viewer.open() && !viewer.overlays()) {
+				drawView(g, mouseX, mouseY, partialTick);
+			}
 			return;
 		}
 		for (Slot slot : menu.slots) {
@@ -758,6 +772,23 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 		}
 		drawDesign(g, mouseX, mouseY);
 		drawGlow(g, mouseX, mouseY);
+		if (viewer.open() && !viewer.overlays()) {
+			drawView(g, mouseX, mouseY, partialTick);
+		}
+	}
+
+	@Override
+	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+		super.extractRenderState(g, mouseX, mouseY, partialTick);
+		if (viewer.overlays()) {
+			drawView(g, mouseX, mouseY, partialTick); // after the GUI it lies over
+		}
+	}
+
+	/** The panel counts as inside the GUI, so a click there never drops the carried stack. */
+	@Override
+	protected boolean hasClickedOutside(double mx, double my, int xo, int yo) {
+		return super.hasClickedOutside(mx, my, xo, yo) && !viewer.inPanel(mx, my);
 	}
 
 	@Override
@@ -778,7 +809,7 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 		for (int n = 0; n < 4; n++) {
 			g.text(font, Component.translatable("screen.trimsgalore.tuner." + labels[n]), 108, 77 + n * 12, TEXT, false);
 		}
-		center(g, Component.translatable("screen.trimsgalore.tuner.armor." + ARMOR_KEYS[armorIndex]), 273, 60, TEXT, false);
+		center(g, Component.translatable("screen.trimsgalore.tuner.armor." + ArmorSets.FULL.get(armorIndex)), 273, 60, TEXT, false);
 		center(g, Component.literal("x" + count), 273, 76, TEXT, false);
 		if (loadOpen) {
 			drawLoadPopup(g, mouseX, mouseY);
@@ -873,11 +904,11 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 		drawSwatches(g, palette.colors(), true, hoveredMaterial);
 		drawPicker(g);
 		if (!loadOpen) {
-			g.fill(leftPos + 164, topPos + 20, leftPos + 230, topPos + 86, WELL);
-			g.fill(leftPos + 234, topPos + 20, leftPos + 268, topPos + 54, WELL);
+			g.fill(leftPos + 164, topPos + 20, leftPos + 230, topPos + 86, PreviewViewer.WELL);
+			g.fill(leftPos + 234, topPos + 20, leftPos + 268, topPos + 54, PreviewViewer.WELL);
 			// At real size, not the item atlas blown up (Voided's stars would show as blocks).
 			ScaledGuiItems.draw(g, List.of(
-				new ScaledGuiItems.Icon(previewPiece(ARMORS[armorIndex][1]), leftPos + 165, topPos + 21, 4),
+				new ScaledGuiItems.Icon(previewPiece(ArmorSets.items(ArmorSets.FULL.get(armorIndex))[1]), leftPos + 165, topPos + 21, 4),
 				new ScaledGuiItems.Icon(previewDust(), leftPos + 235, topPos + 21, 2)));
 		}
 		// an empty bill slot's tooltip: the item it takes, have/need (a filled slot shows its stack's own)
@@ -1067,12 +1098,6 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 			g.fill(sx, ty, sx + 6, ty + th, 0xFF808080);
 			g.fill(sx, ty, sx + 5, ty + th - 1, 0xFFC0C0C0);
 		}
-		// 3D preview
-		int px = leftPos + PREVIEW_X;
-		int py = topPos + PREVIEW_Y;
-		g.fill(px, py, px + PREVIEW_W, py + PREVIEW_H, WELL);
-		dressStand();
-		preview.drawFollowsMouse(g, px, py, px + PREVIEW_W, py + PREVIEW_H, 45, 0.0625f, mouseX, mouseY);
 	}
 
 	private void drawAdvRow(GuiGraphicsExtractor g, Row row, int x, int y, int mouseX, int mouseY) {
@@ -1361,6 +1386,12 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 
 	@Override
 	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+		if (viewer.mouseClicked(event, doubleClick)) {
+			if (viewer.dragging()) {
+				setFocused(null);
+			}
+			return true;
+		}
 		double mx = event.x();
 		double my = event.y();
 		int button = event.button();
@@ -1440,6 +1471,9 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 
 	@Override
 	public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
+		if (viewer.mouseDragged(dx, dy)) {
+			return true;
+		}
 		if (dragTarget == 0 || dragTarget == 1) {
 			pickerDrag(event.x(), event.y());
 			return true;
@@ -1457,6 +1491,9 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 
 	@Override
 	public boolean mouseReleased(MouseButtonEvent event) {
+		if (viewer.mouseReleased()) {
+			return true;
+		}
 		if (dragTarget >= 0) {
 			dragTarget = -1;
 			dragRef = null;
@@ -1468,6 +1505,9 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 
 	@Override
 	public boolean mouseScrolled(double mx, double my, double scrollX, double scrollY) {
+		if (viewer.mouseScrolled(mx, my, scrollY)) {
+			return true;
+		}
 		if (page == Page.ADVANCED && inRect(mx, my, ADV_X, ADV_Y, ADV_W + 8, ADV_H)) {
 			advScroll -= scrollY * 12;
 			return true;
@@ -1768,12 +1808,14 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 			advancedOn.addAll(m.advancedOn());
 		}
 		hsv = null;
+		viewer.setOpen(m.view3d());
+		viewer.setWalking(m.walk());
 	}
 
 	@Override
 	public void removed() {
 		io.github.mackle449.trimsgalore.client.GuiMemory.rememberTuner(new io.github.mackle449.trimsgalore.client.GuiMemory.Tuner(
-			palette.memory(), styleId(), glow, count, advanced, advancedOn));
+			palette.memory(), styleId(), glow, count, advanced, advancedOn, viewer.open(), viewer.walking()));
 		super.removed();
 		if (svTexture != null) {
 			minecraft.getTextureManager().release(svId);

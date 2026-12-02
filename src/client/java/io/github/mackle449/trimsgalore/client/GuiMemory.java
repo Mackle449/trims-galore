@@ -14,12 +14,20 @@ import net.minecraft.resources.Identifier;
  * client-side, session only: a static holder cleared on disconnect; nothing goes to the server or into saves.
  */
 public final class GuiMemory {
-	/** The tuner's restorable state (not the open page or the Load popup). */
+	/**
+	 * The tuner's restorable state (not the open page or the Load popup); {@code view3d} = the 3D view is open,
+	 * {@code walk} = its stand walks.
+	 */
 	public record Tuner(TunerPalette.Memory palette, Optional<Identifier> style, boolean glow, int count,
-		Map<Identifier, TreeMap<String, Value>> advanced, Set<Identifier> advancedOn) {
+		Map<Identifier, TreeMap<String, Value>> advanced, Set<Identifier> advancedOn, boolean view3d, boolean walk) {
 		public Tuner {
 			advanced = deepCopy(advanced);
 			advancedOn = Set.copyOf(advancedOn);
+		}
+
+		public Tuner(TunerPalette.Memory palette, Optional<Identifier> style, boolean glow, int count,
+			Map<Identifier, TreeMap<String, Value>> advanced, Set<Identifier> advancedOn) {
+			this(palette, style, glow, count, advanced, advancedOn, false, false);
 		}
 	}
 
