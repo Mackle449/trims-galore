@@ -18,16 +18,17 @@ class ShaderGlowMaskTest {
 		0xFFD8E6FF, 0xFFA8C4F2, 0xFF7BA0E0, 0xFF557FC8, 0xFF3A62AA, 0xFF284A8C, 0xFF1B336B, 0xFF10204A);
 
 	@Test
-	void magmaticKeepsOnlyTheHotSpotsOfTheFrame() {
-		// Source values 0, 0.25 (still cold), 0.325 (half hot), 0.4 and 1 (hot); the last pixel is not trim.
-		float[][] luma = {{0f, 0.25f, 0.325f, 0.4f, 1f, 1f}};
+	void magmaticGlowsEverywhereAndFullyOnTheHotSpots() {
+		// Source values 0, 0.1 (still cold), 0.325 (half hot), 0.55 and 1 (hot); the last pixel is not trim.
+		float[][] luma = {{0f, 0.1f, 0.325f, 0.55f, 1f, 1f}};
 		LavaAnimation animation = new LavaAnimation(6, 1, luma, new int[] {0}, new int[] {1});
 		int[] base = {0xFF000000, 0xFF000000, 0xFF000000, 0xFF000000, 0xFF000000, 0};
 		int[] frame = LavaShading.recolor(base, 6, 1, PALETTE, LavaShading.Range.MAGMATIC, animation, 0);
 		int[] hot = LavaShading.hotSpots(frame, 6, 1, animation, 0);
-		assertEquals(0, hot[0]);
-		assertEquals(0, hot[1]);
-		assertEquals(128, hot[2] >>> 24, 1);
+		assertEquals(Math.round(LavaShading.COLD_GLOW * 255), hot[0] >>> 24, "cold pixels still glow");
+		assertEquals(frame[0] & 0xFFFFFF, hot[0] & 0xFFFFFF);
+		assertEquals(Math.round(LavaShading.COLD_GLOW * 255), hot[1] >>> 24);
+		assertEquals(Math.round((LavaShading.COLD_GLOW + (1 - LavaShading.COLD_GLOW) * 0.5f) * 255), hot[2] >>> 24, 1);
 		assertEquals(frame[2] & 0xFFFFFF, hot[2] & 0xFFFFFF, "the frame's own color");
 		assertEquals(frame[3], hot[3]);
 		assertEquals(frame[4], hot[4]);

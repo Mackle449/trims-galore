@@ -31,7 +31,7 @@ import net.minecraft.util.ARGB;
  * even caps entity block light). While a pack is in use, the lit parts of a worn trim are drawn a second time,
  * additively, through the pack's {@code gbuffers_spidereyes} program, so those pixels get brighter and the pack's bloom
  * turns that into a halo. Which parts ({@link #pass}): a glowing trim's whole texture; else Gateway (any
- * animated_texture style) its whole texture, scaled by its light; Magmatic its hot spots
+ * animated_texture style) its whole texture, scaled by its light; Magmatic its whole trim, eased up to full on its hot spots
  * ({@link CustomTrimTextureCache.LavaGlowKey}); Twinkling its sparkle frame; Echoing its spreading blooms. A trim takes
  * one of these, never glow's pass and a style's. Voided blooms through its own route.
  *
@@ -49,7 +49,7 @@ public final class ShaderGlow {
 	public static final float STRENGTH = 0.7f;
 	/** Twinkling: how much of the sparkle's color is added where it sparkles. */
 	public static final float TWINKLING_STRENGTH = STRENGTH;
-	/** Magmatic: how much of the frame's color is added on its hot spots. */
+	/** Magmatic: how much of the frame's color is added on its hot spots (cold pixels get {@code LavaShading.COLD_GLOW} of it). */
 	public static final float MAGMATIC_STRENGTH = STRENGTH;
 	/** Echoing: how much of the bloom color is added at full bloom. */
 	public static final float ECHOING_STRENGTH = STRENGTH;
