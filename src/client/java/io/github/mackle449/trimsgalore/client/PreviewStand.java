@@ -7,6 +7,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.state.ArmorStandRenderState;
+import net.minecraft.core.Rotations;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.item.Item;
@@ -44,6 +45,27 @@ public final class PreviewStand {
 			stand.setItemSlot(PIECES[i], i < pieces.length ? pieces[i] : ItemStack.EMPTY);
 		}
 		return stand;
+	}
+
+	/** Shows or hides the stand's own arms (vanilla stands hide them). Call {@link #wearing} first. */
+	public void showArms(boolean show) {
+		stand.setShowArms(show);
+	}
+
+	/**
+	 * Poses the limbs: each default standing pose with degrees added to its x rotation, {@code legX} / {@code armX} on
+	 * the right leg / arm and their negatives on the left (0, 0 = standing). The render state then carries these poses,
+	 * so everything posed from it (the drawn stand, the hover outlines) moves together. Call {@link #wearing} first.
+	 */
+	public void limbs(float legX, float armX) {
+		stand.setRightLegPose(swung(ArmorStand.DEFAULT_RIGHT_LEG_POSE, legX));
+		stand.setLeftLegPose(swung(ArmorStand.DEFAULT_LEFT_LEG_POSE, -legX));
+		stand.setRightArmPose(swung(ArmorStand.DEFAULT_RIGHT_ARM_POSE, armX));
+		stand.setLeftArmPose(swung(ArmorStand.DEFAULT_LEFT_ARM_POSE, -armX));
+	}
+
+	private static Rotations swung(Rotations base, float x) {
+		return new Rotations(base.x() + x, base.y(), base.z());
 	}
 
 	/** Vanilla's inventory preview: the stand turns toward the mouse. Call {@link #wearing} first. */

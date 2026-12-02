@@ -78,6 +78,9 @@ class GuiMemoryTest {
 		assertEquals(Set.of(id), GuiMemory.tuner().orElseThrow().advanced().keySet());
 		GuiMemory.rememberStation(new GuiMemory.Station(new DesignEditor().memory(), "n"));
 		assertTrue(GuiMemory.station().isPresent());
+		assertFalse(GuiMemory.station().orElseThrow().walk()); // Walk defaults Off
+		GuiMemory.rememberStation(new GuiMemory.Station(new DesignEditor().memory(), "n", true, true));
+		assertTrue(GuiMemory.station().orElseThrow().walk());
 		GuiMemory.clear();
 		assertTrue(GuiMemory.tuner().isEmpty());
 		assertTrue(GuiMemory.station().isEmpty());

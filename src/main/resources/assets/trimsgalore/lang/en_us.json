@@ -148,6 +148,8 @@
 	"screen.trimsgalore.station.view3d.on": "3D: On",
 	"screen.trimsgalore.station.view3d.off": "3D: Off",
 	"screen.trimsgalore.station.view3d.reset": "Reset",
+	"screen.trimsgalore.station.view3d.walk.on": "Walk: On",
+	"screen.trimsgalore.station.view3d.walk.off": "Walk: Off",
 	"screen.trimsgalore.journal.grindstone": "Grindstone",
 	"screen.trimsgalore.journal.entries": "Entries",
 	"screen.trimsgalore.journal.recipe.shards": "Trim Shards",

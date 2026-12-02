@@ -135,7 +135,7 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 	/** The 3D toggle in the free bottom of the right column. */
 	private static final int VIEW_BUTTON_X = 216;
 	private static final int VIEW_BUTTON_Y = 224;
-	/** The 3D panel: beside the GUI ({@link #PANEL_GAP} apart), the view well and the Reset button (panel-relative). */
+	/** The 3D panel: beside the GUI ({@link #PANEL_GAP} apart), the view well and the Reset and Walk buttons (panel-relative). */
 	private static final int PANEL_W = 160;
 	private static final int PANEL_GAP = 4;
 	private static final int VIEW_X = 6;
@@ -143,6 +143,8 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 	private static final int VIEW_W = 148;
 	private static final int VIEW_H = 208;
 	private static final int RESET_Y = 220;
+	private static final int RESET_W = 48;
+	private static final int WALK_W = 64;
 	/** The 3D stand's piece by {@link #ARMORS} name (helmet, chestplate, leggings, boots; turtle: helmet only). */
 	private static final Map<String, Item[]> ARMOR_SETS = Map.of(
 		"iron", new Item[] {Items.IRON_HELMET, Items.IRON_CHESTPLATE, Items.IRON_LEGGINGS, Items.IRON_BOOTS},
@@ -167,6 +169,7 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 	private Button viewButton;
 	/** In the 3D panel; drawn by {@link #drawView}, above the panel (not a renderable). */
 	private Button resetButton;
+	private Button walkButton;
 	private final StationViewer viewer = new StationViewer();
 	/** The 3D panel is open (remembered for the session in {@link GuiMemory.Station}). */
 	private boolean view3d;
@@ -211,6 +214,7 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 		inventoryLabelX = TrimmingStationMenu.INVENTORY_X;
 		inventoryLabelY = TrimmingStationMenu.INVENTORY_Y - 10;
 		view3d = GuiMemory.station().map(GuiMemory.Station::view3d).orElse(false);
+		viewer.setWalking(GuiMemory.station().map(GuiMemory.Station::walk).orElse(false));
 	}
 
 	@Override
@@ -275,7 +279,9 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 			rebuildWidgets();
 		}).bounds(leftPos + VIEW_BUTTON_X, topPos + VIEW_BUTTON_Y, PREVIEW_W, 12).build());
 		resetButton = addWidget(Button.builder(Component.translatable("screen.trimsgalore.station.view3d.reset"), b -> viewer.reset())
-			.bounds(panelX + VIEW_X, topPos + RESET_Y, 48, 12).build());
+			.bounds(panelX + VIEW_X, topPos + RESET_Y, RESET_W, 12).build());
+		walkButton = addWidget(Button.builder(Component.empty(), b -> viewer.setWalking(!viewer.walking()))
+			.bounds(panelX + VIEW_X + RESET_W + 4, topPos + RESET_Y, WALK_W, 12).build());
 		int tickGap = POPUP_W - 8;
 		for (String key : PIECE_KEYS) {
 			tickGap -= LoadPopupWidgets.TickBox.width(pieceName(key));
@@ -497,6 +503,8 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 		writeButton.active = canWrite();
 		viewButton.setMessage(Component.translatable("screen.trimsgalore.station.view3d." + (view3d ? "on" : "off")));
 		resetButton.visible = view3d;
+		walkButton.visible = view3d;
+		walkButton.setMessage(Component.translatable("screen.trimsgalore.station.view3d." + (viewer.walking() ? "walk.on" : "walk.off")));
 		for (LoadPopupWidgets.TickBox box : tickBoxes) {
 			box.visible = popupOpen;
 		}
@@ -585,7 +593,7 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
 		int button = event.button();
 		if (inPanel(event.x(), event.y())) {
-			if (resetButton.mouseClicked(event, doubleClick)) {
+			if (resetButton.mouseClicked(event, doubleClick) || walkButton.mouseClicked(event, doubleClick)) {
 				return true;
 			}
 			if (button == InputConstants.MOUSE_BUTTON_LEFT && inView(event.x(), event.y())) {
@@ -717,7 +725,7 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 	public void removed() {
 		editor.endStroke();
 		GuiMemory.rememberStation(
-			new GuiMemory.Station(editor.memory(), nameBox.getValue(), view3d));
+			new GuiMemory.Station(editor.memory(), nameBox.getValue(), view3d, viewer.walking()));
 		super.removed();
 	}
 
@@ -752,7 +760,7 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 		}
 	}
 
-	/** The 3D panel: vanilla panel look, the dark view well with the stand, and the Reset button. */
+	/** The 3D panel: vanilla panel look, the dark view well with the stand, and the Reset and Walk buttons. */
 	private void drawView(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
 		int x = panelX;
 		int y = topPos;
@@ -765,8 +773,9 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 		g.fill(vx, vy, vx + VIEW_W + 1, vy + VIEW_H + 1, PANEL_LIGHT);
 		g.fill(vx, vy, vx + VIEW_W, vy + VIEW_H, WELL);
 		viewer.dress(List.of(editor.version(), materialIndex, armorIndex, editor.piece()), this::standPieces);
-		viewer.draw(g, vx, vy, vx + VIEW_W, vy + VIEW_H, editor.piece(), cellAt(mouseX, mouseY));
+		viewer.draw(g, vx, vy, vx + VIEW_W, vy + VIEW_H, editor.piece(), cellAt(mouseX, mouseY), partialTick);
 		resetButton.extractRenderState(g, mouseX, mouseY, partialTick);
+		walkButton.extractRenderState(g, mouseX, mouseY, partialTick);
 	}
 
 	/**

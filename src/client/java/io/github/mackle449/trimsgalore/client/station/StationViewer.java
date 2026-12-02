@@ -13,6 +13,7 @@ import net.minecraft.client.renderer.entity.ArmorModelSet;
 import net.minecraft.client.renderer.entity.state.ArmorStandRenderState;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 import org.joml.Matrix3x2fStack;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
@@ -25,6 +26,9 @@ import org.joml.Vector3f;
  * block, y down) so the outlines, computed from the same armor stand armor models posed by the same render state, land
  * on the drawn texels. Space names: "entity" = after the living-entity transform (feet at the origin, y up, blocks);
  * the view rotates entity space about {@link #focus}, the framed piece's center.
+ *
+ * <p>Walk (user, 2026-12-02): the stand's limbs follow {@link WalkCycle} from smooth time. The poses go on the stand,
+ * so one render state per frame poses both the drawn stand and the armor models the outlines are computed from.
  */
 final class StationViewer {
 	static final float DEFAULT_YAW = 30.0f;
@@ -59,6 +63,7 @@ final class StationViewer {
 	private int framedH;
 	private final Vector3f focus = new Vector3f();
 	private float baseSize = 40.0f;
+	private boolean walking;
 
 	/** Back to the default view of the selected piece. */
 	void reset() {
@@ -66,6 +71,14 @@ final class StationViewer {
 		pitch = DEFAULT_PITCH;
 		zoom = 1.0f;
 		framed = null;
+	}
+
+	boolean walking() {
+		return walking;
+	}
+
+	void setWalking(boolean walking) {
+		this.walking = walking;
 	}
 
 	void drag(double dx, double dy) {
@@ -86,6 +99,7 @@ final class StationViewer {
 		Object full = List.of(key, Objects.requireNonNullElse(Minecraft.getInstance().level, "none"));
 		if (!full.equals(dressedFor)) {
 			stand.wearing(pieces.get());
+			stand.showArms(true); // the chest view shows the stand's arms swinging inside the sleeves
 			dressedFor = full;
 		}
 	}
@@ -110,28 +124,43 @@ final class StationViewer {
 
 	/**
 	 * Draws the stand in the box and, if {@code hoverCell} ({layer, x, y}) is set, outlines that texel on every
-	 * front-facing face that samples it. Call {@link #dress} first.
+	 * front-facing face that samples it. Walking, the limbs take the walk cycle at {@code partialTick}'s smooth time.
+	 * Call {@link #dress} first.
 	 */
-	void draw(GuiGraphicsExtractor g, int x0, int y0, int x1, int y1, EquipmentSlot piece, int[] hoverCell) {
-		ArmorStandRenderState state = stand.renderState();
+	void draw(GuiGraphicsExtractor g, int x0, int y0, int x1, int y1, EquipmentSlot piece, int[] hoverCell, float partialTick) {
 		ArmorModelSet<ArmorStandArmorModel> set = models();
-		for (EquipmentSlot slot : PreviewStand.PIECES) {
-			ArmorStandArmorModel model = set.get(slot);
-			model.resetPose();
-			model.setupAnim(state);
-		}
 		if (framed != piece || framedW != x1 - x0 || framedH != y1 - y0) {
+			stand.limbs(0.0f, 0.0f); // frame the standing pose, whatever the walk's phase
+			pose(set, stand.renderState());
 			frame(set.get(piece), piece, x1 - x0, y1 - y0);
 			framed = piece;
 			framedW = x1 - x0;
 			framedH = y1 - y0;
 		}
+		if (walking) {
+			Level level = Minecraft.getInstance().level;
+			float t = WalkCycle.seconds(level == null ? 0L : level.getGameTime(), partialTick);
+			stand.limbs(WalkCycle.leg(t), WalkCycle.arm(t));
+		} else {
+			stand.limbs(0.0f, 0.0f);
+		}
+		ArmorStandRenderState state = stand.renderState();
+		pose(set, state); // the outlines below use these same per-part poses
 		Quaternionf rotation = rotation(yaw, pitch);
 		Vector3f translation = rotation.transform(new Vector3f(focus)).negate();
 		float size = baseSize * zoom;
 		PreviewStand.draw(g, state, size, translation, rotation, x0, y0, x1, y1);
 		if (hoverCell != null) {
 			outline(g, state, x0, y0, x1, y1, size, translation, rotation, hoverCell);
+		}
+	}
+
+	/** Poses the armor models exactly as the stand's render will: the renderer runs the same setupAnim on its state. */
+	private static void pose(ArmorModelSet<ArmorStandArmorModel> set, ArmorStandRenderState state) {
+		for (EquipmentSlot slot : PreviewStand.PIECES) {
+			ArmorStandArmorModel model = set.get(slot);
+			model.resetPose();
+			model.setupAnim(state);
 		}
 	}
 
