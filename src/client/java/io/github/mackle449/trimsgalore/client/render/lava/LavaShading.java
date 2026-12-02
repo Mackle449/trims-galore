@@ -114,27 +114,36 @@ public final class LavaShading {
 		return out;
 	}
 
-	/** Source values up to this are not hot (the shader-pack pass leaves them alone). */
-	public static final float HOT_FROM = 0.25f;
-	/** Source values from this on are fully hot: about 12% of vanilla's flowing lava (30% with the ramp; user, 2026-11-28: more hot spots). */
-	public static final float HOT_FULL = 0.4f;
+	/** Source values up to this are cold: the shader-pack pass gives them only {@link #COLD_GLOW}. */
+	public static final float HOT_FROM = 0.1f;
+	/** Source values from this on are fully hot (user, 2026-11-29: a wide eased ramp, so cold and hot blend softly). */
+	public static final float HOT_FULL = 0.55f;
 
-	/** How hot field value {@code v} is, 0..1: a ramp from {@link #HOT_FROM} to {@link #HOT_FULL}. */
+	/** How hot field value {@code v} is, 0..1: eased (smoothstep) from {@link #HOT_FROM} to {@link #HOT_FULL}. */
 	public static float hotness(float v) {
-		return Math.clamp((v - HOT_FROM) / (HOT_FULL - HOT_FROM), 0f, 1f);
+		float t = Math.clamp((v - HOT_FROM) / (HOT_FULL - HOT_FROM), 0f, 1f);
+		return t * t * (3f - 2f * t);
+	}
+
+	/** Shader-pack glow of a fully cold trim pixel, 0..1; hot spots rise from it to 1 (user, 2026-11-29: all of Magmatic lights up). */
+	public static final float COLD_GLOW = 0.4f;
+
+	/** How strongly field value {@code v} glows under a shader pack: {@link #COLD_GLOW}, rising to 1 with {@link #hotness}. */
+	public static float glow(float v) {
+		return COLD_GLOW + (1f - COLD_GLOW) * hotness(v);
 	}
 
 	/**
-	 * The hot spots of a recolored frame ({@link #recolor} of the same animation frame): its colors, with each trim
-	 * pixel's alpha scaled by the {@link #hotness} of its source value; everything else is fully transparent. The source
-	 * decides, not the shade drawn, so a palette or shade range never widens the spots.
+	 * The shader-pack glow mask of a recolored frame ({@link #recolor} of the same animation frame): its colors, with each
+	 * trim pixel's alpha scaled by the {@link #glow} of its source value; everything else is fully transparent. The source
+	 * decides, not the shade drawn, so a palette or shade range never widens the hot spots.
 	 */
 	public static int[] hotSpots(int[] recolored, int width, int height, LavaAnimation animation, int frame) {
 		int[] out = new int[recolored.length];
 		for (int y = 0; y < height; y++) {
 			for (int x = 0; x < width; x++) {
 				int i = y * width + x;
-				int alpha = Math.round((recolored[i] >>> 24) * hotness(animation.value(frame, x, y)));
+				int alpha = Math.round((recolored[i] >>> 24) * glow(animation.value(frame, x, y)));
 				if (alpha > 0) {
 					out[i] = (alpha << 24) | (recolored[i] & 0xFFFFFF);
 				}
