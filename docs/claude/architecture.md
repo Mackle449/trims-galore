@@ -3,6 +3,7 @@ Permanent decisions and gotchas; specs in `docs/plans/` hold the why (styles: `p
 
 ## Platform
 - MC 26.3, Fabric Loader 0.20.1, Fabric API 0.165.2+26.3, Loom 1.19 (non-remap), Java 25. Mod id `trimsgalore`, package `io.github.mackle449.trimsgalore`, MIT. Fabric (Sodium/Iris audience); render code stays in `client/render`, `client/model` (NeoForge port).
+- Compat, dynamic light (user, 2026-11-30): optional LambDynamicLights, data only: `assets/trimsgalore/dynamiclights/item/trim_glow.json` (luminance 7, the one place; not water sensitive) uses our item predicate `trimsgalore:trim` `{glow?}` (`TrimsGaloreTrimPredicate`, main). No entrypoint, no compile dependency; dev run with it: `-Pldl`.
 
 ## Data (common)
 - A trim is `trimsgalore:trim` = `{pattern, palette: PaletteSource, style: optional holder}`. Vanilla items keep
@@ -70,8 +71,7 @@ Permanent decisions and gotchas; specs in `docs/plans/` hold the why (styles: `p
 - Designs (`DesignShader`, pure): local shading per piece (`PieceSurface`), tuned by eye 2026-11-10; pinned cells exact. They render as vanilla patterns do (user, 2026-11-27; `VanillaMatchClientGameTest` pins pixel identity): the base is exactly the drawn cells, never clipped to the armor texture (nor does the station editor dim or block cells an armor leaves open: any piece-region cell is drawable), and a material (`Ref`) palette takes the equipment asset's material-only `trim_overrides` (`BlendPaletteResolver.refPalette`; armor and icons). Dust palettes take them per material (`Blend`); `Colors` (tuned) and `None` (special) are as is. A vanilla pattern with our `Ref` (command / styled only) gets no override.
 
 ## Mixins (6; data/API routes first, each documented in its file)
-- `EquipmentLayerRendererMixin`: armor trim; style light, texture swaps (pulsing, slime, magmatic), the twinkling overlay pass, Voided's mesh. `LivingEntityDamageEventMixin`: Echoing hit blooms. `RenderTypeAccessor`: invoker for
-  package-private `RenderType.create`. `SmithingTrimRecipeMixin`: a vanilla trim drops ours. `GrindstoneMenuMixin`/`GrindstoneResultSlotMixin`: trim removal, shards. Access widener: `SmithingTrimRecipe.pattern`, `GrindstoneMenu.repairSlots`.
+- `EquipmentLayerRendererMixin`: armor trim; style light, texture swaps (pulsing, slime, magmatic), the twinkling overlay pass, Voided's mesh. `LivingEntityDamageEventMixin`: Echoing hit blooms. `RenderTypeAccessor`: invoker for package-private `RenderType.create`. `SmithingTrimRecipeMixin`: a vanilla trim drops ours. `GrindstoneMenuMixin`/`GrindstoneResultSlotMixin`: trim removal, shards. Access widener: `SmithingTrimRecipe.pattern`, `GrindstoneMenu.repairSlots`.
 
 ## Testing notes
 - Client classes and the MC client jar's assets are on the JUnit classpath: pure render logic is tested in `src/test`. GameTests: `helper.assertTrue`/`fail`; craft via `CraftingMenu` + `ContainerLevelAccess.create` (`NULL` never recalculates); shift-click via `clicked(QUICK_MOVE)`; players from `Knows.player(helper, level)` (gate on).

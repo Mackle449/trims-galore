@@ -21,7 +21,8 @@
 			"io.github.mackle449.trimsgalore.gametest.TunerGameTests",
 			"io.github.mackle449.trimsgalore.gametest.TrimmedLootGameTests",
 			"io.github.mackle449.trimsgalore.gametest.AdvancementGameTests",
-			"io.github.mackle449.trimsgalore.gametest.PlaytestPacksGameTests"
+			"io.github.mackle449.trimsgalore.gametest.PlaytestPacksGameTests",
+			"io.github.mackle449.trimsgalore.gametest.DynamicLightGameTests"
 		],
 		"fabric-client-gametest": [
 			"io.github.mackle449.trimsgalore.gametest.ClientGameTestSuite::TRIM_PIXEL_IDENTITY",
