@@ -18,26 +18,27 @@ Friends' playtest: CurseForge profile with a creative workshop world + survival 
 - 2026-11-24 (user): tuner free in creative (#105); tuner/station remember work per session (#106); tuner Load =
   material icons (v220), bill slots (v221), default style None (v222). Styled dust blends only with same style.
 ## Done (newest first, keep the last few)
-- 2026-11-30 #148 Voided under packs: stars drawn every frame by our own shader offscreen at END_EXTRACTION
-  (`VoidedStarTargets`, exact vanilla layers, sub-tick time; anchor = 2048 px target; inverse = LUT of VoidedPackColor);
-  targets/LUT freed with no pack, STARS compiled lazily. Fixes pixelated + jittery stars (user, runClient -Pshaders).
-- 2026-12-02 #149 glow-on trims give block light 7 via optional LambDynamicLights 4.13.0+26.3 (data-only: custom
-  `trimsgalore:trim` component predicate + dynamiclights JSON; friends must install LDL; dev -Pldl). White only:
-  colored light would need our own screen-space pass (deferred, user OK). Held pieces light too; faint under Complementary.
-  #150 station 3D panel (workbench v234 approved): 3D On/Off opens a panel right of the GUI, stand wears only the
-  focused piece with the unsaved design, drag yaw/pitch, wheel zoom, Reset, Walk On/Off (WalkCycle); hover texel
-  outlined on every face (TexelFaces, JUnit); PreviewStand shared with tuner. Needs in-game look (framing, outline).
-  #152 shader lab pack (/function playtest:shaderlab: control wall, 16 stands = 8 styles x glow); world generated
-  headless (server level-name=saves/..., one-shot pack, allowCommands patched). #151 Magmatic under packs: whole trim glows 0.4, eased to full on hot spots (smoothstep 0.1-0.55).
+- 2026-12-02 #153 mortar glow = N dusts + M glow ink sacs -> min(N,M) glowing, mixed like styling (colored blend
+  first, unpaired dusts back as non-glowing blend, special glow in own style, spare sacs back); glow_exact reworded.
+  User: shaders look good (#148 stars, #151 Magmatic, glow checked in Shader Lab).
+- 2026-12-02 #149 glow-on trims give block light 7 via optional LambDynamicLights (data-only; friends must install
+  LDL; dev -Pldl; white only). #150 station 3D panel. #152 shader lab pack (/function playtest:shaderlab).
+  #151 Magmatic under packs: whole trim glows 0.4, eased to full on hot spots. #148 Voided stars under packs.
 ## Next
-0. In-game checks under packs (`runClient -Pshaders`, world 'Trims Galore Shader Lab' in run/saves): #148 stars,
-   #151 Magmatic, glow; #150 station 3D viewer. Potion-reactive trims plan: docs/plans/potion-reactive-trims.md (uncommitted).
-1. Lunar crash (Twinkling stand + helmet; 'Jurassic splash potion'): need crash logs. Zip: `.../Playtest.zip`.
-2. #145 compat plan + trailer look. Unseen under packs: Voided day/Nether/End, scale/speed/anchor, tuner
-   3D preview. Tell playtesters to add LambDynamicLights. In-game checks of unseen work (Museum tg_checklist). JEI later. Workbench v224: https://claude.ai/artifact/GYzpwdBMmn2zx4cJGn34gx
-3. Voided star blend (lighten/darken/mix + strength) + palette-shade backgrounds: workbench v228, awaiting user OK.
-   Client rerun of VoidedClientGameTest due; in-game check dust-icon sparkles (special/random/under, #133).
-4. Trailer kit: https://claude.ai/artifact/VbZj8Rhg3Y3KykwfPaC2xy. Stretch: dyeables, drawn template icon, Gateway align.
+0. PR #154 (open): one 3D viewer for station + tuner (PreviewViewer/ViewerLayout/ArmorSets; tuner 3D toggle on Main
+   + Advanced, open+walk in GuiMemory.Tuner, 7 armor sets). Review OK; awaiting user's in-game look (client launched
+   on the branch). Fixes to batch then (`lean.py send --topic shared-3d-viewer`): Advanced toggle 100 -> 80 wide,
+   one agreed toggle spot on all screens, overlay panel (narrow window) hides the toggle, per-frame allocations,
+   empty freed Advanced area.
+1. Trailer: shoot with `runClient -Pshaders -Pldl`; Flashback 0.50.0 (26.3) sits in gitignored run/mods (coordinator
+   checkout). Next: go through the shot list with the user (docs/plans/trailer-script.md; drop its "Voided black
+   under Complementary" note, fixed by #148). Trailer kit: https://claude.ai/artifact/VbZj8Rhg3Y3KykwfPaC2xy
+2. Lunar crash (Twinkling stand + helmet; 'Jurassic splash potion'): need crash logs. Potion-reactive trims plan:
+   docs/plans/potion-reactive-trims.md (uncommitted). Tell playtesters to add LambDynamicLights.
+3. #145 compat plan. Unseen under packs: Voided day/Nether/End, scale/speed/anchor. Museum tg_checklist. JEI later.
+   Workbench v224: https://claude.ai/artifact/GYzpwdBMmn2zx4cJGn34gx
+4. Voided star blend (workbench v228, awaiting OK); VoidedClientGameTest rerun; dust-icon sparkles (#133).
+   Stretch: dyeables, template icon, Gateway align.
 ## Gotchas / don'ts
 - See `docs/claude/architecture.md` (data, wire ids, mixins, tests; <= 80 lines). Client GameTest screenshots live
   in the worker's worktree (removed at merge): review first; copy shots out of build/ before rebuilding.
