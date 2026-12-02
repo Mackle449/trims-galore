@@ -69,9 +69,9 @@ import net.minecraft.world.item.equipment.trim.TrimPattern;
  * <p>The load popup lists the journal's saved designs, then every registered trim pattern ({@link VanillaDesigns});
  * loading replaces only the ticked pieces and consumes nothing.
  *
- * <p>"3D: On" opens a panel to the right of the GUI ({@link StationViewer}): an armor stand wearing the selected armor
- * with the unsaved design on all four pieces (preview material palette, never stored or sent), and the texel under
- * the net's hover cell outlined on the model. The GUI moves left so both fit; a window too narrow lays the panel over
+ * <p>"3D: On" opens a panel to the right of the GUI ({@link StationViewer}): an armor stand wearing only the selected
+ * tab's piece of the selected armor with its part of the unsaved design (preview material palette, never stored or
+ * sent), and the texel under the net's hover cell outlined on the model. The GUI moves left so both fit; a window too narrow lays the panel over
  * the screen's right edge instead. Panel clicks never reach the net or the slots.
  */
 public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStationMenu> {
@@ -143,7 +143,7 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 	private static final int VIEW_W = 148;
 	private static final int VIEW_H = 208;
 	private static final int RESET_Y = 220;
-	/** The full sets the 3D stand wears, by {@link #ARMORS} name (helmet, chestplate, leggings, boots; turtle: helmet only). */
+	/** The 3D stand's piece by {@link #ARMORS} name (helmet, chestplate, leggings, boots; turtle: helmet only). */
 	private static final Map<String, Item[]> ARMOR_SETS = Map.of(
 		"iron", new Item[] {Items.IRON_HELMET, Items.IRON_CHESTPLATE, Items.IRON_LEGGINGS, Items.IRON_BOOTS},
 		"chainmail", new Item[] {Items.CHAINMAIL_HELMET, Items.CHAINMAIL_CHESTPLATE, Items.CHAINMAIL_LEGGINGS, Items.CHAINMAIL_BOOTS},
@@ -764,14 +764,15 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 		g.fill(vx - 1, vy - 1, vx + VIEW_W + 1, vy + VIEW_H + 1, PANEL_DARK);
 		g.fill(vx, vy, vx + VIEW_W + 1, vy + VIEW_H + 1, PANEL_LIGHT);
 		g.fill(vx, vy, vx + VIEW_W, vy + VIEW_H, WELL);
-		viewer.dress(List.of(editor.version(), materialIndex, armorIndex), this::standPieces);
+		viewer.dress(List.of(editor.version(), materialIndex, armorIndex, editor.piece()), this::standPieces);
 		viewer.draw(g, vx, vy, vx + VIEW_W, vy + VIEW_H, editor.piece(), cellAt(mouseX, mouseY));
 		resetButton.extractRenderState(g, mouseX, mouseY, partialTick);
 	}
 
 	/**
-	 * The 3D stand's pieces: the selected armor's full set, each wearing its part of the editor's design in the preview
-	 * material's palette (as smithing would make it; built for the preview only, never stored or sent).
+	 * The 3D stand's pieces: only the selected tab's piece of the selected armor (user, 2026-12-02: the other slots stay
+	 * bare), wearing its part of the editor's design in the preview material's palette (as smithing would make it;
+	 * built for the preview only, never stored or sent).
 	 */
 	private ItemStack[] standPieces() {
 		Item[] set = ARMOR_SETS.getOrDefault(armor(), ARMOR_SETS.get("iron"));
@@ -781,7 +782,7 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 		ItemStack[] pieces = new ItemStack[PreviewStand.PIECES.length];
 		for (int i = 0; i < pieces.length; i++) {
 			Item item = set[i];
-			if (item == null) {
+			if (item == null || PreviewStand.PIECES[i] != editor.piece()) {
 				pieces[i] = ItemStack.EMPTY;
 				continue;
 			}
