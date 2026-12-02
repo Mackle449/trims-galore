@@ -48,6 +48,26 @@ class ViewerLayoutTest {
 	}
 
 	@Test
+	void toggleIsTheSameTopRightSpotOnEveryGui() {
+		// station 304 wide, tuner 320 wide: 8 from the right edge, 80x12, on the top row
+		assertEquals(216, ViewerLayout.toggleX(304));
+		assertEquals(232, ViewerLayout.toggleX(320));
+		assertEquals(304 - ViewerLayout.TOGGLE_INSET, ViewerLayout.toggleX(304) + ViewerLayout.TOGGLE_W);
+		assertEquals(320 - ViewerLayout.TOGGLE_INSET, ViewerLayout.toggleX(320) + ViewerLayout.TOGGLE_W);
+		assertEquals(80, ViewerLayout.TOGGLE_W);
+		assertEquals(12, ViewerLayout.BUTTON_H);
+	}
+
+	@Test
+	void panelButtonRowFitsWithTheCloseButton() {
+		assertEquals(ViewerLayout.resetX() + ViewerLayout.RESET_W + ViewerLayout.ROW_GAP, ViewerLayout.walkX());
+		assertEquals(ViewerLayout.walkX() + ViewerLayout.WALK_W + ViewerLayout.ROW_GAP, ViewerLayout.closeX());
+		// inside the well's width (the row ends with the well)
+		assertTrue(ViewerLayout.closeX() + ViewerLayout.CLOSE_W <= ViewerLayout.VIEW_X + ViewerLayout.VIEW_W);
+		assertTrue(ViewerLayout.RESET_Y + ViewerLayout.BUTTON_H < 240);
+	}
+
+	@Test
 	void armorSetsAreOneListWithChainmail() {
 		assertEquals(7, ArmorSets.FULL.size());
 		assertTrue(ArmorSets.FULL.contains("chainmail"));

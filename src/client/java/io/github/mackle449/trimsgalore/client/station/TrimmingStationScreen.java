@@ -131,9 +131,6 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 	private static final int SHEET_W = 64;
 	private static final int SHEET_H = 32;
 
-	/** The 3D toggle in the free bottom of the right column. */
-	private static final int VIEW_BUTTON_X = 216;
-	private static final int VIEW_BUTTON_Y = 224;
 	private final DesignEditor editor = new DesignEditor();
 	private final Button[] tabs = new Button[DesignEditor.PIECES.length];
 	private Button advancedButton;
@@ -146,6 +143,13 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 	private Button journalButton;
 	/** The shared 3D panel; its open and walk state are remembered per session in {@link GuiMemory.Station}. */
 	private final PreviewViewer viewer = new PreviewViewer();
+	/** The net cell under the mouse this frame (null = none), read by {@link #outline}. */
+	private int[] hoverCell;
+	private final PreviewViewer.Overlay outline = (g, view) -> {
+		if (hoverCell != null) {
+			StationOutline.draw(g, view, hoverCell);
+		}
+	};
 	private final LoadPopupWidgets.DesignButton[] popupButtons = new LoadPopupWidgets.DesignButton[POPUP_ROWS * 2];
 	private final LoadPopupWidgets.TickBox[] tickBoxes = new LoadPopupWidgets.TickBox[DesignEditor.PIECES.length];
 	/** The pieces a load replaces: all of them at first, kept while this screen is open. */
@@ -201,7 +205,7 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 				}
 			}).bounds(leftPos + 8 + i * 46, topPos + 20, 44, 14).build());
 		}
-		nameBox = addRenderableWidget(new EditBox(font, leftPos + 120, topPos + 4, 176, 14, Component.translatable("screen.trimsgalore.station.name")));
+		nameBox = addRenderableWidget(new EditBox(font, leftPos + 120, topPos + 4, 92, 14, Component.translatable("screen.trimsgalore.station.name")));
 		nameBox.setHint(Component.translatable("screen.trimsgalore.station.name"));
 		nameBox.setMaxLength(TrimDesign.MAX_NAME_LENGTH);
 		nameBox.setValue(editor.name().orElse(""));
@@ -238,7 +242,7 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 			.bounds(leftPos + PREVIEW_X, topPos + 118, PREVIEW_W, 14).build());
 		journalButton = addRenderableWidget(Button.builder(Component.translatable("screen.trimsgalore.station.journal"), b -> toggleJournal())
 			.bounds(leftPos + PREVIEW_X, topPos + 21, PREVIEW_W, 12).build());
-		addRenderableWidget(viewer.toggleButton(leftPos + VIEW_BUTTON_X, topPos + VIEW_BUTTON_Y, PREVIEW_W, this::rebuildWidgets));
+		addRenderableWidget(viewer.toggleButton(this::rebuildWidgets));
 		int tickGap = POPUP_W - 8;
 		for (String key : PIECE_KEYS) {
 			tickGap -= LoadPopupWidgets.TickBox.width(pieceName(key));
@@ -697,8 +701,8 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 	/** The shared 3D panel, with the station's texel outline over the stand. */
 	private void drawView(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
 		viewer.dress(List.of(editor.version(), materialIndex, armorIndex, editor.piece()), this::standPieces);
-		int[] hover = cellAt(mouseX, mouseY);
-		viewer.draw(g, mouseX, mouseY, partialTick, editor.piece(), hover == null ? null : (gg, view) -> StationOutline.draw(gg, view, hover));
+		hoverCell = cellAt(mouseX, mouseY);
+		viewer.draw(g, mouseX, mouseY, partialTick, editor.piece(), outline);
 	}
 
 	/**

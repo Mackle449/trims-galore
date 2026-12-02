@@ -13,11 +13,36 @@ public final class ViewerLayout {
 	public static final int VIEW_W = 148;
 	public static final int VIEW_H = 208;
 	public static final int RESET_Y = 220;
-	public static final int RESET_W = 48;
-	public static final int WALK_W = 64;
+	public static final int RESET_W = 40;
+	public static final int WALK_W = 54;
+	/** The "3D: Off" close button of the panel's button row (shown only when the panel lies over the GUI). */
+	public static final int CLOSE_W = 44;
+	public static final int ROW_GAP = 2;
 	public static final int BUTTON_H = 12;
+	/** The 3D toggle, the same on every screen: top-right of the GUI, {@link #TOGGLE_INSET} from the right edge and {@link #TOGGLE_Y} from the top. */
+	public static final int TOGGLE_W = 80;
+	public static final int TOGGLE_INSET = 8;
+	public static final int TOGGLE_Y = 4;
 
 	private ViewerLayout() {
+	}
+
+	/** The toggle's left edge relative to the GUI. */
+	public static int toggleX(int imageWidth) {
+		return imageWidth - TOGGLE_INSET - TOGGLE_W;
+	}
+
+	/** Panel-relative left edges of the Reset, Walk and Close buttons. */
+	public static int resetX() {
+		return VIEW_X;
+	}
+
+	public static int walkX() {
+		return resetX() + RESET_W + ROW_GAP;
+	}
+
+	public static int closeX() {
+		return walkX() + WALK_W + ROW_GAP;
 	}
 
 	/**

@@ -134,9 +134,9 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 	private static final int ADV_Y = 22;
 	private static final int ADV_W = 188;
 	private static final int ADV_H = 188;
-	/** The pattern and armor cycle buttons, then the 3D toggle (the page's right column). */
+	/** The pattern and armor cycle buttons (the page's right column, top). */
 	private static final int CYCLE_X = 212;
-	private static final int CYCLE_Y = 151;
+	private static final int CYCLE_Y = 22;
 	private static final int CYCLE_W = 100;
 	// the Pulsing timeline (workbench TL)
 	private static final int TL_W = 188;
@@ -223,8 +223,6 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 	private List<TunerBill.Row> craftRows = List.of();
 	/** The shared 3D panel (open + walk remembered per session in {@link GuiMemory.Tuner}). */
 	private final PreviewViewer viewer = new PreviewViewer();
-	private Button mainViewButton;
-	private Button advancedViewButton;
 
 	public DustTunerScreen(DustTunerMenu menu, Inventory inventory, Component title) {
 		super(menu, inventory, title, WIDTH, HEIGHT);
@@ -289,14 +287,13 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 		tip(advancedButton, "advanced");
 		craftButton = button("craft", leftPos + 180, topPos + 214, 60, 14, this::craft);
 		modifyButton = button("modify", leftPos + 218, topPos + 214, 38, 14, this::modify);
-		resetButton = button("reset", leftPos + 208, topPos + 4, 50, 14, this::resetAdvanced);
-		doneButton = button("done", leftPos + 262, topPos + 4, 50, 14, () -> setPage(Page.MAIN));
+		resetButton = button("reset", leftPos + 122, topPos + 4, 50, 14, this::resetAdvanced);
+		doneButton = button("done", leftPos + 176, topPos + 4, 50, 14, () -> setPage(Page.MAIN));
 		patternButton = addRenderableWidget(Button.builder(Component.empty(), b -> patternIndex = (patternIndex + 1) % Math.max(1, patterns.size()))
 			.bounds(leftPos + CYCLE_X, topPos + CYCLE_Y, CYCLE_W, 14).build());
 		armorButton = addRenderableWidget(Button.builder(Component.empty(), b -> armorIndex = (armorIndex + 1) % ArmorSets.FULL.size())
 			.bounds(leftPos + CYCLE_X, topPos + CYCLE_Y + 16, CYCLE_W, 14).build());
-		mainViewButton = addRenderableWidget(viewer.toggleButton(leftPos + 232, topPos + 134, 80, this::rebuildWidgets));
-		advancedViewButton = addRenderableWidget(viewer.toggleButton(leftPos + CYCLE_X, topPos + CYCLE_Y + 32, CYCLE_W, this::rebuildWidgets));
+		addRenderableWidget(viewer.toggleButton(this::rebuildWidgets));
 		syncWidgets();
 	}
 
@@ -592,11 +589,18 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 	/** The colors the dust really gets (the price's approximation); the design's own without pigments. */
 	private TrimPalette shownPalette() {
 		DustBill b = bill();
-		if (b == null) {
-			return TrimPalette.of(palette.colors());
+		// billKey covers the palette colors and everything that changes the bill: rebuild only when it does
+		if (shown == null || shownKey != billKey) {
+			shownKey = billKey;
+			shown = b == null ? TrimPalette.of(palette.colors())
+				: TrimPalette.of(b.approximated().stream().mapToInt(Integer::intValue).toArray());
 		}
-		return TrimPalette.of(b.approximated().stream().mapToInt(Integer::intValue).toArray());
+		return shown;
 	}
+
+	private TrimPalette shown;
+	/** The {@link #billKey} instance {@link #shown} was built for (compared by identity: bill() swaps the string when it changes). */
+	private String shownKey;
 
 	private boolean showModify() {
 		return !menu.getSlotItem(DustTunerMenu.DUST_SLOT).isEmpty();
@@ -682,8 +686,6 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 		resetButton.active = style().isPresent(); // None has nothing to reset
 		doneButton.visible = adv;
 		patternButton.visible = adv;
-		mainViewButton.visible = main;
-		advancedViewButton.visible = adv;
 		viewer.sync();
 		armorButton.visible = adv;
 		armorButton.setMessage(Component.translatable("screen.trimsgalore.tuner.armor_button",

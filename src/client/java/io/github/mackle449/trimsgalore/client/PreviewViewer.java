@@ -85,7 +85,8 @@ public final class PreviewViewer {
 
 	private final PreviewStand stand = new PreviewStand();
 	private ArmorModelSet<ArmorStandArmorModel> models;
-	private Object dressedFor;
+	private Object dressedKey;
+	private Object dressedLevel;
 
 	private float yaw = DEFAULT_YAW;
 	private float pitch = DEFAULT_PITCH;
@@ -108,6 +109,7 @@ public final class PreviewViewer {
 	private int imageWidth;
 	private Button resetButton;
 	private Button walkButton;
+	private Button closeButton;
 	private final List<Button> toggles = new ArrayList<>();
 
 	// ---- state ------------------------------------------------------------------------------------------
@@ -157,24 +159,28 @@ public final class PreviewViewer {
 		panelX = ViewerLayout.panelX(screenWidth, guiLeft, imageWidth);
 		toggles.clear();
 		resetButton = Button.builder(Component.translatable("screen.trimsgalore.station.view3d.reset"), b -> reset())
-			.bounds(panelX + ViewerLayout.VIEW_X, topPos + ViewerLayout.RESET_Y, ViewerLayout.RESET_W, ViewerLayout.BUTTON_H).build();
+			.bounds(panelX + ViewerLayout.resetX(), topPos + ViewerLayout.RESET_Y, ViewerLayout.RESET_W, ViewerLayout.BUTTON_H).build();
 		walkButton = Button.builder(Component.empty(), b -> walking = !walking)
-			.bounds(panelX + ViewerLayout.VIEW_X + ViewerLayout.RESET_W + 4, topPos + ViewerLayout.RESET_Y, ViewerLayout.WALK_W,
-				ViewerLayout.BUTTON_H).build();
+			.bounds(panelX + ViewerLayout.walkX(), topPos + ViewerLayout.RESET_Y, ViewerLayout.WALK_W, ViewerLayout.BUTTON_H).build();
+		// Over the GUI the panel hides the toggle: this closes it (the GUI never moved, so no relayout).
+		closeButton = Button.builder(Component.translatable("screen.trimsgalore.station.view3d.off"), b -> setOpen(false))
+			.bounds(panelX + ViewerLayout.closeX(), topPos + ViewerLayout.RESET_Y, ViewerLayout.CLOSE_W, ViewerLayout.BUTTON_H).build();
 		addWidget.accept(resetButton);
 		addWidget.accept(walkButton);
+		addWidget.accept(closeButton);
 		return guiLeft;
 	}
 
 	/**
-	 * A "3D: On/Off" button that opens and closes the panel; {@code relayout} runs after (the screen rebuilds its
-	 * widgets, since opening moves the GUI). The screen adds it as a renderable widget.
+	 * The "3D: On/Off" button that opens and closes the panel, at the one spot every screen uses
+	 * ({@link ViewerLayout#toggleX}); {@code relayout} runs after (the screen rebuilds its widgets, since opening moves
+	 * the GUI). Call after {@link #init}; the screen adds it as a renderable widget.
 	 */
-	public Button toggleButton(int x, int y, int w, Runnable relayout) {
+	public Button toggleButton(Runnable relayout) {
 		Button button = Button.builder(Component.empty(), b -> {
 			setOpen(!open);
 			relayout.run();
-		}).bounds(x, y, w, ViewerLayout.BUTTON_H).build();
+		}).bounds(guiLeft + ViewerLayout.toggleX(imageWidth), top + ViewerLayout.TOGGLE_Y, ViewerLayout.TOGGLE_W, ViewerLayout.BUTTON_H).build();
 		toggles.add(button);
 		return button;
 	}
@@ -187,6 +193,7 @@ public final class PreviewViewer {
 		}
 		resetButton.visible = open;
 		walkButton.visible = open;
+		closeButton.visible = overlays();
 		walkButton.setMessage(Component.translatable("screen.trimsgalore.station.view3d." + (walking ? "walk.on" : "walk.off")));
 	}
 
@@ -206,7 +213,8 @@ public final class PreviewViewer {
 		if (!inPanel(event.x(), event.y())) {
 			return false;
 		}
-		if (resetButton.mouseClicked(event, doubleClick) || walkButton.mouseClicked(event, doubleClick)) {
+		if (resetButton.mouseClicked(event, doubleClick) || walkButton.mouseClicked(event, doubleClick)
+			|| closeButton.mouseClicked(event, doubleClick)) {
 			return true;
 		}
 		if (event.button() == InputConstants.MOUSE_BUTTON_LEFT && ViewerLayout.inView(event.x(), event.y(), panelX, top)) {
@@ -247,11 +255,12 @@ public final class PreviewViewer {
 	 * so an unchanged look costs nothing per frame. Arms are shown (the sleeves swing with them).
 	 */
 	public void dress(Object key, Supplier<ItemStack[]> pieces) {
-		Object full = List.of(key, Objects.requireNonNullElse(Minecraft.getInstance().level, "none"));
-		if (!full.equals(dressedFor)) {
+		Object level = Objects.requireNonNullElse(Minecraft.getInstance().level, "none");
+		if (dressedKey == null || level != dressedLevel || !key.equals(dressedKey)) {
 			stand.wearing(pieces.get());
 			stand.showArms(true);
-			dressedFor = full;
+			dressedKey = key;
+			dressedLevel = level;
 		}
 	}
 
@@ -274,6 +283,9 @@ public final class PreviewViewer {
 		drawStand(g, vx, vy, vx + ViewerLayout.VIEW_W, vy + ViewerLayout.VIEW_H, piece, overlay, partialTick);
 		resetButton.extractRenderState(g, mouseX, mouseY, partialTick);
 		walkButton.extractRenderState(g, mouseX, mouseY, partialTick);
+		if (closeButton.visible) {
+			closeButton.extractRenderState(g, mouseX, mouseY, partialTick);
+		}
 	}
 
 	private ArmorModelSet<ArmorStandArmorModel> models() {
