@@ -19,8 +19,7 @@ Friends' playtest: CurseForge profile with a creative workshop world + survival 
   material icons (v220), bill slots (v221), default style None (v222). Styled dust blends only with same style.
 ## Done (newest first, keep the last few)
 - 2026-12-02 #153 mortar glow = N dusts + M glow ink sacs -> min(N,M) glowing, mixed like styling (colored blend
-  first, unpaired dusts back as non-glowing blend, special glow in own style, spare sacs back); glow_exact reworded.
-  User: shaders look good (#148 stars, #151 Magmatic, glow checked in Shader Lab).
+  first, unpaired dusts back as non-glowing blend, special glow in own style, spare sacs back); glow_exact reworded. User: shaders look good.
 - 2026-12-02 #149 glow-on trims give block light 7 via optional LambDynamicLights (data-only; friends must install
   LDL; dev -Pldl; white only). #150 station 3D panel. #152 shader lab pack (/function playtest:shaderlab).
   #151 Magmatic under packs: whole trim glows 0.4, eased to full on hot spots. #148 Voided stars under packs.
