@@ -16,7 +16,7 @@
 	"message.trimsgalore.mortar.cannot_grind": "%s can't be ground in the mortar.",
 	"message.trimsgalore.mortar.style_exact": "Styling takes only trimming dust and style additives.",
 	"message.trimsgalore.mortar.style_mixed": "One grind takes the additives of only one style.",
-	"message.trimsgalore.mortar.glow_exact": "Glowing takes exactly 1 dust + 1 glow ink sac.",
+	"message.trimsgalore.mortar.glow_exact": "Glowing takes dusts and glow ink sacs only.",
 	"message.trimsgalore.mortar.gem_exact": "A stylish gem takes exactly 1 colored dust + 1 stylish gem.",
 	"message.trimsgalore.mortar.gem_style": "A stylish gem needs a colored dust whose style has a special look.",
 	"message.trimsgalore.mortar.special_gem": "Restyling special dust takes one stylish gem for each special dust, plus the additive.",

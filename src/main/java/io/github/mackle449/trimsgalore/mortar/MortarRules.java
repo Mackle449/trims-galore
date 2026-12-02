@@ -33,7 +33,10 @@ import org.jspecify.annotations.Nullable;
  * their old style; unpaired additives come back. Special dust takes only a {@code special} style and costs 1 stylish
  * gem per dust in the bowl (user 2026-11-22); it never blends, so each keeps its glow, and unpaired ones (and their
  * gems) come back. Styling costs no shard.</li>
- * <li>Glow: exactly 1 dust + 1 glow ink sac = the same dust glowing.</li>
+ * <li>Glow: N dusts + M glow ink sacs (nothing else) = min(N, M) glowing dusts, mixed like styling: colored dusts
+ * blend first (all one style or all unstyled; the paired ones come out glowing in that style, the unpaired ones as
+ * the same non-glowing blend); special dusts never blend, the first min(N, M) glow in their own styles and the rest
+ * come back; unpaired sacs come back. Tuned or already glowing dust is refused (user 2026-12-02).</li>
  * <li>Special: exactly 1 colored dust of a special-capable style + 1 stylish gem = special dust of that style.</li>
  * </ul>
  * Tuned dust is final everywhere. A result needs the knowledge of its style, glow and (special) the special level.
@@ -219,7 +222,7 @@ public final class MortarRules {
 			}
 		}
 		if (sacs > 0) {
-			return glow(parts.size(), sacs, dusts);
+			return glow(parts, sacs, dusts);
 		}
 		if (!additives.isEmpty()) {
 			return style(parts, additives, dusts, gems);
@@ -230,18 +233,79 @@ public final class MortarRules {
 		return blend(parts);
 	}
 
-	private static Result glow(int size, int sacs, List<Part.Dust> dusts) {
-		if (sacs != 1 || dusts.size() != 1 || size != 2) {
+	private static Result glow(List<Part> parts, int sacs, List<Part.Dust> dusts) {
+		if (dusts.isEmpty() || dusts.size() + sacs != parts.size()) {
 			return Result.refused(GLOW_EXACT);
 		}
-		Part.Dust dust = dusts.getFirst();
-		if (dust.tuned()) {
+		if (dusts.stream().anyMatch(Part.Dust::tuned)) {
 			return Result.refused(TUNED);
 		}
-		if (dust.glow()) {
+		if (dusts.stream().anyMatch(Part.Dust::glow)) {
 			return Result.refused(ALREADY_GLOWS);
 		}
-		return ok(1, dust.composition(), dust.style(), true);
+		int pairs = Math.min(dusts.size(), sacs);
+		boolean special = dusts.stream().anyMatch(Part.Dust::special);
+		List<Product> products = new ArrayList<>();
+		List<Integer> leftovers = new ArrayList<>();
+		if (special) {
+			if (!dusts.stream().allMatch(Part.Dust::special)) {
+				return Result.refused(SPECIAL_BLEND);
+			}
+			List<Part.Dust> lit = new ArrayList<>();
+			int seenDusts = 0;
+			int seenSacs = 0;
+			for (int i = 0; i < parts.size(); i++) {
+				boolean used;
+				if (parts.get(i) instanceof Part.Dust dust) {
+					used = seenDusts++ < pairs;
+					if (used) {
+						lit.add(dust);
+					}
+				} else {
+					used = seenSacs++ < pairs;
+				}
+				if (!used) {
+					leftovers.add(i);
+				}
+			}
+			List<Holder<TrimStyle>> styles = new ArrayList<>();
+			List<Integer> counts = new ArrayList<>();
+			for (Part.Dust dust : lit) {
+				Holder<TrimStyle> style = dust.style().orElseThrow(); // special dust always has a style
+				int at = -1;
+				for (int j = 0; j < styles.size(); j++) {
+					if (TrimStyles.same(styles.get(j), style)) {
+						at = j;
+					}
+				}
+				if (at < 0) {
+					styles.add(style);
+					counts.add(1);
+				} else {
+					counts.set(at, counts.get(at) + 1);
+				}
+			}
+			for (int j = 0; j < styles.size(); j++) {
+				products.add(new Product(counts.get(j), null, Optional.of(styles.get(j)), true));
+			}
+		} else {
+			Optional<Holder<TrimStyle>> style = dusts.getFirst().style();
+			if (!dusts.stream().allMatch(dust -> sameStyle(style, dust.style()))) {
+				return Result.refused(STYLED_RECOLOR);
+			}
+			DustComposition blend = DustComposition.blend(dusts.stream().map(Part.Dust::composition).toList());
+			products.add(new Product(pairs, blend, style, true));
+			if (dusts.size() > pairs) {
+				products.add(new Product(dusts.size() - pairs, blend, style, false)); // no input glowed
+			}
+			int seenSacs = 0;
+			for (int i = 0; i < parts.size(); i++) {
+				if (parts.get(i) instanceof Part.GlowInk && seenSacs++ >= pairs) {
+					leftovers.add(i);
+				}
+			}
+		}
+		return new Result.Ok(products, leftovers);
 	}
 
 	private static Result style(List<Part> parts, List<Part.Additive> additives, List<Part.Dust> dusts, int gems) {

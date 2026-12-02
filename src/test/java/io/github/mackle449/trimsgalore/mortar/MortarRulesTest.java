@@ -228,6 +228,36 @@ class MortarRulesTest {
 	}
 
 	@Test
+	void severalDustsAndSacsGlowMinOfBothLikeStyling() {
+		Part gold = dust(TrimMaterials.GOLD, null, false);
+		Part iron = dust(TrimMaterials.IRON, null, false);
+		DustComposition blend = DustComposition.blend(List.of(DustComposition.of(TrimMaterials.GOLD), DustComposition.of(TrimMaterials.IRON)));
+		assertEquals(List.of(product(2, blend, null, true)), grind(gold, iron, SAC, SAC).products());
+		Result.Ok three = grind(gold, iron, gold, SAC);
+		assertEquals(2, three.products().size());
+		assertEquals(1, three.products().get(0).count());
+		assertTrue(three.products().get(0).glow());
+		assertEquals(2, three.products().get(1).count());
+		assertFalse(three.products().get(1).glow());
+		assertEquals(three.products().get(0).composition(), three.products().get(1).composition());
+		Result.Ok sacs = grind(gold, SAC, SAC, SAC);
+		assertEquals(List.of(product(1, DustComposition.of(TrimMaterials.GOLD), null, true)), sacs.products());
+		assertEquals(List.of(2, 3), sacs.leftovers());
+		Holder<TrimStyle> slime = slimeSpecial();
+		assertEquals(List.of(product(1, null, magmatic, true), product(1, null, slime, true)),
+			grind(special(magmatic), special(slime), SAC, SAC).products());
+		Result.Ok partial = grind(special(magmatic), special(slime), SAC);
+		assertEquals(List.of(product(1, null, magmatic, true)), partial.products());
+		assertEquals(List.of(1), partial.leftovers());
+		assertEquals(MortarRules.STYLED_RECOLOR, refusal(dust(TrimMaterials.GOLD, magmatic, false), iron, SAC, SAC));
+		assertEquals(MortarRules.STYLED_RECOLOR, refusal(dust(TrimMaterials.GOLD, magmatic, false), dust(TrimMaterials.IRON, twinkling, false), SAC, SAC));
+		assertEquals(MortarRules.SPECIAL_BLEND, refusal(special(magmatic), gold, SAC, SAC));
+		assertEquals(MortarRules.ALREADY_GLOWS, refusal(gold, dust(TrimMaterials.IRON, null, true), SAC, SAC));
+		assertEquals(MortarRules.GLOW_EXACT, refusal(gold, SAC, GEM));
+		assertEquals(MortarRules.TUNED, refusal(gold, TUNED, SAC));
+	}
+
+	@Test
 	void gemWashesStyledColoredDustIntoSpecialDust() {
 		Product p = ok(dust(TrimMaterials.DIAMOND, magmatic, true), GEM);
 		assertNull(p.composition());
@@ -246,7 +276,6 @@ class MortarRulesTest {
 		assertEquals(MortarRules.STYLE_EXACT, refusal(dust(TrimMaterials.GOLD, null, false), additive(magmatic), GEM));
 		assertEquals(MortarRules.SAME_STYLE, refusal(dust(TrimMaterials.GOLD, magmatic, false), additive(magmatic)));
 		assertEquals(MortarRules.GLOW_EXACT, refusal(SAC));
-		assertEquals(MortarRules.GLOW_EXACT, refusal(dust(TrimMaterials.GOLD, null, false), SAC, SAC));
 		assertEquals(MortarRules.GLOW_EXACT, refusal(dust(TrimMaterials.GOLD, null, false), SAC, additive(magmatic)));
 		assertEquals(MortarRules.ALREADY_GLOWS, refusal(dust(TrimMaterials.GOLD, null, true), SAC));
 		assertEquals(MortarRules.GEM_EXACT, refusal(GEM));
