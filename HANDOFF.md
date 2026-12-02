@@ -18,7 +18,6 @@ Friends' playtest: CurseForge profile with a creative workshop world + survival 
 - 2026-11-24 (user): tuner free in creative (#105); tuner/station remember work per session (#106); tuner Load =
   material icons (v220), bill slots (v221), default style None (v222). Styled dust blends only with same style.
 ## Done (newest first, keep the last few)
-- 2026-11-28 #142-#147: `requireKnowledge` config; styles bloom under Iris packs (dev `-Pshaders`).
 - 2026-11-30 #148 Voided under packs: stars drawn every frame by our own shader offscreen at END_EXTRACTION
   (`VoidedStarTargets`, exact vanilla layers, sub-tick time; anchor = 2048 px target; inverse = LUT of VoidedPackColor);
   targets/LUT freed with no pack, STARS compiled lazily. Fixes pixelated + jittery stars (user, runClient -Pshaders).
@@ -28,10 +27,11 @@ Friends' playtest: CurseForge profile with a creative workshop world + survival 
   #150 station 3D panel (workbench v234 approved): 3D On/Off opens a panel right of the GUI, stand wears only the
   focused piece with the unsaved design, drag yaw/pitch, wheel zoom, Reset, Walk On/Off (WalkCycle); hover texel
   outlined on every face (TexelFaces, JUnit); PreviewStand shared with tuner. Needs in-game look (framing, outline).
-  #151 Magmatic under packs: whole trim glows 0.4, eased to full on hot spots (smoothstep 0.1-0.55).
+  #152 shader lab pack (/function playtest:shaderlab: control wall, 16 stands = 8 styles x glow); world generated
+  headless (server level-name=saves/..., one-shot pack, allowCommands patched). #151 Magmatic under packs: whole trim glows 0.4, eased to full on hot spots (smoothstep 0.1-0.55).
 ## Next
-0. Shader lab datapack (worker `shader-lab`, #? pending): then generate a ready 'Trims Galore Shader Lab' world in
-   run/saves via headless runServer (memory tight; client got reaped). Check #148/#151 + #150 in game.
+0. In-game checks under packs (`runClient -Pshaders`, world 'Trims Galore Shader Lab' in run/saves): #148 stars,
+   #151 Magmatic, glow; #150 station 3D viewer. Potion-reactive trims plan: docs/plans/potion-reactive-trims.md (uncommitted).
 1. Lunar crash (Twinkling stand + helmet; 'Jurassic splash potion'): need crash logs. Zip: `.../Playtest.zip`.
 2. #145 compat plan + trailer look. Unseen under packs: Voided day/Nether/End, scale/speed/anchor, tuner
    3D preview. Tell playtesters to add LambDynamicLights. In-game checks of unseen work (Museum tg_checklist). JEI later. Workbench v224: https://claude.ai/artifact/GYzpwdBMmn2zx4cJGn34gx
