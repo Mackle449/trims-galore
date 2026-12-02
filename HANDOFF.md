@@ -28,10 +28,10 @@ Friends' playtest: CurseForge profile with a creative workshop world + survival 
   #150 station 3D panel (workbench v234 approved): 3D On/Off opens a panel right of the GUI, stand wears only the
   focused piece with the unsaved design, drag yaw/pitch, wheel zoom, Reset, Walk On/Off (WalkCycle); hover texel
   outlined on every face (TexelFaces, JUnit); PreviewStand shared with tuner. Needs in-game look (framing, outline).
+  #151 Magmatic under packs: whole trim glows 0.4, eased to full on hot spots (smoothstep 0.1-0.55).
 ## Next
-0. Magmatic whole-trim glow under packs (user picked A, 2026-11-29): cold glow 0.4 eased (smoothstep 0.1-0.55) to
-   full on hot spots; local WIP commit on `Mackle449/magmatic-whole-glow` (unpushed; JUnit passes). Awaiting user OK of
-   defaults via https://claude.ai/artifact/KhrRJYtMDrnmev39Uw1Sgc sliders, then build + ship. Check #148 smoothness in game.
+0. Shader lab datapack (worker `shader-lab`, #? pending): then generate a ready 'Trims Galore Shader Lab' world in
+   run/saves via headless runServer (memory tight; client got reaped). Check #148/#151 + #150 in game.
 1. Lunar crash (Twinkling stand + helmet; 'Jurassic splash potion'): need crash logs. Zip: `.../Playtest.zip`.
 2. #145 compat plan + trailer look. Unseen under packs: Voided day/Nether/End, scale/speed/anchor, tuner
    3D preview. Tell playtesters to add LambDynamicLights. In-game checks of unseen work (Museum tg_checklist). JEI later. Workbench v224: https://claude.ai/artifact/GYzpwdBMmn2zx4cJGn34gx
