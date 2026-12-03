@@ -1,4 +1,4 @@
-# Trims Galore trailer: shot order v3 (draft, 2026-11-26)
+# Trims Galore trailer: shot order v4 (2026-12-02)
 
 User: no words at all; heavily visual, like someone learning by doing it themselves (first person, real hands/GUI);
 cuts locked to the music. Escalation: plain trim -> mixing colors -> animated styles -> tuner + station.
@@ -19,7 +19,7 @@ plus the logo. Cut ON the beat; actions (click, grind hit, trim applying) land o
 | 21-22 | Breakdown builds | Tuner: pins shades, Blend fills the ramp (on a beat), switches style, drags an Advanced slider in time with a riser. Takes the crafted dust. | 2 / bar |
 | 23-24 | Build | Trimming Station: draws a pattern pixel by pixel (sped up so pixels land on hi-hats). | fast, 1 cut / bar |
 | 25 | Riser, silent last beat | Smithing table: written template + the tuner dust... cut to black. | 2 shots |
-| 26-31 | FINAL DROP | Payoff montage: the custom drawn trim appears worn (on the drop), then many fully custom outfits (friends' designs / fashion show), runway walks, orbits, glow styles at night. | 1 / beat, last 2 bars 1 / 2 beats |
+| 26-31 | FINAL DROP | Payoff montage: the custom drawn trim appears worn (on the drop), then many fully custom outfits (8-12 made by the user; fashion show), runway walks, orbits, glow styles at night. | 1 / beat, last 2 bars 1 / 2 beats |
 | 32 | Final hit, then silence | Hero shot: the player from bar 3, now in their own design, same pose/angle as bar 3 (before/after mirror). Hold. | 1 shot |
 | +2-3 s | Silence / tail | Logo only (the only text), plus download links in the description/end screen. | |
 
@@ -32,5 +32,9 @@ plus the logo. Cut ON the beat; actions (click, grind hit, trim applying) land o
 
 ## Look (user, 2026-11-28)
 - Basic shader pack (Complementary Reimagined) for lighting; glowing trims bloom under it (#144, strength 0.7).
-  Voided draws solid black under Complementary: film Voided shots with shaders off.
+  Voided renders under Complementary since #148: film every shot with shaders on.
 - Tools: Flashback (keyframed camera) for orbit/hero shots, OBS for GUI shots; edited by hand in CapCut Pro.
+
+## Decisions (user, 2026-12-02)
+- 64 s full cut (32 bars); teasers cut from it. No new beats (no multi-glow, 3D panels, dynamic light, potion tease).
+- Film client: `runClient -Pshaders -Pldl` with Flashback 0.50.0 in gitignored run/mods.
