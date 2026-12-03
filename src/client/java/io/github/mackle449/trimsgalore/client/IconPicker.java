@@ -79,30 +79,30 @@ public final class IconPicker {
 	}
 
 	/**
-	 * Opens the picker in the box at ({@code x}, {@code y}) of at most {@code width} x {@code height} px (screen
-	 * coordinates). {@code anchor} = {left, top, width, height} of the button that opened it. A picker without tabs
-	 * shrinks to its entries; one with tabs keeps the whole box.
+	 * Opens the picker next to the button {@code anchor} ({left, top, width, height}, screen coordinates), in a box of at
+	 * most {@code width} x {@code height} px, placed by {@link PopupPlacement} (below, above, right, left; clear of the
+	 * {@code keepOut} boxes). A picker without tabs shrinks to its entries; one with tabs keeps the whole box.
 	 */
-	public void open(int x, int y, int width, int height, int[] anchor, int startTab, List<Tab> tabs) {
-		open(x, y, width, height, anchor, startTab, tabs, null);
+	public void open(int[] anchor, int width, int height, int startTab, List<Tab> tabs, List<int[]> keepOut) {
+		open(anchor, width, height, startTab, tabs, null, keepOut);
 	}
 
-	/** As {@link #open(int, int, int, int, int[], int, List)}, with a {@code footer} button inside the box's height (null = none). */
-	public void open(int x, int y, int width, int height, int[] anchor, int startTab, List<Tab> tabs, Footer footer) {
+	/** As {@link #open(int[], int, int, int, List, List)}, with a {@code footer} button inside the box's height (null = none). */
+	public void open(int[] anchor, int width, int height, int startTab, List<Tab> tabs, Footer footer, List<int[]> keepOut) {
 		this.footer = footer;
 		this.tabs = List.copyOf(tabs);
 		this.minText = minText(Minecraft.getInstance().font, this.tabs, footer);
-		width = Math.max(width, minText);
 		this.tab = Math.max(0, Math.min(startTab, this.tabs.size() - 1));
-		this.x = x;
-		this.y = y;
-		this.w = width;
+		this.w = Math.max(width, minText);
 		this.h = height;
 		this.anchor = anchor.clone();
 		this.scroll = 0;
 		this.open = !this.tabs.isEmpty();
-		if (open) { // keep the (possibly widened) frame on screen
-			this.x = Math.max(0, Math.min(x, Minecraft.getInstance().getWindow().getGuiScaledWidth() - frameWidth() - 1));
+		if (open) {
+			int[] at = PopupPlacement.place(anchor, frameWidth(), frameHeight(), Minecraft.getInstance().getWindow().getGuiScaledWidth(),
+				Minecraft.getInstance().getWindow().getGuiScaledHeight(), keepOut);
+			this.x = at[0];
+			this.y = at[1];
 		}
 	}
 

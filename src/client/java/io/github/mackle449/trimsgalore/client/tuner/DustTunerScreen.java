@@ -130,10 +130,7 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 	private static final int GHOST_COUNT = 0xFFC0C0C0;
 	private static final int SHORT_TINT = 0x73C81E1E;
 	private static final int SHORT_COUNT = 0xFFFF5555;
-	// Load... picker: opens under the Load button (6 columns, tabs Materials / Journal), clamped on screen
-	private static final int LOAD_X = 108;
-	/** Under the Load button, but below the big preview window (its bottom edge 86), which the popup must not cover. */
-	private static final int LOAD_Y = 88;
+	// Load... picker: placed next to the Load button by PopupPlacement (6 columns, tabs Materials / Journal)
 	private static final int LOAD_COLS = 6;
 	private static final int LOAD_TABS_H = 14;
 	private static final int GLOW_X = 164;
@@ -413,26 +410,16 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 	private void openPicker(PickerKind kind, boolean rightCorner, List<IconPicker.Entry> entries, IconPicker.Footer footer) {
 		pickerKind = kind;
 		List<IconPicker.Tab> tabs = List.of(new IconPicker.Tab(Component.empty(), entries));
-		int[] box = clearOfWindows(viewer.pickerBox(IconPicker.widthFor(font, PICKER_W, tabs, footer), PICKER_H));
-		picker.open(box[0], box[1], box[2], box[3], viewer.cornerBox(rightCorner), 0, tabs, footer);
+		picker.open(viewer.cornerBox(rightCorner), PICKER_W, PICKER_H, 0, tabs, footer, windowBoxes());
 	}
 
-	/**
-	 * {@code box} ({x, y, w, h}, screen coordinates) moved down just below the two preview windows if it would cover one
-	 * (and kept on screen), so a popup never hides them.
-	 */
-	private int[] clearOfWindows(int[] box) {
-		int bottom = 0;
+	/** The two preview windows in screen coordinates {x, y, w, h}: no popup should cover them. */
+	private List<int[]> windowBoxes() {
+		List<int[]> boxes = new ArrayList<>();
 		for (int[] w : WINDOWS) {
-			boolean overlaps = box[0] < leftPos + w[2] && box[0] + box[2] > leftPos + w[0] && box[1] < topPos + w[3] && box[1] + box[3] > topPos + w[1];
-			if (overlaps) {
-				bottom = Math.max(bottom, topPos + w[3] + 2);
-			}
+			boxes.add(new int[] {leftPos + w[0], topPos + w[1], w[2] - w[0], w[3] - w[1]});
 		}
-		if (bottom == 0) {
-			return box;
-		}
-		return new int[] {box[0], Math.max(box[1], Math.min(bottom, height - box[3])), box[2], box[3]};
+		return boxes;
 	}
 
 	/** The armor button: every full set, shown by its chestplate. */
@@ -523,11 +510,8 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 		pickerKind = PickerKind.LOAD;
 		List<IconPicker.Tab> tabs = List.of(new IconPicker.Tab(Component.translatable("screen.trimsgalore.station.tab.materials"), materials),
 			new IconPicker.Tab(Component.translatable("screen.trimsgalore.station.tab.journal"), journal));
-		int w = IconPicker.widthFor(font, PickerGrid.widthFor(LOAD_COLS), tabs, null);
-		int h = LOAD_TABS_H + PickerGrid.heightFor(3);
-		int x = Math.max(0, Math.min(leftPos + LOAD_X, width - w - 1));
-		int y = Math.max(0, Math.min(topPos + LOAD_Y, height - h - 1));
-		picker.open(x, y, w, h, new int[] {loadButton.getX(), loadButton.getY(), loadButton.getWidth(), loadButton.getHeight()}, 0, tabs);
+		picker.open(new int[] {loadButton.getX(), loadButton.getY(), loadButton.getWidth(), loadButton.getHeight()},
+			PickerGrid.widthFor(LOAD_COLS), LOAD_TABS_H + PickerGrid.heightFor(3), 0, tabs, windowBoxes());
 	}
 
 	private Optional<Holder<TrimStyle>> styleHolder(Identifier id) {

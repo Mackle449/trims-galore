@@ -213,11 +213,6 @@ public final class PreviewViewer {
 		return new int[] {panelX + box[0], top + box[1], box[2], box[2]};
 	}
 
-	/** The box a picker popup of at most {@code w} x {@code h} opens in (beside / over the panel, inside the screen). */
-	public int[] pickerBox(int w, int h) {
-		return ViewerLayout.pickerBox(screenWidth, screenHeight, panelX, panelW, top, w, h);
-	}
-
 	/**
 	 * The "3D: On/Off" button that opens and closes the panel, at the one spot every screen uses
 	 * ({@link ViewerLayout#toggleX}); {@code relayout} runs after (the screen rebuilds its widgets, since opening moves

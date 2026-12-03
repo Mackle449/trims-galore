@@ -134,21 +134,4 @@ class ViewerLayoutTest {
 		}
 		assertEquals(18, ViewerLayout.cornerBox(ViewerLayout.PANEL_W, true)[2]);
 	}
-
-	@Test
-	void pickerBoxHugsTheWellAndStaysInTheScreen() {
-		// panel at 400..560 on a 700 x 300 screen: right edge on the well's right edge (552), top on the well's top
-		int[] box = ViewerLayout.pickerBox(700, 300, 400, 156, 20, 200, 113);
-		assertEquals(552 - 200, box[0]);
-		assertEquals(26, box[1]);
-		assertEquals(200, box[2]);
-		// too far left: clamped to the screen's left edge; too low: clamped to the bottom
-		int[] narrow = ViewerLayout.pickerBox(300, 100, 80, 112, 90, 200, 113);
-		assertEquals(0, narrow[0]);
-		assertEquals(0, narrow[1]);
-		assertEquals(100, narrow[3]);
-		// a panel against the right edge: the box never runs off the right
-		int[] edge = ViewerLayout.pickerBox(600, 400, 488, 112, 10, 200, 113);
-		assertTrue(edge[0] + edge[2] <= 600);
-	}
 }

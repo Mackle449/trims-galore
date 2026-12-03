@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import io.github.mackle449.trimsgalore.client.GuiMemory;
 import io.github.mackle449.trimsgalore.client.ArmorSets;
 import io.github.mackle449.trimsgalore.client.IconPicker;
+import io.github.mackle449.trimsgalore.client.PopupPlacement;
 import io.github.mackle449.trimsgalore.client.DesignPage;
 import io.github.mackle449.trimsgalore.client.JournalDusts;
 import io.github.mackle449.trimsgalore.client.PreviewMaterials;
@@ -116,18 +117,16 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 	private static final int SWATCH_STEP = 14;
 
 	/** The load popup over the net: header, the piece tick boxes, then {@link #POPUP_ROWS} rows of two design buttons. */
-	private static final int POPUP_X = 8;
-	private static final int POPUP_Y = 36;
 	private static final int POPUP_W = 200;
 	private static final int POPUP_H = 113;
-	private static final int POPUP_TICKS_Y = POPUP_Y + 15;
-	private static final int POPUP_LIST_Y = POPUP_Y + 32;
+	private static final int POPUP_TICKS_DY = 15;
+	private static final int POPUP_LIST_DY = 32;
 	private static final int POPUP_ROWS = 4;
 	/** A column: the icon cell, then the button; two columns fit left of the scrollbar. */
 	private static final int POPUP_COLUMN = 95;
 	private static final int POPUP_BUTTON_W = POPUP_COLUMN - LoadPopupWidgets.DesignButton.ICON_SPACE - 2;
 	private static final int POPUP_BUTTON_H = 16;
-	private static final int POPUP_SWITCH_Y = POPUP_LIST_Y + POPUP_ROWS * POPUP_BUTTON_H + 2;
+	private static final int POPUP_SWITCH_DY = POPUP_LIST_DY + POPUP_ROWS * POPUP_BUTTON_H + 2;
 
 	private static final int PANEL = 0xFFC6C6C6;
 	private static final int PANEL_LIGHT = 0xFFFFFFFF;
@@ -168,6 +167,10 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 	/** The pieces a load replaces: all of them at first, kept while this screen is open. */
 	private final Set<EquipmentSlot> loadPieces = EnumSet.copyOf(List.of(DesignEditor.PIECES));
 	private boolean popupOpen;
+	/** The load popup's top-left (screen coordinates), placed next to the Journal button ({@link #layoutPopup}). */
+	private int popupX;
+	private int popupY;
+	private final int[] tickDx = new int[DesignEditor.PIECES.length];
 	/** Which list the popup shows (remembered per session). */
 	private DesignPage designPage = GuiMemory.designPage(true);
 	private Button pageButton;
@@ -279,29 +282,46 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 			tickGap -= LoadPopupWidgets.TickBox.width(pieceName(key));
 		}
 		tickGap /= PIECE_KEYS.length - 1;
-		int tickX = leftPos + POPUP_X + 4;
+		int tickX = 4;
 		for (int i = 0; i < tickBoxes.length; i++) {
 			EquipmentSlot piece = DesignEditor.PIECES[i];
-			tickBoxes[i] = addRenderableWidget(new LoadPopupWidgets.TickBox(tickX, topPos + POPUP_TICKS_Y, pieceName(PIECE_KEYS[i]),
+			tickBoxes[i] = addRenderableWidget(new LoadPopupWidgets.TickBox(0, 0, pieceName(PIECE_KEYS[i]),
 				() -> loadPieces.contains(piece), () -> {
 				if (!loadPieces.remove(piece)) {
 					loadPieces.add(piece);
 				}
 			}));
+			tickDx[i] = tickX;
 			tickX += tickBoxes[i].getWidth() + tickGap;
 		}
 		for (int i = 0; i < popupButtons.length; i++) {
 			int slot = i;
 			popupButtons[i] = addRenderableWidget(new LoadPopupWidgets.DesignButton(
-				leftPos + POPUP_X + 4 + (i % 2) * POPUP_COLUMN + LoadPopupWidgets.DesignButton.ICON_SPACE, topPos + POPUP_LIST_Y + (i / 2) * POPUP_BUTTON_H,
+				0, 0,
 				POPUP_BUTTON_W, POPUP_BUTTON_H, b -> loadEntry(popupScroll * 2 + slot)));
 		}
 		pageButton = addRenderableWidget(Button.builder(Component.empty(), b -> {
 			designPage = designPage.other();
 			GuiMemory.rememberDesignPage(true, designPage);
 			popupScroll = 0;
-		}).bounds(leftPos + POPUP_X + 4, topPos + POPUP_SWITCH_Y, POPUP_W - 8, 14).build());
+		}).bounds(0, 0, POPUP_W - 8, 14).build());
+		layoutPopup();
 		syncWidgets();
+	}
+
+	/** Places the load popup next to the Journal button (below, above, right, left) and moves its widgets with it. */
+	private void layoutPopup() {
+		int[] at = PopupPlacement.place(new int[] {journalButton.getX(), journalButton.getY(), journalButton.getWidth(), journalButton.getHeight()},
+			POPUP_W, POPUP_H, width, height, List.of());
+		popupX = at[0];
+		popupY = at[1];
+		for (int i = 0; i < tickBoxes.length; i++) {
+			tickBoxes[i].setPosition(popupX + tickDx[i], popupY + POPUP_TICKS_DY);
+		}
+		for (int i = 0; i < popupButtons.length; i++) {
+			popupButtons[i].setPosition(popupX + 4 + (i % 2) * POPUP_COLUMN + LoadPopupWidgets.DesignButton.ICON_SPACE, popupY + POPUP_LIST_DY + (i / 2) * POPUP_BUTTON_H);
+		}
+		pageButton.setPosition(popupX + 4, popupY + POPUP_SWITCH_DY);
 	}
 
 	private static Component pieceName(String key) {
@@ -314,6 +334,7 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 		popupOpen = !popupOpen;
 		popupScroll = 0;
 		if (popupOpen) {
+			layoutPopup();
 			patterns = minecraft.level.registryAccess().lookupOrThrow(Registries.TRIM_PATTERN).listElements().toList();
 		}
 	}
@@ -440,8 +461,7 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 	private void openPicker(PickerKind kind, boolean rightCorner, int startTab, List<IconPicker.Tab> tabs) {
 		popupOpen = false; // one popup at a time
 		pickerKind = kind;
-		int[] box = viewer.pickerBox(IconPicker.widthFor(font, PICKER_W, tabs, null), PICKER_H);
-		picker.open(box[0], box[1], box[2], box[3], viewer.cornerBox(rightCorner), startTab, tabs);
+		picker.open(viewer.cornerBox(rightCorner), PICKER_W, PICKER_H, startTab, tabs, List.of());
 	}
 
 	private boolean toggling(PickerKind kind) {
@@ -961,18 +981,18 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 	}
 
 	private void drawPopup(GuiGraphicsExtractor g) {
-		drawWell(g, POPUP_X, POPUP_Y, POPUP_W, POPUP_H);
+		drawWell(g, popupX - leftPos, popupY - topPos, POPUP_W, POPUP_H);
 		Component header = designPage == DesignPage.JOURNAL
 			? Component.translatable("screen.trimsgalore.station.saved_designs", saved().size(), JournalData.MAX_DESIGNS)
 			: Component.translatable("screen.trimsgalore.station.load_vanilla");
-		g.text(font, header, leftPos + POPUP_X + 4, topPos + POPUP_Y + 3, 0xFFFFFFFF, false);
+		g.text(font, header, popupX + 4, popupY + 3, 0xFFFFFFFF, false);
 		if (entryCount() == 0) {
-			g.text(font, Component.translatable("screen.trimsgalore.picker.empty"), leftPos + POPUP_X + 6, topPos + POPUP_LIST_Y + 4, 0xFFFFFFFF, false);
+			g.text(font, Component.translatable("screen.trimsgalore.picker.empty"), popupX + 6, popupY + POPUP_LIST_DY + 4, 0xFFFFFFFF, false);
 		}
 		int rows = (entryCount() + 1) / 2;
 		if (rows > POPUP_ROWS) { // the scrollbar exists only when the list overflows
-			int sx = leftPos + POPUP_X + POPUP_W - 6;
-			int y0 = topPos + POPUP_LIST_Y;
+			int sx = popupX + POPUP_W - 6;
+			int y0 = popupY + POPUP_LIST_DY;
 			int h = POPUP_ROWS * POPUP_BUTTON_H;
 			int th = Math.max(8, h * POPUP_ROWS / rows);
 			int ty = y0 + (h - th) * popupScroll / (rows - POPUP_ROWS);
