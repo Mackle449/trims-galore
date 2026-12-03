@@ -18,20 +18,18 @@ Friends' playtest: CurseForge profile with a creative workshop world + survival 
 - 2026-11-24 (user): tuner free in creative (#105); tuner/station remember work per session (#106); tuner Load =
   material icons (v220), bill slots (v221), default style None (v222). Styled dust blends only with same style.
 ## Done (newest first, keep the last few)
-- 2026-12-02 #153 mortar glow = N dusts + M glow ink sacs -> min(N,M) glowing, mixed like styling (colored blend
-  first, unpaired dusts back as non-glowing blend, special glow in own style, spare sacs back); glow_exact reworded. User: shaders look good.
-- 2026-12-02 #149 glow-on trims give block light 7 via optional LambDynamicLights (data-only; friends must install
-  LDL; dev -Pldl; white only). #150 station 3D panel. #152 shader lab pack (/function playtest:shaderlab).
-  #151 Magmatic under packs: whole trim glows 0.4, eased to full on hot spots. #148 Voided stars under packs.
+- 2026-12-02 #155 mortar grace: an ingredient click within 10 ticks of that player's last grind grinds instead of
+  inserting (server-only). #153 mortar glow = N dusts + M sacs -> min(N,M) glowing, mixed like styling.
+- 2026-12-02 #149 LambDynamicLights glow light (optional, -Pldl). #150-#152 station 3D panel, shader lab. User: shaders OK.
 ## Next
-0. PR #154 (open): one 3D viewer for station + tuner (PreviewViewer/ViewerLayout/ArmorSets; tuner 3D toggle on Main
-   + Advanced, open+walk in GuiMemory.Tuner, 7 armor sets). Review OK; awaiting user's in-game look (client launched
-   on the branch). Fixes to batch then (`lean.py send --topic shared-3d-viewer`): Advanced toggle 100 -> 80 wide,
-   one agreed toggle spot on all screens, overlay panel (narrow window) hides the toggle, per-frame allocations,
-   empty freed Advanced area.
-1. Trailer: shoot with `runClient -Pshaders -Pldl`; Flashback 0.50.0 (26.3) sits in gitignored run/mods (coordinator
-   checkout). Next: go through the shot list with the user (docs/plans/trailer-script.md; drop its "Voided black
-   under Complementary" note, fixed by #148). Trailer kit: https://claude.ai/artifact/VbZj8Rhg3Y3KykwfPaC2xy
+0. Open, stacked: #154 shared 3D viewer (PreviewViewer/ViewerLayout/ArmorSets; 3D toggle top-right 80x12 on every
+   screen; panel 156 wide, gap 2, shrinks to 112 then overlays with Close) -> #156 preview pickers (IconPicker;
+   station tabs Materials/Inventory/Journal/Styles; 18 px corner buttons bottom of the 3D well: armor left,
+   pattern/material right, hidden with 3D off; tuner GUI 314 wide). Client launched on #156 for the user's look; merge
+   #154 then #156. In-game-only UI (skip workbench until the later "workbench re-update pass"): #154, #156.
+1. Trailer v4 (docs/plans/trailer-script.md, uncommitted in coordinator): 64 s, no new
+   beats, user makes 8-12 montage outfits, shaders on for all. Film: `runClient -Pshaders -Pldl` + Flashback 0.50.0
+   in gitignored run/mods. Next: pick track / bar-by-bar shot details. Kit: https://claude.ai/artifact/VbZj8Rhg3Y3KykwfPaC2xy
 2. Lunar crash (Twinkling stand + helmet; 'Jurassic splash potion'): need crash logs. Potion-reactive trims plan:
    docs/plans/potion-reactive-trims.md (uncommitted). Tell playtesters to add LambDynamicLights.
 3. #145 compat plan. Unseen under packs: Voided day/Nether/End, scale/speed/anchor. Museum tg_checklist. JEI later.
