@@ -787,6 +787,17 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 		drawWell(g, POPUP_X, POPUP_Y, POPUP_W, POPUP_H);
 		g.text(font, Component.translatable("screen.trimsgalore.station.saved_designs", saved().size(), JournalData.MAX_DESIGNS),
 			leftPos + POPUP_X + 4, topPos + POPUP_Y + 3, 0xFFFFFFFF, false);
+		int rows = (entryCount() + 1) / 2;
+		if (rows > POPUP_ROWS) { // the scrollbar exists only when the list overflows
+			int sx = leftPos + POPUP_X + POPUP_W - 6;
+			int y0 = topPos + POPUP_LIST_Y;
+			int h = POPUP_ROWS * POPUP_BUTTON_H;
+			int th = Math.max(8, h * POPUP_ROWS / rows);
+			int ty = y0 + (h - th) * popupScroll / (rows - POPUP_ROWS);
+			g.fill(sx, y0, sx + 4, y0 + h, 0xFF000000);
+			g.fill(sx, ty, sx + 4, ty + th, 0xFF808080);
+			g.fill(sx, ty, sx + 3, ty + th - 1, 0xFFC0C0C0);
+		}
 	}
 
 	private void drawSwatches(GuiGraphicsExtractor g) {

@@ -132,14 +132,14 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 	// advanced page
 	private static final int ADV_X = 8;
 	private static final int ADV_Y = 22;
-	private static final int ADV_W = 188;
+	private static final int ADV_W = 292;
 	private static final int ADV_H = 188;
 	/** The pattern and armor cycle buttons (the page's right column, top). */
 	private static final int CYCLE_X = 212;
 	private static final int CYCLE_Y = 22;
 	private static final int CYCLE_W = 100;
 	// the Pulsing timeline (workbench TL)
-	private static final int TL_W = 188;
+	private static final int TL_W = ADV_W;
 	private static final int TL_H = 76;
 	private static final int TL_X0 = 2;
 	private static final int TL_BAND = 2;
@@ -685,9 +685,9 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 		resetButton.visible = adv;
 		resetButton.active = style().isPresent(); // None has nothing to reset
 		doneButton.visible = adv;
-		patternButton.visible = adv;
+		patternButton.visible = main; // Main page only; Advanced keeps the 3D panel's last choice
 		viewer.sync();
-		armorButton.visible = adv;
+		armorButton.visible = main;
 		armorButton.setMessage(Component.translatable("screen.trimsgalore.tuner.armor_button",
 			Component.translatable("screen.trimsgalore.tuner.armor." + ArmorSets.FULL.get(armorIndex))));
 		patternButton.setMessage(Component.translatable("screen.trimsgalore.tuner.trim",
@@ -1092,9 +1092,9 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 		}
 		g.disableScissor();
 		// scrollbar (vanilla scroller look)
-		int sx = leftPos + 204;
-		g.fill(sx, y0, sx + 6, y0 + ADV_H, 0xFF000000);
-		if (content > ADV_H) {
+		int sx = leftPos + ADV_X + ADV_W + 4;
+		if (content > ADV_H) { // the scrollbar exists only when the list overflows
+			g.fill(sx, y0, sx + 6, y0 + ADV_H, 0xFF000000);
 			int th = Math.max(16, ADV_H * ADV_H / content);
 			int ty = y0 + (int) ((ADV_H - th) * advScroll / (content - ADV_H));
 			g.fill(sx, ty, sx + 6, ty + th, 0xFF808080);
@@ -1119,8 +1119,8 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 					g.fill(bx, y + 18, bx + 16, y + 34, sel != null && (int) sel.b() == i ? 0xFFFFFFFF : 0xFF555555);
 					g.fill(bx + 1, y + 19, bx + 15, y + 33, sel == null ? dim(palette.color(i)) : palette.color(i));
 				}
-				drawButton(g, x + 148, y, 40, 14, Component.translatable("screen.trimsgalore.tuner.delete_stop"), sel != null,
-					hover && mouseX >= x + 148 && mouseY >= y && mouseY < y + 14);
+				drawButton(g, x + ADV_W - 40, y, 40, 14, Component.translatable("screen.trimsgalore.tuner.delete_stop"), sel != null,
+					hover && mouseX >= x + ADV_W - 40 && mouseY >= y && mouseY < y + 14);
 				boolean adjustable = sel != null && adjustableStops();
 				for (int k = 0; k < 2; k++) {
 					int ry = y + ADJUST_Y + k * ADJUST_ROW;
@@ -1563,7 +1563,7 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 			}
 			case String s when s.equals("stops") -> {
 				List<double[]> stops = stopPoints();
-				if (ly < 14 && lx >= 148 && lx < 188 && selectedStop >= 0 && selectedStop < stops.size()) {
+				if (ly < 14 && lx >= ADV_W - 40 && lx < ADV_W && selectedStop >= 0 && selectedStop < stops.size()) {
 					stops.remove(selectedStop);
 					selectedStop = -1;
 					writePairs("stops", stops);
