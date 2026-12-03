@@ -4,7 +4,6 @@ import com.mojang.blaze3d.platform.InputConstants;
 import io.github.mackle449.trimsgalore.client.GuiMemory;
 import io.github.mackle449.trimsgalore.client.ArmorSets;
 import io.github.mackle449.trimsgalore.client.IconPicker;
-import io.github.mackle449.trimsgalore.client.PopupPlacement;
 import io.github.mackle449.trimsgalore.client.DesignPage;
 import io.github.mackle449.trimsgalore.client.JournalDusts;
 import io.github.mackle449.trimsgalore.client.PreviewMaterials;
@@ -117,6 +116,8 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 	private static final int SWATCH_STEP = 14;
 
 	/** The load popup over the net: header, the piece tick boxes, then {@link #POPUP_ROWS} rows of two design buttons. */
+	private static final int POPUP_X = 8;
+	private static final int POPUP_Y = 36;
 	private static final int POPUP_W = 200;
 	private static final int POPUP_H = 113;
 	private static final int POPUP_TICKS_DY = 15;
@@ -167,7 +168,7 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 	/** The pieces a load replaces: all of them at first, kept while this screen is open. */
 	private final Set<EquipmentSlot> loadPieces = EnumSet.copyOf(List.of(DesignEditor.PIECES));
 	private boolean popupOpen;
-	/** The load popup's top-left (screen coordinates), placed next to the Journal button ({@link #layoutPopup}). */
+	/** The load popup's top-left (screen coordinates), at its fixed spot ({@link #layoutPopup}). */
 	private int popupX;
 	private int popupY;
 	private final int[] tickDx = new int[DesignEditor.PIECES.length];
@@ -309,12 +310,10 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 		syncWidgets();
 	}
 
-	/** Places the load popup next to the Journal button (below, above, right, left) and moves its widgets with it. */
+	/** Puts the load popup at its fixed spot over the net (POPUP_X / POPUP_Y from the panel corner) and moves its widgets with it. */
 	private void layoutPopup() {
-		int[] at = PopupPlacement.place(new int[] {journalButton.getX(), journalButton.getY(), journalButton.getWidth(), journalButton.getHeight()},
-			POPUP_W, POPUP_H, width, height, List.of());
-		popupX = at[0];
-		popupY = at[1];
+		popupX = leftPos + POPUP_X;
+		popupY = topPos + POPUP_Y;
 		for (int i = 0; i < tickBoxes.length; i++) {
 			tickBoxes[i].setPosition(popupX + tickDx[i], popupY + POPUP_TICKS_DY);
 		}
