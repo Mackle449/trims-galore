@@ -18,8 +18,10 @@ final class LoadPopupWidgets {
 	private LoadPopupWidgets() {
 	}
 
-	/** A button with an optional 16 px item icon left of its (scrolling, if too long) label. */
+	/** A design button: the name scrolls inside it; the optional 16 px item icon sits outside, left of the button. */
 	static final class DesignButton extends Button {
+		/** Icon cell (16 px + gap) left of the button. */
+		static final int ICON_SPACE = 18;
 		private ItemStack icon = ItemStack.EMPTY;
 
 		DesignButton(int x, int y, int width, int height, OnPress onPress) {
@@ -33,13 +35,11 @@ final class LoadPopupWidgets {
 		@Override
 		protected void extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
 			extractDefaultSprite(g);
-			ActiveTextCollector text = g.textRendererForWidget(this, GuiGraphicsExtractor.HoveredTextEffects.NONE);
-			if (icon.isEmpty()) {
-				extractDefaultLabel(text);
-			} else {
-				g.item(icon, getX() + 2,getY() + (getHeight() - 16) / 2);
-				text.acceptScrollingWithDefaultCenter(getMessage(), getX() + 20,getX() + getWidth() - 3, getY(), getY() + getHeight());
+			if (!icon.isEmpty()) {
+				g.item(icon, getX() - ICON_SPACE, getY() + (getHeight() - 16) / 2);
 			}
+			ActiveTextCollector text = g.textRendererForWidget(this, GuiGraphicsExtractor.HoveredTextEffects.NONE);
+			text.acceptScrollingWithDefaultCenter(getMessage(), getX() + 3, getX() + getWidth() - 3, getY(), getY() + getHeight());
 		}
 	}
 

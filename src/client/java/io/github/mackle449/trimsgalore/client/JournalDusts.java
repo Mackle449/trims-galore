@@ -6,6 +6,7 @@ import io.github.mackle449.trimsgalore.trim.PaletteSource;
 import io.github.mackle449.trimsgalore.trim.TrimStyle;
 import io.github.mackle449.trimsgalore.trim.TrimStyleComponent;
 import io.github.mackle449.trimsgalore.trim.TrimsGaloreComponents;
+import io.github.mackle449.trimsgalore.trim.TunedDust;
 import io.github.mackle449.trimsgalore.tuner.DustTuner;
 import io.github.mackle449.trimsgalore.tuner.TunerSettings;
 import java.util.Optional;
@@ -23,7 +24,7 @@ public final class JournalDusts {
 	public static ItemStack stack(JournalEntry entry, Function<Identifier, Optional<Holder<TrimStyle>>> styles) {
 		Optional<Holder<TrimStyle>> style = entry.style().flatMap(styles);
 		if (entry.palette() instanceof PaletteSource.Colors colors) {
-			return DustTuner.tunedDust(colors.palette(), new TunerSettings(style, entry.glow(), Optional.empty()), 1);
+			return DustTuner.tunedDust(colors.palette(), new TunerSettings(style, entry.glow(), entry.params()), 1);
 		}
 		ItemStack stack = new ItemStack(TrimsGaloreItems.TRIMMING_DUST);
 		if (entry.palette() instanceof PaletteSource.Blend blend) {
@@ -31,6 +32,9 @@ public final class JournalDusts {
 		}
 		if (style.isPresent() || entry.glow()) {
 			stack.set(TrimsGaloreComponents.STYLE, new TrimStyleComponent(style, entry.glow()));
+		}
+		if (entry.special() && style.isPresent() && entry.params().isPresent()) { // a special dust tuned at the tuner: params only
+			stack.set(TrimsGaloreComponents.TUNED, new TunedDust(Optional.empty(), entry.params()));
 		}
 		return stack;
 	}

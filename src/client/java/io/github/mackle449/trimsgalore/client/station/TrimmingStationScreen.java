@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import io.github.mackle449.trimsgalore.client.GuiMemory;
 import io.github.mackle449.trimsgalore.client.ArmorSets;
 import io.github.mackle449.trimsgalore.client.IconPicker;
+import io.github.mackle449.trimsgalore.client.DesignPage;
 import io.github.mackle449.trimsgalore.client.JournalDusts;
 import io.github.mackle449.trimsgalore.client.PreviewMaterials;
 import io.github.mackle449.trimsgalore.client.PreviewStand;
@@ -81,7 +82,7 @@ import net.minecraft.world.item.equipment.trim.TrimPattern;
  * is enabled only with a blank or written template in the input (a written one is rewritten), an empty output and a
  * drawing the server would accept.
  *
- * <p>The load popup lists the journal's saved designs, then every registered trim pattern ({@link VanillaDesigns});
+ * <p>The load popup has two pages ({@link DesignPage}, remembered per session): every registered trim pattern ({@link VanillaDesigns}), and the journal's saved designs;
  * loading replaces only the ticked pieces and consumes nothing.
  *
  * <p>"3D: On" opens a panel to the right of the GUI ({@link PreviewViewer}): an armor stand wearing only the selected
@@ -121,9 +122,12 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 	private static final int POPUP_H = 113;
 	private static final int POPUP_TICKS_Y = POPUP_Y + 15;
 	private static final int POPUP_LIST_Y = POPUP_Y + 32;
-	private static final int POPUP_ROWS = 5;
-	private static final int POPUP_BUTTON_W = 94;
+	private static final int POPUP_ROWS = 4;
+	/** A column: the icon cell, then the button; two columns fit left of the scrollbar. */
+	private static final int POPUP_COLUMN = 95;
+	private static final int POPUP_BUTTON_W = POPUP_COLUMN - LoadPopupWidgets.DesignButton.ICON_SPACE - 2;
 	private static final int POPUP_BUTTON_H = 16;
+	private static final int POPUP_SWITCH_Y = POPUP_LIST_Y + POPUP_ROWS * POPUP_BUTTON_H + 2;
 
 	private static final int PANEL = 0xFFC6C6C6;
 	private static final int PANEL_LIGHT = 0xFFFFFFFF;
@@ -164,6 +168,9 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 	/** The pieces a load replaces: all of them at first, kept while this screen is open. */
 	private final Set<EquipmentSlot> loadPieces = EnumSet.copyOf(List.of(DesignEditor.PIECES));
 	private boolean popupOpen;
+	/** Which list the popup shows (remembered per session). */
+	private DesignPage designPage = GuiMemory.designPage(true);
+	private Button pageButton;
 	/** The registered trim patterns in registry order, listed after the saved designs (read when the popup opens). */
 	private List<Holder.Reference<TrimPattern>> patterns = List.of();
 	/** Rows scrolled off the top of the popup (mouse wheel). */
@@ -286,9 +293,14 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 		for (int i = 0; i < popupButtons.length; i++) {
 			int slot = i;
 			popupButtons[i] = addRenderableWidget(new LoadPopupWidgets.DesignButton(
-				leftPos + POPUP_X + 4 + (i % 2) * (POPUP_BUTTON_W + 2), topPos + POPUP_LIST_Y + (i / 2) * POPUP_BUTTON_H,
+				leftPos + POPUP_X + 4 + (i % 2) * POPUP_COLUMN + LoadPopupWidgets.DesignButton.ICON_SPACE, topPos + POPUP_LIST_Y + (i / 2) * POPUP_BUTTON_H,
 				POPUP_BUTTON_W, POPUP_BUTTON_H, b -> loadEntry(popupScroll * 2 + slot)));
 		}
+		pageButton = addRenderableWidget(Button.builder(Component.empty(), b -> {
+			designPage = designPage.other();
+			GuiMemory.rememberDesignPage(true, designPage);
+			popupScroll = 0;
+		}).bounds(leftPos + POPUP_X + 4, topPos + POPUP_SWITCH_Y, POPUP_W - 8, 14).build());
 		syncWidgets();
 	}
 
@@ -310,19 +322,19 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 		return Journal.data(minecraft.player).designs();
 	}
 
+	/** The entries of the page shown: saved designs (journal page) or the registered patterns (vanilla page). */
 	private int entryCount() {
-		return saved().size() + patterns.size();
+		return designPage == DesignPage.JOURNAL ? saved().size() : patterns.size();
 	}
 
-	/** Loads popup entry {@code index} (a saved design, then a pattern) onto the ticked pieces and closes the popup. */
+	/** Loads entry {@code index} of the page shown (a saved design or a pattern) onto the ticked pieces and closes the popup. */
 	private void loadEntry(int index) {
-		List<TrimDesign> designs = saved();
 		if (index < 0 || index >= entryCount() || loadPieces.isEmpty()) {
 			return;
 		}
-		Optional<TrimDesign> design = index < designs.size()
-			? Optional.of(designs.get(index))
-			: VanillaDesigns.load(minecraft.getResourceManager(), patterns.get(index - designs.size()).value());
+		Optional<TrimDesign> design = designPage == DesignPage.JOURNAL
+			? Optional.of(saved().get(index))
+			: VanillaDesigns.load(minecraft.getResourceManager(), patterns.get(index).value());
 		design.ifPresent(d -> {
 			editor.load(d, loadPieces);
 			// The box's responder hands its text to the editor; a partial load leaves the typed name alone.
@@ -603,6 +615,8 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 		}
 		advancedButton.setMessage(Component.translatable("screen.trimsgalore.station." + (editor.advanced() ? "advanced.on" : "advanced.off")));
 		// These lie under the popup.
+		pageButton.visible = popupOpen;
+		pageButton.setMessage(designPage.switchLabel());
 		advancedButton.visible = !popupOpen;
 		undoButton.visible = !popupOpen;
 		redoButton.visible = !popupOpen;
@@ -625,11 +639,11 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 			if (!popupButtons[i].visible) {
 				continue;
 			}
-			if (index < designs.size()) {
+			if (designPage == DesignPage.JOURNAL) {
 				popupButtons[i].setMessage(Component.literal(designs.get(index).name().orElse("")));
 				popupButtons[i].setIcon(new ItemStack(TrimsGaloreItems.WRITTEN_TRIM_TEMPLATE));
 			} else {
-				Holder.Reference<TrimPattern> pattern = patterns.get(index - designs.size());
+				Holder.Reference<TrimPattern> pattern = patterns.get(index);
 				popupButtons[i].setMessage(pattern.value().description());
 				popupButtons[i].setIcon(BuiltInRegistries.ITEM.getOptional(VanillaDesigns.templateItemId(pattern.key().identifier()))
 					.map(ItemStack::new).orElse(ItemStack.EMPTY));
@@ -948,8 +962,13 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 
 	private void drawPopup(GuiGraphicsExtractor g) {
 		drawWell(g, POPUP_X, POPUP_Y, POPUP_W, POPUP_H);
-		g.text(font, Component.translatable("screen.trimsgalore.station.saved_designs", saved().size(), JournalData.MAX_DESIGNS),
-			leftPos + POPUP_X + 4, topPos + POPUP_Y + 3, 0xFFFFFFFF, false);
+		Component header = designPage == DesignPage.JOURNAL
+			? Component.translatable("screen.trimsgalore.station.saved_designs", saved().size(), JournalData.MAX_DESIGNS)
+			: Component.translatable("screen.trimsgalore.station.load_vanilla");
+		g.text(font, header, leftPos + POPUP_X + 4, topPos + POPUP_Y + 3, 0xFFFFFFFF, false);
+		if (entryCount() == 0) {
+			g.text(font, Component.translatable("screen.trimsgalore.picker.empty"), leftPos + POPUP_X + 6, topPos + POPUP_LIST_Y + 4, 0xFFFFFFFF, false);
+		}
 		int rows = (entryCount() + 1) / 2;
 		if (rows > POPUP_ROWS) { // the scrollbar exists only when the list overflows
 			int sx = leftPos + POPUP_X + POPUP_W - 6;

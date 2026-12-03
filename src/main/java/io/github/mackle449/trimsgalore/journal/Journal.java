@@ -211,8 +211,13 @@ public final class Journal {
 			return Optional.of(make(name, new PaletteSource.Blend(composition), styleId, glow));
 		}
 		io.github.mackle449.trimsgalore.trim.TunedDust tuned = stack.get(TrimsGaloreComponents.TUNED);
-		if (tuned != null) { // tuned dust: its colors (the journal keeps no advanced settings yet)
-			return Optional.of(make(name, tuned.palette().<PaletteSource>map(PaletteSource.Colors::new).orElseGet(PaletteSource.None::new), styleId, glow));
+		if (tuned != null) { // tuned dust: its colors and Advanced params (a special dust tuned at the tuner has params only)
+			PaletteSource palette = tuned.palette().<PaletteSource>map(PaletteSource.Colors::new).orElseGet(PaletteSource.None::new);
+			if (palette instanceof PaletteSource.None && styleId.isEmpty()) {
+				return Optional.empty();
+			}
+			JournalEntry entry = make(name, palette, styleId, glow);
+			return Optional.of(styleId.isPresent() ? entry.withParams(tuned.params()) : entry);
 		}
 		// Special dust has only a style.
 		return styleId.map(id -> make(name, new PaletteSource.None(), styleId, glow));

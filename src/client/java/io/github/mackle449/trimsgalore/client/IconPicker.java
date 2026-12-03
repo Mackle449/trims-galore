@@ -22,6 +22,10 @@ public final class IconPicker {
 	public record Entry(ItemStack icon, Component name, Runnable pick) {
 	}
 
+	/** A full-width button under the grid (the design lists' page switch): its label and what it does (it may reopen the picker). */
+	public record Footer(Component label, Runnable action) {
+	}
+
 	/** One tab: its title and its entries. */
 	public record Tab(Component title, List<Entry> entries) {
 	}
@@ -29,6 +33,10 @@ public final class IconPicker {
 	private static final Identifier SLOT_SPRITE = Identifier.withDefaultNamespace("container/slot");
 	private static final int TAB_H = 14;
 	private static final int TAB_PAD = 5;
+	private static final int FOOTER_H = 16;
+	private static final int FOOTER_BUTTON_H = 14;
+	private static final Identifier BUTTON = Identifier.withDefaultNamespace("widget/button");
+	private static final Identifier BUTTON_HOVER = Identifier.withDefaultNamespace("widget/button_highlighted");
 
 	private boolean open;
 	private int x;
@@ -39,6 +47,7 @@ public final class IconPicker {
 	private List<Tab> tabs = List.of();
 	private int tab;
 	private int scroll;
+	private Footer footer;
 
 	public boolean isOpen() {
 		return open;
@@ -54,6 +63,12 @@ public final class IconPicker {
 	 * shrinks to its entries; one with tabs keeps the whole box.
 	 */
 	public void open(int x, int y, int width, int height, int[] anchor, int startTab, List<Tab> tabs) {
+		open(x, y, width, height, anchor, startTab, tabs, null);
+	}
+
+	/** As {@link #open(int, int, int, int, int[], int, List)}, with a {@code footer} button inside the box's height (null = none). */
+	public void open(int x, int y, int width, int height, int[] anchor, int startTab, List<Tab> tabs, Footer footer) {
+		this.footer = footer;
 		this.tabs = List.copyOf(tabs);
 		this.tab = Math.max(0, Math.min(startTab, this.tabs.size() - 1));
 		this.x = x;
@@ -73,6 +88,10 @@ public final class IconPicker {
 		return tabs.size() > 1;
 	}
 
+	private int footerHeight() {
+		return footer == null ? 0 : FOOTER_H;
+	}
+
 	private int tabsHeight() {
 		return tabbed() ? TAB_H : 0;
 	}
@@ -82,19 +101,27 @@ public final class IconPicker {
 	}
 
 	private PickerGrid grid() {
-		return PickerGrid.fit(w, h - tabsHeight(), entries().size());
+		return PickerGrid.fit(w, h - tabsHeight() - footerHeight(), entries().size());
 	}
 
 	/** The frame's height: the box, or (no tabs) just what the entries need. */
 	private int frameHeight() {
 		PickerGrid grid = grid();
-		return tabbed() ? h : Math.min(h, PickerGrid.heightFor(Math.max(1, Math.min(grid.rows(), grid.totalRows()))));
+		return tabbed() ? h : Math.min(h - footerHeight(), PickerGrid.heightFor(Math.max(1, Math.min(grid.rows(), grid.totalRows())))) + footerHeight();
 	}
 
 	/** The frame's width: the box, or (no tabs) just the columns the entries use. */
 	private int frameWidth() {
 		PickerGrid grid = grid();
 		return tabbed() ? w : Math.min(w, PickerGrid.widthFor(Math.max(1, Math.min(grid.cols(), grid.count()))));
+	}
+
+	private int footerY() {
+		return y + frameHeight() - FOOTER_H;
+	}
+
+	private boolean onFooter(double mx, double my) {
+		return footer != null && mx >= x + PickerGrid.PAD && mx < x + frameWidth() - PickerGrid.PAD && my >= footerY() && my < footerY() + FOOTER_BUTTON_H;
 	}
 
 	private boolean inFrame(double mx, double my) {
@@ -157,6 +184,11 @@ public final class IconPicker {
 			}
 			g.fill(x + 1, y + TAB_H, x + fw, y + TAB_H + 1, 0xFFFFFFFF);
 		}
+		if (footer != null) {
+			boolean over = onFooter(mouseX, mouseY);
+			g.blitSprite(RenderPipelines.GUI_TEXTURED, over ? BUTTON_HOVER : BUTTON, x + PickerGrid.PAD, footerY(), fw - 2 * PickerGrid.PAD, FOOTER_BUTTON_H);
+			g.text(font, footer.label(), x + (fw - font.width(footer.label())) / 2, footerY() + 3, 0xFFFFFFFF, true);
+		}
 		List<Entry> entries = entries();
 		PickerGrid grid = grid();
 		scroll = grid.clamp(scroll);
@@ -210,6 +242,10 @@ public final class IconPicker {
 			return false;
 		}
 		if (!left) {
+			return true;
+		}
+		if (onFooter(mx, my)) {
+			footer.action().run();
 			return true;
 		}
 		int t = tabAt(font, mx, my);

@@ -4,6 +4,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.mackle449.trimsgalore.trim.PaletteSource;
+import io.github.mackle449.trimsgalore.trim.StyleParams;
 import io.github.mackle449.trimsgalore.trim.TrimDesign;
 import io.netty.buffer.ByteBuf;
 import io.netty.handler.codec.DecoderException;
@@ -22,13 +23,21 @@ import net.minecraft.resources.Identifier;
  * @param style    the style's registry id, if any
  * @param parts    the mortar parts (item ids, at most {@link #MAX_PARTS}) when known, for the crafting tree; else empty
  * @param additive the additive item that styled it, when known
+ * @param params   a tuned dust's Advanced settings (as {@code trimsgalore:tuned} stores them); empty = the style's standard look
  */
 public record JournalEntry(String name, PaletteSource palette, Optional<Identifier> style, boolean glow,
-		List<Identifier> parts, Optional<Identifier> additive) {
+		List<Identifier> parts, Optional<Identifier> additive, Optional<StyleParams> params) {
 	public static final int MAX_PARTS = 8;
 
 	public JournalEntry {
 		parts = List.copyOf(parts);
+		params = params.filter(p -> !p.values().isEmpty());
+	}
+
+	/** An entry without Advanced params (everything saved before they were kept). */
+	public JournalEntry(String name, PaletteSource palette, Optional<Identifier> style, boolean glow,
+			List<Identifier> parts, Optional<Identifier> additive) {
+		this(name, palette, style, glow, parts, additive, Optional.empty());
 	}
 
 	private static final Codec<JournalEntry> RAW = RecordCodecBuilder.create(i -> i.group(
@@ -37,7 +46,8 @@ public record JournalEntry(String name, PaletteSource palette, Optional<Identifi
 		Identifier.CODEC.optionalFieldOf("style").forGetter(JournalEntry::style),
 		Codec.BOOL.optionalFieldOf("glow", false).forGetter(JournalEntry::glow),
 		Identifier.CODEC.listOf().optionalFieldOf("parts", List.of()).forGetter(JournalEntry::parts),
-		Identifier.CODEC.optionalFieldOf("additive").forGetter(JournalEntry::additive)
+		Identifier.CODEC.optionalFieldOf("additive").forGetter(JournalEntry::additive),
+		StyleParams.CODEC.optionalFieldOf("params").forGetter(JournalEntry::params)
 	).apply(i, JournalEntry::new));
 
 	public static final Codec<JournalEntry> CODEC = RAW.validate(JournalEntry::check);
@@ -49,6 +59,7 @@ public record JournalEntry(String name, PaletteSource palette, Optional<Identifi
 		ByteBufCodecs.BOOL, JournalEntry::glow,
 		Identifier.STREAM_CODEC.apply(ByteBufCodecs.list(MAX_PARTS)), JournalEntry::parts,
 		ByteBufCodecs.optional(Identifier.STREAM_CODEC), JournalEntry::additive,
+		ByteBufCodecs.optional(StyleParams.STREAM_CODEC), JournalEntry::params,
 		JournalEntry::new);
 
 	/** Validates on both encode and decode, like {@code TrimDesign.STREAM_CODEC}. */
@@ -73,13 +84,17 @@ public record JournalEntry(String name, PaletteSource palette, Optional<Identifi
 		return DataResult.success(entry);
 	}
 
-	/** The same dust look (name and recipe hints aside): what makes a save a duplicate. */
+	/** The same dust look (name and recipe hints aside): what makes a save a duplicate. Advanced params are part of the look. */
 	public boolean sameLook(JournalEntry other) {
-		return palette.equals(other.palette) && style.equals(other.style) && glow == other.glow;
+		return palette.equals(other.palette) && style.equals(other.style) && glow == other.glow && params.equals(other.params);
 	}
 
 	public JournalEntry named(String newName) {
-		return new JournalEntry(newName, palette, style, glow, parts, additive);
+		return new JournalEntry(newName, palette, style, glow, parts, additive, params);
+	}
+
+	public JournalEntry withParams(Optional<StyleParams> newParams) {
+		return new JournalEntry(name, palette, style, glow, parts, additive, newParams);
 	}
 
 	/** Special dust: no palette, a style supplies the colors. */
