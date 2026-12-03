@@ -9,9 +9,9 @@ import org.junit.jupiter.api.Test;
 class ViewerLayoutTest {
 	@Test
 	void roomForBothCentersThePair() {
-		// 320 + 4 + 160 = 484 wide: on a 600 screen the pair starts at 58 and the panel sits 4 right of the GUI
+		// 320 + 2 + 156 = 478 wide: on a 600 screen the pair starts at 61 and the panel sits 2 right of the GUI
 		int left = ViewerLayout.guiLeft(600, 320, 140, true);
-		assertEquals(58, left);
+		assertEquals(61, left);
 		int panel = ViewerLayout.panelX(600, left, 320);
 		assertEquals(left + 320 + ViewerLayout.GAP, panel);
 		assertFalse(ViewerLayout.overlays(panel, left, 320));
@@ -34,17 +34,17 @@ class ViewerLayoutTest {
 
 	@Test
 	void exactFitIsBeside() {
-		assertEquals(0, ViewerLayout.guiLeft(484, 320, 82, true));
-		assertFalse(ViewerLayout.overlays(ViewerLayout.panelX(484, 0, 320), 0, 320));
+		assertEquals(0, ViewerLayout.guiLeft(478, 320, 79, true));
+		assertFalse(ViewerLayout.overlays(ViewerLayout.panelX(478, 0, 320), 0, 320));
 	}
 
 	@Test
 	void hitBoxes() {
-		assertTrue(ViewerLayout.inPanel(500, 10, 500, 160, 10, 240));
-		assertFalse(ViewerLayout.inPanel(660, 10, 500, 160, 10, 240));
-		assertTrue(ViewerLayout.inView(506, 16, 500, 160, 10));
-		assertFalse(ViewerLayout.inView(505, 16, 500, 160, 10));
-		assertFalse(ViewerLayout.inView(506, 16 + ViewerLayout.VIEW_H, 500, 160, 10));
+		assertTrue(ViewerLayout.inPanel(500, 10, 500, 156, 10, 240));
+		assertFalse(ViewerLayout.inPanel(656, 10, 500, 156, 10, 240));
+		assertTrue(ViewerLayout.inView(504, 16, 500, 156, 10));
+		assertFalse(ViewerLayout.inView(503, 16, 500, 156, 10));
+		assertFalse(ViewerLayout.inView(504, 16 + ViewerLayout.VIEW_H, 500, 156, 10));
 	}
 
 	@Test
@@ -60,9 +60,9 @@ class ViewerLayoutTest {
 
 	@Test
 	void panelShrinksToTheRoomBeforeOverlaying() {
-		assertEquals(160, ViewerLayout.panelWidth(640, 320));
+		assertEquals(156, ViewerLayout.panelWidth(640, 320));
 		assertEquals(156, ViewerLayout.panelWidth(480, 320));
-		assertEquals(116, ViewerLayout.panelWidth(440, 320));
+		assertEquals(118, ViewerLayout.panelWidth(440, 320));
 		for (int screen : new int[] {640, 480, 440}) {
 			int left = ViewerLayout.guiLeft(screen, 320, 0, true);
 			int w = ViewerLayout.panelWidth(screen, 320);
@@ -72,14 +72,14 @@ class ViewerLayoutTest {
 			assertEquals((screen - (320 + ViewerLayout.GAP + w)) / 2, left); // the pair stays centered
 		}
 		// 420 and 427: even the narrowest panel does not fit: it keeps its minimum and overlays
-		for (int screen : new int[] {420, 427}) {
+		for (int screen : new int[] {420, 427, 430}) {
 			assertEquals(ViewerLayout.MIN_W, ViewerLayout.panelWidth(screen, 320));
 			assertTrue(ViewerLayout.tooNarrow(screen, 320));
 			int left = ViewerLayout.guiLeft(screen, 320, (screen - 320) / 2, true);
 			assertEquals((screen - 320) / 2, left);
 			assertTrue(ViewerLayout.overlays(ViewerLayout.panelX(screen, left, 320), left, 320));
 		}
-		assertFalse(ViewerLayout.tooNarrow(436, 320)); // 112 exactly
+		assertFalse(ViewerLayout.tooNarrow(434, 320)); // 112 exactly
 	}
 
 	@Test
@@ -93,7 +93,7 @@ class ViewerLayoutTest {
 			}
 		}
 		// full width: natural sizes, as before
-		int[] full = ViewerLayout.buttonRow(160, true);
+		int[] full = ViewerLayout.buttonRow(ViewerLayout.PANEL_W, true);
 		assertEquals(ViewerLayout.RESET_W, full[1]);
 		assertEquals(ViewerLayout.VIEW_X + ViewerLayout.RESET_W + ViewerLayout.ROW_GAP, full[2]);
 		assertEquals(ViewerLayout.CLOSE_W, full[5]);
@@ -104,9 +104,51 @@ class ViewerLayoutTest {
 	}
 
 	@Test
+	void tunerAndStationPairsFitScale4On1920() {
+		// 480 scaled px: tuner 314 + 2 + 156 = 472 (4 px margin each side), station 304 + 2 + 156 = 462
+		assertEquals(472, 314 + ViewerLayout.GAP + ViewerLayout.PANEL_W);
+		assertEquals(156, ViewerLayout.panelWidth(480, 314));
+		assertEquals(156, ViewerLayout.panelWidth(480, 304));
+		assertEquals(4, ViewerLayout.guiLeft(480, 314, 83, true));
+		assertEquals(9, ViewerLayout.guiLeft(480, 304, 88, true));
+	}
+
+	@Test
 	void armorSetsAreOneListWithChainmail() {
 		assertEquals(7, ArmorSets.FULL.size());
 		assertTrue(ArmorSets.FULL.contains("chainmail"));
 		assertEquals(ArmorSets.FULL, ArmorSets.ALL.subList(0, 7));
+	}
+
+	@Test
+	void cornerButtonsSitInTheWellsBottomCornersAboveTheButtonRow() {
+		for (int panelW : new int[] {ViewerLayout.PANEL_W, ViewerLayout.MIN_W}) {
+			int[] left = ViewerLayout.cornerBox(panelW, false);
+			int[] right = ViewerLayout.cornerBox(panelW, true);
+			int viewRight = ViewerLayout.VIEW_X + ViewerLayout.viewW(panelW);
+			assertEquals(ViewerLayout.VIEW_X + 2, left[0]);
+			assertEquals(viewRight - 2, right[0] + right[2]); // follows the panel when it shrinks
+			assertEquals(ViewerLayout.VIEW_Y + ViewerLayout.VIEW_H - 2, left[1] + left[2]);
+			assertTrue(left[1] + left[2] < ViewerLayout.RESET_Y);
+			assertTrue(left[0] + left[2] < right[0]);
+		}
+		assertEquals(18, ViewerLayout.cornerBox(ViewerLayout.PANEL_W, true)[2]);
+	}
+
+	@Test
+	void pickerBoxHugsTheWellAndStaysInTheScreen() {
+		// panel at 400..560 on a 700 x 300 screen: right edge on the well's right edge (552), top on the well's top
+		int[] box = ViewerLayout.pickerBox(700, 300, 400, 156, 20, 200, 113);
+		assertEquals(552 - 200, box[0]);
+		assertEquals(26, box[1]);
+		assertEquals(200, box[2]);
+		// too far left: clamped to the screen's left edge; too low: clamped to the bottom
+		int[] narrow = ViewerLayout.pickerBox(300, 100, 80, 112, 90, 200, 113);
+		assertEquals(0, narrow[0]);
+		assertEquals(0, narrow[1]);
+		assertEquals(100, narrow[3]);
+		// a panel against the right edge: the box never runs off the right
+		int[] edge = ViewerLayout.pickerBox(600, 400, 488, 112, 10, 200, 113);
+		assertTrue(edge[0] + edge[2] <= 600);
 	}
 }

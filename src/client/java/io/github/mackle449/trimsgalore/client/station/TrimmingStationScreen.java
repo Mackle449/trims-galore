@@ -3,25 +3,38 @@ package io.github.mackle449.trimsgalore.client.station;
 import com.mojang.blaze3d.platform.InputConstants;
 import io.github.mackle449.trimsgalore.client.GuiMemory;
 import io.github.mackle449.trimsgalore.client.ArmorSets;
+import io.github.mackle449.trimsgalore.client.IconPicker;
+import io.github.mackle449.trimsgalore.client.PreviewChoices;
+import io.github.mackle449.trimsgalore.client.PreviewMaterials;
 import io.github.mackle449.trimsgalore.client.PreviewStand;
 import io.github.mackle449.trimsgalore.client.PreviewViewer;
 import io.github.mackle449.trimsgalore.client.render.BlendPaletteResolver;
 import io.github.mackle449.trimsgalore.client.render.design.DesignShader;
+import io.github.mackle449.trimsgalore.client.tuner.TunerClient;
+import io.github.mackle449.trimsgalore.knowledge.Knowledge;
+import io.github.mackle449.trimsgalore.knowledge.KnowledgeLevels;
+import io.github.mackle449.trimsgalore.recipe.DustTrimRecipe;
+import io.github.mackle449.trimsgalore.journal.JournalEntry;
+import io.github.mackle449.trimsgalore.trim.StyleParams;
+import io.github.mackle449.trimsgalore.trim.TrimStyle;
+import io.github.mackle449.trimsgalore.trim.TrimStyleComponent;
+import io.github.mackle449.trimsgalore.trim.TrimsGaloreComponents;
+import io.github.mackle449.trimsgalore.tuner.DustTuner;
+import io.github.mackle449.trimsgalore.tuner.TunerSettings;
 import io.github.mackle449.trimsgalore.item.TrimsGaloreItems;
 import io.github.mackle449.trimsgalore.journal.Journal;
 import io.github.mackle449.trimsgalore.journal.JournalData;
 import io.github.mackle449.trimsgalore.station.TrimmingStationMenu;
 import io.github.mackle449.trimsgalore.station.WriteDesignPayload;
 import io.github.mackle449.trimsgalore.trim.Cells;
-import io.github.mackle449.trimsgalore.trim.CoalMaterial;
 import io.github.mackle449.trimsgalore.trim.DustComposition;
 import io.github.mackle449.trimsgalore.trim.PaletteSource;
 import io.github.mackle449.trimsgalore.trim.PatternSource;
 import io.github.mackle449.trimsgalore.trim.PieceRegions.Region;
 import io.github.mackle449.trimsgalore.trim.TrimDesign;
 import io.github.mackle449.trimsgalore.trim.TrimPalette;
-import io.github.mackle449.trimsgalore.trim.TrimsGaloreComponents;
 import io.github.mackle449.trimsgalore.trim.TrimsGaloreTrim;
+import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Optional;
@@ -38,6 +51,7 @@ import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
@@ -46,6 +60,7 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.equipment.trim.TrimMaterial;
 import net.minecraft.world.item.equipment.trim.TrimMaterials;
 import net.minecraft.world.item.equipment.trim.TrimPattern;
@@ -87,7 +102,8 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 	private static final int PREVIEW_X = 216;
 	private static final int PREVIEW_Y = 38;
 	private static final int PREVIEW_W = 80;
-	private static final int PREVIEW_H = 38;
+	/** Grown into the room the material button left (the picker buttons live in the 3D panel now). */
+	private static final int PREVIEW_H = 56;
 	private static final int PREVIEW_SCALE = 2;
 
 	/** Top of the controls help: right column below the status line (whose longest text wraps to 4 lines). */
@@ -118,11 +134,6 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 	private static final int TEXT_DARK = 0xFF404040;
 	private static final int TEXT_GRAY = 0xFF606060;
 
-	/** Preview materials (the palette comes from the client's registry, so packs recolor them). */
-	private static final List<ResourceKey<TrimMaterial>> PREVIEW_MATERIALS = List.of(
-		TrimMaterials.IRON, TrimMaterials.COPPER, TrimMaterials.GOLD, TrimMaterials.DIAMOND, TrimMaterials.EMERALD,
-		TrimMaterials.AMETHYST, TrimMaterials.REDSTONE, TrimMaterials.LAPIS, TrimMaterials.QUARTZ, TrimMaterials.NETHERITE,
-		TrimMaterials.RESIN, CoalMaterial.KEY);
 	private static final String[] PIECE_KEYS = {"head", "chest", "legs", "feet"};
 	/** Armor sheets shown under the drawing: the equipment textures (layer 1) and leggings (layer 2). */
 	private static final List<String> ARMORS = DesignEditor.ARMORS;
@@ -137,8 +148,6 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 	private Button undoButton;
 	private Button redoButton;
 	private Button clearButton;
-	private Button materialButton;
-	private Button armorButton;
 	private Button writeButton;
 	private Button journalButton;
 	/** The shared 3D panel; its open and walk state are remembered per session in {@link GuiMemory.Station}. */
@@ -161,7 +170,26 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 	private int popupScroll;
 	private EditBox nameBox;
 
-	private int materialIndex = 2;
+	/** The shared icon picker (material / dust / style tabs, or the armor list); at most one is open. */
+	private final IconPicker picker = new IconPicker();
+	private enum PickerKind {
+		MATERIAL, ARMOR
+	}
+	private PickerKind pickerKind;
+	private int materialTab;
+	/** The picker popup's size (the viewer places it by the 3D panel): the tabbed material picker needs about 200 px for its tab row. */
+	private static final int PICKER_W = 200;
+	private static final int PICKER_H = 113;
+	/** The preview's color source: a vanilla trim material, or (when {@link #dust} is not empty) a dust used as it would apply. */
+	private ResourceKey<TrimMaterial> material = TrimMaterials.GOLD;
+	private ItemStack dust = ItemStack.EMPTY;
+	private Component dustName = Component.empty();
+	/** A style picked in the Styles tab, shown on the material's or dust's colors ({@code styled}; empty = no style). */
+	private boolean styled;
+	private Optional<Identifier> styleId = Optional.empty();
+	/** What the preview wears, resolved from the choice above (null = recompute). */
+	private Look look;
+	private int lookVersion;
 	private int armorIndex;
 	private Optional<TrimPalette> palette = Optional.empty();
 	private boolean paletteResolved;
@@ -195,6 +223,12 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 	protected void init() {
 		super.init();
 		leftPos = viewer.init(width, leftPos, imageWidth, topPos, imageHeight, this::addWidget);
+		// The picker buttons live in the 3D well's bottom corners: armor left, preview material right (hidden with the panel).
+		viewer.corners(
+			new PreviewViewer.Corner(() -> armorIcon(armor()),
+				() -> Component.translatable("screen.trimsgalore.station.armor_button", armorName(armor())), this::pickArmor),
+			new PreviewViewer.Corner(() -> dust.isEmpty() ? new ItemStack(PreviewMaterials.icon(material)) : dust,
+				() -> Component.translatable("screen.trimsgalore.station.preview", previewName()), this::pickMaterial));
 		for (int i = 0; i < tabs.length; i++) {
 			EquipmentSlot piece = DesignEditor.PIECES[i];
 			tabs[i] = addRenderableWidget(Button.builder(pieceName(PIECE_KEYS[i]),
@@ -217,6 +251,7 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 				GuiMemory.station().ifPresent(m -> {
 					editor.restore(m.editor());
 					nameBox.setValue(m.name());
+					m.preview().ifPresent(this::restorePreview);
 				});
 			}
 		}
@@ -230,14 +265,6 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 			.bounds(leftPos + 52, topPos + 135, 40, 12).build());
 		clearButton = addRenderableWidget(Button.builder(Component.translatable("screen.trimsgalore.station.clear"), b -> editor.clearPiece())
 			.bounds(leftPos + 96, topPos + 135, 40, 12).build());
-		armorButton = addRenderableWidget(Button.builder(Component.empty(), b -> cycleArmor(1))
-			.bounds(leftPos + 140, topPos + 135, 68, 12)
-			.tooltip(Tooltip.create(Component.translatable("screen.trimsgalore.station.armor.tooltip"))).build());
-
-		materialButton = addRenderableWidget(Button.builder(Component.empty(), b -> {
-			materialIndex = (materialIndex + 1) % PREVIEW_MATERIALS.size();
-			paletteResolved = false;
-		}).bounds(leftPos + PREVIEW_X, topPos + 79, PREVIEW_W, 12).build());
 		writeButton = addRenderableWidget(Button.builder(Component.translatable("screen.trimsgalore.station.write"), b -> write())
 			.bounds(leftPos + PREVIEW_X, topPos + 118, PREVIEW_W, 14).build());
 		journalButton = addRenderableWidget(Button.builder(Component.translatable("screen.trimsgalore.station.journal"), b -> toggleJournal())
@@ -274,6 +301,7 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 
 	/** Shows or hides the load popup (the journal's design list, synced to the player, then the trim patterns). */
 	private void toggleJournal() {
+		picker.close();
 		popupOpen = !popupOpen;
 		popupScroll = 0;
 		if (popupOpen) {
@@ -310,6 +338,9 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 
 	@Override
 	public boolean mouseScrolled(double mx, double my, double scrollX, double scrollY) {
+		if (picker.mouseScrolled(mx, my, scrollY)) {
+			return true;
+		}
 		if (viewer.mouseScrolled(mx, my, scrollY)) {
 			return true;
 		}
@@ -353,20 +384,209 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 
 	// ---- state ------------------------------------------------------------------------------------------
 
-	private ResourceKey<TrimMaterial> material() {
-		return PREVIEW_MATERIALS.get(materialIndex);
-	}
-
 	private String armor() {
 		return ARMORS.get(armorIndex);
 	}
 
-	/** Next armor in the cycle ({@code step} +-1), skipping the turtle on pieces other than the helmet. */
-	private void cycleArmor(int step) {
-		int n = ARMORS.size();
-		do {
-			armorIndex = ((armorIndex + step) % n + n) % n;
-		} while (!DesignEditor.armorOk(armor(), editor.piece()));
+	// ---- preview pickers --------------------------------------------------------------------------------
+
+	/** What the preview wears: a palette source with a style, glow and style settings (as smithing would make it). */
+	private record Look(PaletteSource palette, Optional<Holder<TrimStyle>> style, boolean glow, Optional<StyleParams> params) {
+	}
+
+	private HolderLookup.Provider registries() {
+		return minecraft.level.registryAccess();
+	}
+
+	private Optional<Holder<TrimStyle>> styleHolder(Identifier id) {
+		return registries().lookupOrThrow(TrimStyle.KEY).get(ResourceKey.create(TrimStyle.KEY, id)).map(h -> (Holder<TrimStyle>) h);
+	}
+
+	/** The preview's look from the choice (a material's palette, or a dust as it applies), with a picked style on top; null if unreadable. */
+	private Look look() {
+		if (look == null) {
+			Look base = null;
+			if (!dust.isEmpty()) {
+				base = DustTrimRecipe.dustTrim(dust, new PatternSource.Design(editor.design()))
+					.map(t -> new Look(t.palette(), t.style(), t.glow(), t.styleParams())).orElse(null);
+				if (base == null) {
+					dust = ItemStack.EMPTY; // not a usable dust any more: back to the material
+				}
+			}
+			if (base == null) {
+				base = registries().lookupOrThrow(Registries.TRIM_MATERIAL).get(material)
+					.map(h -> new Look(new PaletteSource.Ref(h.value().paletteId()), Optional.empty(), false, Optional.empty())).orElse(null);
+			}
+			if (base != null && styled) {
+				base = new Look(base.palette(), styleId.flatMap(this::styleHolder), base.glow(), Optional.empty());
+			}
+			look = base;
+		}
+		return look;
+	}
+
+	private void changed() {
+		look = null;
+		lookVersion++;
+		paletteResolved = false;
+	}
+
+	private void openPicker(PickerKind kind, boolean rightCorner, int startTab, List<IconPicker.Tab> tabs) {
+		popupOpen = false; // one popup at a time
+		pickerKind = kind;
+		int[] box = viewer.pickerBox(PICKER_W, PICKER_H);
+		picker.open(box[0], box[1], box[2], box[3], viewer.cornerBox(rightCorner), startTab, tabs);
+	}
+
+	private boolean toggling(PickerKind kind) {
+		if (picker.isOpen() && pickerKind == kind) {
+			picker.close();
+			return true;
+		}
+		return false;
+	}
+
+	/** The material button: tabs of materials, inventory dusts, journal dusts and styles. */
+	private void pickMaterial() {
+		if (toggling(PickerKind.MATERIAL)) {
+			return;
+		}
+		List<IconPicker.Tab> tabs = new ArrayList<>();
+		List<IconPicker.Entry> materials = new ArrayList<>();
+		for (ResourceKey<TrimMaterial> key : PreviewMaterials.ALL) {
+			materials.add(new IconPicker.Entry(new ItemStack(PreviewMaterials.icon(key)),
+				Component.translatable(key.identifier().toLanguageKey("trim_material")), () -> chooseMaterial(key)));
+		}
+		tabs.add(new IconPicker.Tab(Component.translatable("screen.trimsgalore.station.tab.materials"), materials));
+		tabs.add(new IconPicker.Tab(Component.translatable("screen.trimsgalore.station.tab.inventory"), inventoryDusts()));
+		tabs.add(new IconPicker.Tab(Component.translatable("screen.trimsgalore.station.tab.journal"), journalDusts()));
+		tabs.add(new IconPicker.Tab(Component.translatable("screen.trimsgalore.station.tab.styles"), styleEntries()));
+		openPicker(PickerKind.MATERIAL, true, materialTab, tabs);
+	}
+
+	private void chooseMaterial(ResourceKey<TrimMaterial> key) {
+		materialTab = 0;
+		material = key;
+		dust = ItemStack.EMPTY;
+		styled = false;
+		changed();
+	}
+
+	private void chooseDust(ItemStack stack, Component name, int tab) {
+		materialTab = tab;
+		dust = stack.copyWithCount(1);
+		dustName = name;
+		styled = false;
+		changed();
+	}
+
+	/** Every dust in the player's inventory that would apply a trim, as it would apply. */
+	private List<IconPicker.Entry> inventoryDusts() {
+		List<ItemStack> stacks = new ArrayList<>();
+		for (int i = 0; i < minecraft.player.getInventory().getContainerSize(); i++) {
+			stacks.add(minecraft.player.getInventory().getItem(i));
+		}
+		PatternSource probe = new PatternSource.Design(editor.design());
+		List<IconPicker.Entry> out = new ArrayList<>();
+		for (ItemStack stack : PreviewChoices.dusts(stacks,
+			s -> !s.isEmpty() && s.is(TrimsGaloreItems.TRIMMING_DUST) && DustTrimRecipe.dustTrim(s, probe).isPresent(),
+			ItemStack::isSameItemSameComponents)) {
+			out.add(new IconPicker.Entry(stack, stack.getHoverName(), () -> chooseDust(stack, stack.getHoverName(), 1)));
+		}
+		return out;
+	}
+
+	/** The journal's saved dusts (the attachment is synced to the player), each shown as the dust it saved. */
+	private List<IconPicker.Entry> journalDusts() {
+		List<IconPicker.Entry> out = new ArrayList<>();
+		for (JournalEntry entry : Journal.data(minecraft.player).entries()) {
+			ItemStack stack = journalDust(entry);
+			Component name = Component.literal(entry.name());
+			out.add(new IconPicker.Entry(stack, name, () -> chooseDust(stack, name, 2)));
+		}
+		return out;
+	}
+
+	/** The dust a journal entry saved: its blend, tuned colors or special style, with its style and glow. */
+	private ItemStack journalDust(JournalEntry entry) {
+		Optional<Holder<TrimStyle>> style = entry.style().flatMap(this::styleHolder);
+		if (entry.palette() instanceof PaletteSource.Colors colors) {
+			return DustTuner.tunedDust(colors.palette(), new TunerSettings(style, entry.glow(), Optional.empty()), 1);
+		}
+		ItemStack stack = new ItemStack(TrimsGaloreItems.TRIMMING_DUST);
+		if (entry.palette() instanceof PaletteSource.Blend blend) {
+			stack.set(TrimsGaloreComponents.DUST, blend.composition());
+		}
+		if (style.isPresent() || entry.glow()) {
+			stack.set(TrimsGaloreComponents.STYLE, new TrimStyleComponent(style, entry.glow()));
+		}
+		return stack;
+	}
+
+	/** The styles the player knows (all unlock together at the knowledge level), plus "no style", shown on the chosen colors. */
+	private List<IconPicker.Entry> styleEntries() {
+		List<Holder.Reference<TrimStyle>> all = registries().lookupOrThrow(TrimStyle.KEY).listElements()
+			.sorted(java.util.Comparator.comparing(h -> h.key().identifier().toString())).toList();
+		List<Holder.Reference<TrimStyle>> known = PreviewChoices.knownStyles(all, KnowledgeLevels.synced().styleLevel(),
+			Knowledge.effectiveLevel(minecraft.player));
+		List<IconPicker.Entry> out = new ArrayList<>();
+		if (!known.isEmpty()) {
+			out.add(new IconPicker.Entry(new ItemStack(Items.BARRIER), Component.translatable("screen.trimsgalore.station.style.none"),
+				() -> chooseStyle(Optional.empty())));
+			for (Holder.Reference<TrimStyle> style : known) {
+				ItemStack icon = style.value().additive().items().findFirst().map(h -> new ItemStack(h.value())).orElse(new ItemStack(Items.BARRIER));
+				out.add(new IconPicker.Entry(icon, style.value().description(), () -> chooseStyle(Optional.of(style.key().identifier()))));
+			}
+		}
+		return out;
+	}
+
+	private void chooseStyle(Optional<Identifier> style) {
+		materialTab = 3;
+		styled = true;
+		styleId = style;
+		changed();
+	}
+
+	/** The armor button: every armor set (the turtle only for the helmet, as before). */
+	private void pickArmor() {
+		if (toggling(PickerKind.ARMOR)) {
+			return;
+		}
+		List<IconPicker.Entry> entries = new ArrayList<>();
+		for (int i = 0; i < ARMORS.size(); i++) {
+			int index = i;
+			if (DesignEditor.armorOk(ARMORS.get(i), editor.piece())) {
+				entries.add(new IconPicker.Entry(armorIcon(ARMORS.get(i)), armorName(ARMORS.get(i)), () -> armorIndex = index));
+			}
+		}
+		openPicker(PickerKind.ARMOR, false, 0, List.of(new IconPicker.Tab(Component.empty(), entries)));
+	}
+
+	/** The set's chestplate (the turtle has a helmet only). */
+	private static ItemStack armorIcon(String name) {
+		Item[] set = ArmorSets.items(name);
+		return new ItemStack(set[1] != null ? set[1] : set[0]);
+	}
+
+	private static Component armorName(String name) {
+		return Component.translatable("screen.trimsgalore.station.armor." + name);
+	}
+
+	private void restorePreview(GuiMemory.Preview m) {
+		material = PreviewMaterials.ALL.stream().filter(k -> k.identifier().equals(m.material())).findFirst().orElse(TrimMaterials.GOLD);
+		dust = m.dust();
+		dustName = Component.literal(m.dustName());
+		materialTab = m.tab();
+		styled = m.styled();
+		styleId = m.style();
+		int armor = ARMORS.indexOf(m.armor());
+		armorIndex = armor >= 0 && DesignEditor.armorOk(ARMORS.get(armor), editor.piece()) ? armor : 0;
+		changed();
+	}
+
+	private GuiMemory.Preview previewMemory() {
+		return new GuiMemory.Preview(material.identifier(), dust, dustName.getString(), materialTab, styled, styleId, armor());
 	}
 
 	/** The armor's texture for a design layer (1 = outer armor, 2 = leggings) and a file name ({@code turtle_scute}). */
@@ -390,7 +610,9 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 
 	private Optional<TrimPalette> palette() {
 		if (!paletteResolved) {
-			palette = BlendPaletteResolver.resolve(DustComposition.of(material()), Optional.empty());
+			Look l = dust.isEmpty() ? null : look();
+			palette = l != null ? TunerClient.colors(l.palette(), l.style())
+				: BlendPaletteResolver.resolve(DustComposition.of(material), Optional.empty());
 			paletteResolved = true;
 		}
 		return palette;
@@ -454,12 +676,11 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 		undoButton.visible = !popupOpen;
 		redoButton.visible = !popupOpen;
 		clearButton.visible = !popupOpen;
-		armorButton.visible = !popupOpen;
+		if (!viewer.open()) {
+			picker.close(); // the picker buttons live in the 3D panel
+		}
 		undoButton.active = editor.canUndo();
 		redoButton.active = editor.canRedo();
-		armorButton.setMessage(Component.translatable("screen.trimsgalore.station.armor." + armor()));
-		materialButton.setMessage(Component.translatable("screen.trimsgalore.station.preview",
-			Component.translatable(material().identifier().toLanguageKey("trim_material"))));
 		writeButton.active = canWrite();
 		viewer.sync();
 		for (LoadPopupWidgets.TickBox box : tickBoxes) {
@@ -483,6 +704,17 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 					.map(ItemStack::new).orElse(ItemStack.EMPTY));
 			}
 		}
+	}
+
+	/** The button's label: the chosen material or dust, with the picked style after it. */
+	private Component previewName() {
+		Component base = dust.isEmpty() ? Component.translatable(material.identifier().toLanguageKey("trim_material")) : dustName;
+		if (!styled) {
+			return base;
+		}
+		Component style = styleId.flatMap(this::styleHolder).<Component>map(h -> h.value().description())
+			.orElse(Component.translatable("screen.trimsgalore.station.style.none"));
+		return Component.empty().append(base).append(" + ").append(style);
 	}
 
 	/** Loads the design of a written template that has just appeared in the input. */
@@ -530,7 +762,7 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 
 	/** The editor cell under a screen position: {layer, x, y}, or null if it is not on one of the net's regions. */
 	private int[] cellAt(double mx, double my) {
-		if (popupOpen || viewer.inPanel(mx, my)) {
+		if (popupOpen || picker.isOpen() || viewer.inPanel(mx, my)) {
 			return null;
 		}
 		int[] b = bounds();
@@ -549,6 +781,9 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 	@Override
 	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
 		int button = event.button();
+		if (picker.mouseClicked(font, event.x(), event.y(), button == InputConstants.MOUSE_BUTTON_LEFT)) {
+			return true;
+		}
 		if (viewer.mouseClicked(event, doubleClick)) {
 			if (viewer.dragging()) {
 				setFocused(null);
@@ -622,7 +857,7 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 	}
 
 	private int swatchAt(double mx, double my) {
-		if (popupOpen || viewer.inPanel(mx, my)) {
+		if (popupOpen || picker.isOpen() || viewer.inPanel(mx, my)) {
 			return -1;
 		}
 		for (int i = 0; i < 8; i++) {
@@ -638,6 +873,9 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 	@Override
 	public boolean keyPressed(KeyEvent event) {
 		if (event.isEscape()) {
+			if (picker.escape()) {
+				return true;
+			}
 			minecraft.player.closeContainer();
 			return true;
 		}
@@ -663,7 +901,7 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 	public void removed() {
 		editor.endStroke();
 		GuiMemory.rememberStation(
-			new GuiMemory.Station(editor.memory(), nameBox.getValue(), viewer.open(), viewer.walking()));
+			new GuiMemory.Station(editor.memory(), nameBox.getValue(), viewer.open(), viewer.walking(), Optional.of(previewMemory())));
 		super.removed();
 	}
 
@@ -696,11 +934,12 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 		if (viewer.overlays()) {
 			drawView(g, mouseX, mouseY, partialTick); // after the GUI it lies over
 		}
+		picker.extract(g, font, mouseX, mouseY);
 	}
 
 	/** The shared 3D panel, with the station's texel outline over the stand. */
 	private void drawView(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
-		viewer.dress(List.of(editor.version(), materialIndex, armorIndex, editor.piece()), this::standPieces);
+		viewer.dress(List.of(editor.version(), lookVersion, armorIndex, editor.piece()), this::standPieces);
 		hoverCell = cellAt(mouseX, mouseY);
 		viewer.draw(g, mouseX, mouseY, partialTick, editor.piece(), outline);
 	}
@@ -713,8 +952,7 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 	private ItemStack[] standPieces() {
 		Item[] set = ArmorSets.items(armor());
 		TrimDesign design = editor.design();
-		Optional<Identifier> paletteId = minecraft.level.registryAccess().lookupOrThrow(Registries.TRIM_MATERIAL).get(material())
-			.map(h -> h.value().paletteId());
+		Look look = look();
 		ItemStack[] pieces = new ItemStack[PreviewStand.PIECES.length];
 		for (int i = 0; i < pieces.length; i++) {
 			Item item = set[i];
@@ -723,8 +961,8 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 				continue;
 			}
 			Optional<TrimDesign> part = design.partFor(PreviewStand.PIECES[i]);
-			pieces[i] = part.isPresent() && paletteId.isPresent()
-				? PreviewStand.trimmed(item, new TrimsGaloreTrim(new PatternSource.Design(part.get()), new PaletteSource.Ref(paletteId.get()), Optional.empty()))
+			pieces[i] = part.isPresent() && look != null
+				? PreviewStand.trimmed(item, new TrimsGaloreTrim(new PatternSource.Design(part.get()), look.palette(), look.style(), look.glow(), look.params()))
 				: new ItemStack(item);
 		}
 		return pieces;

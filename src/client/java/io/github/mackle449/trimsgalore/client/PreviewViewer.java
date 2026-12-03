@@ -112,6 +112,16 @@ public final class PreviewViewer {
 	private Button walkButton;
 	private Button closeButton;
 	private final List<Button> toggles = new ArrayList<>();
+	private int screenWidth;
+	private int screenHeight;
+
+	/** A picker button the screen puts in a bottom corner of the well: its icon, tooltip and click (shown only while the panel is open). */
+	public record Corner(Supplier<ItemStack> icon, Supplier<Component> tip, Runnable onClick) {
+	}
+
+	private final IconButton[] cornerButtons = new IconButton[2];
+	private final Corner[] cornerSpecs = new Corner[2];
+	private final Component[] cornerTips = new Component[2];
 
 	// ---- state ------------------------------------------------------------------------------------------
 
@@ -154,6 +164,8 @@ public final class PreviewViewer {
 	 */
 	public int init(int screenWidth, int leftPos, int imageWidth, int topPos, int imageHeight, Consumer<Button> addWidget) {
 		this.imageWidth = imageWidth;
+		this.screenWidth = screenWidth;
+		this.screenHeight = Minecraft.getInstance().getWindow().getGuiScaledHeight();
 		this.top = topPos;
 		this.imageHeight = imageHeight;
 		guiLeft = ViewerLayout.guiLeft(screenWidth, imageWidth, leftPos, open);
@@ -174,6 +186,36 @@ public final class PreviewViewer {
 		addWidget.accept(walkButton);
 		addWidget.accept(closeButton);
 		return guiLeft;
+	}
+
+	/**
+	 * Puts the screen's picker buttons in the well's bottom-left and bottom-right corners (either may be null); call
+	 * after {@link #init}. They are drawn over the model and hidden with the panel.
+	 */
+	public void corners(Corner left, Corner right) {
+		Corner[] specs = {left, right};
+		for (int i = 0; i < 2; i++) {
+			cornerSpecs[i] = specs[i];
+			cornerTips[i] = null;
+			if (specs[i] == null) {
+				cornerButtons[i] = null;
+				continue;
+			}
+			Corner spec = specs[i];
+			int[] box = ViewerLayout.cornerBox(panelW, i == 1);
+			cornerButtons[i] = new IconButton(panelX + box[0], top + box[1], box[2], b -> spec.onClick().run());
+		}
+	}
+
+	/** A corner button's box in screen coordinates {x, y, w, h} (for the picker's anchor). */
+	public int[] cornerBox(boolean right) {
+		int[] box = ViewerLayout.cornerBox(panelW, right);
+		return new int[] {panelX + box[0], top + box[1], box[2], box[2]};
+	}
+
+	/** The box a picker popup of at most {@code w} x {@code h} opens in (beside / over the panel, inside the screen). */
+	public int[] pickerBox(int w, int h) {
+		return ViewerLayout.pickerBox(screenWidth, screenHeight, panelX, panelW, top, w, h);
 	}
 
 	/**
@@ -199,6 +241,18 @@ public final class PreviewViewer {
 		resetButton.visible = open;
 		walkButton.visible = open;
 		closeButton.visible = overlays();
+		for (int i = 0; i < 2; i++) {
+			if (cornerButtons[i] == null) {
+				continue;
+			}
+			cornerButtons[i].visible = open;
+			cornerButtons[i].setIcon(cornerSpecs[i].icon().get());
+			Component tip = cornerSpecs[i].tip().get();
+			if (!tip.equals(cornerTips[i])) {
+				cornerTips[i] = tip;
+				cornerButtons[i].setTooltip(net.minecraft.client.gui.components.Tooltip.create(tip));
+			}
+		}
 		walkButton.setMessage(Component.translatable("screen.trimsgalore.station.view3d." + (walking ? "walk.on" : "walk.off")));
 	}
 
@@ -221,6 +275,11 @@ public final class PreviewViewer {
 		if (resetButton.mouseClicked(event, doubleClick) || walkButton.mouseClicked(event, doubleClick)
 			|| closeButton.mouseClicked(event, doubleClick)) {
 			return true;
+		}
+		for (IconButton corner : cornerButtons) {
+			if (corner != null && corner.mouseClicked(event, doubleClick)) {
+				return true;
+			}
 		}
 		if (event.button() == InputConstants.MOUSE_BUTTON_LEFT && ViewerLayout.inView(event.x(), event.y(), panelX, panelW, top)) {
 			dragging = true;
@@ -287,6 +346,11 @@ public final class PreviewViewer {
 		g.fill(vx, vy, vx + viewW + 1, vy + ViewerLayout.VIEW_H + 1, PANEL_LIGHT);
 		g.fill(vx, vy, vx + viewW, vy + ViewerLayout.VIEW_H, WELL);
 		drawStand(g, vx, vy, vx + viewW, vy + ViewerLayout.VIEW_H, piece, overlay, partialTick);
+		for (IconButton corner : cornerButtons) {
+			if (corner != null) {
+				corner.extractRenderState(g, mouseX, mouseY, partialTick); // over the model
+			}
+		}
 		resetButton.extractRenderState(g, mouseX, mouseY, partialTick);
 		walkButton.extractRenderState(g, mouseX, mouseY, partialTick);
 		if (closeButton.visible) {
