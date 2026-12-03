@@ -44,10 +44,9 @@ public final class GuiMemory {
 
 	/**
 	 * The station's preview choice: a vanilla material, or a dust ({@code dust} not empty, shown as {@code dustName},
-	 * from picker tab {@code tab}), a style picked on top of it ({@code styled}; empty = none) and the armor set name.
+	 * from picker tab {@code tab}) and the armor set name.
 	 */
-	public record Preview(Identifier material, ItemStack dust, String dustName, int tab, boolean styled, Optional<Identifier> style,
-		String armor) {
+	public record Preview(Identifier material, ItemStack dust, String dustName, int tab, String armor) {
 		public Preview {
 			dust = dust.copy();
 		}

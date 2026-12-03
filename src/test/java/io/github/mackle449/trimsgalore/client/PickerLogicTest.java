@@ -4,7 +4,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /** The picker's paging/grid math and the lists its tabs offer. */
@@ -63,21 +62,5 @@ class PickerLogicTest {
 		assertEquals(0, g.thumbOffset(0, 36));
 		assertEquals(18, g.thumbOffset(2, 36));
 		assertEquals(36, new PickerGrid(3, 2, 4).thumbHeight(36));
-	}
-
-	@Test
-	void inventoryDustsKeepOrderAndDropDuplicatesAndOthers() {
-		List<String> slots = List.of("", "gold", "tuned", "gold", "dirt", "special", "tuned");
-		List<String> out = PreviewChoices.dusts(slots, s -> !s.isEmpty() && !s.equals("dirt"), String::equals);
-		assertEquals(List.of("gold", "tuned", "special"), out);
-		assertEquals(List.of(), PreviewChoices.dusts(List.of(), s -> true, String::equals));
-	}
-
-	@Test
-	void stylesListOnlyAtTheKnowledgeLevel() {
-		List<String> styles = List.of("pulsing", "slime");
-		assertEquals(styles, PreviewChoices.knownStyles(styles, 6, 6));
-		assertEquals(styles, PreviewChoices.knownStyles(styles, 0, 0));
-		assertEquals(List.of(), PreviewChoices.knownStyles(styles, 6, 5));
 	}
 }

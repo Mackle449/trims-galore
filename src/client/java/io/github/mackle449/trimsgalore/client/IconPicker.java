@@ -129,6 +129,12 @@ public final class IconPicker {
 		return -1;
 	}
 
+	/** Test hook: the screen position of the center of entry {@code index} (current tab, scrolled to the top). */
+	public double[] cellCenter(int index) {
+		PickerGrid grid = grid();
+		return new double[] {gridX() + (index % grid.cols()) * PickerGrid.CELL + 9, gridY() + (index / grid.cols()) * PickerGrid.CELL + 9};
+	}
+
 	/** Draws the picker (call last, over the widgets) and sets the hover tooltip. */
 	public void extract(GuiGraphicsExtractor g, Font font, int mouseX, int mouseY) {
 		if (!open) {
