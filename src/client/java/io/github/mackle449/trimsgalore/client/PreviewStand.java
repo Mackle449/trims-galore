@@ -4,7 +4,6 @@ import io.github.mackle449.trimsgalore.trim.TrimsGaloreComponents;
 import io.github.mackle449.trimsgalore.trim.TrimsGaloreTrim;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.state.ArmorStandRenderState;
 import net.minecraft.core.Rotations;
@@ -66,11 +65,6 @@ public final class PreviewStand {
 
 	private static Rotations swung(Rotations base, float x) {
 		return new Rotations(base.x() + x, base.y(), base.z());
-	}
-
-	/** Vanilla's inventory preview: the stand turns toward the mouse. Call {@link #wearing} first. */
-	public void drawFollowsMouse(GuiGraphicsExtractor g, int x0, int y0, int x1, int y1, int size, float offsetY, int mouseX, int mouseY) {
-		InventoryScreen.extractEntityInInventoryFollowsMouse(g, x0, y0, x1, y1, size, offsetY, mouseX, mouseY, stand);
 	}
 
 	/**

@@ -37,8 +37,8 @@ final class LoadPopupWidgets {
 			if (icon.isEmpty()) {
 				extractDefaultLabel(text);
 			} else {
-				g.item(icon, getX() + 1, getY() + (getHeight() - 16) / 2);
-				text.acceptScrollingWithDefaultCenter(getMessage(), getX() + 18, getX() + getWidth() - 3, getY(), getY() + getHeight());
+				g.item(icon, getX() + 2,getY() + (getHeight() - 16) / 2);
+				text.acceptScrollingWithDefaultCenter(getMessage(), getX() + 20,getX() + getWidth() - 3, getY(), getY() + getHeight());
 			}
 		}
 	}

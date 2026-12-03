@@ -31,7 +31,7 @@ public final class DesignEditor {
 	public static final EquipmentSlot[] PIECES = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
 
 	/** The armors the station can show under the drawing, in cycle order (equipment asset names; turtle = its scute). */
-	public static final List<String> ARMORS = List.of("iron", "chainmail", "copper", "gold", "diamond", "netherite", "leather", "turtle");
+	public static final List<String> ARMORS = io.github.mackle449.trimsgalore.client.ArmorSets.ALL;
 
 	/** True if the armor cycle offers {@code armor} for {@code piece}: everything, but the turtle only for the helmet. */
 	public static boolean armorOk(String armor, EquipmentSlot piece) {
