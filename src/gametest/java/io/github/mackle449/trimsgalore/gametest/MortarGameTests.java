@@ -110,6 +110,24 @@ public class MortarGameTests {
 	}
 
 	@GameTest
+	public void clickingRightAfterAGrindKeepsGrindingInsteadOfInserting(GameTestHelper helper) {
+		MortarBlockEntity mortar = place(helper);
+		ServerPlayer player = survivor(helper, 100);
+		insert(helper, player, new ItemStack(Items.GOLD_INGOT));
+		use(helper, player, ItemStack.EMPTY); // grind step 1
+		helper.assertTrue(mortar.progress() == 1, "no progress");
+		ItemStack gold = new ItemStack(Items.GOLD_INGOT, 2);
+		use(helper, player, gold); // within the grace window: grinds (step 2) instead of inserting
+		helper.assertTrue(gold.getCount() == 2, "inserted during the grace window");
+		helper.assertTrue(mortar.count() == 0 && mortar.progress() == 0, "second click did not grind: " + mortar.count() + "/" + mortar.progress());
+		helper.runAfterDelay(11, () -> {
+			use(helper, player, gold);
+			helper.assertTrue(mortar.count() == 1 && gold.getCount() == 1, "no insert after the grace window: " + mortar.count());
+			helper.succeed();
+		});
+	}
+
+	@GameTest
 	public void grindingTakesTwoStepsPerItemThenPopsTheDustOut(GameTestHelper helper) {
 		MortarBlockEntity mortar = place(helper);
 		ServerPlayer player = survivor(helper, 100);
@@ -165,6 +183,7 @@ public class MortarGameTests {
 		insert(helper, player, new ItemStack(Items.GOLD_INGOT), new ItemStack(Items.DIAMOND));
 		use(helper, player, ItemStack.EMPTY);
 		helper.assertTrue(mortar.progress() == 1, "no progress");
+		io.github.mackle449.trimsgalore.mortar.MortarBlock.forget(player); // skip the grind grace window
 		insert(helper, player, new ItemStack(Items.IRON_INGOT));
 		helper.assertTrue(mortar.progress() == 0 && mortar.steps() == 6, "progress " + mortar.progress() + " of " + mortar.steps());
 		helper.succeed();

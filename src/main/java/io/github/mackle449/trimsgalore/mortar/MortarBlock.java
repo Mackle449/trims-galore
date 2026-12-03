@@ -33,8 +33,18 @@ public class MortarBlock extends Block implements EntityBlock {
 	static final int REFUSAL_COOLDOWN_TICKS = 20;
 	private static final Map<UUID, Long> LAST_REFUSAL = new ConcurrentHashMap<>();
 
+	/** A use within this many ticks of the player's last grind attempt counts as another grind, not an insert. */
+	public static final int GRIND_GRACE_TICKS = 10;
+	private static final Map<UUID, Long> LAST_GRIND = new ConcurrentHashMap<>();
+
 	public MortarBlock(Properties properties) {
 		super(properties);
+	}
+
+	/** True if {@code player} attempted a grind less than {@link #GRIND_GRACE_TICKS} before {@code now}. */
+	static boolean inGrindGrace(Player player, long now) {
+		Long last = LAST_GRIND.get(player.getUUID());
+		return last != null && now - last >= 0 && now - last < GRIND_GRACE_TICKS;
 	}
 
 	/** True (and records the time) if {@code player} may get a refusal line at {@code now}. */
@@ -50,6 +60,7 @@ public class MortarBlock extends Block implements EntityBlock {
 	/** Forgets a player's refusal cooldown (on disconnect). */
 	public static void forget(Player player) {
 		LAST_REFUSAL.remove(player.getUUID());
+		LAST_GRIND.remove(player.getUUID());
 	}
 
 	@Override
@@ -70,6 +81,11 @@ public class MortarBlock extends Block implements EntityBlock {
 		}
 		if (!(level.getBlockEntity(pos) instanceof MortarBlockEntity mortar) || !MortarRules.accepts(stack, level.registryAccess())) {
 			return InteractionResult.PASS; // not a mortar ingredient: place it or use it as usual
+		}
+		// Spam-clicking: the product pops into the (now empty) hand, so right after a grind a click keeps grinding.
+		// Server-only (the client can't know); the client predicts SUCCESS either way, as before.
+		if (level instanceof ServerLevel && inGrindGrace(player, level.getGameTime())) {
+			return InteractionResult.TRY_WITH_EMPTY_HAND;
 		}
 		if (level instanceof ServerLevel) {
 			if (mortar.insert(stack, player)) {
@@ -94,6 +110,7 @@ public class MortarBlock extends Block implements EntityBlock {
 			}
 			return InteractionResult.SUCCESS;
 		}
+		LAST_GRIND.put(player.getUUID(), server.getGameTime());
 		if (mortar.grind(server, player) instanceof MortarRules.Result.Refused refused && mayRefuse(player, server.getGameTime())) {
 			player.sendOverlayMessage(refused.message());
 		}
