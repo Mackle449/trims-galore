@@ -5,12 +5,14 @@ package io.github.mackle449.trimsgalore.client;
  * both screens place it identically and a test can pin them.
  */
 public final class ViewerLayout {
+	/** The panel's full width; it shrinks to {@link #MIN_W} before it overlays the GUI. */
 	public static final int PANEL_W = 160;
+	public static final int MIN_W = 112;
 	/** Space between the GUI and the panel. */
 	public static final int GAP = 4;
 	public static final int VIEW_X = 6;
 	public static final int VIEW_Y = 6;
-	public static final int VIEW_W = 148;
+	/** The well is {@link #viewW} wide (panel width minus a {@link #VIEW_X} margin each side). */
 	public static final int VIEW_H = 208;
 	public static final int RESET_Y = 220;
 	public static final int RESET_W = 40;
@@ -32,17 +34,41 @@ public final class ViewerLayout {
 		return imageWidth - TOGGLE_INSET - TOGGLE_W;
 	}
 
-	/** Panel-relative left edges of the Reset, Walk and Close buttons. */
-	public static int resetX() {
-		return VIEW_X;
+	/** The panel's width: the room beside the GUI, between {@link #MIN_W} and {@link #PANEL_W}. */
+	public static int panelWidth(int screenWidth, int imageWidth) {
+		return Math.clamp(screenWidth - imageWidth - GAP, MIN_W, PANEL_W);
 	}
 
-	public static int walkX() {
-		return resetX() + RESET_W + ROW_GAP;
+	/** True when even the narrowest panel does not fit beside the GUI. */
+	public static boolean tooNarrow(int screenWidth, int imageWidth) {
+		return screenWidth - imageWidth - GAP < MIN_W;
 	}
 
-	public static int closeX() {
-		return walkX() + WALK_W + ROW_GAP;
+	public static int viewW(int panelW) {
+		return panelW - 2 * VIEW_X;
+	}
+
+	/**
+	 * The button row, panel-relative: {resetX, resetW, walkX, walkW, closeX, closeW}. Natural widths; if the row is
+	 * wider than the well (narrow panel), every button shrinks by the same factor. Without Close its slot is dropped.
+	 */
+	public static int[] buttonRow(int panelW, boolean withClose) {
+		int[] natural = withClose ? new int[] {RESET_W, WALK_W, CLOSE_W} : new int[] {RESET_W, WALK_W};
+		int gaps = ROW_GAP * (natural.length - 1);
+		int sum = 0;
+		for (int w : natural) {
+			sum += w;
+		}
+		int room = viewW(panelW) - gaps;
+		int[] row = new int[6];
+		int x = VIEW_X;
+		for (int i = 0; i < natural.length; i++) {
+			int w = sum <= room ? natural[i] : natural[i] * room / sum;
+			row[2 * i] = x;
+			row[2 * i + 1] = w;
+			x += w + ROW_GAP;
+		}
+		return row;
 	}
 
 	/**
@@ -50,13 +76,16 @@ public final class ViewerLayout {
 	 * screen's own centered position).
 	 */
 	public static int guiLeft(int screenWidth, int imageWidth, int defaultLeft, boolean open) {
-		int total = imageWidth + GAP + PANEL_W;
-		return open && screenWidth >= total ? (screenWidth - total) / 2 : defaultLeft;
+		if (!open || tooNarrow(screenWidth, imageWidth)) {
+			return defaultLeft;
+		}
+		return (screenWidth - (imageWidth + GAP + panelWidth(screenWidth, imageWidth))) / 2;
 	}
 
-	/** The panel's left edge: beside the GUI, or against the screen's right edge (over the GUI if it must) when too narrow. */
+	/** The panel's left edge: beside the GUI, or against the screen's right edge (over the GUI) when even the narrowest does not fit. */
 	public static int panelX(int screenWidth, int guiLeft, int imageWidth) {
-		return Math.max(0, Math.min(guiLeft + imageWidth + GAP, screenWidth - PANEL_W));
+		int w = panelWidth(screenWidth, imageWidth);
+		return Math.max(0, Math.min(guiLeft + imageWidth + GAP, screenWidth - w));
 	}
 
 	/** True when the panel could not fit beside the GUI and lies over it. */
@@ -65,12 +94,12 @@ public final class ViewerLayout {
 	}
 
 	/** True if the point is inside the panel's box (the GUI's height tall). */
-	public static boolean inPanel(double mx, double my, int panelX, int top, int imageHeight) {
-		return mx >= panelX && mx < panelX + PANEL_W && my >= top && my < top + imageHeight;
+	public static boolean inPanel(double mx, double my, int panelX, int panelW, int top, int imageHeight) {
+		return mx >= panelX && mx < panelX + panelW && my >= top && my < top + imageHeight;
 	}
 
 	/** True if the point is inside the view well. */
-	public static boolean inView(double mx, double my, int panelX, int top) {
-		return mx >= panelX + VIEW_X && mx < panelX + VIEW_X + VIEW_W && my >= top + VIEW_Y && my < top + VIEW_Y + VIEW_H;
+	public static boolean inView(double mx, double my, int panelX, int panelW, int top) {
+		return mx >= panelX + VIEW_X && mx < panelX + VIEW_X + viewW(panelW) && my >= top + VIEW_Y && my < top + VIEW_Y + VIEW_H;
 	}
 }

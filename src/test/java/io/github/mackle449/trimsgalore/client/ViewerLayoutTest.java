@@ -27,7 +27,7 @@ class ViewerLayoutTest {
 		int left = ViewerLayout.guiLeft(400, 320, 40, true);
 		assertEquals(40, left);
 		int panel = ViewerLayout.panelX(400, left, 320);
-		assertEquals(400 - ViewerLayout.PANEL_W, panel);
+		assertEquals(400 - ViewerLayout.MIN_W, panel);
 		assertTrue(ViewerLayout.overlays(panel, left, 320));
 		assertEquals(0, ViewerLayout.panelX(100, 0, 320));
 	}
@@ -40,11 +40,11 @@ class ViewerLayoutTest {
 
 	@Test
 	void hitBoxes() {
-		assertTrue(ViewerLayout.inPanel(500, 10, 500, 10, 240));
-		assertFalse(ViewerLayout.inPanel(660, 10, 500, 10, 240));
-		assertTrue(ViewerLayout.inView(506, 16, 500, 10));
-		assertFalse(ViewerLayout.inView(505, 16, 500, 10));
-		assertFalse(ViewerLayout.inView(506, 16 + ViewerLayout.VIEW_H, 500, 10));
+		assertTrue(ViewerLayout.inPanel(500, 10, 500, 160, 10, 240));
+		assertFalse(ViewerLayout.inPanel(660, 10, 500, 160, 10, 240));
+		assertTrue(ViewerLayout.inView(506, 16, 500, 160, 10));
+		assertFalse(ViewerLayout.inView(505, 16, 500, 160, 10));
+		assertFalse(ViewerLayout.inView(506, 16 + ViewerLayout.VIEW_H, 500, 160, 10));
 	}
 
 	@Test
@@ -59,11 +59,47 @@ class ViewerLayoutTest {
 	}
 
 	@Test
-	void panelButtonRowFitsWithTheCloseButton() {
-		assertEquals(ViewerLayout.resetX() + ViewerLayout.RESET_W + ViewerLayout.ROW_GAP, ViewerLayout.walkX());
-		assertEquals(ViewerLayout.walkX() + ViewerLayout.WALK_W + ViewerLayout.ROW_GAP, ViewerLayout.closeX());
-		// inside the well's width (the row ends with the well)
-		assertTrue(ViewerLayout.closeX() + ViewerLayout.CLOSE_W <= ViewerLayout.VIEW_X + ViewerLayout.VIEW_W);
+	void panelShrinksToTheRoomBeforeOverlaying() {
+		assertEquals(160, ViewerLayout.panelWidth(640, 320));
+		assertEquals(156, ViewerLayout.panelWidth(480, 320));
+		assertEquals(116, ViewerLayout.panelWidth(440, 320));
+		for (int screen : new int[] {640, 480, 440}) {
+			int left = ViewerLayout.guiLeft(screen, 320, 0, true);
+			int w = ViewerLayout.panelWidth(screen, 320);
+			int panel = ViewerLayout.panelX(screen, left, 320);
+			assertFalse(ViewerLayout.overlays(panel, left, 320));
+			assertEquals(left + 320 + ViewerLayout.GAP, panel);
+			assertEquals((screen - (320 + ViewerLayout.GAP + w)) / 2, left); // the pair stays centered
+		}
+		// 420 and 427: even the narrowest panel does not fit: it keeps its minimum and overlays
+		for (int screen : new int[] {420, 427}) {
+			assertEquals(ViewerLayout.MIN_W, ViewerLayout.panelWidth(screen, 320));
+			assertTrue(ViewerLayout.tooNarrow(screen, 320));
+			int left = ViewerLayout.guiLeft(screen, 320, (screen - 320) / 2, true);
+			assertEquals((screen - 320) / 2, left);
+			assertTrue(ViewerLayout.overlays(ViewerLayout.panelX(screen, left, 320), left, 320));
+		}
+		assertFalse(ViewerLayout.tooNarrow(436, 320)); // 112 exactly
+	}
+
+	@Test
+	void buttonRowShrinksEvenlyAndStaysInTheWell() {
+		for (int w = ViewerLayout.MIN_W; w <= ViewerLayout.PANEL_W; w++) {
+			for (boolean close : new boolean[] {false, true}) {
+				int[] row = ViewerLayout.buttonRow(w, close);
+				int end = row[close ? 4 : 2] + row[close ? 5 : 3];
+				assertTrue(end <= ViewerLayout.VIEW_X + ViewerLayout.viewW(w), "panel " + w + " close " + close);
+				assertTrue(row[1] > 0 && row[3] > 0);
+			}
+		}
+		// full width: natural sizes, as before
+		int[] full = ViewerLayout.buttonRow(160, true);
+		assertEquals(ViewerLayout.RESET_W, full[1]);
+		assertEquals(ViewerLayout.VIEW_X + ViewerLayout.RESET_W + ViewerLayout.ROW_GAP, full[2]);
+		assertEquals(ViewerLayout.CLOSE_W, full[5]);
+		// narrowest with Close: all three scaled by the same factor
+		int[] narrow = ViewerLayout.buttonRow(ViewerLayout.MIN_W, true);
+		assertTrue(narrow[1] < ViewerLayout.RESET_W && narrow[3] < ViewerLayout.WALK_W && narrow[5] < ViewerLayout.CLOSE_W);
 		assertTrue(ViewerLayout.RESET_Y + ViewerLayout.BUTTON_H < 240);
 	}
 

@@ -103,6 +103,7 @@ public final class PreviewViewer {
 	private boolean open;
 	private boolean dragging;
 	private int panelX;
+	private int panelW = ViewerLayout.PANEL_W;
 	private int top;
 	private int imageHeight;
 	private int guiLeft;
@@ -157,14 +158,18 @@ public final class PreviewViewer {
 		this.imageHeight = imageHeight;
 		guiLeft = ViewerLayout.guiLeft(screenWidth, imageWidth, leftPos, open);
 		panelX = ViewerLayout.panelX(screenWidth, guiLeft, imageWidth);
+		panelW = ViewerLayout.panelWidth(screenWidth, imageWidth);
 		toggles.clear();
+		boolean overlaid = open && ViewerLayout.overlays(panelX, guiLeft, imageWidth);
+		int[] row = ViewerLayout.buttonRow(panelW, overlaid);
+		int by = topPos + ViewerLayout.RESET_Y;
 		resetButton = Button.builder(Component.translatable("screen.trimsgalore.station.view3d.reset"), b -> reset())
-			.bounds(panelX + ViewerLayout.resetX(), topPos + ViewerLayout.RESET_Y, ViewerLayout.RESET_W, ViewerLayout.BUTTON_H).build();
+			.bounds(panelX + row[0], by, row[1], ViewerLayout.BUTTON_H).build();
 		walkButton = Button.builder(Component.empty(), b -> walking = !walking)
-			.bounds(panelX + ViewerLayout.walkX(), topPos + ViewerLayout.RESET_Y, ViewerLayout.WALK_W, ViewerLayout.BUTTON_H).build();
+			.bounds(panelX + row[2], by, row[3], ViewerLayout.BUTTON_H).build();
 		// Over the GUI the panel hides the toggle: this closes it (the GUI never moved, so no relayout).
 		closeButton = Button.builder(Component.translatable("screen.trimsgalore.station.view3d.off"), b -> setOpen(false))
-			.bounds(panelX + ViewerLayout.closeX(), topPos + ViewerLayout.RESET_Y, ViewerLayout.CLOSE_W, ViewerLayout.BUTTON_H).build();
+			.bounds(panelX + row[4], by, Math.max(row[5], 1), ViewerLayout.BUTTON_H).build();
 		addWidget.accept(resetButton);
 		addWidget.accept(walkButton);
 		addWidget.accept(closeButton);
@@ -203,7 +208,7 @@ public final class PreviewViewer {
 	}
 
 	public boolean inPanel(double mx, double my) {
-		return open && ViewerLayout.inPanel(mx, my, panelX, top, imageHeight);
+		return open && ViewerLayout.inPanel(mx, my, panelX, panelW, top, imageHeight);
 	}
 
 	// ---- input ------------------------------------------------------------------------------------------
@@ -217,7 +222,7 @@ public final class PreviewViewer {
 			|| closeButton.mouseClicked(event, doubleClick)) {
 			return true;
 		}
-		if (event.button() == InputConstants.MOUSE_BUTTON_LEFT && ViewerLayout.inView(event.x(), event.y(), panelX, top)) {
+		if (event.button() == InputConstants.MOUSE_BUTTON_LEFT && ViewerLayout.inView(event.x(), event.y(), panelX, panelW, top)) {
 			dragging = true;
 		}
 		return true; // the panel may lie over the GUI: nothing under it gets the click
@@ -241,7 +246,7 @@ public final class PreviewViewer {
 
 	/** The wheel over the well zooms. */
 	public boolean mouseScrolled(double mx, double my, double notches) {
-		if (!open || !ViewerLayout.inView(mx, my, panelX, top)) {
+		if (!open || !ViewerLayout.inView(mx, my, panelX, panelW, top)) {
 			return false;
 		}
 		zoom = Math.clamp(zoom * (float) Math.pow(WHEEL_STEP, notches), MIN_ZOOM, MAX_ZOOM);
@@ -272,15 +277,16 @@ public final class PreviewViewer {
 	public void draw(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick, EquipmentSlot piece, Overlay overlay) {
 		int x = panelX;
 		int y = top;
-		g.fill(x, y, x + ViewerLayout.PANEL_W, y + imageHeight, PANEL_LIGHT);
-		g.fill(x + 1, y + 1, x + ViewerLayout.PANEL_W, y + imageHeight, PANEL_DARK);
-		g.fill(x + 1, y + 1, x + ViewerLayout.PANEL_W - 1, y + imageHeight - 1, PANEL);
+		g.fill(x, y, x + panelW, y + imageHeight, PANEL_LIGHT);
+		g.fill(x + 1, y + 1, x + panelW, y + imageHeight, PANEL_DARK);
+		g.fill(x + 1, y + 1, x + panelW - 1, y + imageHeight - 1, PANEL);
+		int viewW = ViewerLayout.viewW(panelW);
 		int vx = x + ViewerLayout.VIEW_X;
 		int vy = y + ViewerLayout.VIEW_Y;
-		g.fill(vx - 1, vy - 1, vx + ViewerLayout.VIEW_W + 1, vy + ViewerLayout.VIEW_H + 1, PANEL_DARK);
-		g.fill(vx, vy, vx + ViewerLayout.VIEW_W + 1, vy + ViewerLayout.VIEW_H + 1, PANEL_LIGHT);
-		g.fill(vx, vy, vx + ViewerLayout.VIEW_W, vy + ViewerLayout.VIEW_H, WELL);
-		drawStand(g, vx, vy, vx + ViewerLayout.VIEW_W, vy + ViewerLayout.VIEW_H, piece, overlay, partialTick);
+		g.fill(vx - 1, vy - 1, vx + viewW + 1, vy + ViewerLayout.VIEW_H + 1, PANEL_DARK);
+		g.fill(vx, vy, vx + viewW + 1, vy + ViewerLayout.VIEW_H + 1, PANEL_LIGHT);
+		g.fill(vx, vy, vx + viewW, vy + ViewerLayout.VIEW_H, WELL);
+		drawStand(g, vx, vy, vx + viewW, vy + ViewerLayout.VIEW_H, piece, overlay, partialTick);
 		resetButton.extractRenderState(g, mouseX, mouseY, partialTick);
 		walkButton.extractRenderState(g, mouseX, mouseY, partialTick);
 		if (closeButton.visible) {
