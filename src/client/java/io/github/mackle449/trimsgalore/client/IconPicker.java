@@ -2,6 +2,7 @@ package io.github.mackle449.trimsgalore.client;
 
 import java.util.List;
 import java.util.Optional;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.RenderPipelines;
@@ -32,7 +33,7 @@ public final class IconPicker {
 
 	private static final Identifier SLOT_SPRITE = Identifier.withDefaultNamespace("container/slot");
 	private static final int TAB_H = 14;
-	private static final int TAB_PAD = 5;
+	private static final int TAB_PAD = PickerGrid.TAB_PAD;
 	private static final int FOOTER_H = 16;
 	private static final int FOOTER_BUTTON_H = 14;
 	private static final Identifier BUTTON = Identifier.withDefaultNamespace("widget/button");
@@ -48,6 +49,26 @@ public final class IconPicker {
 	private int tab;
 	private int scroll;
 	private Footer footer;
+	private int minText;
+
+	/**
+	 * The width a box of {@code box} px must grow to so every fixed text fits in it (tab titles, footer label, the empty
+	 * text): screens use it for the box they place and keep clear of other windows.
+	 */
+	public static int widthFor(Font font, int box, List<Tab> tabs, Footer footer) {
+		return Math.max(box, minText(font, tabs, footer));
+	}
+
+	private static int minText(Font font, List<Tab> tabs, Footer footer) {
+		int need = PickerGrid.emptyWidth(font.width(Component.translatable("screen.trimsgalore.picker.empty")));
+		if (tabs.size() > 1) {
+			need = Math.max(need, PickerGrid.tabsWidth(tabs.stream().mapToInt(t -> font.width(t.title())).toArray()));
+		}
+		if (footer != null) {
+			need = Math.max(need, PickerGrid.footerWidth(font.width(footer.label())));
+		}
+		return need;
+	}
 
 	public boolean isOpen() {
 		return open;
@@ -70,6 +91,8 @@ public final class IconPicker {
 	public void open(int x, int y, int width, int height, int[] anchor, int startTab, List<Tab> tabs, Footer footer) {
 		this.footer = footer;
 		this.tabs = List.copyOf(tabs);
+		this.minText = minText(Minecraft.getInstance().font, this.tabs, footer);
+		width = Math.max(width, minText);
 		this.tab = Math.max(0, Math.min(startTab, this.tabs.size() - 1));
 		this.x = x;
 		this.y = y;
@@ -78,6 +101,9 @@ public final class IconPicker {
 		this.anchor = anchor.clone();
 		this.scroll = 0;
 		this.open = !this.tabs.isEmpty();
+		if (open) { // keep the (possibly widened) frame on screen
+			this.x = Math.max(0, Math.min(x, Minecraft.getInstance().getWindow().getGuiScaledWidth() - frameWidth() - 1));
+		}
 	}
 
 	public void close() {
@@ -113,7 +139,7 @@ public final class IconPicker {
 	/** The frame's width: the box, or (no tabs) just the columns the entries use. */
 	private int frameWidth() {
 		PickerGrid grid = grid();
-		return tabbed() ? w : Math.min(w, PickerGrid.widthFor(Math.max(1, Math.min(grid.cols(), grid.count()))));
+		return PickerGrid.frameWidth(tabbed(), w, grid.cols(), grid.count(), minText);
 	}
 
 	private int footerY() {

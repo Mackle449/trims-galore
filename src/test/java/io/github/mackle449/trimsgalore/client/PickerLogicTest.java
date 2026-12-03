@@ -69,4 +69,22 @@ class PickerLogicTest {
 		assertEquals(DesignPage.JOURNAL, DesignPage.VANILLA.other());
 		assertEquals(DesignPage.VANILLA, DesignPage.JOURNAL.other());
 	}
+
+	@Test
+	void frameNeverNarrowerThanItsFixedTexts() {
+		// tab row: Materials (44 px) + Journal (38 px) at 5 px padding
+		int tabs = PickerGrid.tabsWidth(new int[] {44, 38});
+		assertEquals(2 + 55 + 49 - 1, tabs);
+		// footer label "Journal designs" (80 px): label + 4 px button padding + 3 px frame padding per side
+		assertEquals(94, PickerGrid.footerWidth(80));
+		// a one-entry page keeps the footer/empty-text width instead of shrinking to one column (27 px)
+		int min = PickerGrid.minTextWidth(PickerGrid.footerWidth(59), PickerGrid.emptyWidth(65));
+		assertEquals(73, min);
+		assertEquals(73, PickerGrid.frameWidth(false, 148, 7, 1, min));
+		// many entries: the columns win; tabbed: the box wins; the box never gets narrower
+		assertEquals(138, PickerGrid.frameWidth(false, 148, 7, 18, min));
+		assertEquals(200, PickerGrid.frameWidth(true, 200, 10, 5, tabs));
+		assertEquals(tabs, PickerGrid.frameWidth(true, 60, 1, 5, tabs));
+		assertEquals(PickerGrid.widthFor(1), PickerGrid.frameWidth(false, 10, 1, 0, 0));
+	}
 }

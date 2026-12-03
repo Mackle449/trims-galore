@@ -440,7 +440,7 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 	private void openPicker(PickerKind kind, boolean rightCorner, int startTab, List<IconPicker.Tab> tabs) {
 		popupOpen = false; // one popup at a time
 		pickerKind = kind;
-		int[] box = viewer.pickerBox(PICKER_W, PICKER_H);
+		int[] box = viewer.pickerBox(IconPicker.widthFor(font, PICKER_W, tabs, null), PICKER_H);
 		picker.open(box[0], box[1], box[2], box[3], viewer.cornerBox(rightCorner), startTab, tabs);
 	}
 

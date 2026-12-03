@@ -412,9 +412,9 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 
 	private void openPicker(PickerKind kind, boolean rightCorner, List<IconPicker.Entry> entries, IconPicker.Footer footer) {
 		pickerKind = kind;
-		int[] box = clearOfWindows(viewer.pickerBox(PICKER_W, PICKER_H));
-		picker.open(box[0], box[1], box[2], box[3], viewer.cornerBox(rightCorner), 0,
-			List.of(new IconPicker.Tab(Component.empty(), entries)), footer);
+		List<IconPicker.Tab> tabs = List.of(new IconPicker.Tab(Component.empty(), entries));
+		int[] box = clearOfWindows(viewer.pickerBox(IconPicker.widthFor(font, PICKER_W, tabs, footer), PICKER_H));
+		picker.open(box[0], box[1], box[2], box[3], viewer.cornerBox(rightCorner), 0, tabs, footer);
 	}
 
 	/**
@@ -521,13 +521,13 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 			journal.add(new IconPicker.Entry(icon, Component.literal(entry.name()), () -> loadJournal(entry)));
 		}
 		pickerKind = PickerKind.LOAD;
-		int w = PickerGrid.widthFor(LOAD_COLS);
+		List<IconPicker.Tab> tabs = List.of(new IconPicker.Tab(Component.translatable("screen.trimsgalore.station.tab.materials"), materials),
+			new IconPicker.Tab(Component.translatable("screen.trimsgalore.station.tab.journal"), journal));
+		int w = IconPicker.widthFor(font, PickerGrid.widthFor(LOAD_COLS), tabs, null);
 		int h = LOAD_TABS_H + PickerGrid.heightFor(3);
 		int x = Math.max(0, Math.min(leftPos + LOAD_X, width - w - 1));
 		int y = Math.max(0, Math.min(topPos + LOAD_Y, height - h - 1));
-		picker.open(x, y, w, h, new int[] {loadButton.getX(), loadButton.getY(), loadButton.getWidth(), loadButton.getHeight()}, 0,
-			List.of(new IconPicker.Tab(Component.translatable("screen.trimsgalore.station.tab.materials"), materials),
-				new IconPicker.Tab(Component.translatable("screen.trimsgalore.station.tab.journal"), journal)));
+		picker.open(x, y, w, h, new int[] {loadButton.getX(), loadButton.getY(), loadButton.getWidth(), loadButton.getHeight()}, 0, tabs);
 	}
 
 	private Optional<Holder<TrimStyle>> styleHolder(Identifier id) {
