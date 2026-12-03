@@ -63,4 +63,10 @@ class PickerLogicTest {
 		assertEquals(18, g.thumbOffset(2, 36));
 		assertEquals(36, new PickerGrid(3, 2, 4).thumbHeight(36));
 	}
+
+	@Test
+	void designPagesToggleBetweenVanillaAndJournal() {
+		assertEquals(DesignPage.JOURNAL, DesignPage.VANILLA.other());
+		assertEquals(DesignPage.VANILLA, DesignPage.JOURNAL.other());
+	}
 }
