@@ -1,5 +1,5 @@
 # Handoff
-_Updated: 2026-12-02 - at most 45 lines; update in place, don't append._
+_Updated: 2026-12-03 - at most 45 lines; update in place, don't append._
 
 ## Goal right now
 Friends' playtest: CurseForge profile with a creative workshop world + survival world (user, 2026-11-25).
@@ -18,14 +18,17 @@ Friends' playtest: CurseForge profile with a creative workshop world + survival 
 - 2026-11-24 (user): tuner free in creative (#105); tuner/station remember work per session (#106); tuner Load =
   material icons (v220), bill slots (v221), default style None (v222). Styled dust blends only with same style.
 ## Done (newest first, keep the last few)
+- 2026-12-03 #157 pickers = IconPicker tabs Materials + Journal (station preview + tuner Load; DustLoadPlan: colored/
+  tuned -> palette+style+glow(+params), special -> style+glow); JournalEntry.params optional (disk+wire, in sameLook).
+  Design lists (station Load, tuner pattern) = DesignPage: vanilla page + "Journal designs" switch; icon left of button.
+  Popups place by PopupPlacement (adjacent to their button, keep clear of tuner previews) except station Load (fixed).
 - 2026-12-02 #154 one 3D viewer (PreviewViewer/ViewerLayout/ArmorSets): toggle top-right 80x12 on every screen; panel
   156 wide, gap 2, shrinks to 112 then overlays with Close. #156 IconPicker: station tabs Materials/Inventory/Journal/
   Styles; 18 px corner buttons in the 3D well (armor left, pattern/material right; hidden with 3D off); tuner 314 wide.
 - 2026-12-02 #155 mortar grace: an ingredient click within 10 ticks of that player's last grind grinds instead of
   inserting (server-only). #153 mortar glow = N dusts + M sacs -> min(N,M) glowing, mixed like styling.
 ## Next
-0. Custom trim styles/dusts loading: design with the user (where players load/import custom dusts and styles).
-   In-game-only UI awaiting the later "workbench re-update pass": #154, #156.
+0. In-game-only UI awaiting the later "workbench re-update pass": #154, #156, #157.
 1. Trailer v4 (docs/plans/trailer-script.md, uncommitted in coordinator): 64 s, no new
    beats, user makes 8-12 montage outfits, shaders on for all. Film: `runClient -Pshaders -Pldl` + Flashback 0.50.0
    in gitignored run/mods. Next: pick track / bar-by-bar shot details. Kit: https://claude.ai/artifact/VbZj8Rhg3Y3KykwfPaC2xy
