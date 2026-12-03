@@ -102,7 +102,8 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 	private static final int PREVIEW_X = 216;
 	private static final int PREVIEW_Y = 38;
 	private static final int PREVIEW_W = 80;
-	private static final int PREVIEW_H = 38;
+	/** Grown into the room the material button left (the picker buttons live in the 3D panel now). */
+	private static final int PREVIEW_H = 56;
 	private static final int PREVIEW_SCALE = 2;
 
 	/** Top of the controls help: right column below the status line (whose longest text wraps to 4 lines). */
@@ -147,8 +148,6 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 	private Button undoButton;
 	private Button redoButton;
 	private Button clearButton;
-	private LoadPopupWidgets.DesignButton materialButton;
-	private LoadPopupWidgets.DesignButton armorButton;
 	private Button writeButton;
 	private Button journalButton;
 	/** The shared 3D panel; its open and walk state are remembered per session in {@link GuiMemory.Station}. */
@@ -178,6 +177,9 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 	}
 	private PickerKind pickerKind;
 	private int materialTab;
+	/** The picker popup's size (the viewer places it by the 3D panel): the tabbed material picker needs about 200 px for its tab row. */
+	private static final int PICKER_W = 200;
+	private static final int PICKER_H = 113;
 	/** The preview's color source: a vanilla trim material, or (when {@link #dust} is not empty) a dust used as it would apply. */
 	private ResourceKey<TrimMaterial> material = TrimMaterials.GOLD;
 	private ItemStack dust = ItemStack.EMPTY;
@@ -221,6 +223,12 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 	protected void init() {
 		super.init();
 		leftPos = viewer.init(width, leftPos, imageWidth, topPos, imageHeight, this::addWidget);
+		// The picker buttons live in the 3D well's bottom corners: armor left, preview material right (hidden with the panel).
+		viewer.corners(
+			new PreviewViewer.Corner(() -> armorIcon(armor()),
+				() -> Component.translatable("screen.trimsgalore.station.armor_button", armorName(armor())), this::pickArmor),
+			new PreviewViewer.Corner(() -> dust.isEmpty() ? new ItemStack(PreviewMaterials.icon(material)) : dust,
+				() -> Component.translatable("screen.trimsgalore.station.preview", previewName()), this::pickMaterial));
 		for (int i = 0; i < tabs.length; i++) {
 			EquipmentSlot piece = DesignEditor.PIECES[i];
 			tabs[i] = addRenderableWidget(Button.builder(pieceName(PIECE_KEYS[i]),
@@ -257,10 +265,6 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 			.bounds(leftPos + 52, topPos + 135, 40, 12).build());
 		clearButton = addRenderableWidget(Button.builder(Component.translatable("screen.trimsgalore.station.clear"), b -> editor.clearPiece())
 			.bounds(leftPos + 96, topPos + 135, 40, 12).build());
-		armorButton = addRenderableWidget(new LoadPopupWidgets.DesignButton(leftPos + 140, topPos + 135, 68, 16, b -> pickArmor()));
-		armorButton.setTooltip(Tooltip.create(Component.translatable("screen.trimsgalore.station.armor.tooltip")));
-		materialButton = addRenderableWidget(new LoadPopupWidgets.DesignButton(leftPos + PREVIEW_X, topPos + 78, PREVIEW_W, 18, b -> pickMaterial()));
-		materialButton.setTooltip(Tooltip.create(Component.translatable("screen.trimsgalore.station.preview.tooltip")));
 		writeButton = addRenderableWidget(Button.builder(Component.translatable("screen.trimsgalore.station.write"), b -> write())
 			.bounds(leftPos + PREVIEW_X, topPos + 118, PREVIEW_W, 14).build());
 		journalButton = addRenderableWidget(Button.builder(Component.translatable("screen.trimsgalore.station.journal"), b -> toggleJournal())
@@ -427,14 +431,11 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 		paletteResolved = false;
 	}
 
-	private static int[] box(net.minecraft.client.gui.components.AbstractWidget w) {
-		return new int[] {w.getX(), w.getY(), w.getWidth(), w.getHeight()};
-	}
-
-	private void openPicker(PickerKind kind, net.minecraft.client.gui.components.AbstractWidget anchor, int startTab, List<IconPicker.Tab> tabs) {
+	private void openPicker(PickerKind kind, boolean rightCorner, int startTab, List<IconPicker.Tab> tabs) {
 		popupOpen = false; // one popup at a time
 		pickerKind = kind;
-		picker.open(leftPos + POPUP_X, topPos + POPUP_Y, POPUP_W, POPUP_H, box(anchor), startTab, tabs);
+		int[] box = viewer.pickerBox(PICKER_W, PICKER_H);
+		picker.open(box[0], box[1], box[2], box[3], viewer.cornerBox(rightCorner), startTab, tabs);
 	}
 
 	private boolean toggling(PickerKind kind) {
@@ -460,7 +461,7 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 		tabs.add(new IconPicker.Tab(Component.translatable("screen.trimsgalore.station.tab.inventory"), inventoryDusts()));
 		tabs.add(new IconPicker.Tab(Component.translatable("screen.trimsgalore.station.tab.journal"), journalDusts()));
 		tabs.add(new IconPicker.Tab(Component.translatable("screen.trimsgalore.station.tab.styles"), styleEntries()));
-		openPicker(PickerKind.MATERIAL, materialButton, materialTab, tabs);
+		openPicker(PickerKind.MATERIAL, true, materialTab, tabs);
 	}
 
 	private void chooseMaterial(ResourceKey<TrimMaterial> key) {
@@ -559,7 +560,7 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 				entries.add(new IconPicker.Entry(armorIcon(ARMORS.get(i)), armorName(ARMORS.get(i)), () -> armorIndex = index));
 			}
 		}
-		openPicker(PickerKind.ARMOR, armorButton, 0, List.of(new IconPicker.Tab(Component.empty(), entries)));
+		openPicker(PickerKind.ARMOR, false, 0, List.of(new IconPicker.Tab(Component.empty(), entries)));
 	}
 
 	/** The set's chestplate (the turtle has a helmet only). */
@@ -671,18 +672,15 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 		}
 		advancedButton.setMessage(Component.translatable("screen.trimsgalore.station." + (editor.advanced() ? "advanced.on" : "advanced.off")));
 		// These lie under the popup.
-		boolean covered = popupOpen || picker.isOpen() && pickerKind == PickerKind.MATERIAL;
-		advancedButton.visible = !covered;
-		undoButton.visible = !covered;
-		redoButton.visible = !covered;
-		clearButton.visible = !covered;
-		armorButton.visible = !covered;
+		advancedButton.visible = !popupOpen;
+		undoButton.visible = !popupOpen;
+		redoButton.visible = !popupOpen;
+		clearButton.visible = !popupOpen;
+		if (!viewer.open()) {
+			picker.close(); // the picker buttons live in the 3D panel
+		}
 		undoButton.active = editor.canUndo();
 		redoButton.active = editor.canRedo();
-		armorButton.setMessage(armorName(armor()));
-		armorButton.setIcon(armorIcon(armor()));
-		materialButton.setMessage(previewName());
-		materialButton.setIcon(dust.isEmpty() ? new ItemStack(PreviewMaterials.icon(material)) : dust);
 		writeButton.active = canWrite();
 		viewer.sync();
 		for (LoadPopupWidgets.TickBox box : tickBoxes) {

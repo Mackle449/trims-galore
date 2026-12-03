@@ -6,11 +6,11 @@ package io.github.mackle449.trimsgalore.client;
  */
 public final class ViewerLayout {
 	/** The panel's full width; it shrinks to {@link #MIN_W} before it overlays the GUI. */
-	public static final int PANEL_W = 160;
+	public static final int PANEL_W = 156;
 	public static final int MIN_W = 112;
 	/** Space between the GUI and the panel. */
-	public static final int GAP = 4;
-	public static final int VIEW_X = 6;
+	public static final int GAP = 2;
+	public static final int VIEW_X = 4;
 	public static final int VIEW_Y = 6;
 	/** The well is {@link #viewW} wide (panel width minus a {@link #VIEW_X} margin each side). */
 	public static final int VIEW_H = 208;
@@ -26,7 +26,29 @@ public final class ViewerLayout {
 	public static final int TOGGLE_INSET = 8;
 	public static final int TOGGLE_Y = 4;
 
+	/** The two picker icon buttons in the well's bottom corners (user, 2026-12-02): square, inset from the well's edges. */
+	public static final int CORNER = 18;
+	public static final int CORNER_INSET = 2;
+
 	private ViewerLayout() {
+	}
+
+	/** A corner button, panel-relative: {x, y, size}; left or right bottom corner of the well, above the button row. */
+	public static int[] cornerBox(int panelW, boolean right) {
+		int x = right ? VIEW_X + viewW(panelW) - CORNER_INSET - CORNER : VIEW_X + CORNER_INSET;
+		return new int[] {x, VIEW_Y + VIEW_H - CORNER_INSET - CORNER, CORNER};
+	}
+
+	/**
+	 * Where a picker popup of at most {@code w} x {@code h} goes (screen coordinates {x, y, w, h}): its right edge on
+	 * the well's right edge, top on the well's top, growing left over the GUI, then clamped into the screen.
+	 */
+	public static int[] pickerBox(int screenW, int screenH, int panelX, int panelW, int top, int w, int h) {
+		int bw = Math.min(w, screenW);
+		int bh = Math.min(h, screenH);
+		int x = Math.clamp(panelX + VIEW_X + viewW(panelW) - bw, 0, screenW - bw);
+		int y = Math.clamp(top + VIEW_Y, 0, screenH - bh);
+		return new int[] {x, y, bw, bh};
 	}
 
 	/** The toggle's left edge relative to the GUI. */

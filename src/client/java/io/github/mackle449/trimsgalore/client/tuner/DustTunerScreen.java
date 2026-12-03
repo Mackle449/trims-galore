@@ -3,7 +3,6 @@ package io.github.mackle449.trimsgalore.client.tuner;
 import com.mojang.blaze3d.platform.InputConstants;
 import io.github.mackle449.trimsgalore.TrimsGalore;
 import io.github.mackle449.trimsgalore.client.ArmorSets;
-import io.github.mackle449.trimsgalore.client.IconButton;
 import io.github.mackle449.trimsgalore.client.IconPicker;
 import io.github.mackle449.trimsgalore.client.station.VanillaDesigns;
 import io.github.mackle449.trimsgalore.client.PreviewStand;
@@ -89,7 +88,7 @@ import net.minecraft.world.item.equipment.trim.TrimPattern;
  * ({@link TunerPayloads.Layout}) whenever it changes.
  */
 public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
-	private static final int WIDTH = 320;
+	private static final int WIDTH = 314;
 	private static final int HEIGHT = 240;
 
 	private static final int TEXT = 0xFF404040;
@@ -137,16 +136,11 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 	private static final int ADV_Y = 22;
 	private static final int ADV_W = 292;
 	private static final int ADV_H = 188;
-	/** The armor and pattern icon buttons: inset 2 px in the top-left / top-right corners of the armor preview window (164, 20, 66 x 66). */
-	private static final int PICK_SIZE = 18;
-	private static final int ARMOR_BTN_X = 166;
-	private static final int PATTERN_BTN_X = 210;
-	private static final int PICK_BTN_Y = 22;
-	/** The picker popup: under those buttons, over the rest of the preview and the controls below it. */
-	private static final int PICKER_X = 164;
-	private static final int PICKER_Y = 42;
+	/** The picker popup's size: the 3D well's width, four rows of slots (placed by the viewer, {@code ViewerLayout.pickerBox}). */
 	private static final int PICKER_W = 148;
-	private static final int PICKER_H = 66;
+	private static final int PICKER_H = 87;
+	/** The count row sits right under the dust window (the old armor arrows' row is gone). */
+	private static final int COUNT_Y = 58;
 	// the Pulsing timeline (workbench TL)
 	private static final int TL_W = ADV_W;
 	private static final int TL_H = 76;
@@ -202,8 +196,6 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 	private Button flipButton;
 	private Button undoButton;
 	private Button redoButton;
-	private Button armorPrev;
-	private Button armorNext;
 	private Button minusButton;
 	private Button plusButton;
 	private Button styleButton;
@@ -212,10 +204,6 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 	private Button modifyButton;
 	private Button resetButton;
 	private Button doneButton;
-	private IconButton patternButton;
-	private IconButton armorButton;
-	private int tipArmor = -1;
-	private int tipPattern = -1;
 	/** The bill's item list last laid out (sent to the server). */
 	private List<Item> sentLayout;
 
@@ -294,25 +282,24 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 		tip(flipButton, "flip");
 		tip(undoButton, "undo");
 		tip(redoButton, "redo");
-		armorPrev = addRenderableWidget(Button.builder(Component.literal("<"), b -> armorIndex = (armorIndex + ArmorSets.FULL.size() - 1) % ArmorSets.FULL.size())
-			.bounds(leftPos + 234, topPos + 58, 12, 12).build());
-		armorNext = addRenderableWidget(Button.builder(Component.literal(">"), b -> armorIndex = (armorIndex + 1) % ArmorSets.FULL.size())
-			.bounds(leftPos + 300, topPos + 58, 12, 12).build());
 		minusButton = addRenderableWidget(Button.builder(Component.literal("-"), b -> count = Math.max(1, count - 1))
-			.bounds(leftPos + 234, topPos + 74, 12, 12).build());
+			.bounds(leftPos + 234, topPos + COUNT_Y, 12, 12).build());
 		plusButton = addRenderableWidget(Button.builder(Component.literal("+"), b -> count = Math.min(maxCount(), count + 1))
-			.bounds(leftPos + 300, topPos + 74, 12, 12).build());
-		styleButton = addRenderableWidget(Button.builder(Component.empty(), b -> cycleStyle(1)).bounds(leftPos + 164, topPos + 92, 148, 20).build());
-		advancedButton = button("advanced", leftPos + 232, topPos + 118, 80, 14, this::openAdvanced);
+			.bounds(leftPos + 294, topPos + COUNT_Y, 12, 12).build());
+		styleButton = addRenderableWidget(Button.builder(Component.empty(), b -> cycleStyle(1)).bounds(leftPos + 164, topPos + 92, 142, 20).build());
+		advancedButton = button("advanced", leftPos + 226, topPos + 118, 80, 14, this::openAdvanced);
 		tip(advancedButton, "advanced");
 		craftButton = button("craft", leftPos + 180, topPos + 214, 60, 14, this::craft);
 		modifyButton = button("modify", leftPos + 218, topPos + 214, 38, 14, this::modify);
 		resetButton = button("reset", leftPos + 122, topPos + 4, 50, 14, this::resetAdvanced);
 		doneButton = button("done", leftPos + 176, topPos + 4, 50, 14, () -> setPage(Page.MAIN));
-		armorButton = addRenderableWidget(new IconButton(leftPos + ARMOR_BTN_X, topPos + PICK_BTN_Y, PICK_SIZE, b -> pickArmor()));
-		patternButton = addRenderableWidget(new IconButton(leftPos + PATTERN_BTN_X, topPos + PICK_BTN_Y, PICK_SIZE, b -> pickPattern()));
-		tipArmor = -1; // fresh buttons: set their tooltips again
-		tipPattern = -1;
+		// The picker buttons live in the 3D well's bottom corners: armor left, pattern right (hidden with the panel).
+		viewer.corners(
+			new PreviewViewer.Corner(() -> armorIcon(armorIndex),
+				() -> Component.translatable("screen.trimsgalore.tuner.armor_button", armorName(armorIndex)), this::pickArmor),
+			new PreviewViewer.Corner(() -> patterns.isEmpty() ? ItemStack.EMPTY : patternIcon(patternIndex),
+				() -> Component.translatable("screen.trimsgalore.tuner.trim", patterns.isEmpty() ? Component.empty() : patterns.get(patternIndex).value().description()),
+				this::pickPattern));
 		addRenderableWidget(viewer.toggleButton(this::rebuildWidgets));
 		syncWidgets();
 	}
@@ -413,11 +400,11 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 
 	// ---- preview pickers --------------------------------------------------------------------------------
 
-	private void openPicker(PickerKind kind, IconButton anchor, List<IconPicker.Entry> entries) {
+	private void openPicker(PickerKind kind, boolean rightCorner, List<IconPicker.Entry> entries) {
 		loadOpen = false; // one popup at a time
 		pickerKind = kind;
-		picker.open(leftPos + PICKER_X, topPos + PICKER_Y, PICKER_W, PICKER_H,
-			new int[] {anchor.getX(), anchor.getY(), anchor.getWidth(), anchor.getHeight()}, 0,
+		int[] box = viewer.pickerBox(PICKER_W, PICKER_H);
+		picker.open(box[0], box[1], box[2], box[3], viewer.cornerBox(rightCorner), 0,
 			List.of(new IconPicker.Tab(Component.empty(), entries)));
 	}
 
@@ -432,7 +419,7 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 			int index = i;
 			entries.add(new IconPicker.Entry(armorIcon(i), armorName(i), () -> armorIndex = index));
 		}
-		openPicker(PickerKind.ARMOR, armorButton, entries);
+		openPicker(PickerKind.ARMOR, false, entries);
 	}
 
 	/** The pattern button: every trim pattern (ours too), shown by its smithing template. */
@@ -446,7 +433,7 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 			int index = i;
 			entries.add(new IconPicker.Entry(patternIcon(i), patterns.get(i).value().description(), () -> patternIndex = index));
 		}
-		openPicker(PickerKind.PATTERN, patternButton, entries);
+		openPicker(PickerKind.PATTERN, true, entries);
 	}
 
 	private static ItemStack armorIcon(int index) {
@@ -724,13 +711,11 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 	private void syncWidgets() {
 		boolean main = page == Page.MAIN;
 		boolean design = main;
-		for (Button b : List.of(loadButton, blendButton, flipButton, undoButton, redoButton, armorPrev, armorNext, minusButton, plusButton)) {
+		for (Button b : List.of(loadButton, blendButton, flipButton, undoButton, redoButton, minusButton, plusButton)) {
 			b.visible = design;
 		}
-		if (picker.isOpen()) { // these lie under the popup
-			for (Button b : List.of(armorPrev, armorNext, minusButton, plusButton)) {
-				b.visible = false;
-			}
+		if (!viewer.open()) {
+			picker.close(); // the picker buttons live in the 3D panel
 		}
 		for (Button b : adjustButtons) {
 			b.visible = design;
@@ -741,7 +726,7 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 		redoButton.active = palette.canRedo();
 		minusButton.active = count > 1;
 		plusButton.active = count < maxCount();
-		styleButton.visible = main && !picker.isOpen();
+		styleButton.visible = main;
 		int styleNeed = styleNeeds(style());
 		styleButton.setMessage(Component.translatable("screen.trimsgalore.tuner.style", styleName(style()))
 			.withStyle(styleNeed > 0 ? net.minecraft.ChatFormatting.DARK_GRAY : net.minecraft.ChatFormatting.WHITE));
@@ -764,23 +749,7 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 		resetButton.visible = adv;
 		resetButton.active = style().isPresent(); // None has nothing to reset
 		doneButton.visible = adv;
-		patternButton.visible = main; // Main page only; Advanced keeps the 3D panel's last choice
 		viewer.sync();
-		armorButton.visible = main;
-		armorButton.setIcon(armorIcon(armorIndex));
-		if (tipArmor != armorIndex) {
-			tipArmor = armorIndex;
-			armorButton.setTooltip(Tooltip.create(Component.translatable("screen.trimsgalore.tuner.armor_button", armorName(armorIndex))));
-		}
-		patternButton.active = !patterns.isEmpty();
-		if (!patterns.isEmpty()) {
-			patternButton.setIcon(patternIcon(patternIndex));
-			if (tipPattern != patternIndex) {
-				tipPattern = patternIndex;
-				patternButton.setTooltip(Tooltip.create(Component.translatable("screen.trimsgalore.tuner.trim",
-					patterns.get(patternIndex).value().description())));
-			}
-		}
 		if (!hexBox.isFocused()) {
 			String hex = String.format("#%06x", palette.color(palette.selected()) & 0xFFFFFF);
 			if (!hex.equals(hexBox.getValue())) {
@@ -901,8 +870,7 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 		for (int n = 0; n < 4; n++) {
 			g.text(font, Component.translatable("screen.trimsgalore.tuner." + labels[n]), 108, 77 + n * 12, TEXT, false);
 		}
-		center(g, Component.translatable("screen.trimsgalore.tuner.armor." + ArmorSets.FULL.get(armorIndex)), 273, 60, TEXT, false);
-		center(g, Component.literal("x" + count), 273, 76, TEXT, false);
+		center(g, Component.literal("x" + count), 270, COUNT_Y + 2, TEXT, false);
 		if (loadOpen) {
 			drawLoadPopup(g, mouseX, mouseY);
 		}
