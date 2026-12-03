@@ -2,6 +2,7 @@ package io.github.mackle449.trimsgalore.client;
 
 import java.util.List;
 import java.util.Optional;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.RenderPipelines;
@@ -22,13 +23,21 @@ public final class IconPicker {
 	public record Entry(ItemStack icon, Component name, Runnable pick) {
 	}
 
+	/** A full-width button under the grid (the design lists' page switch): its label and what it does (it may reopen the picker). */
+	public record Footer(Component label, Runnable action) {
+	}
+
 	/** One tab: its title and its entries. */
 	public record Tab(Component title, List<Entry> entries) {
 	}
 
 	private static final Identifier SLOT_SPRITE = Identifier.withDefaultNamespace("container/slot");
 	private static final int TAB_H = 14;
-	private static final int TAB_PAD = 5;
+	private static final int TAB_PAD = PickerGrid.TAB_PAD;
+	private static final int FOOTER_H = 16;
+	private static final int FOOTER_BUTTON_H = 14;
+	private static final Identifier BUTTON = Identifier.withDefaultNamespace("widget/button");
+	private static final Identifier BUTTON_HOVER = Identifier.withDefaultNamespace("widget/button_highlighted");
 
 	private boolean open;
 	private int x;
@@ -39,6 +48,27 @@ public final class IconPicker {
 	private List<Tab> tabs = List.of();
 	private int tab;
 	private int scroll;
+	private Footer footer;
+	private int minText;
+
+	/**
+	 * The width a box of {@code box} px must grow to so every fixed text fits in it (tab titles, footer label, the empty
+	 * text): screens use it for the box they place and keep clear of other windows.
+	 */
+	public static int widthFor(Font font, int box, List<Tab> tabs, Footer footer) {
+		return Math.max(box, minText(font, tabs, footer));
+	}
+
+	private static int minText(Font font, List<Tab> tabs, Footer footer) {
+		int need = PickerGrid.emptyWidth(font.width(Component.translatable("screen.trimsgalore.picker.empty")));
+		if (tabs.size() > 1) {
+			need = Math.max(need, PickerGrid.tabsWidth(tabs.stream().mapToInt(t -> font.width(t.title())).toArray()));
+		}
+		if (footer != null) {
+			need = Math.max(need, PickerGrid.footerWidth(font.width(footer.label())));
+		}
+		return need;
+	}
 
 	public boolean isOpen() {
 		return open;
@@ -49,20 +79,31 @@ public final class IconPicker {
 	}
 
 	/**
-	 * Opens the picker in the box at ({@code x}, {@code y}) of at most {@code width} x {@code height} px (screen
-	 * coordinates). {@code anchor} = {left, top, width, height} of the button that opened it. A picker without tabs
-	 * shrinks to its entries; one with tabs keeps the whole box.
+	 * Opens the picker next to the button {@code anchor} ({left, top, width, height}, screen coordinates), in a box of at
+	 * most {@code width} x {@code height} px, placed by {@link PopupPlacement} (below, above, right, left; clear of the
+	 * {@code keepOut} boxes). A picker without tabs shrinks to its entries; one with tabs keeps the whole box.
 	 */
-	public void open(int x, int y, int width, int height, int[] anchor, int startTab, List<Tab> tabs) {
+	public void open(int[] anchor, int width, int height, int startTab, List<Tab> tabs, List<int[]> keepOut) {
+		open(anchor, width, height, startTab, tabs, null, keepOut);
+	}
+
+	/** As {@link #open(int[], int, int, int, List, List)}, with a {@code footer} button inside the box's height (null = none). */
+	public void open(int[] anchor, int width, int height, int startTab, List<Tab> tabs, Footer footer, List<int[]> keepOut) {
+		this.footer = footer;
 		this.tabs = List.copyOf(tabs);
+		this.minText = minText(Minecraft.getInstance().font, this.tabs, footer);
 		this.tab = Math.max(0, Math.min(startTab, this.tabs.size() - 1));
-		this.x = x;
-		this.y = y;
-		this.w = width;
+		this.w = Math.max(width, minText);
 		this.h = height;
 		this.anchor = anchor.clone();
 		this.scroll = 0;
 		this.open = !this.tabs.isEmpty();
+		if (open) {
+			int[] at = PopupPlacement.place(anchor, frameWidth(), frameHeight(), Minecraft.getInstance().getWindow().getGuiScaledWidth(),
+				Minecraft.getInstance().getWindow().getGuiScaledHeight(), keepOut);
+			this.x = at[0];
+			this.y = at[1];
+		}
 	}
 
 	public void close() {
@@ -71,6 +112,10 @@ public final class IconPicker {
 
 	private boolean tabbed() {
 		return tabs.size() > 1;
+	}
+
+	private int footerHeight() {
+		return footer == null ? 0 : FOOTER_H;
 	}
 
 	private int tabsHeight() {
@@ -82,19 +127,27 @@ public final class IconPicker {
 	}
 
 	private PickerGrid grid() {
-		return PickerGrid.fit(w, h - tabsHeight(), entries().size());
+		return PickerGrid.fit(w, h - tabsHeight() - footerHeight(), entries().size());
 	}
 
 	/** The frame's height: the box, or (no tabs) just what the entries need. */
 	private int frameHeight() {
 		PickerGrid grid = grid();
-		return tabbed() ? h : Math.min(h, PickerGrid.heightFor(Math.max(1, Math.min(grid.rows(), grid.totalRows()))));
+		return tabbed() ? h : Math.min(h - footerHeight(), PickerGrid.heightFor(Math.max(1, Math.min(grid.rows(), grid.totalRows())))) + footerHeight();
 	}
 
 	/** The frame's width: the box, or (no tabs) just the columns the entries use. */
 	private int frameWidth() {
 		PickerGrid grid = grid();
-		return tabbed() ? w : Math.min(w, PickerGrid.widthFor(Math.max(1, Math.min(grid.cols(), grid.count()))));
+		return PickerGrid.frameWidth(tabbed(), w, grid.cols(), grid.count(), minText);
+	}
+
+	private int footerY() {
+		return y + frameHeight() - FOOTER_H;
+	}
+
+	private boolean onFooter(double mx, double my) {
+		return footer != null && mx >= x + PickerGrid.PAD && mx < x + frameWidth() - PickerGrid.PAD && my >= footerY() && my < footerY() + FOOTER_BUTTON_H;
 	}
 
 	private boolean inFrame(double mx, double my) {
@@ -129,6 +182,12 @@ public final class IconPicker {
 		return -1;
 	}
 
+	/** Test hook: the screen position of the center of entry {@code index} (current tab, scrolled to the top). */
+	public double[] cellCenter(int index) {
+		PickerGrid grid = grid();
+		return new double[] {gridX() + (index % grid.cols()) * PickerGrid.CELL + 9, gridY() + (index / grid.cols()) * PickerGrid.CELL + 9};
+	}
+
 	/** Draws the picker (call last, over the widgets) and sets the hover tooltip. */
 	public void extract(GuiGraphicsExtractor g, Font font, int mouseX, int mouseY) {
 		if (!open) {
@@ -150,6 +209,11 @@ public final class IconPicker {
 				tx += tw + 1;
 			}
 			g.fill(x + 1, y + TAB_H, x + fw, y + TAB_H + 1, 0xFFFFFFFF);
+		}
+		if (footer != null) {
+			boolean over = onFooter(mouseX, mouseY);
+			g.blitSprite(RenderPipelines.GUI_TEXTURED, over ? BUTTON_HOVER : BUTTON, x + PickerGrid.PAD, footerY(), fw - 2 * PickerGrid.PAD, FOOTER_BUTTON_H);
+			g.text(font, footer.label(), x + (fw - font.width(footer.label())) / 2, footerY() + 3, 0xFFFFFFFF, true);
 		}
 		List<Entry> entries = entries();
 		PickerGrid grid = grid();
@@ -204,6 +268,10 @@ public final class IconPicker {
 			return false;
 		}
 		if (!left) {
+			return true;
+		}
+		if (onFooter(mx, my)) {
+			footer.action().run();
 			return true;
 		}
 		int t = tabAt(font, mx, my);

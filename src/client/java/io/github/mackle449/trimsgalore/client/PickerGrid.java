@@ -30,6 +30,48 @@ public record PickerGrid(int cols, int rows, int count) {
 		return 2 * PAD + BAR + cols * CELL;
 	}
 
+	/** Side padding inside a footer button, each side, around its label. */
+	public static final int FOOTER_PAD = 4;
+	/** Padding inside a tab, each side, around its title. */
+	public static final int TAB_PAD = 5;
+
+	/** Width the tab row needs for titles of the given pixel widths (tabs start 1 px in and sit 1 px apart). */
+	public static int tabsWidth(int[] titleWidths) {
+		int total = 2;
+		for (int tw : titleWidths) {
+			total += tw + 2 * TAB_PAD + 1;
+		}
+		return total - 1 + (titleWidths.length == 0 ? 1 : 0);
+	}
+
+	/** Width a footer button with a label of {@code labelWidth} px needs (the button sits {@link #PAD} px in from the frame). */
+	public static int footerWidth(int labelWidth) {
+		return labelWidth + 2 * FOOTER_PAD + 2 * PAD;
+	}
+
+	/** Width the "nothing here" text needs (drawn 2 px into the grid). */
+	public static int emptyWidth(int textWidth) {
+		return textWidth + 2 + 2 * PAD;
+	}
+
+	/** The widest of the fixed texts' widths (0 = none). */
+	public static int minTextWidth(int... widths) {
+		int m = 0;
+		for (int w : widths) {
+			m = Math.max(m, w);
+		}
+		return m;
+	}
+
+	/**
+	 * A picker frame's width. Tabbed: the whole box. Otherwise just the columns the entries use, at least one column.
+	 * Either way never narrower than {@code minText} (the widest fixed label) and never narrower than one grid column.
+	 */
+	public static int frameWidth(boolean tabbed, int boxWidth, int cols, int count, int minText) {
+		int grid = tabbed ? boxWidth : Math.min(boxWidth, widthFor(Math.max(1, Math.min(cols, count))));
+		return Math.max(Math.max(grid, minText), widthFor(1));
+	}
+
 	/** Frame height for {@code rows} rows. */
 	public static int heightFor(int rows) {
 		return 2 * PAD + rows * CELL;

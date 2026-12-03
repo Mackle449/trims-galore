@@ -3,7 +3,15 @@ package io.github.mackle449.trimsgalore.client.tuner;
 import com.mojang.blaze3d.platform.InputConstants;
 import io.github.mackle449.trimsgalore.TrimsGalore;
 import io.github.mackle449.trimsgalore.client.ArmorSets;
+import io.github.mackle449.trimsgalore.client.DesignPage;
 import io.github.mackle449.trimsgalore.client.IconPicker;
+import io.github.mackle449.trimsgalore.client.GuiMemory;
+import io.github.mackle449.trimsgalore.trim.TrimDesign;
+import io.github.mackle449.trimsgalore.item.TrimsGaloreItems;
+import io.github.mackle449.trimsgalore.client.JournalDusts;
+import io.github.mackle449.trimsgalore.client.PickerGrid;
+import io.github.mackle449.trimsgalore.journal.Journal;
+import io.github.mackle449.trimsgalore.journal.JournalEntry;
 import io.github.mackle449.trimsgalore.client.station.VanillaDesigns;
 import io.github.mackle449.trimsgalore.client.PreviewStand;
 import io.github.mackle449.trimsgalore.client.PreviewViewer;
@@ -77,8 +85,8 @@ import net.minecraft.world.item.equipment.trim.TrimPattern;
  * square, hue bar, hex, Load...), Sat / Bri / Con / Hue, Blend / Flip / Undo / Redo on the left; armor and dust
  * previews, armor and count arrows, Style, Glow and Advanced... on the right; the dust slot right of the dust preview;
  * Needs (or Modify needs): one ingredient slot per bill row (v221: ghost icon + count when empty, red when short,
- * leftovers of a changed design red after the rows) -> Craft (and Modify) -> output. Load... = a 6 x 2 popup of
- * material icons (v220). Advanced page: the style's controls ({@link TunerControls},
+ * leftovers of a changed design red after the rows) -> Craft (and Modify) -> output. Load... = the shared
+ * {@link IconPicker} (tabs Materials / Journal: a saved dust loads as far as it carries, {@link DustLoadPlan}). Advanced page: the style's controls ({@link TunerControls},
  * Pulsing's color-stop timeline on top) with the pattern, armor and 3D buttons beside it; opening it turns advanced on
  * for that style. With style None it has no controls (Reset off) and nothing turns advanced. "3D: On" (Main and Advanced)
  * opens the shared {@link PreviewViewer} panel beside the GUI.
@@ -122,12 +130,9 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 	private static final int GHOST_COUNT = 0xFFC0C0C0;
 	private static final int SHORT_TINT = 0x73C81E1E;
 	private static final int SHORT_COUNT = 0xFFFF5555;
-	// Load... popup (workbench v220): 6 x 2 slots of 18 px under the Load button
-	private static final int LOAD_X = 108;
-	private static final int LOAD_Y = 73;
-	private static final int LOAD_W = 114;
-	private static final int LOAD_H = 42;
+	// Load... picker: placed next to the Load button by PopupPlacement (6 columns, tabs Materials / Journal)
 	private static final int LOAD_COLS = 6;
+	private static final int LOAD_TABS_H = 14;
 	private static final int GLOW_X = 164;
 	private static final int GLOW_Y = 116;
 
@@ -136,9 +141,9 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 	private static final int ADV_Y = 22;
 	private static final int ADV_W = 292;
 	private static final int ADV_H = 188;
-	/** The picker popup's size: the 3D well's width, four rows of slots (placed by the viewer, {@code ViewerLayout.pickerBox}). */
+	/** The picker popup's size: the 3D well's width, four rows of slots and a footer button (placed by the viewer, {@code ViewerLayout.pickerBox}). */
 	private static final int PICKER_W = 148;
-	private static final int PICKER_H = 87;
+	private static final int PICKER_H = 103;
 	/** The count row sits right under the dust window (the old armor arrows' row is gone). */
 	private static final int COUNT_Y = 58;
 	// the Pulsing timeline (workbench TL)
@@ -152,10 +157,10 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 
 	/** Workbench order of the style cycle (STYLES); others after by id. */
 	private static final List<String> STYLE_ORDER = List.of("pulsing", "twinkling", "magmatic", "gateway", "voided", "echoing", "slime");
-	private static final List<String> LOAD_MATERIALS =
+	private static final List<String> MATERIALS =
 		List.of("quartz", "iron", "netherite", "redstone", "copper", "gold", "emerald", "diamond", "lapis", "amethyst", "resin", "coal");
-	/** The Load popup's icon per material (vanilla items). */
-	private static final Item[] LOAD_ICONS = {Items.QUARTZ, Items.IRON_INGOT, Items.NETHERITE_INGOT, Items.REDSTONE, Items.COPPER_INGOT,
+	/** The Load picker's icon per material (vanilla items). */
+	private static final Item[] MATERIAL_ICONS = {Items.QUARTZ, Items.IRON_INGOT, Items.NETHERITE_INGOT, Items.REDSTONE, Items.COPPER_INGOT,
 		Items.GOLD_INGOT, Items.EMERALD, Items.DIAMOND, Items.LAPIS_LAZULI, Items.AMETHYST_SHARD, Items.RESIN_BRICK, Items.COAL};
 
 	private enum Page {
@@ -171,16 +176,21 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 	private int armorIndex;
 	private final List<Holder<TrimPattern>> patterns = new ArrayList<>();
 	private int patternIndex;
+	/** A saved journal design picked on the pattern picker's journal page; it replaces the vanilla pattern in the previews. */
+	private Optional<TrimDesign> customDesign = Optional.empty();
+	/** The pattern picker's page (remembered per session). */
+	private DesignPage patternPage = GuiMemory.designPage(false);
+	/** The two preview windows (GUI-relative {x0, y0, x1, y1}): no popup covers them. */
+	private static final int[][] WINDOWS = {{164, 20, 230, 86}, {234, 20, 268, 54}};
 	/** Per style id: the Advanced page's values; a style is "advanced on" once its page was opened (or a loaded stack had params). */
 	private final Map<Identifier, TreeMap<String, Value>> advanced = new HashMap<>();
 	private final Set<Identifier> advancedOn = new HashSet<>();
 	private Page page = Page.MAIN;
 	private boolean modifyHover;
-	private boolean loadOpen;
 	/** The shared icon picker (patterns or armor sets); opened by the two corner buttons of the armor preview. */
 	private final IconPicker picker = new IconPicker();
 	private enum PickerKind {
-		PATTERN, ARMOR
+		PATTERN, ARMOR, LOAD
 	}
 	private PickerKind pickerKind;
 
@@ -260,10 +270,7 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 		hexBox = addRenderableWidget(new EditBox(font, leftPos + 108, topPos + 40, 48, 14, Component.translatable("screen.trimsgalore.tuner.hex")));
 		hexBox.setMaxLength(7);
 		hexBox.setResponder(this::hexTyped);
-		loadButton = button("load", leftPos + 108, topPos + 58, 48, 14, () -> {
-			picker.close();
-			loadOpen = !loadOpen;
-		});
+		loadButton = button("load", leftPos + 108, topPos + 58, 48, 14, this::pickLoad);
 		String[] kinds = {"sat", "bri", "con", "hue"};
 		for (int n = 0; n < 4; n++) {
 			String kind = kinds[n];
@@ -297,8 +304,9 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 		viewer.corners(
 			new PreviewViewer.Corner(() -> armorIcon(armorIndex),
 				() -> Component.translatable("screen.trimsgalore.tuner.armor_button", armorName(armorIndex)), this::pickArmor),
-			new PreviewViewer.Corner(() -> patterns.isEmpty() ? ItemStack.EMPTY : patternIcon(patternIndex),
-				() -> Component.translatable("screen.trimsgalore.tuner.trim", patterns.isEmpty() ? Component.empty() : patterns.get(patternIndex).value().description()),
+			new PreviewViewer.Corner(() -> customDesign.isPresent() ? new ItemStack(TrimsGaloreItems.WRITTEN_TRIM_TEMPLATE)
+					: patterns.isEmpty() ? ItemStack.EMPTY : patternIcon(patternIndex),
+				() -> Component.translatable("screen.trimsgalore.tuner.trim", patternName()),
 				this::pickPattern));
 		addRenderableWidget(viewer.toggleButton(this::rebuildWidgets));
 		syncWidgets();
@@ -394,18 +402,24 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 		menu.setAdvancedPage(p == Page.ADVANCED);
 		advScroll = 0;
 		selectedStop = -1;
-		loadOpen = false;
 		picker.close();
 	}
 
 	// ---- preview pickers --------------------------------------------------------------------------------
 
-	private void openPicker(PickerKind kind, boolean rightCorner, List<IconPicker.Entry> entries) {
-		loadOpen = false; // one popup at a time
+	private void openPicker(PickerKind kind, boolean rightCorner, List<IconPicker.Entry> entries, IconPicker.Footer footer) {
 		pickerKind = kind;
-		int[] box = viewer.pickerBox(PICKER_W, PICKER_H);
-		picker.open(box[0], box[1], box[2], box[3], viewer.cornerBox(rightCorner), 0,
-			List.of(new IconPicker.Tab(Component.empty(), entries)));
+		List<IconPicker.Tab> tabs = List.of(new IconPicker.Tab(Component.empty(), entries));
+		picker.open(viewer.cornerBox(rightCorner), PICKER_W, PICKER_H, 0, tabs, footer, windowBoxes());
+	}
+
+	/** The two preview windows in screen coordinates {x, y, w, h}: no popup should cover them. */
+	private List<int[]> windowBoxes() {
+		List<int[]> boxes = new ArrayList<>();
+		for (int[] w : WINDOWS) {
+			boxes.add(new int[] {leftPos + w[0], topPos + w[1], w[2] - w[0], w[3] - w[1]});
+		}
+		return boxes;
 	}
 
 	/** The armor button: every full set, shown by its chestplate. */
@@ -419,21 +433,47 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 			int index = i;
 			entries.add(new IconPicker.Entry(armorIcon(i), armorName(i), () -> armorIndex = index));
 		}
-		openPicker(PickerKind.ARMOR, false, entries);
+		openPicker(PickerKind.ARMOR, false, entries, null);
 	}
 
-	/** The pattern button: every trim pattern (ours too), shown by its smithing template. */
+	/** The pattern button: the vanilla patterns (shown by their templates), or the saved journal designs; a footer button switches page. */
 	private void pickPattern() {
 		if (picker.isOpen() && pickerKind == PickerKind.PATTERN) {
 			picker.close();
 			return;
 		}
+		openPatternPage();
+	}
+
+	private void openPatternPage() {
 		List<IconPicker.Entry> entries = new ArrayList<>();
-		for (int i = 0; i < patterns.size(); i++) {
-			int index = i;
-			entries.add(new IconPicker.Entry(patternIcon(i), patterns.get(i).value().description(), () -> patternIndex = index));
+		if (patternPage == DesignPage.JOURNAL) {
+			for (TrimDesign design : Journal.data(minecraft.player).designs()) {
+				Component name = Component.literal(design.name().orElse(""));
+				entries.add(new IconPicker.Entry(new ItemStack(TrimsGaloreItems.WRITTEN_TRIM_TEMPLATE), name, () -> customDesign = Optional.of(design)));
+			}
+		} else {
+			for (int i = 0; i < patterns.size(); i++) {
+				int index = i;
+				entries.add(new IconPicker.Entry(patternIcon(i), patterns.get(i).value().description(), () -> {
+					patternIndex = index;
+					customDesign = Optional.empty();
+				}));
+			}
 		}
-		openPicker(PickerKind.PATTERN, true, entries);
+		openPicker(PickerKind.PATTERN, true, entries, new IconPicker.Footer(patternPage.switchLabel(), () -> {
+			patternPage = patternPage.other();
+			GuiMemory.rememberDesignPage(false, patternPage);
+			openPatternPage();
+		}));
+	}
+
+	/** The chosen pattern's name: the saved design's, or the vanilla pattern's. */
+	private Component patternName() {
+		if (customDesign.isPresent()) {
+			return Component.literal(customDesign.get().name().orElse(""));
+		}
+		return patterns.isEmpty() ? Component.empty() : patterns.get(patternIndex).value().description();
 	}
 
 	private static ItemStack armorIcon(int index) {
@@ -449,6 +489,48 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 		return patterns.get(index).unwrapKey()
 			.flatMap(k -> net.minecraft.core.registries.BuiltInRegistries.ITEM.getOptional(VanillaDesigns.templateItemId(k.identifier())))
 			.map(ItemStack::new).orElse(new ItemStack(Items.PAPER));
+	}
+
+	/** The Load... button: tabs Materials (vanilla palettes) and Journal (saved dusts), under the button, kept on screen. */
+	private void pickLoad() {
+		if (picker.isOpen() && pickerKind == PickerKind.LOAD) {
+			picker.close();
+			return;
+		}
+		List<IconPicker.Entry> materials = new ArrayList<>();
+		for (int i = 0; i < MATERIALS.size(); i++) {
+			String material = MATERIALS.get(i);
+			materials.add(new IconPicker.Entry(new ItemStack(MATERIAL_ICONS[i]), materialName(material), () -> load(material)));
+		}
+		List<IconPicker.Entry> journal = new ArrayList<>();
+		for (JournalEntry entry : Journal.data(minecraft.player).entries()) {
+			ItemStack icon = JournalDusts.stack(entry, this::styleHolder);
+			journal.add(new IconPicker.Entry(icon, Component.literal(entry.name()), () -> loadJournal(entry)));
+		}
+		pickerKind = PickerKind.LOAD;
+		List<IconPicker.Tab> tabs = List.of(new IconPicker.Tab(Component.translatable("screen.trimsgalore.station.tab.materials"), materials),
+			new IconPicker.Tab(Component.translatable("screen.trimsgalore.station.tab.journal"), journal));
+		picker.open(new int[] {loadButton.getX(), loadButton.getY(), loadButton.getWidth(), loadButton.getHeight()},
+			PickerGrid.widthFor(LOAD_COLS), LOAD_TABS_H + PickerGrid.heightFor(3), 0, tabs, windowBoxes());
+	}
+
+	private Optional<Holder<TrimStyle>> styleHolder(Identifier id) {
+		return minecraft.level.registryAccess().lookupOrThrow(TrimStyle.KEY).get(ResourceKey.create(TrimStyle.KEY, id)).map(h -> (Holder<TrimStyle>) h);
+	}
+
+	/** Loads a saved journal dust for editing, as far as it carries it ({@link DustLoadPlan}). */
+	private void loadJournal(JournalEntry entry) {
+		DustLoadPlan plan = DustLoadPlan.of(entry);
+		plan.palette().ifPresent(source -> {
+			Optional<TrimPalette> colors = switch (source) {
+				case PaletteSource.Colors c -> Optional.of(c.palette());
+				case PaletteSource.Blend b -> BlendPaletteResolver.resolve(b.composition(), Optional.empty());
+				default -> Optional.empty();
+			};
+			colors.ifPresent(p -> palette.set(p.colors().stream().mapToInt(Integer::intValue).toArray()));
+			hsv = null;
+		});
+		loadSettings(new TunerSettings(plan.style().flatMap(this::styleHolder), plan.glow(), plan.params()).sanitized());
 	}
 
 	private void openAdvanced() {
@@ -684,7 +766,6 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 	}
 
 	private void load(String material) {
-		loadOpen = false;
 		int[] next = materialPalette(material).orElse(null);
 		if (next != null) {
 			palette.load(next);
@@ -714,8 +795,8 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 		for (Button b : List.of(loadButton, blendButton, flipButton, undoButton, redoButton, minusButton, plusButton)) {
 			b.visible = design;
 		}
-		if (!viewer.open()) {
-			picker.close(); // the picker buttons live in the 3D panel
+		if (!viewer.open() && pickerKind != PickerKind.LOAD) {
+			picker.close(); // the pattern and armor buttons live in the 3D panel
 		}
 		for (Button b : adjustButtons) {
 			b.visible = design;
@@ -781,7 +862,7 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 	private ItemStack previewPiece(Item item) {
 		return pattern().map(p -> {
 			TunerSettings s = settings();
-			return PreviewStand.trimmed(item, new TrimsGaloreTrim(new PatternSource.Vanilla(p), new PaletteSource.Colors(shownPalette()),
+			return PreviewStand.trimmed(item, new TrimsGaloreTrim(customDesign.<PatternSource>map(PatternSource.Design::new).orElseGet(() -> new PatternSource.Vanilla(p)), new PaletteSource.Colors(shownPalette()),
 				s.style(), s.glow(), s.params()));
 		}).orElseGet(() -> new ItemStack(item));
 	}
@@ -805,7 +886,7 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 	 * clock, so a still look needs no new stacks).
 	 */
 	private void drawView(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
-		viewer.dress(List.of(armorIndex, patternIndex, shownPalette(), settings()), this::standPieces);
+		viewer.dress(List.of(armorIndex, patternIndex, customDesign, shownPalette(), settings()), this::standPieces);
 		viewer.draw(g, mouseX, mouseY, partialTick, null, null);
 	}
 
@@ -871,44 +952,11 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 			g.text(font, Component.translatable("screen.trimsgalore.tuner." + labels[n]), 108, 77 + n * 12, TEXT, false);
 		}
 		center(g, Component.literal("x" + count), 270, COUNT_Y + 2, TEXT, false);
-		if (loadOpen) {
-			drawLoadPopup(g, mouseX, mouseY);
-		}
-	}
-
-	/** The Load... popup (drawn over the widgets under it): a slot per material, its vanilla item; tooltip = its name. */
-	private void drawLoadPopup(GuiGraphicsExtractor g, int mouseX, int mouseY) {
-		g.fill(LOAD_X - 1, LOAD_Y - 1, LOAD_X + LOAD_W + 1, LOAD_Y + LOAD_H + 1, 0xFF555555);
-		g.fill(LOAD_X, LOAD_Y, LOAD_X + LOAD_W, LOAD_Y + LOAD_H, 0xFFFFFFFF);
-		g.fill(LOAD_X + 1, LOAD_Y + 1, LOAD_X + LOAD_W, LOAD_Y + LOAD_H, 0xFFC6C6C6);
-		int hovered = loadCellAt(mouseX, mouseY);
-		for (int i = 0; i < LOAD_MATERIALS.size(); i++) {
-			int x = LOAD_X + 3 + (i % LOAD_COLS) * 18;
-			int y = LOAD_Y + 3 + (i / LOAD_COLS) * 18;
-			g.blitSprite(RenderPipelines.GUI_TEXTURED, SLOT_SPRITE, x, y, 18, 18);
-			g.item(new ItemStack(LOAD_ICONS[i]), x + 1, y + 1);
-			if (i == hovered) {
-				g.fill(x + 1, y + 1, x + 17, y + 17, 0x80FFFFFF);
-			}
-		}
-		if (hovered >= 0) {
-			g.setTooltipForNextFrame(font, List.of(materialName(LOAD_MATERIALS.get(hovered))), Optional.empty(), mouseX, mouseY);
-		}
 	}
 
 	private static Component materialName(String material) {
 		return Component.translatable(("coal".equals(material) ? TrimsGalore.id(material) : Identifier.withDefaultNamespace(material))
 			.toLanguageKey("trim_material"));
-	}
-
-	/** The Load popup cell under the (screen) point, or -1. */
-	private int loadCellAt(double mx, double my) {
-		for (int i = 0; i < LOAD_MATERIALS.size(); i++) {
-			if (inRect(mx, my, LOAD_X + 3 + (i % LOAD_COLS) * 18, LOAD_Y + 3 + (i / LOAD_COLS) * 18, 18, 18)) {
-				return i;
-			}
-		}
-		return -1;
 	}
 
 	/**
@@ -963,17 +1011,16 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 		}
 		drawSwatches(g, palette.colors(), true, hoveredMaterial);
 		drawPicker(g);
-		if (!loadOpen) {
-			g.fill(leftPos + 164, topPos + 20, leftPos + 230, topPos + 86, PreviewViewer.WELL);
-			g.fill(leftPos + 234, topPos + 20, leftPos + 268, topPos + 54, PreviewViewer.WELL);
-			// At real size, not the item atlas blown up (Voided's stars would show as blocks).
-			ScaledGuiItems.draw(g, List.of(
-				new ScaledGuiItems.Icon(previewPiece(ArmorSets.items(ArmorSets.FULL.get(armorIndex))[1]), leftPos + 165, topPos + 21, 4),
-				new ScaledGuiItems.Icon(previewDust(), leftPos + 235, topPos + 21, 2)));
-		}
+		// Always drawn: the popups are kept clear of these two windows ({@link #clearOfWindows}, the Load picker's place).
+		g.fill(leftPos + 164, topPos + 20, leftPos + 230, topPos + 86, PreviewViewer.WELL);
+		g.fill(leftPos + 234, topPos + 20, leftPos + 268, topPos + 54, PreviewViewer.WELL);
+		// At real size, not the item atlas blown up (Voided's stars would show as blocks).
+		ScaledGuiItems.draw(g, List.of(
+			new ScaledGuiItems.Icon(previewPiece(ArmorSets.items(ArmorSets.FULL.get(armorIndex))[1]), leftPos + 165, topPos + 21, 4),
+			new ScaledGuiItems.Icon(previewDust(), leftPos + 235, topPos + 21, 2)));
 		// an empty bill slot's tooltip: the item it takes, have/need (a filled slot shows its stack's own)
 		int emptySlot = billSlotAt(mouseX, mouseY);
-		if (emptySlot >= 0 && !loadOpen) {
+		if (emptySlot >= 0 && !picker.isOpen()) {
 			BillSlot bs = billSlot(emptySlot, ItemStack.EMPTY);
 			if (!bs.icon().isEmpty()) {
 				List<Component> lines = new ArrayList<>();
@@ -986,7 +1033,7 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 		}
 		int swatch = swatchAt(mouseX, mouseY);
 		DustBill b = bill();
-		if (swatch >= 0 && b != null && !loadOpen) {
+		if (swatch >= 0 && b != null && !picker.isOpen()) {
 			g.setTooltipForNextFrame(font, List.of(shadeLine(swatch, b),
 				Component.translatable("screen.trimsgalore.tuner.swatch.tooltip").withStyle(net.minecraft.ChatFormatting.GRAY)),
 				Optional.empty(), mouseX, mouseY);
@@ -1079,7 +1126,7 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 		if (need > 0) {
 			g.fill(x, y, x + 20, y + 20, 0x80808080); // greyed
 		}
-		if (hover && !loadOpen) {
+		if (hover && !picker.isOpen()) {
 			g.setTooltipForNextFrame(font, List.of(need > 0
 				? Component.translatable("trimsgalore.knowledge.needed", need)
 				: Component.translatable("screen.trimsgalore.tuner.glow.tooltip")), Optional.empty(), mouseX, mouseY);
@@ -1467,17 +1514,6 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 		if (styleButton.visible && styleButton.active && button == InputConstants.MOUSE_BUTTON_RIGHT && styleButton.isMouseOver(mx, my)) {
 			cycleStyle(-1);
 			return true;
-		}
-		if (loadOpen && !loadButton.isMouseOver(mx, my)) {
-			int cell = loadCellAt(mx, my);
-			if (cell >= 0 && button == InputConstants.MOUSE_BUTTON_LEFT) {
-				load(LOAD_MATERIALS.get(cell));
-				return true;
-			}
-			if (inRect(mx, my, LOAD_X, LOAD_Y, LOAD_W, LOAD_H)) {
-				return true; // the popup's frame: nothing under it
-			}
-			loadOpen = false; // a click elsewhere closes it and goes on
 		}
 		if (button == InputConstants.MOUSE_BUTTON_LEFT && mx >= leftPos + GLOW_X && my >= topPos + GLOW_Y && mx < leftPos + GLOW_X + 20 && my < topPos + GLOW_Y + 20) {
 			if (glowNeeds() == 0 || glow) { // a locked box can still be switched off (a loaded setting)
@@ -1953,9 +1989,11 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 		return new double[] {leftPos + SW_X + i * SW_STEP + 8, topPos + SW_Y + 8};
 	}
 
-	/** Test hook: opens (or closes) the Load... popup. */
+	/** Test hook: opens (or closes) the Load... picker. */
 	public void testSetLoadOpen(boolean open) {
-		loadOpen = open;
+		if (open != (picker.isOpen() && pickerKind == PickerKind.LOAD)) {
+			pickLoad();
+		}
 	}
 
 	/** Test hook: the dust count. */
@@ -1963,9 +2001,9 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 		count = Math.max(1, Math.min(n, maxCount()));
 	}
 
-	/** Test hook: the screen position of a Load popup cell's center. */
+	/** Test hook: the screen position of a Load picker cell's center (Materials tab). */
 	public double[] loadCellCenter(int i) {
-		return new double[] {leftPos + LOAD_X + 3 + (i % LOAD_COLS) * 18 + 9, topPos + LOAD_Y + 3 + (i / LOAD_COLS) * 18 + 9};
+		return picker.cellCenter(i);
 	}
 
 	/** Test hook: the style shown now (empty = None). */

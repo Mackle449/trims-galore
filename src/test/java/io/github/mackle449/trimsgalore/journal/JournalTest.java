@@ -10,6 +10,7 @@ import io.github.mackle449.trimsgalore.TrimsGalore;
 import io.github.mackle449.trimsgalore.trim.DustComposition;
 import io.github.mackle449.trimsgalore.trim.Cells;
 import io.github.mackle449.trimsgalore.trim.PaletteSource;
+import io.github.mackle449.trimsgalore.trim.StyleParams;
 import io.github.mackle449.trimsgalore.trim.TrimDesign;
 import io.github.mackle449.trimsgalore.trim.TrimPalette;
 import io.netty.buffer.ByteBuf;
@@ -69,6 +70,26 @@ class JournalTest {
 			JournalEntry.STREAM_CODEC.encode(buf, entry);
 			assertEquals(entry, JournalEntry.STREAM_CODEC.decode(buf));
 		}
+	}
+
+	@Test
+	void paramsRoundTripAndOldDataStillDecodes() {
+		StyleParams params = new StyleParams(java.util.Map.of("speed", new StyleParams.Value.Num(2)));
+		JournalEntry tuned = colors("Tuned").withParams(Optional.of(params));
+		var json = JournalEntry.CODEC.encodeStart(JsonOps.INSTANCE, tuned).getOrThrow();
+		assertEquals(tuned, JournalEntry.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow());
+		ByteBuf buf = buf();
+		JournalEntry.STREAM_CODEC.encode(buf, tuned);
+		assertEquals(tuned, JournalEntry.STREAM_CODEC.decode(buf));
+		// an entry saved before params existed has no "params" field and loads with none
+		var old = JournalEntry.CODEC.encodeStart(JsonOps.INSTANCE, colors("Old")).getOrThrow().getAsJsonObject();
+		assertFalse(old.has("params"));
+		assertEquals(Optional.empty(), JournalEntry.CODEC.parse(JsonOps.INSTANCE, old).getOrThrow().params());
+		// params are part of the look: same colors with other params is not a duplicate
+		JournalData data = JournalData.EMPTY.with(tuned);
+		assertTrue(data.hasLook(tuned.named("Copy")));
+		assertFalse(data.hasLook(colors("Tuned")));
+		assertEquals(Optional.empty(), colors("x").withParams(Optional.of(new StyleParams(java.util.Map.of()))).params(), "empty params normalize away");
 	}
 
 	@Test

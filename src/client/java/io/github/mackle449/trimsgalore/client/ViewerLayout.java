@@ -39,18 +39,6 @@ public final class ViewerLayout {
 		return new int[] {x, VIEW_Y + VIEW_H - CORNER_INSET - CORNER, CORNER};
 	}
 
-	/**
-	 * Where a picker popup of at most {@code w} x {@code h} goes (screen coordinates {x, y, w, h}): its right edge on
-	 * the well's right edge, top on the well's top, growing left over the GUI, then clamped into the screen.
-	 */
-	public static int[] pickerBox(int screenW, int screenH, int panelX, int panelW, int top, int w, int h) {
-		int bw = Math.min(w, screenW);
-		int bh = Math.min(h, screenH);
-		int x = Math.clamp(panelX + VIEW_X + viewW(panelW) - bw, 0, screenW - bw);
-		int y = Math.clamp(top + VIEW_Y, 0, screenH - bh);
-		return new int[] {x, y, bw, bh};
-	}
-
 	/** The toggle's left edge relative to the GUI. */
 	public static int toggleX(int imageWidth) {
 		return imageWidth - TOGGLE_INSET - TOGGLE_W;

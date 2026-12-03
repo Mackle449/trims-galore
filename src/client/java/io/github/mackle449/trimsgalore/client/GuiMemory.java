@@ -44,10 +44,9 @@ public final class GuiMemory {
 
 	/**
 	 * The station's preview choice: a vanilla material, or a dust ({@code dust} not empty, shown as {@code dustName},
-	 * from picker tab {@code tab}), a style picked on top of it ({@code styled}; empty = none) and the armor set name.
+	 * from picker tab {@code tab}) and the armor set name.
 	 */
-	public record Preview(Identifier material, ItemStack dust, String dustName, int tab, boolean styled, Optional<Identifier> style,
-		String armor) {
+	public record Preview(Identifier material, ItemStack dust, String dustName, int tab, String armor) {
 		public Preview {
 			dust = dust.copy();
 		}
@@ -69,6 +68,8 @@ public final class GuiMemory {
 
 	private static Tuner tuner;
 	private static Station station;
+	private static DesignPage stationPage = DesignPage.VANILLA;
+	private static DesignPage tunerPage = DesignPage.VANILLA;
 
 	private GuiMemory() {
 	}
@@ -89,8 +90,23 @@ public final class GuiMemory {
 		station = state;
 	}
 
+	/** The design-list page (vanilla / journal) the station popup or the tuner pattern picker last showed. */
+	public static DesignPage designPage(boolean station) {
+		return station ? stationPage : tunerPage;
+	}
+
+	public static void rememberDesignPage(boolean station, DesignPage page) {
+		if (station) {
+			stationPage = page;
+		} else {
+			tunerPage = page;
+		}
+	}
+
 	/** Forgets everything (on disconnect). */
 	public static void clear() {
+		stationPage = DesignPage.VANILLA;
+		tunerPage = DesignPage.VANILLA;
 		tuner = null;
 		station = null;
 	}
