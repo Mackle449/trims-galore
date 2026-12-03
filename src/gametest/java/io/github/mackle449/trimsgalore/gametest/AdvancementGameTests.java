@@ -48,6 +48,7 @@ public class AdvancementGameTests {
 	}
 
 	private static void grind(GameTestHelper helper, ServerPlayer player, ItemStack... items) {
+		io.github.mackle449.trimsgalore.mortar.MortarBlock.forget(player); // a previous grind's grace window must not turn inserts into grinds
 		helper.setBlock(POS, Mortars.BLOCK);
 		MortarBlockEntity mortar = (MortarBlockEntity) helper.getBlockEntity(POS, MortarBlockEntity.class);
 		for (ItemStack item : items) {
