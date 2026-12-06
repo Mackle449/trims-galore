@@ -527,7 +527,7 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 				case PaletteSource.Blend b -> BlendPaletteResolver.resolve(b.composition(), Optional.empty());
 				default -> Optional.empty();
 			};
-			colors.ifPresent(p -> palette.set(p.colors().stream().mapToInt(Integer::intValue).toArray()));
+			colors.ifPresent(p -> palette.load(p.colors().stream().mapToInt(Integer::intValue).toArray()));
 			hsv = null;
 		});
 		loadSettings(new TunerSettings(plan.style().flatMap(this::styleHolder), plan.glow(), plan.params()).sanitized());
