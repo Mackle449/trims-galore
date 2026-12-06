@@ -138,11 +138,21 @@ public final class TunerPalette {
 		colors[selected] = 0xFF000000 | argb;
 	}
 
-	/** Replaces the whole palette (Load) as one undo step; pins cleared (workbench {@code tuLoad}). */
+	/**
+	 * Load picker: replaces only the unpinned shades with the loaded palette's shade at the same index, as one undo step.
+	 * Pinned shades keep color and pin; the selection is unchanged. The game keeps pins (user, 2026-12-06); the workbench
+	 * {@code tuLoad} (which clears them) is updated later in the workbench re-update pass.
+	 */
 	public void load(int[] palette) {
+		int[] loaded = opaque(palette);
 		push(false, 0);
-		pins.clear();
-		colors = opaque(palette);
+		int[] next = colors.clone();
+		for (int i = 0; i < SIZE; i++) {
+			if (!pins.contains(i)) {
+				next[i] = loaded[i];
+			}
+		}
+		colors = next;
 	}
 
 	/** Replaces the palette without an undo step or pin change (a dust or piece loaded into the tuner). */
