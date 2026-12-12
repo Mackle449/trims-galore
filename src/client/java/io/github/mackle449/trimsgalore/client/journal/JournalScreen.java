@@ -3,6 +3,7 @@ package io.github.mackle449.trimsgalore.client.journal;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.google.gson.JsonParser;
 import io.github.mackle449.trimsgalore.TrimsGalore;
+import io.github.mackle449.trimsgalore.client.UiSounds;
 import io.github.mackle449.trimsgalore.client.journal.JournalLayout.Laid;
 import io.github.mackle449.trimsgalore.client.journal.JournalChapters.Recipe;
 import io.github.mackle449.trimsgalore.client.journal.JournalChapters.Slot;
@@ -424,6 +425,7 @@ public class JournalScreen extends Screen {
 			for (int i = hits.size() - 1; i >= 0; i--) {
 				Hit h = hits.get(i);
 				if (bx >= h.x && bx < h.x + h.w && by >= h.y && by < h.y + h.h) {
+					UiSounds.click();
 					h.action.run();
 					return true;
 				}

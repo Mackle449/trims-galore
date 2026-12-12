@@ -1,5 +1,6 @@
 package io.github.mackle449.trimsgalore.tuner;
 
+import io.github.mackle449.trimsgalore.TrimsGaloreSounds;
 import io.github.mackle449.trimsgalore.item.TrimsGaloreItems;
 import io.github.mackle449.trimsgalore.knowledge.KnowledgeGate;
 import io.github.mackle449.trimsgalore.pricing.DustBill;
@@ -110,6 +111,7 @@ public final class DustTuner {
 		}
 		menu.setSlotItem(DustTunerMenu.OUTPUT_SLOT, output.isEmpty() ? result : output.copyWithCount(output.getCount() + count));
 		io.github.mackle449.trimsgalore.advancement.TrimsGaloreTriggers.TUNE_DUST.trigger(player, "craft");
+		playCraft(player, menu);
 		return Result.OK;
 	}
 
@@ -144,7 +146,15 @@ public final class DustTuner {
 		}
 		menu.setSlotItem(DustTunerMenu.DUST_SLOT, result);
 		io.github.mackle449.trimsgalore.advancement.TrimsGaloreTriggers.TUNE_DUST.trigger(player, "modify");
+		playCraft(player, menu);
 		return Result.OK;
+	}
+
+	private static void playCraft(ServerPlayer player, DustTunerMenu menu) {
+		menu.pos().ifPresent(pos -> {
+			TrimsGaloreSounds.playAt(player.level(), pos, TrimsGaloreSounds.TUNER_CRAFT);
+			TrimsGaloreSounds.playAt(player.level(), pos, TrimsGaloreSounds.TUNER_CRAFT_CHIME);
+		});
 	}
 
 	/**

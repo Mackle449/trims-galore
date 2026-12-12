@@ -1,6 +1,7 @@
 package io.github.mackle449.trimsgalore.station;
 
 import io.github.mackle449.trimsgalore.TrimsGalore;
+import io.github.mackle449.trimsgalore.TrimsGaloreSounds;
 import io.github.mackle449.trimsgalore.item.TrimsGaloreItems;
 import io.github.mackle449.trimsgalore.trim.TrimDesign;
 import io.github.mackle449.trimsgalore.trim.TrimsGaloreComponents;
@@ -70,6 +71,7 @@ public final class DesignWriter {
 			menu.setOutput(written);
 			LAST_WRITE.put(player.getUUID(), tick);
 			io.github.mackle449.trimsgalore.advancement.TrimsGaloreTriggers.WRITE_DESIGN.trigger(player);
+			menu.pos().ifPresent(pos -> TrimsGaloreSounds.playAt(player.level(), pos, TrimsGaloreSounds.STATION_WRITE));
 		} else if (LOGGED.add(player.getUUID() + "/" + result)) {
 			TrimsGalore.LOGGER.warn("Rejected trimming station write from {}: {} (further rejections of this kind are not logged)",
 				player.getGameProfile().name(), result);

@@ -1,6 +1,8 @@
 package io.github.mackle449.trimsgalore.station;
 
 import io.github.mackle449.trimsgalore.item.TrimsGaloreItems;
+import java.util.Optional;
+import net.minecraft.core.BlockPos;
 import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Inventory;
@@ -121,6 +123,11 @@ public class TrimmingStationMenu extends AbstractContainerMenu {
 		}
 		slot.onTake(player, stack);
 		return original;
+	}
+
+	/** The station's position; empty on the client. */
+	Optional<BlockPos> pos() {
+		return access.evaluate((level, pos) -> pos);
 	}
 
 	@Override
