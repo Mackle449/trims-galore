@@ -1564,6 +1564,7 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 		}
 		double fx = Math.clamp((mx - leftPos - (dragTarget == 0 ? SV_X : HUE_X)) / (dragTarget == 0 ? SV_SIZE : 8), 0, 1);
 		double fy = Math.clamp((my - topPos - SV_Y) / SV_SIZE, 0, 1);
+		UiSounds.tick((float) fy);
 		if (dragTarget == 0) {
 			hsv = new double[] {hsv[0], fx, 1 - fy};
 		} else {
@@ -1598,7 +1599,9 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 			return true;
 		}
 		if (dragTarget >= 0) {
-			UiSounds.click(); // drag widgets click once, on release (like vanilla sliders)
+			if (dragTarget >= 2) {
+				UiSounds.click(); // sliders and timeline click once, on release (like vanilla); the picker ticks while dragged
+			}
 			dragTarget = -1;
 			dragRef = null;
 			dragRow = -1;
