@@ -20,14 +20,13 @@ Friends' playtest: CurseForge profile with a creative workshop world + survival 
 ## Done (newest first, keep the last few)
 - 2026-12-12 #160 UI sounds (user): custom clickables call client/UiSounds.click() (vanilla click; drags click once
   on release; slots/painting/text silent); tuner Craft/Modify = loom + amethyst chime, station Write = map scribble
-  (sounds.json events in TrimsGaloreSounds, vanilla files, at the block, success only). In-game listen pending.
+  (sounds.json events in TrimsGaloreSounds, vanilla files, at the block, success only). #161: color SV/hue tick
+  while dragged (UiSounds.tick: note_block.hat 0.25, pitch 1.6 top..0.8 bottom, <=1/100 ms). In-game listen pending.
 - 2026-12-03 #157 pickers = IconPicker tabs Materials + Journal (station preview + tuner Load; DustLoadPlan: colored/
   tuned -> palette+style+glow(+params), special -> style+glow); JournalEntry.params optional (disk+wire, in sameLook).
   Design lists (station Load, tuner pattern) = DesignPage: vanilla page + "Journal designs" switch; icon left of button.
   Popups place by PopupPlacement (adjacent to their button, keep clear of tuner previews) except station Load (fixed).
 ## Next
-00. Color picker drag ticks (user liked them in the workbench): SV/hue drags tick (note_block.hat, quiet, pitch
-   follows value, max 1 per 2 ticks) instead of one click on release. Workbench sfx.js to update, then worker.
 0. In-game-only UI awaiting the later "workbench re-update pass": #154, #156, #157.
 1. Trailer v4 (docs/plans/trailer-script.md, uncommitted in coordinator): 64 s, no new
    beats, user makes 8-12 montage outfits, shaders on for all. Film: `runClient -Pshaders -Pldl` + Flashback 0.50.0 + DevAuth (real skin)
