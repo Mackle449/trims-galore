@@ -1,5 +1,7 @@
 {
 	"trimsgalore.name": "Trims Galore",
+	"subtitles.trimsgalore.dust_tuner.craft": "Dust Tuner crafts",
+	"subtitles.trimsgalore.trimming_station.write": "Template written",
 	"trimsgalore.knowledge.needed": "Needs knowledge %s",
 	"trimsgalore.knowledge.recorded": "Recorded: %s (%s/%s)",
 	"tag.item.trimsgalore.mortar_stone": "Mortar Stone",

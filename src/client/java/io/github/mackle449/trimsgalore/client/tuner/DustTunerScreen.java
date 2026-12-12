@@ -6,6 +6,7 @@ import io.github.mackle449.trimsgalore.client.ArmorSets;
 import io.github.mackle449.trimsgalore.client.DesignPage;
 import io.github.mackle449.trimsgalore.client.IconPicker;
 import io.github.mackle449.trimsgalore.client.GuiMemory;
+import io.github.mackle449.trimsgalore.client.UiSounds;
 import io.github.mackle449.trimsgalore.trim.TrimDesign;
 import io.github.mackle449.trimsgalore.item.TrimsGaloreItems;
 import io.github.mackle449.trimsgalore.client.JournalDusts;
@@ -1512,12 +1513,14 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 			return super.mouseClicked(event, doubleClick);
 		}
 		if (styleButton.visible && styleButton.active && button == InputConstants.MOUSE_BUTTON_RIGHT && styleButton.isMouseOver(mx, my)) {
+			UiSounds.click();
 			cycleStyle(-1);
 			return true;
 		}
 		if (button == InputConstants.MOUSE_BUTTON_LEFT && mx >= leftPos + GLOW_X && my >= topPos + GLOW_Y && mx < leftPos + GLOW_X + 20 && my < topPos + GLOW_Y + 20) {
 			if (glowNeeds() == 0 || glow) { // a locked box can still be switched off (a loaded setting)
 				glow = !glow;
+				UiSounds.click();
 			}
 			return true;
 		}
@@ -1534,6 +1537,7 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 				}
 				palette.select(swatch);
 				hsv = null;
+				UiSounds.click();
 				return true;
 			}
 			if (inRect(mx, my, SV_X, SV_Y, SV_SIZE, SV_SIZE)) {
@@ -1594,6 +1598,7 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 			return true;
 		}
 		if (dragTarget >= 0) {
+			UiSounds.click(); // drag widgets click once, on release (like vanilla sliders)
 			dragTarget = -1;
 			dragRef = null;
 			dragRow = -1;
@@ -1654,6 +1659,7 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 			case String s when s.equals("snap") -> {
 				if (lx < 60 && button == InputConstants.MOUSE_BUTTON_LEFT) {
 					snapOn = !snapOn;
+					UiSounds.click();
 				}
 				return true;
 			}
@@ -1667,9 +1673,11 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 					stops.remove(selectedStop);
 					selectedStop = -1;
 					writePairs("stops", stops);
+					UiSounds.click();
 				} else if (ly >= 18 && ly < 34 && lx >= 0 && lx < 8 * 18 && selectedStop >= 0 && selectedStop < stops.size()) {
 					stops.get(selectedStop)[1] = (int) (lx / 18);
 					writePairs("stops", stops);
+					UiSounds.click();
 				} else if (ly >= ADJUST_Y && selectedStop >= 0 && selectedStop < stops.size() && adjustableStops()) {
 					int k = (int) ((ly - ADJUST_Y) / ADJUST_ROW);
 					int sign = (int) ((lx - ADJUST_BTN_X) / 18);
@@ -1678,6 +1686,7 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 						int step = (sign == 0 ? -1 : 1) * (hasShiftDown() ? 4 : 1);
 						stop[2 + k] = Math.clamp((int) stop[2 + k] + step, -StyleEffect.Pulsing.Stop.MAX_ADJUST, StyleEffect.Pulsing.Stop.MAX_ADJUST);
 						writePairs("stops", stops);
+						UiSounds.click();
 					}
 				}
 				return true;
@@ -1703,12 +1712,14 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 					values().putAll(TunerPresets.fadeLayout()); // slide -> colors: one stop and dip per shade (workbench)
 					selectedStop = -1;
 				}
+				UiSounds.click();
 				return true;
 			}
 			case TunerControls.ShadeRow r -> {
 				int i = (int) ((lx - 92) / 12);
 				if (lx >= 92 && i >= 0 && i < 8) {
 					values().put(r.param(), new Value.Num(i));
+					UiSounds.click();
 				}
 				return true;
 			}
@@ -1718,6 +1729,7 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 					double a = number(p.a());
 					double b = number(p.b());
 					values().put(Math.abs(a - i) <= Math.abs(b - i) ? p.a() : p.b(), new Value.Num(i));
+					UiSounds.click();
 				}
 				return true;
 			}
@@ -1728,6 +1740,7 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 				if (ly >= 10 && i < t.switches().size()) {
 					String name = t.switches().get(i);
 					values().put(name, new Value.Num(number(name) != 0 ? 0 : 1));
+					UiSounds.click();
 				}
 				return true;
 			}
@@ -1760,12 +1773,14 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 					stops.remove(i);
 					selectedStop = -1;
 					writePairs("stops", stops);
+					UiSounds.click();
 				}
 			} else {
 				int i = hitPoint(curve, x, y, xw);
 				if (i >= 0 && curve.size() > 1) {
 					curve.remove(i);
 					writePairs("curve", curve);
+					UiSounds.click();
 				}
 			}
 			return;

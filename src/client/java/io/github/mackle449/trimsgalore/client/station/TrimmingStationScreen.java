@@ -9,6 +9,7 @@ import io.github.mackle449.trimsgalore.client.JournalDusts;
 import io.github.mackle449.trimsgalore.client.PreviewMaterials;
 import io.github.mackle449.trimsgalore.client.PreviewStand;
 import io.github.mackle449.trimsgalore.client.PreviewViewer;
+import io.github.mackle449.trimsgalore.client.UiSounds;
 import io.github.mackle449.trimsgalore.client.render.BlendPaletteResolver;
 import io.github.mackle449.trimsgalore.client.render.design.DesignShader;
 import io.github.mackle449.trimsgalore.client.tuner.TunerClient;
@@ -760,6 +761,7 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 			}
 			int swatch = swatchAt(event.x(), event.y());
 			if (swatch >= 0 && button == InputConstants.MOUSE_BUTTON_LEFT) {
+				UiSounds.click();
 				editor.setShade(swatch);
 				editor.setAdvanced(true);
 				return true;

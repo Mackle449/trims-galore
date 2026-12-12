@@ -271,11 +271,13 @@ public final class IconPicker {
 			return true;
 		}
 		if (onFooter(mx, my)) {
+			UiSounds.click();
 			footer.action().run();
 			return true;
 		}
 		int t = tabAt(font, mx, my);
 		if (t >= 0) {
+			UiSounds.click();
 			tab = t;
 			scroll = 0;
 			return true;
@@ -284,6 +286,7 @@ public final class IconPicker {
 		if (index >= 0) {
 			Entry entry = entries().get(index);
 			open = false;
+			UiSounds.click();
 			entry.pick().run();
 		}
 		return true;
