@@ -1,8 +1,9 @@
 # Handoff
-_Updated: 2026-12-06 - at most 45 lines; update in place, don't append._
+_Updated: 2026-12-12 - at most 45 lines; update in place, don't append._
 
 ## Goal right now
 Friends' playtest: CurseForge profile with a creative workshop world + survival world (user, 2026-11-25).
+
 ## Decisions for this phase (and why)
 - Cosmetics (user, 2026-11-10/11): every look change goes to the workbench artifact first (mockups artifact-only);
   workbench = visuals + controls, no prose; ask decisions as real questions. Pulse floor dropped (#51).
@@ -17,21 +18,20 @@ Friends' playtest: CurseForge profile with a creative workshop world + survival 
 - 2026-11-24 (user): tuner free in creative (#105); tuner/station remember work per session (#106); tuner Load =
   material icons (v220), bill slots (v221), default style None (v222). Styled dust blends only with same style.
 ## Done (newest first, keep the last few)
-- 2026-12-06 #159 tuner Load (Materials + Journal) replaces only unpinned shades, one undo, no auto-Blend; dust slot
-  still full-replaces. Workbench tuLoad still clears pins (re-update pass).
+- 2026-12-12 #160 UI sounds (user): custom clickables call client/UiSounds.click() (vanilla click; drags click once
+  on release; slots/painting/text silent); tuner Craft/Modify = loom + amethyst chime, station Write = map scribble
+  (sounds.json events in TrimsGaloreSounds, vanilla files, at the block, success only). In-game listen pending.
 - 2026-12-03 #157 pickers = IconPicker tabs Materials + Journal (station preview + tuner Load; DustLoadPlan: colored/
   tuned -> palette+style+glow(+params), special -> style+glow); JournalEntry.params optional (disk+wire, in sameLook).
   Design lists (station Load, tuner pattern) = DesignPage: vanilla page + "Journal designs" switch; icon left of button.
   Popups place by PopupPlacement (adjacent to their button, keep clear of tuner previews) except station Load (fixed).
-- 2026-12-02 #154 one 3D viewer (PreviewViewer/ViewerLayout/ArmorSets): toggle top-right 80x12 on every screen; panel
-  156 wide, gap 2, shrinks to 112 then overlays with Close. #156 IconPicker: station tabs Materials/Inventory/Journal/
-  Styles; 18 px corner buttons in the 3D well (armor left, pattern/material right; hidden with 3D off); tuner 314 wide.
 ## Next
-0. In-game-only UI awaiting the later "workbench re-update pass": #154, #156, #157, #159.
-1. Trailer v5 (docs/plans/trailer-script.md; v5 uncommitted on branch trailer-script-v4, PR #158 = v4): Blippy
-   Trance (MacLeod, CC BY 4.0), full song 48 bars @100 BPM, ~1:55 + logo; user makes 8-12 outfits; shaders on.
-   Film via desktop shortcut "Trims Galore Trailer" -> real checkout run/Launch Trailer.bat (shaders+LDL+Flashback,
-   world "Trims Galore Trailer"); don't film during a merge (after-merge build uses that checkout).
+00. Color picker drag ticks (user liked them in the workbench): SV/hue drags tick (note_block.hat, quiet, pitch
+   follows value, max 1 per 2 ticks) instead of one click on release. Workbench sfx.js to update, then worker.
+0. In-game-only UI awaiting the later "workbench re-update pass": #154, #156, #157.
+1. Trailer v4 (docs/plans/trailer-script.md, uncommitted in coordinator): 64 s, no new
+   beats, user makes 8-12 montage outfits, shaders on for all. Film: `runClient -Pshaders -Pldl` + Flashback 0.50.0 + DevAuth (real skin)
+   in gitignored run/mods. Next: pick track / bar-by-bar shot details. Kit: https://claude.ai/artifact/VbZj8Rhg3Y3KykwfPaC2xy
 2. Lunar crash (Twinkling stand + helmet; 'Jurassic splash potion'): need crash logs. Potion-reactive trims plan:
    docs/plans/potion-reactive-trims.md (uncommitted). Tell playtesters to add LambDynamicLights.
 3. #145 compat plan. Unseen under packs: Voided day/Nether/End, scale/speed/anchor. Museum tg_checklist. JEI later.
