@@ -193,7 +193,7 @@ public class MortarGameTests {
 	public void invalidContentsAreRefusedAndNothingIsConsumed(GameTestHelper helper) {
 		MortarBlockEntity mortar = place(helper);
 		ServerPlayer player = survivor(helper, 100);
-		insert(helper, player, new ItemStack(Items.GOLD_INGOT), new ItemStack(Items.BLAZE_POWDER));
+		insert(helper, player, new ItemStack(Items.BLAZE_POWDER), new ItemStack(Items.GLOW_INK_SAC));
 		for (int i = 0; i < 6; i++) {
 			use(helper, player, ItemStack.EMPTY);
 		}
