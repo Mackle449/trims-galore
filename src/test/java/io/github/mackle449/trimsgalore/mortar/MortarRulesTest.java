@@ -253,7 +253,7 @@ class MortarRulesTest {
 		assertEquals(MortarRules.STYLED_RECOLOR, refusal(dust(TrimMaterials.GOLD, magmatic, false), dust(TrimMaterials.IRON, twinkling, false), SAC, SAC));
 		assertEquals(MortarRules.SPECIAL_BLEND, refusal(special(magmatic), gold, SAC, SAC));
 		assertEquals(MortarRules.ALREADY_GLOWS, refusal(gold, dust(TrimMaterials.IRON, null, true), SAC, SAC));
-		assertEquals(MortarRules.GLOW_EXACT, refusal(gold, SAC, GEM));
+		assertEquals(MortarRules.GEM_EXACT, refusal(gold, SAC, GEM));
 		assertEquals(MortarRules.TUNED, refusal(gold, TUNED, SAC));
 	}
 
@@ -269,14 +269,12 @@ class MortarRulesTest {
 	void eachRefusalSaysWhy() {
 		assertEquals(MortarRules.EMPTY, refusal());
 		assertEquals(MortarRules.CANNOT_GRIND, refusal(material(TrimMaterials.GOLD), new Part.Other(Component.literal("Stick"))));
-		assertEquals(MortarRules.STYLE_EXACT, refusal(material(TrimMaterials.GOLD), additive(magmatic)));
 		assertEquals(MortarRules.STYLE_EXACT, refusal(additive(magmatic)));
-		assertEquals(MortarRules.STYLE_EXACT, refusal(dust(TrimMaterials.GOLD, null, false), material(TrimMaterials.IRON), additive(magmatic)));
 		assertEquals(MortarRules.STYLE_MIXED, refusal(dust(TrimMaterials.GOLD, null, false), additive(magmatic), additive(twinkling)));
-		assertEquals(MortarRules.STYLE_EXACT, refusal(dust(TrimMaterials.GOLD, null, false), additive(magmatic), GEM));
+		assertEquals(MortarRules.STYLE_EXACT, refusal(additive(magmatic), SAC));
 		assertEquals(MortarRules.SAME_STYLE, refusal(dust(TrimMaterials.GOLD, magmatic, false), additive(magmatic)));
 		assertEquals(MortarRules.GLOW_EXACT, refusal(SAC));
-		assertEquals(MortarRules.GLOW_EXACT, refusal(dust(TrimMaterials.GOLD, null, false), SAC, additive(magmatic)));
+		assertEquals(MortarRules.GEM_EXACT, refusal(special(magmatic), GEM, SAC));
 		assertEquals(MortarRules.ALREADY_GLOWS, refusal(dust(TrimMaterials.GOLD, null, true), SAC));
 		assertEquals(MortarRules.GEM_EXACT, refusal(GEM));
 		assertEquals(MortarRules.GEM_EXACT, refusal(dust(TrimMaterials.GOLD, magmatic, false), GEM, GEM));
@@ -303,6 +301,75 @@ class MortarRulesTest {
 		assertInstanceOf(Result.Ok.class, MortarRules.grind(List.of(material(TrimMaterials.GOLD)), LEVELS, 0));
 		// A refusal of the contents wins over knowledge (nothing to gate).
 		assertEquals(MortarRules.EMPTY, assertInstanceOf(Result.Refused.class, MortarRules.grind(List.of(), LEVELS, 0)).key());
+	}
+
+	@Test
+	void materialsStyleAndGlowLikePlainDust() {
+		Part gold = material(TrimMaterials.GOLD);
+		Part cream = additive(magmatic);
+		DustComposition g = DustComposition.of(TrimMaterials.GOLD);
+		check(List.of(product(1, g, magmatic, false), product(1, g, null, false)), List.of(), gold, gold, cream);
+		check(List.of(product(1, g, magmatic, false), product(1, g, null, false)), List.of(), gold, dust(TrimMaterials.GOLD, null, false), cream);
+		check(List.of(product(1, g, null, true), product(1, g, null, false)), List.of(), gold, gold, SAC);
+	}
+
+	@Test
+	void styleAndGlowOverlapInOneGrind() {
+		Part gold = material(TrimMaterials.GOLD);
+		Part cream = additive(magmatic);
+		DustComposition g = DustComposition.of(TrimMaterials.GOLD);
+		check(List.of(product(1, g, magmatic, true), product(1, g, magmatic, false), product(1, g, null, false)), List.of(),
+			gold, gold, gold, cream, cream, SAC);
+		check(List.of(product(1, g, magmatic, true), product(1, g, null, true), product(1, g, null, false)), List.of(),
+			gold, gold, gold, cream, SAC, SAC);
+		check(List.of(product(1, g, magmatic, true)), List.of(2, 4), gold, cream, cream, SAC, SAC);
+		assertEquals(MortarRules.ALREADY_GLOWS, refusal(dust(TrimMaterials.GOLD, null, true), cream, SAC));
+		List<Part> both = List.of(gold, cream, SAC);
+		assertInstanceOf(Result.Refused.class, MortarRules.grind(both, LEVELS, 9));
+		assertInstanceOf(Result.Ok.class, MortarRules.grind(both, LEVELS, 10));
+	}
+
+	@Test
+	void gemAndAdditiveMakeSpecialDustWithoutDust() {
+		Part cream = additive(magmatic);
+		check(List.of(product(1, null, magmatic, false)), List.of(), cream, GEM);
+		check(List.of(product(2, null, magmatic, false)), List.of(), cream, cream, GEM, GEM);
+		check(List.of(product(1, null, magmatic, false)), List.of(0), material(TrimMaterials.GOLD), cream, GEM);
+		check(List.of(product(1, null, magmatic, true)), List.of(), cream, GEM, SAC);
+		check(List.of(product(1, null, magmatic, true), product(1, null, magmatic, false)), List.of(), cream, cream, GEM, GEM, SAC);
+		assertEquals(MortarRules.SPECIAL_GEM, refusal(cream, cream, GEM));
+		assertEquals(MortarRules.SPECIAL_STYLE, refusal(additive(twinkling), GEM));
+		assertEquals(MortarRules.STYLE_MIXED, refusal(cream, additive(twinkling), GEM, GEM));
+		assertEquals(MortarRules.ALREADY_GLOWS, refusal(dust(TrimMaterials.GOLD, null, true), cream, GEM, SAC));
+	}
+
+	@Test
+	void specialRestyleTakesSacs() {
+		Part plain = special(slimeSpecial());
+		Holder<TrimStyle> slime = ((Part.Dust) plain).style().orElseThrow();
+		Part cream = additive(magmatic);
+		Part other = special(slime);
+		check(List.of(product(1, null, magmatic, true), product(1, null, magmatic, false)), List.of(),
+			plain, other, cream, cream, GEM, GEM, SAC);
+		check(List.of(product(1, null, magmatic, true)), List.of(1, 4, 6), plain, other, cream, GEM, GEM, SAC, SAC);
+		assertEquals(MortarRules.ALREADY_GLOWS, refusal(new Part.Dust(null, Optional.of(slime), true, false), cream, GEM, SAC));
+	}
+
+	@Test
+	void specialDustRefusals() {
+		Part plain = special(slimeSpecial());
+		Part lit = new Part.Dust(null, Optional.of(slimeSpecial()), true, false);
+		Part cream = additive(magmatic);
+		assertEquals(MortarRules.ALREADY_GLOWS, refusal(lit, SAC));
+		assertEquals(MortarRules.STYLE_MIXED, refusal(plain, cream, additive(twinkling), GEM));
+		assertEquals(MortarRules.SAME_STYLE, refusal(special(magmatic), cream, GEM));
+		assertEquals(MortarRules.STYLED_RECOLOR, refusal(plain, special(twinkling), cream, GEM, GEM));
+	}
+
+	private static void check(List<Product> products, List<Integer> leftovers, Part... parts) {
+		Result.Ok result = grind(parts);
+		assertEquals(products, result.products());
+		assertEquals(leftovers, result.leftovers());
 	}
 
 	@Test

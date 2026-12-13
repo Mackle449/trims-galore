@@ -160,14 +160,14 @@ public class StyleGameTests {
 	// ---- mixing and styling rules ----
 
 	@GameTest
-	public void anAdditiveInAMixingGridDoesNotMatch(GameTestHelper helper) {
+	public void aRawMaterialStylesDirectly(GameTestHelper helper) {
 		var level = helper.getLevel();
 		for (Item additive : new Item[] {Items.BLAZE_POWDER, Items.MAGMA_CREAM, Items.NETHER_STAR}) {
-			helper.assertFalse(Grind.matches(helper, mortarWith(new ItemStack(Items.GOLD_INGOT), new ItemStack(additive))), additive + " + gold matched");
+			helper.assertTrue(Grind.out(helper, mortarWith(new ItemStack(Items.GOLD_INGOT), new ItemStack(additive))).getCount() == 1, additive + " + gold");
 			helper.assertFalse(Grind.matches(helper, mortarWith(new ItemStack(additive))), additive + " alone matched");
 			helper.assertTrue(Grind.out(helper, mortarWith(goldDust(null), new ItemStack(additive))).getCount() == 1, additive + " + dust blended"); // that is styling
 		}
-		helper.assertTrue(Grind.out(helper, mortarWith(new ItemStack(Items.GOLD_INGOT), new ItemStack(Items.BLAZE_POWDER))).isEmpty(), "assembled with an additive");
+		assertStyle(helper, Grind.out(helper, mortarWith(new ItemStack(Items.GOLD_INGOT), new ItemStack(Items.BLAZE_POWDER))), "pulsing");
 		// Other non-parts still do not match.
 		helper.assertFalse(Grind.matches(helper, mortarWith(new ItemStack(Items.GOLD_INGOT), new ItemStack(Items.STICK))), "stick matched");
 		helper.succeed();
@@ -202,7 +202,7 @@ public class StyleGameTests {
 		helper.assertFalse(Grind.matches(helper, styleWith(goldDust(null), blaze, new ItemStack(Items.GLOWSTONE_DUST))), "two additives matched");
 		helper.assertFalse(Grind.matches(helper, styleWith(goldDust(null), blaze, new ItemStack(Items.STICK))), "extra item matched");
 		helper.assertFalse(Grind.matches(helper, styleWith(goldDust(null), new ItemStack(Items.STICK))), "non-additive matched");
-		helper.assertFalse(Grind.matches(helper, styleWith(new ItemStack(Items.GOLD_INGOT), blaze)), "raw material (not dust) matched");
+		helper.assertTrue(Grind.matches(helper, styleWith(new ItemStack(Items.GOLD_INGOT), blaze)), "raw material did not style");
 		helper.assertFalse(Grind.matches(helper, styleWith(new ItemStack(TrimsGaloreItems.TRIMMING_DUST), blaze)), "empty dust matched");
 		helper.assertTrue(Grind.out(helper, mortarWith(blaze)).isEmpty(), "assembled an invalid grid");
 		// Styling costs no shard (user, 2026-11-22): a shard is not a mortar ingredient at all.
