@@ -139,6 +139,21 @@ class DustPricingTest {
 		}
 	}
 
+	@Test
+	void oneMaterialItemCoversAGroupOfDusts() {
+		PigmentTable one = PigmentTable.of(List.of(pigment("t:red", 0xFFC02020)));
+		DustDesign design = design(flat(0xFFC02020));
+		DustTuning grouped = grouped(64);
+		assertEquals(Map.of(Identifier.parse("t:red"), 1), DustPricing.price(design, 8, one, grouped).materials());
+		assertEquals(Map.of(Identifier.parse("t:red"), 3), DustPricing.price(design, 8, one, grouped(3)).materials());
+	}
+
+	private static DustTuning grouped(int dusts) {
+		DustTuning d = DustTuning.DEFAULT;
+		return new DustTuning(d.itemsPerMaterial(), d.mixTolerance(), d.maxPigments(), d.maxCount(), d.additiveCount(), d.glowItem(),
+			d.glowCount(), d.baseItem(), d.baseCount(), d.mixLightness(), dusts);
+	}
+
 	/** A pigment whose 8 shades drift from its color toward a chroma point (no duplicate points: triples need 3 materials among the 12 nearest). */
 	private static Pigment drifting(String material, int argb, double toA, double toB) {
 		double[] lab = Oklab.fromArgb(argb);

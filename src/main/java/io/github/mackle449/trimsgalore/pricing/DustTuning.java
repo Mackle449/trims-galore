@@ -18,7 +18,7 @@ import net.minecraft.util.profiling.ProfilerFiller;
  * Every tunable number of the Dust Tuner's price, from {@code data/trimsgalore/trimsgalore/dust_tuning.json}
  * (id {@code trimsgalore:dust_tuning}; the top pack's file wins). All fields are optional; unknown (old) fields are ignored.
  *
- * @param itemsPerMaterial items of each distinct pigment material the design needs, per dust
+ * @param itemsPerMaterial items of each distinct pigment material the design needs, per group of dusts
  * @param mixTolerance     how far (OKLab chroma) a shade's mix may be from its closest one to reuse materials
  * @param maxPigments      pigment colors mixed per shade for the dust's color, 1-3 (the price mixes at most 2; 1 = no mixing)
  * @param maxCount         most dusts one craft makes
@@ -28,9 +28,22 @@ import net.minecraft.util.profiling.ProfilerFiller;
  * @param baseItem         the base cost item (stylish gem)
  * @param baseCount        of that item per craft (not per dust)
  * @param mixLightness     weight of OKLab lightness in the price's mixes (scheme C), 0-4
+ * @param dustsPerMaterialItem dusts one group holds: a craft of n dusts charges ceil(n / this) groups
  */
 public record DustTuning(int itemsPerMaterial, double mixTolerance, int maxPigments, int maxCount, int additiveCount,
-		Identifier glowItem, int glowCount, Identifier baseItem, int baseCount, double mixLightness) {
+		Identifier glowItem, int glowCount, Identifier baseItem, int baseCount, double mixLightness,
+		int dustsPerMaterialItem) {
+	/** One group per dust (the normal price). */
+	public DustTuning(int itemsPerMaterial, double mixTolerance, int maxPigments, int maxCount, int additiveCount,
+			Identifier glowItem, int glowCount, Identifier baseItem, int baseCount, double mixLightness) {
+		this(itemsPerMaterial, mixTolerance, maxPigments, maxCount, additiveCount, glowItem, glowCount, baseItem, baseCount, mixLightness, 1);
+	}
+
+	/** Items of each material a craft of {@code dusts} dusts takes. */
+	public int materialItems(int dusts) {
+		return itemsPerMaterial * Math.ceilDiv(dusts, dustsPerMaterialItem);
+	}
+
 	public static final Identifier ID = TrimsGalore.id("dust_tuning");
 	private static final Identifier FILE = TrimsGalore.id("trimsgalore/dust_tuning.json");
 
@@ -44,7 +57,8 @@ public record DustTuning(int itemsPerMaterial, double mixTolerance, int maxPigme
 		Codec.intRange(0, 64).optionalFieldOf("glow_count", 1).forGetter(DustTuning::glowCount),
 		Identifier.CODEC.optionalFieldOf("base_item", TrimsGalore.id("stylish_gem")).forGetter(DustTuning::baseItem),
 		Codec.intRange(0, 64).optionalFieldOf("base_count", 1).forGetter(DustTuning::baseCount),
-		Codec.doubleRange(0, 4).optionalFieldOf("mix_lightness", 1.0).forGetter(DustTuning::mixLightness)
+		Codec.doubleRange(0, 4).optionalFieldOf("mix_lightness", 1.0).forGetter(DustTuning::mixLightness),
+		Codec.intRange(1, 64).optionalFieldOf("dusts_per_material_item", 1).forGetter(DustTuning::dustsPerMaterialItem)
 	).apply(i, DustTuning::new));
 
 	/** What the JSON says when every field is left out (and what a server uses before the first load). */

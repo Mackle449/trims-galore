@@ -33,12 +33,14 @@ import org.jspecify.annotations.Nullable;
  * <li>Style and glow, in one grind: N colored + A additives of one style + S glow ink sacs = min(N, A) get the style
  * (replaces any) and min(N, S) glow, overlapped (styled dusts glow first) so there are as few products as possible:
  * both, style only, glow only, plain. The colored blend first; unpaired additives and sacs come back.</li>
- * <li>Special from a gem: G stylish gems + G additives of one {@code special} style = G special dusts; no dust needed,
- * colored parts come back unchanged, sacs light the first min(G, S). Also: exactly 1 colored dust already of a
- * special style + 1 gem = special dust of that style.</li>
- * <li>Special restyle: special dusts + additives of one {@code special} style + 1 stylish gem per special dust (user
- * 2026-11-22); they never blend, so each keeps its glow; sacs light the restyled ones first; unpaired dusts,
- * additives, gems and sacs come back. Special dusts + sacs only = min of both glow, in their own styles.</li>
+ * <li>N = {@code dusts_per_gem} ({@link MortarTuning}, 1 by default); k dusts take need(k) = ceil(k / N) gems.</li>
+ * <li>Special from a gem: A additives of one {@code special} style + need(A) stylish gems = A special dusts; no dust
+ * needed, colored parts come back unchanged, sacs light the first min(A, S). Also: D colored dusts already of one
+ * special style + need(D) gems = D special dusts of it, each keeping its glow (N = 1: exactly 1 dust + 1 gem).</li>
+ * <li>Special restyle: D special dusts + additives of one {@code special} style + need(D) stylish gems (user
+ * 2026-11-22); they never blend, so each keeps its glow; sacs light the restyled ones first; need(restyled) gems are
+ * used; unpaired dusts, additives, gems and sacs come back. Special dusts + sacs only = min of both glow, in their
+ * own styles.</li>
  * </ul>
  * Bowl to refusal key, checked in this order:
  * <pre>
@@ -49,17 +51,18 @@ import org.jspecify.annotations.Nullable;
  *                                         any colored            SPECIAL_BLEND
  * special dust, additives: two styles                            STYLE_MIXED
  *                          any colored                           SPECIAL_BLEND
- *                          gems != special dusts                 SPECIAL_GEM
+ *                          gems != need(special dusts)           SPECIAL_GEM
  *                          style not special                     SPECIAL_STYLE
  *                          a dust already has it                 SAME_STYLE
  *                          mixed old styles                      STYLED_RECOLOR
  *                          sacs and a glowing dust               ALREADY_GLOWS
  * gems + additives, no special dust: two styles                  STYLE_MIXED
  *                                    style not special           SPECIAL_STYLE
- *                                    gems != additives           SPECIAL_GEM
+ *                                    gems != need(additives)     SPECIAL_GEM
  *                                    sacs and a glowing dust     ALREADY_GLOWS
- * gems, no additive: not exactly 1 dust + 1 gem                  GEM_EXACT
- *                    dust not colored in a special style         GEM_STYLE
+ * gems, no additive: not only D >= 1 dusts and need(D) gems      GEM_EXACT (N = 1: not exactly 1 + 1)
+ *                    a dust tuned                                TUNED
+ *                    not all colored in one special style        GEM_STYLE
  * additives, nothing colored                                     STYLE_EXACT
  * sacs, nothing colored                                          GLOW_EXACT
  * colored with additives/sacs: two styles                        STYLE_MIXED
@@ -218,9 +221,14 @@ public final class MortarRules {
 		return items * STEPS_PER_ITEM;
 	}
 
-	/** What {@code parts} grind into for a player of {@code knowledge} under {@code levels}. */
+	/** What {@code parts} grind into for a player of {@code knowledge} under {@code levels}, 1 gem per special dust. */
 	public static Result grind(List<Part> parts, KnowledgeLevels levels, int knowledge) {
-		Result result = grind(parts);
+		return grind(parts, levels, knowledge, 1);
+	}
+
+	/** As above, with one gem covering {@code dustsPerGem} special dusts. */
+	public static Result grind(List<Part> parts, KnowledgeLevels levels, int knowledge, int dustsPerGem) {
+		Result result = grind(parts, dustsPerGem);
 		if (result instanceof Result.Ok ok) {
 			int needed = ok.products().stream().mapToInt(product -> product.level(levels)).max().orElse(0);
 			if (knowledge < needed) {
@@ -230,8 +238,13 @@ public final class MortarRules {
 		return result;
 	}
 
-	/** What {@code parts} grind into, ignoring knowledge. */
-	public static Result grind(List<Part> bowl) {
+	/** What {@code parts} grind into, ignoring knowledge, 1 gem per special dust. */
+	public static Result grind(List<Part> parts) {
+		return grind(parts, 1);
+	}
+
+	/** As above, with one gem covering {@code dustsPerGem} special dusts. */
+	public static Result grind(List<Part> bowl, int dustsPerGem) {
 		if (bowl.isEmpty()) {
 			return Result.refused(EMPTY);
 		}
@@ -264,15 +277,15 @@ public final class MortarRules {
 				return Result.refused(STYLE_MIXED);
 			}
 			if (special) {
-				return restyleSpecial(parts, dusts, style, additives.size(), gems, sacs);
+				return restyleSpecial(parts, dusts, style, additives.size(), gems, sacs, dustsPerGem);
 			}
 			if (gems > 0) {
-				return gemStyle(parts, dusts, style, additives.size(), gems, sacs);
+				return gemStyle(parts, dusts, style, additives.size(), gems, sacs, dustsPerGem);
 			}
 			return dusts.isEmpty() ? Result.refused(STYLE_EXACT) : mix(parts, dusts, style, additives.size(), sacs);
 		}
 		if (gems > 0) {
-			return special(parts.size(), gems, dusts);
+			return special(parts.size(), gems, dusts, dustsPerGem);
 		}
 		if (sacs > 0) {
 			if (special) {
@@ -309,31 +322,32 @@ public final class MortarRules {
 		return new Result.Ok(products, leftovers(parts, dusts.size(), styled, 0, glowing));
 	}
 
-	/** Gems and additives, no special dust in the bowl: one special dust per pair; colored parts come back. */
-	private static Result gemStyle(List<Part> parts, List<Part.Dust> dusts, Holder<TrimStyle> style, int additives, int gems, int sacs) {
+	/** Gems and additives, no special dust in the bowl: one special dust per additive; colored parts come back. */
+	private static Result gemStyle(List<Part> parts, List<Part.Dust> dusts, Holder<TrimStyle> style, int additives, int gems, int sacs, int dustsPerGem) {
 		if (!style.value().special()) {
 			return Result.refused(SPECIAL_STYLE);
 		}
-		if (gems != additives) {
+		if (gems != Math.ceilDiv(additives, dustsPerGem)) {
 			return Result.refused(SPECIAL_GEM);
 		}
 		if (sacs > 0 && dusts.stream().anyMatch(Part.Dust::glow)) {
 			return Result.refused(ALREADY_GLOWS);
 		}
-		int glowing = Math.min(gems, sacs);
+		int glowing = Math.min(additives, sacs);
 		List<Product> products = new ArrayList<>();
 		add(products, glowing, null, Optional.of(style), true);
-		add(products, gems - glowing, null, Optional.of(style), false);
+		add(products, additives - glowing, null, Optional.of(style), false);
 		return new Result.Ok(products, leftovers(parts, 0, additives, gems, glowing));
 	}
 
 	/** Styles the first special dusts (glowing and not stay apart), lighting them first; every unused item comes back. */
-	private static Result restyleSpecial(List<Part> parts, List<Part.Dust> dusts, Holder<TrimStyle> style, int additives, int gems, int sacs) {
+	private static Result restyleSpecial(List<Part> parts, List<Part.Dust> dusts, Holder<TrimStyle> style, int additives, int gems, int sacs,
+			int dustsPerGem) {
 		if (!dusts.stream().allMatch(Part.Dust::special)) {
 			return Result.refused(SPECIAL_BLEND);
 		}
-		// Every special dust costs its own gem (so one gem does not unlock every special look).
-		if (gems != dusts.size()) {
+		// Gems are asked for every special dust in the bowl, paired or not.
+		if (gems != Math.ceilDiv(dusts.size(), dustsPerGem)) {
 			return Result.refused(SPECIAL_GEM);
 		}
 		if (!style.value().special()) {
@@ -357,7 +371,7 @@ public final class MortarRules {
 		}
 		List<Product> products = new ArrayList<>();
 		byGlow.forEach((glow, count) -> products.add(new Product(count, null, Optional.of(style), glow)));
-		return new Result.Ok(products, leftovers(parts, pairs, pairs, pairs, lit));
+		return new Result.Ok(products, leftovers(parts, pairs, pairs, Math.ceilDiv(pairs, dustsPerGem), lit));
 	}
 
 	/** Special dusts and sacs only: the first ones glow, each in its own style. */
@@ -427,18 +441,25 @@ public final class MortarRules {
 		return a.isPresent() ? b.isPresent() && TrimStyles.same(a.get(), b.get()) : b.isEmpty();
 	}
 
-	private static Result special(int size, int gems, List<Part.Dust> dusts) {
-		if (gems != 1 || dusts.size() != 1 || size != 2) {
+	/** Gems, no additive: colored dusts of one special style become special dust. */
+	private static Result special(int size, int gems, List<Part.Dust> dusts, int dustsPerGem) {
+		// At 1 dust per gem this stays one dust a grind.
+		if (dusts.isEmpty() || size != dusts.size() + gems || gems != Math.ceilDiv(dusts.size(), dustsPerGem)
+				|| dustsPerGem == 1 && dusts.size() != 1) {
 			return Result.refused(GEM_EXACT);
 		}
-		Part.Dust dust = dusts.getFirst();
-		if (dust.tuned()) {
+		if (dusts.stream().anyMatch(Part.Dust::tuned)) {
 			return Result.refused(TUNED);
 		}
-		if (dust.composition() == null || dust.style().isEmpty() || !dust.style().get().value().special()) {
+		if (!dusts.stream().allMatch(dust -> dust.composition() != null && dust.style().isPresent() && dust.style().get().value().special()
+				&& sameStyle(dusts.getFirst().style(), dust.style()))) {
 			return Result.refused(GEM_STYLE);
 		}
-		return ok(1, null, dust.style(), dust.glow());
+		Map<Boolean, Integer> byGlow = new LinkedHashMap<>();
+		dusts.forEach(dust -> byGlow.merge(dust.glow(), 1, Integer::sum));
+		List<Product> products = new ArrayList<>();
+		byGlow.forEach((glow, count) -> products.add(new Product(count, null, dusts.getFirst().style(), glow)));
+		return new Result.Ok(products, List.of());
 	}
 
 	private static Result blend(List<Part> parts) {

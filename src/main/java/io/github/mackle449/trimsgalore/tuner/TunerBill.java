@@ -87,7 +87,7 @@ public final class TunerBill {
 		boolean special = TunedDust.isSpecial(dust); // stays special: its palette is the preset, no materials
 		for (Identifier material : special ? Set.<Identifier>of() : newBill.materials().keySet()) {
 			if (!had.contains(material)) {
-				rows.add(material(material, tuning.itemsPerMaterial() * n));
+				rows.add(material(material, tuning.materialItems(n)));
 			}
 		}
 		TrimStyleComponent old = dust.get(TrimsGaloreComponents.STYLE);

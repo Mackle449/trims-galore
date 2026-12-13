@@ -21,7 +21,7 @@ import net.minecraft.resources.Identifier;
  * {@link DustTuning#mixTolerance()} of the best distance stay. The <b>color</b> uses the older chroma-only candidates
  * (also every triangle of the 12 nearest points containing the shade's (a, b)). {@code pickMixes}
  * then picks one per shade so the design needs as few distinct materials as possible. The bill is
- * {@link DustTuning#itemsPerMaterial()} x count of each material any pick uses, plus the style's additive, glow ink
+ * {@link DustTuning#materialItems} of each material any pick uses, plus the style's additive, glow ink
  * and one base item (stylish gem) per craft.
  *
  * <p>The color the dust gets never depends on the tolerance: a shade the closest mix reaches keeps its design color,
@@ -94,7 +94,7 @@ public final class DustPricing {
 		Map<Identifier, Integer> items = new TreeMap<>();
 		for (int m = 0; m < used.length; m++) {
 			if (used[m]) {
-				items.put(points.materials.get(m), tuning.itemsPerMaterial() * count);
+				items.put(points.materials.get(m), tuning.materialItems(count));
 			}
 		}
 		return new DustBill(items,
