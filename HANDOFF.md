@@ -18,14 +18,14 @@ Friends' playtest: CurseForge profile with a creative workshop world + survival 
 - 2026-11-24 (user): tuner free in creative (#105); tuner/station remember work per session (#106); tuner Load =
   material icons (v220), bill slots (v221), default style None (v222). Styled dust blends only with same style.
 ## Done (newest first, keep the last few)
+- 2026-12-12 #162 mortar (user): raw materials count as colored dust for style/glow (min(N,M) pairing); style + glow
+  in one grind (styled glow first); G special additives + G gems = G special dusts (colored parts come back). Refusal
+  table in MortarRules Javadoc; new strings unseen in game. #163 open: tuned dust keeps exact tuner colors (user
+  2026-12-12, bill unchanged; supersedes "approximate craft"); then update workbench (still approximates).
 - 2026-12-12 #160 UI sounds (user): custom clickables call client/UiSounds.click() (vanilla click; drags click once
   on release; slots/painting/text silent); tuner Craft/Modify = loom + amethyst chime, station Write = map scribble
   (sounds.json events in TrimsGaloreSounds, vanilla files, at the block, success only). #161: color SV/hue tick
   while dragged (UiSounds.tick: note_block.hat 0.25, pitch 1.6 top..0.8 bottom, <=1/100 ms). In-game listen pending.
-- 2026-12-03 #157 pickers = IconPicker tabs Materials + Journal (station preview + tuner Load; DustLoadPlan: colored/
-  tuned -> palette+style+glow(+params), special -> style+glow); JournalEntry.params optional (disk+wire, in sameLook).
-  Design lists (station Load, tuner pattern) = DesignPage: vanilla page + "Journal designs" switch; icon left of button.
-  Popups place by PopupPlacement (adjacent to their button, keep clear of tuner previews) except station Load (fixed).
 ## Next
 0. In-game-only UI awaiting the later "workbench re-update pass": #154, #156, #157.
 1. Trailer v4 (docs/plans/trailer-script.md, uncommitted in coordinator): 64 s, no new
