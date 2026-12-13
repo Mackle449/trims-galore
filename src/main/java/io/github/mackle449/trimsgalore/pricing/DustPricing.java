@@ -12,27 +12,22 @@ import net.minecraft.resources.Identifier;
 /**
  * The Dust Tuner's price: pure and deterministic (same design, count, pigments and tuning = same bill), so the
  * server prices a craft itself and the client previews with the same function. A port of the workbench's
- * {@code plMix3} (price, scheme C) / {@code mixCands} (color) / {@code plPick} (pinned by JUnit fixtures from a node script).
+ * {@code plMix3} (price, scheme C) / {@code plPick} (pinned by JUnit fixtures from a node script).
  *
  * <p>Every (material, shade) of the {@link PigmentTable} is a point in OKLab chroma (a, b), ordered by material id
  * ({@code namespace:path} text, as the workbench) then shade; none is dropped. The <b>price</b> of a design shade
  * (scheme C) is a mix of 1-2 points in full OKLab, lightness weighted by {@link DustTuning#mixLightness()}: every single
  * point and every pair whose projection falls strictly inside its segment; those within
- * {@link DustTuning#mixTolerance()} of the best distance stay. The <b>color</b> uses the older chroma-only candidates
- * (also every triangle of the 12 nearest points containing the shade's (a, b)). {@code pickMixes}
+ * {@link DustTuning#mixTolerance()} of the best distance stay. {@code pickMixes}
  * then picks one per shade so the design needs as few distinct materials as possible. The bill is
  * {@link DustTuning#itemsPerMaterial()} x count of each material any pick uses, plus the style's additive, glow ink
  * and one base item (stylish gem) per craft.
  *
- * <p>The color the dust gets never depends on the tolerance: a shade the closest mix reaches keeps its design color,
- * else it takes the closest mix's chroma at its own lightness ({@link DustBill#approximated()}).
+ * <p>The price never changes a color: the dust keeps the design's shades, even ones no mix reaches.
  */
 public final class DustPricing {
-	/** A chroma distance below this counts as reached exactly (the design's own color is kept). */
-	private static final double REACHED = 1e-4;
 	/** Pick keys equal within this are ties (the workbench's 1e-9). */
 	private static final double KEY_EPS = 1e-9;
-	private static final int NEAREST = 12;
 
 	private DustPricing() {
 	}
@@ -57,20 +52,8 @@ public final class DustPricing {
 			throw new IllegalStateException("No pigments are loaded");
 		}
 		List<List<Cand>> perShade = new ArrayList<>(design.shades().size());
-		List<Cand> closest = new ArrayList<>(design.shades().size());
-		List<double[]> labs = new ArrayList<>(design.shades().size());
 		for (int argb : design.shades()) {
-			double[] lab = Oklab.fromArgb(argb);
-			labs.add(lab);
-			List<Cand> all = candidates(points, lab[1], lab[2], tuning);
-			perShade.add(priceCandidates(points, lab, tuning));
-			Cand best = all.get(0);
-			for (Cand c : all) {
-				if (c.d < best.d - KEY_EPS) {
-					best = c;
-				}
-			}
-			closest.add(best);
+			perShade.add(priceCandidates(points, Oklab.fromArgb(argb), tuning));
 		}
 		List<Cand> picks = pickMixes(perShade, points.materials.size());
 
@@ -86,11 +69,6 @@ public final class DustPricing {
 				used[m] = true;
 			}
 		}
-		List<Integer> approximated = new ArrayList<>(labs.size());
-		for (int s = 0; s < labs.size(); s++) {
-			Cand c = closest.get(s);
-			approximated.add(c.d < REACHED ? design.shades().get(s) : Oklab.toArgb(labs.get(s)[0], c.a, c.b));
-		}
 		Map<Identifier, Integer> items = new TreeMap<>();
 		for (int m = 0; m < used.length; m++) {
 			if (used[m]) {
@@ -101,7 +79,6 @@ public final class DustPricing {
 			design.style().isPresent() ? tuning.additiveCount() * count : 0,
 			design.glow() ? tuning.glowCount() * count : 0,
 			tuning.baseCount(),
-			approximated,
 			fractions);
 	}
 
@@ -137,27 +114,17 @@ public final class DustPricing {
 		}
 	}
 
-	/** A mix of 1-3 points: its distance to the target, the point weights and the distinct materials it uses. */
+	/** A mix of 1-2 points: its distance to the target, the point weights and the distinct materials it uses. */
 	private static final class Cand {
 		final double d;
 		final int[] pts;
 		final double[] w;
 		final int[] mats;
-		final double a;
-		final double b;
 
 		Cand(Points p, double d, int[] pts, double[] w) {
 			this.d = d;
 			this.pts = pts;
 			this.w = w;
-			double sa = 0;
-			double sb = 0;
-			for (int k = 0; k < pts.length; k++) {
-				sa += w[k] * p.a[pts[k]];
-				sb += w[k] * p.b[pts[k]];
-			}
-			a = sa;
-			b = sb;
 			mats = Arrays.stream(pts).map(i -> p.material[i]).distinct().sorted().toArray();
 		}
 	}
@@ -165,7 +132,7 @@ public final class DustPricing {
 	/**
 	 * The price's candidates (scheme C "mix + lightness"): singles and pairs (projection strictly inside) in full OKLab
 	 * with lightness scaled by sqrt({@link DustTuning#mixLightness()}), no triples, within the tolerance of the best.
-	 * {@code Cand.d} is the distance in that space; the dust's color never uses these.
+	 * {@code Cand.d} is the distance in that space.
 	 */
 	private static List<Cand> priceCandidates(Points p, double[] lab, DustTuning tuning) {
 		int n = p.size;
@@ -220,65 +187,6 @@ public final class DustPricing {
 			}
 		}
 		return kept;
-	}
-
-	/** Singles, pairs (projection strictly inside) and triples (12 nearest points) within the tolerance of the best. */
-	private static List<Cand> candidates(Points p, double ta, double tb, DustTuning tuning) {
-		int n = p.size;
-		double[] dist = new double[n];
-		for (int i = 0; i < n; i++) {
-			dist[i] = Math.hypot(ta - p.a[i], tb - p.b[i]);
-		}
-		List<Cand> all = new ArrayList<>();
-		for (int i = 0; i < n; i++) {
-			all.add(new Cand(p, dist[i], new int[] {i}, new double[] {1}));
-		}
-		if (tuning.maxPigments() >= 2) {
-			for (int i = 0; i < n; i++) {
-				for (int j = i + 1; j < n; j++) {
-					double ex = p.a[j] - p.a[i];
-					double ey = p.b[j] - p.b[i];
-					double l2 = ex * ex + ey * ey;
-					if (l2 < 1e-12) {
-						continue;
-					}
-					double u = ((ta - p.a[i]) * ex + (tb - p.b[i]) * ey) / l2;
-					if (u <= 0 || u >= 1) {
-						continue;
-					}
-					all.add(new Cand(p, Math.hypot(ta - p.a[i] - u * ex, tb - p.b[i] - u * ey), new int[] {i, j}, new double[] {1 - u, u}));
-				}
-			}
-		}
-		if (tuning.maxPigments() >= 3) {
-			Integer[] order = new Integer[n];
-			Arrays.setAll(order, i -> i);
-			Arrays.sort(order, (x, y) -> Double.compare(dist[x], dist[y])); // stable: ties keep index order
-			int[] near = new int[Math.min(NEAREST, n)];
-			for (int i = 0; i < near.length; i++) {
-				near[i] = order[i];
-			}
-			for (int x = 0; x < near.length; x++) {
-				for (int y = x + 1; y < near.length; y++) {
-					for (int z = y + 1; z < near.length; z++) {
-						int i = near[x];
-						int j = near[y];
-						int k = near[z];
-						double den = (p.b[j] - p.b[k]) * (p.a[i] - p.a[k]) + (p.a[k] - p.a[j]) * (p.b[i] - p.b[k]);
-						if (Math.abs(den) < 1e-12) {
-							continue;
-						}
-						double l0 = ((p.b[j] - p.b[k]) * (ta - p.a[k]) + (p.a[k] - p.a[j]) * (tb - p.b[k])) / den;
-						double l1 = ((p.b[k] - p.b[i]) * (ta - p.a[k]) + (p.a[i] - p.a[k]) * (tb - p.b[k])) / den;
-						double l2 = 1 - l0 - l1;
-						if (l0 >= 0 && l1 >= 0 && l2 >= 0) {
-							all.add(new Cand(p, 0, new int[] {i, j, k}, new double[] {l0, l1, l2}));
-						}
-					}
-				}
-			}
-		}
-		return withinTolerance(all, tuning);
 	}
 
 	/**

@@ -96,7 +96,6 @@ class DustPricingTest {
 		List<Integer> gold = palette("gold");
 		DustBill bill = price(design(gold), 1);
 		assertEquals(Map.of(id("gold"), 1), bill.materials());
-		assertEquals(gold, bill.approximated());
 		assertEquals(0, bill.additive());
 		assertEquals(0, bill.glowInk());
 		assertEquals(1, bill.base());
@@ -109,7 +108,6 @@ class DustPricingTest {
 		for (Identifier material : PigmentGeneratorTest.ALL) {
 			DustBill bill = price(design(palette(material)), 1);
 			assertEquals(Map.of(material, 1), bill.materials(), material.toString());
-			assertEquals(palette(material), bill.approximated(), material.toString());
 		}
 	}
 
@@ -132,7 +130,6 @@ class DustPricingTest {
 		int target = Oklab.toArgb(r[0] + 0.3 * (b[0] - r[0]), r[1] + 0.3 * (b[1] - r[1]), r[2] + 0.3 * (b[2] - r[2]));
 		DustBill bill = DustPricing.price(design(flat(target)), 3, two, DustTuning.DEFAULT);
 		assertEquals(Map.of(Identifier.parse("t:red"), 3, Identifier.parse("t:blue"), 3), bill.materials());
-		assertEquals(flat(target), bill.approximated(), "reachable: kept as designed");
 		for (Map<Identifier, Double> pick : bill.picks()) {
 			assertEquals(1.0, pick.values().stream().mapToDouble(Double::doubleValue).sum(), 1e-9);
 			assertEquals(0.7, pick.get(Identifier.parse("t:red")), 0.02);
@@ -151,7 +148,7 @@ class DustPricingTest {
 	}
 
 	@Test
-	void aThreeWayColorIsKeptButPricedFromAtMostTwoMaterials() {
+	void aThreeWayColorIsPricedFromAtMostTwoMaterials() {
 		double[] r = Oklab.fromArgb(0xFFD02020);
 		double[] g = Oklab.fromArgb(0xFF20A030);
 		double[] b = Oklab.fromArgb(0xFF2030D0);
@@ -162,7 +159,6 @@ class DustPricingTest {
 		int center = Oklab.toArgb(0.6, ca, cb);
 		DustBill bill = DustPricing.price(design(flat(center)), 1, three, tolerance(0));
 		assertTrue(bill.materials().size() <= 2, "the price has no triples: " + bill.materials());
-		assertEquals(flat(center), bill.approximated(), "the color rule still mixes three");
 	}
 
 	// ---- the workbench's numbers (fixtures from tools/pricing-fixtures.mjs) -------------------------------------
@@ -220,14 +216,13 @@ class DustPricingTest {
 	}
 
 	@Test
-	void theToleranceSavesAMaterialButNeverMovesAColor() throws IOException {
+	void theToleranceSavesAMaterial() throws IOException {
 		JsonObject c = fixture("tolerance saves a material");
 		List<Integer> shades = shadesOf(c);
 		DustBill with = DustPricing.price(design(shades), 1, vanilla, tolerance(0.01));
 		DustBill without = DustPricing.price(design(shades), 1, vanilla, tolerance(0));
 		assertEquals(Set.copyOf(idsOf(c.getAsJsonArray("without"))), without.materials().keySet());
 		assertTrue(with.materials().size() < without.materials().size(), with.materials() + " vs " + without.materials());
-		assertEquals(without.approximated(), with.approximated());
 	}
 
 	@Test
@@ -237,33 +232,17 @@ class DustPricingTest {
 		assertNotEquals(forward.materials(), reversed.materials(), "the same colors in the other order price differently");
 	}
 
-	// ---- unreachable colors -------------------------------------------------------------------------------
+	// ---- colors no mix reaches ---------------------------------------------------------------------------
 
 	@Test
-	void aNeonColorIsApproximatedByItsNearestReachableColor() {
-		int neon = 0xFF00FF40;
-		DustBill bill = price(design(flat(neon)), 1);
-		int approx = bill.approximated().get(0);
-		assertNotEquals(neon, approx);
-		assertEquals(flat(approx), bill.approximated(), "same shade, same answer");
-
-		double[] want = Oklab.fromArgb(neon);
-		double[] got = Oklab.fromArgb(approx);
-		assertEquals(want[0], got[0], 0.02, "keeps its lightness");
-		double distance = Math.hypot(got[1] - want[1], got[2] - want[2]);
-		assertTrue(distance > 0.01, "moved");
-		// no pigment color is nearer in chroma (the approximation is the nearest reachable point)
-		for (Pigment pigment : vanilla.pigments().values()) {
-			for (Pigment.Lab lab : pigment.shades()) {
-				assertTrue(distance <= Math.hypot(lab.a() - want[1], lab.b() - want[2]) + 0.01);
-			}
-		}
-		// and it is reachable: pricing the approximation keeps it
-		assertEquals(flat(approx), price(design(flat(approx)), 1).approximated());
+	void aVividColorNoMixReachesIsPricedAsItsNearestMix() {
+		DustBill bill = price(design(flat(0xFFFF00FF)), 1);
+		assertEquals(Map.of(id("amethyst"), 1), bill.materials());
+		assertEquals(1, bill.base());
 	}
 
 	@Test
-	void oneColorPerShadeModeSnapsToTheNearestPigmentColor() throws IOException {
+	void oneColorPerShadeModeStillPricesTheNearestPigment() throws IOException {
 		DustTuning one = new DustTuning(1, 0.01, 1, 8, 1, DustTuning.DEFAULT.glowItem(), 1, DustTuning.DEFAULT.baseItem(), 1, 1);
 		List<Integer> gold = palette("gold");
 		double[] a = Oklab.fromArgb(gold.get(3));
@@ -271,7 +250,6 @@ class DustPricingTest {
 		int between = Oklab.toArgb(0.6, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2);
 		DustBill bill = DustPricing.price(design(flat(between)), 1, vanilla, one);
 		assertEquals(Map.of(id("gold"), 1), bill.materials());
-		assertNotEquals(between, bill.approximated().get(0), "no mixing: crafted as the nearest single pigment color");
 	}
 
 	@Test
@@ -295,7 +273,6 @@ class DustPricingTest {
 			assertEquals(one.additive() * n, bill.additive());
 			assertEquals(one.glowInk() * n, bill.glowInk());
 			assertEquals(1, bill.base(), "the gem is once per craft");
-			assertEquals(one.approximated(), bill.approximated());
 			assertEquals(one.picks(), bill.picks());
 		}
 		assertThrows(IllegalArgumentException.class, () -> price(d, 0));

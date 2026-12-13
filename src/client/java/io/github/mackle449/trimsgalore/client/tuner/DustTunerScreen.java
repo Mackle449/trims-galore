@@ -730,21 +730,10 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 		return Optional.of(Component.translatable("screen.trimsgalore.tuner.status.fill"));
 	}
 
-	/** The colors the dust really gets (the price's approximation); the design's own without pigments. */
+	/** The colors the dust gets: the design's own. */
 	private TrimPalette shownPalette() {
-		DustBill b = bill();
-		// billKey covers the palette colors and everything that changes the bill: rebuild only when it does
-		if (shown == null || shownKey != billKey) {
-			shownKey = billKey;
-			shown = b == null ? TrimPalette.of(palette.colors())
-				: TrimPalette.of(b.approximated().stream().mapToInt(Integer::intValue).toArray());
-		}
-		return shown;
+		return TrimPalette.of(palette.colors());
 	}
-
-	private TrimPalette shown;
-	/** The {@link #billKey} instance {@link #shown} was built for (compared by identity: bill() swaps the string when it changes). */
-	private String shownKey;
 
 	private boolean showModify() {
 		return !menu.getSlotItem(DustTunerMenu.DUST_SLOT).isEmpty();
