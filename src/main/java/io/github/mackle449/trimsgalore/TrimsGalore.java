@@ -53,14 +53,6 @@ public class TrimsGalore implements ModInitializer {
 		TrimmedLoot.register();
 		PigmentTable.register();
 		DustTuning.register();
-		io.github.mackle449.trimsgalore.mortar.MortarTuning.register();
-		// The GameTest server enables every available pack, which would test the cheaper costs instead of the normal ones.
-		if (System.getProperty("fabric-api.gametest") == null) {
-			net.fabricmc.fabric.api.resource.v1.ResourceLoader.registerBuiltinPack(id("easier_recipes"),
-				net.fabricmc.loader.api.FabricLoader.getInstance().getModContainer(MOD_ID).orElseThrow(),
-				net.minecraft.network.chat.Component.literal("Trims Galore: Easier Recipes"),
-				net.fabricmc.fabric.api.resource.v1.pack.PackActivationType.NORMAL);
-		}
 		TrimsGaloreCommands.register();
 		LOGGER.info("Trims Galore initialized");
 	}

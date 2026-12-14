@@ -1,9 +1,11 @@
 package io.github.mackle449.trimsgalore.tuner;
 
+import io.github.mackle449.trimsgalore.EasierRecipes;
 import io.github.mackle449.trimsgalore.TrimsGalore;
 import io.github.mackle449.trimsgalore.pricing.PricingDataPayload;
 import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.gamerule.v1.GameRuleEvents;
 import net.fabricmc.fabric.api.menu.v1.ExtendedMenuType;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
@@ -59,6 +61,8 @@ public final class DustTuners {
 		});
 		ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> sendPricing(handler.getPlayer()));
 		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> DustTuner.forget(handler.getPlayer().getUUID()));
+		GameRuleEvents.changeCallback(EasierRecipes.RULE).register((value, server) ->
+			server.getPlayerList().getPlayers().forEach(DustTuners::sendPricing));
 		ServerLifecycleEvents.END_DATA_PACK_RELOAD.register((server, resourceManager, success) -> {
 			for (ServerPlayer player : server.getPlayerList().getPlayers()) {
 				sendPricing(player);
@@ -68,6 +72,6 @@ public final class DustTuners {
 
 	/** Sends the server's pigments and tuning so the screen prices exactly like the server. */
 	private static void sendPricing(ServerPlayer player) {
-		ServerPlayNetworking.send(player, PricingDataPayload.current());
+		ServerPlayNetworking.send(player, PricingDataPayload.current(player.level().getGameRules().get(EasierRecipes.RULE)));
 	}
 }

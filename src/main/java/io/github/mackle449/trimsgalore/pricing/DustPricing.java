@@ -98,7 +98,7 @@ public final class DustPricing {
 			}
 		}
 		return new DustBill(items,
-			design.style().isPresent() ? tuning.additiveCount() * count : 0,
+			design.style().isPresent() ? tuning.additiveItems(count) : 0,
 			design.glow() ? tuning.glowCount() * count : 0,
 			tuning.baseCount(),
 			approximated,

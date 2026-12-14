@@ -18,30 +18,40 @@ import net.minecraft.util.profiling.ProfilerFiller;
  * Every tunable number of the Dust Tuner's price, from {@code data/trimsgalore/trimsgalore/dust_tuning.json}
  * (id {@code trimsgalore:dust_tuning}; the top pack's file wins). All fields are optional; unknown (old) fields are ignored.
  *
- * @param itemsPerMaterial items of each distinct pigment material the design needs, per group of dusts
+ * @param itemsPerMaterial items of each distinct pigment material the design needs, per dust (per craft when {@code perCraft})
  * @param mixTolerance     how far (OKLab chroma) a shade's mix may be from its closest one to reuse materials
  * @param maxPigments      pigment colors mixed per shade for the dust's color, 1-3 (the price mixes at most 2; 1 = no mixing)
  * @param maxCount         most dusts one craft makes
- * @param additiveCount    style additive items per dust
+ * @param additiveCount    style additive items per dust (per craft when {@code perCraft})
  * @param glowItem         the glow add-on's item
  * @param glowCount        of that item per dust, when glowing
  * @param baseItem         the base cost item (stylish gem)
  * @param baseCount        of that item per craft (not per dust)
  * @param mixLightness     weight of OKLab lightness in the price's mixes (scheme C), 0-4
- * @param dustsPerMaterialItem dusts one group holds: a craft of n dusts charges ceil(n / this) groups
+ * @param perCraft         materials and additive are charged once a craft ({@code trimsgalore:easier_recipes}); not in the JSON
  */
 public record DustTuning(int itemsPerMaterial, double mixTolerance, int maxPigments, int maxCount, int additiveCount,
-		Identifier glowItem, int glowCount, Identifier baseItem, int baseCount, double mixLightness,
-		int dustsPerMaterialItem) {
-	/** One group per dust (the normal price). */
+		Identifier glowItem, int glowCount, Identifier baseItem, int baseCount, double mixLightness, boolean perCraft) {
+	/** The JSON's numbers: charged per dust. */
 	public DustTuning(int itemsPerMaterial, double mixTolerance, int maxPigments, int maxCount, int additiveCount,
 			Identifier glowItem, int glowCount, Identifier baseItem, int baseCount, double mixLightness) {
-		this(itemsPerMaterial, mixTolerance, maxPigments, maxCount, additiveCount, glowItem, glowCount, baseItem, baseCount, mixLightness, 1);
+		this(itemsPerMaterial, mixTolerance, maxPigments, maxCount, additiveCount, glowItem, glowCount, baseItem, baseCount, mixLightness, false);
+	}
+
+	/** These numbers, charged per craft if {@code perCraft}. */
+	public DustTuning withPerCraft(boolean perCraft) {
+		return new DustTuning(itemsPerMaterial, mixTolerance, maxPigments, maxCount, additiveCount, glowItem, glowCount, baseItem, baseCount,
+			mixLightness, perCraft);
 	}
 
 	/** Items of each material a craft of {@code dusts} dusts takes. */
 	public int materialItems(int dusts) {
-		return itemsPerMaterial * Math.ceilDiv(dusts, dustsPerMaterialItem);
+		return itemsPerMaterial * (perCraft ? 1 : dusts);
+	}
+
+	/** Style additive items a craft of {@code dusts} dusts takes. */
+	public int additiveItems(int dusts) {
+		return additiveCount * (perCraft ? 1 : dusts);
 	}
 
 	public static final Identifier ID = TrimsGalore.id("dust_tuning");
@@ -57,8 +67,7 @@ public record DustTuning(int itemsPerMaterial, double mixTolerance, int maxPigme
 		Codec.intRange(0, 64).optionalFieldOf("glow_count", 1).forGetter(DustTuning::glowCount),
 		Identifier.CODEC.optionalFieldOf("base_item", TrimsGalore.id("stylish_gem")).forGetter(DustTuning::baseItem),
 		Codec.intRange(0, 64).optionalFieldOf("base_count", 1).forGetter(DustTuning::baseCount),
-		Codec.doubleRange(0, 4).optionalFieldOf("mix_lightness", 1.0).forGetter(DustTuning::mixLightness),
-		Codec.intRange(1, 64).optionalFieldOf("dusts_per_material_item", 1).forGetter(DustTuning::dustsPerMaterialItem)
+		Codec.doubleRange(0, 4).optionalFieldOf("mix_lightness", 1.0).forGetter(DustTuning::mixLightness)
 	).apply(i, DustTuning::new));
 
 	/** What the JSON says when every field is left out (and what a server uses before the first load). */

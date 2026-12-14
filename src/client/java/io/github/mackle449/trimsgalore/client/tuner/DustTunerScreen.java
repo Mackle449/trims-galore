@@ -637,7 +637,7 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 			return List.of();
 		}
 		TunerSettings settings = settings();
-		String key = java.util.Arrays.toString(palette.colors()) + settings + dust + dust.getComponents() + System.identityHashCode(table);
+		String key = java.util.Arrays.toString(palette.colors()) + settings + dust + dust.getComponents() + System.identityHashCode(table) + DustTuning.synced();
 		if (!key.equals(modifyKey)) {
 			modifyKey = key;
 			DustBill one = DustPricing.price(design(), 1, table, DustTuning.synced());

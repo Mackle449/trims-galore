@@ -76,17 +76,17 @@ class MortarRulesTest {
 	}
 
 	@Test
-	void eightDustsPerGem() {
-		Part[] three = {special(twinkling), special(twinkling), special(twinkling), additive(magmatic), additive(magmatic), additive(magmatic), GEM};
-		assertEquals(3, bowl(three).product().count());
-		Result.Ok partial = bowl(special(twinkling), special(twinkling), additive(magmatic), GEM);
-		assertEquals(1, partial.product().count());
-		assertEquals(List.of(1), partial.leftovers());
+	void easierRecipesCoverABowl() {
+		Part gold = dust(TrimMaterials.GOLD, null, false);
+		Part cream = additive(magmatic);
+		assertEquals(8, bowl(gold, gold, gold, gold, gold, gold, gold, gold, cream).product().count());
+		Result.Ok spare = bowl(gold, gold, gold, cream, cream);
+		assertEquals(3, spare.product().count());
+		assertEquals(List.of(4), spare.leftovers());
+		assertEquals(8, bowl(cream, GEM).product().count());
+		assertEquals(2, bowl(special(twinkling), special(twinkling), cream, GEM).product().count());
 		Part.Dust styled = dust(TrimMaterials.GOLD, magmatic, false);
 		assertEquals(7, bowl(styled, styled, styled, styled, styled, styled, styled, GEM).product().count());
-		assertEquals(3, bowl(additive(magmatic), additive(magmatic), additive(magmatic), GEM).product().count());
-		assertEquals(MortarRules.SPECIAL_GEM, assertInstanceOf(Result.Refused.class, MortarRules.grind(
-			List.of(additive(magmatic), additive(magmatic), additive(magmatic), GEM, GEM), 8)).key());
 	}
 
 	private static Result.Ok bowl(Part... parts) {
