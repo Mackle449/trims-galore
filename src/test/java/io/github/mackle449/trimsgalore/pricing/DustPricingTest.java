@@ -139,6 +139,16 @@ class DustPricingTest {
 		}
 	}
 
+	@Test
+	void easierRecipesChargePerCraft() {
+		PigmentTable one = PigmentTable.of(List.of(pigment("t:red", 0xFFC02020)));
+		Holder<TrimStyle> style = Holder.direct(new TrimStyle(Ingredient.of(Items.MAGMA_CREAM), new StyleEffect.Slime(), Component.literal("S"), false));
+		DustDesign design = new DustDesign(flat(0xFFC02020), Optional.of(style), false);
+		DustBill bill = DustPricing.price(design, 8, one, DustTuning.DEFAULT.withPerCraft(true));
+		assertEquals(Map.of(Identifier.parse("t:red"), 1), bill.materials());
+		assertEquals(1, bill.additive());
+	}
+
 	/** A pigment whose 8 shades drift from its color toward a chroma point (no duplicate points: triples need 3 materials among the 12 nearest). */
 	private static Pigment drifting(String material, int argb, double toA, double toB) {
 		double[] lab = Oklab.fromArgb(argb);

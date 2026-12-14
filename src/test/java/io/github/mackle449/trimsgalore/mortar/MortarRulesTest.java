@@ -75,6 +75,24 @@ class MortarRulesTest {
 		return assertInstanceOf(Result.Ok.class, MortarRules.grind(List.of(parts))).product();
 	}
 
+	@Test
+	void easierRecipesCoverABowl() {
+		Part gold = dust(TrimMaterials.GOLD, null, false);
+		Part cream = additive(magmatic);
+		assertEquals(8, bowl(gold, gold, gold, gold, gold, gold, gold, gold, cream).product().count());
+		Result.Ok spare = bowl(gold, gold, gold, cream, cream);
+		assertEquals(3, spare.product().count());
+		assertEquals(List.of(4), spare.leftovers());
+		assertEquals(8, bowl(cream, GEM).product().count());
+		assertEquals(2, bowl(special(twinkling), special(twinkling), cream, GEM).product().count());
+		Part.Dust styled = dust(TrimMaterials.GOLD, magmatic, false);
+		assertEquals(7, bowl(styled, styled, styled, styled, styled, styled, styled, GEM).product().count());
+	}
+
+	private static Result.Ok bowl(Part... parts) {
+		return assertInstanceOf(Result.Ok.class, MortarRules.grind(List.of(parts), 8));
+	}
+
 	private static String refusal(Part... parts) {
 		return assertInstanceOf(Result.Refused.class, MortarRules.grind(List.of(parts))).key();
 	}
