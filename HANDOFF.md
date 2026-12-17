@@ -1,8 +1,8 @@
 # Handoff
-_Updated: 2026-12-12 - at most 45 lines; update in place, don't append._
+_Updated: 2026-12-16 - at most 45 lines; update in place, don't append._
 
 ## Goal right now
-Friends' playtest: CurseForge profile with a creative workshop world + survival world (user, 2026-11-25).
+First release, v0.1.0 (user, 2026-12-16); nothing published yet. Friends' playtest continues alongside.
 
 ## Decisions for this phase (and why)
 - Cosmetics (user, 2026-11-10/11): every look change goes to the workbench artifact first (mockups artifact-only);
@@ -20,19 +20,20 @@ Friends' playtest: CurseForge profile with a creative workshop world + survival 
 ## Done (newest first, keep the last few)
 - 2026-12-12 #162 mortar (user): raw materials count as colored dust for style/glow (min(N,M) pairing); style + glow
   in one grind (styled glow first); G special additives + G gems = G special dusts (colored parts come back). Refusal
-  table in MortarRules Javadoc; new strings unseen in game. #163 open: tuned dust keeps exact tuner colors (user
-  2026-12-12, bill unchanged; supersedes "approximate craft"); then update workbench (still approximates).
-- 2026-12-12 #160 UI sounds (user): custom clickables call client/UiSounds.click() (vanilla click; drags click once
-  on release; slots/painting/text silent); tuner Craft/Modify = loom + amethyst chime, station Write = map scribble
-  (sounds.json events in TrimsGaloreSounds, vanilla files, at the block, success only). #161: color SV/hue tick
-  while dragged (UiSounds.tick: note_block.hat 0.25, pitch 1.6 top..0.8 bottom, <=1/100 ms). In-game listen pending.
+  table in MortarRules Javadoc; new strings unseen in game. #163: tuned dust keeps exact tuner colors (user
+  2026-12-12, bill unchanged; supersedes "approximate craft"); workbench still approximates: update it.
+- 2026-12-13 #164 Easier Recipes (user): per-world game rule trimsgalore:easier_recipes (default off): 1 of each
+  material + additive per tuner craft; 1 additive/gem per mortar bowl of 8 (gem + additive = 8 special). Synced on
+  PricingDataPayload. In-game check dropped (user, 2026-12-16).
+- Uncommitted in coordinator: Voided icon stars jump fix; into v0.1.0 once the user sees it in game (2026-12-16).
 ## Next
+R. First release v0.1.0 (nothing published yet): checklist in workflow.md "Release"; release_cmd + asset glob tested
+   2026-12-16. #163 merged, #158 closed. Left to merge: Voided fix, workflow.md release settings;
+   then release-passes. Open: README, mod icon, private repo vs `sources` link, mod page text.
 0. In-game-only UI awaiting the later "workbench re-update pass": #154, #156, #157.
-1. Trailer v4 (docs/plans/trailer-script.md, uncommitted in coordinator): 64 s, no new
-   beats, user makes 8-12 montage outfits, shaders on for all. Film: `runClient -Pshaders -Pldl` + Flashback 0.50.0 + DevAuth (real skin)
-   in gitignored run/mods. Next: pick track / bar-by-bar shot details. Kit: https://claude.ai/artifact/VbZj8Rhg3Y3KykwfPaC2xy
-2. Lunar crash (Twinkling stand + helmet; 'Jurassic splash potion'): need crash logs. Potion-reactive trims plan:
-   docs/plans/potion-reactive-trims.md (uncommitted). Tell playtesters to add LambDynamicLights.
+1. Trailer done: trailer/claude-cut/"Trims Galore - Official Trailer.mp4" + "Trims Galore - Thumbnail.png" (trailer/ is
+   git-excluded; make_trailer.py / make_thumbnail.py re-render). User uploads. docs/plans/trailer-script.md superseded.
+2. Potion-reactive trims plan: docs/plans/potion-reactive-trims.md (uncommitted). Lunar crash solved (user, 2026-12-16).
 3. #145 compat plan. Unseen under packs: Voided day/Nether/End, scale/speed/anchor. Museum tg_checklist. JEI later.
    Workbench v224: https://claude.ai/artifact/GYzpwdBMmn2zx4cJGn34gx
 4. Voided star blend (workbench v228, awaiting OK); VoidedClientGameTest rerun; dust-icon sparkles (#133).
