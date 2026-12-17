@@ -391,7 +391,8 @@ public final class VoidedRenderer {
 		for (int i = 0; i < mesh.length; i += 3) {
 			matrix.transformPosition(mesh[i], mesh[i + 1], mesh[i + 2], p);
 			VertexConsumer vertex = consumer.addVertex(p.x, p.y, p.z);
-			VoidedGuiView.itemUv(p.x, p.y, screen);
+			// Relative to the icon's origin: vanilla reallocates animated icons' atlas slots each frame, and the slot moved the stars.
+			VoidedGuiView.itemUv(p.x - matrix.m30(), p.y - matrix.m31(), screen);
 			vertex.setUv(screen[0], screen[1]);
 		}
 	}

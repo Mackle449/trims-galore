@@ -12,10 +12,13 @@ after_merge = '.\gradlew.bat build'      # one shell command run in the real che
 after_merge_skip = ["*.md", "docs/**"] # skip after_merge when every changed file matches
 worker_model = "claude-sonnet-5-5"     # Orca workers always run Claude Code
 worker_effort = "medium"
+release_cmd = '.\gradlew.bat clean build -Pversion=%LEAN_VERSION:~1%'
+release_assets = ["build/libs/trimsgalore-*[0-9].jar"]
 safety_rules = [
   "Never commit untouched copies of Mojang/vanilla assets; textures edited from vanilla ones are allowed (user, 2026-11-17)",
   "Prefer data-driven registries and JSON over mixins; any mixin needs a one-line comment saying why",
   "Gradle runs and GameTests have timeouts; never leave a runClient/runServer process running",
+  "Never weaken, skip or delete a failing test to get green; report it",
 ]
 ```
 
@@ -27,3 +30,16 @@ safety_rules = [
 ## After merge
 `.\gradlew.bat build` (unit tests + GameTests) runs in the real checkout after each code merge; docs-only merges skip it.
 Verified passing there on 2026-11-08.
+
+## Release
+`ship release` (lean-project skill, `ship.md`) tags, builds and creates the GitHub release; the mod sites are by hand.
+- File: `build/libs/trimsgalore-X.Y.Z.jar` from that build (not `-sources`), the same file on every platform.
+- Modrinth and CurseForge, every release (recheck against `gradle.properties` and `fabric.mod.json`):
+  - Minecraft version: 26.3 (`minecraft_version`; `depends` allows `~26.3`). Java 25.
+  - Loader: Fabric (loader 0.20.1+).
+  - Sides: required on both client and server (`environment: "*"`; adds items, blocks, menus and play packets).
+  - Dependencies: Fabric API required; LambDynamicLights optional (`suggests`, 4.13.0+).
+  - Changelog: player-facing (what changed in game), not the generated PR list.
+- First release only: create both pages (description, icon, gallery, license MIT, trailer link).
+- User: creates the pages and approves publishing. Claude: drafts the text and changelog, checks the jar
+  (name, version inside `fabric.mod.json`, not the sources jar).
