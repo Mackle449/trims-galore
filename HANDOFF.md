@@ -25,9 +25,9 @@ First release, v0.1.0 (user, 2026-12-16); nothing published yet. Friends' playte
 - 2026-12-13 #164 Easier Recipes (user): per-world game rule trimsgalore:easier_recipes (default off): 1 of each
   material + additive per tuner craft; 1 additive/gem per mortar bowl of 8 (gem + additive = 8 special). Synced on
   PricingDataPayload. In-game check dropped (user, 2026-12-16).
-- 2026-12-16 #166 README, mod icon (user: written template, transparent), journal Knowledge text fixed (unseen in game). #165 Voided icon stars keyed to icon origin (seen in game, user); release settings in workflow.md.
+- 2026-12-16 #166 README, mod icon (user: written template, transparent), journal Knowledge text fixed (unseen in game). #167 public prep: no committed Claude settings (workers may now prompt: set the mode per machine), gradlew executable, Loom 1.19.7. #165 Voided icon stars keyed to icon origin (seen in game, user); release settings in workflow.md.
 ## Next
-R. First release v0.1.0 (nothing published yet): checklist in workflow.md "Release". Next: `release-passes`, fix blockers,
+R. First release v0.1.0 (nothing published yet): checklist in workflow.md "Release". Passes rerun after #167 (2026-12-16); read them,
    user makes the repo public (user, 2026-12-16; history scanned: no secrets, no vanilla textures), `ship release`.
    Mod page text = README + trailer link (needs the user's URL) + player-facing changelog (not drafted).
 0. In-game-only UI awaiting the later "workbench re-update pass": #154, #156, #157.
