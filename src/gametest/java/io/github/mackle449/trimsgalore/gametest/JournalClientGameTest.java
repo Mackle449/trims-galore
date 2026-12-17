@@ -149,6 +149,20 @@ public class JournalClientGameTest implements FabricClientGameTest {
 		shot(context, dir, "journal_entry_copies", s -> s.goEntry("extras", "copies"));
 		shot(context, dir, "journal_chapter_tuner", s -> s.goCategory("tuner"));
 		shot(context, dir, "journal_entry_retune", s -> s.goEntry("tuner", "retune"));
+		// The Recipes chapter's mortar pages (the right-hand page of each entry), for the mod-page gallery.
+		for (String page : List.of("dust/mortar", "dust/grinding", "extras/glow", "styles/slime", "styles/pulsing", "styles/twinkling",
+			"styles/magmatic", "styles/echoing", "styles/gateway", "styles/voided")) {
+			String[] id = page.split("/");
+			context.getInput().setCursorPos(0, 0); // no hover tooltip in the picture
+			shot(context, dir, "journal_recipe_" + id[1], s -> {
+				if (!s.goEntry(id[0], id[1])) {
+					failures.add("no journal entry " + page);
+				}
+				if (id[1].equals("grinding")) {
+					s.goSpread(s.position() + 1); // its text fills two pages; the recipe follows
+				}
+			});
+		}
 		PixelImage dusts = shot(context, dir, "journal_saved_dusts", s -> s.goDusts());
 		shot(context, dir, "journal_saved_designs", s -> s.goDesigns());
 		String lastView = context.computeOnClient(mc -> {

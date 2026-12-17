@@ -985,17 +985,20 @@ public class JournalScreen extends Screen {
 		fill(c, x0, 30, 118, 1, RULE);
 		center(c, Component.translatable(r.kind().key), cx, 36, FAINT);
 		int gy = 56;
-		if (r.kind() == JournalChapters.Kind.CRAFT || r.kind() == JournalChapters.Kind.MORTAR) {
-			boolean mortar = r.kind() == JournalChapters.Kind.MORTAR;
+		int noteY = gy + 66;
+		if (r.kind() == JournalChapters.Kind.MORTAR) {
+			int n = r.inputs().size();
+			// Two different parts (dust + additive) take the entry tree's "+" shape, centred on the page.
+			boolean plus = r.plus();
+			tree(c, cx, 50, r.inputs(), plus ? cx - 23 : cx - n * 10 + 1, plus, locked);
+			fill(c, cx, 98, 1, 8, FAINT);
+			outputSlot(c, r.outputSlot(), cx - 13, 108, locked);
+			noteY = 142;
+		} else if (r.kind() == JournalChapters.Kind.CRAFT) {
 			for (int i = 0; i < 9; i++) {
-				if (!mortar || !r.inputs().get(i).options().isEmpty()) { // the bowl shows only what goes in
-					slotOrLocked(c, r.inputs().get(i), x0 + 2 + (i % 3) * 18, gy + (i / 3) * 18, false, locked);
-				}
+				slotOrLocked(c, r.inputs().get(i), x0 + 2 + (i % 3) * 18, gy + (i / 3) * 18, false, locked);
 			}
 			arrowRight(c, x0 + 62, gy + 22);
-			if (mortar) {
-				itemSlot(c, Slot.of(new ItemStack(TrimsGaloreItems.MORTAR_AND_PESTLE)), x0 + 60, gy + 38, false);
-			}
 			outputSlot(c, r.outputSlot(), x0 + 86, gy + 14, locked);
 		} else if (r.kind() == JournalChapters.Kind.SMITH) {
 			for (int i = 0; i < r.inputs().size(); i++) {
@@ -1012,9 +1015,10 @@ public class JournalScreen extends Screen {
 			slotOrLocked(c, Slot.of(r.extra()), x0 + 100, gy + 30, false, locked);
 		}
 		if (locked) {
-			center(c, Component.translatable("screen.trimsgalore.journal.knowledge", r.level()), cx, gy + 66, LOCKED);
+			center(c, Component.translatable("screen.trimsgalore.journal.knowledge", r.level()), cx, noteY, LOCKED);
 		} else {
-			r.note().ifPresent(n -> wrapCentered(c, n, cx, gy + 66, 118, MUTED));
+			int y = noteY;
+			r.note().ifPresent(n -> wrapCentered(c, n, cx, y, 118, MUTED));
 		}
 	}
 
@@ -1210,19 +1214,9 @@ public class JournalScreen extends Screen {
 		for (Identifier id : e.parts()) {
 			counts.merge(id, 1, Integer::sum);
 		}
-		int n = counts.size();
-		int x0 = cx - n * 20 / 2 + 1;
-		int i = 0;
-		for (Map.Entry<Identifier, Integer> part : counts.entrySet()) {
-			int x = x0 + i * 20;
-			Item item = BuiltInRegistries.ITEM.getValue(part.getKey());
-			itemSlot(c, Slot.of(new ItemStack(item, part.getValue())), x, y0, false);
-			fill(c, x + 9, y0 + 18, 1, 5, FAINT);
-			i++;
-		}
-		fill(c, x0 + 9, y0 + 23, (n - 1) * 20 + 1, 1, FAINT);
-		fill(c, cx, y0 + 23, 1, 7, FAINT);
-		itemSlot(c, Slot.of(new ItemStack(TrimsGaloreItems.MORTAR_AND_PESTLE)), cx - 9, y0 + 30, false);
+		List<Slot> parts = new ArrayList<>();
+		counts.forEach((id, count) -> parts.add(Slot.of(new ItemStack(BuiltInRegistries.ITEM.getValue(id), count))));
+		tree(c, cx, y0, parts, cx - parts.size() * 10 + 1, false, false);
 		Optional<ItemStack> plain = dustStack(e, false);
 		boolean styled = e.style().isPresent() || e.glow();
 		if (!styled || plain.isEmpty()) {
@@ -1233,18 +1227,31 @@ public class JournalScreen extends Screen {
 		fill(c, cx, 80, 1, 5, FAINT);
 		fill(c, 75, 85, 13, 1, FAINT);
 		fill(c, 75, 85, 1, 5, FAINT);
-		itemSlot(c, Slot.of(plain.get()), 66, 90, false);
-		text(c, "+", 87, 95, FAINT);
 		Slot additive = e.additive().map(id -> Slot.of(new ItemStack(BuiltInRegistries.ITEM.getValue(id)))).orElse(
 			e.style().flatMap(this::styleHolder).map(h -> new Slot(h.value().additive().items().map(ItemStack::new).toList())).orElse(Slot.EMPTY));
-		itemSlot(c, additive, 94, 90, false);
-		fill(c, 75, 108, 1, 6, FAINT);
-		fill(c, 103, 108, 1, 6, FAINT);
-		fill(c, 75, 114, 29, 1, FAINT);
-		fill(c, cx, 114, 1, 6, FAINT);
-		itemSlot(c, Slot.of(new ItemStack(TrimsGaloreItems.MORTAR_AND_PESTLE)), cx - 9, 120, false);
+		tree(c, cx, 90, List.of(Slot.of(plain.get()), additive), cx - 21, true, false);
 		fill(c, cx, 138, 1, 6, FAINT);
 		dustPreview(c, e, cx - 16, 146, 32);
+	}
+
+	/**
+	 * One mortar step of a crafting tree: the part slots from {@code left}, lines joining them, the mortar centred on
+	 * {@code cx}. It ends at {@code y0 + 48}; the caller draws what comes out. {@code plus} is the dust + additive shape.
+	 */
+	private void tree(Ctx c, int cx, int y0, List<Slot> parts, int left, boolean plus, boolean locked) {
+		int pitch = plus ? 28 : 20;
+		int bus = y0 + (plus ? 24 : 23);
+		for (int i = 0; i < parts.size(); i++) {
+			int x = left + i * pitch;
+			slotOrLocked(c, parts.get(i), x, y0, false, locked);
+			fill(c, x + 9, y0 + 18, 1, bus - y0 - 18, FAINT);
+		}
+		if (plus) {
+			text(c, "+", left + 21, y0 + 5, FAINT);
+		}
+		fill(c, left + 9, bus, (parts.size() - 1) * pitch + 1, 1, FAINT);
+		fill(c, cx, bus, 1, y0 + 30 - bus, FAINT);
+		itemSlot(c, Slot.of(new ItemStack(TrimsGaloreItems.MORTAR_AND_PESTLE)), cx - 9, y0 + 30, false);
 	}
 
 	/**
