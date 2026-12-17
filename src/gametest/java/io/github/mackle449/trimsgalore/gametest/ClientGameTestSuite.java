@@ -41,6 +41,7 @@ public final class ClientGameTestSuite {
 	public static final FabricClientGameTest READABILITY = guard(new ReadabilityClientGameTest());
 	public static final FabricClientGameTest REDUCE_EFFECTS = guard(new ReduceEffectsClientGameTest());
 	public static final FabricClientGameTest PERF = guard(new PerfClientGameTest());
+	public static final FabricClientGameTest GALLERY = guard(new GalleryClientGameTest());
 
 	/** Runs only (and alone) under {@code -Pshaders}, which loads Iris and names the shader pack. */
 	public static final FabricClientGameTest SHADER_GLOW = guard(new ShaderGlowClientGameTest());
