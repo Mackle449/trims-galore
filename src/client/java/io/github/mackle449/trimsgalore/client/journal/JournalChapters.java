@@ -65,7 +65,7 @@ final class JournalChapters {
 	}
 
 	/**
-	 * A recipe page: a 3x3 grid for crafting (nine slots), or three slots for smithing. {@code outputCycle}, when not
+	 * A recipe page: a 3x3 grid for crafting (nine slots), three slots for smithing, or what goes into the mortar. {@code outputCycle}, when not
 	 * empty, replaces {@code output} with alternatives cycled in step with the input slots (one recipe page for many recipes).
 	 */
 	record Recipe(Component title, Kind kind, List<Slot> inputs, ItemStack output, int level, Optional<Component> note, ItemStack extra,
@@ -76,6 +76,11 @@ final class JournalChapters {
 
 		Recipe(Component title, Kind kind, List<Slot> inputs, ItemStack output, int level, Optional<Component> note, ItemStack extra) {
 			this(title, kind, inputs, output, level, note, extra, List.of());
+		}
+
+		/** A mortar recipe of dust + additive (drawn with a "+"), not of raw parts. */
+		boolean plus() {
+			return kind == Kind.MORTAR && inputs.getFirst().options().stream().anyMatch(s -> s.is(TrimsGaloreItems.TRIMMING_DUST));
 		}
 
 		Slot outputSlot() {
@@ -255,17 +260,17 @@ final class JournalChapters {
 		}
 
 		Recipe mortar() {
-			Slot k = tag(TrimsGalore.MOD_ID + ":mortar_stone", Items.DEEPSLATE, Items.COBBLED_DEEPSLATE, Items.COBBLESTONE, Items.BLACKSTONE);
+			Slot k = item(Items.DEEPSLATE); // the recipe takes any #trimsgalore:mortar_stone; the page shows one, for a clean picture
 			return new Recipe(title("mortar"), Kind.CRAFT, grid(Slot.EMPTY, item(Items.FLINT), Slot.EMPTY, k, item(Items.BOWL), k, k, k, k),
 				new ItemStack(TrimsGaloreItems.MORTAR_AND_PESTLE), 0, Optional.empty());
 		}
 
 		Recipe blend() {
 			Map<ResourceKey<TrimMaterial>, Integer> weights = new LinkedHashMap<>();
-			weights.put(TrimMaterials.GOLD, DustComposition.TOTAL / 3);
-			weights.put(TrimMaterials.REDSTONE, DustComposition.TOTAL - DustComposition.TOTAL / 3);
+			weights.put(TrimMaterials.DIAMOND, DustComposition.TOTAL / 3);
+			weights.put(TrimMaterials.AMETHYST, DustComposition.TOTAL - DustComposition.TOTAL / 3);
 			ItemStack out = dust(DustComposition.create(weights).getOrThrow(), null, false).copyWithCount(3);
-			return new Recipe(title("dust"), Kind.MORTAR, grid(item(Items.GOLD_INGOT), item(Items.REDSTONE), item(Items.REDSTONE)),
+			return new Recipe(title("dust"), Kind.MORTAR, List.of(item(Items.DIAMOND), item(new ItemStack(Items.AMETHYST_SHARD, 2))),
 				out, 0, note("dust.note"));
 		}
 
@@ -280,7 +285,7 @@ final class JournalChapters {
 		}
 
 		Recipe glow() {
-			return new Recipe(title("glow"), Kind.MORTAR, grid(item(dust(TrimMaterials.EMERALD, null, false)), item(Items.GLOW_INK_SAC)),
+			return new Recipe(title("glow"), Kind.MORTAR, List.of(item(dust(TrimMaterials.EMERALD, null, false)), item(Items.GLOW_INK_SAC)),
 				dust(TrimMaterials.EMERALD, null, true), levels.glowLevel(), Optional.empty());
 		}
 
@@ -289,7 +294,7 @@ final class JournalChapters {
 				.map(h -> new Slot(h.value().additive().items().map(ItemStack::new).toList())).orElse(Slot.EMPTY);
 			Component name = styleHolder(registries, style(style)).map(h -> h.value().description()).orElse(Component.literal(style));
 			return new Recipe(Component.translatable(PREFIX + "style", name), Kind.MORTAR,
-				grid(item(dust(material, null, false)), additive),
+				List.of(item(dust(material, null, false)), additive),
 				dust(material, style, false), levels.styleLevel(), note("style.note"));
 		}
 
