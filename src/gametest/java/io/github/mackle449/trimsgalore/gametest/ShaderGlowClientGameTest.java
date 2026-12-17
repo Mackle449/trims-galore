@@ -497,7 +497,7 @@ public class ShaderGlowClientGameTest implements FabricClientGameTest {
 		});
 	}
 
-	private static void installPack(ClientGameTestContext context) {
+	static void installPack(ClientGameTestContext context) {
 		Path source = Path.of(System.getProperty(PACK_PROPERTY));
 		context.runOnClient(mc -> {
 			try {
@@ -513,7 +513,7 @@ public class ShaderGlowClientGameTest implements FabricClientGameTest {
 	}
 
 	/** Iris's public API: switches shaders on or off and reloads. Render thread. */
-	private static void setShaders(boolean on) {
+	static void setShaders(boolean on) {
 		try {
 			Class<?> api = Class.forName("net.irisshaders.iris.api.v0.IrisApi");
 			Object config = api.getMethod("getConfig").invoke(api.getMethod("getInstance").invoke(null));

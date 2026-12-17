@@ -1,5 +1,25 @@
 package io.github.mackle449.trimsgalore.gametest;
 
+import com.mojang.blaze3d.platform.NativeImage;
+import io.github.mackle449.trimsgalore.client.journal.JournalScreen;
+import io.github.mackle449.trimsgalore.client.render.IrisCompat;
+import io.github.mackle449.trimsgalore.client.render.LavaAnimations;
+import io.github.mackle449.trimsgalore.client.render.SpecialPresets;
+import io.github.mackle449.trimsgalore.client.render.StyleRenderer;
+import io.github.mackle449.trimsgalore.client.render.echoing.EchoingTrims;
+import io.github.mackle449.trimsgalore.item.TrimmingJournalItem;
+import java.io.IOException;
+import java.io.InputStream;
+import java.lang.reflect.Field;
+import java.nio.file.Files;
+import net.minecraft.client.CloudStatus;
+import net.minecraft.client.GraphicsPreset;
+import net.minecraft.client.Minecraft;
+import net.minecraft.resources.Identifier;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.level.block.LightBlock;
 import io.github.mackle449.trimsgalore.TrimsGalore;
 import io.github.mackle449.trimsgalore.client.station.TrimmingStationScreen;
 import io.github.mackle449.trimsgalore.client.station.VanillaDesigns;
@@ -47,30 +67,40 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Clean captures for the mod page gallery (no assertions beyond the screens opening): the station and tuner screens,
- * and 40-frame sequences (2 ticks = 100 ms apart) of one armor stand per style, plain dust and special dust.
- * Written to {@code build/run/clientGameTest/gallery}. Local only.
+ * Captures for the mod page gallery, run by {@code ./gradlew runClientGameTest -Pshaders} with the look of the real game
+ * (Complementary Reimagined, player video settings, a dim room): the station and tuner screens, one close armor stand
+ * per style (plain and special dust) over one loop of its animation, and each style's journal recipe page likewise.
+ * The style clock is pinned to one tick per frame (50 ms, 20 fps) and the world advances one tick with it (Voided's
+ * stars follow game time). Written to {@code build/run/clientGameTest/gallery}. Local only.
  */
 public class GalleryClientGameTest implements FabricClientGameTest {
 	private static final int WINDOW_W = 1920;
 	private static final int WINDOW_H = 1080;
+	private static final int STAND_W = 800;
+	private static final int STAND_H = 1000;
 	private static final int GUI_SCALE = 4;
-	private static final int FRAMES = 40;
-	/** Narrow FOV, camera far back: little perspective distortion between the rows. */
+	/** Narrow FOV, camera back: little perspective distortion. Visible height at the stand is 2.3 blocks. */
 	private static final int FOV = 30;
-	private static final double DISTANCE = 11.8;
+	private static final double DISTANCE = 4.3;
+	/** Loop for styles that never repeat (Twinkling, Voided) or are driven by sounds (Echoing): 4 s. */
+	private static final int NO_PERIOD = 80;
+	/** Mean luminance of the iron chest in the user's own screenshot of a lit room. */
+	private static final double REFERENCE_IRON = 81;
 
-	private record Look(String style, String name, ResourceKey<TrimMaterial> material) {
+	private record Look(String style, ResourceKey<TrimMaterial> material) {
 	}
 
 	private static final List<Look> LOOKS = List.of(
-		new Look("slime", "Oozing", TrimMaterials.EMERALD),
-		new Look("pulsing", "Pulsing", TrimMaterials.GOLD),
-		new Look("twinkling", "Twinkling", TrimMaterials.LAPIS),
-		new Look("magmatic", "Magmatic", TrimMaterials.REDSTONE),
-		new Look("echoing", "Echoing", TrimMaterials.AMETHYST),
-		new Look("gateway", "Gateway", TrimMaterials.DIAMOND),
-		new Look("voided", "Voided", TrimMaterials.DIAMOND));
+		new Look("slime", TrimMaterials.EMERALD),
+		new Look("pulsing", TrimMaterials.GOLD),
+		new Look("twinkling", TrimMaterials.LAPIS),
+		new Look("magmatic", TrimMaterials.REDSTONE),
+		new Look("echoing", TrimMaterials.AMETHYST),
+		new Look("gateway", TrimMaterials.DIAMOND),
+		new Look("voided", TrimMaterials.DIAMOND));
+
+	/** The next style-clock time; only moves forward. */
+	private long clock = 1000;
 
 	@Override
 	public void runTest(ClientGameTestContext context) {
@@ -80,6 +110,19 @@ public class GalleryClientGameTest implements FabricClientGameTest {
 			try {
 				context.getInput().resizeWindow(WINDOW_W, WINDOW_H);
 				context.runOnClient(mc -> {
+					System.out.println("[Gallery] test options: " + options(mc));
+					// The player's settings (run/options.txt of the real checkout).
+					mc.options.graphicsPreset().set(GraphicsPreset.FANCY);
+					mc.options.applyGraphicsPreset(GraphicsPreset.FANCY);
+					mc.options.ambientOcclusion().set(true);
+					mc.options.entityShadows().set(true);
+					mc.options.gamma().set(0.5);
+					mc.options.vignette().set(true);
+					mc.options.cloudStatus().set(CloudStatus.FANCY);
+					mc.options.renderDistance().set(16);
+					// Sounds must play for Echoing to hear them; quiet.
+					mc.options.getSoundSourceOptionInstance(SoundSource.MASTER).set(0.1);
+					System.out.println("[Gallery] used options: " + options(mc));
 					mc.options.guiScale().set(GUI_SCALE);
 					if (!mc.gui.hud.isHidden()) {
 						mc.gui.hud.toggle();
@@ -87,19 +130,36 @@ public class GalleryClientGameTest implements FabricClientGameTest {
 				});
 				context.waitTicks(10);
 				context.runOnClient(mc -> mc.resizeGui());
+				ShaderGlowClientGameTest.installPack(context);
+				context.runOnClient(mc -> ShaderGlowClientGameTest.setShaders(true));
+				context.waitTicks(100);
+				if (context.computeOnClient(mc -> IrisCompat.state()) != IrisCompat.State.PACK) {
+					throw new AssertionError("the shader pack is not in use");
+				}
 				world.getServer().runCommand("time set noon");
 				world.getServer().runCommand("weather clear");
 				station(context, world, dir);
 				tuner(context, world, dir);
-				stands(context, world, dir);
+				BlockPos room = room(context, world);
+				stands(context, world, dir, room);
+				trees(context, world, dir);
 			} finally {
+				StyleRenderer.overrideClock(null);
 				context.runOnClient(mc -> {
+					ShaderGlowClientGameTest.setShaders(false);
 					mc.options.guiScale().set(0);
 					mc.options.fov().set(fov);
 				});
 			}
 		}
 		System.out.println("[Gallery] screenshots in " + dir);
+	}
+
+	private static String options(Minecraft mc) {
+		return "preset=" + mc.options.graphicsPreset().get() + " ao=" + mc.options.ambientOcclusion().get()
+			+ " entityShadows=" + mc.options.entityShadows().get() + " gamma=" + mc.options.gamma().get()
+			+ " vignette=" + mc.options.vignette().get() + " clouds=" + mc.options.cloudStatus().get()
+			+ " renderDistance=" + mc.options.renderDistance().get();
 	}
 
 	private void station(ClientGameTestContext context, TestSingleplayerContext world, Path dir) {
@@ -138,6 +198,7 @@ public class GalleryClientGameTest implements FabricClientGameTest {
 		context.runOnClient(mc -> ((DustTunerScreen) mc.gui.screen()).tunerPalette().load(new int[] {
 			0xFFFFD0E4, 0xFFFF9CC4, 0xFFF0689E, 0xFFC84478, 0xFFC4F0B0, 0xFF84D070, 0xFF4CA044, 0xFF2C6C2C}));
 		context.clickScreenButton("3D: Off");
+		context.runOnClient(mc -> wearSilence(mc, (DustTunerScreen) mc.gui.screen()));
 		context.waitTicks(20);
 		screenShot(context, dir, "tuner");
 		close(context);
@@ -175,75 +236,227 @@ public class GalleryClientGameTest implements FabricClientGameTest {
 	/** A screen shot with the cursor parked in the corner (hovers nothing) and no toasts. */
 	private static void screenShot(ClientGameTestContext context, Path dir, String name) {
 		context.getInput().setCursorPos(2, 2);
-		context.waitTicks(10);
+		context.waitTicks(30);
 		context.runOnClient(mc -> mc.gui.toastManager().clear());
 		shot(context, dir, name);
 	}
 
-	private static void shot(ClientGameTestContext context, Path dir, String name) {
-		context.takeScreenshot(TestScreenshotOptions.of(name).disableCounterPrefix().withDestinationDir(dir));
+	private static Path shot(ClientGameTestContext context, Path dir, String name) {
+		return context.takeScreenshot(TestScreenshotOptions.of(name).disableCounterPrefix().withDestinationDir(dir));
 	}
 
-	/** Seven stands in two rows (4 over 3) before a stone brick wall, seen front-on. */
-	private void stands(ClientGameTestContext context, TestSingleplayerContext world, Path dir) {
+	/** Silence uses the most shades of any vanilla trim (user), so the preview shows the palette. */
+	private static void wearSilence(Minecraft mc, DustTunerScreen screen) {
+		try {
+			// Picked through the pattern popup in play; no test hook for it.
+			Field patterns = DustTunerScreen.class.getDeclaredField("patterns");
+			Field index = DustTunerScreen.class.getDeclaredField("patternIndex");
+			patterns.setAccessible(true);
+			index.setAccessible(true);
+			int silence = ((List<?>) patterns.get(screen)).indexOf(mc.level.registryAccess()
+				.lookupOrThrow(Registries.TRIM_PATTERN).getOrThrow(TrimPatterns.SILENCE));
+			if (silence < 0) {
+				throw new AssertionError("the tuner has no Silence pattern");
+			}
+			index.setInt(screen, silence);
+		} catch (ReflectiveOperationException e) {
+			throw new IllegalStateException(e);
+		}
+	}
+
+	/** A dim indoor room, open behind the camera to some daylight; returns the block the stand stands in. */
+	private BlockPos room(ClientGameTestContext context, TestSingleplayerContext world) {
 		world.getServer().runCommand("gamemode spectator @p");
 		world.getServer().runCommand("kill @e[type=!player]");
-		world.getServer().runCommand("effect give @p minecraft:night_vision infinite 0 true"); // flat, even light
 		BlockPos base = world.getServer().computeOnServer(server -> {
 			ServerPlayer player = server.getPlayerList().getPlayers().get(0);
 			BlockPos b = player.blockPosition().east(40);
-			for (int x = -12; x <= 12; x++) {
-				for (int y = -1; y <= 10; y++) {
-					player.level().setBlock(b.offset(x, y, 1), Blocks.STONE_BRICKS.defaultBlockState(), 2);
-				}
-				for (int z = -13; z <= 0; z++) {
-					player.level().setBlock(b.offset(x, -1, z), Blocks.STONE_BRICKS.defaultBlockState(), 2);
+			var level = player.level();
+			for (int x = -5; x <= 5; x++) {
+				for (int y = -1; y <= 5; y++) {
+					for (int z = -8; z <= 2; z++) {
+						boolean wall = Math.abs(x) == 5 || y == 5 || z == 2;
+						// The alcove behind the stand: a frame of pillars and a lintel.
+						boolean frame = z == 1 && (Math.abs(x) == 2 && y <= 2 || Math.abs(x) <= 2 && y == 3);
+						level.setBlock(b.offset(x, y, z), (y == -1 ? Blocks.ROOTED_DIRT : frame ? Blocks.DEEPSLATE_TILES
+							: z == 2 && Math.abs(x) <= 2 ? Blocks.DEEPSLATE_BRICKS : wall ? Blocks.STONE_BRICKS : Blocks.AIR)
+							.defaultBlockState(), 2);
+					}
 				}
 			}
-			// Camera: middle of the two rows (spectator eye height 1.62).
-			player.teleportTo(player.level(), b.getX() + 0.5, b.getY() + 2.75 - 1.62, b.getZ() + 0.5 - DISTANCE, Set.of(), 0f, 0f, false);
+			player.teleportTo(level, b.getX() + 0.5, b.getY() + 1.0 - 1.62, b.getZ() + 0.5 - DISTANCE, Set.of(), 0f, 0f, false);
 			return b;
 		});
+		context.getInput().resizeWindow(STAND_W, STAND_H);
 		context.runOnClient(mc -> mc.options.fov().set(FOV));
-		for (boolean special : new boolean[] {false, true}) {
-			spawn(world, base, special);
-			context.waitTicks(20);
-			world.getConnection().waitForChunksRender();
-			context.runOnClient(mc -> mc.gui.toastManager().clear());
-			for (int i = 0; i < FRAMES; i++) {
-				shot(context, dir, String.format("%s_%03d", special ? "special" : "styles", i));
-				context.waitTicks(2);
+		context.waitTicks(10);
+		context.runOnClient(mc -> mc.resizeGui());
+		return base;
+	}
+
+	private static void lights(TestSingleplayerContext world, BlockPos base, int level) {
+		world.getServer().runOnServer(server -> {
+			var overworld = server.getPlayerList().getPlayers().get(0).level();
+			for (BlockPos at : List.of(base.offset(-2, 2, -2), base.offset(2, 2, -2))) {
+				overworld.setBlock(at, Blocks.LIGHT.defaultBlockState().setValue(LightBlock.LEVEL, level), 3);
+			}
+		});
+	}
+
+	/** Picks the light level whose iron chest is closest to the reference screenshot's. */
+	private void calibrate(ClientGameTestContext context, TestSingleplayerContext world, Path dir, BlockPos base) {
+		spawn(world, base, null, false);
+		int best = 0;
+		double bestError = Double.MAX_VALUE;
+		for (int level = 1; level <= 15; level += 2) {
+			lights(world, base, level);
+			context.waitTicks(100);
+			Path file = shot(context, dir.resolveSibling("gallery-calibration"), "light_" + level);
+			try (InputStream in = Files.newInputStream(file); NativeImage image = NativeImage.read(in)) {
+				double sum = 0;
+				int n = 0;
+				for (int y = -15; y <= 15; y++) {
+					for (int x = -15; x <= 15; x++) {
+						int p = image.getPixel(image.getWidth() / 2 + x, image.getHeight() * 43 / 100 + y);
+						sum += 0.21 * (p >> 16 & 0xFF) + 0.72 * (p >> 8 & 0xFF) + 0.07 * (p & 0xFF);
+						n++;
+					}
+				}
+				System.out.println("[Gallery] light " + level + ": iron luminance " + sum / n);
+				if (Math.abs(sum / n - REFERENCE_IRON) < bestError) {
+					bestError = Math.abs(sum / n - REFERENCE_IRON);
+					best = level;
+				}
+			} catch (IOException e) {
+				throw new IllegalStateException(e);
+			}
+		}
+		System.out.println("[Gallery] light level used: " + best);
+		lights(world, base, best);
+	}
+
+	private void stands(ClientGameTestContext context, TestSingleplayerContext world, Path dir, BlockPos base) {
+		calibrate(context, world, dir, base);
+		for (Look look : LOOKS) {
+			for (boolean special : new boolean[] {false, true}) {
+				int id = spawn(world, base, look, special);
+				boolean echoing = "echoing".equals(look.style());
+				Runnable[] sound = {null};
+				if (echoing) {
+					// A note block's sound from beside the camera, once a second (4 per loop).
+					sound[0] = () -> world.getServer().runOnServer(server -> server.getPlayerList().getPlayers().get(0).level()
+						.playSound(null, base.getX() + 2.5, base.getY() + 1.0, base.getZ() - 1.5, SoundEvents.NOTE_BLOCK_HARP,
+							SoundSource.RECORDS, 1f, 1f));
+				}
+				context.runOnClient(mc -> mc.gui.toastManager().clear());
+				// Settle (textures, the pack's temporal filters; Echoing: reach a steady run of blooms).
+				for (int i = 0; i < (echoing ? 200 : 40); i++) {
+					if (echoing && i % 20 == 0) {
+						sound[0].run();
+					}
+					step(context);
+				}
+				int frames = period(context, look.style(), special);
+				frames(context, dir, look.style() + "_" + (special ? "special" : "plain"), frames, sound[0]);
+				if (echoing) {
+					int heard = context.computeOnClient(mc -> EchoingTrims.blooms().stored(id).size());
+					System.out.println("[Gallery] echoing " + (special ? "special" : "plain") + ": " + heard + " blooms from sounds");
+				}
 			}
 		}
 	}
 
-	private void spawn(TestSingleplayerContext world, BlockPos base, boolean special) {
-		world.getServer().runOnServer(server -> {
+	private static int period(ClientGameTestContext context, String style, boolean special) {
+		return switch (style) {
+			case "slime" -> 60;
+			case "pulsing" -> special ? SpecialPresets.SPECIAL_PULSING_TICKS : 40;
+			case "magmatic" -> loop(context, "block/lava_flow");
+			case "gateway" -> loop(context, "block/nether_portal");
+			default -> NO_PERIOD;
+		};
+	}
+
+	/** The loop of an animated vanilla texture, in ticks. */
+	private static int loop(ClientGameTestContext context, String texture) {
+		double ticks = context.computeOnClient(mc -> LavaAnimations.get(Identifier.withDefaultNamespace(texture)).orElseThrow().cycleTicks());
+		return (int) Math.round(ticks);
+	}
+
+	/** One tick of both clocks: the pinned style clock and the world's game time. */
+	private void step(ClientGameTestContext context) {
+		StyleRenderer.overrideClock((double) clock++);
+		context.waitTicks(1);
+	}
+
+	/** Shoots {@code count} frames one tick apart, and checks that both clocks moved exactly one tick between shots. */
+	private void frames(ClientGameTestContext context, Path dir, String name, int count, Runnable sound) {
+		double lastStyle = 0;
+		long lastGame = 0;
+		int uneven = 0;
+		for (int i = 0; i < count; i++) {
+			if (sound != null && i % 20 == 0) {
+				sound.run();
+			}
+			step(context);
+			shot(context, dir, String.format("%s_%03d", name, i));
+			double style = context.computeOnClient(mc -> StyleRenderer.clientTime());
+			long game = context.computeOnClient(mc -> mc.level.getGameTime());
+			if (i > 0 && (style - lastStyle != 1 || game - lastGame != 1)) {
+				uneven++;
+			}
+			lastStyle = style;
+			lastGame = game;
+		}
+		System.out.println("[Gallery] " + name + ": " + count + " frames (" + count * 50 + " ms), uneven steps " + uneven);
+	}
+
+	/** One full iron stand; {@code look} null = untrimmed. Returns its entity id. */
+	private int spawn(TestSingleplayerContext world, BlockPos base, Look look, boolean special) {
+		return world.getServer().computeOnServer(server -> {
 			ServerPlayer player = server.getPlayerList().getPlayers().get(0);
 			player.level().getEntitiesOfClass(ArmorStand.class, player.getBoundingBox().inflate(32)).forEach(ArmorStand::discard);
 			Holder<TrimPattern> pattern = server.registryAccess().lookupOrThrow(Registries.TRIM_PATTERN).getOrThrow(TrimPatterns.SILENCE);
 			EquipmentSlot[] slots = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
-			net.minecraft.world.item.Item[] iron = {Items.IRON_HELMET, Items.IRON_CHESTPLATE, Items.IRON_LEGGINGS, Items.IRON_BOOTS};
-			for (int i = 0; i < LOOKS.size(); i++) {
-				Look look = LOOKS.get(i);
-				Holder<TrimStyle> style = server.registryAccess().lookupOrThrow(TrimStyle.KEY)
-					.getOrThrow(ResourceKey.create(TrimStyle.KEY, TrimsGalore.id(look.style())));
-				PaletteSource palette = special ? new PaletteSource.None() : new PaletteSource.Blend(DustComposition.of(look.material()));
-				// The camera looks south, so +x is screen left: first stand at the highest x.
-				double x = i < 4 ? 3.0 - 2.0 * i : 2.0 - 2.0 * (i - 4);
-				double y = i < 4 ? 3.0 : 0.0;
-				ArmorStand stand = new ArmorStand(player.level(), base.getX() + 0.5 + x, base.getY() + y, base.getZ() + 0.5);
-				stand.setNoGravity(true);
-				stand.setYRot(180f);
-				stand.setCustomName(Component.literal(look.name()));
-				stand.setCustomNameVisible(true);
-				for (int s = 0; s < slots.length; s++) {
-					ItemStack armor = new ItemStack(iron[s]);
+			Item[] iron = {Items.IRON_HELMET, Items.IRON_CHESTPLATE, Items.IRON_LEGGINGS, Items.IRON_BOOTS};
+			ArmorStand stand = new ArmorStand(player.level(), base.getX() + 0.5, base.getY(), base.getZ() + 0.5);
+			stand.setNoGravity(true);
+			stand.setYRot(180f);
+			for (int s = 0; s < slots.length; s++) {
+				ItemStack armor = new ItemStack(iron[s]);
+				if (look != null) {
+					Holder<TrimStyle> style = server.registryAccess().lookupOrThrow(TrimStyle.KEY)
+						.getOrThrow(ResourceKey.create(TrimStyle.KEY, TrimsGalore.id(look.style())));
+					PaletteSource palette = special ? new PaletteSource.None() : new PaletteSource.Blend(DustComposition.of(look.material()));
 					armor.set(TrimsGaloreComponents.TRIM, new TrimsGaloreTrim(pattern, palette, Optional.of(style)));
-					stand.setItemSlot(slots[s], armor);
 				}
-				player.level().addFreshEntity(stand);
+				stand.setItemSlot(slots[s], armor);
 			}
+			player.level().addFreshEntity(stand);
+			return stand.getId();
 		});
+	}
+
+	/** Each style's journal recipe page (styled dust from a mortar), over one loop of the plain dust's animation. */
+	private void trees(ClientGameTestContext context, TestSingleplayerContext world, Path dir) {
+		context.getInput().resizeWindow(WINDOW_W, WINDOW_H);
+		world.getServer().runCommand("gamemode survival @p");
+		world.getServer().runOnServer(server -> Knowledge.setLevel(server.getPlayerList().getPlayers().get(0), 100));
+		context.waitTicks(10);
+		context.runOnClient(mc -> {
+			mc.resizeGui();
+			TrimmingJournalItem.clientOpener.run();
+		});
+		context.waitForScreen(JournalScreen.class);
+		context.getInput().setCursorPos(2, 2);
+		for (Look look : LOOKS) {
+			if (!context.computeOnClient(mc -> ((JournalScreen) mc.gui.screen()).goEntry("styles", look.style()))) {
+				throw new AssertionError("no journal entry for " + look.style());
+			}
+			context.runOnClient(mc -> mc.gui.toastManager().clear());
+			for (int i = 0; i < 20; i++) {
+				step(context);
+			}
+			frames(context, dir, "tree_" + look.style(), period(context, look.style(), false), null);
+		}
 	}
 }
