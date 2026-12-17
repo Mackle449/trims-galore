@@ -1,5 +1,5 @@
 # Handoff
-_Updated: 2026-12-16 - at most 45 lines; update in place, don't append._
+_Updated: 2026-12-17 - at most 45 lines; update in place, don't append._
 
 ## Goal right now
 First release, v0.1.0 (user, 2026-12-16); nothing published yet. Friends' playtest continues alongside.
@@ -18,26 +18,26 @@ First release, v0.1.0 (user, 2026-12-16); nothing published yet. Friends' playte
 - 2026-11-24 (user): tuner free in creative (#105); tuner/station remember work per session (#106); tuner Load =
   material icons (v220), bill slots (v221), default style None (v222). Styled dust blends only with same style.
 ## Done (newest first, keep the last few)
-- 2026-12-12 #162 mortar (user): raw materials count as colored dust for style/glow (min(N,M) pairing); style + glow
-  in one grind (styled glow first); G special additives + G gems = G special dusts (colored parts come back). Refusal
-  table in MortarRules Javadoc; new strings unseen in game. #163: tuned dust keeps exact tuner colors (user
-  2026-12-12, bill unchanged; supersedes "approximate craft"); workbench still approximates: update it.
-- 2026-12-13 #164 Easier Recipes (user): per-world game rule trimsgalore:easier_recipes (default off): 1 of each
-  material + additive per tuner craft; 1 additive/gem per mortar bowl of 8 (gem + additive = 8 special). Synced on
-  PricingDataPayload. In-game check dropped (user, 2026-12-16).
+- 2026-12-17 #168 (user): journal mortar recipes (dust, glow, 7 styles) drawn as crafting trees (shared with entry
+  pages); dust example = diamond + 2 amethyst -> 3; mortar recipe shows deepslate only (tag unchanged). Gallery
+  crops redone; mod page (db listing/main): special colors only hinted ("grind a gem with a style's ingredient").
+- 2026-12-12 #162 mortar: raw materials count as colored dust; style + glow in one grind; gems + special additives =
+  special dusts. Refusal table in MortarRules Javadoc. #163 tuned dust keeps exact tuner colors; workbench approximates.
 - 2026-12-16 #166 README, mod icon (user: written template, transparent), journal Knowledge text fixed (unseen in game). #167 public prep: no committed Claude settings (workers may now prompt: set the mode per machine), gradlew executable, Loom 1.19.7. #165 Voided icon stars keyed to icon origin (seen in game, user); release settings in workflow.md.
 ## Next
-R. First release v0.1.0 (nothing published yet): checklist in workflow.md "Release". Passes rerun after #167 (2026-12-16); read them,
-   user makes the repo public (user, 2026-12-16; history scanned: no secrets, no vanilla textures), `ship release`.
-   Mod page text = README + trailer link (needs the user's URL) + player-facing changelog (not drafted).
+R. First release v0.1.0: passes were clean for b86e2b7; #168 merged since, so rerun them. Repo PUBLIC (2026-12-16).
+   Client suite (2026-12-17, #168 worker): Station, VanillaMatch, Perf fail, ReduceEffects flaky; not checked on main.
+   Gallery #169 (worker, round 2: real lighting/timing, per-style + tree GIF frames, tuner on Silence): copy frames out, build GIFs (no smoothing, one palette), update artifact.
+   Awaiting user yes: tag v0.1.0 + GitHub release (jar + trailer/release-notes-0.1.0.md). Trailer https://youtu.be/9mgMZwd-sbE.
+   Mod page: trailer/mod-page.md + trailer/gallery (item by item, journal recipe crops); editor artifact
+   https://claude.ai/artifact/RnUCwvmMhqzPkDZ5VcraJ8 (user saves in db listing/main). After release: images to docs/images.
 0. In-game-only UI awaiting the later "workbench re-update pass": #154, #156, #157.
 1. Trailer done: trailer/claude-cut/"Trims Galore - Official Trailer.mp4" + "Trims Galore - Thumbnail.png" (trailer/ is
    git-excluded; make_trailer.py / make_thumbnail.py re-render). User uploads. docs/plans/trailer-script.md superseded.
 2. Potion-reactive trims plan: docs/plans/potion-reactive-trims.md (uncommitted). Lunar crash solved (user, 2026-12-16).
 3. #145 compat plan. Unseen under packs: Voided day/Nether/End, scale/speed/anchor. Museum tg_checklist. JEI later.
    Workbench v224: https://claude.ai/artifact/GYzpwdBMmn2zx4cJGn34gx
-4. Voided star blend (workbench v228, awaiting OK); VoidedClientGameTest rerun; dust-icon sparkles (#133).
-   Stretch: dyeables, template icon, Gateway align.
+4. Voided star blend (workbench v228, awaiting OK); VoidedClientGameTest rerun; dust-icon sparkles (#133). Stretch: dyeables, template icon, Gateway align.
 ## Gotchas / don'ts
 - See `docs/claude/architecture.md` (data, wire ids, mixins, tests; <= 80 lines). Client GameTest screenshots live
   in the worker's worktree (removed at merge): review first; copy shots out of build/ before rebuilding.
