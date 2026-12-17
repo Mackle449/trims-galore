@@ -100,8 +100,8 @@
        "pic": {
         "kind": "dust",
         "materials": {
-         "gold": 1,
-         "redstone": 2
+         "diamond": 1,
+         "amethyst": 2
         }
        }
       },
