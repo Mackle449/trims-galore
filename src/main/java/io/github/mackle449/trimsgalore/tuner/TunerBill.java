@@ -87,15 +87,15 @@ public final class TunerBill {
 		boolean special = TunedDust.isSpecial(dust); // stays special: its palette is the preset, no materials
 		for (Identifier material : special ? Set.<Identifier>of() : newBill.materials().keySet()) {
 			if (!had.contains(material)) {
-				rows.add(material(material, tuning.itemsPerMaterial() * n));
+				rows.add(material(material, tuning.materialItems(n)));
 			}
 		}
 		TrimStyleComponent old = dust.get(TrimsGaloreComponents.STYLE);
 		Optional<Holder<TrimStyle>> oldStyle = old == null ? Optional.empty() : old.style();
 		settings.style().ifPresent(s -> {
 			boolean same = oldStyle.isPresent() && TrimStyles.same(oldStyle.get(), s);
-			if (!same && tuning.additiveCount() > 0) {
-				rows.add(additive(s, tuning.additiveCount() * n));
+			if (!same && tuning.additiveItems(n) > 0) {
+				rows.add(additive(s, tuning.additiveItems(n)));
 			}
 		});
 		if (settings.glow() && (old == null || !old.glow()) && tuning.glowCount() > 0) {

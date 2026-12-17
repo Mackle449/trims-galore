@@ -1,5 +1,6 @@
 package io.github.mackle449.trimsgalore.mortar;
 
+import io.github.mackle449.trimsgalore.EasierRecipes;
 import io.github.mackle449.trimsgalore.advancement.TrimsGaloreTriggers;
 import io.github.mackle449.trimsgalore.knowledge.Knowledge;
 import io.github.mackle449.trimsgalore.knowledge.KnowledgeLevels;
@@ -92,7 +93,8 @@ public class MortarBlockEntity extends BlockEntity {
 	public MortarRules.Result result(Player player) {
 		HolderLookup.Provider registries = level == null ? null : level.registryAccess();
 		List<MortarRules.Part> parts = contents().stream().map(s -> MortarRules.part(s, registries)).toList();
-		return MortarRules.grind(parts, KnowledgeLevels.current(), Knowledge.effectiveLevel(player));
+		return MortarRules.grind(parts, KnowledgeLevels.current(), Knowledge.effectiveLevel(player),
+			level instanceof ServerLevel server && server.getGameRules().get(EasierRecipes.RULE) ? MortarRules.CAPACITY : 1);
 	}
 
 	/**

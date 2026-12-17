@@ -20,7 +20,7 @@ import net.minecraft.resources.Identifier;
  * point and every pair whose projection falls strictly inside its segment; those within
  * {@link DustTuning#mixTolerance()} of the best distance stay. {@code pickMixes}
  * then picks one per shade so the design needs as few distinct materials as possible. The bill is
- * {@link DustTuning#itemsPerMaterial()} x count of each material any pick uses, plus the style's additive, glow ink
+ * {@link DustTuning#materialItems} of each material any pick uses, plus the style's additive, glow ink
  * and one base item (stylish gem) per craft.
  *
  * <p>The price never changes a color: the dust keeps the design's shades, even ones no mix reaches.
@@ -72,11 +72,11 @@ public final class DustPricing {
 		Map<Identifier, Integer> items = new TreeMap<>();
 		for (int m = 0; m < used.length; m++) {
 			if (used[m]) {
-				items.put(points.materials.get(m), tuning.itemsPerMaterial() * count);
+				items.put(points.materials.get(m), tuning.materialItems(count));
 			}
 		}
 		return new DustBill(items,
-			design.style().isPresent() ? tuning.additiveCount() * count : 0,
+			design.style().isPresent() ? tuning.additiveItems(count) : 0,
 			design.glow() ? tuning.glowCount() * count : 0,
 			tuning.baseCount(),
 			fractions);
