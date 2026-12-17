@@ -167,7 +167,7 @@
 	"screen.trimsgalore.journal.recipe.gem": "Stylish Gem",
 	"screen.trimsgalore.journal.recipe.tuner": "Dust Tuner",
 	"screen.trimsgalore.journal.recipe.style.note": "Replaces any style the dust had.",
-	"screen.trimsgalore.journal.book.journal.knowledge.0": "Your knowledge is how many kinds of armor trim template are in your inventory right now. The more you carry, the more of the craft opens up. Locked entries show as ???.",
+	"screen.trimsgalore.journal.book.journal.knowledge.0": "Your knowledge is how many kinds of armor trim template you have ever picked up. The more you find, the more of the craft opens up, and you never lose it. Locked entries show as ???.",
 	"screen.trimsgalore.journal.book.journal.knowledge": "Knowledge",
 	"screen.trimsgalore.journal.book.journal.saved_dusts.0": "Hold a trimming dust or a trimmed armor piece in your offhand, open the journal and press Save held.\n\nThe journal keeps up to 32 dusts, each with its recipe or palette. Rename or delete them here, or load one at the Dust Tuner.\n\nTo share a dust, hand the dust or the armor to a friend and let them save it.",
 	"screen.trimsgalore.journal.book.journal.saved_dusts": "Saved Dusts",

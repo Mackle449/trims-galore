@@ -11,6 +11,7 @@
 		"sources": "https://github.com/Mackle449/trims-galore"
 	},
 	"license": "MIT",
+	"icon": "assets/trimsgalore/icon.png",
 	"environment": "*",
 	"entrypoints": {
 		"main": [
