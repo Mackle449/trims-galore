@@ -127,7 +127,7 @@ mockup and rejected: a pure gold palette priced as five materials.)
   rework" below** (the weight-summing and base-cost bullets here are history).
   - Per shade: the nearest mix of 1-3 pigments in OKLab chroma (lightness is free), giving material weights. Material
     items = the weights summed over shades, rounded up per material (8 gold shades cost 8 gold ingots).
-  - **Unreachable colors (user, 2026-11-15: "no catalyst, just an approximate craft"):** no extra item. A shade no
+  - **Unreachable colors (superseded by "user 2026-12-12: exact colors, same bill"; was user, 2026-11-15: "no catalyst, just an approximate craft"):** no extra item. A shade no
     pigment mix reaches is crafted as its nearest reachable color, and the preview shows that approximation.
   - **Base cost per craft:** none for now (user, 2026-11-15). A style adds its additive; glow adds a glow ink sac.
   - Everything scales with the dust count. All numbers live in one recipe JSON (`trimsgalore:dust_tuning`).
@@ -250,7 +250,7 @@ the game ports it exactly (pinned JUnit).
   key (new materials not in `used`, materials count, -sum of `freq` over its materials, distance), values equal within
   1e-9, ties keep the earlier candidate (singles, then pairs, in enumeration order); add its materials
   to `used`. The bill's materials = the union of the picks.
-- **The color the dust gets** (user, 2026-11-20): unchanged by the tolerance. A shade the closest mix reaches (< 1e-4) keeps
+- **The color the dust gets** (superseded by "user 2026-12-12: exact colors, same bill"; was user, 2026-11-20): unchanged by the tolerance. A shade the closest mix reaches (< 1e-4) keeps
   the design's color, else it gets the closest mix's chroma at its own lightness (`approximated`, as today; user
   2026-11-20 kept this rule under scheme C). Price candidates never move a color.
 - **Bill hover (screen, step 3):** hovering a material row marks every shade whose pick uses it (white bar on top);
@@ -292,8 +292,7 @@ the game ports it exactly (pinned JUnit).
   it; hovering Modify switches "Needs" to "Modify needs". Tune page: target slot < copy-from slot.
 
 ## Gaps kept for later discussion (2026-11-22)
-Most texels use shades 0-2 (shades 3-7 barely show; no two-tone control); vivid colors unreachable (dyes as
-pigments?); no style combining (layer stack); glow all-or-nothing (per-shade glow); no set coordination (offset /
+Most texels use shades 0-2 (shades 3-7 barely show; no two-tone control); no style combining (layer stack); glow all-or-nothing (per-shade glow); no set coordination (offset /
 wave across pieces); sparkle color can't be a free pick.
 
 ## Future: Gateway texture alignment (user, 2026-11-25; unscheduled)

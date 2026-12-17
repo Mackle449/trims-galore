@@ -155,8 +155,7 @@ public class TunerGameTests {
 		helper.assertTrue(!out.has(TrimsGaloreComponents.DUST), "tuned dust must have no composition");
 		TrimStyleComponent style = out.get(TrimsGaloreComponents.STYLE);
 		helper.assertTrue(style != null && style.glow() && style.style().get().is(TrimsGalore.id("pulsing")), "style " + style);
-		DustBill bill = DustPricing.price(new DustDesign(shades, settings.style(), true), 3);
-		helper.assertTrue(tuned.palette().orElseThrow().colors().equals(bill.approximated()), "palette is the price's approximation");
+		helper.assertTrue(tuned.palette().orElseThrow().colors().equals(shades), "palette is the design's shades");
 		helper.succeed();
 	}
 

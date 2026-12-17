@@ -20,7 +20,7 @@ import net.minecraft.util.profiling.ProfilerFiller;
  *
  * @param itemsPerMaterial items of each distinct pigment material the design needs, per dust (per craft when {@code perCraft})
  * @param mixTolerance     how far (OKLab chroma) a shade's mix may be from its closest one to reuse materials
- * @param maxPigments      pigment colors mixed per shade for the dust's color, 1-3 (the price mixes at most 2; 1 = no mixing)
+ * @param maxPigments      pigment colors the price mixes per shade, 1-3 (1 = no mixing; it mixes at most 2)
  * @param maxCount         most dusts one craft makes
  * @param additiveCount    style additive items per dust (per craft when {@code perCraft})
  * @param glowItem         the glow add-on's item

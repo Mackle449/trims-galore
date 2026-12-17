@@ -21,7 +21,7 @@ import net.minecraft.world.item.component.TooltipProvider;
  * composition, so the mortar, the styling, glow and special recipes reject it (tuned dust is final). Smithing gives
  * {@link PaletteSource.Colors} with these params. Stacks only with identical tuning (plain component equality).
  *
- * @param palette the dust's colors (opaque; the price's approximation of the design)
+ * @param palette the dust's colors (opaque; the design's own shades)
  * @param params  the style's advanced settings; empty = the style's standard look
  */
 public record TunedDust(Optional<TrimPalette> palette, Optional<StyleParams> params) implements TooltipProvider {

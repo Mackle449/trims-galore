@@ -13,15 +13,12 @@ import net.minecraft.resources.Identifier;
  * @param additive     items of the style's additive (0 without a style)
  * @param glowInk      items of {@link DustTuning#glowItem()} (0 without glow)
  * @param base         items of {@link DustTuning#baseItem()}: the stylish gem, once per craft however many dusts
- * @param approximated per shade, the opaque color the dust really gets: the design's own when some pigment mix
- *                     reaches it, else its nearest reachable color (same lightness). The client previews these.
  * @param picks        per shade, the mix the price chose: material id -> its fraction of the shade (sums to 1)
  */
-public record DustBill(Map<Identifier, Integer> materials, int additive, int glowInk, int base, List<Integer> approximated,
+public record DustBill(Map<Identifier, Integer> materials, int additive, int glowInk, int base,
 		List<Map<Identifier, Double>> picks) {
 	public DustBill {
 		materials = Collections.unmodifiableMap(new TreeMap<>(materials));
-		approximated = List.copyOf(approximated);
 		picks = picks.stream().<Map<Identifier, Double>>map(m -> Collections.unmodifiableMap(new TreeMap<>(m))).toList();
 	}
 }

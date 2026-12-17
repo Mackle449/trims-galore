@@ -98,7 +98,7 @@ public final class DustTuner {
 			return Result.fail("no_pigments");
 		}
 		DustBill bill = DustPricing.price(design.get(), count, table, tuning);
-		ItemStack result = tunedDust(TrimPalette.of(bill.approximated().stream().mapToInt(Integer::intValue).toArray()), settings, count);
+		ItemStack result = tunedDust(TrimPalette.of(design.get().shades().stream().mapToInt(Integer::intValue).toArray()), settings, count);
 		ItemStack output = menu.getSlotItem(DustTunerMenu.OUTPUT_SLOT);
 		if (!output.isEmpty() && (!ItemStack.isSameItemSameComponents(output, result) || output.getCount() + count > output.getMaxStackSize())) {
 			return Result.fail("output_full");
@@ -137,7 +137,7 @@ public final class DustTuner {
 		}
 		DustBill bill = DustPricing.price(design.get(), 1, table, tuning);
 		ItemStack result = TunedDust.isSpecial(dust) ? specialDust(dust, settings)
-			: tunedDust(TrimPalette.of(bill.approximated().stream().mapToInt(Integer::intValue).toArray()), settings, dust.getCount());
+			: tunedDust(TrimPalette.of(design.get().shades().stream().mapToInt(Integer::intValue).toArray()), settings, dust.getCount());
 		if (!KnowledgeGate.allow(player, KnowledgeGate.dustLevel(result))) {
 			return Result.fail("knowledge");
 		}
