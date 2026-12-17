@@ -25,11 +25,11 @@ First release, v0.1.0 (user, 2026-12-16); nothing published yet. Friends' playte
 - 2026-12-13 #164 Easier Recipes (user): per-world game rule trimsgalore:easier_recipes (default off): 1 of each
   material + additive per tuner craft; 1 additive/gem per mortar bowl of 8 (gem + additive = 8 special). Synced on
   PricingDataPayload. In-game check dropped (user, 2026-12-16).
-- 2026-12-16 #165 Voided icon stars keyed to icon origin (seen in game, user); release settings in workflow.md.
+- 2026-12-16 #166 README, mod icon (user: written template, transparent), journal Knowledge text fixed (unseen in game). #165 Voided icon stars keyed to icon origin (seen in game, user); release settings in workflow.md.
 ## Next
-R. First release v0.1.0 (nothing published yet): checklist in workflow.md "Release"; release_cmd + asset glob tested
-   2026-12-16. #163 + #165 merged, #158 closed. Next: settle the open items, merge them,
-   then release-passes. Open: README, mod icon, private repo vs `sources` link, mod page text.
+R. First release v0.1.0 (nothing published yet): checklist in workflow.md "Release". Next: `release-passes`, fix blockers,
+   user makes the repo public (user, 2026-12-16; history scanned: no secrets, no vanilla textures), `ship release`.
+   Mod page text = README + trailer link (needs the user's URL) + player-facing changelog (not drafted).
 0. In-game-only UI awaiting the later "workbench re-update pass": #154, #156, #157.
 1. Trailer done: trailer/claude-cut/"Trims Galore - Official Trailer.mp4" + "Trims Galore - Thumbnail.png" (trailer/ is
    git-excluded; make_trailer.py / make_thumbnail.py re-render). User uploads. docs/plans/trailer-script.md superseded.
