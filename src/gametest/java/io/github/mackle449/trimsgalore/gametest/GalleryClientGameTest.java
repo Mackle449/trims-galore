@@ -39,8 +39,10 @@ import io.github.mackle449.trimsgalore.tuner.DustTuners;
 import java.lang.reflect.Method;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.TreeMap;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
@@ -84,8 +86,8 @@ public class GalleryClientGameTest implements FabricClientGameTest {
 	private static final double DISTANCE = 4.3;
 	/** Loop for styles that never repeat (Twinkling, Voided) or are driven by sounds (Echoing): 4 s. */
 	private static final int NO_PERIOD = 80;
-	/** Mean luminance of the iron chest in the user's own screenshot of a lit room. */
-	private static final double REFERENCE_IRON = 81;
+	/** Mean luminance of the iron chest in the user's gallery image (trailer/gallery/hero.jpg). */
+	private static final double REFERENCE_IRON = 121;
 
 	private record Look(String style, ResourceKey<TrimMaterial> material) {
 	}
@@ -297,7 +299,7 @@ public class GalleryClientGameTest implements FabricClientGameTest {
 	private static void lights(TestSingleplayerContext world, BlockPos base, int level) {
 		world.getServer().runOnServer(server -> {
 			var overworld = server.getPlayerList().getPlayers().get(0).level();
-			for (BlockPos at : List.of(base.offset(-2, 2, -2), base.offset(2, 2, -2))) {
+			for (BlockPos at : List.of(base.offset(-1, 1, -1), base.offset(1, 1, -1))) {
 				overworld.setBlock(at, Blocks.LIGHT.defaultBlockState().setValue(LightBlock.LEVEL, level), 3);
 			}
 		});
@@ -308,7 +310,7 @@ public class GalleryClientGameTest implements FabricClientGameTest {
 		spawn(world, base, null, false);
 		int best = 0;
 		double bestError = Double.MAX_VALUE;
-		for (int level = 1; level <= 15; level += 2) {
+		for (int level = 9; level <= 15; level++) {
 			lights(world, base, level);
 			context.waitTicks(100);
 			Path file = shot(context, dir.resolveSibling("gallery-calibration"), "light_" + level);
@@ -388,26 +390,29 @@ public class GalleryClientGameTest implements FabricClientGameTest {
 		context.waitTicks(1);
 	}
 
-	/** Shoots {@code count} frames one tick apart, and checks that both clocks moved exactly one tick between shots. */
+	/**
+	 * Shoots {@code count} frames, the style clock one tick further each. A screenshot itself runs a game tick (it waits
+	 * for the GPU readback), so game time needs no extra wait; the steps it actually took are logged.
+	 */
 	private void frames(ClientGameTestContext context, Path dir, String name, int count, Runnable sound) {
-		double lastStyle = 0;
-		long lastGame = 0;
-		int uneven = 0;
+		long last = 0;
+		Map<Long, Integer> steps = new TreeMap<>();
 		for (int i = 0; i < count; i++) {
 			if (sound != null && i % 20 == 0) {
 				sound.run();
 			}
-			step(context);
-			shot(context, dir, String.format("%s_%03d", name, i));
-			double style = context.computeOnClient(mc -> StyleRenderer.clientTime());
+			StyleRenderer.overrideClock((double) clock++);
 			long game = context.computeOnClient(mc -> mc.level.getGameTime());
-			if (i > 0 && (style - lastStyle != 1 || game - lastGame != 1)) {
-				uneven++;
+			if (i > 0) {
+				steps.merge(game - last, 1, Integer::sum);
 			}
-			lastStyle = style;
-			lastGame = game;
+			last = game;
+			shot(context, dir, String.format("%s_%03d", name, i));
+			if (context.computeOnClient(mc -> mc.level.getGameTime()) == game) {
+				context.waitTicks(1);
+			}
 		}
-		System.out.println("[Gallery] " + name + ": " + count + " frames (" + count * 50 + " ms), uneven steps " + uneven);
+		System.out.println("[Gallery] " + name + ": " + count + " frames (" + count * 50 + " ms), style clock +1 per frame, game ticks per frame " + steps);
 	}
 
 	/** One full iron stand; {@code look} null = untrimmed. Returns its entity id. */
