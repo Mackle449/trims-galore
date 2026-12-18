@@ -93,7 +93,9 @@ public class VanillaMatchClientGameTest implements FabricClientGameTest {
 			double x = Math.floor(player.getX()) + 0.5;
 			double y = Math.floor(player.getY());
 			double z = Math.floor(player.getZ()) + 0.5;
-			player.teleportTo(player.level(), x, y, z, Set.of(), 0f, 8f, false);
+			// 8.5 deg, not 8: at 8 one iron edge pixel fell on a texel corner, where vanilla (512px atlas slot) and a
+			// design (own 64px texture) round the UV to neighbouring texels; that is GPU rounding, not a design difference.
+			player.teleportTo(player.level(), x, y, z, Set.of(), 0f, 8.5f, false);
 			return new double[] {x, y, z};
 		});
 		context.runOnClient(mc -> {
