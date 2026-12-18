@@ -52,7 +52,7 @@ public final class DustTuner {
 	}
 
 	/** Packet entry: the player's open tuner menu with that id, the cooldown, then {@code action}; failures go to the action bar. */
-	static void handle(ServerPlayer player, int containerId, java.util.function.Function<DustTunerMenu, Result> action) {
+	public static void handle(ServerPlayer player, int containerId, java.util.function.Function<DustTunerMenu, Result> action) {
 		if (!(player.containerMenu instanceof DustTunerMenu menu) || menu.containerId != containerId || !menu.stillValid(player)) {
 			return;
 		}
@@ -68,6 +68,13 @@ public final class DustTuner {
 			player.sendOverlayMessage(result.message());
 		}
 		menu.broadcastChanges();
+	}
+
+	/** Packet entry for Layout: only the player's open tuner menu with that id takes it (checked and rate-guarded there). */
+	public static void handleLayout(ServerPlayer player, int containerId, List<net.minecraft.world.item.Item> items) {
+		if (player.containerMenu instanceof DustTunerMenu menu && menu.containerId == containerId) {
+			menu.requestLayout(items, player.registryAccess());
+		}
 	}
 
 	static void forget(UUID player) {

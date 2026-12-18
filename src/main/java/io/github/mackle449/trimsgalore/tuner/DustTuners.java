@@ -54,11 +54,7 @@ public final class DustTuners {
 			DustTuner.handle(c.player(), p.containerId(), menu -> DustTuner.craft(c.player(), menu, p.shades(), p.settings(), p.count())));
 		ServerPlayNetworking.registerGlobalReceiver(TunerPayloads.Modify.TYPE, (p, c) ->
 			DustTuner.handle(c.player(), p.containerId(), menu -> DustTuner.modify(c.player(), menu, p.shades(), p.settings())));
-		ServerPlayNetworking.registerGlobalReceiver(TunerPayloads.Layout.TYPE, (p, c) -> {
-			if (c.player().containerMenu instanceof DustTunerMenu menu && menu.containerId == p.containerId()) {
-				menu.requestLayout(p.items(), c.player().registryAccess()); // checked and rate-guarded there
-			}
-		});
+		ServerPlayNetworking.registerGlobalReceiver(TunerPayloads.Layout.TYPE, (p, c) -> DustTuner.handleLayout(c.player(), p.containerId(), p.items()));
 		ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> sendPricing(handler.getPlayer()));
 		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> DustTuner.forget(handler.getPlayer().getUUID()));
 		GameRuleEvents.changeCallback(EasierRecipes.RULE).register((value, server) ->
