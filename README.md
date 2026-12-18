@@ -19,7 +19,7 @@ Armor trims in any color, with animated styles and patterns you draw yourself. A
   | Voided | Dragon's breath | The starry void of the end portal |
 
 - **Glow.** Glow ink sacs make any trim shine at full brightness.
-- **Special looks.** Grind a Stylish Gem with a style's ingredient to see that style in its own colors.
+- **Stylish Gems.** Try grinding one with a style's ingredient. You might be surprised.
 - **Dust Tuner.** Set all eight shades of a palette yourself and adjust how each style moves.
 - **Trimming Station.** Draw your own trim pattern for each armor piece, with a live 3D preview.
 - **Take trims off.** A grindstone strips a trim and gives back Trim Shards, used for gems, templates and the station.
