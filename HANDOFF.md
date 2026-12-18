@@ -18,7 +18,8 @@ First release, v0.1.0 (user, 2026-12-16); nothing published yet. Friends' playte
 - 2026-11-24 (user): tuner free in creative (#105); tuner/station remember work per session (#106); tuner Load =
   material icons (v220), bill slots (v221), default style None (v222). Styled dust blends only with same style.
 ## Done (newest first, keep the last few)
-- 2026-12-17 #170 mod-page images. #171 client suite fixes - Station test picks armor via the 3D corner picker (hooks armorButtonCenter/
+- 2026-12-17 #170 mod-page images. #172 VanillaMatch camera 8.5 deg (atlas-vs-own-texture UV rounding at a texel
+  corner at 8 deg). #171 client suite fixes - Station test picks armor via the 3D corner picker (hooks armorButtonCenter/
   pickerCellCenter); Perf looks up to equip (it was swapping the helmet onto a stand). One run: all PASS but VanillaMatch.
 - 2026-12-17 #168 (user): journal mortar recipes (dust, glow, 7 styles) drawn as crafting trees (shared with entry
   pages); dust example = diamond + 2 amethyst -> 3; mortar recipe shows deepslate only (tag unchanged). Gallery
@@ -26,8 +27,7 @@ First release, v0.1.0 (user, 2026-12-16); nothing published yet. Friends' playte
 - 2026-12-17 #169 GalleryClientGameTest (runClientGameTest -Pshaders, Complementary on): station, tuner (Silence),
   per-style plain/special + journal tree frame sets. Sodium breaks waitForChunksRender; a screenshot advances ticks.
 ## Next
-R. First release v0.1.0. Repo PUBLIC. Order (user OK 2026-12-17): #170/#171 merged -> VanillaMatch iron 1 px (vanilla samples its 512px atlas slot, a
-   design its own 64px texture: GPU UV rounding at a texel corner; not fixable mod-side) awaits user call -> release passes
+R. First release v0.1.0. Repo PUBLIC. Order (user OK 2026-12-17): #170-#172 merged, client suite 21/21 -> release passes
    -> user yes -> tag + GitHub release (jar + trailer/release-notes-0.1.0.md) -> user makes Modrinth/CurseForge pages.
    Mod page = editor artifact https://claude.ai/artifact/RnUCwvmMhqzPkDZ5VcraJ8 (db listing/main; user OK'd the look);
    Copy Markdown links images to docs/images. Gallery GIFs: #169 GalleryClientGameTest (-Pshaders), then build GIFs.
