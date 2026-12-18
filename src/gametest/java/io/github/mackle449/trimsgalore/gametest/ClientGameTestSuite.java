@@ -41,8 +41,9 @@ public final class ClientGameTestSuite {
 	public static final FabricClientGameTest READABILITY = guard(new ReadabilityClientGameTest());
 	public static final FabricClientGameTest REDUCE_EFFECTS = guard(new ReduceEffectsClientGameTest());
 	public static final FabricClientGameTest PERF = guard(new PerfClientGameTest());
+	public static final FabricClientGameTest GALLERY = guard(new GalleryClientGameTest());
 
-	/** Runs only (and alone) under {@code -Pshaders}, which loads Iris and names the shader pack. */
+	/** Runs only (with the gallery) under {@code -Pshaders}, which loads Iris and names the shader pack. */
 	public static final FabricClientGameTest SHADER_GLOW = guard(new ShaderGlowClientGameTest());
 
 	/** Last entrypoint: lists every result and fails the run if any wrapped test failed. */
@@ -59,9 +60,10 @@ public final class ClientGameTestSuite {
 
 	private static FabricClientGameTest guard(FabricClientGameTest test) {
 		String name = test.getClass().getSimpleName();
-		boolean shaderTest = test instanceof ShaderGlowClientGameTest;
+		// The gallery shots are taken under the shader pack too (the look of the real game screenshots).
+		boolean shaderTest = test instanceof ShaderGlowClientGameTest || test instanceof GalleryClientGameTest;
 		return context -> {
-			// The other tests assume vanilla rendering, and the shader check needs Iris: -Pshaders picks one set.
+			// The other tests assume vanilla rendering, and the shader check and gallery need Iris: -Pshaders picks one set.
 			if (shaderTest != (System.getProperty(ShaderGlowClientGameTest.PACK_PROPERTY) != null)) {
 				return;
 			}
