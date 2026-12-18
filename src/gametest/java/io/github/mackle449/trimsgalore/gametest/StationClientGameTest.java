@@ -143,15 +143,16 @@ public class StationClientGameTest implements FabricClientGameTest {
 			failures.add("the drawn chest net must differ from the empty one");
 		}
 
-		// Armor backdrop (chest tab): iron (default), then copper and diamond; then advanced mode.
+		// Armor backdrop (chest tab): iron (default), then copper and diamond, picked through the 3D panel's armor
+		// corner button (picker entries: iron 0, chainmail 1, copper 2, gold 3, diamond 4); then advanced mode.
 		press(context, "Chest");
+		press(context, "3D: Off");
 		screen(context, dir, "station_armor_iron");
-		press(context, "Iron");
-		press(context, "Chain");
+		pickArmor(context, 2);
 		screen(context, dir, "station_armor_copper");
-		press(context, "Copper");
-		press(context, "Gold");
+		pickArmor(context, 4);
 		screen(context, dir, "station_armor_diamond");
+		press(context, "3D: On");
 		press(context, "Pins: Off");
 		screen(context, dir, "station_advanced");
 		notes.add("screenshots in " + dir);
@@ -175,6 +176,20 @@ public class StationClientGameTest implements FabricClientGameTest {
 		});
 		context.waitTicks(3); // a frame must render so the button's label shows the new state
 		press(context, "Pins: On"); // back to off, so the net shows the generated shading
+	}
+
+	/** Opens the armor picker with its corner button and clicks entry {@code index}, through the screen's mouse handler. */
+	private static void pickArmor(ClientGameTestContext context, int index) {
+		context.runOnClient(mc -> {
+			TrimmingStationScreen s = (TrimmingStationScreen) mc.gui.screen();
+			click(s, InputConstants.MOUSE_BUTTON_LEFT, s.armorButtonCenter());
+		});
+		context.waitTicks(3);
+		context.runOnClient(mc -> {
+			TrimmingStationScreen s = (TrimmingStationScreen) mc.gui.screen();
+			click(s, InputConstants.MOUSE_BUTTON_LEFT, s.pickerCellCenter(index));
+		});
+		context.waitTicks(3);
 	}
 
 	/** Clicks a screen button by its label, then lets a frame render so labels reflect the new state. */

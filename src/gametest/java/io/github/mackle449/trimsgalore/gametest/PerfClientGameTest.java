@@ -175,9 +175,12 @@ public class PerfClientGameTest implements FabricClientGameTest {
 		context.runOnClient(mc -> {
 			mc.player.getInventory().setSelectedSlot(0);
 			mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+			mc.player.setXRot(-90f); // the center stand is in reach ahead: aimed at it, use would swap the helmet onto it
 		});
+		context.waitTicks(2); // the crosshair target is picked on the next tick
 		context.getInput().pressKey(options -> options.keyUse);
 		context.waitTicks(20);
+		context.runOnClient(mc -> mc.player.setXRot(10f));
 		if (!context.computeOnClient(mc -> mc.player.getItemBySlot(EquipmentSlot.HEAD).is(Items.IRON_HELMET))) {
 			failures.add("the use key did not equip the helmet");
 		}
