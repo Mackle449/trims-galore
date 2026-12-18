@@ -2,7 +2,7 @@
 _Updated: 2026-12-17 - at most 45 lines; update in place, don't append._
 
 ## Goal right now
-First release, v0.1.0 (user, 2026-12-16); nothing published yet. Friends' playtest continues alongside.
+v0.1.0 released on GitHub (2026-12-17); mod-site pages next. Friends' playtest continues alongside.
 
 ## Decisions for this phase (and why)
 - Cosmetics (user, 2026-11-10/11): every look change goes to the workbench artifact first (mockups artifact-only);
@@ -25,15 +25,15 @@ First release, v0.1.0 (user, 2026-12-16); nothing published yet. Friends' playte
 - 2026-12-17 #169 GalleryClientGameTest (runClientGameTest -Pshaders, Complementary on): station, tuner (Silence),
   per-style plain/special + journal tree frame sets. Sodium breaks waitForChunksRender; a screenshot advances ticks.
 ## Next
-R. First release v0.1.0. Repo PUBLIC. Order (user OK 2026-12-17): #170-#173 merged; client suite 21/21; deps scanned (OSV:
-   only Minecraft's own libs flagged, not shipped by us) -> release passes (rerun after #173)
-   -> user yes -> tag + GitHub release (jar + trailer/release-notes-0.1.0.md) -> user makes Modrinth/CurseForge pages.
-   Mod page = editor artifact https://claude.ai/artifact/RnUCwvmMhqzPkDZ5VcraJ8 (db listing/main; user OK'd the look);
-   Copy Markdown links images to docs/images. Gallery GIFs: #169 GalleryClientGameTest (-Pshaders), then build GIFs.
+R. v0.1.0 RELEASED 2026-12-17 (tag at fd1bccd; GitHub release has trimsgalore-0.1.0.jar + trailer/release-notes-0.1.0.md).
+   Next: user makes Modrinth/CurseForge pages (same jar; values in workflow.md "Release"); mod page = editor
+   artifact https://claude.ai/artifact/RnUCwvmMhqzPkDZ5VcraJ8. Then push local branch Mackle449/potion-reactive-plan.
+   v0.1.1 tidy: fabric.mod.json homepage/issues, Windows paths out of workflow.md, cap RainbowPulse.rampCache and
+   StyleParams string.
 0. In-game-only UI awaiting the later "workbench re-update pass": #154, #156, #157.
 1. Trailer done: trailer/claude-cut/"Trims Galore - Official Trailer.mp4" + "Trims Galore - Thumbnail.png" (trailer/ is
    git-excluded; make_trailer.py / make_thumbnail.py re-render). User uploads. docs/plans/trailer-script.md superseded.
-2. Potion-reactive trims plan: committed on local branch Mackle449/potion-reactive-plan (push after v0.1.0). Lunar crash solved (user, 2026-12-16).
+2. Potion-reactive trims plan: local branch Mackle449/potion-reactive-plan (see R). Lunar crash solved (user, 2026-12-16).
 3. #145 compat plan. Unseen under packs: Voided day/Nether/End, scale/speed/anchor. Museum tg_checklist. JEI later.
    Workbench v224: https://claude.ai/artifact/GYzpwdBMmn2zx4cJGn34gx
 4. Voided star blend (workbench v228, awaiting OK); VoidedClientGameTest rerun; dust-icon sparkles (#133). Stretch: dyeables, template icon, Gateway align.
