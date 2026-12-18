@@ -20,9 +20,8 @@ First release, v0.1.0 (user, 2026-12-16); nothing published yet. Friends' playte
 ## Done (newest first, keep the last few)
 - 2026-12-17 #173 PayloadFuzzGameTests: ~900 hostile cases over the 9 C2S payloads + codecs; no bugs found.
 - 2026-12-17 #170 mod-page images. #171/#172 client suite 21/21 (VanillaMatch camera 8.5 deg: texel-corner UV rounding).
-- 2026-12-17 #168 (user): journal mortar recipes (dust, glow, 7 styles) drawn as crafting trees (shared with entry
-  pages); dust example = diamond + 2 amethyst -> 3; mortar recipe shows deepslate only (tag unchanged). Gallery
-  crops redone; mod page (db listing/main): special colors only hinted ("grind a gem with a style's ingredient").
+- 2026-12-17 #168 (user): journal mortar recipes as crafting trees; dust example diamond + 2 amethyst -> 3; mortar
+  recipe shows deepslate only; mod page hints special colors only.
 - 2026-12-17 #169 GalleryClientGameTest (runClientGameTest -Pshaders, Complementary on): station, tuner (Silence),
   per-style plain/special + journal tree frame sets. Sodium breaks waitForChunksRender; a screenshot advances ticks.
 ## Next
