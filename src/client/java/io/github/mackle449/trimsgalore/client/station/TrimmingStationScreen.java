@@ -412,6 +412,17 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 		return new int[] {leftPos + NET_X, topPos + NET_Y, NET_W, NET_H};
 	}
 
+	/** Test hook: screen position of the center of the armor corner button (shown while the 3D panel is open). */
+	public double[] armorButtonCenter() {
+		int[] box = viewer.cornerBox(false);
+		return new double[] {box[0] + box[2] / 2.0, box[1] + box[3] / 2.0};
+	}
+
+	/** Test hook: screen position of the center of entry {@code i} of the open picker. */
+	public double[] pickerCellCenter(int i) {
+		return picker.cellCenter(i);
+	}
+
 	// ---- state ------------------------------------------------------------------------------------------
 
 	private String armor() {
