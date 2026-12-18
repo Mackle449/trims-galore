@@ -18,6 +18,7 @@ First release, v0.1.0 (user, 2026-12-16); nothing published yet. Friends' playte
 - 2026-11-24 (user): tuner free in creative (#105); tuner/station remember work per session (#106); tuner Load =
   material icons (v220), bill slots (v221), default style None (v222). Styled dust blends only with same style.
 ## Done (newest first, keep the last few)
+- 2026-12-17 #170: docs/images for the mod pages (recipes, trees, style GIFs) + README special-dust hint.
 - 2026-12-17 #168 (user): journal mortar recipes (dust, glow, 7 styles) drawn as crafting trees (shared with entry
   pages); dust example = diamond + 2 amethyst -> 3; mortar recipe shows deepslate only (tag unchanged). Gallery
   crops redone; mod page (db listing/main): special colors only hinted ("grind a gem with a style's ingredient").
@@ -26,8 +27,7 @@ First release, v0.1.0 (user, 2026-12-16); nothing published yet. Friends' playte
 - 2026-12-12 #162 mortar: raw materials count as colored dust; style + glow in one grind; gems + special additives =
   special dusts. Refusal table in MortarRules Javadoc. #163 tuned dust keeps exact tuner colors; workbench approximates.
 ## Next
-R. First release v0.1.0. Repo PUBLIC. Order (user OK 2026-12-17): merge #170 (docs/images for the mod pages + README
-   hint) -> triage client suite on main (Station, VanillaMatch, Perf fail, ReduceEffects flaky) -> rerun release passes
+R. First release v0.1.0. Repo PUBLIC. Order (user OK 2026-12-17): #170 merged -> triage client suite on main (Station, VanillaMatch, Perf fail, ReduceEffects flaky) -> rerun release passes
    -> user yes -> tag + GitHub release (jar + trailer/release-notes-0.1.0.md) -> user makes Modrinth/CurseForge pages.
    Mod page = editor artifact https://claude.ai/artifact/RnUCwvmMhqzPkDZ5VcraJ8 (db listing/main; user OK'd the look);
    Copy Markdown links images to docs/images. Gallery GIFs: #169 GalleryClientGameTest (-Pshaders), then build GIFs.
