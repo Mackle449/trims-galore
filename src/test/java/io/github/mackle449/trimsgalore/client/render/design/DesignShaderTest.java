@@ -1,9 +1,17 @@
 package io.github.mackle449.trimsgalore.client.render.design;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.mackle449.trimsgalore.trim.Cells;
+import io.github.mackle449.trimsgalore.trim.PieceSurface;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.world.entity.EquipmentSlot;
 import org.junit.jupiter.api.Test;
 
 class DesignShaderTest {
@@ -22,6 +30,64 @@ class DesignShaderTest {
 
 	private static int alpha(int[] px, int x, int y) {
 		return px[y * Cells.WIDTH + x] >>> 24;
+	}
+
+	/** One line of the reference fixture: a design layer and the pixels it must shade to. */
+	private record Expected(String name, int layer, Cells cells, int[] px, int count) {
+	}
+
+	private static List<Expected> fixture() throws IOException {
+		List<Expected> lines = new ArrayList<>();
+		try (InputStream in = DesignShaderTest.class.getResourceAsStream("/design/shading.txt")) {
+			for (String line : new String(in.readAllBytes(), StandardCharsets.UTF_8).split("\\R")) {
+				if (line.isBlank() || line.startsWith("#")) {
+					continue;
+				}
+				String[] parts = line.split(" ");
+				Cells cells = Cells.empty();
+				int[] px = new int[Cells.COUNT];
+				String[] drawn = parts[2].split(",");
+				for (String entry : drawn) {
+					String[] f = entry.split(":");
+					int i = Integer.parseInt(f[0]);
+					cells = cells.with(i % Cells.WIDTH, i / Cells.WIDTH, Integer.parseInt(f[1]));
+					px[i] = DesignShader.argb(Integer.parseInt(f[2]));
+				}
+				lines.add(new Expected(parts[0], Integer.parseInt(parts[1]), cells, px, drawn.length));
+			}
+		}
+		return lines;
+	}
+
+	@Test
+	void matchesTheReferenceShades() throws IOException {
+		int compared = 0;
+		for (Expected e : fixture()) {
+			assertArrayEquals(e.px(), DesignShader.shade(e.cells(), e.layer()), e.name() + " " + e.layer());
+			compared += e.count();
+		}
+		assertEquals(2535, compared);
+	}
+
+	@Test
+	void wholeLayerEqualsEachPieceShadedAlone() throws IOException {
+		for (Expected e : fixture()) {
+			if (e.layer() != 1) {
+				continue;
+			}
+			int[] combined = new int[Cells.COUNT];
+			for (EquipmentSlot slot : new EquipmentSlot[] {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.FEET}) {
+				Cells alone = Cells.empty();
+				for (int i : PieceSurface.of(slot).cells()) {
+					alone = alone.with(i % Cells.WIDTH, i / Cells.WIDTH, e.cells().get(i % Cells.WIDTH, i / Cells.WIDTH));
+				}
+				int[] px = DesignShader.shade(alone, 1);
+				for (int i = 0; i < Cells.COUNT; i++) {
+					combined[i] |= px[i];
+				}
+			}
+			assertArrayEquals(DesignShader.shade(e.cells(), 1), combined, e.name());
+		}
 	}
 
 	@Test

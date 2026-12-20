@@ -18,8 +18,10 @@ import net.minecraft.world.entity.EquipmentSlot;
  * strokes ramp in shade along their length from dark ends, corners and junctions; a piece is lit like a cylinder
  * (shade measured per face: front lightest, sides darkest, front/back edges darker than their centre); long plain
  * runs carry slow structured noise rather than a flat shade; a few lit cells glint. Hand shading cannot be
- * predicted pixel by pixel, so this matches the <i>look</i>. Everything is local: a cell's shade depends only on
- * drawn cells within a few steps of it, so disjoint drawn regions never affect each other.
+ * predicted pixel by pixel, so this matches the <i>look</i>. That result is the base shade; the user's votes of
+ * 2026-12-19 then picked relighting and tidying every drawn shape on top of it. So a cell's shade depends on its
+ * whole connected shape (4-neighbors on the piece surface); disjoint shapes, and different armor pieces, still
+ * never affect each other.
  *
  * <p><b>Algorithm</b>, per armor piece on its folded surface ({@link PieceSurface}: neighbors cross face seams, so
  * a stroke over an edge shades as one stroke); the mask is the drawn cells, pinned ones included:
@@ -43,7 +45,16 @@ import net.minecraft.world.entity.EquipmentSlot;
  * <li>Glints: cells whose pre-noise value is under {@link #GLINT_LIT} become shade 0 with hash chance
  *     {@link #GLINT_RATE}.
  * </ol>
- * A pinned cell ({@link Cells#pinned}) keeps its shade exactly; it counts as drawn for the whole computation.
+ * Then {@link DesignRelight}, per connected shape, on the base shades 0..7:
+ * <ol start="9">
+ * <li>More light from above, by height within the shape.
+ * <li>Rounded: pulled toward the lighting of a soap film stretched over the shape.
+ * <li>Light per shape: on each box face, a sweep along the light direction that runs longest along the shape.
+ * <li>Clamp, round half up, then tidy in checkerboard order: each cell takes the shade that costs least (distance
+ *     from the lit value, harsh steps, specks, flat blocks, long equal runs).
+ * </ol>
+ * A pinned cell ({@link Cells#pinned}) keeps its shade exactly; it counts as drawn for the whole computation and
+ * as a neighbor in the tidy costs.
  * Cells on no piece surface stay transparent (ARGB 0). All tuning constants live here, not in player settings.
  */
 public final class DesignShader {
@@ -127,18 +138,23 @@ public final class DesignShader {
 		return h / 4294967295.0;
 	}
 
+	/** The six face rectangles {x, y, width, height} of a box: top, bottom, right, front, left, back. */
+	static int[][] faces(PieceRegions.Box b) {
+		int u = b.u();
+		int v = b.v();
+		int w = b.w();
+		int h = b.h();
+		int d = b.d();
+		return new int[][] {{u + d, v, w, d}, {u + d + w, v, w, d}, {u, v + d, d, h}, {u + d, v + d, w, h},
+			{u + d + w, v + d, d, h}, {u + 2 * d + w, v + d, w, h}};
+	}
+
 	/** Wrap light of a cell: its face's offset, plus the distance from the centre on front and back faces. */
 	private static double wrap(EquipmentSlot piece, int cell) {
 		int x = cell % Cells.WIDTH;
 		int y = cell / Cells.WIDTH;
 		for (PieceRegions.Box b : PieceRegions.boxes(piece)) {
-			int u = b.u();
-			int v = b.v();
-			int w = b.w();
-			int h = b.h();
-			int d = b.d();
-			int[][] faces = {{u + d, v, w, d}, {u + d + w, v, w, d}, {u, v + d, d, h}, {u + d, v + d, w, h},
-				{u + d + w, v + d, d, h}, {u + 2 * d + w, v + d, w, h}};
+			int[][] faces = faces(b);
 			for (int i = 0; i < 6; i++) {
 				int[] f = faces[i];
 				if (x >= f[0] && x < f[0] + f[2] && y >= f[1] && y < f[1] + f[3]) {
@@ -306,7 +322,9 @@ public final class DesignShader {
 			}
 			noise = next;
 		}
-		for (int c : list) {
+		int[] base = new int[count];
+		for (int i = 0; i < count; i++) {
+			int c = list[i];
 			int x = c % Cells.WIDTH;
 			int y = c / Cells.WIDTH;
 			double ctx = 1.0;
@@ -329,9 +347,12 @@ public final class DesignShader {
 			if (smooth[c] < GLINT_LIT && h01(x, y, 7) < GLINT_RATE) {
 				shade = 0;
 			}
-			// 9. Pinned cells keep their shade.
-			int cell = cells.get(x, y);
-			out[c] = argb(cell >= 2 && cell <= Cells.MAX_VALUE ? cell - 2 : shade);
+			base[i] = shade;
+		}
+		// 9-12. Relight and tidy each shape; pinned cells keep their shade.
+		int[] shades = DesignRelight.relight(cells, surface, piece, list, base);
+		for (int i = 0; i < count; i++) {
+			out[list[i]] = argb(shades[i]);
 		}
 	}
 }
