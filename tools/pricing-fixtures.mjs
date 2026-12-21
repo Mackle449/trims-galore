@@ -1,4 +1,4 @@
-// Generates src/test/resources/pricing/workbench_fixtures.json: the workbench's pricing run in node on the game's
+// Generates fabric/src/test/resources/pricing/workbench_fixtures.json: the workbench's pricing run in node on the game's
 // pigment files. DustPricingTest checks the Java port against it.
 //   node tools/pricing-fixtures.mjs
 // Price = scheme C (plMix3 / plPick, Pricing lab v182): 1-2 mixes in full OKLab, lightness weighted. mixCands is the
@@ -8,7 +8,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1")), "..");
-const dataDir = path.join(root, "src/main/resources/data");
+const dataDir = path.join(root, "fabric/src/main/resources/data");
 
 // ---- the game's pigments, points ordered by material id ("namespace:path" text) then shade
 const mats = [];
@@ -132,6 +132,6 @@ cases.push({ ...order[0], name: "reuse order forward" }, { ...order[1], name: "r
 for (let t = 0; t < 6; t++) cases.push(run("random " + t, Array.from({ length: 8 }, randColor), 0.01));
 
 const out = { materials: M, cases };
-const file = path.join(root, "src/test/resources/pricing/workbench_fixtures.json");
+const file = path.join(root, "fabric/src/test/resources/pricing/workbench_fixtures.json");
 fs.writeFileSync(file, JSON.stringify(out, null, "\t") + "\n");
 console.log("wrote", file, cases.length, "cases");
