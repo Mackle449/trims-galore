@@ -51,7 +51,7 @@ Restart the game after editing `trimsgalore.json`.
 
 ## Building
 
-With JDK 25: `./gradlew build`. The jar lands in `build/libs/`.
+With JDK 25: `./gradlew build`. The jar lands in `fabric/build/libs/`.
 
 ## License
 

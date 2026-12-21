@@ -2,6 +2,10 @@ plugins {
 	id 'net.fabricmc.fabric-loom' version "${loom_version}"
 }
 
+base {
+	archivesName = 'trimsgalore'
+}
+
 loom {
 	splitEnvironmentSourceSets()
 	accessWidenerPath = file("src/main/resources/trimsgalore.accesswidener")
@@ -22,7 +26,7 @@ loom {
 }
 
 // Dev only (-Pshaders): the dev client also loads Sodium + Iris (never in the jar) and gets Complementary Reimagined in
-// run/shaderpacks/ (gitignored; the pack is never committed). runClientGameTest -Pshaders runs only the shader check.
+// fabric/run/shaderpacks/ (gitignored; the pack is never committed). runClientGameTest -Pshaders runs only the shader check.
 def shaders = providers.gradleProperty("shaders").present
 def shaderpack = file("run/shaderpacks/ComplementaryReimagined_r5.10.zip")
 
@@ -55,7 +59,7 @@ repositories {
 }
 
 tasks.register("downloadShaderpack") {
-	description = "Downloads Complementary Reimagined into run/shaderpacks/."
+	description = "Downloads Complementary Reimagined into fabric/run/shaderpacks/."
 	def target = shaderpack
 	def source = "https://cdn.modrinth.com/data/HVnmMxH1/versions/RKfUB9VC/ComplementaryReimagined_r5.10.zip"
 	def sha1 = "ce5f303920c12f858c6b4c27a521fe7a1ba70aea"
@@ -141,16 +145,16 @@ test {
 }
 
 jar {
-	def projectName = project.name
+	def projectName = rootProject.name
 	inputs.property "projectName", projectName
 
-	from("LICENSE") {
+	from(rootProject.file("LICENSE")) {
 		rename { "${it}_$projectName"}
 	}
 }
 
-// Playtest datapacks (playtest/datapacks/*) are not shipped in the mod jar; this zips each into build/playtest/<name>.zip.
-def playtestZips = file("playtest/datapacks").listFiles({ File f -> f.isDirectory() } as FileFilter).collect { dir ->
+// Playtest datapacks (playtest/datapacks/*) are not shipped in the mod jar; this zips each into fabric/build/playtest/<name>.zip.
+def playtestZips = rootProject.file("playtest/datapacks").listFiles({ File f -> f.isDirectory() } as FileFilter).collect { dir ->
 	tasks.register("playtestPack_${dir.name}", Zip) {
 		from(dir)
 		destinationDirectory = layout.buildDirectory.dir("playtest")
@@ -159,6 +163,6 @@ def playtestZips = file("playtest/datapacks").listFiles({ File f -> f.isDirector
 }
 tasks.register("playtestPacks") {
 	group = "distribution"
-	description = "Zips the playtest datapacks into build/playtest/."
+	description = "Zips the playtest datapacks into fabric/build/playtest/."
 	dependsOn playtestZips
 }

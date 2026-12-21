@@ -13,7 +13,7 @@ after_merge_skip = ["*.md", "docs/**"] # skip after_merge when every changed fil
 worker_model = "claude-sonnet-5-5"     # Orca workers always run Claude Code
 worker_effort = "medium"
 release_cmd = '.\gradlew.bat clean build -Pversion=%LEAN_VERSION:~1%'
-release_assets = ["build/libs/trimsgalore-*[0-9].jar"]
+release_assets = ["fabric/build/libs/trimsgalore-*[0-9].jar"]
 safety_rules = [
   "Never commit untouched copies of Mojang/vanilla assets; textures edited from vanilla ones are allowed (user, 2026-11-17)",
   "Prefer data-driven registries and JSON over mixins; any mixin needs a one-line comment saying why",
@@ -33,7 +33,7 @@ Verified passing there on 2026-11-08.
 
 ## Release
 `ship release` (lean-project skill, `ship.md`) tags, builds and creates the GitHub release; the mod sites are by hand.
-- File: `build/libs/trimsgalore-X.Y.Z.jar` from that build (not `-sources`), the same file on every platform.
+- File: `fabric/build/libs/trimsgalore-X.Y.Z.jar` from that build (not `-sources`), the same file on every platform.
 - Modrinth and CurseForge, every release (recheck against `gradle.properties` and `fabric.mod.json`):
   - Minecraft version: 26.3 (`minecraft_version`; `depends` allows `~26.3`). Java 25.
   - Loader: Fabric (loader 0.20.1+).

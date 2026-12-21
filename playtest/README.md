@@ -19,7 +19,7 @@ Three datapacks for playtesters; they are **not** inside the mod jar. Pack forma
   Re-running rebuilds in place.
 
 ## Add to a world
-1. `./gradlew playtestPacks` makes `build/playtest/<pack>.zip` (or zip a folder from `datapacks/` yourself: `pack.mcmeta` at the zip root).
+1. `./gradlew playtestPacks` makes `fabric/build/playtest/<pack>.zip` (or zip a folder from `datapacks/` yourself: `pack.mcmeta` at the zip root).
 2. Put the zips in `<world>/datapacks/`, then `/reload` (or restart). Commands need op (cheats on).
 3. In the world: `/function playtest:workshop`, `/function playtest:unlock`, `/function playtest:shaderlab`.
 
