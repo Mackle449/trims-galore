@@ -1,12 +1,14 @@
 # Handoff
-_Updated: 2026-12-20 - at most 45 lines; update in place, don't append._
+_Updated: 2026-12-21 - at most 45 lines; update in place, don't append._
 
 ## Goal right now
-v0.1.0 released on GitHub (2026-12-17); CurseForge and Modrinth pages both awaiting moderation. Friends' playtest continues alongside.
+Multiloader + backports (`docs/plans/multiloader-backports.md`, reviewed twice): NeoForge 26.3 (Phase A), then 1.21.1, then 1.20.1. A1a merged; next A1b. CurseForge LIVE; Modrinth still in review.
 
 ## Decisions for this phase (and why)
-- Cosmetics (user, 2026-11-10/11): every look change goes to the workbench artifact first (mockups artifact-only);
-  workbench = visuals + controls, no prose; ask decisions as real questions. Pulse floor dropped (#51).
+- Ports (user, 2026-12-21; players asked): template split (no Architectury dependency), FULL parity on every version,
+  NeoForge 26.3 -> 1.21.1 (NeoForge+Fabric) -> 1.20.1 (Forge+Fabric) planned now; 26.4 waits. Bedrock: not possible (said publicly).
+  Unmatched effect on a version = ship with that effect off, fixed later; knowledge/journal carry over between loaders (both user).
+- Money (user, 2026-12-21): CurseForge Rewards joined (user still enables 2FA); Modrinth payouts at first withdraw; Ko-fi LATER.
 - Dust tuner (`dust-tuner.md`): discuss before mocking. Rule: standard = tuner defaults; workbench = game's exact math (pinned JUnit). Tune armor DROPPED (#91).
   Mortar = physical block, no GUI: up to 8 items, empty-hand right-clicks grind, replaces grid recipes (#93).
 - 2026-11-18/19 (user): pigments = generated JSON from the client jar; grindstone = only shards source; journal max
@@ -15,19 +17,16 @@ v0.1.0 released on GitHub (2026-12-17); CurseForge and Modrinth pages both await
 - 2026-11-24 review (user): 1 shard per grind (+1 design); gem = 2 diamonds + 2 shards; mortar stone + cobble/
   blackstone; gating levels kept (playtesters use /trimsgalore knowledge set); all styles one group at 6 (#114).
   Advancements (2026-11-23): per special style, wear a full 4-piece set; hidden capstone for all seven.
-- 2026-11-24 (user): tuner free in creative (#105); tuner/station remember work per session (#106); tuner Load =
-  material icons (v220), bill slots (v221), default style None (v222). Styled dust blends only with same style.
 ## Done (newest first)
-- 2026-12-19 Modrinth page (modrinth.com/mod/trims-galore) complete, submitted for review; AI code+text and photosensitivity disclosed.
-- 2026-12-19 #174 station auto shading relit + tidied per connected shape (user votes); old designs change look, pins don't.
-- 2026-12-18 CurseForge page (project 1885468, user + Claude in Chrome): complete; 0.1.0 auto-publishes once approved.
+- 2026-12-21 #175 A1a: Fabric build moved to `fabric/` (outputs fabric/build, dev run dir fabric/run; root settings.gradle includes 'fabric'); jar list and test counts (484 JUnit, 166 GameTests) identical.
+- 2026-12-21 Analytics: Instagram is the big platform (Mortar 32K, Glow 5.9K); top asks = older versions/loaders, Bedrock. Reddit post drafted (trailer/outreach/reddit-posts.md, user posts); creator pitches drafted in chat (AsianHalfSquat, demonjoeTV, Lupin, Rekrap; EnderVerse after backports).
 ## Next
+M. Multiloader: write + review A1b spec (add `common`, ModDevGradle NeoForm-only per MultiLoader-Template 26.1.1), dispatch; then A2 (services, split by area), A3 NeoForge, A4 release 0.2.0+26.3.
 R. v0.1.0 RELEASED 2026-12-17 (tag at fd1bccd; GitHub release has trimsgalore-0.1.0.jar + trailer/release-notes-0.1.0.md).
    Next: check Modrinth review (aims for a week; replies in its Moderation tab). Saved listing text:
    https://claude.ai/artifact/RnUCwvmMhqzPkDZ5VcraJ8 (db listing/main); values in workflow.md "Release".
-   Check CurseForge approval; on 0.1.1 check default relations prefill. Then push local branch Mackle449/potion-reactive-plan.
-   v0.1.1 tidy: fabric.mod.json homepage/issues, Windows paths out of workflow.md, cap RainbowPulse.rampCache and
-   StyleParams string.
+   CurseForge approved (live, 21 downloads 2026-12-21); on 0.1.1 check default relations prefill. Links comments still list Modrinth first. Then push local branch Mackle449/potion-reactive-plan.
+   v0.1.1 tidy: fabric.mod.json homepage/issues, Windows paths out of workflow.md, cap RainbowPulse.rampCache + StyleParams string.
 0. In-game-only UI awaiting the later "workbench re-update pass": #154, #156, #157.
 1. Shorts (2026-12-19): one per module, user's own voice, no host, menus hover over blocks, all loop; user makes the long showcase. All six earlier cuts approved; SERIES-REVIEW.md's six changes (user: all) are in the final cuts (user: good on shorts). VOICE (2026-12-20): 5 VO clips (no Echoing) in rough-cuts/<Name> voice cut 2 (Glowing 5); user chose V1 warm chain + B2 balance (voice ~level with SFX peaks), no ambience. Rebuild: <x>-storyboard/vmix.py --flavor=v1 --balance=b2 [choices.json]; shared vo.py; take picker trailer/shorts/voice-picker.html. MORTAR FINAL + POSTED 2026-12-21 (trailer/shorts/final/, final.py <short>; cover C2b from covers2.py; logos on end card only; no music): YouTube https://youtube.com/shorts/gteGfp2USGQ, TikTok @mackle409, Instagram @mackle409 (Reel). User drags the mp4 into uploads (Chrome attach cap 10 MB). Every short follows trailer/shorts/RELEASE-PROTOCOL.md (post each as soon as approved; YouTube related video = trailer; pinned links comment; TikTok pin is app-only). GLOWING DUST FINAL 2026-12-21 (opens on glowing set; stitched 'This trim glows in the dark' S1 + 'It takes' R3; cover Glowing C1 via glow-storyboard/covers_glow.py): POSTED 2026-12-21: YouTube https://youtube.com/shorts/zRn22pGCK4g (related = trailer), TikTok @mackle409/video/7721815970863484173, Instagram https://www.instagram.com/reel/DhODf94gvYq/ (links comment pinned; TikTok pin = app, user). ANIMATED STYLES POSTED 2026-12-21 (cover Styles C1 'THIS ARMOR IS ALIVE', styles-storyboard/covers_styles.py): YouTube https://youtube.com/shorts/t_crS_i71-Q, TikTok @mackle409/video/7721832604131003662, Instagram https://www.instagram.com/reel/DhOK4Dig472/. Profiles: YouTube link in Instagram bio (auto-linked); TikTok bio edit didn't stick on web (user: app, Add YouTube). TRIMMING STATION POSTED 2026-12-21 (cover Station C1 'DRAW YOUR OWN TRIMS', station-storyboard/covers_station.py; 'in a smithing table'; bolt one-sided OK): YouTube https://youtube.com/shorts/YCYiaEj8NTY, TikTok @mackle409/video/7721841535381228814, Instagram https://www.instagram.com/reel/DhOO0_vgJDH/. DUST TUNER POSTED 2026-12-21 (46.8 s; scroll across the sets then dwell on all five; gem kept; cover Tuner C1 'MULTICOLOR TRIMS', tuner-storyboard/covers_tuner.py; build tuner_build3.py/ufull3/umix3.py): YouTube https://youtube.com/shorts/B81Z87sIM-o, TikTok @mackle409/video/7721848750930529550, Instagram https://www.instagram.com/reel/DhOSDExgZRw/. LATER (user 2026-12-21): Echoing short, waits for the user's voice recording; then same protocol. User: pin the TikTok links comments in the app (all five).
    Videos: trailer/shorts/rough-cuts/ (latest only; older cuts deleted, user). Sources in trailer/shorts/<x>-storyboard/ (git-excluded): Mortar 5 (30.1 s, four crafts; build.py, runm.py full), Glowing Dust 7 (30.4 s; glow_build.py, rung2.py gfull, gmix.py), Animated Styles 4 (43.4 s; stya_build.py, runa.py afull, amix.py), Trimming Station 6 (36 s; stna_build.py, runst.py tfull, tmix.py), Dust Tuner 3 (51.6 s; umix.py), Echoing 3 (35.2 s; mix.py).
@@ -38,7 +37,8 @@ R. v0.1.0 RELEASED 2026-12-17 (tag at fd1bccd; GitHub release has trimsgalore-0.
    Workbench v224: https://claude.ai/artifact/GYzpwdBMmn2zx4cJGn34gx
 4. Voided star blend (workbench v228, awaiting OK); VoidedClientGameTest rerun; dust-icon sparkles (#133). Stretch: dyeables, template icon, Gateway align.
 ## Gotchas / don'ts
-- New server GameTest classes must be listed in src/gametest/resources/fabric.mod.json or they silently don't run. Sodium breaks waitForChunksRender.
+- Paths: everything is under fabric/ now (fabric/src, fabric/build/libs, fabric/run). Workers stopping runClient must kill only their own PID, never all java.exe.
+- New server GameTest classes must be listed in fabric/src/gametest/resources/fabric.mod.json or they silently don't run. Sodium breaks waitForChunksRender.
 - See `docs/claude/architecture.md` (data, wire ids, mixins, tests; <= 80 lines). Client GameTest screenshots live
   in the worker's worktree (removed at merge): review first; copy shots out of build/ before rebuilding.
 - GitHub: push/gh need `GH_TOKEN=$(gh auth token -u Mackle449)` (account mismatch); plain `git fetch` too
