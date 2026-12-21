@@ -23,8 +23,7 @@ Multiloader + backports (`docs/plans/multiloader-backports.md`, reviewed twice):
 ## Next
 M. Multiloader: write + review A2 spec (A1b spec: docs/plans/multiloader-a1b-common.md, uncommitted); then A2 (services, split by area), A3 NeoForge, A4 release 0.2.0+26.3.
    Compat (user 2026-12-21: as much as possible): plan in `docs/plans/compat.md` "other content mods" (uncommitted); user to decide pigment fallback, timing (suggested after A4, before B), modded loot.
-R. v0.1.0 RELEASED 2026-12-17 (tag at fd1bccd; GitHub release has trimsgalore-0.1.0.jar + trailer/release-notes-0.1.0.md).
-   Next: check Modrinth review (aims for a week; replies in its Moderation tab). Saved listing text:
+R. v0.1.0 RELEASED 2026-12-17 (tag at fd1bccd; GitHub release has trimsgalore-0.1.0.jar + trailer/release-notes-0.1.0.md). Next: check Modrinth review (aims for a week; replies in its Moderation tab). Saved listing text:
    https://claude.ai/artifact/RnUCwvmMhqzPkDZ5VcraJ8 (db listing/main); values in workflow.md "Release".
    CurseForge approved (live, 21 downloads 2026-12-21); on 0.1.1 check default relations prefill. Links comments still list Modrinth first. Then push local branch Mackle449/potion-reactive-plan.
    v0.1.1 tidy: fabric.mod.json homepage/issues, Windows paths out of workflow.md, cap RainbowPulse.rampCache + StyleParams string.
