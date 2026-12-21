@@ -1,0 +1,30 @@
+plugins {
+	id 'java-library'
+	id 'net.neoforged.moddev' version "${moddev_version}"
+}
+
+neoForge {
+	// NeoForm only: vanilla 26.3 classes, no loader on the classpath.
+	neoFormVersion = neo_form_version
+}
+
+java {
+	sourceCompatibility = JavaVersion.VERSION_25
+	targetCompatibility = JavaVersion.VERSION_25
+}
+
+tasks.withType(JavaCompile).configureEach {
+	it.options.release = 25
+}
+
+// Each loader compiles these sources into its own jar (MultiLoader-Template pattern).
+configurations {
+	commonJava {
+		canBeResolved = false
+		canBeConsumed = true
+	}
+}
+
+artifacts {
+	commonJava sourceSets.main.java.sourceDirectories.singleFile
+}

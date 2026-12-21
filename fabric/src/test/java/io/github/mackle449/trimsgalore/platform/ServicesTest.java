@@ -1,0 +1,17 @@
+package io.github.mackle449.trimsgalore.platform;
+
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import org.junit.jupiter.api.Test;
+
+class ServicesTest {
+	interface NoProvider {
+	}
+
+	@Test
+	void missingProviderThrowsNamingTheType() {
+		var e = assertThrows(IllegalStateException.class, () -> Services.load(NoProvider.class));
+		assertTrue(e.getMessage().contains(NoProvider.class.getName()));
+	}
+}

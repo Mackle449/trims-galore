@@ -1,0 +1,14 @@
+package io.github.mackle449.trimsgalore.platform;
+
+import java.util.ServiceLoader;
+
+/** Loads a loader-specific implementation registered in that loader's {@code META-INF/services}. */
+public final class Services {
+	private Services() {
+	}
+
+	public static <T> T load(Class<T> type) {
+		return ServiceLoader.load(type, Services.class.getClassLoader()).findFirst()
+				.orElseThrow(() -> new IllegalStateException("No service implementation for " + type.getName()));
+	}
+}
