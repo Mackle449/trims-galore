@@ -2,7 +2,7 @@
 _Updated: 2026-12-21 - at most 45 lines; update in place, don't append._
 
 ## Goal right now
-Multiloader + backports (`docs/plans/multiloader-backports.md`, reviewed twice): NeoForge 26.3 (Phase A), then 1.21.1, then 1.20.1. A1a + A1b merged; next A2. CurseForge LIVE; Modrinth still in review.
+Multiloader + backports (`docs/plans/multiloader-backports.md`, reviewed twice): NeoForge 26.3 (Phase A), then 1.21.1, then 1.20.1. A1a, A1b, A2a merged; next A2b spec. CurseForge LIVE; Modrinth still in review.
 
 ## Decisions for this phase (and why)
 - Ports (user, 2026-12-21; players asked): template split (no Architectury dependency), FULL parity on every version,
@@ -18,10 +18,10 @@ Multiloader + backports (`docs/plans/multiloader-backports.md`, reviewed twice):
   blackstone; gating levels kept (playtesters use /trimsgalore knowledge set); all styles one group at 6 (#114).
   Advancements (2026-11-23): per special style, wear a full 4-piece set; hidden capstone for all seven.
 ## Done (newest first)
-- 2026-12-21 #175 A1a: Fabric build in `fabric/` (fabric/build, fabric/run). #176 A1b: `common/` (ModDevGradle 2.0.151, NeoForm 26.3-2) compiles its sources into the Fabric jar via a `commonJava` config; one class `platform/Services`; JUnit 485, GameTests 166. sourcesJar wired by `tasks.matching` (Loom registers it late).
+- 2026-12-21 #177 A2a: services `PlatformInfo`/`ContentHooks`/`DataHooks` + `LootModifier` in `common/platform` (vanilla types only), Fabric impls in `platform/fabric` + `META-INF/services`; 16 call sites moved (config dir, commands, Iris check, game rule, creative tabs, tooltips, coal component, style registry, loot, reload listeners). JUnit 486, GameTests 166. #175 A1a: Fabric build in `fabric/` (fabric/build, fabric/run). #176 A1b: `common/` (ModDevGradle 2.0.151, NeoForm 26.3-2) compiles its sources into the Fabric jar via a `commonJava` config; one class `platform/Services`; JUnit 485, GameTests 166. sourcesJar wired by `tasks.matching` (Loom registers it late).
 - 2026-12-21 Analytics: Instagram is the big platform (Mortar 32K, Glow 5.9K); top asks = older versions/loaders, Bedrock. Reddit post drafted (trailer/outreach/reddit-posts.md, user posts); creator pitches drafted in chat (AsianHalfSquat, demonjoeTV, Lupin, Rekrap; EnderVerse after backports).
 ## Next
-M. Multiloader: write + review A2 spec (A1b spec: docs/plans/multiloader-a1b-common.md, uncommitted); then A2 (services, split by area), A3 NeoForge, A4 release 0.2.0+26.3.
+M. Multiloader A2 = 4 PRs (user 2026-12-21): A2a done; A2b server networking, attachments (`Services` player-data getters, no public AttachmentType), menus (vanilla `MenuType` + `open(player, provider, data)`), server events; A2c client (client/model stays in fabric); A2d move into common + AT/AW check + one client GameTest run. Registration (user 2026-12-21): template style, registered objects become suppliers filled later (`.get()`), works on NeoForge/Forge; goes in A2b or its own slice first. Specs in .git/lean/specs/. Then A3 NeoForge, A4 release 0.2.0+26.3. A1b spec file docs/plans/multiloader-a1b-common.md uncommitted (delete or commit).
    Compat (user 2026-12-21: as much as possible): plan in `docs/plans/compat.md` "other content mods" (uncommitted); user to decide pigment fallback, timing (suggested after A4, before B), modded loot.
 R. v0.1.0 RELEASED 2026-12-17 (tag at fd1bccd; GitHub release has trimsgalore-0.1.0.jar + trailer/release-notes-0.1.0.md). Next: check Modrinth review (aims for a week; replies in its Moderation tab). Saved listing text:
    https://claude.ai/artifact/RnUCwvmMhqzPkDZ5VcraJ8 (db listing/main); values in workflow.md "Release".
