@@ -1,8 +1,8 @@
 # Handoff
-_Updated: 2026-12-21 - at most 45 lines; update in place, don't append._
+_Updated: 2026-12-22 - at most 45 lines; update in place, don't append._
 
 ## Goal right now
-Multiloader + backports (`docs/plans/multiloader-backports.md`, reviewed twice): NeoForge 26.3 (Phase A), then 1.21.1, then 1.20.1. Phase A: A1, A2, A3a0 merged; next A3a spec (NeoForge build + server). CurseForge LIVE; Modrinth still in review.
+Multiloader + backports (`docs/plans/multiloader-backports.md`, reviewed twice): NeoForge 26.3 (Phase A), then 1.21.1, then 1.20.1. Phase A: A1, A2, A3a0, A3a merged; next A3b (client) + A3c (save carry-over) specs, parallel. CurseForge LIVE; Modrinth still in review.
 
 ## Decisions for this phase (and why)
 - Ports (user, 2026-12-21; players asked): template split (no Architectury dependency), FULL parity on every version,
@@ -18,10 +18,11 @@ Multiloader + backports (`docs/plans/multiloader-backports.md`, reviewed twice):
   blackstone; gating levels kept (playtesters use /trimsgalore knowledge set); all styles one group at 6 (#114).
   Advancements (2026-11-23): per special style, wear a full 4-piece set; hidden capstone for all seven.
 ## Done (newest first)
+- 2026-12-22 #185 A3a: `neoforge/` (MDG, NeoForge 26.3.0.119), 8 server services, `ConfigFlagCondition` ICondition + `neoforge:conditions`, 11 smoke GameTests (`:neoforge:runGameTestServer`, own mock player via `NetworkRegistry.configureMockConnection`). NeoForge hooks only inside the `@Mod` constructor (`NeoForgeBus.MOD` null after; late call throws). NeoForge attachments save as `{v: value}` (A3c). Dynamic registries via `NewDatapackRegistryEvent.worldRegistry`. EGM audit 2026-12-22: ~25-30% of major findings real defects (build wiring, code claims); keep spec reviews.
 - 2026-12-21 #183 A3a0: service hooks take `Supplier`s (creative tab, tooltip, game-rule change, BE renderer, menu screen); `EasierRecipes.RULE` = `Registered<GameRule<Boolean>>` via `CONTENT.booleanGameRule` (Fabric build() + Registry.register = old buildAndRegister). #184 A3 design `docs/plans/multiloader-a3-neoforge.md` (EGM-reviewed). 2026-12-21 A2 DONE (#177 services, #179 `Registered<T>` registration, #180 server NETWORK/PLAYER_DATA/MENUS/SERVER_EVENTS, #181 `ClientServices`, #182 the move): all game code, mixins, resources in `common/` (AT = AW, Mixin 0.8.7 + MixinExtras 0.5.5 compileOnly); `fabric/` keeps entrypoints (`fabric/TrimsGaloreFabric[Client]`), `platform/fabric`, `client/model` wrappers, `ClientEffectsCommand`, `ConfigFlagCondition`; Fabric source sets un-split, `CommonModuleRulesTest` guards no-loader refs / client-free server code / AT=AW. JUnit 490, GameTests 168, client GameTests 21/21. #175 A1a: Fabric build in `fabric/`. #176 A1b: `common/` (ModDevGradle 2.0.151, NeoForm 26.3-2).
 - 2026-12-21 Analytics: Instagram is the big platform (Mortar 32K, Glow 5.9K); top asks = older versions/loaders, Bedrock. Reddit post drafted (trailer/outreach/reddit-posts.md, user posts); creator pitches drafted in chat (AsianHalfSquat, demonjoeTV, Lupin, Rekrap; EnderVerse after backports).
 ## Next
-M. Multiloader: A2 + A3a0 done. A3 design: docs/plans/multiloader-a3-neoforge.md (user 2026-12-21: 4 slices A3a server+build, A3b client + screenshot compare by user, A3c save carry-over, A3d shader packs; NeoForge always adds loot pools). NEXT write + review A3a spec (NeoForge 26.3.0.119 signatures checked with javap in scratchpad nf.jar: DeferredRegister, PayloadRegistrar playToServer/playToClient, AttachmentType.Builder serialize(MapCodec)/copyOnDeath/sync(BiPredicate,StreamCodec), BuildCreativeModeTabContentsEvent, ModifyDefaultComponentsEvent, AddServerReloadListenersEvent (ListenerKey), RegisterCommandsEvent, LootTableLoadEvent, OnDatapackSyncEvent; open: tooltips (RegisterTooltipAppendersEvent?), reload-end event). A4 release needs A3a-A3c.
+M. Multiloader: A2 + A3a0 done. A3 design: docs/plans/multiloader-a3-neoforge.md (user 2026-12-21: 4 slices A3a server+build, A3b client + screenshot compare by user, A3c save carry-over, A3d shader packs; NeoForge always adds loot pools). NEXT write + review A3b and A3c specs (design rows in multiloader-a3-neoforge.md), dispatch both. A4 release needs A3a-A3c.
    Compat (user 2026-12-21: as much as possible): plan in `docs/plans/compat.md` "other content mods"; user to decide pigment fallback, timing (suggested after A4, before B), modded loot.
 R. v0.1.0 RELEASED 2026-12-17 (tag at fd1bccd; GitHub release has trimsgalore-0.1.0.jar + trailer/release-notes-0.1.0.md). Next: check Modrinth review (aims for a week; replies in its Moderation tab). Saved listing text:
    https://claude.ai/artifact/RnUCwvmMhqzPkDZ5VcraJ8 (db listing/main); values in workflow.md "Release".
