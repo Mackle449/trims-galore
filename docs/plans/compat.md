@@ -123,6 +123,8 @@ model -> texture, read from the mod's jar (works on servers too).
    `#minecraft:trim_templates` and whose pattern is found at match time from the `SmithingTrimRecipe` with the same
    template (cached per reload; vanilla classes only, no mixin). A pack's explicit JSON still wins. Covers More
    Armor Trims, Too Many Trims, Trims Expanded and datapack patterns. Check the recipe book and recipe viewers.
+   DONE (K1): `trimsgalore:dust_trim`, template tag `#trimsgalore:trim_templates` (no `#minecraft:trim_templates` exists in 26.3);
+   a modded template its mod doesn't tag into it takes no dust.
 2. Modded materials in dust: today a material without `pigment/<material>.json` can't be priced or ground.
    (a) runtime fallback: 8 OKLab shades ramped from the material's description color (server has no palettes);
    (b) generated pigment files for popular mods' materials (data only; inert when that mod is absent; generated

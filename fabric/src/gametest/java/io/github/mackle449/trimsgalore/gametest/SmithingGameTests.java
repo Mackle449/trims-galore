@@ -7,11 +7,9 @@ import io.github.mackle449.trimsgalore.trim.PaletteSource;
 import io.github.mackle449.trimsgalore.trim.PatternSource;
 import io.github.mackle449.trimsgalore.trim.TrimsGaloreComponents;
 import io.github.mackle449.trimsgalore.trim.TrimsGaloreTrim;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
@@ -29,7 +27,6 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.equipment.trim.ArmorTrim;
 import net.minecraft.world.item.equipment.trim.TrimMaterial;
 import net.minecraft.world.item.equipment.trim.TrimMaterials;
@@ -145,19 +142,6 @@ public class SmithingGameTests {
 		ArmorTrim trim = result.get(DataComponents.TRIM);
 		helper.assertTrue(trim != null && trim.material().is(TrimMaterials.GOLD), "vanilla trim: " + trim);
 		helper.assertTrue(!result.has(TrimsGaloreComponents.TRIM.get()), "dust trim lingered");
-		helper.succeed();
-	}
-
-	@GameTest
-	public void everyPatternHasDustRecipe(GameTestHelper helper) {
-		Set<ResourceKey<TrimPattern>> covered = new HashSet<>();
-		for (RecipeHolder<?> holder : helper.getLevel().recipeAccess().getRecipes()) {
-			if (holder.value() instanceof DustTrimRecipe recipe) {
-				recipe.pattern().unwrapKey().ifPresent(covered::add);
-			}
-		}
-		helper.getLevel().registryAccess().lookupOrThrow(Registries.TRIM_PATTERN).listElementIds().forEach(key ->
-			helper.assertTrue(covered.contains(key), "no smithing_dust_trim recipe for " + key.identifier()));
 		helper.succeed();
 	}
 
