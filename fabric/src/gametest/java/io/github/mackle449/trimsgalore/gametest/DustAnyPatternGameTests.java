@@ -17,6 +17,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.tags.TagKey;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.inventory.SmithingMenu;
@@ -62,6 +63,18 @@ public class DustAnyPatternGameTests {
 		ItemStack out = result(helper, GametestItems.TEMPLATE, new ItemStack(Items.IRON_CHESTPLATE), dust());
 		assertPattern(helper, out, TEST_PATTERN, "test template");
 		helper.assertTrue(out.get(TrimsGaloreComponents.TRIM.get()).palette() instanceof PaletteSource.Blend, "palette not blend");
+		helper.succeed();
+	}
+
+	/** test_template is not in #trimsgalore:trim_templates (like a modded template), and the real menu slot takes it. */
+	@GameTest
+	public void untaggedTemplateFitsTheSlotAndTakesDust(GameTestHelper helper) {
+		ServerPlayer player = Knows.player(helper);
+		SmithingMenu menu = new SmithingMenu(1, player.getInventory(), ContainerLevelAccess.create(helper.getLevel(), BlockPos.ZERO));
+		helper.assertTrue(!new ItemStack(GametestItems.TEMPLATE).is(TagKey.create(Registries.ITEM, TrimsGalore.id("trim_templates"))), "test template is tagged");
+		helper.assertTrue(menu.getSlot(SmithingMenu.TEMPLATE_SLOT).mayPlace(new ItemStack(GametestItems.TEMPLATE)), "template slot refuses the untagged template");
+		helper.assertTrue(menu.getSlot(SmithingMenu.ADDITIONAL_SLOT).mayPlace(dust()), "addition slot refuses dust");
+		assertPattern(helper, result(helper, GametestItems.TEMPLATE, new ItemStack(Items.IRON_CHESTPLATE), dust()), TEST_PATTERN, "untagged template");
 		helper.succeed();
 	}
 

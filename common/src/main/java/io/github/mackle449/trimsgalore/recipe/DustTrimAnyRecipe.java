@@ -28,7 +28,7 @@ import net.minecraft.world.level.Level;
  * Dust on any pattern: one recipe whose template is a tag. The pattern is the one the vanilla
  * {@code SmithingTrimRecipe} with the same template records ({@link TemplatePatterns}), so modded and datapack
  * patterns take dust. A template an explicit {@link DustTrimRecipe} covers is skipped: the pack's JSON wins.
- * Server only (the client never computes smithing results); the result is {@link DustTrimRecipe#applyDust}.
+ * The template tag is display/placement only: a template with a smithing trim recipe needs no tag entry. Server only (the client never computes smithing results); the result is {@link DustTrimRecipe#applyDust}.
  */
 public class DustTrimAnyRecipe extends SimpleSmithingRecipe {
 	public static final MapCodec<DustTrimAnyRecipe> MAP_CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
@@ -67,7 +67,7 @@ public class DustTrimAnyRecipe extends SimpleSmithingRecipe {
 		TemplatePatterns.Built built = TemplatePatterns.scanned(server);
 		Item item = input.template().getItem();
 		return built.holders().containsKey(item) && !built.explicit().contains(item)
-			&& template.test(input.template()) && base.test(input.base()) && addition.test(input.addition());
+			&& base.test(input.base()) && addition.test(input.addition());
 	}
 
 	@Override

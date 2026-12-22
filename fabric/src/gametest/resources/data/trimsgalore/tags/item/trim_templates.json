@@ -1,6 +1,5 @@
 {
 	"values": [
-		"trimsgalore-gametest:test_template",
 		"trimsgalore-gametest:test_template_explicit"
 	]
 }
