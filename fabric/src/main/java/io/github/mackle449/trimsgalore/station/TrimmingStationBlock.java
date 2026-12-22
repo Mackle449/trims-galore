@@ -1,11 +1,10 @@
 package io.github.mackle449.trimsgalore.station;
 
+import io.github.mackle449.trimsgalore.platform.Services;
 import io.github.mackle449.trimsgalore.knowledge.KnowledgeGate;
-import net.fabricmc.fabric.api.menu.v1.ExtendedMenuProvider;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.util.Unit;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.player.Inventory;
@@ -33,13 +32,12 @@ public class TrimmingStationBlock extends Block {
 	@Override
 	protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
 		if (!level.isClientSide() && player instanceof ServerPlayer server && KnowledgeGate.allowFeature(server, KnowledgeGate.TRIMMING_STATION)) {
-			player.openMenu(getMenuProvider(state, level, pos));
+			Services.MENUS.open(server, getMenuProvider(state, level, pos));
 		}
 		return InteractionResult.SUCCESS;
 	}
 
-	/** The menu has no screen-opening data; the extended provider is only how Fabric opens a modded menu type. */
-	private record Provider(Level level, BlockPos pos) implements ExtendedMenuProvider<Unit> {
+	private record Provider(Level level, BlockPos pos) implements MenuProvider {
 		@Override
 		public AbstractContainerMenu createMenu(int containerId, Inventory inventory, Player player) {
 			return new TrimmingStationMenu(containerId, inventory, ContainerLevelAccess.create(level, pos));
@@ -48,11 +46,6 @@ public class TrimmingStationBlock extends Block {
 		@Override
 		public Component getDisplayName() {
 			return TITLE;
-		}
-
-		@Override
-		public Unit getScreenOpeningData(ServerPlayer player) {
-			return Unit.INSTANCE;
 		}
 	}
 }

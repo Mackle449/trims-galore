@@ -3,14 +3,9 @@ package io.github.mackle449.trimsgalore.station;
 import io.github.mackle449.trimsgalore.TrimsGalore;
 import io.github.mackle449.trimsgalore.platform.Services;
 import io.github.mackle449.trimsgalore.platform.Registered;
-import net.fabricmc.fabric.api.menu.v1.ExtendedMenuType;
-import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
-import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
-import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.util.Unit;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
@@ -29,9 +24,8 @@ public final class TrimmingStations {
 		() -> new TrimmingStationBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.SMITHING_TABLE).setId(BLOCK_KEY)));
 	public static final Registered<Item> ITEM = Services.REGISTRATION.register(Registries.ITEM, ITEM_KEY.identifier(),
 		() -> new BlockItem(BLOCK.get(), new Item.Properties().setId(ITEM_KEY).useBlockDescriptionPrefix()));
-	/** Extended only because Fabric opens modded menus that way; it carries no data. */
 	public static final Registered<MenuType<TrimmingStationMenu>> MENU = Services.REGISTRATION.register(Registries.MENU, TrimsGalore.id(NAME),
-		() -> new ExtendedMenuType<TrimmingStationMenu, Unit>((id, inventory, data) -> new TrimmingStationMenu(id, inventory), Unit.STREAM_CODEC));
+		() -> Services.MENUS.menuType((id, inventory) -> new TrimmingStationMenu(id, inventory)));
 
 	private TrimmingStations() {
 	}
@@ -40,9 +34,8 @@ public final class TrimmingStations {
 	public static void register() {
 		Services.CONTENT.addToCreativeTab(
 			ResourceKey.create(Registries.CREATIVE_MODE_TAB, Identifier.withDefaultNamespace("functional_blocks")), ITEM.get());
-		PayloadTypeRegistry.serverboundPlay().register(WriteDesignPayload.TYPE, WriteDesignPayload.STREAM_CODEC);
-		ServerPlayNetworking.registerGlobalReceiver(WriteDesignPayload.TYPE,
-			(payload, context) -> DesignWriter.handle(context.player(), payload.design(), context.server().getTickCount()));
-		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> DesignWriter.forget(handler.getPlayer().getUUID()));
+		Services.NETWORK.registerServerbound(WriteDesignPayload.TYPE, WriteDesignPayload.STREAM_CODEC,
+			(payload, player) -> DesignWriter.handle(player, payload.design(), player.level().getServer().getTickCount()));
+		Services.SERVER_EVENTS.onPlayerLeave(player -> DesignWriter.forget(player.getUUID()));
 	}
 }

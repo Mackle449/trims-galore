@@ -29,6 +29,6 @@ public final class Mortars {
 
 	/** Forces class initialization (the block item registers with the other items) and clears refusal cooldowns on disconnect. */
 	public static void register() {
-		net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> MortarBlock.forget(handler.getPlayer()));
+		Services.SERVER_EVENTS.onPlayerLeave(MortarBlock::forget);
 	}
 }

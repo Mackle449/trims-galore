@@ -5,17 +5,10 @@ import io.github.mackle449.trimsgalore.TrimsGalore;
 import io.github.mackle449.trimsgalore.platform.Services;
 import io.github.mackle449.trimsgalore.pricing.PricingDataPayload;
 import io.github.mackle449.trimsgalore.platform.Registered;
-import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
-import net.fabricmc.fabric.api.gamerule.v1.GameRuleEvents;
-import net.fabricmc.fabric.api.menu.v1.ExtendedMenuType;
-import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
-import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
-import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.util.Unit;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
@@ -33,9 +26,8 @@ public final class DustTuners {
 		() -> new DustTunerBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.SMITHING_TABLE).setId(BLOCK_KEY)));
 	public static final Registered<Item> ITEM = Services.REGISTRATION.register(Registries.ITEM, ITEM_KEY.identifier(),
 		() -> new BlockItem(BLOCK.get(), new Item.Properties().setId(ITEM_KEY).useBlockDescriptionPrefix()));
-	/** Extended only because Fabric opens modded menus that way; it carries no data. */
 	public static final Registered<net.minecraft.world.inventory.MenuType<DustTunerMenu>> MENU = Services.REGISTRATION.register(Registries.MENU, TrimsGalore.id(NAME),
-		() -> new ExtendedMenuType<DustTunerMenu, Unit>((id, inventory, data) -> new DustTunerMenu(id, inventory), Unit.STREAM_CODEC));
+		() -> Services.MENUS.menuType((id, inventory) -> new DustTunerMenu(id, inventory)));
 
 	private DustTuners() {
 	}
@@ -44,20 +36,18 @@ public final class DustTuners {
 	public static void register() {
 		Services.CONTENT.addToCreativeTab(
 			ResourceKey.create(Registries.CREATIVE_MODE_TAB, Identifier.withDefaultNamespace("functional_blocks")), ITEM.get());
-		PayloadTypeRegistry.serverboundPlay().register(TunerPayloads.Craft.TYPE, TunerPayloads.Craft.STREAM_CODEC);
-		PayloadTypeRegistry.serverboundPlay().register(TunerPayloads.Modify.TYPE, TunerPayloads.Modify.STREAM_CODEC);
-		PayloadTypeRegistry.serverboundPlay().register(TunerPayloads.Layout.TYPE, TunerPayloads.Layout.STREAM_CODEC);
-		PayloadTypeRegistry.clientboundPlay().register(PricingDataPayload.TYPE, PricingDataPayload.STREAM_CODEC);
-		ServerPlayNetworking.registerGlobalReceiver(TunerPayloads.Craft.TYPE, (p, c) ->
-			DustTuner.handle(c.player(), p.containerId(), menu -> DustTuner.craft(c.player(), menu, p.shades(), p.settings(), p.count())));
-		ServerPlayNetworking.registerGlobalReceiver(TunerPayloads.Modify.TYPE, (p, c) ->
-			DustTuner.handle(c.player(), p.containerId(), menu -> DustTuner.modify(c.player(), menu, p.shades(), p.settings())));
-		ServerPlayNetworking.registerGlobalReceiver(TunerPayloads.Layout.TYPE, (p, c) -> DustTuner.handleLayout(c.player(), p.containerId(), p.items()));
-		ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> sendPricing(handler.getPlayer()));
-		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> DustTuner.forget(handler.getPlayer().getUUID()));
-		GameRuleEvents.changeCallback(EasierRecipes.RULE).register((value, server) ->
+		Services.NETWORK.registerServerbound(TunerPayloads.Craft.TYPE, TunerPayloads.Craft.STREAM_CODEC, (p, player) ->
+			DustTuner.handle(player, p.containerId(), menu -> DustTuner.craft(player, menu, p.shades(), p.settings(), p.count())));
+		Services.NETWORK.registerServerbound(TunerPayloads.Modify.TYPE, TunerPayloads.Modify.STREAM_CODEC, (p, player) ->
+			DustTuner.handle(player, p.containerId(), menu -> DustTuner.modify(player, menu, p.shades(), p.settings())));
+		Services.NETWORK.registerServerbound(TunerPayloads.Layout.TYPE, TunerPayloads.Layout.STREAM_CODEC,
+			(p, player) -> DustTuner.handleLayout(player, p.containerId(), p.items()));
+		Services.NETWORK.registerClientbound(PricingDataPayload.TYPE, PricingDataPayload.STREAM_CODEC);
+		Services.SERVER_EVENTS.onPlayerJoin(DustTuners::sendPricing);
+		Services.SERVER_EVENTS.onPlayerLeave(player -> DustTuner.forget(player.getUUID()));
+		Services.SERVER_EVENTS.onGameRuleChange(EasierRecipes.RULE, server ->
 			server.getPlayerList().getPlayers().forEach(DustTuners::sendPricing));
-		ServerLifecycleEvents.END_DATA_PACK_RELOAD.register((server, resourceManager, success) -> {
+		Services.SERVER_EVENTS.onDataPackReloadEnd(server -> {
 			for (ServerPlayer player : server.getPlayerList().getPlayers()) {
 				sendPricing(player);
 			}
@@ -66,6 +56,6 @@ public final class DustTuners {
 
 	/** Sends the server's pigments and tuning so the screen prices exactly like the server. */
 	private static void sendPricing(ServerPlayer player) {
-		ServerPlayNetworking.send(player, PricingDataPayload.current(player.level().getGameRules().get(EasierRecipes.RULE)));
+		Services.NETWORK.send(player, PricingDataPayload.current(player.level().getGameRules().get(EasierRecipes.RULE)));
 	}
 }
