@@ -4,11 +4,11 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import io.github.mackle449.trimsgalore.TrimsGalore;
+import io.github.mackle449.trimsgalore.platform.Services;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 
@@ -115,7 +115,7 @@ public final class TrimsGaloreConfig {
 
 	/** Loads (creating the file if missing) at mod init. */
 	public static void load() {
-		Path file = FabricLoader.getInstance().getConfigDir().resolve("trimsgalore.json");
+		Path file = Services.PLATFORM.configDir().resolve("trimsgalore.json");
 		Values values = Values.DEFAULTS;
 		try {
 			if (Files.exists(file)) {

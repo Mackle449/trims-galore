@@ -1,12 +1,12 @@
 package io.github.mackle449.trimsgalore.trim;
 
 import io.github.mackle449.trimsgalore.TrimsGalore;
+import io.github.mackle449.trimsgalore.platform.Services;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
-import net.fabricmc.fabric.api.event.registry.DynamicRegistries;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponents;
@@ -21,7 +21,7 @@ public final class TrimStyles {
 
 	/** Registers the synced dynamic registry {@code trimsgalore:trim_style}. */
 	public static void register() {
-		DynamicRegistries.registerSynced(TrimStyle.KEY, TrimStyle.DIRECT_CODEC);
+		Services.CONTENT.registerSyncedDynamicRegistry(TrimStyle.KEY, TrimStyle.DIRECT_CODEC);
 	}
 
 	/**

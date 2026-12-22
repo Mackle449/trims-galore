@@ -1,6 +1,6 @@
 package io.github.mackle449.trimsgalore;
 
-import net.fabricmc.fabric.api.gamerule.v1.GameRuleBuilder;
+import io.github.mackle449.trimsgalore.platform.Services;
 import net.minecraft.world.level.gamerules.GameRule;
 import net.minecraft.world.level.gamerules.GameRuleCategory;
 
@@ -9,9 +9,7 @@ import net.minecraft.world.level.gamerules.GameRuleCategory;
  * per tuner craft; one additive or gem per mortar bowl.
  */
 public final class EasierRecipes {
-	public static final GameRule<Boolean> RULE = GameRuleBuilder.forBoolean(false)
-		.category(GameRuleCategory.MISC)
-		.buildAndRegister(TrimsGalore.id("easier_recipes"));
+	public static final GameRule<Boolean> RULE = Services.CONTENT.registerBooleanGameRule(TrimsGalore.id("easier_recipes"), GameRuleCategory.MISC, false);
 
 	private EasierRecipes() {
 	}

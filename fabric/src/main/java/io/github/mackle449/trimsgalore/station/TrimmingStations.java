@@ -1,7 +1,7 @@
 package io.github.mackle449.trimsgalore.station;
 
 import io.github.mackle449.trimsgalore.TrimsGalore;
-import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
+import io.github.mackle449.trimsgalore.platform.Services;
 import net.fabricmc.fabric.api.menu.v1.ExtendedMenuType;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
@@ -39,9 +39,8 @@ public final class TrimmingStations {
 
 	/** Forces class initialization (registering block, item, menu), registers the packet and adds the creative entry. */
 	public static void register() {
-		CreativeModeTabEvents.modifyOutputEvent(
-			ResourceKey.create(Registries.CREATIVE_MODE_TAB, Identifier.withDefaultNamespace("functional_blocks")))
-			.register(entries -> entries.accept(ITEM));
+		Services.CONTENT.addToCreativeTab(
+			ResourceKey.create(Registries.CREATIVE_MODE_TAB, Identifier.withDefaultNamespace("functional_blocks")), ITEM);
 		PayloadTypeRegistry.serverboundPlay().register(WriteDesignPayload.TYPE, WriteDesignPayload.STREAM_CODEC);
 		ServerPlayNetworking.registerGlobalReceiver(WriteDesignPayload.TYPE,
 			(payload, context) -> DesignWriter.handle(context.player(), payload.design(), context.server().getTickCount()));

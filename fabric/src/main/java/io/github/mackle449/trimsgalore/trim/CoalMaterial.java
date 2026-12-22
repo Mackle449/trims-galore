@@ -1,7 +1,7 @@
 package io.github.mackle449.trimsgalore.trim;
 
 import io.github.mackle449.trimsgalore.TrimsGalore;
-import net.fabricmc.fabric.api.item.v1.DefaultItemComponentEvents;
+import io.github.mackle449.trimsgalore.platform.Services;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.resources.ResourceKey;
@@ -20,9 +20,9 @@ public final class CoalMaterial {
 	}
 
 	public static void register() {
-		DefaultItemComponentEvents.MODIFY.register(context -> context.modify(
+		Services.CONTENT.modifyDefaultComponents(
 			item -> item == Items.COAL || item == Items.CHARCOAL,
-			(builder, registries, item) -> registries.lookupOrThrow(Registries.TRIM_MATERIAL).get(KEY)
-				.ifPresent(holder -> builder.set(DataComponents.PROVIDES_TRIM_MATERIAL, holder))));
+			(builder, registries) -> registries.lookupOrThrow(Registries.TRIM_MATERIAL).get(KEY)
+				.ifPresent(holder -> builder.set(DataComponents.PROVIDES_TRIM_MATERIAL, holder)));
 	}
 }

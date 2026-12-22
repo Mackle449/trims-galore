@@ -2,15 +2,14 @@ package io.github.mackle449.trimsgalore.pricing;
 
 import com.mojang.serialization.JsonOps;
 import io.github.mackle449.trimsgalore.TrimsGalore;
+import io.github.mackle449.trimsgalore.platform.Services;
 import java.io.Reader;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.Map;
 import java.util.TreeMap;
-import net.fabricmc.fabric.api.resource.v1.ResourceLoader;
 import net.minecraft.resources.FileToIdConverter;
 import net.minecraft.resources.Identifier;
-import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimplePreparableReloadListener;
@@ -62,7 +61,7 @@ public record PigmentTable(Map<Identifier, Pigment> pigments) {
 
 	/** Registers the datapack reload listener that fills {@link #current()}. */
 	public static void register() {
-		ResourceLoader.get(PackType.SERVER_DATA).registerReloadListener(TrimsGalore.id("pigments"), new Loader());
+		Services.DATA.registerServerReloadListener(TrimsGalore.id("pigments"), new Loader());
 	}
 
 	private static final class Loader extends SimplePreparableReloadListener<PigmentTable> {
