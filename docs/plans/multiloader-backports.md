@@ -13,7 +13,8 @@ Trims Galore runs on the loaders and Minecraft versions players actually use, wi
   trim (as under `reduceTrimEffects`), shader glow skips its extra pass (the trim still glows as without shaders),
   listed as a known gap and fixed in an update.
 - **Order**: NeoForge 26.3 (Phase A), then 1.21.1 NeoForge + Fabric (B), then 1.20.1 Forge + Fabric (C, planned now).
-  26.4 waits until 1.21.1 ships.
+  Revised (user, 2026-12-22): A3d, A4, compat, then 26.4, then the backports (B, C) branch from 26.4 code.
+  26.3 and 26.4 both stay supported (an `mc/26.3` line gets every feature, like the backport branches).
 - **Non-goals**: Bedrock (not a port; add-ons can't do the core features); anything older than 1.20.1;
   1.21.11 (big on Fabric and close to our code: a cheap candidate later, not planned).
 
