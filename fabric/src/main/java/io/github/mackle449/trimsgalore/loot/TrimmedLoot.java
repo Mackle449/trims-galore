@@ -2,27 +2,24 @@ package io.github.mackle449.trimsgalore.loot;
 
 import com.mojang.serialization.JsonOps;
 import io.github.mackle449.trimsgalore.TrimsGalore;
+import io.github.mackle449.trimsgalore.platform.Services;
 import java.util.Set;
-import net.fabricmc.fabric.api.loot.v3.LootTableEvents;
-import net.fabricmc.fabric.api.loot.v3.LootTableSource;
+import java.util.function.Consumer;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.RegistryOps;
 import net.minecraft.util.GsonHelper;
 import net.minecraft.world.level.storage.loot.LootPool;
-import net.minecraft.world.level.storage.loot.LootTable;
 
 /**
- * Trimmed gear in vanilla chests (no mixin; Fabric {@code LootTableEvents.MODIFY} adds pools that nest our own tables,
- * so packs edit or empty those):
+ * Trimmed gear in vanilla chests (no mixin; the loader's loot-table event,
+ * via {@code DataHooks.modifyLootTables}, adds pools that nest our own tables, so packs edit or empty those):
  * <ul>
  * <li>user, 2026-11-22: ~20% trimmed low-tier armor ({@code trimsgalore:chests/trimmed_armor}; {@code trimsgalore:random_trim} rolls the trim) in {@link #CHESTS};</li>
  * <li>user, 2026-11-23: ~15% 1-3 trim shards ({@code trimsgalore:chests/trim_shards}) in the same chests;</li>
  * <li>user, 2026-11-23: ~3% one stylish gem ({@code trimsgalore:chests/stylish_gem}) in the rare chests {@link #RARE_CHESTS}.</li>
  * </ul>
- * Each pool is decoded from JSON so the nested reference stays a lazy table key. A table is skipped only when another
- * mod replaced it ({@code REPLACED}); vanilla's own feature packs count (the experimental {@code trade_rebalance} pack
- * ships its own {@code pillager_outpost} and {@code ancient_city}, which Fabric reports as {@code DATA_PACK}, so
- * a builtin-only check silently skipped them).
+ * Each pool is decoded from JSON so the nested reference stays a lazy table key. Tables another mod replaced
+ * are skipped by the loader hook; vanilla's feature packs are kept (see {@code FabricDataHooks}).
  */
 public final class TrimmedLoot {
 	/** One roll of {@code table} against nothing: {@code weight} of {@code weight + empty}. */
@@ -66,24 +63,21 @@ public final class TrimmedLoot {
 
 	public static void register() {
 		RandomTrimFunction.register();
-		LootTableEvents.MODIFY.register((key, builder, source, registries) -> {
-			if (source == LootTableSource.REPLACED) {
-				return;
-			}
+		Services.DATA.modifyLootTables((key, addPool, registries) -> {
 			var ops = RegistryOps.create(JsonOps.INSTANCE, registries);
 			if (CHESTS.contains(key.identifier())) {
-				add(builder, ops, ARMOR_POOL);
-				add(builder, ops, SHARDS_POOL);
+				add(addPool, ops, ARMOR_POOL);
+				add(addPool, ops, SHARDS_POOL);
 			}
 			if (RARE_CHESTS.contains(key.identifier())) {
-				add(builder, ops, GEM_POOL);
+				add(addPool, ops, GEM_POOL);
 			}
 		});
 	}
 
-	private static void add(LootTable.Builder builder, RegistryOps<com.google.gson.JsonElement> ops, String pool) {
+	private static void add(Consumer<LootPool> addPool, RegistryOps<com.google.gson.JsonElement> ops, String pool) {
 		LootPool.CODEC.parse(ops, GsonHelper.parse(pool))
 			.resultOrPartial(error -> TrimsGalore.LOGGER.error("Trimmed loot pool: {}", error))
-			.ifPresent(builder::pool);
+			.ifPresent(addPool);
 	}
 }

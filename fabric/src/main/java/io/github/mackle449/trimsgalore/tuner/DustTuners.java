@@ -2,8 +2,8 @@ package io.github.mackle449.trimsgalore.tuner;
 
 import io.github.mackle449.trimsgalore.EasierRecipes;
 import io.github.mackle449.trimsgalore.TrimsGalore;
+import io.github.mackle449.trimsgalore.platform.Services;
 import io.github.mackle449.trimsgalore.pricing.PricingDataPayload;
-import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.gamerule.v1.GameRuleEvents;
 import net.fabricmc.fabric.api.menu.v1.ExtendedMenuType;
@@ -43,9 +43,8 @@ public final class DustTuners {
 
 	/** Forces class initialization, registers the packets and the sync, and adds the creative entry. */
 	public static void register() {
-		CreativeModeTabEvents.modifyOutputEvent(
-			ResourceKey.create(Registries.CREATIVE_MODE_TAB, Identifier.withDefaultNamespace("functional_blocks")))
-			.register(entries -> entries.accept(ITEM));
+		Services.CONTENT.addToCreativeTab(
+			ResourceKey.create(Registries.CREATIVE_MODE_TAB, Identifier.withDefaultNamespace("functional_blocks")), ITEM);
 		PayloadTypeRegistry.serverboundPlay().register(TunerPayloads.Craft.TYPE, TunerPayloads.Craft.STREAM_CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(TunerPayloads.Modify.TYPE, TunerPayloads.Modify.STREAM_CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(TunerPayloads.Layout.TYPE, TunerPayloads.Layout.STREAM_CODEC);

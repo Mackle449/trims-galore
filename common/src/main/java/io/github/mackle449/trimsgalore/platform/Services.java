@@ -7,6 +7,10 @@ public final class Services {
 	private Services() {
 	}
 
+	public static final PlatformInfo PLATFORM = load(PlatformInfo.class);
+	public static final ContentHooks CONTENT = load(ContentHooks.class);
+	public static final DataHooks DATA = load(DataHooks.class);
+
 	public static <T> T load(Class<T> type) {
 		return ServiceLoader.load(type, Services.class.getClassLoader()).findFirst()
 				.orElseThrow(() -> new IllegalStateException("No service implementation for " + type.getName()));

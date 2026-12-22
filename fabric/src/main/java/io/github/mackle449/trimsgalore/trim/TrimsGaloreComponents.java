@@ -1,7 +1,7 @@
 package io.github.mackle449.trimsgalore.trim;
 
 import io.github.mackle449.trimsgalore.TrimsGalore;
-import net.fabricmc.fabric.api.item.v1.ItemComponentTooltipProviderRegistry;
+import io.github.mackle449.trimsgalore.platform.Services;
 import net.minecraft.core.Registry;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -60,10 +60,10 @@ public final class TrimsGaloreComponents {
 	 */
 	public static void register() {
 		TrimsGaloreTrimPredicate.register();
-		ItemComponentTooltipProviderRegistry.addLast(DUST);
-		ItemComponentTooltipProviderRegistry.addLast(TUNED);
-		ItemComponentTooltipProviderRegistry.addLast(STYLE);
-		ItemComponentTooltipProviderRegistry.addLast(TRIM);
-		ItemComponentTooltipProviderRegistry.addLast(DESIGN);
+		Services.CONTENT.addTooltipProvider(DUST);
+		Services.CONTENT.addTooltipProvider(TUNED);
+		Services.CONTENT.addTooltipProvider(STYLE);
+		Services.CONTENT.addTooltipProvider(TRIM);
+		Services.CONTENT.addTooltipProvider(DESIGN);
 	}
 }

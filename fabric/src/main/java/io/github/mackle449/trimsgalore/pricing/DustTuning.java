@@ -5,10 +5,9 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.JsonOps;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.mackle449.trimsgalore.TrimsGalore;
+import io.github.mackle449.trimsgalore.platform.Services;
 import java.io.Reader;
-import net.fabricmc.fabric.api.resource.v1.ResourceLoader;
 import net.minecraft.resources.Identifier;
-import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimplePreparableReloadListener;
 import net.minecraft.util.GsonHelper;
@@ -94,7 +93,7 @@ public record DustTuning(int itemsPerMaterial, double mixTolerance, int maxPigme
 
 	/** Registers the datapack reload listener that fills {@link #current()}. */
 	public static void register() {
-		ResourceLoader.get(PackType.SERVER_DATA).registerReloadListener(ID, new Loader());
+		Services.DATA.registerServerReloadListener(ID, new Loader());
 	}
 
 	private static final class Loader extends SimplePreparableReloadListener<DustTuning> {

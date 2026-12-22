@@ -2,6 +2,7 @@ package io.github.mackle449.trimsgalore.item;
 
 import io.github.mackle449.trimsgalore.TrimsGalore;
 import io.github.mackle449.trimsgalore.mortar.Mortars;
+import io.github.mackle449.trimsgalore.platform.Services;
 import io.github.mackle449.trimsgalore.trim.TrimsGaloreComponents;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -9,7 +10,6 @@ import java.util.function.Function;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
-import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
 import net.minecraft.core.Registry;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -62,23 +62,11 @@ public final class TrimsGaloreItems {
 
 	/** Forces class initialization, which registers the items, and adds them to the creative tabs. */
 	public static void register() {
-		CreativeModeTabEvents.modifyOutputEvent(
-			ResourceKey.create(Registries.CREATIVE_MODE_TAB, Identifier.withDefaultNamespace("ingredients")))
-			.register(entries -> entries.accept(TRIMMING_DUST));
-		CreativeModeTabEvents.modifyOutputEvent(
-			ResourceKey.create(Registries.CREATIVE_MODE_TAB, Identifier.withDefaultNamespace("ingredients")))
-			.register(entries -> entries.accept(BLANK_TRIM_TEMPLATE));
-		CreativeModeTabEvents.modifyOutputEvent(
-			ResourceKey.create(Registries.CREATIVE_MODE_TAB, Identifier.withDefaultNamespace("ingredients")))
-			.register(entries -> {
-				entries.accept(TRIM_SHARDS);
-				entries.accept(STYLISH_GEM);
-			});
-		CreativeModeTabEvents.modifyOutputEvent(
-			ResourceKey.create(Registries.CREATIVE_MODE_TAB, Identifier.withDefaultNamespace("tools_and_utilities")))
-			.register(entries -> {
-				entries.accept(MORTAR_AND_PESTLE);
-				entries.accept(TRIMMING_JOURNAL);
-			});
+		Services.CONTENT.addToCreativeTab(
+			ResourceKey.create(Registries.CREATIVE_MODE_TAB, Identifier.withDefaultNamespace("ingredients")),
+			TRIMMING_DUST, BLANK_TRIM_TEMPLATE, TRIM_SHARDS, STYLISH_GEM);
+		Services.CONTENT.addToCreativeTab(
+			ResourceKey.create(Registries.CREATIVE_MODE_TAB, Identifier.withDefaultNamespace("tools_and_utilities")),
+			MORTAR_AND_PESTLE, TRIMMING_JOURNAL);
 	}
 }

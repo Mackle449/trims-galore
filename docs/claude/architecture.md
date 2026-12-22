@@ -4,7 +4,7 @@ Permanent decisions and gotchas; specs in `docs/plans/` hold the why (styles: `p
 ## Platform
 - MC 26.3, Fabric Loader 0.20.1, Fabric API 0.165.2+26.3, Loom 1.19 (non-remap), Java 25. Mod id `trimsgalore`, package `io.github.mackle449.trimsgalore`, MIT. Fabric (Sodium/Iris audience); render code stays in `client/render`, `client/model` (NeoForge port).
 - Compat, dynamic light (user, 2026-11-30): optional LambDynamicLights, data only: `assets/trimsgalore/dynamiclights/item/trim_glow.json` (luminance 7, the one place; not water sensitive) uses our item predicate `trimsgalore:trim` `{glow?}` (`TrimsGaloreTrimPredicate`, main). No entrypoint, no compile dependency; dev run with it: `-Pldl`.
-- Multiloader (A1b): `common/` is a NeoForm-only ModDevGradle project whose sources compile into each loader's jar; only `java.*` and vanilla classes there. Loader glue stays in `fabric/`.
+- Multiloader (A1b): `common/` is a NeoForm-only ModDevGradle project whose sources compile into each loader's jar; only `java.*` and vanilla classes there. Loader glue stays in `fabric/`. Services (A2a): interfaces in `common/.../platform` (vanilla types only), Fabric implementations in `platform/fabric` + `META-INF/services`; `PlatformInfo`, `ContentHooks`, `DataHooks`.
 
 ## Data (common)
 - A trim is `trimsgalore:trim` = `{pattern, palette: PaletteSource, style: optional holder}`. Vanilla items keep

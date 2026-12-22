@@ -1,13 +1,12 @@
 package io.github.mackle449.trimsgalore.command;
 
 import com.mojang.brigadier.CommandDispatcher;
+import io.github.mackle449.trimsgalore.platform.Services;
 import io.github.mackle449.trimsgalore.trim.PaletteSource;
 import io.github.mackle449.trimsgalore.trim.TrimsGaloreComponents;
 import io.github.mackle449.trimsgalore.trim.TrimsGaloreTestPalettes;
 import io.github.mackle449.trimsgalore.trim.TrimsGaloreTrim;
 import java.util.Optional;
-import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
-import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -28,9 +27,9 @@ public final class TrimsGaloreCommands {
 	}
 
 	public static void register() {
-		CommandRegistrationCallback.EVENT.register((dispatcher, context, environment) -> {
+		Services.DATA.registerCommands((dispatcher, context) -> {
 			KnowledgeCommand.register(dispatcher, context);
-			if (FabricLoader.getInstance().isDevelopmentEnvironment()) {
+			if (Services.PLATFORM.isDevelopmentEnvironment()) {
 				build(dispatcher, context);
 			}
 		});

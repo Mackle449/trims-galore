@@ -5,11 +5,11 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import io.github.mackle449.trimsgalore.TrimsGalore;
+import io.github.mackle449.trimsgalore.platform.Services;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import net.fabricmc.loader.api.FabricLoader;
 
 /**
  * Client-only options, {@code config/trimsgalore-client.json} (same small style as the common {@code trimsgalore.json}):
@@ -100,6 +100,6 @@ public final class TrimsGaloreClientConfig {
 	}
 
 	private static Path file() {
-		return FabricLoader.getInstance().getConfigDir().resolve(FILE_NAME);
+		return Services.PLATFORM.configDir().resolve(FILE_NAME);
 	}
 }

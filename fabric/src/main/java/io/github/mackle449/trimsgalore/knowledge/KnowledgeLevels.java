@@ -4,13 +4,12 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.JsonOps;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.mackle449.trimsgalore.TrimsGalore;
+import io.github.mackle449.trimsgalore.platform.Services;
 import java.io.Reader;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
-import net.fabricmc.fabric.api.resource.v1.ResourceLoader;
 import net.minecraft.resources.Identifier;
-import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimplePreparableReloadListener;
@@ -95,7 +94,7 @@ public record KnowledgeLevels(Optional<Integer> styles,
 
 	/** Registers the datapack reload listener that fills {@link #current()}. */
 	public static void register() {
-		ResourceLoader.get(PackType.SERVER_DATA).registerReloadListener(TrimsGalore.id("knowledge_levels"), new Loader());
+		Services.DATA.registerServerReloadListener(TrimsGalore.id("knowledge_levels"), new Loader());
 	}
 
 	private static final class Loader extends SimplePreparableReloadListener<KnowledgeLevels> {
