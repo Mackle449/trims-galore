@@ -5,7 +5,6 @@ import io.github.mackle449.trimsgalore.trim.ResolvedTrim;
 import io.github.mackle449.trimsgalore.trim.TrimPalette;
 import io.github.mackle449.trimsgalore.trim.TrimResolver;
 import java.util.Optional;
-import net.fabricmc.fabric.api.client.model.loading.v1.wrapper.WrapperBakedItemModel;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.item.ItemModel;
 import net.minecraft.client.renderer.item.ItemModelResolver;
@@ -22,7 +21,7 @@ import org.joml.Matrix4fc;
  * vanilla model; a custom ({@code Colors} or {@code Blend}) palette or any styled trim renders the untrimmed base
  * model plus our trim layer.
  */
-public final class TrimmedArmorItemModel extends WrapperBakedItemModel {
+public final class TrimmedArmorItemModel extends DelegatingItemModel {
 	private final ModelRenderProperties baseProperties;
 	private final Matrix4fc baseTransform;
 
