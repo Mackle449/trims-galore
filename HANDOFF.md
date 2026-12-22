@@ -2,7 +2,10 @@
 _Updated: 2026-12-22 - at most 45 lines; update in place, don't append._
 
 ## Goal right now
-Multiloader + backports (`docs/plans/multiloader-backports.md`, reviewed twice): NeoForge 26.3 (Phase A), then 1.21.1, then 1.20.1. Phase A: A1, A2, A3a0, A3a, A3b, A3c merged; next A4 release (`0.2.0+26.3`, jar renames), A3d (shader packs) after. CurseForge LIVE; Modrinth still in review.
+Compat (`docs/plans/compat.md` Implementation Plan K1-K9, EGM design-reviewed 2026-12-22), then 26.4, then backports
+(`docs/plans/multiloader-backports.md`). User away 2026-12-22, said: work autonomously until back or until every widely
+used version is ported (coordinator merges reviewed worker PRs meanwhile). In flight: K1 (dust on any pattern),
+K2 (modded pigments) workers. CurseForge LIVE; Modrinth still in review.
 
 ## Decisions for this phase (and why)
 - Ports (user, 2026-12-21; players asked): template split (no Architectury dependency), FULL parity on every version,
@@ -17,6 +20,7 @@ Multiloader + backports (`docs/plans/multiloader-backports.md`, reviewed twice):
 - 2026-11-24 review (user): 1 shard per grind (+1 design); gem = 2 diamonds + 2 shards; mortar stone + cobble/
   blackstone; gating levels kept (playtesters use /trimsgalore knowledge set); all styles one group at 6 (#114). Advancements (2026-11-23): per special style, wear a full 4-piece set; hidden capstone for all seven.
 ## Done (newest first)
+- 2026-12-22 #192 compat plan slices K1-K9 (order: K1+K2, K9a baseline + K5 JEI, K3 spike, K4, K6-K8, REI, K9b). EMI: no 26.3 build.
 - 2026-12-22 #191 NeoForge tuner preview draws the trim: NeoForge's `TrimmedArmorModel.Unbaked` replaced vanilla's trim select, so `ItemModelBakeMixin` now unwraps its baseModel (`ItemModelWrapping.wrap` unbakedIsBase flag). Shot a3b-match/neoforge/tuner.png; a3d-match/neoforge/tuner.png still the old no-trim one.
 - 2026-12-22 #190 G grindstone: lone trim template -> shards (1/template, +1 written design; >64 or 0 = no result; two templates = none), `GrindstoneInputSlotMixin` (8 mixins), shards.json `template:1`. GameTests Fabric 176, NeoForge 13. User OK'd the hint in game.
 - 2026-12-22 #189 plan docs: user decisions (order, compat scope, pigments, Trimica features) in compat.md + multiloader-backports.md.
