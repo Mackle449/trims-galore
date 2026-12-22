@@ -27,13 +27,13 @@ public interface ClientRenderHooks {
 	/** Registers a listener that reloads with the client resources. */
 	void registerReloadListener(Identifier id, PreparableReloadListener listener);
 
-	/** Binds a menu type to its screen. */
+	/** Binds a menu type to its screen. Pass the {@code Registered}; implementations call {@code get()} when allowed. */
 	<M extends AbstractContainerMenu, U extends Screen & MenuAccess<M>> void registerMenuScreen(
-			MenuType<? extends M> type, ScreenFactory<M, U> factory);
+			Supplier<? extends MenuType<? extends M>> type, ScreenFactory<M, U> factory);
 
-	/** Binds a block entity type to its renderer. */
+	/** Binds a block entity type to its renderer. Pass the {@code Registered}; implementations call {@code get()} when allowed. */
 	<E extends BlockEntity, S extends BlockEntityRenderState> void registerBlockEntityRenderer(
-			BlockEntityType<E> type, BlockEntityRendererProvider<? super E, ? super S> provider);
+			Supplier<BlockEntityType<E>> type, BlockEntityRendererProvider<? super E, ? super S> provider);
 
 	/** Registers a picture-in-picture GUI renderer. */
 	void registerPictureInPictureRenderer(Supplier<PictureInPictureRenderer<?>> factory);

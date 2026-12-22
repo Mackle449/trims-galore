@@ -2,6 +2,7 @@ package io.github.mackle449.trimsgalore.tuner;
 
 import io.github.mackle449.trimsgalore.EasierRecipes;
 import io.github.mackle449.trimsgalore.TrimsGalore;
+import java.util.List;
 import io.github.mackle449.trimsgalore.platform.Services;
 import io.github.mackle449.trimsgalore.pricing.PricingDataPayload;
 import io.github.mackle449.trimsgalore.platform.Registered;
@@ -35,7 +36,7 @@ public final class DustTuners {
 	/** Forces class initialization, registers the packets and the sync, and adds the creative entry. */
 	public static void register() {
 		Services.CONTENT.addToCreativeTab(
-			ResourceKey.create(Registries.CREATIVE_MODE_TAB, Identifier.withDefaultNamespace("functional_blocks")), ITEM.get());
+			ResourceKey.create(Registries.CREATIVE_MODE_TAB, Identifier.withDefaultNamespace("functional_blocks")), List.of(ITEM));
 		Services.NETWORK.registerServerbound(TunerPayloads.Craft.TYPE, TunerPayloads.Craft.STREAM_CODEC, (p, player) ->
 			DustTuner.handle(player, p.containerId(), menu -> DustTuner.craft(player, menu, p.shades(), p.settings(), p.count())));
 		Services.NETWORK.registerServerbound(TunerPayloads.Modify.TYPE, TunerPayloads.Modify.STREAM_CODEC, (p, player) ->
@@ -56,6 +57,6 @@ public final class DustTuners {
 
 	/** Sends the server's pigments and tuning so the screen prices exactly like the server. */
 	private static void sendPricing(ServerPlayer player) {
-		Services.NETWORK.send(player, PricingDataPayload.current(player.level().getGameRules().get(EasierRecipes.RULE)));
+		Services.NETWORK.send(player, PricingDataPayload.current(player.level().getGameRules().get(EasierRecipes.RULE.get())));
 	}
 }

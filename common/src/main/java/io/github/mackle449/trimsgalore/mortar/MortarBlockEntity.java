@@ -94,7 +94,7 @@ public class MortarBlockEntity extends BlockEntity {
 		HolderLookup.Provider registries = level == null ? null : level.registryAccess();
 		List<MortarRules.Part> parts = contents().stream().map(s -> MortarRules.part(s, registries)).toList();
 		return MortarRules.grind(parts, KnowledgeLevels.current(), Knowledge.effectiveLevel(player),
-			level instanceof ServerLevel server && server.getGameRules().get(EasierRecipes.RULE) ? MortarRules.CAPACITY : 1);
+			level instanceof ServerLevel server && server.getGameRules().get(EasierRecipes.RULE.get()) ? MortarRules.CAPACITY : 1);
 	}
 
 	/**

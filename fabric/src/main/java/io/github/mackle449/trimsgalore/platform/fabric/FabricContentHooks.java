@@ -2,8 +2,10 @@ package io.github.mackle449.trimsgalore.platform.fabric;
 
 import com.mojang.serialization.Codec;
 import io.github.mackle449.trimsgalore.platform.ContentHooks;
+import java.util.List;
 import java.util.function.BiConsumer;
 import java.util.function.Predicate;
+import java.util.function.Supplier;
 import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
 import net.fabricmc.fabric.api.event.registry.DynamicRegistries;
 import net.fabricmc.fabric.api.gamerule.v1.GameRuleBuilder;
@@ -13,7 +15,6 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.core.Registry;
 import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.core.component.DataComponentType;
-import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
@@ -32,22 +33,22 @@ public final class FabricContentHooks implements ContentHooks {
 	}
 
 	@Override
-	public GameRule<Boolean> registerBooleanGameRule(Identifier id, GameRuleCategory category, boolean defaultValue) {
-		return GameRuleBuilder.forBoolean(defaultValue).category(category).buildAndRegister(id);
+	public GameRule<Boolean> booleanGameRule(GameRuleCategory category, boolean defaultValue) {
+		return GameRuleBuilder.forBoolean(defaultValue).category(category).build();
 	}
 
 	@Override
-	public void addToCreativeTab(ResourceKey<CreativeModeTab> tab, ItemLike... items) {
+	public void addToCreativeTab(ResourceKey<CreativeModeTab> tab, List<? extends Supplier<? extends ItemLike>> items) {
 		CreativeModeTabEvents.modifyOutputEvent(tab).register(entries -> {
-			for (ItemLike item : items) {
-				entries.accept(item);
+			for (Supplier<? extends ItemLike> item : items) {
+				entries.accept(item.get());
 			}
 		});
 	}
 
 	@Override
-	public void addTooltipProvider(DataComponentType<? extends TooltipProvider> type) {
-		ItemComponentTooltipProviderRegistry.addLast(type);
+	public void addTooltipProvider(Supplier<? extends DataComponentType<? extends TooltipProvider>> type) {
+		ItemComponentTooltipProviderRegistry.addLast(type.get());
 	}
 
 	@Override

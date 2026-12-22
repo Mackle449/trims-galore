@@ -1,5 +1,6 @@
 package io.github.mackle449.trimsgalore.station;
 
+import java.util.List;
 import io.github.mackle449.trimsgalore.TrimsGalore;
 import io.github.mackle449.trimsgalore.platform.Services;
 import io.github.mackle449.trimsgalore.platform.Registered;
@@ -33,7 +34,7 @@ public final class TrimmingStations {
 	/** Forces class initialization (registering block, item, menu), registers the packet and adds the creative entry. */
 	public static void register() {
 		Services.CONTENT.addToCreativeTab(
-			ResourceKey.create(Registries.CREATIVE_MODE_TAB, Identifier.withDefaultNamespace("functional_blocks")), ITEM.get());
+			ResourceKey.create(Registries.CREATIVE_MODE_TAB, Identifier.withDefaultNamespace("functional_blocks")), List.of(ITEM));
 		Services.NETWORK.registerServerbound(WriteDesignPayload.TYPE, WriteDesignPayload.STREAM_CODEC,
 			(payload, player) -> DesignWriter.handle(player, payload.design(), player.level().getServer().getTickCount()));
 		Services.SERVER_EVENTS.onPlayerLeave(player -> DesignWriter.forget(player.getUUID()));

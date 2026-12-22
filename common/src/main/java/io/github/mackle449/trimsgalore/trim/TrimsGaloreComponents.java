@@ -60,10 +60,10 @@ public final class TrimsGaloreComponents {
 	 */
 	public static void register() {
 		TrimsGaloreTrimPredicate.register();
-		Services.CONTENT.addTooltipProvider(DUST.get());
-		Services.CONTENT.addTooltipProvider(TUNED.get());
-		Services.CONTENT.addTooltipProvider(STYLE.get());
-		Services.CONTENT.addTooltipProvider(TRIM.get());
-		Services.CONTENT.addTooltipProvider(DESIGN.get());
+		Services.CONTENT.addTooltipProvider(DUST);
+		Services.CONTENT.addTooltipProvider(TUNED);
+		Services.CONTENT.addTooltipProvider(STYLE);
+		Services.CONTENT.addTooltipProvider(TRIM);
+		Services.CONTENT.addTooltipProvider(DESIGN);
 	}
 }
