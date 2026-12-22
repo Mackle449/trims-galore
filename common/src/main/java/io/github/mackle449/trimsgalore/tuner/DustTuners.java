@@ -4,6 +4,7 @@ import io.github.mackle449.trimsgalore.EasierRecipes;
 import io.github.mackle449.trimsgalore.TrimsGalore;
 import java.util.List;
 import io.github.mackle449.trimsgalore.platform.Services;
+import io.github.mackle449.trimsgalore.pricing.ModdedPigments;
 import io.github.mackle449.trimsgalore.pricing.PricingDataPayload;
 import io.github.mackle449.trimsgalore.platform.Registered;
 import net.minecraft.core.registries.Registries;
@@ -48,7 +49,9 @@ public final class DustTuners {
 		Services.SERVER_EVENTS.onPlayerLeave(player -> DustTuner.forget(player.getUUID()));
 		Services.SERVER_EVENTS.onGameRuleChange(EasierRecipes.RULE, server ->
 			server.getPlayerList().getPlayers().forEach(DustTuners::sendPricing));
+		Services.SERVER_EVENTS.onServerStarted(ModdedPigments::merge);
 		Services.SERVER_EVENTS.onDataPackReloadEnd(server -> {
+			ModdedPigments.merge(server); // before the send, so clients get the fallback pigments too
 			for (ServerPlayer player : server.getPlayerList().getPlayers()) {
 				sendPricing(player);
 			}

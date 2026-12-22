@@ -55,6 +55,11 @@ public record PigmentTable(Map<Identifier, Pigment> pigments) {
 		return current;
 	}
 
+	/** Replaces the running server's table (the loader's JSON plus {@link ModdedPigments}' fallbacks). */
+	static void setCurrent(PigmentTable table) {
+		current = table;
+	}
+
 	public boolean isEmpty() {
 		return pigments.isEmpty();
 	}
