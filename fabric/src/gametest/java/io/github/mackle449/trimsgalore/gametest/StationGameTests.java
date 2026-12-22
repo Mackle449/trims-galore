@@ -8,6 +8,7 @@ import io.github.mackle449.trimsgalore.station.TrimmingStations;
 import io.github.mackle449.trimsgalore.trim.Cells;
 import io.github.mackle449.trimsgalore.trim.TrimDesign;
 import io.github.mackle449.trimsgalore.trim.TrimsGaloreComponents;
+import io.github.mackle449.trimsgalore.platform.Services;
 import java.util.Optional;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
@@ -75,6 +76,17 @@ public class StationGameTests {
 		helper.assertTrue(design().equals(out.get(TrimsGaloreComponents.DESIGN.get())), "output design differs");
 		// The output is take-only: nothing can be placed in it.
 		helper.assertTrue(!menu.getSlot(TrimmingStationMenu.OUTPUT_SLOT).mayPlace(written()), "output accepted an item");
+		helper.succeed();
+	}
+
+	@GameTest
+	public void menuOpensThroughService(GameTestHelper helper) {
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		BlockPos pos = new BlockPos(1, 1, 1);
+		helper.setBlock(pos, TrimmingStations.BLOCK.get());
+		BlockPos abs = helper.absolutePos(pos);
+		Services.MENUS.open(player, helper.getLevel().getBlockState(abs).getMenuProvider(helper.getLevel(), abs));
+		helper.assertTrue(player.containerMenu.getType() == TrimmingStations.MENU.get(), "opened " + player.containerMenu.getType());
 		helper.succeed();
 	}
 

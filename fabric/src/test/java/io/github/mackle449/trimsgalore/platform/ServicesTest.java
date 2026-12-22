@@ -18,7 +18,8 @@ class ServicesTest {
 
 	@Test
 	void fabricImplementationsAreLoaded() {
-		for (Object service : new Object[] {Services.PLATFORM, Services.CONTENT, Services.DATA, Services.REGISTRATION}) {
+		for (Object service : new Object[] {Services.PLATFORM, Services.CONTENT, Services.DATA, Services.REGISTRATION,
+			Services.NETWORK, Services.PLAYER_DATA, Services.MENUS, Services.SERVER_EVENTS}) {
 			assertEquals("io.github.mackle449.trimsgalore.platform.fabric", service.getClass().getPackageName());
 		}
 	}

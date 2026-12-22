@@ -12,7 +12,6 @@ import io.github.mackle449.trimsgalore.trim.TrimsGaloreTrim;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Supplier;
-import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.advancements.triggers.SimpleCriterionTrigger;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
@@ -62,7 +61,7 @@ public final class TrimsGaloreTriggers {
 
 	/** Forces registration and starts the worn-set check. */
 	public static void register() {
-		ServerTickEvents.END_SERVER_TICK.register(server -> {
+		Services.SERVER_EVENTS.onServerTickEnd(server -> {
 			for (ServerPlayer player : server.getPlayerList().getPlayers()) {
 				if ((server.getTickCount() + player.getId()) % SET_CHECK_INTERVAL == 0) {
 					checkSet(player);

@@ -106,7 +106,7 @@ public class JournalClientGameTest implements FabricClientGameTest {
 				.with(entry("Tuned Lapis", new PaletteSource.Colors(TrimPalette.of(0xFFE8F0FF, 0xFFB5C8F5, 0xFF8AA6EA, 0xFF5E80D6, 0xFF3F5FBA,
 					0xFF2B4596, 0xFF1D3073, 0xFF121E4D)), "twinkling", false, List.of(), null))
 				.with(entry("Portal Glow", new PaletteSource.Blend(DustComposition.of(TrimMaterials.AMETHYST)), "gateway", true, List.of(), null));
-			player.setAttached(Journal.ATTACHMENT, data);
+			Journal.DATA.set(player, data);
 			player.setItemInHand(InteractionHand.OFF_HAND, dust(java.util.Map.of(TrimMaterials.DIAMOND, 840)));
 		});
 		context.waitTicks(10);

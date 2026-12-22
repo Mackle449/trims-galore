@@ -1,5 +1,6 @@
 package io.github.mackle449.trimsgalore.knowledge;
 
+import io.github.mackle449.trimsgalore.platform.Services;
 import io.github.mackle449.trimsgalore.recipe.DustTrimRecipe;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -9,7 +10,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.minecraft.core.Holder;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
@@ -36,7 +36,7 @@ public final class TemplatePatterns {
 	}
 
 	public static void register() {
-		ServerLifecycleEvents.END_DATA_PACK_RELOAD.register((server, resources, success) -> invalidate());
+		Services.SERVER_EVENTS.onDataPackReloadEnd(server -> invalidate());
 	}
 
 	private static synchronized void invalidate() {
