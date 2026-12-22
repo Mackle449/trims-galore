@@ -1,5 +1,8 @@
 package io.github.mackle449.trimsgalore.client.mortar;
 
+import io.github.mackle449.trimsgalore.platform.ClientServices;
+import java.util.function.Supplier;
+import net.minecraft.resources.Identifier;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import io.github.mackle449.trimsgalore.TrimsGalore;
@@ -8,9 +11,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
-import net.fabricmc.fabric.api.client.model.loading.v1.ExtraModelKey;
-import net.fabricmc.fabric.api.client.model.loading.v1.ModelLoadingPlugin;
-import net.fabricmc.fabric.api.client.model.loading.v1.SimpleUnbakedExtraModel;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
@@ -38,7 +38,8 @@ import net.minecraft.world.phys.Vec3;
  */
 public class MortarRenderer implements BlockEntityRenderer<MortarBlockEntity, MortarRenderer.State> {
 	private static boolean warnedNoPestle;
-	public static final ExtraModelKey<BlockStateModel> PESTLE = ExtraModelKey.create(() -> "mortar pestle");
+	private static final Identifier PESTLE_ID = TrimsGalore.id("block/mortar_pestle");
+	private static final Supplier<BlockStateModel> PESTLE = ClientServices.RENDER.registerExtraBlockModel(PESTLE_ID, "mortar pestle");
 	private static final float PX = 1.0F / 16.0F;
 	private static final float FLOOR = PX;
 	private static final float OUT = 2 * PX;
@@ -52,10 +53,8 @@ public class MortarRenderer implements BlockEntityRenderer<MortarBlockEntity, Mo
 		this.itemModelResolver = context.itemModelResolver();
 	}
 
-	/** Registers the pestle model (Fabric model loading API; JSON {@code models/block/mortar_pestle.json}). */
-	public static void registerModels() {
-		ModelLoadingPlugin.register(context ->
-			context.addModel(PESTLE, SimpleUnbakedExtraModel.blockStateModel(TrimsGalore.id("block/mortar_pestle"))));
+	/** Loads this class so the pestle model registers during client init; nothing may load it earlier. */
+	public static void init() {
 	}
 
 	public static class State extends BlockEntityRenderState {
@@ -90,14 +89,14 @@ public class MortarRenderer implements BlockEntityRenderer<MortarBlockEntity, Mo
 		state.items = items;
 		state.sunk = sunk;
 
-		BlockStateModel model = Minecraft.getInstance().getModelManager().getModel(PESTLE);
+		BlockStateModel model = PESTLE.get();
 		List<BlockStateModelPart> parts = new ArrayList<>();
 		if (model != null) {
 			model.collectParts(RandomSource.create(42L), parts);
 		}
 		if (parts.isEmpty() && !warnedNoPestle) {
 			warnedNoPestle = true;
-			TrimsGalore.LOGGER.warn("Mortar pestle model {} did not resolve; drawing no pestle", PESTLE);
+			TrimsGalore.LOGGER.warn("Mortar pestle model {} did not resolve; drawing no pestle", PESTLE_ID);
 		}
 		state.pestle = parts;
 

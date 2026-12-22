@@ -10,8 +10,7 @@ import io.github.mackle449.trimsgalore.trim.TrimPalette;
 import io.github.mackle449.trimsgalore.trim.TrimStyle;
 import io.github.mackle449.trimsgalore.tuner.DustTuners;
 import java.util.Optional;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import net.minecraft.client.gui.screens.MenuScreens;
+import io.github.mackle449.trimsgalore.platform.ClientServices;
 import net.minecraft.core.Holder;
 
 /** Client side of the Dust Tuner: its screen and the synced pricing data. */
@@ -20,8 +19,8 @@ public final class TunerClient {
 	}
 
 	public static void register() {
-		MenuScreens.register(DustTuners.MENU.get(), DustTunerScreen::new);
-		ClientPlayNetworking.registerGlobalReceiver(PricingDataPayload.TYPE, (payload, context) -> {
+		ClientServices.RENDER.registerMenuScreen(DustTuners.MENU.get(), DustTunerScreen::new);
+		ClientServices.NETWORK.registerReceiver(PricingDataPayload.TYPE, payload -> {
 			PigmentTable.setSynced(PigmentTable.of(payload.pigments()));
 			DustTuning.setSynced(payload.tuning().withPerCraft(payload.easierRecipes()));
 		});

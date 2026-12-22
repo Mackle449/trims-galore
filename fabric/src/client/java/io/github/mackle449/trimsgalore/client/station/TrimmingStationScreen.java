@@ -1,5 +1,6 @@
 package io.github.mackle449.trimsgalore.client.station;
 
+import io.github.mackle449.trimsgalore.platform.ClientServices;
 import com.mojang.blaze3d.platform.InputConstants;
 import io.github.mackle449.trimsgalore.client.GuiMemory;
 import io.github.mackle449.trimsgalore.client.ArmorSets;
@@ -41,7 +42,6 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
@@ -704,7 +704,7 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 
 	private void write() {
 		if (canWrite()) {
-			ClientPlayNetworking.send(new WriteDesignPayload(editor.design()));
+			ClientServices.NETWORK.sendToServer(new WriteDesignPayload(editor.design()));
 		}
 	}
 

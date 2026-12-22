@@ -140,7 +140,13 @@ processResources {
 
 tasks.named('compileJava', JavaCompile) {
 	dependsOn(configurations.commonJava)
-	source(configurations.commonJava)
+	source(configurations.commonJava.asFileTree.matching { exclude '**/platform/Client*.java' })
+}
+
+// Split sources: the Client* platform interfaces need client classes, so they compile with the client source set.
+tasks.named('compileClientJava', JavaCompile) {
+	dependsOn(configurations.commonJava)
+	source(configurations.commonJava.asFileTree.matching { include '**/platform/Client*.java' })
 }
 
 // sourcesJar is registered after this script runs, so match it by name.

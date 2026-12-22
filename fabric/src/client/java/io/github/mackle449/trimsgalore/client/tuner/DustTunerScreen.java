@@ -1,5 +1,6 @@
 package io.github.mackle449.trimsgalore.client.tuner;
 
+import io.github.mackle449.trimsgalore.platform.ClientServices;
 import com.mojang.blaze3d.platform.InputConstants;
 import io.github.mackle449.trimsgalore.TrimsGalore;
 import io.github.mackle449.trimsgalore.client.ArmorSets;
@@ -55,7 +56,6 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
@@ -653,7 +653,7 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 		if (!items.equals(sentLayout)) {
 			sentLayout = items;
 			if (menu.setLayout(items, minecraft.level.registryAccess())) {
-				ClientPlayNetworking.send(new TunerPayloads.Layout(menu.containerId, items));
+				ClientServices.NETWORK.sendToServer(new TunerPayloads.Layout(menu.containerId, items));
 			}
 		}
 	}
@@ -747,12 +747,12 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 	// ---- actions ----------------------------------------------------------------------------------------
 
 	private void craft() {
-		ClientPlayNetworking.send(new TunerPayloads.Craft(menu.containerId, java.util.Arrays.stream(palette.colors()).boxed().toList(),
+		ClientServices.NETWORK.sendToServer(new TunerPayloads.Craft(menu.containerId, java.util.Arrays.stream(palette.colors()).boxed().toList(),
 			settings(), count));
 	}
 
 	private void modify() {
-		ClientPlayNetworking.send(new TunerPayloads.Modify(menu.containerId, java.util.Arrays.stream(palette.colors()).boxed().toList(), settings()));
+		ClientServices.NETWORK.sendToServer(new TunerPayloads.Modify(menu.containerId, java.util.Arrays.stream(palette.colors()).boxed().toList(), settings()));
 	}
 
 	private void load(String material) {
