@@ -12,4 +12,7 @@ public interface PlayerDataHooks {
 	 * from a static initializer, use {@code get}/{@code set} only after init.
 	 */
 	<T> PlayerData<T> create(Identifier id, Codec<T> codec, StreamCodec<? super RegistryFriendlyByteBuf, T> streamCodec, T empty);
+
+	/** Where this loader keeps attachments in the player tag. */
+	SaveCarryOver.SaveLayout saveLayout();
 }
