@@ -41,7 +41,7 @@ Trims Galore runs on the loaders and Minecraft versions players actually use, wi
   access widener with the same 6 entries (kept in sync with the AT), `fabric.mod.json`, all GameTests, **JUnit**
   (stays here: it needs client classes and client-jar assets on its classpath, which Loom already gives it).
   Loom source sets are not split (A2e); `CommonModuleRulesTest` (JUnit) checks that common's server code stays client-free.
-- `neoforge`: NeoForge entrypoints, `neoforge.mods.toml`, service implementations, model loading, smoke GameTests.
+- `neoforge`: NeoForge entrypoints, `neoforge.mods.toml`, service implementations, item model wrappers (NeoForge glue), smoke GameTests.
 - Rule enforced by a build check: nothing under `common` imports `net.fabricmc` or `net.neoforged`.
 
 ## Services (A2)
@@ -52,7 +52,7 @@ extended menu data, creative tab, recipe serializers, data components, attachmen
 advancement triggers), networking (payload registration, send to server/player, client receivers), reload
 listeners (`PigmentTable`, `DustTuning`, `KnowledgeLevels`, `ShardRules`, `TemplatePatterns`), events (server/client
 tick, lifecycle, player join/copy, connection), loot modify (`TrimmedLoot`, keeping the `REPLACED` skip), default
-item components (`CoalMaterial`), commands and client commands, tooltip providers, model loading, render events
+item components (`CoalMaterial`), commands and client commands, tooltip providers, standalone models (the item model wrappers are loader glue, not a service), render events
 (`END_EXTRACTION` for Voided under Iris), the two entrypoints. The A2 spec names each interface and method.
 
 ## Data that differs per loader
