@@ -68,7 +68,7 @@ public class TunerGameTests {
 	/** A tuner and a menu bound to it (as the block opens it), for a survival player. */
 	private static DustTunerMenu tuner(GameTestHelper helper, ServerPlayer player) {
 		player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL); // mock players may start creative (free tuner)
-		helper.setBlock(TUNER, DustTuners.BLOCK);
+		helper.setBlock(TUNER, DustTuners.BLOCK.get());
 		DustTunerMenu menu = new DustTunerMenu(1, player.getInventory(), ContainerLevelAccess.create(helper.getLevel(), helper.absolutePos(TUNER)));
 		player.containerMenu = menu;
 		return menu;
@@ -150,10 +150,10 @@ public class TunerGameTests {
 			helper.assertTrue(left == (r == 1 ? 2 : 0), "row " + r + " left " + left + " of " + rows.get(r).icon());
 		}
 		ItemStack out = menu.getSlotItem(DustTunerMenu.OUTPUT_SLOT);
-		TunedDust tuned = out.get(TrimsGaloreComponents.TUNED);
-		helper.assertTrue(out.is(TrimsGaloreItems.TRIMMING_DUST) && out.getCount() == 3 && tuned != null, "output " + out);
-		helper.assertTrue(!out.has(TrimsGaloreComponents.DUST), "tuned dust must have no composition");
-		TrimStyleComponent style = out.get(TrimsGaloreComponents.STYLE);
+		TunedDust tuned = out.get(TrimsGaloreComponents.TUNED.get());
+		helper.assertTrue(out.is(TrimsGaloreItems.TRIMMING_DUST.get()) && out.getCount() == 3 && tuned != null, "output " + out);
+		helper.assertTrue(!out.has(TrimsGaloreComponents.DUST.get()), "tuned dust must have no composition");
+		TrimStyleComponent style = out.get(TrimsGaloreComponents.STYLE.get());
 		helper.assertTrue(style != null && style.glow() && style.style().get().is(TrimsGalore.id("pulsing")), "style " + style);
 		helper.assertTrue(tuned.palette().orElseThrow().colors().equals(shades), "palette is the design's shades");
 		helper.succeed();
@@ -172,7 +172,7 @@ public class TunerGameTests {
 			if (creative) {
 				helper.assertTrue(result.ok(), "creative craft refused: " + result.key());
 				ItemStack out = menu.getSlotItem(DustTunerMenu.OUTPUT_SLOT);
-				helper.assertTrue(out.is(TrimsGaloreItems.TRIMMING_DUST) && out.getCount() == 2, "creative output " + out);
+				helper.assertTrue(out.is(TrimsGaloreItems.TRIMMING_DUST.get()) && out.getCount() == 2, "creative output " + out);
 			} else {
 				helper.assertTrue(!result.ok() && result.key().equals("missing"), "survival: " + result.key());
 				helper.assertTrue(menu.getSlotItem(DustTunerMenu.OUTPUT_SLOT).isEmpty(), "survival output filled");
@@ -268,10 +268,10 @@ public class TunerGameTests {
 	public void layoutPacketsReachTheSlotsFirstAtOnceThenRateLimited(GameTestHelper helper) {
 		ServerPlayer player = Knows.player(helper);
 		DustTunerMenu menu = tuner(helper, player);
-		List<Item> first = List.of(TrimsGaloreItems.STYLISH_GEM, Items.GOLD_INGOT, Items.LAPIS_LAZULI, Items.BLAZE_POWDER, Items.GLOW_INK_SAC);
+		List<Item> first = List.of(TrimsGaloreItems.STYLISH_GEM.get(), Items.GOLD_INGOT, Items.LAPIS_LAZULI, Items.BLAZE_POWDER, Items.GLOW_INK_SAC);
 		menu.requestLayout(first, helper.getLevel().registryAccess());
 		helper.assertTrue(menu.layoutItems().equals(first), "first layout packet not applied: " + menu.layoutItems());
-		List<Item> second = List.of(TrimsGaloreItems.STYLISH_GEM, Items.GOLD_INGOT);
+		List<Item> second = List.of(TrimsGaloreItems.STYLISH_GEM.get(), Items.GOLD_INGOT);
 		menu.requestLayout(second, helper.getLevel().registryAccess());
 		helper.assertTrue(menu.layoutItems().equals(first), "second layout applied inside the rate limit");
 		helper.runAfterDelay(6, () -> {
@@ -309,11 +309,11 @@ public class TunerGameTests {
 		TunerSettings settings = new TunerSettings(Optional.of(style(helper, "twinkling")), false, Optional.empty());
 		List<TunerBill.Row> rows = rows(palette("gold"), settings, 2);
 		stock(helper, menu, rows, 0);
-		int gems = player.getInventory().countItem(TrimsGaloreItems.STYLISH_GEM);
+		int gems = player.getInventory().countItem(TrimsGaloreItems.STYLISH_GEM.get());
 		int gold = player.getInventory().countItem(Items.GOLD_INGOT);
 		menu.removed(player);
 		helper.assertTrue(menu.ingredients().isEmpty(), "slots not emptied on close");
-		helper.assertTrue(player.getInventory().countItem(TrimsGaloreItems.STYLISH_GEM) == gems + 1, "gem not returned");
+		helper.assertTrue(player.getInventory().countItem(TrimsGaloreItems.STYLISH_GEM.get()) == gems + 1, "gem not returned");
 		helper.assertTrue(player.getInventory().countItem(Items.GOLD_INGOT) == gold + 2, "gold not returned");
 		helper.succeed();
 	}
@@ -330,7 +330,7 @@ public class TunerGameTests {
 		stock(helper, menu, claimed, 0);
 		DustTuner.Result cheap = DustTuner.craft(player, menu, real, settings, 1);
 		helper.assertTrue(!cheap.ok() && cheap.key().equals("missing"), "accepted a client's price: " + cheap.key());
-		helper.assertTrue(count(menu, TrimsGaloreItems.STYLISH_GEM) == 1, "took items for a refused craft");
+		helper.assertTrue(count(menu, TrimsGaloreItems.STYLISH_GEM.get()) == 1, "took items for a refused craft");
 		// Bad counts and see-through shades are refused before anything is priced.
 		helper.assertTrue(DustTuner.craft(player, menu, real, settings, 0).key().equals("bad_count"), "count 0");
 		helper.assertTrue(DustTuner.craft(player, menu, real, settings, 65).key().equals("bad_count"), "count 65");
@@ -343,7 +343,7 @@ public class TunerGameTests {
 		stock(helper, menu, actual, 0);
 		DustTuner.Result ok = DustTuner.craft(player, menu, real, settings, 1);
 		helper.assertTrue(ok.ok(), "real bill refused: " + ok.key());
-		TunedDust tuned = menu.getSlotItem(DustTunerMenu.OUTPUT_SLOT).get(TrimsGaloreComponents.TUNED);
+		TunedDust tuned = menu.getSlotItem(DustTunerMenu.OUTPUT_SLOT).get(TrimsGaloreComponents.TUNED.get());
 		StyleParams params = tuned.params().orElseThrow();
 		helper.assertTrue(params.number("period_ticks").orElse(0.0) == 2400 && !params.values().containsKey("bogus"), "params " + params);
 		helper.succeed();
@@ -353,12 +353,12 @@ public class TunerGameTests {
 	public void modifyChargesOnlyWhatTheDesignAdds(GameTestHelper helper) {
 		ServerPlayer player = Knows.player(helper);
 		DustTunerMenu menu = tuner(helper, player);
-		ItemStack goldDust = new ItemStack(TrimsGaloreItems.TRIMMING_DUST, 3);
-		goldDust.set(TrimsGaloreComponents.DUST, DustComposition.of(TrimMaterials.GOLD));
+		ItemStack goldDust = new ItemStack(TrimsGaloreItems.TRIMMING_DUST.get(), 3);
+		goldDust.set(TrimsGaloreComponents.DUST.get(), DustComposition.of(TrimMaterials.GOLD));
 		menu.setSlotItem(DustTunerMenu.DUST_SLOT, goldDust);
 		TunerSettings pulsingGlow = new TunerSettings(Optional.of(style(helper, "pulsing")), true, Optional.empty());
 		layout(helper, menu, rows(twoMaterials("gold"), pulsingGlow, 1)); // the craft bill lays the slots out
-		put(helper, menu, new ItemStack(TrimsGaloreItems.STYLISH_GEM, 1));
+		put(helper, menu, new ItemStack(TrimsGaloreItems.STYLISH_GEM.get(), 1));
 		put(helper, menu, new ItemStack(Items.GOLD_INGOT, 5));
 		put(helper, menu, new ItemStack(Items.BLAZE_POWDER, 3));
 		put(helper, menu, new ItemStack(Items.GLOW_INK_SAC, 3));
@@ -366,9 +366,9 @@ public class TunerGameTests {
 		helper.assertTrue(result.ok(), "modify refused: " + result.key());
 		helper.assertTrue(count(menu, Items.BLAZE_POWDER) == 0 && count(menu, Items.GLOW_INK_SAC) == 0, "additive and ink not taken");
 		helper.assertTrue(count(menu, Items.GOLD_INGOT) == 5, "charged gold the dust already had");
-		helper.assertTrue(count(menu, TrimsGaloreItems.STYLISH_GEM) == 1, "charged a gem");
+		helper.assertTrue(count(menu, TrimsGaloreItems.STYLISH_GEM.get()) == 1, "charged a gem");
 		ItemStack modified = menu.getSlotItem(DustTunerMenu.DUST_SLOT);
-		helper.assertTrue(modified.getCount() == 3 && modified.has(TrimsGaloreComponents.TUNED) && !modified.has(TrimsGaloreComponents.DUST),
+		helper.assertTrue(modified.getCount() == 3 && modified.has(TrimsGaloreComponents.TUNED.get()) && !modified.has(TrimsGaloreComponents.DUST.get()),
 			"modified " + modified);
 		// Again with the same settings: free. A second material: charged for it alone.
 		helper.assertTrue(DustTuner.modify(player, menu, palette("gold"), pulsingGlow).ok(), "a no-change modify must be free");
@@ -389,8 +389,8 @@ public class TunerGameTests {
 	public void modifyKeepsASpecialDustSpecial(GameTestHelper helper) {
 		ServerPlayer player = Knows.player(helper);
 		DustTunerMenu menu = tuner(helper, player);
-		ItemStack special = new ItemStack(TrimsGaloreItems.TRIMMING_DUST, 2);
-		special.set(TrimsGaloreComponents.STYLE, new TrimStyleComponent(style(helper, "magmatic")));
+		ItemStack special = new ItemStack(TrimsGaloreItems.TRIMMING_DUST.get(), 2);
+		special.set(TrimsGaloreComponents.STYLE.get(), new TrimStyleComponent(style(helper, "magmatic")));
 		menu.setSlotItem(DustTunerMenu.DUST_SLOT, special);
 		layout(helper, menu, rows(palette("gold"), new TunerSettings(Optional.of(style(helper, "magmatic")), true, Optional.empty()), 1));
 		put(helper, menu, new ItemStack(Items.GLOW_INK_SAC, 2));
@@ -406,11 +406,11 @@ public class TunerGameTests {
 		DustTuner.Result ok = DustTuner.modify(player, menu, palette("gold"), own);
 		helper.assertTrue(ok.ok(), "modify refused: " + ok.key());
 		ItemStack out = menu.getSlotItem(DustTunerMenu.DUST_SLOT);
-		TunedDust tuned = out.get(TrimsGaloreComponents.TUNED);
+		TunedDust tuned = out.get(TrimsGaloreComponents.TUNED.get());
 		helper.assertTrue(out.getCount() == 2 && TunedDust.isSpecial(out) && tuned != null && tuned.palette().isEmpty()
-			&& !out.has(TrimsGaloreComponents.DUST), "no longer special: " + out);
-		helper.assertTrue(out.get(TrimsGaloreComponents.STYLE).glow() && out.get(TrimsGaloreComponents.STYLE).style().get().is(TrimsGalore.id("magmatic")),
-			"style/glow " + out.get(TrimsGaloreComponents.STYLE));
+			&& !out.has(TrimsGaloreComponents.DUST.get()), "no longer special: " + out);
+		helper.assertTrue(out.get(TrimsGaloreComponents.STYLE.get()).glow() && out.get(TrimsGaloreComponents.STYLE.get()).style().get().is(TrimsGalore.id("magmatic")),
+			"style/glow " + out.get(TrimsGaloreComponents.STYLE.get()));
 		helper.assertTrue(tuned.params().orElseThrow().number("speed").orElse(0.0) == 2, "params " + tuned.params());
 		helper.assertTrue(count(menu, Items.GLOW_INK_SAC) == 0 && count(menu, Items.GOLD_INGOT) == 1, "charged wrong");
 		helper.assertTrue(io.github.mackle449.trimsgalore.knowledge.KnowledgeGate.dustLevel(out)
@@ -431,7 +431,7 @@ public class TunerGameTests {
 		helper.assertTrue(trim.palette().equals(new PaletteSource.Colors(palette)), "palette " + trim.palette());
 		helper.assertTrue(trim.styleParams().orElseThrow().pairs("stops").orElseThrow().size() == 2, "stops lost");
 		helper.assertTrue(dust.getHoverName().getString().equals("Tuned Dust"), "name " + dust.getHoverName().getString());
-		helper.assertTrue(!dust.has(TrimsGaloreComponents.DUST), "tuned dust has a composition");
+		helper.assertTrue(!dust.has(TrimsGaloreComponents.DUST.get()), "tuned dust has a composition");
 		helper.succeed();
 	}
 }

@@ -42,9 +42,9 @@ public record TunerSettings(Optional<Holder<TrimStyle>> style, boolean glow, Opt
 	 * The settings a stack carries, for loading into the tuner: a dust's style, glow and (tuned) params. Empty if the stack is no dust.
 	 */
 	public static Optional<TunerSettings> of(ItemStack stack) {
-		TrimStyleComponent dust = stack.get(TrimsGaloreComponents.STYLE);
-		TunedDust tuned = stack.get(TrimsGaloreComponents.TUNED);
-		if (dust != null || tuned != null || stack.has(TrimsGaloreComponents.DUST)) {
+		TrimStyleComponent dust = stack.get(TrimsGaloreComponents.STYLE.get());
+		TunedDust tuned = stack.get(TrimsGaloreComponents.TUNED.get());
+		if (dust != null || tuned != null || stack.has(TrimsGaloreComponents.DUST.get())) {
 			Optional<Holder<TrimStyle>> style = dust == null ? Optional.empty() : dust.style();
 			return Optional.of(new TunerSettings(style, dust != null && dust.glow(),
 				tuned == null ? Optional.empty() : tuned.params()).sanitized());

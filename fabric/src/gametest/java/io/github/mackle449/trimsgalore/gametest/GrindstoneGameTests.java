@@ -53,7 +53,7 @@ public class GrindstoneGameTests {
 			? Optional.of(access.lookupOrThrow(TrimStyle.KEY).getOrThrow(ResourceKey.create(TrimStyle.KEY, TrimsGalore.id("slime"))))
 			: Optional.empty();
 		PaletteSource palette = new PaletteSource.Blend(DustComposition.of(TrimMaterials.GOLD));
-		stack.set(TrimsGaloreComponents.TRIM, new TrimsGaloreTrim(pattern, palette, style, glow));
+		stack.set(TrimsGaloreComponents.TRIM.get(), new TrimsGaloreTrim(pattern, palette, style, glow));
 		return stack;
 	}
 
@@ -74,11 +74,11 @@ public class GrindstoneGameTests {
 	}
 
 	private static int shards(ServerPlayer player) {
-		return player.getInventory().countItem(TrimsGaloreItems.TRIM_SHARDS);
+		return player.getInventory().countItem(TrimsGaloreItems.TRIM_SHARDS.get());
 	}
 
 	private static boolean trimless(ItemStack stack) {
-		return !stack.has(DataComponents.TRIM) && !stack.has(TrimsGaloreComponents.TRIM);
+		return !stack.has(DataComponents.TRIM) && !stack.has(TrimsGaloreComponents.TRIM.get());
 	}
 
 	@GameTest
@@ -135,7 +135,7 @@ public class GrindstoneGameTests {
 			helper.assertTrue(once.is(Items.DIAMOND_CHESTPLATE) && once.getEnchantments().isEmpty(),
 				"custom=" + custom + " first grind gave " + once);
 			helper.assertTrue(Objects.equals(once.get(DataComponents.TRIM), piece.get(DataComponents.TRIM))
-				&& Objects.equals(once.get(TrimsGaloreComponents.TRIM), piece.get(TrimsGaloreComponents.TRIM)),
+				&& Objects.equals(once.get(TrimsGaloreComponents.TRIM.get()), piece.get(TrimsGaloreComponents.TRIM.get())),
 				"custom=" + custom + " first grind changed the trim: " + once);
 			helper.assertTrue(shards(player) == 0, "custom=" + custom + " first grind shards " + shards(player));
 

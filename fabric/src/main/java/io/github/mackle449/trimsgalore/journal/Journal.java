@@ -100,7 +100,7 @@ public final class Journal {
 			result = Result.DUPLICATE;
 		} else {
 			player.setAttached(ATTACHMENT, data.with(read.get()));
-			io.github.mackle449.trimsgalore.advancement.TrimsGaloreTriggers.JOURNAL_SAVE.trigger(player, "dust");
+			io.github.mackle449.trimsgalore.advancement.TrimsGaloreTriggers.JOURNAL_SAVE.get().trigger(player, "dust");
 			result = Result.SAVED;
 		}
 		Component message = result == Result.SAVED
@@ -112,7 +112,7 @@ public final class Journal {
 
 	/** The design a written trim template carries (valid by construction: the component's codecs validate it), if any. */
 	public static Optional<TrimDesign> readDesign(ItemStack stack) {
-		return stack.is(TrimsGaloreItems.WRITTEN_TRIM_TEMPLATE) ? Optional.ofNullable(stack.get(TrimsGaloreComponents.DESIGN)) : Optional.empty();
+		return stack.is(TrimsGaloreItems.WRITTEN_TRIM_TEMPLATE.get()) ? Optional.ofNullable(stack.get(TrimsGaloreComponents.DESIGN.get())) : Optional.empty();
 	}
 
 	/** Saves {@code design} (named by itself, else "Design N"); refuses a full list and an exact duplicate drawing. Consumes nothing. */
@@ -126,7 +126,7 @@ public final class Journal {
 			result = Result.DUPLICATE;
 		} else {
 			player.setAttached(ATTACHMENT, data.withDesign(named));
-			io.github.mackle449.trimsgalore.advancement.TrimsGaloreTriggers.JOURNAL_SAVE.trigger(player, "design");
+			io.github.mackle449.trimsgalore.advancement.TrimsGaloreTriggers.JOURNAL_SAVE.get().trigger(player, "design");
 			result = Result.SAVED;
 		}
 		Component message = result == Result.SAVED
@@ -184,10 +184,10 @@ public final class Journal {
 	 * anything else. A dust's mortar parts are not stored on it, so they are never known here.
 	 */
 	public static Optional<JournalEntry> read(RegistryAccess registries, ItemStack stack, String name) {
-		if (stack.is(TrimsGaloreItems.TRIMMING_DUST)) {
+		if (stack.is(TrimsGaloreItems.TRIMMING_DUST.get())) {
 			return fromDust(stack, name);
 		}
-		TrimsGaloreTrim trim = stack.get(TrimsGaloreComponents.TRIM);
+		TrimsGaloreTrim trim = stack.get(TrimsGaloreComponents.TRIM.get());
 		if (trim != null) {
 			Optional<PaletteSource> palette = switch (trim.palette()) {
 				case PaletteSource.Ref ref -> material(registries, ref.paletteId()).map(key -> new PaletteSource.Blend(DustComposition.of(key)));
@@ -203,14 +203,14 @@ public final class Journal {
 	}
 
 	private static Optional<JournalEntry> fromDust(ItemStack stack, String name) {
-		TrimStyleComponent style = stack.get(TrimsGaloreComponents.STYLE);
+		TrimStyleComponent style = stack.get(TrimsGaloreComponents.STYLE.get());
 		Optional<Identifier> styleId = style == null ? Optional.empty() : style.style().flatMap(Journal::styleId);
 		boolean glow = style != null && style.glow();
-		DustComposition composition = stack.get(TrimsGaloreComponents.DUST);
+		DustComposition composition = stack.get(TrimsGaloreComponents.DUST.get());
 		if (composition != null) {
 			return Optional.of(make(name, new PaletteSource.Blend(composition), styleId, glow));
 		}
-		io.github.mackle449.trimsgalore.trim.TunedDust tuned = stack.get(TrimsGaloreComponents.TUNED);
+		io.github.mackle449.trimsgalore.trim.TunedDust tuned = stack.get(TrimsGaloreComponents.TUNED.get());
 		if (tuned != null) { // tuned dust: its colors and Advanced params (a special dust tuned at the tuner has params only)
 			PaletteSource palette = tuned.palette().<PaletteSource>map(PaletteSource.Colors::new).orElseGet(PaletteSource.None::new);
 			if (palette instanceof PaletteSource.None && styleId.isEmpty()) {

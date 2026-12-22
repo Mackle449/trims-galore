@@ -165,13 +165,13 @@ public class PayloadFuzzGameTests {
 	/** A player whose journal holds two dusts and a design, and the data to compare against. */
 	private static JournalData journalPlayer(GameTestHelper helper, ServerPlayer player) {
 		for (var material : List.of(TrimMaterials.GOLD, TrimMaterials.IRON)) {
-			ItemStack dust = new ItemStack(TrimsGaloreItems.TRIMMING_DUST);
-			dust.set(TrimsGaloreComponents.DUST, DustComposition.of(material));
+			ItemStack dust = new ItemStack(TrimsGaloreItems.TRIMMING_DUST.get());
+			dust.set(TrimsGaloreComponents.DUST.get(), DustComposition.of(material));
 			player.setItemInHand(InteractionHand.OFF_HAND, dust);
 			helper.assertTrue(Journal.saveHeld(player) == Journal.Result.SAVED, "setup: dust not saved");
 		}
-		ItemStack template = new ItemStack(TrimsGaloreItems.WRITTEN_TRIM_TEMPLATE);
-		template.set(TrimsGaloreComponents.DESIGN, new TrimDesign(Optional.of("Fuzz"), Cells.empty().with(22, 24, Cells.DRAWN), Cells.empty()));
+		ItemStack template = new ItemStack(TrimsGaloreItems.WRITTEN_TRIM_TEMPLATE.get());
+		template.set(TrimsGaloreComponents.DESIGN.get(), new TrimDesign(Optional.of("Fuzz"), Cells.empty().with(22, 24, Cells.DRAWN), Cells.empty()));
 		player.setItemInHand(InteractionHand.OFF_HAND, template);
 		helper.assertTrue(Journal.saveHeld(player) == Journal.Result.SAVED, "setup: design not saved");
 		return Journal.data(player);
@@ -182,9 +182,9 @@ public class PayloadFuzzGameTests {
 		cases = 0;
 		ServerPlayer player = Knows.player(helper);
 		JournalData before = journalPlayer(helper, player);
-		ItemStack plainDust = new ItemStack(TrimsGaloreItems.TRIMMING_DUST); // a dust that carries no look
-		ItemStack bareTemplate = new ItemStack(TrimsGaloreItems.WRITTEN_TRIM_TEMPLATE); // written, no design
-		ItemStack blank = new ItemStack(TrimsGaloreItems.BLANK_TRIM_TEMPLATE, 64);
+		ItemStack plainDust = new ItemStack(TrimsGaloreItems.TRIMMING_DUST.get()); // a dust that carries no look
+		ItemStack bareTemplate = new ItemStack(TrimsGaloreItems.WRITTEN_TRIM_TEMPLATE.get()); // written, no design
+		ItemStack blank = new ItemStack(TrimsGaloreItems.BLANK_TRIM_TEMPLATE.get(), 64);
 		for (ItemStack held : List.of(ItemStack.EMPTY, new ItemStack(Items.STONE, 64), new ItemStack(Items.DIAMOND_HELMET), plainDust, bareTemplate, blank)) {
 			player.setItemInHand(InteractionHand.OFF_HAND, held.copy());
 			List<ItemStack> items = items(player);
@@ -193,8 +193,8 @@ public class PayloadFuzzGameTests {
 			sameItems(helper, items, player, "saveHeld " + held);
 		}
 		// A known dust is a duplicate: no change, and nothing consumed.
-		ItemStack gold = new ItemStack(TrimsGaloreItems.TRIMMING_DUST, 5);
-		gold.set(TrimsGaloreComponents.DUST, DustComposition.of(TrimMaterials.GOLD));
+		ItemStack gold = new ItemStack(TrimsGaloreItems.TRIMMING_DUST.get(), 5);
+		gold.set(TrimsGaloreComponents.DUST.get(), DustComposition.of(TrimMaterials.GOLD));
 		player.setItemInHand(InteractionHand.OFF_HAND, gold);
 		run(helper, "saveHeld duplicate", () -> helper.assertTrue(Journal.saveHeld(player) == Journal.Result.DUPLICATE, "not a duplicate"));
 		helper.assertTrue(Journal.data(player).equals(before) && player.getItemInHand(InteractionHand.OFF_HAND).getCount() == 5, "duplicate changed state");
@@ -209,18 +209,18 @@ public class PayloadFuzzGameTests {
 		ServerPlayer player = Knows.player(helper);
 		JournalData data = JournalData.EMPTY;
 		for (int i = 1; i <= JournalData.MAX_ENTRIES; i++) {
-			ItemStack dust = new ItemStack(TrimsGaloreItems.TRIMMING_DUST);
+			ItemStack dust = new ItemStack(TrimsGaloreItems.TRIMMING_DUST.get());
 			Map<net.minecraft.resources.ResourceKey<net.minecraft.world.item.equipment.trim.TrimMaterial>, Integer> weights = new java.util.HashMap<>();
 			weights.put(TrimMaterials.GOLD, i);
 			weights.put(TrimMaterials.IRON, DustComposition.TOTAL - i);
-			dust.set(TrimsGaloreComponents.DUST, DustComposition.create(weights).getOrThrow());
+			dust.set(TrimsGaloreComponents.DUST.get(), DustComposition.create(weights).getOrThrow());
 			player.setItemInHand(InteractionHand.OFF_HAND, dust);
 			Journal.saveHeld(player);
 		}
 		data = Journal.data(player);
 		helper.assertTrue(data.entries().size() == JournalData.MAX_ENTRIES, "setup: journal not full");
-		ItemStack extra = new ItemStack(TrimsGaloreItems.TRIMMING_DUST, 3);
-		extra.set(TrimsGaloreComponents.DUST, DustComposition.of(TrimMaterials.COPPER));
+		ItemStack extra = new ItemStack(TrimsGaloreItems.TRIMMING_DUST.get(), 3);
+		extra.set(TrimsGaloreComponents.DUST.get(), DustComposition.of(TrimMaterials.COPPER));
 		player.setItemInHand(InteractionHand.OFF_HAND, extra);
 		JournalData full = data;
 		run(helper, "saveHeld full", () -> helper.assertTrue(Journal.saveHeld(player) == Journal.Result.FULL, "not refused"));
@@ -335,7 +335,7 @@ public class PayloadFuzzGameTests {
 		TrimDesign hugeName = new TrimDesign(Optional.of("y".repeat(100_000)), good.layer1(), Cells.empty());
 		for (TrimDesign hostile : List.of(badCell, longName, hugeName)) {
 			ServerPlayer player = Knows.player(helper);
-			TrimmingStationMenu menu = station(helper, player, new ItemStack(TrimsGaloreItems.BLANK_TRIM_TEMPLATE, 4));
+			TrimmingStationMenu menu = station(helper, player, new ItemStack(TrimsGaloreItems.BLANK_TRIM_TEMPLATE.get(), 4));
 			List<ItemStack> before = items(player);
 			run(helper, "write hostile design", () -> helper.assertTrue(DesignWriter.handle(player, hostile, 100) == Result.INVALID, "not INVALID"));
 			sameItems(helper, before, player, "write invalid design");
@@ -343,9 +343,9 @@ public class PayloadFuzzGameTests {
 		}
 		// Control characters and section signs within the length cap: accepted but cleaned, never stored raw.
 		ServerPlayer cleaner = Knows.player(helper);
-		TrimmingStationMenu cleanMenu = station(helper, cleaner, new ItemStack(TrimsGaloreItems.BLANK_TRIM_TEMPLATE, 2));
+		TrimmingStationMenu cleanMenu = station(helper, cleaner, new ItemStack(TrimsGaloreItems.BLANK_TRIM_TEMPLATE.get(), 2));
 		run(helper, "write junk name", () -> DesignWriter.handle(cleaner, new TrimDesign(Optional.of("\u00a74A\u0000\nB"), good.layer1(), Cells.empty()), 100));
-		TrimDesign stored = cleanMenu.getOutput().get(TrimsGaloreComponents.DESIGN);
+		TrimDesign stored = cleanMenu.getOutput().get(TrimsGaloreComponents.DESIGN.get());
 		helper.assertTrue(stored != null && stored.name().orElse("").equals("4AB"), "stored name (section sign dropped, the 4 stays): " + (stored == null ? null : stored.name()));
 
 		// No station menu open (the player's own menu, a closed station, a wrong menu type).
@@ -358,7 +358,7 @@ public class PayloadFuzzGameTests {
 		run(helper, "write in a tuner", () -> helper.assertTrue(DesignWriter.handle(tuner, good, 100) == Result.NOT_OPEN, "not NOT_OPEN"));
 
 		// No template, a wrong item, an empty input, a full output.
-		for (ItemStack input : List.of(ItemStack.EMPTY, new ItemStack(Items.PAPER, 64), new ItemStack(TrimsGaloreItems.TRIMMING_DUST, 9))) {
+		for (ItemStack input : List.of(ItemStack.EMPTY, new ItemStack(Items.PAPER, 64), new ItemStack(TrimsGaloreItems.TRIMMING_DUST.get(), 9))) {
 			ServerPlayer player = Knows.player(helper);
 			station(helper, player, input);
 			List<ItemStack> before = items(player);
@@ -366,7 +366,7 @@ public class PayloadFuzzGameTests {
 			sameItems(helper, before, player, "write with input " + input);
 		}
 		ServerPlayer full = Knows.player(helper);
-		TrimmingStationMenu fullMenu = station(helper, full, new ItemStack(TrimsGaloreItems.BLANK_TRIM_TEMPLATE, 3));
+		TrimmingStationMenu fullMenu = station(helper, full, new ItemStack(TrimsGaloreItems.BLANK_TRIM_TEMPLATE.get(), 3));
 		fullMenu.getSlot(TrimmingStationMenu.OUTPUT_SLOT).set(new ItemStack(Items.STONE));
 		List<ItemStack> fullBefore = items(full);
 		run(helper, "write with full output", () -> helper.assertTrue(DesignWriter.handle(full, good, 100) == Result.OUTPUT_FULL, "not OUTPUT_FULL"));
@@ -374,7 +374,7 @@ public class PayloadFuzzGameTests {
 
 		// Two writes inside the cooldown: the second changes nothing, including the tick it would restart.
 		ServerPlayer spam = Knows.player(helper);
-		TrimmingStationMenu spamMenu = station(helper, spam, new ItemStack(TrimsGaloreItems.BLANK_TRIM_TEMPLATE, 5));
+		TrimmingStationMenu spamMenu = station(helper, spam, new ItemStack(TrimsGaloreItems.BLANK_TRIM_TEMPLATE.get(), 5));
 		run(helper, "first write", () -> helper.assertTrue(DesignWriter.handle(spam, good, 1000) == Result.WRITTEN, "first write refused"));
 		spamMenu.getSlot(TrimmingStationMenu.OUTPUT_SLOT).set(ItemStack.EMPTY);
 		List<ItemStack> spamBefore = items(spam);
@@ -432,7 +432,7 @@ public class PayloadFuzzGameTests {
 	private static DustTunerMenu tuner(GameTestHelper helper, ServerPlayer player, ItemStack dust) {
 		player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
 		BlockPos pos = new BlockPos(2, 2, 2);
-		helper.setBlock(pos, DustTuners.BLOCK);
+		helper.setBlock(pos, DustTuners.BLOCK.get());
 		DustTunerMenu menu = new DustTunerMenu(1, player.getInventory(), ContainerLevelAccess.create(helper.getLevel(), helper.absolutePos(pos)));
 		player.containerMenu = menu;
 		menu.setSlotItem(DustTunerMenu.DUST_SLOT, dust);
@@ -441,8 +441,8 @@ public class PayloadFuzzGameTests {
 	}
 
 	private static ItemStack aDust() {
-		ItemStack dust = new ItemStack(TrimsGaloreItems.TRIMMING_DUST, 3);
-		dust.set(TrimsGaloreComponents.DUST, DustComposition.of(TrimMaterials.GOLD));
+		ItemStack dust = new ItemStack(TrimsGaloreItems.TRIMMING_DUST.get(), 3);
+		dust.set(TrimsGaloreComponents.DUST.get(), DustComposition.of(TrimMaterials.GOLD));
 		return dust;
 	}
 

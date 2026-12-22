@@ -205,7 +205,7 @@ public class VanillaMatchClientGameTest implements FabricClientGameTest {
 		if (wear == Wear.VANILLA) {
 			stack.set(DataComponents.TRIM, new ArmorTrim(material, pattern));
 		} else if (wear == Wear.DESIGN) {
-			stack.set(TrimsGaloreComponents.TRIM, new TrimsGaloreTrim(new PatternSource.Design(design.partFor(slot).orElseThrow()),
+			stack.set(TrimsGaloreComponents.TRIM.get(), new TrimsGaloreTrim(new PatternSource.Design(design.partFor(slot).orElseThrow()),
 				new PaletteSource.Ref(material.value().paletteId()), Optional.empty()));
 		}
 		return stack;

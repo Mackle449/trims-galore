@@ -19,7 +19,7 @@ public class SmithingTrimRecipeMixin {
 	@ModifyReturnValue(method = "applyTrim", at = @At("RETURN"))
 	private static ItemStack trimsgalore$dropDustTrim(ItemStack result, ItemStack base, ItemStack addition, Holder<TrimPattern> pattern) {
 		if (!result.isEmpty()) {
-			result.remove(TrimsGaloreComponents.TRIM);
+			result.remove(TrimsGaloreComponents.TRIM.get());
 		}
 		return result;
 	}

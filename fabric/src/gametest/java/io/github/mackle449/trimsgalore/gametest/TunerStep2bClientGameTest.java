@@ -99,7 +99,7 @@ public class TunerStep2bClientGameTest implements FabricClientGameTest {
 		ItemStack boots = trimmed(Items.IRON_BOOTS, pattern, new PaletteSource.Colors(GOLD), echoing,
 			params("bloom_color", "palette", "bloom_shade", 2, "idle_pulse_ticks", 20, "breathing_speed", 4, "bloom_footsteps", 0));
 		for (ItemStack stack : List.of(helmet, chest, legs, boots)) {
-			TrimsGaloreTrim trim = stack.get(TrimsGaloreComponents.TRIM);
+			TrimsGaloreTrim trim = stack.get(TrimsGaloreComponents.TRIM.get());
 			if (trim == null || trim.styleParams().isEmpty() || trim.styleParams().get().values().isEmpty()) {
 				failures.add(stack.getItem() + ": the style params did not survive the component (sanitized away)");
 			}
@@ -153,7 +153,7 @@ public class TunerStep2bClientGameTest implements FabricClientGameTest {
 	private static ItemStack trimmed(net.minecraft.world.item.Item item, PatternSource pattern, PaletteSource palette,
 		Holder<TrimStyle> style, StyleParams params) {
 		ItemStack stack = new ItemStack(item);
-		stack.set(TrimsGaloreComponents.TRIM, new TrimsGaloreTrim(pattern, palette, Optional.of(style), false, Optional.of(params)).sanitized());
+		stack.set(TrimsGaloreComponents.TRIM.get(), new TrimsGaloreTrim(pattern, palette, Optional.of(style), false, Optional.of(params)).sanitized());
 		return stack;
 	}
 

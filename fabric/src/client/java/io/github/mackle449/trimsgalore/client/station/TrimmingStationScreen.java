@@ -256,7 +256,7 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 		if (!memoryRestored) {
 			memoryRestored = true;
 			// A written template in the input wins (containerTick loads it); the memory only fills an otherwise empty editor.
-			if (!menu.getInput().is(TrimsGaloreItems.WRITTEN_TRIM_TEMPLATE)) {
+			if (!menu.getInput().is(TrimsGaloreItems.WRITTEN_TRIM_TEMPLATE.get())) {
 				GuiMemory.station().ifPresent(m -> {
 					editor.restore(m.editor());
 					nameBox.setValue(m.name());
@@ -631,7 +631,7 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 		if (!designValid) {
 			return Status.EMPTY;
 		}
-		return input.is(TrimsGaloreItems.WRITTEN_TRIM_TEMPLATE) ? Status.REWRITE : Status.READY;
+		return input.is(TrimsGaloreItems.WRITTEN_TRIM_TEMPLATE.get()) ? Status.REWRITE : Status.READY;
 	}
 
 	private boolean canWrite() {
@@ -672,7 +672,7 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 			}
 			if (designPage == DesignPage.JOURNAL) {
 				popupButtons[i].setMessage(Component.literal(designs.get(index).name().orElse("")));
-				popupButtons[i].setIcon(new ItemStack(TrimsGaloreItems.WRITTEN_TRIM_TEMPLATE));
+				popupButtons[i].setIcon(new ItemStack(TrimsGaloreItems.WRITTEN_TRIM_TEMPLATE.get()));
 			} else {
 				Holder.Reference<TrimPattern> pattern = patterns.get(index);
 				popupButtons[i].setMessage(pattern.value().description());
@@ -691,8 +691,8 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 	@Override
 	protected void containerTick() {
 		ItemStack input = menu.getInput();
-		TrimDesign design = input.is(TrimsGaloreItems.WRITTEN_TRIM_TEMPLATE)
-			? input.get(TrimsGaloreComponents.DESIGN) : null;
+		TrimDesign design = input.is(TrimsGaloreItems.WRITTEN_TRIM_TEMPLATE.get())
+			? input.get(TrimsGaloreComponents.DESIGN.get()) : null;
 		if (design == null) {
 			loadedFromInput = null;
 		} else if (!design.equals(loadedFromInput)) {

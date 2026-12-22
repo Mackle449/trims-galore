@@ -29,7 +29,7 @@ public class ShardTemplateCopyGameTests {
 
 	@GameTest
 	public void shardCopiesVanillaTemplate(GameTestHelper helper) {
-		Item shard = TrimsGaloreItems.TRIM_SHARDS;
+		Item shard = TrimsGaloreItems.TRIM_SHARDS.get();
 		Item[][] pairs = {{Items.SENTRY_ARMOR_TRIM_SMITHING_TEMPLATE, Items.COBBLESTONE},
 			{Items.DUNE_ARMOR_TRIM_SMITHING_TEMPLATE, Items.SANDSTONE}};
 		for (Item[] pair : pairs) {
@@ -42,11 +42,11 @@ public class ShardTemplateCopyGameTests {
 
 	@GameTest
 	public void copyNeedsShardAndRightTemplate(GameTestHelper helper) {
-		Item shard = TrimsGaloreItems.TRIM_SHARDS;
+		Item shard = TrimsGaloreItems.TRIM_SHARDS.get();
 		Item sentry = Items.SENTRY_ARMOR_TRIM_SMITHING_TEMPLATE;
 		helper.assertTrue(craftShaped(helper, sentry, Items.COBBLESTONE, null, null).isEmpty(), "matched without a shard");
 		helper.assertTrue(craftShaped(helper, sentry, Items.COBBLESTONE, shard, null).isEmpty(), "matched with one shard");
-		helper.assertTrue(craftShaped(helper, TrimsGaloreItems.BLANK_TRIM_TEMPLATE, Items.COBBLESTONE, shard, shard).isEmpty(),
+		helper.assertTrue(craftShaped(helper, TrimsGaloreItems.BLANK_TRIM_TEMPLATE.get(), Items.COBBLESTONE, shard, shard).isEmpty(),
 			"blank template matched");
 		helper.assertTrue(craftShaped(helper, sentry, Items.SANDSTONE, shard, shard).isEmpty(), "wrong block matched");
 		helper.succeed();
@@ -54,7 +54,7 @@ public class ShardTemplateCopyGameTests {
 
 	@GameTest
 	public void looseLayoutDoesNotCopy(GameTestHelper helper) {
-		Item s = TrimsGaloreItems.TRIM_SHARDS;
+		Item s = TrimsGaloreItems.TRIM_SHARDS.get();
 		Item t = Items.SENTRY_ARMOR_TRIM_SMITHING_TEMPLATE;
 		Item b = Items.COBBLESTONE;
 		helper.assertTrue(craft(helper, t, b, s, s).isEmpty(), "filled in order matched");

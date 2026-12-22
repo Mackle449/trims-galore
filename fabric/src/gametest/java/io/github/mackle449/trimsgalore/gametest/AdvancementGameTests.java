@@ -49,7 +49,7 @@ public class AdvancementGameTests {
 
 	private static void grind(GameTestHelper helper, ServerPlayer player, ItemStack... items) {
 		io.github.mackle449.trimsgalore.mortar.MortarBlock.forget(player); // a previous grind's grace window must not turn inserts into grinds
-		helper.setBlock(POS, Mortars.BLOCK);
+		helper.setBlock(POS, Mortars.BLOCK.get());
 		MortarBlockEntity mortar = (MortarBlockEntity) helper.getBlockEntity(POS, MortarBlockEntity.class);
 		for (ItemStack item : items) {
 			player.setItemInHand(InteractionHand.MAIN_HAND, item.copy());
@@ -62,8 +62,8 @@ public class AdvancementGameTests {
 	}
 
 	private static ItemStack colored() {
-		ItemStack dust = new ItemStack(TrimsGaloreItems.TRIMMING_DUST);
-		dust.set(TrimsGaloreComponents.DUST, DustComposition.of(TrimMaterials.GOLD));
+		ItemStack dust = new ItemStack(TrimsGaloreItems.TRIMMING_DUST.get());
+		dust.set(TrimsGaloreComponents.DUST.get(), DustComposition.of(TrimMaterials.GOLD));
 		return dust;
 	}
 
@@ -90,8 +90,8 @@ public class AdvancementGameTests {
 	@GameTest
 	public void journalSavesGrantTheirOwnAdvancementByKind(GameTestHelper helper) {
 		ServerPlayer player = player(helper, 100);
-		ItemStack template = new ItemStack(TrimsGaloreItems.WRITTEN_TRIM_TEMPLATE);
-		template.set(TrimsGaloreComponents.DESIGN, new io.github.mackle449.trimsgalore.trim.TrimDesign(Optional.of("Wing"),
+		ItemStack template = new ItemStack(TrimsGaloreItems.WRITTEN_TRIM_TEMPLATE.get());
+		template.set(TrimsGaloreComponents.DESIGN.get(), new io.github.mackle449.trimsgalore.trim.TrimDesign(Optional.of("Wing"),
 			io.github.mackle449.trimsgalore.trim.Cells.empty().with(10, 10, io.github.mackle449.trimsgalore.trim.Cells.DRAWN),
 			io.github.mackle449.trimsgalore.trim.Cells.empty()));
 		player.setItemInHand(InteractionHand.OFF_HAND, template);
@@ -123,7 +123,7 @@ public class AdvancementGameTests {
 		EquipmentSlot[] slots = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
 		for (int i = 0; i < 4; i++) {
 			ItemStack piece = new ItemStack(pieces[i]);
-			piece.set(TrimsGaloreComponents.TRIM, trim);
+			piece.set(TrimsGaloreComponents.TRIM.get(), trim);
 			player.setItemSlot(slots[i], piece);
 		}
 		TrimsGaloreTriggers.checkSet(player);
@@ -149,7 +149,7 @@ public class AdvancementGameTests {
 		ServerPlayer player = player(helper, 100);
 		wear(helper, player, "voided");
 		ItemStack boots = player.getItemBySlot(EquipmentSlot.FEET).copy();
-		boots.remove(TrimsGaloreComponents.TRIM);
+		boots.remove(TrimsGaloreComponents.TRIM.get());
 		player.setItemSlot(EquipmentSlot.FEET, boots);
 		helper.assertTrue(TrimsGaloreTriggers.wornSpecialSet(player).isEmpty(), "an untrimmed piece breaks the set");
 		helper.succeed();

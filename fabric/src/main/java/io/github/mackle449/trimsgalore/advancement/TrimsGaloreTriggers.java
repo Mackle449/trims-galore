@@ -3,17 +3,19 @@ package io.github.mackle449.trimsgalore.advancement;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.mackle449.trimsgalore.TrimsGalore;
+import io.github.mackle449.trimsgalore.platform.Registered;
+import io.github.mackle449.trimsgalore.platform.Services;
 import io.github.mackle449.trimsgalore.trim.PaletteSource;
 import io.github.mackle449.trimsgalore.trim.TrimStyle;
 import io.github.mackle449.trimsgalore.trim.TrimsGaloreComponents;
 import io.github.mackle449.trimsgalore.trim.TrimsGaloreTrim;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Supplier;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.advancements.triggers.SimpleCriterionTrigger;
 import net.minecraft.core.Holder;
-import net.minecraft.core.Registry;
-import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
@@ -43,19 +45,19 @@ public final class TrimsGaloreTriggers {
 	public static final int SET_CHECK_INTERVAL = 10;
 	private static final List<EquipmentSlot> ARMOR = List.of(EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET);
 
-	public static final GrindDust GRIND_DUST = register("grind_dust", new GrindDust());
-	public static final JournalSave JOURNAL_SAVE = register("journal_save", new JournalSave());
-	public static final Action WRITE_DESIGN = register("write_design", new Action());
-	public static final Action GRIND_TRIM = register("grind_trim", new Action());
-	public static final TuneDust TUNE_DUST = register("tune_dust", new TuneDust());
-	public static final KnowledgeCount KNOWLEDGE_COUNT = register("knowledge_count", new KnowledgeCount());
-	public static final SpecialSet SPECIAL_SET = register("special_set", new SpecialSet());
+	public static final Registered<GrindDust> GRIND_DUST = register("grind_dust", GrindDust::new);
+	public static final Registered<JournalSave> JOURNAL_SAVE = register("journal_save", JournalSave::new);
+	public static final Registered<Action> WRITE_DESIGN = register("write_design", Action::new);
+	public static final Registered<Action> GRIND_TRIM = register("grind_trim", Action::new);
+	public static final Registered<TuneDust> TUNE_DUST = register("tune_dust", TuneDust::new);
+	public static final Registered<KnowledgeCount> KNOWLEDGE_COUNT = register("knowledge_count", KnowledgeCount::new);
+	public static final Registered<SpecialSet> SPECIAL_SET = register("special_set", SpecialSet::new);
 
 	private TrimsGaloreTriggers() {
 	}
 
-	private static <T extends SimpleCriterionTrigger<?>> T register(String name, T trigger) {
-		return Registry.register(BuiltInRegistries.TRIGGER_TYPES, TrimsGalore.id(name), trigger);
+	private static <T extends SimpleCriterionTrigger<?>> Registered<T> register(String name, Supplier<T> trigger) {
+		return Services.REGISTRATION.register(Registries.TRIGGER_TYPE, TrimsGalore.id(name), trigger);
 	}
 
 	/** Forces registration and starts the worn-set check. */
@@ -71,7 +73,7 @@ public final class TrimsGaloreTriggers {
 
 	/** Fires {@link #SPECIAL_SET} if the player wears a full special set of one style. */
 	public static void checkSet(ServerPlayer player) {
-		wornSpecialSet(player).ifPresent(style -> SPECIAL_SET.trigger(player, style));
+		wornSpecialSet(player).ifPresent(style -> SPECIAL_SET.get().trigger(player, style));
 	}
 
 	/** The style of the special dust trimming all four worn armor pieces, if they share one. */
@@ -89,7 +91,7 @@ public final class TrimsGaloreTriggers {
 
 	/** The style of the special dust on {@code stack}'s trim (a trim with no palette and a style), if it has one. */
 	public static Optional<Identifier> specialStyle(ItemStack stack) {
-		TrimsGaloreTrim trim = stack.get(TrimsGaloreComponents.TRIM);
+		TrimsGaloreTrim trim = stack.get(TrimsGaloreComponents.TRIM.get());
 		if (trim == null || !(trim.palette() instanceof PaletteSource.None)) {
 			return Optional.empty();
 		}

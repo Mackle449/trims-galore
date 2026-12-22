@@ -69,8 +69,8 @@ public class JournalClientGameTest implements FabricClientGameTest {
 	}
 
 	private static ItemStack dust(java.util.Map<net.minecraft.resources.ResourceKey<net.minecraft.world.item.equipment.trim.TrimMaterial>, Integer> weights) {
-		ItemStack dust = new ItemStack(TrimsGaloreItems.TRIMMING_DUST);
-		dust.set(TrimsGaloreComponents.DUST, DustComposition.create(weights).getOrThrow());
+		ItemStack dust = new ItemStack(TrimsGaloreItems.TRIMMING_DUST.get());
+		dust.set(TrimsGaloreComponents.DUST.get(), DustComposition.create(weights).getOrThrow());
 		return dust;
 	}
 
@@ -93,7 +93,7 @@ public class JournalClientGameTest implements FabricClientGameTest {
 		world.getServer().runOnServer(server -> {
 			ServerPlayer player = server.getPlayerList().getPlayers().get(0);
 			Knowledge.setLevel(player, KNOWLEDGE);
-			player.getInventory().add(new ItemStack(TrimsGaloreItems.TRIMMING_JOURNAL));
+			player.getInventory().add(new ItemStack(TrimsGaloreItems.TRIMMING_JOURNAL.get()));
 			Identifier gold = Identifier.withDefaultNamespace("gold_ingot");
 			Identifier redstone = Identifier.withDefaultNamespace("redstone");
 			Identifier lapis = Identifier.withDefaultNamespace("lapis_lazuli");

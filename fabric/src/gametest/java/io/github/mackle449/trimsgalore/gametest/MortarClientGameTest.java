@@ -46,7 +46,7 @@ public class MortarClientGameTest implements FabricClientGameTest {
 		BlockPos pos = world.getServer().computeOnServer(server -> {
 			ServerPlayer player = server.getPlayerList().getPlayers().get(0);
 			BlockPos p = BlockPos.containing(Math.floor(player.getX()) + 0.5, Math.floor(player.getY()), Math.floor(player.getZ()) + 2.5);
-			player.level().setBlock(p, Mortars.BLOCK.defaultBlockState(), 3);
+			player.level().setBlock(p, Mortars.BLOCK.get().defaultBlockState(), 3);
 			MortarBlockEntity mortar = (MortarBlockEntity) player.level().getBlockEntity(p);
 			for (Item item : FULL) {
 				mortar.insert(new ItemStack(item), player);

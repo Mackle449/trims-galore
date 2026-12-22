@@ -114,13 +114,13 @@ public class TwinklingClientGameTest implements FabricClientGameTest {
 		Optional<Holder<TrimStyle>> none = Optional.empty();
 		Optional<Holder<TrimStyle>> twinkling = Optional.of(styles.twinkling());
 		Function<Optional<Holder<TrimStyle>>, Function<ItemStack, ItemStack>> trim = style -> stack -> {
-			stack.set(TrimsGaloreComponents.TRIM, new TrimsGaloreTrim(styles.sentry(), new PaletteSource.Colors(RED), style));
+			stack.set(TrimsGaloreComponents.TRIM.get(), new TrimsGaloreTrim(styles.sentry(), new PaletteSource.Colors(RED), style));
 			return stack;
 		};
 		Function<Optional<Holder<TrimStyle>>, ItemStack> dust = style -> {
-			ItemStack stack = new ItemStack(TrimsGaloreItems.TRIMMING_DUST);
-			stack.set(TrimsGaloreComponents.DUST, GOLD);
-			style.ifPresent(s -> stack.set(TrimsGaloreComponents.STYLE, new TrimStyleComponent(s)));
+			ItemStack stack = new ItemStack(TrimsGaloreItems.TRIMMING_DUST.get());
+			stack.set(TrimsGaloreComponents.DUST.get(), GOLD);
+			style.ifPresent(s -> stack.set(TrimsGaloreComponents.STYLE.get(), new TrimStyleComponent(s)));
 			return stack;
 		};
 
@@ -179,7 +179,7 @@ public class TwinklingClientGameTest implements FabricClientGameTest {
 				{"opal", new PaletteSource.None()}}) {
 				PaletteSource source = (PaletteSource) look[1];
 				PixelImage shot = wornShot(context, world, dir, "worn_" + look[0] + "_twinkling_t" + String.format("%02d", t), stack -> {
-					stack.set(TrimsGaloreComponents.TRIM, new TrimsGaloreTrim(styles.sentry(), source, twinkling));
+					stack.set(TrimsGaloreComponents.TRIM.get(), new TrimsGaloreTrim(styles.sentry(), source, twinkling));
 					return stack;
 				});
 				requireOnlyOnTrim("worn: " + look[0] + " twinkling t=" + t, stand, trimMask, plain, shot);
@@ -284,7 +284,7 @@ public class TwinklingClientGameTest implements FabricClientGameTest {
 		context.setScreen(() -> null);
 		StyleRenderer.overrideClock(null);
 		Function<String, Function<ItemStack, ItemStack>> custom = color -> stack -> {
-			stack.set(TrimsGaloreComponents.TRIM, new TrimsGaloreTrim(new PatternSource.Vanilla(styles.sentry()),
+			stack.set(TrimsGaloreComponents.TRIM.get(), new TrimsGaloreTrim(new PatternSource.Vanilla(styles.sentry()),
 				new PaletteSource.Colors(RED), Optional.of(styles.twinkling()), false, Optional.of(new StyleParams(Map.of(
 					"color", new StyleParams.Value.Text(color), "size", new StyleParams.Value.Text("bloom"),
 					"sparkles_per_tick", new StyleParams.Value.Num(64))))));

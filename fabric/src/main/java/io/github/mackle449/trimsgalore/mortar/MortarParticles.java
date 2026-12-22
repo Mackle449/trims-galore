@@ -45,7 +45,7 @@ public final class MortarParticles {
 
 	/** The particle for one thrown speck of {@code stack} (a bowl item). */
 	public static ParticleOptions of(ItemStack stack, RandomSource random) {
-		if (stack.is(io.github.mackle449.trimsgalore.item.TrimsGaloreItems.TRIMMING_DUST)) {
+		if (stack.is(io.github.mackle449.trimsgalore.item.TrimsGaloreItems.TRIMMING_DUST.get())) {
 			ParticleOptions dust = dust(stack, random);
 			if (dust != null) {
 				return dust;
@@ -55,13 +55,13 @@ public final class MortarParticles {
 	}
 
 	private static ParticleOptions dust(ItemStack stack, RandomSource random) {
-		DustComposition composition = stack.get(io.github.mackle449.trimsgalore.trim.TrimsGaloreComponents.DUST);
+		DustComposition composition = stack.get(io.github.mackle449.trimsgalore.trim.TrimsGaloreComponents.DUST.get());
 		if (composition != null) {
 			int from = shade(composition, random);
 			int to = shade(composition, random);
 			return from == 0 || to == 0 ? null : transition(from, to);
 		}
-		var style = stack.get(io.github.mackle449.trimsgalore.trim.TrimsGaloreComponents.STYLE);
+		var style = stack.get(io.github.mackle449.trimsgalore.trim.TrimsGaloreComponents.STYLE.get());
 		Optional<Identifier> id = style == null ? Optional.empty() : style.style().flatMap(h -> h.unwrapKey().map(ResourceKey::identifier));
 		int[] pair = id.map(i -> SPECIAL.get(i.getPath())).orElse(new int[] {FALLBACK & 0xFFFFFF, 0xFFFFFF});
 		if (pair == null) {

@@ -64,7 +64,7 @@ public class SpecialGameTests {
 	private static ItemStack[] gemStyleWith(ItemStack... inputs) {
 		ItemStack[] all = new ItemStack[inputs.length + 1];
 		System.arraycopy(inputs, 0, all, 0, inputs.length);
-		all[inputs.length] = new ItemStack(TrimsGaloreItems.STYLISH_GEM);
+		all[inputs.length] = new ItemStack(TrimsGaloreItems.STYLISH_GEM.get());
 		return all;
 	}
 
@@ -73,16 +73,16 @@ public class SpecialGameTests {
 	}
 
 	private static ItemStack special(GameTestHelper helper, String style) {
-		ItemStack dust = new ItemStack(TrimsGaloreItems.TRIMMING_DUST);
-		dust.set(TrimsGaloreComponents.STYLE, new TrimStyleComponent(style(helper, style)));
+		ItemStack dust = new ItemStack(TrimsGaloreItems.TRIMMING_DUST.get());
+		dust.set(TrimsGaloreComponents.STYLE.get(), new TrimStyleComponent(style(helper, style)));
 		return dust;
 	}
 
 	private static ItemStack colored(GameTestHelper helper, String style) {
-		ItemStack dust = new ItemStack(TrimsGaloreItems.TRIMMING_DUST);
-		dust.set(TrimsGaloreComponents.DUST, DustComposition.of(TrimMaterials.GOLD));
+		ItemStack dust = new ItemStack(TrimsGaloreItems.TRIMMING_DUST.get());
+		dust.set(TrimsGaloreComponents.DUST.get(), DustComposition.of(TrimMaterials.GOLD));
 		if (style != null) {
-			dust.set(TrimsGaloreComponents.STYLE, new TrimStyleComponent(style(helper, style)));
+			dust.set(TrimsGaloreComponents.STYLE.get(), new TrimStyleComponent(style(helper, style)));
 		}
 		return dust;
 	}
@@ -115,30 +115,30 @@ public class SpecialGameTests {
 
 	@GameTest
 	public void gemAndMagmaticDustMakeSpecialMagmaticDustAndIsConsumed(GameTestHelper helper) {
-		ItemStack gem = new ItemStack(TrimsGaloreItems.STYLISH_GEM);
+		ItemStack gem = new ItemStack(TrimsGaloreItems.STYLISH_GEM.get());
 		ItemStack out = gemCraft(helper, gem, colored(helper, "magmatic"));
-		helper.assertTrue(out.is(TrimsGaloreItems.TRIMMING_DUST) && out.getCount() == 1, "crafted " + out);
-		helper.assertTrue(out.get(TrimsGaloreComponents.DUST) == null, "special dust has a composition");
-		TrimStyleComponent style = out.get(TrimsGaloreComponents.STYLE);
+		helper.assertTrue(out.is(TrimsGaloreItems.TRIMMING_DUST.get()) && out.getCount() == 1, "crafted " + out);
+		helper.assertTrue(out.get(TrimsGaloreComponents.DUST.get()) == null, "special dust has a composition");
+		TrimStyleComponent style = out.get(TrimsGaloreComponents.STYLE.get());
 		helper.assertTrue(style != null && style.style().get().is(TrimsGalore.id("magmatic")), "style " + style);
 		// Gateway works the same, in any order.
 		ItemStack gateway = gemCraft(helper, colored(helper, "gateway"), gem);
-		helper.assertTrue(gateway.get(TrimsGaloreComponents.DUST) == null && gateway.get(TrimsGaloreComponents.STYLE).style().get().is(TrimsGalore.id("gateway")),
+		helper.assertTrue(gateway.get(TrimsGaloreComponents.DUST.get()) == null && gateway.get(TrimsGaloreComponents.STYLE.get()).style().get().is(TrimsGalore.id("gateway")),
 			"gateway " + gateway);
 		helper.succeed();
 	}
 
 	@GameTest
 	public void gemNeedsExactlyOneStyledDustThatSupportsSpecial(GameTestHelper helper) {
-		ItemStack gem = new ItemStack(TrimsGaloreItems.STYLISH_GEM);
+		ItemStack gem = new ItemStack(TrimsGaloreItems.STYLISH_GEM.get());
 		helper.assertTrue(gemCraft(helper, gem, colored(helper, null)).isEmpty(), "gem + plain dust matched");
 		ItemStack glowOnly = colored(helper, null);
-		glowOnly.set(TrimsGaloreComponents.STYLE, new TrimStyleComponent(java.util.Optional.empty(), true));
+		glowOnly.set(TrimsGaloreComponents.STYLE.get(), new TrimStyleComponent(java.util.Optional.empty(), true));
 		helper.assertTrue(gemCraft(helper, gem, glowOnly).isEmpty(), "gem + glow-only dust matched");
 		helper.assertTrue(gemCraft(helper, gem, special(helper, "magmatic")).isEmpty(), "gem + special dust matched");
 		helper.assertTrue(gemCraft(helper, gem, colored(helper, "magmatic"), colored(helper, "magmatic")).isEmpty(), "gem + two dusts matched");
 		helper.assertTrue(gemCraft(helper, gem, colored(helper, "magmatic"), new ItemStack(Items.STICK)).isEmpty(), "extra item matched");
-		helper.assertTrue(gemCraft(helper, colored(helper, "magmatic")).get(TrimsGaloreComponents.DUST) != null, "dust without gem went special");
+		helper.assertTrue(gemCraft(helper, colored(helper, "magmatic")).get(TrimsGaloreComponents.DUST.get()) != null, "dust without gem went special");
 		helper.assertTrue(gemCraft(helper, new ItemStack(Items.WATER_BUCKET), colored(helper, "magmatic")).isEmpty(), "water gem matched");
 		helper.assertTrue(gemCraft(helper, gem).isEmpty(), "gem alone matched");
 		helper.succeed();
@@ -154,14 +154,14 @@ public class SpecialGameTests {
 
 	@GameTest
 	public void stylishGemRecipeIsTwoDiamondsAndTwoShardsPlus(GameTestHelper helper) {
-		ItemStack shards = new ItemStack(TrimsGaloreItems.TRIM_SHARDS);
+		ItemStack shards = new ItemStack(TrimsGaloreItems.TRIM_SHARDS.get());
 		ItemStack diamond = new ItemStack(Items.DIAMOND);
 		ItemStack e = ItemStack.EMPTY;
 		CraftingInput good = grid(e, diamond, e, shards, e, shards, e, diamond, e);
 		var holder = helper.getLevel().recipeAccess().getRecipeFor(RecipeType.CRAFTING, good, helper.getLevel()).orElse(null);
 		helper.assertTrue(holder != null, "gem recipe did not match");
 		ItemStack out = holder.value().assemble(good);
-		helper.assertTrue(out.is(TrimsGaloreItems.STYLISH_GEM) && out.getCount() == 1, "crafted " + out);
+		helper.assertTrue(out.is(TrimsGaloreItems.STYLISH_GEM.get()) && out.getCount() == 1, "crafted " + out);
 		// The old diagonal and a swapped plus (shards top/bottom) do not craft.
 		CraftingInput diagonal = CraftingInput.of(2, 2, List.of(diamond, shards, shards, diamond));
 		helper.assertTrue(helper.getLevel().recipeAccess().getRecipeFor(RecipeType.CRAFTING, diagonal, helper.getLevel()).isEmpty(), "old diagonal matched");
@@ -187,21 +187,21 @@ public class SpecialGameTests {
 		helper.assertTrue(styleCraft(helper, mortarWith(special(helper, "magmatic"), new ItemStack(Items.NETHER_STAR))).isEmpty(),
 			"special + additive with nothing extra matched");
 		ItemStack gemmed = styleCraft(helper, gemStyleWith(colored(helper, null), new ItemStack(Items.MAGMA_CREAM)));
-		helper.assertTrue(gemmed.getCount() == 1 && gemmed.get(TrimsGaloreComponents.DUST) == null
-			&& gemmed.get(TrimsGaloreComponents.STYLE).style().get().is(TrimsGalore.id("magmatic")), "additive + gem " + gemmed);
+		helper.assertTrue(gemmed.getCount() == 1 && gemmed.get(TrimsGaloreComponents.DUST.get()) == null
+			&& gemmed.get(TrimsGaloreComponents.STYLE.get()).style().get().is(TrimsGalore.id("magmatic")), "additive + gem " + gemmed);
 		ItemStack out = styleCraft(helper, gemStyleWith(special(helper, "magmatic"), new ItemStack(Items.NETHER_STAR)));
-		helper.assertTrue(out.getCount() == 1 && out.get(TrimsGaloreComponents.DUST) == null
-			&& out.get(TrimsGaloreComponents.STYLE).style().get().is(TrimsGalore.id("gateway")), "restyled special dust " + out);
+		helper.assertTrue(out.getCount() == 1 && out.get(TrimsGaloreComponents.DUST.get()) == null
+			&& out.get(TrimsGaloreComponents.STYLE.get()).style().get().is(TrimsGalore.id("gateway")), "restyled special dust " + out);
 		// A glow ink sac is no style additive: it cannot style special dust.
 		helper.assertTrue(styleCraft(helper, gemStyleWith(special(helper, "magmatic"), new ItemStack(Items.GLOW_INK_SAC))).isEmpty(),
 			"special + glow ink sac matched");
 		// A composition-less dust with no style at all is not dust.
-		helper.assertTrue(styleCraft(helper, styleWith(new ItemStack(TrimsGaloreItems.TRIMMING_DUST), new ItemStack(Items.MAGMA_CREAM))).isEmpty(),
+		helper.assertTrue(styleCraft(helper, styleWith(new ItemStack(TrimsGaloreItems.TRIMMING_DUST.get()), new ItemStack(Items.MAGMA_CREAM))).isEmpty(),
 			"empty dust matched");
 		// Colored dust takes the special-capable styles as usual (and keeps its composition).
 		ItemStack gold = styleCraft(helper, styleWith(colored(helper, null), new ItemStack(Items.MAGMA_CREAM)));
-		helper.assertTrue(DustComposition.of(TrimMaterials.GOLD).equals(gold.get(TrimsGaloreComponents.DUST))
-			&& gold.get(TrimsGaloreComponents.STYLE).style().get().is(TrimsGalore.id("magmatic")), "gold magmatic " + gold);
+		helper.assertTrue(DustComposition.of(TrimMaterials.GOLD).equals(gold.get(TrimsGaloreComponents.DUST.get()))
+			&& gold.get(TrimsGaloreComponents.STYLE.get()).style().get().is(TrimsGalore.id("magmatic")), "gold magmatic " + gold);
 		helper.succeed();
 	}
 
@@ -224,13 +224,13 @@ public class SpecialGameTests {
 		menu.getSlot(SmithingMenu.ADDITIONAL_SLOT).set(special(helper, "magmatic"));
 		menu.slotsChanged(menu.getSlot(SmithingMenu.BASE_SLOT).container);
 		ItemStack result = menu.getSlot(SmithingMenu.RESULT_SLOT).getItem();
-		TrimsGaloreTrim trim = result.get(TrimsGaloreComponents.TRIM);
+		TrimsGaloreTrim trim = result.get(TrimsGaloreComponents.TRIM.get());
 		helper.assertTrue(trim != null, "no trimsgalore:trim on " + result);
 		helper.assertTrue(trim.palette() instanceof PaletteSource.None, "palette " + trim.palette());
 		helper.assertTrue(trim.style().isPresent() && trim.style().get().is(TrimsGalore.id("magmatic")), "style " + trim.style());
 		helper.assertTrue(result.get(DataComponents.TRIM) == null, "vanilla trim kept");
 		// Dust with neither composition nor a special style gives nothing.
-		ItemStack empty = new ItemStack(TrimsGaloreItems.TRIMMING_DUST);
+		ItemStack empty = new ItemStack(TrimsGaloreItems.TRIMMING_DUST.get());
 		helper.assertTrue(DustTrimRecipe.applyDust(base, empty, pattern(helper.getLevel().registryAccess())).isEmpty(), "empty dust trimmed");
 		helper.succeed();
 	}
@@ -242,14 +242,14 @@ public class SpecialGameTests {
 		ItemStack dust = special(helper, "magmatic");
 		Tag saved = ItemStack.CODEC.encodeStart(ops, dust).getOrThrow();
 		ItemStack loaded = ItemStack.CODEC.parse(ops, saved).getOrThrow();
-		helper.assertTrue(ItemStack.isSameItemSameComponents(dust, loaded) && loaded.get(TrimsGaloreComponents.DUST) == null, "dust changed");
+		helper.assertTrue(ItemStack.isSameItemSameComponents(dust, loaded) && loaded.get(TrimsGaloreComponents.DUST.get()) == null, "dust changed");
 
 		ItemStack armor = new ItemStack(Items.IRON_CHESTPLATE);
-		armor.set(TrimsGaloreComponents.TRIM, new TrimsGaloreTrim(pattern(access), new PaletteSource.None(), Optional.of(style(helper, "magmatic"))));
+		armor.set(TrimsGaloreComponents.TRIM.get(), new TrimsGaloreTrim(pattern(access), new PaletteSource.None(), Optional.of(style(helper, "magmatic"))));
 		Tag savedArmor = ItemStack.CODEC.encodeStart(ops, armor).getOrThrow();
 		helper.assertTrue(ItemStack.isSameItemSameComponents(armor, ItemStack.CODEC.parse(ops, savedArmor).getOrThrow()), "trim changed across save/load");
 		JsonElement json = TrimsGaloreTrim.CODEC.encodeStart(access.createSerializationContext(JsonOps.INSTANCE),
-			armor.get(TrimsGaloreComponents.TRIM)).getOrThrow();
+			armor.get(TrimsGaloreComponents.TRIM.get())).getOrThrow();
 		helper.assertTrue(json.getAsJsonObject().get("palette").getAsJsonObject().get("type").getAsString().equals("none"), "json " + json);
 
 		RegistryFriendlyByteBuf buf = new RegistryFriendlyByteBuf(Unpooled.buffer(), access);
@@ -280,12 +280,12 @@ public class SpecialGameTests {
 	public void tooltipsSaySpecialAndMagma(GameTestHelper helper) {
 		String dustText = tooltip(helper, special(helper, "magmatic"));
 		helper.assertTrue(dustText.contains("Special") && dustText.contains("Style: Magmatic"), "dust tooltip:\n" + dustText);
-		helper.assertTrue(!tooltip(helper, new ItemStack(TrimsGaloreItems.TRIMMING_DUST)).contains("Special"), "plain dust says Special");
+		helper.assertTrue(!tooltip(helper, new ItemStack(TrimsGaloreItems.TRIMMING_DUST.get())).contains("Special"), "plain dust says Special");
 		ItemStack colored = special(helper, "magmatic");
-		colored.set(TrimsGaloreComponents.DUST, DustComposition.of(TrimMaterials.GOLD));
+		colored.set(TrimsGaloreComponents.DUST.get(), DustComposition.of(TrimMaterials.GOLD));
 		helper.assertTrue(!tooltip(helper, colored).contains("Special"), "gold magmatic dust says Special");
 		ItemStack armor = new ItemStack(Items.IRON_CHESTPLATE);
-		armor.set(TrimsGaloreComponents.TRIM, new TrimsGaloreTrim(pattern(helper.getLevel().registryAccess()), new PaletteSource.None(),
+		armor.set(TrimsGaloreComponents.TRIM.get(), new TrimsGaloreTrim(pattern(helper.getLevel().registryAccess()), new PaletteSource.None(),
 			Optional.of(style(helper, "magmatic"))));
 		String armorText = tooltip(helper, armor);
 		helper.assertTrue(armorText.contains("Material: Magma") && armorText.contains("Style: Magmatic"), "armor tooltip:\n" + armorText);
@@ -297,13 +297,13 @@ public class SpecialGameTests {
 	public void netherStarStylesGatewayDustAndSmithingCopiesIt(GameTestHelper helper) {
 		// Nether star styles gold dust through the styling recipe; a stylish gem then washes it to special gateway dust.
 		ItemStack gold = styleCraft(helper, styleWith(colored(helper, null), new ItemStack(Items.NETHER_STAR)));
-		helper.assertTrue(craft(helper, mortarWith(new ItemStack(Items.GOLD_INGOT), new ItemStack(Items.NETHER_STAR))).get(TrimsGaloreComponents.STYLE) != null, "raw gold not styled");
-		ItemStack out = gemCraft(helper, new ItemStack(TrimsGaloreItems.STYLISH_GEM), gold);
-		helper.assertTrue(out.is(TrimsGaloreItems.TRIMMING_DUST) && out.getCount() == 1, "crafted " + out);
-		helper.assertTrue(out.get(TrimsGaloreComponents.DUST) == null, "special gateway dust has a composition");
-		helper.assertTrue(out.get(TrimsGaloreComponents.STYLE).style().get().is(TrimsGalore.id("gateway")), "style " + out.get(TrimsGaloreComponents.STYLE));
-		helper.assertTrue(gold.getCount() == 1 && DustComposition.of(TrimMaterials.GOLD).equals(gold.get(TrimsGaloreComponents.DUST))
-			&& gold.get(TrimsGaloreComponents.STYLE).style().get().is(TrimsGalore.id("gateway")), "gold gateway " + gold);
+		helper.assertTrue(craft(helper, mortarWith(new ItemStack(Items.GOLD_INGOT), new ItemStack(Items.NETHER_STAR))).get(TrimsGaloreComponents.STYLE.get()) != null, "raw gold not styled");
+		ItemStack out = gemCraft(helper, new ItemStack(TrimsGaloreItems.STYLISH_GEM.get()), gold);
+		helper.assertTrue(out.is(TrimsGaloreItems.TRIMMING_DUST.get()) && out.getCount() == 1, "crafted " + out);
+		helper.assertTrue(out.get(TrimsGaloreComponents.DUST.get()) == null, "special gateway dust has a composition");
+		helper.assertTrue(out.get(TrimsGaloreComponents.STYLE.get()).style().get().is(TrimsGalore.id("gateway")), "style " + out.get(TrimsGaloreComponents.STYLE.get()));
+		helper.assertTrue(gold.getCount() == 1 && DustComposition.of(TrimMaterials.GOLD).equals(gold.get(TrimsGaloreComponents.DUST.get()))
+			&& gold.get(TrimsGaloreComponents.STYLE.get()).style().get().is(TrimsGalore.id("gateway")), "gold gateway " + gold);
 		// Effect is data: animated_texture on the portal, light 11.
 		StyleEffect effect = style(helper, "gateway").value().effect();
 		helper.assertTrue(effect.equals(new StyleEffect.AnimatedTexture(Identifier.withDefaultNamespace("block/nether_portal"), 1f, 11, 1, 6, true)), "effect " + effect);
@@ -317,7 +317,7 @@ public class SpecialGameTests {
 			menu.getSlot(SmithingMenu.BASE_SLOT).set(new ItemStack(Items.DIAMOND_CHESTPLATE));
 			menu.getSlot(SmithingMenu.ADDITIONAL_SLOT).set(dust);
 			menu.slotsChanged(menu.getSlot(SmithingMenu.BASE_SLOT).container);
-			TrimsGaloreTrim trim = menu.getSlot(SmithingMenu.RESULT_SLOT).getItem().get(TrimsGaloreComponents.TRIM);
+			TrimsGaloreTrim trim = menu.getSlot(SmithingMenu.RESULT_SLOT).getItem().get(TrimsGaloreComponents.TRIM.get());
 			helper.assertTrue(trim != null && trim.style().isPresent() && trim.style().get().is(TrimsGalore.id("gateway")), "smithing style " + trim);
 			helper.assertTrue(dust == out ? trim.palette() instanceof PaletteSource.None : trim.palette() instanceof PaletteSource.Blend, "palette " + trim.palette());
 		}
@@ -325,7 +325,7 @@ public class SpecialGameTests {
 		String dustText = tooltip(helper, out);
 		helper.assertTrue(dustText.contains("Special") && dustText.contains("Style: Gateway"), "dust tooltip:\n" + dustText);
 		ItemStack armor = new ItemStack(Items.IRON_CHESTPLATE);
-		armor.set(TrimsGaloreComponents.TRIM, new TrimsGaloreTrim(pattern(helper.getLevel().registryAccess()), new PaletteSource.None(),
+		armor.set(TrimsGaloreComponents.TRIM.get(), new TrimsGaloreTrim(pattern(helper.getLevel().registryAccess()), new PaletteSource.None(),
 			Optional.of(style(helper, "gateway"))));
 		String armorText = tooltip(helper, armor);
 		helper.assertTrue(armorText.contains("Material: Portal") && armorText.contains("Style: Gateway"), "armor tooltip:\n" + armorText);
@@ -336,13 +336,13 @@ public class SpecialGameTests {
 	public void dragonBreathStylesVoidedDustAndSmithingCopiesIt(GameTestHelper helper) {
 		// Dragon's breath styles gold dust through the styling recipe; a stylish gem then washes it to special voided dust.
 		ItemStack gold = styleCraft(helper, styleWith(colored(helper, null), new ItemStack(Items.DRAGON_BREATH)));
-		helper.assertTrue(craft(helper, mortarWith(new ItemStack(Items.GOLD_INGOT), new ItemStack(Items.DRAGON_BREATH))).get(TrimsGaloreComponents.STYLE) != null, "raw gold not styled");
-		ItemStack out = gemCraft(helper, new ItemStack(TrimsGaloreItems.STYLISH_GEM), gold);
-		helper.assertTrue(out.is(TrimsGaloreItems.TRIMMING_DUST) && out.getCount() == 1, "crafted " + out);
-		helper.assertTrue(out.get(TrimsGaloreComponents.DUST) == null, "special voided dust has a composition");
-		helper.assertTrue(out.get(TrimsGaloreComponents.STYLE).style().get().is(TrimsGalore.id("voided")), "style " + out.get(TrimsGaloreComponents.STYLE));
-		helper.assertTrue(gold.getCount() == 1 && DustComposition.of(TrimMaterials.GOLD).equals(gold.get(TrimsGaloreComponents.DUST))
-			&& gold.get(TrimsGaloreComponents.STYLE).style().get().is(TrimsGalore.id("voided")), "gold voided " + gold);
+		helper.assertTrue(craft(helper, mortarWith(new ItemStack(Items.GOLD_INGOT), new ItemStack(Items.DRAGON_BREATH))).get(TrimsGaloreComponents.STYLE.get()) != null, "raw gold not styled");
+		ItemStack out = gemCraft(helper, new ItemStack(TrimsGaloreItems.STYLISH_GEM.get()), gold);
+		helper.assertTrue(out.is(TrimsGaloreItems.TRIMMING_DUST.get()) && out.getCount() == 1, "crafted " + out);
+		helper.assertTrue(out.get(TrimsGaloreComponents.DUST.get()) == null, "special voided dust has a composition");
+		helper.assertTrue(out.get(TrimsGaloreComponents.STYLE.get()).style().get().is(TrimsGalore.id("voided")), "style " + out.get(TrimsGaloreComponents.STYLE.get()));
+		helper.assertTrue(gold.getCount() == 1 && DustComposition.of(TrimMaterials.GOLD).equals(gold.get(TrimsGaloreComponents.DUST.get()))
+			&& gold.get(TrimsGaloreComponents.STYLE.get()).style().get().is(TrimsGalore.id("voided")), "gold voided " + gold);
 		// Effect is data: end_portal at brightness 1.25.
 		StyleEffect effect = style(helper, "voided").value().effect();
 		helper.assertTrue(effect.equals(new StyleEffect.EndPortal(2f)), "effect " + effect);
@@ -356,7 +356,7 @@ public class SpecialGameTests {
 			menu.getSlot(SmithingMenu.BASE_SLOT).set(new ItemStack(Items.DIAMOND_CHESTPLATE));
 			menu.getSlot(SmithingMenu.ADDITIONAL_SLOT).set(dust);
 			menu.slotsChanged(menu.getSlot(SmithingMenu.BASE_SLOT).container);
-			TrimsGaloreTrim trim = menu.getSlot(SmithingMenu.RESULT_SLOT).getItem().get(TrimsGaloreComponents.TRIM);
+			TrimsGaloreTrim trim = menu.getSlot(SmithingMenu.RESULT_SLOT).getItem().get(TrimsGaloreComponents.TRIM.get());
 			helper.assertTrue(trim != null && trim.style().isPresent() && trim.style().get().is(TrimsGalore.id("voided")), "smithing style " + trim);
 			helper.assertTrue(dust == out ? trim.palette() instanceof PaletteSource.None : trim.palette() instanceof PaletteSource.Blend, "palette " + trim.palette());
 		}
@@ -364,7 +364,7 @@ public class SpecialGameTests {
 		String dustText = tooltip(helper, out);
 		helper.assertTrue(dustText.contains("Special") && dustText.contains("Style: Voided"), "dust tooltip:\n" + dustText);
 		ItemStack armor = new ItemStack(Items.IRON_CHESTPLATE);
-		armor.set(TrimsGaloreComponents.TRIM, new TrimsGaloreTrim(pattern(helper.getLevel().registryAccess()), new PaletteSource.None(),
+		armor.set(TrimsGaloreComponents.TRIM.get(), new TrimsGaloreTrim(pattern(helper.getLevel().registryAccess()), new PaletteSource.None(),
 			Optional.of(style(helper, "voided"))));
 		String armorText = tooltip(helper, armor);
 		helper.assertTrue(armorText.contains("Material: Void") && armorText.contains("Style: Voided"), "armor tooltip:\n" + armorText);
@@ -375,13 +375,13 @@ public class SpecialGameTests {
 	public void echoShardStylesEchoingDustAndSmithingCopiesIt(GameTestHelper helper) {
 		// Echo shard styles gold dust through the styling recipe; a stylish gem then washes it to special echoing dust.
 		ItemStack gold = styleCraft(helper, styleWith(colored(helper, null), new ItemStack(Items.ECHO_SHARD)));
-		helper.assertTrue(craft(helper, mortarWith(new ItemStack(Items.GOLD_INGOT), new ItemStack(Items.ECHO_SHARD))).get(TrimsGaloreComponents.STYLE) != null, "raw gold not styled");
-		ItemStack out = gemCraft(helper, new ItemStack(TrimsGaloreItems.STYLISH_GEM), gold);
-		helper.assertTrue(out.is(TrimsGaloreItems.TRIMMING_DUST) && out.getCount() == 1, "crafted " + out);
-		helper.assertTrue(out.get(TrimsGaloreComponents.DUST) == null, "special echoing dust has a composition");
-		helper.assertTrue(out.get(TrimsGaloreComponents.STYLE).style().get().is(TrimsGalore.id("echoing")), "style " + out.get(TrimsGaloreComponents.STYLE));
-		helper.assertTrue(gold.getCount() == 1 && DustComposition.of(TrimMaterials.GOLD).equals(gold.get(TrimsGaloreComponents.DUST))
-			&& gold.get(TrimsGaloreComponents.STYLE).style().get().is(TrimsGalore.id("echoing")), "gold echoing " + gold);
+		helper.assertTrue(craft(helper, mortarWith(new ItemStack(Items.GOLD_INGOT), new ItemStack(Items.ECHO_SHARD))).get(TrimsGaloreComponents.STYLE.get()) != null, "raw gold not styled");
+		ItemStack out = gemCraft(helper, new ItemStack(TrimsGaloreItems.STYLISH_GEM.get()), gold);
+		helper.assertTrue(out.is(TrimsGaloreItems.TRIMMING_DUST.get()) && out.getCount() == 1, "crafted " + out);
+		helper.assertTrue(out.get(TrimsGaloreComponents.DUST.get()) == null, "special echoing dust has a composition");
+		helper.assertTrue(out.get(TrimsGaloreComponents.STYLE.get()).style().get().is(TrimsGalore.id("echoing")), "style " + out.get(TrimsGaloreComponents.STYLE.get()));
+		helper.assertTrue(gold.getCount() == 1 && DustComposition.of(TrimMaterials.GOLD).equals(gold.get(TrimsGaloreComponents.DUST.get()))
+			&& gold.get(TrimsGaloreComponents.STYLE.get()).style().get().is(TrimsGalore.id("echoing")), "gold echoing " + gold);
 		// Effect is data: echoing on block/sculk.
 		StyleEffect effect = style(helper, "echoing").value().effect();
 		helper.assertTrue(effect.equals(new StyleEffect.Echoing()), "effect " + effect);
@@ -395,7 +395,7 @@ public class SpecialGameTests {
 			menu.getSlot(SmithingMenu.BASE_SLOT).set(new ItemStack(Items.DIAMOND_CHESTPLATE));
 			menu.getSlot(SmithingMenu.ADDITIONAL_SLOT).set(dust);
 			menu.slotsChanged(menu.getSlot(SmithingMenu.BASE_SLOT).container);
-			TrimsGaloreTrim trim = menu.getSlot(SmithingMenu.RESULT_SLOT).getItem().get(TrimsGaloreComponents.TRIM);
+			TrimsGaloreTrim trim = menu.getSlot(SmithingMenu.RESULT_SLOT).getItem().get(TrimsGaloreComponents.TRIM.get());
 			helper.assertTrue(trim != null && trim.style().isPresent() && trim.style().get().is(TrimsGalore.id("echoing")), "smithing style " + trim);
 			helper.assertTrue(dust == out ? trim.palette() instanceof PaletteSource.None : trim.palette() instanceof PaletteSource.Blend, "palette " + trim.palette());
 		}
@@ -403,7 +403,7 @@ public class SpecialGameTests {
 		String dustText = tooltip(helper, out);
 		helper.assertTrue(dustText.contains("Special") && dustText.contains("Style: Echoing"), "dust tooltip:\n" + dustText);
 		ItemStack armor = new ItemStack(Items.IRON_CHESTPLATE);
-		armor.set(TrimsGaloreComponents.TRIM, new TrimsGaloreTrim(pattern(helper.getLevel().registryAccess()), new PaletteSource.None(),
+		armor.set(TrimsGaloreComponents.TRIM.get(), new TrimsGaloreTrim(pattern(helper.getLevel().registryAccess()), new PaletteSource.None(),
 			Optional.of(style(helper, "echoing"))));
 		String armorText = tooltip(helper, armor);
 		helper.assertTrue(armorText.contains("Material: Sculk") && armorText.contains("Style: Echoing"), "armor tooltip:\n" + armorText);
@@ -414,9 +414,9 @@ public class SpecialGameTests {
 	public void slimeBallStylesSlimeDustAndGemWashesSlimeAndPulsingToSpecial(GameTestHelper helper) {
 		// Mortar + dust + slimeball = slime dust (styling recipe); a gem washes slime and pulsing dust to special dust.
 		ItemStack slime = styleCraft(helper, styleWith(colored(helper, null), new ItemStack(Items.SLIME_BALL)));
-		helper.assertTrue(slime.is(TrimsGaloreItems.TRIMMING_DUST) && slime.get(TrimsGaloreComponents.STYLE).style().get().is(TrimsGalore.id("slime")),
+		helper.assertTrue(slime.is(TrimsGaloreItems.TRIMMING_DUST.get()) && slime.get(TrimsGaloreComponents.STYLE.get()).style().get().is(TrimsGalore.id("slime")),
 			"slime dust " + slime);
-		helper.assertTrue(craft(helper, mortarWith(new ItemStack(Items.GOLD_INGOT), new ItemStack(Items.SLIME_BALL))).get(TrimsGaloreComponents.STYLE) != null, "raw gold not styled");
+		helper.assertTrue(craft(helper, mortarWith(new ItemStack(Items.GOLD_INGOT), new ItemStack(Items.SLIME_BALL))).get(TrimsGaloreComponents.STYLE.get()) != null, "raw gold not styled");
 		StyleEffect effect = style(helper, "slime").value().effect();
 		helper.assertTrue(effect.equals(new StyleEffect.Slime(60, 24f, 0.3f)), "slime defaults " + effect);
 		helper.assertTrue(style(helper, "slime").value().special(), "slime is not special");
@@ -424,15 +424,15 @@ public class SpecialGameTests {
 
 		ItemStack pulsing = styleCraft(helper, styleWith(colored(helper, null), new ItemStack(Items.BLAZE_POWDER)));
 		for (ItemStack dust : new ItemStack[] {slime, pulsing}) {
-			ItemStack out = gemCraft(helper, new ItemStack(TrimsGaloreItems.STYLISH_GEM), dust);
-			helper.assertTrue(out.is(TrimsGaloreItems.TRIMMING_DUST) && out.getCount() == 1 && out.get(TrimsGaloreComponents.DUST) == null,
+			ItemStack out = gemCraft(helper, new ItemStack(TrimsGaloreItems.STYLISH_GEM.get()), dust);
+			helper.assertTrue(out.is(TrimsGaloreItems.TRIMMING_DUST.get()) && out.getCount() == 1 && out.get(TrimsGaloreComponents.DUST.get()) == null,
 				"special dust " + out);
-			helper.assertTrue(out.get(TrimsGaloreComponents.STYLE).style().equals(dust.get(TrimsGaloreComponents.STYLE).style()),
-				"style kept " + out.get(TrimsGaloreComponents.STYLE));
+			helper.assertTrue(out.get(TrimsGaloreComponents.STYLE.get()).style().equals(dust.get(TrimsGaloreComponents.STYLE.get()).style()),
+				"style kept " + out.get(TrimsGaloreComponents.STYLE.get()));
 		}
 		ItemStack armor = new ItemStack(Items.IRON_CHESTPLATE);
 		for (String[] e : new String[][] {{"slime", "Material: Ooze"}, {"pulsing", "Material: Rainbow"}}) {
-			armor.set(TrimsGaloreComponents.TRIM, new TrimsGaloreTrim(pattern(helper.getLevel().registryAccess()), new PaletteSource.None(),
+			armor.set(TrimsGaloreComponents.TRIM.get(), new TrimsGaloreTrim(pattern(helper.getLevel().registryAccess()), new PaletteSource.None(),
 				Optional.of(style(helper, e[0]))));
 			String text = tooltip(helper, armor);
 			helper.assertTrue(text.contains(e[1]), e[0] + " armor tooltip:\n" + text);

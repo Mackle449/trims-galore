@@ -50,7 +50,7 @@ public class TrimmingStationMenu extends AbstractContainerMenu {
 	}
 
 	public TrimmingStationMenu(int containerId, Inventory inventory, ContainerLevelAccess access) {
-		super(TrimmingStations.MENU, containerId);
+		super(TrimmingStations.MENU.get(), containerId);
 		this.access = access;
 		addSlot(new Slot(input, 0, INPUT_X, INPUT_Y) {
 			@Override
@@ -69,7 +69,7 @@ public class TrimmingStationMenu extends AbstractContainerMenu {
 
 	/** What the input slot accepts: a blank or a written trim template. */
 	public static boolean isInput(ItemStack stack) {
-		return stack.is(TrimsGaloreItems.BLANK_TRIM_TEMPLATE) || stack.is(TrimsGaloreItems.WRITTEN_TRIM_TEMPLATE);
+		return stack.is(TrimsGaloreItems.BLANK_TRIM_TEMPLATE.get()) || stack.is(TrimsGaloreItems.WRITTEN_TRIM_TEMPLATE.get());
 	}
 
 	public ItemStack getInput() {
@@ -132,7 +132,7 @@ public class TrimmingStationMenu extends AbstractContainerMenu {
 
 	@Override
 	public boolean stillValid(Player player) {
-		return stillValid(access, player, TrimmingStations.BLOCK);
+		return stillValid(access, player, TrimmingStations.BLOCK.get());
 	}
 
 	@Override

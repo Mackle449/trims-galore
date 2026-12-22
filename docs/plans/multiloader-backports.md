@@ -101,7 +101,7 @@ Phase A slices are ready for specs. B and C are outlines, not ready until their 
 - A1a Move the build into `fabric/` (spec `multiloader-a1-skeleton.md`; PR #175, jar and test counts identical).
 - A1b Add `common` (ModDevGradle NeoForm-only, as the template), one class, wired into the Fabric jar.
 - A2 Services and the move into `common`, split into green-build steps by area (its spec maps every Fabric-importing
-  file to an interface); `architecture.md` Mixins section gets the 6 AW entries; a build check keeps AT and AW equal.
+  file to an interface); `architecture.md` Mixins section gets the 6 AW entries; a build check keeps AT and AW equal. Split into A2a services, A2b registration, A2c server networking/attachments/menus/events, A2d client, A2e the move (user, 2026-12-21).
 - A3 NeoForge 26.3 (NeoForge 26.3.0.119 or newer, ModDevGradle): `neoforge` subproject, services, recipe condition
   keys, smoke GameTests, client runs.
 - A4 Release `0.2.0+26.3` for both loaders: release rows, README and mod-page lines.

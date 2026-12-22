@@ -31,7 +31,7 @@ public final class Grinding {
 	}
 
 	private static boolean trimmed(ItemStack stack) {
-		return stack.has(DataComponents.TRIM) || stack.has(TrimsGaloreComponents.TRIM);
+		return stack.has(DataComponents.TRIM) || stack.has(TrimsGaloreComponents.TRIM.get());
 	}
 
 	/** Whether vanilla's one-item grind would take an enchantment off {@code stack}: it keeps curses. */
@@ -66,7 +66,7 @@ public final class Grinding {
 		}
 		ItemStack out = vanilla.isEmpty() ? piece.copy() : vanilla; // vanilla's is already a copy
 		out.remove(DataComponents.TRIM);
-		out.remove(TrimsGaloreComponents.TRIM);
+		out.remove(TrimsGaloreComponents.TRIM.get());
 		return out;
 	}
 
@@ -74,10 +74,10 @@ public final class Grinding {
 	public static void giveShards(Player player, Container inputs) {
 		int amount = ShardRules.current().amount(strippedPiece(inputs.getItem(0), inputs.getItem(1)));
 		if (amount > 0 && player instanceof net.minecraft.server.level.ServerPlayer sp) {
-			io.github.mackle449.trimsgalore.advancement.TrimsGaloreTriggers.GRIND_TRIM.trigger(sp);
+			io.github.mackle449.trimsgalore.advancement.TrimsGaloreTriggers.GRIND_TRIM.get().trigger(sp);
 		}
 		while (amount > 0) {
-			ItemStack shards = new ItemStack(TrimsGaloreItems.TRIM_SHARDS, Math.min(amount, 64));
+			ItemStack shards = new ItemStack(TrimsGaloreItems.TRIM_SHARDS.get(), Math.min(amount, 64));
 			amount -= shards.getCount();
 			player.getInventory().add(shards);
 			if (!shards.isEmpty()) {

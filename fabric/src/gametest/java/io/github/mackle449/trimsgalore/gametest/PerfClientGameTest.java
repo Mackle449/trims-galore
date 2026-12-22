@@ -82,7 +82,7 @@ public class PerfClientGameTest implements FabricClientGameTest {
 		boolean pulsingStops) {
 		Optional<StyleParams> params = pulsingStops ? Optional.of(new StyleParams(Map.of(
 			"mode", new StyleParams.Value.Text("fade"), "period_ticks", new StyleParams.Value.Num(120)))) : Optional.empty();
-		stack.set(TrimsGaloreComponents.TRIM, new TrimsGaloreTrim(pattern, palette, Optional.of(style), false, params));
+		stack.set(TrimsGaloreComponents.TRIM.get(), new TrimsGaloreTrim(pattern, palette, Optional.of(style), false, params));
 		return stack;
 	}
 
@@ -156,9 +156,9 @@ public class PerfClientGameTest implements FabricClientGameTest {
 			player.getInventory().setSelectedSlot(0);
 			for (int i = 0; i < styles.size(); i++) {
 				player.getInventory().setItem(i, trimmed(piece(EquipmentSlot.HEAD), vanilla, new PaletteSource.Colors(RED), styles.get(i), false));
-				ItemStack dust = new ItemStack(TrimsGaloreItems.TRIMMING_DUST);
-				dust.set(TrimsGaloreComponents.DUST, DustComposition.of(TrimMaterials.GOLD));
-				dust.set(TrimsGaloreComponents.STYLE, new TrimStyleComponent(styles.get(i)));
+				ItemStack dust = new ItemStack(TrimsGaloreItems.TRIMMING_DUST.get());
+				dust.set(TrimsGaloreComponents.DUST.get(), DustComposition.of(TrimMaterials.GOLD));
+				dust.set(TrimsGaloreComponents.STYLE.get(), new TrimStyleComponent(styles.get(i)));
 				player.getInventory().setItem(9 + i, dust);
 			}
 			player.containerMenu.broadcastChanges();

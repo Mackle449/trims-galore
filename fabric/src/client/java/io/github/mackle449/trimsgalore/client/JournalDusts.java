@@ -26,15 +26,15 @@ public final class JournalDusts {
 		if (entry.palette() instanceof PaletteSource.Colors colors) {
 			return DustTuner.tunedDust(colors.palette(), new TunerSettings(style, entry.glow(), entry.params()), 1);
 		}
-		ItemStack stack = new ItemStack(TrimsGaloreItems.TRIMMING_DUST);
+		ItemStack stack = new ItemStack(TrimsGaloreItems.TRIMMING_DUST.get());
 		if (entry.palette() instanceof PaletteSource.Blend blend) {
-			stack.set(TrimsGaloreComponents.DUST, blend.composition());
+			stack.set(TrimsGaloreComponents.DUST.get(), blend.composition());
 		}
 		if (style.isPresent() || entry.glow()) {
-			stack.set(TrimsGaloreComponents.STYLE, new TrimStyleComponent(style, entry.glow()));
+			stack.set(TrimsGaloreComponents.STYLE.get(), new TrimStyleComponent(style, entry.glow()));
 		}
 		if (entry.special() && style.isPresent() && entry.params().isPresent()) { // a special dust tuned at the tuner: params only
-			stack.set(TrimsGaloreComponents.TUNED, new TunedDust(Optional.empty(), entry.params()));
+			stack.set(TrimsGaloreComponents.TUNED.get(), new TunedDust(Optional.empty(), entry.params()));
 		}
 		return stack;
 	}

@@ -416,7 +416,7 @@ public class ShaderGlowClientGameTest implements FabricClientGameTest {
 				.getOrThrow(ResourceKey.create(TrimStyle.KEY, TrimsGalore.id("voided")));
 			var silence = server.registryAccess().lookupOrThrow(Registries.TRIM_PATTERN).getOrThrow(TrimPatterns.SILENCE);
 			ItemStack chestplate = new ItemStack(Items.IRON_CHESTPLATE);
-			chestplate.set(TrimsGaloreComponents.TRIM,
+			chestplate.set(TrimsGaloreComponents.TRIM.get(),
 				new TrimsGaloreTrim(silence, new PaletteSource.None(), Optional.of(voided)));
 			player.getInventory().setSelectedSlot(0);
 			player.getInventory().setItem(0, chestplate.copy());
@@ -488,7 +488,7 @@ public class ShaderGlowClientGameTest implements FabricClientGameTest {
 						PatternSource pattern = look.design()
 							? new PatternSource.Design(design.partFor(slot).orElseThrow()) : new PatternSource.Vanilla(silence);
 						PaletteSource palette = look.palette() != null ? look.palette() : new PaletteSource.Ref(material.paletteId());
-						stack.set(TrimsGaloreComponents.TRIM,
+						stack.set(TrimsGaloreComponents.TRIM.get(),
 							new TrimsGaloreTrim(pattern, palette, style, look.glow(), Optional.ofNullable(look.params())));
 						stand.setItemSlot(slot, stack);
 					}

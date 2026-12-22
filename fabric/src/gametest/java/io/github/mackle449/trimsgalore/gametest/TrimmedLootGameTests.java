@@ -56,7 +56,7 @@ public class TrimmedLootGameTests {
 			helper.assertTrue(isLowTierArmor(stack), "not low-tier armor: " + stack);
 			var trim = stack.get(DataComponents.TRIM);
 			helper.assertTrue(trim != null, "no vanilla trim: " + stack);
-			helper.assertTrue(!stack.has(TrimsGaloreComponents.TRIM), "has our trim component: " + stack);
+			helper.assertTrue(!stack.has(TrimsGaloreComponents.TRIM.get()), "has our trim component: " + stack);
 			Identifier pattern = trim.pattern().unwrapKey().orElseThrow().identifier();
 			Identifier material = trim.material().unwrapKey().orElseThrow().identifier();
 			helper.assertTrue(pattern.getNamespace().equals("minecraft") && material.getNamespace().equals("minecraft"), "non-vanilla trim " + pattern + " " + material);
@@ -93,11 +93,11 @@ public class TrimmedLootGameTests {
 		for (String chest : new String[] {"chests/simple_dungeon", "chests/village/village_weaponsmith", "chests/pillager_outpost"}) {
 			ResourceKey<LootTable> key = ResourceKey.create(Registries.LOOT_TABLE, Identifier.withDefaultNamespace(chest));
 			List<ItemStack> rolled = roll(helper, key, 2000);
-			long shards = count(rolled, TrimsGaloreItems.TRIM_SHARDS);
+			long shards = count(rolled, TrimsGaloreItems.TRIM_SHARDS.get());
 			// 15% of 2000 = 300 (sd ~16)
 			helper.assertTrue(shards > 220 && shards < 380, chest + " gave " + shards + " shard stacks in 2000 rolls");
 			for (ItemStack stack : rolled) {
-				if (stack.is(TrimsGaloreItems.TRIM_SHARDS)) {
+				if (stack.is(TrimsGaloreItems.TRIM_SHARDS.get())) {
 					helper.assertTrue(stack.getCount() >= 1 && stack.getCount() <= 3, chest + " shard stack of " + stack.getCount());
 				}
 			}
@@ -110,17 +110,17 @@ public class TrimmedLootGameTests {
 	public void rareChestsGainAStylishGemAtAboutThreePercent(GameTestHelper helper) {
 		for (Identifier id : io.github.mackle449.trimsgalore.loot.TrimmedLoot.RARE_CHESTS) {
 			List<ItemStack> rolled = roll(helper, ResourceKey.create(Registries.LOOT_TABLE, id), 4000);
-			long gems = count(rolled, TrimsGaloreItems.STYLISH_GEM);
+			long gems = count(rolled, TrimsGaloreItems.STYLISH_GEM.get());
 			// 3% of 4000 = 120 (sd ~11)
 			helper.assertTrue(gems > 70 && gems < 175, id + " gave " + gems + " gems in 4000 rolls");
 			for (ItemStack stack : rolled) {
-				if (stack.is(TrimsGaloreItems.STYLISH_GEM)) {
+				if (stack.is(TrimsGaloreItems.STYLISH_GEM.get())) {
 					helper.assertTrue(stack.getCount() == 1, id + " gem stack of " + stack.getCount());
 				}
 			}
 		}
 		ResourceKey<LootTable> common = ResourceKey.create(Registries.LOOT_TABLE, Identifier.withDefaultNamespace("chests/simple_dungeon"));
-		helper.assertTrue(count(roll(helper, common, 2000), TrimsGaloreItems.STYLISH_GEM) == 0, "a common chest gave a stylish gem");
+		helper.assertTrue(count(roll(helper, common, 2000), TrimsGaloreItems.STYLISH_GEM.get()) == 0, "a common chest gave a stylish gem");
 		helper.succeed();
 	}
 
@@ -132,7 +132,7 @@ public class TrimmedLootGameTests {
 		GrindstoneMenu menu = new GrindstoneMenu(1, player.getInventory(), ContainerLevelAccess.create(helper.getLevel(), BlockPos.ZERO));
 		menu.getSlot(GrindstoneMenu.INPUT_SLOT).set(piece);
 		menu.clicked(GrindstoneMenu.RESULT_SLOT, 0, ContainerInput.PICKUP, player);
-		helper.assertTrue(player.getInventory().countItem(TrimsGaloreItems.TRIM_SHARDS) == 1, "shards " + player.getInventory().countItem(TrimsGaloreItems.TRIM_SHARDS));
+		helper.assertTrue(player.getInventory().countItem(TrimsGaloreItems.TRIM_SHARDS.get()) == 1, "shards " + player.getInventory().countItem(TrimsGaloreItems.TRIM_SHARDS.get()));
 		helper.succeed();
 	}
 }

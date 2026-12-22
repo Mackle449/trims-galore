@@ -22,7 +22,7 @@ public class WrittenTrimTemplateItem extends Item {
 
 	@Override
 	public Component getName(ItemStack stack) {
-		TrimDesign design = stack.get(TrimsGaloreComponents.DESIGN);
+		TrimDesign design = stack.get(TrimsGaloreComponents.DESIGN.get());
 		if (design != null && design.name().isPresent()) {
 			return Component.literal(design.name().get());
 		}
@@ -31,7 +31,7 @@ public class WrittenTrimTemplateItem extends Item {
 
 	@Override
 	public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> consumer, TooltipFlag flag) {
-		TrimDesign design = stack.get(TrimsGaloreComponents.DESIGN);
+		TrimDesign design = stack.get(TrimsGaloreComponents.DESIGN.get());
 		if (design != null && design.name().isPresent()) {
 			consumer.accept(Component.translatable(getDescriptionId()).withStyle(ChatFormatting.GRAY));
 		}

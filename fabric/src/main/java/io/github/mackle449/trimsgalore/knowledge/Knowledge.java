@@ -103,7 +103,7 @@ public final class Knowledge {
 			return false;
 		}
 		player.setAttached(ATTACHMENT, data.with(pattern));
-		TrimsGaloreTriggers.KNOWLEDGE_COUNT.trigger(player, level(player));
+		TrimsGaloreTriggers.KNOWLEDGE_COUNT.get().trigger(player, level(player));
 		Map<Item, Identifier> templates = TemplatePatterns.of(player.level().getServer());
 		Component name = player.registryAccess().lookupOrThrow(Registries.TRIM_PATTERN)
 			.get(ResourceKey.create(Registries.TRIM_PATTERN, pattern))
@@ -116,7 +116,7 @@ public final class Knowledge {
 
 	public static void set(ServerPlayer player, KnowledgeData data) {
 		player.setAttached(ATTACHMENT, data);
-		TrimsGaloreTriggers.KNOWLEDGE_COUNT.trigger(player, data.level());
+		TrimsGaloreTriggers.KNOWLEDGE_COUNT.get().trigger(player, data.level());
 	}
 
 	/** Knowledge n = the first n known patterns by id (capped at what exists); returns the level set. For testing. */
@@ -137,7 +137,7 @@ public final class Knowledge {
 			recorded += scanStack(player, templates, inventory.getItem(i));
 		}
 		recorded += scanStack(player, templates, player.containerMenu.getCarried());
-		TrimsGaloreTriggers.KNOWLEDGE_COUNT.trigger(player, level(player)); // catches players who already knew patterns before the advancements existed
+		TrimsGaloreTriggers.KNOWLEDGE_COUNT.get().trigger(player, level(player)); // catches players who already knew patterns before the advancements existed
 		return recorded;
 	}
 

@@ -62,7 +62,7 @@ public final class TrimsGaloreCommands {
 		if (stack.isEmpty()) {
 			return false;
 		}
-		stack.set(TrimsGaloreComponents.TRIM, new TrimsGaloreTrim(pattern, palette, Optional.empty()));
+		stack.set(TrimsGaloreComponents.TRIM.get(), new TrimsGaloreTrim(pattern, palette, Optional.empty()));
 		return true;
 	}
 }

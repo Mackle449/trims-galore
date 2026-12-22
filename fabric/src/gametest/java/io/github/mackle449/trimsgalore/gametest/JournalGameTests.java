@@ -44,8 +44,8 @@ import net.minecraft.world.item.equipment.trim.TrimPatterns;
 /** The trimming journal: its recipe, saving dust from the offhand, the 32 cap, duplicates, death and edits. */
 public class JournalGameTests {
 	private static ItemStack dust(ResourceKey<TrimMaterial> material) {
-		ItemStack dust = new ItemStack(TrimsGaloreItems.TRIMMING_DUST);
-		dust.set(TrimsGaloreComponents.DUST, DustComposition.of(material));
+		ItemStack dust = new ItemStack(TrimsGaloreItems.TRIMMING_DUST.get());
+		dust.set(TrimsGaloreComponents.DUST.get(), DustComposition.of(material));
 		return dust;
 	}
 
@@ -54,8 +54,8 @@ public class JournalGameTests {
 		Map<ResourceKey<TrimMaterial>, Integer> weights = new HashMap<>();
 		weights.put(TrimMaterials.GOLD, goldWeight);
 		weights.put(TrimMaterials.IRON, DustComposition.TOTAL - goldWeight);
-		ItemStack dust = new ItemStack(TrimsGaloreItems.TRIMMING_DUST);
-		dust.set(TrimsGaloreComponents.DUST, DustComposition.create(weights).getOrThrow());
+		ItemStack dust = new ItemStack(TrimsGaloreItems.TRIMMING_DUST.get());
+		dust.set(TrimsGaloreComponents.DUST.get(), DustComposition.create(weights).getOrThrow());
 		return dust;
 	}
 
@@ -88,9 +88,9 @@ public class JournalGameTests {
 				CraftingMenu menu = new CraftingMenu(1, player.getInventory(), ContainerLevelAccess.create(helper.getLevel(), BlockPos.ZERO));
 				craft(menu, new ItemStack(Items.BOOK), new ItemStack(template, count));
 				ItemStack result = menu.getSlot(CraftingMenu.RESULT_SLOT).getItem();
-				helper.assertTrue(result.is(TrimsGaloreItems.TRIMMING_JOURNAL), template + " x" + count + " gave " + result);
+				helper.assertTrue(result.is(TrimsGaloreItems.TRIMMING_JOURNAL.get()), template + " x" + count + " gave " + result);
 				menu.clicked(CraftingMenu.RESULT_SLOT, 0, ContainerInput.PICKUP, player);
-				helper.assertTrue(menu.getCarried().is(TrimsGaloreItems.TRIMMING_JOURNAL), "journal not taken: " + menu.getCarried());
+				helper.assertTrue(menu.getCarried().is(TrimsGaloreItems.TRIMMING_JOURNAL.get()), "journal not taken: " + menu.getCarried());
 				helper.assertTrue(gridItem(menu, 0).isEmpty(), "the book was not used up: " + gridItem(menu, 0));
 				helper.assertTrue(gridItem(menu, 1).getCount() == count - 1,
 					"template not consumed (x" + count + "): " + gridItem(menu, 1));
@@ -110,7 +110,7 @@ public class JournalGameTests {
 		craft(menu, new ItemStack(Items.BOOK), new ItemStack(Items.BOOK));
 		helper.assertTrue(menu.getSlot(CraftingMenu.RESULT_SLOT).getItem().isEmpty(), "two books");
 		craft(menu, new ItemStack(Items.COAST_ARMOR_TRIM_SMITHING_TEMPLATE), new ItemStack(Items.BOOK));
-		helper.assertTrue(menu.getSlot(CraftingMenu.RESULT_SLOT).getItem().is(TrimsGaloreItems.TRIMMING_JOURNAL), "order should not matter");
+		helper.assertTrue(menu.getSlot(CraftingMenu.RESULT_SLOT).getItem().is(TrimsGaloreItems.TRIMMING_JOURNAL.get()), "order should not matter");
 		helper.succeed();
 	}
 
@@ -118,7 +118,7 @@ public class JournalGameTests {
 	public void savesTheOffhandDustAndConsumesNothing(GameTestHelper helper) {
 		ServerPlayer player = Knows.player(helper, 0);
 		ItemStack held = dust(TrimMaterials.GOLD);
-		held.set(TrimsGaloreComponents.STYLE, new TrimStyleComponent(Optional.of(style(helper, "slime")), true));
+		held.set(TrimsGaloreComponents.STYLE.get(), new TrimStyleComponent(Optional.of(style(helper, "slime")), true));
 		helper.assertTrue(save(player, held) == Result.SAVED, "not saved");
 		JournalData data = Journal.data(player);
 		helper.assertTrue(data.size() == 1, "size " + data.size());
@@ -127,8 +127,8 @@ public class JournalGameTests {
 		helper.assertTrue(e.style().equals(Optional.of(TrimsGalore.id("slime"))) && e.glow(), "style/glow " + e);
 		helper.assertTrue(player.getItemInHand(InteractionHand.OFF_HAND) == held && held.getCount() == 1, "the dust was consumed");
 
-		ItemStack special = new ItemStack(TrimsGaloreItems.TRIMMING_DUST);
-		special.set(TrimsGaloreComponents.STYLE, new TrimStyleComponent(style(helper, "magmatic")));
+		ItemStack special = new ItemStack(TrimsGaloreItems.TRIMMING_DUST.get());
+		special.set(TrimsGaloreComponents.STYLE.get(), new TrimStyleComponent(style(helper, "magmatic")));
 		helper.assertTrue(save(player, special) == Result.SAVED, "special dust not saved");
 		helper.assertTrue(Journal.data(player).entries().get(1).special(), "not special");
 		helper.succeed();
@@ -141,7 +141,7 @@ public class JournalGameTests {
 		// Ours: a palette, a style and glow.
 		ItemStack ours = new ItemStack(Items.IRON_CHESTPLATE);
 		TrimPalette colors = TrimPalette.of(0xFF111111, 0xFF222222, 0xFF333333, 0xFF444444, 0xFF555555, 0xFF666666, 0xFF777777, 0xFF888888);
-		ours.set(TrimsGaloreComponents.TRIM, new TrimsGaloreTrim(new PatternSource.Vanilla(registries.lookupOrThrow(Registries.TRIM_PATTERN).getOrThrow(TrimPatterns.COAST)),
+		ours.set(TrimsGaloreComponents.TRIM.get(), new TrimsGaloreTrim(new PatternSource.Vanilla(registries.lookupOrThrow(Registries.TRIM_PATTERN).getOrThrow(TrimPatterns.COAST)),
 			new PaletteSource.Colors(colors), Optional.of(style(helper, "pulsing")), true));
 		helper.assertTrue(save(player, ours) == Result.SAVED, "our trim not saved");
 		JournalEntry e = Journal.data(player).entries().get(0);
@@ -155,7 +155,7 @@ public class JournalGameTests {
 			"vanilla palette " + Journal.data(player).entries().get(1).palette());
 		// A Ref palette (a vanilla-style palette id) resolves to its material's blend.
 		ItemStack ref = new ItemStack(Items.IRON_CHESTPLATE);
-		ref.set(TrimsGaloreComponents.TRIM, new TrimsGaloreTrim(new PatternSource.Vanilla(registries.lookupOrThrow(Registries.TRIM_PATTERN).getOrThrow(TrimPatterns.COAST)),
+		ref.set(TrimsGaloreComponents.TRIM.get(), new TrimsGaloreTrim(new PatternSource.Vanilla(registries.lookupOrThrow(Registries.TRIM_PATTERN).getOrThrow(TrimPatterns.COAST)),
 			new PaletteSource.Ref(registries.lookupOrThrow(Registries.TRIM_MATERIAL).getOrThrow(TrimMaterials.GOLD).value().paletteId()), Optional.empty(), false));
 		helper.assertTrue(save(player, ref) == Result.SAVED, "ref trim not saved");
 		helper.assertTrue(Journal.data(player).entries().get(2).palette().equals(new PaletteSource.Blend(DustComposition.of(TrimMaterials.GOLD))), "ref palette");
@@ -166,12 +166,12 @@ public class JournalGameTests {
 	public void refusesAnythingElse(GameTestHelper helper) {
 		ServerPlayer player = Knows.player(helper, 0);
 		for (ItemStack stack : List.of(ItemStack.EMPTY, new ItemStack(Items.DIAMOND), new ItemStack(Items.IRON_CHESTPLATE),
-			new ItemStack(TrimsGaloreItems.TRIMMING_DUST), new ItemStack(TrimsGaloreItems.TRIMMING_JOURNAL))) {
+			new ItemStack(TrimsGaloreItems.TRIMMING_DUST.get()), new ItemStack(TrimsGaloreItems.TRIMMING_JOURNAL.get()))) {
 			helper.assertTrue(save(player, stack) == Result.NOTHING_HELD, "saved " + stack);
 		}
 		// Glow alone is not a dust look.
-		ItemStack glowOnly = new ItemStack(TrimsGaloreItems.TRIMMING_DUST);
-		glowOnly.set(TrimsGaloreComponents.STYLE, new TrimStyleComponent(Optional.empty(), true));
+		ItemStack glowOnly = new ItemStack(TrimsGaloreItems.TRIMMING_DUST.get());
+		glowOnly.set(TrimsGaloreComponents.STYLE.get(), new TrimStyleComponent(Optional.empty(), true));
 		helper.assertTrue(save(player, glowOnly) == Result.NOTHING_HELD, "glow-only dust saved");
 		helper.assertTrue(Journal.data(player).size() == 0, "something was saved");
 		helper.succeed();
@@ -199,11 +199,11 @@ public class JournalGameTests {
 		helper.assertTrue(save(player, dust(TrimMaterials.GOLD)) == Result.SAVED, "first");
 		helper.assertTrue(save(player, dust(TrimMaterials.GOLD)) == Result.DUPLICATE, "same dust twice");
 		ItemStack slimy = dust(TrimMaterials.GOLD);
-		slimy.set(TrimsGaloreComponents.STYLE, new TrimStyleComponent(style(helper, "slime")));
+		slimy.set(TrimsGaloreComponents.STYLE.get(), new TrimStyleComponent(style(helper, "slime")));
 		helper.assertTrue(save(player, slimy) == Result.SAVED, "a styled variant is a different dust");
 		helper.assertTrue(save(player, slimy.copy()) == Result.DUPLICATE, "the styled variant twice");
 		ItemStack glowing = dust(TrimMaterials.GOLD);
-		glowing.set(TrimsGaloreComponents.STYLE, new TrimStyleComponent(Optional.empty(), true));
+		glowing.set(TrimsGaloreComponents.STYLE.get(), new TrimStyleComponent(Optional.empty(), true));
 		helper.assertTrue(save(player, glowing) == Result.SAVED, "glow is a different dust");
 		helper.assertTrue(Journal.data(player).size() == 3, "size " + Journal.data(player).size());
 		helper.succeed();
@@ -253,8 +253,8 @@ public class JournalGameTests {
 	}
 
 	private static ItemStack written(String name, int x, int y) {
-		ItemStack stack = new ItemStack(TrimsGaloreItems.WRITTEN_TRIM_TEMPLATE);
-		stack.set(TrimsGaloreComponents.DESIGN,
+		ItemStack stack = new ItemStack(TrimsGaloreItems.WRITTEN_TRIM_TEMPLATE.get());
+		stack.set(TrimsGaloreComponents.DESIGN.get(),
 			new TrimDesign(Optional.ofNullable(name), Cells.empty().with(x, y, Cells.DRAWN), Cells.empty()));
 		return stack;
 	}
@@ -276,7 +276,7 @@ public class JournalGameTests {
 		helper.assertTrue(save(player, dust(TrimMaterials.GOLD)) == Result.SAVED, "dust not saved");
 		data = Journal.data(player);
 		helper.assertTrue(data.size() == 1 && data.designs().size() == 2, "dust went to the wrong list");
-		helper.assertTrue(save(player, new ItemStack(TrimsGaloreItems.WRITTEN_TRIM_TEMPLATE)) == Result.NOTHING_HELD, "a template without a design saved");
+		helper.assertTrue(save(player, new ItemStack(TrimsGaloreItems.WRITTEN_TRIM_TEMPLATE.get())) == Result.NOTHING_HELD, "a template without a design saved");
 
 		helper.assertTrue(Journal.renameDesign(player, 0, " Big wing ") && !Journal.renameDesign(player, 0, "§") && !Journal.renameDesign(player, 5, "x"), "rename rules");
 		helper.assertTrue(Journal.data(player).designs().get(0).name().equals(Optional.of("Big wing")), "renamed");

@@ -683,9 +683,9 @@ public class JournalScreen extends Screen {
 
 	/** The dust item an entry shows as (no style when {@code styled} is false); empty for a tuned (Colors) palette. */
 	private Optional<ItemStack> dustStack(JournalEntry entry, boolean styled) {
-		ItemStack stack = new ItemStack(TrimsGaloreItems.TRIMMING_DUST);
+		ItemStack stack = new ItemStack(TrimsGaloreItems.TRIMMING_DUST.get());
 		switch (entry.palette()) {
-			case PaletteSource.Blend blend -> stack.set(TrimsGaloreComponents.DUST, blend.composition());
+			case PaletteSource.Blend blend -> stack.set(TrimsGaloreComponents.DUST.get(), blend.composition());
 			case PaletteSource.None none -> {
 				if (!styled) {
 					return Optional.empty();
@@ -698,7 +698,7 @@ public class JournalScreen extends Screen {
 		if (styled) {
 			Optional<Holder<TrimStyle>> holder = entry.style().flatMap(this::styleHolder);
 			if (holder.isPresent() || entry.glow()) {
-				stack.set(TrimsGaloreComponents.STYLE, new TrimStyleComponent(holder, entry.glow()));
+				stack.set(TrimsGaloreComponents.STYLE.get(), new TrimStyleComponent(holder, entry.glow()));
 			}
 		}
 		return Optional.of(stack);
@@ -1100,7 +1100,7 @@ public class JournalScreen extends Screen {
 				cancelRename();
 			});
 			fill(c, 24, y, 120, 16, hot ? 0xFFE8DAB0 : 0xFFECE1C4);
-			item(c, new ItemStack(TrimsGaloreItems.WRITTEN_TRIM_TEMPLATE), 25, y, 16);
+			item(c, new ItemStack(TrimsGaloreItems.WRITTEN_TRIM_TEMPLATE.get()), 25, y, 16);
 			fill(c, 24, y + 15, 120, 1, RULE);
 			String name = data.designs().get(index).name().orElse("");
 			while (font.width(name) > 96 && name.length() > 2) {
@@ -1251,7 +1251,7 @@ public class JournalScreen extends Screen {
 		}
 		fill(c, left + 9, bus, (parts.size() - 1) * pitch + 1, 1, FAINT);
 		fill(c, cx, bus, 1, y0 + 30 - bus, FAINT);
-		itemSlot(c, Slot.of(new ItemStack(TrimsGaloreItems.MORTAR_AND_PESTLE)), cx - 9, y0 + 30, false);
+		itemSlot(c, Slot.of(new ItemStack(TrimsGaloreItems.MORTAR_AND_PESTLE.get())), cx - 9, y0 + 30, false);
 	}
 
 	/**

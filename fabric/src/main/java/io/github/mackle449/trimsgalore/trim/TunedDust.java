@@ -51,9 +51,9 @@ public record TunedDust(Optional<TrimPalette> palette, Optional<StyleParams> par
 	 * palette (never tuned, or a special dust modified at the tuner).
 	 */
 	public static boolean isSpecial(net.minecraft.world.item.ItemStack dust) {
-		TrimStyleComponent style = dust.get(TrimsGaloreComponents.STYLE);
-		TunedDust tuned = dust.get(TrimsGaloreComponents.TUNED);
-		return style != null && style.style().isPresent() && !dust.has(TrimsGaloreComponents.DUST)
+		TrimStyleComponent style = dust.get(TrimsGaloreComponents.STYLE.get());
+		TunedDust tuned = dust.get(TrimsGaloreComponents.TUNED.get());
+		return style != null && style.style().isPresent() && !dust.has(TrimsGaloreComponents.DUST.get())
 			&& (tuned == null || tuned.palette().isEmpty());
 	}
 

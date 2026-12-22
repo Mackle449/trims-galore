@@ -42,8 +42,8 @@ public class SmithingGameTests {
 	}
 
 	private static ItemStack dust(DustComposition composition) {
-		ItemStack stack = new ItemStack(TrimsGaloreItems.TRIMMING_DUST);
-		stack.set(TrimsGaloreComponents.DUST, composition);
+		ItemStack stack = new ItemStack(TrimsGaloreItems.TRIMMING_DUST.get());
+		stack.set(TrimsGaloreComponents.DUST.get(), composition);
 		return stack;
 	}
 
@@ -70,7 +70,7 @@ public class SmithingGameTests {
 
 	private static ItemStack dustTrimmed(GameTestHelper helper, DustComposition composition) {
 		ItemStack armor = new ItemStack(Items.IRON_CHESTPLATE);
-		armor.set(TrimsGaloreComponents.TRIM, new TrimsGaloreTrim(
+		armor.set(TrimsGaloreComponents.TRIM.get(), new TrimsGaloreTrim(
 			pattern(helper.getLevel().registryAccess(), TrimPatterns.BOLT), new PaletteSource.Blend(composition), Optional.empty()));
 		return armor;
 	}
@@ -81,7 +81,7 @@ public class SmithingGameTests {
 		SmithingMenu menu = menu(helper, player, template(), new ItemStack(Items.DIAMOND_CHESTPLATE), dust(goldDiamond()));
 		ItemStack result = menu.getSlot(SmithingMenu.RESULT_SLOT).getItem();
 		helper.assertTrue(!result.isEmpty(), "no smithing result for dust");
-		TrimsGaloreTrim trim = result.get(TrimsGaloreComponents.TRIM);
+		TrimsGaloreTrim trim = result.get(TrimsGaloreComponents.TRIM.get());
 		helper.assertTrue(trim != null, "result has no trimsgalore:trim");
 		helper.assertTrue(trim.palette().equals(new PaletteSource.Blend(goldDiamond())), "palette was " + trim.palette());
 		helper.assertTrue(trim.pattern() instanceof PatternSource.Vanilla v && v.pattern().is(TrimPatterns.BOLT), "pattern was " + trim.pattern());
@@ -96,7 +96,7 @@ public class SmithingGameTests {
 		ItemStack armor = new ItemStack(Items.IRON_CHESTPLATE);
 		armor.set(DataComponents.TRIM, new ArmorTrim(material(access, TrimMaterials.GOLD), pattern(access, TrimPatterns.BOLT)));
 		ItemStack result = DustTrimRecipe.applyDust(armor, dust(goldDiamond()), pattern(access, TrimPatterns.BOLT));
-		helper.assertTrue(result.has(TrimsGaloreComponents.TRIM) && !result.has(DataComponents.TRIM), "stale vanilla trim kept");
+		helper.assertTrue(result.has(TrimsGaloreComponents.TRIM.get()) && !result.has(DataComponents.TRIM), "stale vanilla trim kept");
 		helper.succeed();
 	}
 
@@ -107,7 +107,7 @@ public class SmithingGameTests {
 			dust(goldDiamond()).copyWithCount(5));
 		menu.clicked(SmithingMenu.RESULT_SLOT, 0, ContainerInput.PICKUP, player);
 		ItemStack crafted = menu.getCarried();
-		helper.assertTrue(crafted.has(TrimsGaloreComponents.TRIM), "crafted " + crafted);
+		helper.assertTrue(crafted.has(TrimsGaloreComponents.TRIM.get()), "crafted " + crafted);
 		int dust = menu.getSlot(SmithingMenu.ADDITIONAL_SLOT).getItem().getCount();
 		int templates = menu.getSlot(SmithingMenu.TEMPLATE_SLOT).getItem().getCount();
 		helper.assertTrue(dust == 4, "dust left: " + dust);
@@ -120,7 +120,7 @@ public class SmithingGameTests {
 	public void dustWithoutComponentIsRejected(GameTestHelper helper) {
 		ServerPlayer player = Knows.player(helper);
 		SmithingMenu menu = menu(helper, player, template(), new ItemStack(Items.IRON_CHESTPLATE),
-			new ItemStack(TrimsGaloreItems.TRIMMING_DUST));
+			new ItemStack(TrimsGaloreItems.TRIMMING_DUST.get()));
 		helper.assertTrue(menu.getSlot(SmithingMenu.RESULT_SLOT).getItem().isEmpty(), "result for dust with no composition");
 		helper.succeed();
 	}
@@ -144,7 +144,7 @@ public class SmithingGameTests {
 		helper.assertTrue(!result.isEmpty(), "no vanilla result");
 		ArmorTrim trim = result.get(DataComponents.TRIM);
 		helper.assertTrue(trim != null && trim.material().is(TrimMaterials.GOLD), "vanilla trim: " + trim);
-		helper.assertTrue(!result.has(TrimsGaloreComponents.TRIM), "dust trim lingered");
+		helper.assertTrue(!result.has(TrimsGaloreComponents.TRIM.get()), "dust trim lingered");
 		helper.succeed();
 	}
 

@@ -1,5 +1,6 @@
 package io.github.mackle449.trimsgalore.loot;
 
+import io.github.mackle449.trimsgalore.platform.Services;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.mackle449.trimsgalore.TrimsGalore;
@@ -9,9 +10,7 @@ import java.util.Optional;
 import java.util.stream.Stream;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
-import net.minecraft.core.Registry;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.TagKey;
@@ -48,7 +47,7 @@ public class RandomTrimFunction extends LootItemConditionalFunction {
 	}
 
 	public static void register() {
-		Registry.register(BuiltInRegistries.LOOT_FUNCTION_TYPE, TrimsGalore.id("random_trim"), MAP_CODEC);
+		Services.REGISTRATION.register(Registries.LOOT_FUNCTION_TYPE, TrimsGalore.id("random_trim"), () -> MAP_CODEC);
 	}
 
 	@Override

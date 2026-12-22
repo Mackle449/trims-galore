@@ -118,7 +118,7 @@ public final class DustTuner {
 			return Result.fail("missing");
 		}
 		menu.setSlotItem(DustTunerMenu.OUTPUT_SLOT, output.isEmpty() ? result : output.copyWithCount(output.getCount() + count));
-		io.github.mackle449.trimsgalore.advancement.TrimsGaloreTriggers.TUNE_DUST.trigger(player, "craft");
+		io.github.mackle449.trimsgalore.advancement.TrimsGaloreTriggers.TUNE_DUST.get().trigger(player, "craft");
 		playCraft(player, menu);
 		return Result.OK;
 	}
@@ -153,15 +153,15 @@ public final class DustTuner {
 			return Result.fail("missing");
 		}
 		menu.setSlotItem(DustTunerMenu.DUST_SLOT, result);
-		io.github.mackle449.trimsgalore.advancement.TrimsGaloreTriggers.TUNE_DUST.trigger(player, "modify");
+		io.github.mackle449.trimsgalore.advancement.TrimsGaloreTriggers.TUNE_DUST.get().trigger(player, "modify");
 		playCraft(player, menu);
 		return Result.OK;
 	}
 
 	private static void playCraft(ServerPlayer player, DustTunerMenu menu) {
 		menu.pos().ifPresent(pos -> {
-			TrimsGaloreSounds.playAt(player.level(), pos, TrimsGaloreSounds.TUNER_CRAFT);
-			TrimsGaloreSounds.playAt(player.level(), pos, TrimsGaloreSounds.TUNER_CRAFT_CHIME);
+			TrimsGaloreSounds.playAt(player.level(), pos, TrimsGaloreSounds.TUNER_CRAFT.get());
+			TrimsGaloreSounds.playAt(player.level(), pos, TrimsGaloreSounds.TUNER_CRAFT_CHIME.get());
 		});
 	}
 
@@ -173,25 +173,25 @@ public final class DustTuner {
 		if (!TunedDust.isSpecial(dust)) {
 			return true;
 		}
-		TrimStyleComponent own = dust.get(TrimsGaloreComponents.STYLE);
+		TrimStyleComponent own = dust.get(TrimsGaloreComponents.STYLE.get());
 		return settings.style().isPresent() && TrimStyles.same(own.style().get(), settings.style().get());
 	}
 
 	/** A special dust after Modify: still palette None and its style; the new glow and params (on {@code tuned}). */
 	static ItemStack specialDust(ItemStack dust, TunerSettings settings) {
 		ItemStack out = dust.copy();
-		TrimStyleComponent own = dust.get(TrimsGaloreComponents.STYLE);
-		out.set(TrimsGaloreComponents.STYLE, new TrimStyleComponent(own.style(), settings.glow()));
-		out.set(TrimsGaloreComponents.TUNED, new TunedDust(Optional.empty(), settings.params()));
+		TrimStyleComponent own = dust.get(TrimsGaloreComponents.STYLE.get());
+		out.set(TrimsGaloreComponents.STYLE.get(), new TrimStyleComponent(own.style(), settings.glow()));
+		out.set(TrimsGaloreComponents.TUNED.get(), new TunedDust(Optional.empty(), settings.params()));
 		return out;
 	}
 
 	/** {@code count} tuned dusts: these colors and settings, named "Tuned Dust". */
 	public static ItemStack tunedDust(TrimPalette palette, TunerSettings settings, int count) {
-		ItemStack out = new ItemStack(TrimsGaloreItems.TRIMMING_DUST, count);
-		out.set(TrimsGaloreComponents.TUNED, new TunedDust(palette, settings.style().isPresent() ? settings.params() : Optional.empty()));
+		ItemStack out = new ItemStack(TrimsGaloreItems.TRIMMING_DUST.get(), count);
+		out.set(TrimsGaloreComponents.TUNED.get(), new TunedDust(palette, settings.style().isPresent() ? settings.params() : Optional.empty()));
 		if (settings.style().isPresent() || settings.glow()) {
-			out.set(TrimsGaloreComponents.STYLE, new TrimStyleComponent(settings.style(), settings.glow()));
+			out.set(TrimsGaloreComponents.STYLE.get(), new TrimStyleComponent(settings.style(), settings.glow()));
 		}
 		out.set(DataComponents.ITEM_NAME, Component.translatable("item.trimsgalore.tuned_dust"));
 		return out;
