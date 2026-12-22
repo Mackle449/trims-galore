@@ -2,6 +2,9 @@
 	"fabric:load_conditions": [
 		{ "condition": "trimsgalore:config_flag", "value": true }
 	],
+	"neoforge:conditions": [
+		{ "type": "trimsgalore:config_flag", "value": true }
+	],
 	"type": "minecraft:crafting_shaped",
 	"category": "misc",
 	"pattern": [
