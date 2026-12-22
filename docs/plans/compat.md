@@ -124,14 +124,14 @@ model -> texture, read from the mod's jar (works on servers too).
    template (cached per reload; vanilla classes only, no mixin). A pack's explicit JSON still wins. Covers More
    Armor Trims, Too Many Trims, Trims Expanded and datapack patterns. Check the recipe book and recipe viewers.
 2. Modded materials in dust: today a material without `pigment/<material>.json` can't be priced or ground.
-   (a) runtime fallback: 8 OKLab shades ramped from the material's description color (server has no palettes);
+   (a) superseded by the user's k-means decision (K2): the server reads the mod jar's item texture;
    (b) generated pigment files for popular mods' materials (data only; inert when that mod is absent; generated
    like `PigmentGeneratorTest` from their palette PNGs, never copying textures). Also audit what the mortar and
    tuner accept as a material item (`provides_trim_material`?).
 3. Designs: check the station's "Load design" lists modded patterns (it reads pattern textures) and the journal
    shows modded-pattern dust trims.
 4. Loot: `RandomTrimFunction` takes `minecraft` entries only; packs can widen it with the `patterns`/`materials`
-   tags. Optional: a default tag that includes modded entries.
+   tags. No default modded tag (user: loot stays vanilla-only).
 
 **Armor mods**
 5. Modded armor with equipment assets in `#minecraft:trimmable_armor`: dust trims, styles, glow and item icons on
@@ -159,3 +159,34 @@ model -> texture, read from the mod's jar (works on servers too).
 
 **Test harness**: a `-Pcompat` dev run per loader (like `-Pshaders`) loading the content mods above; one GameTest
 per content item (modded pattern dust craft, modded material grind); render items end with screenshots.
+
+## Implementation Plan (2026-12-22, coordinator; user away, decisions above are the scope)
+Size: big (many worker PRs). Each slice is one worker PR on `main`, every integration optional (compileOnly or
+data only, soft `isModLoaded` checks), logic in `common`, loader glue in `fabric/` and `neoforge/`. Mod versions:
+the worker picks the newest build for 26.3 on Modrinth/Maven; a mod with no 26.3 build on a loader is skipped
+there and listed in this file.
+- K1 Dust on any pattern (item 1 + 3): one `DustTrimRecipe` over `#minecraft:trim_templates`, pattern from the
+  matching `SmithingTrimRecipe` at match time (cached per reload); the 18 per-pattern JSONs go; explicit JSON
+  still wins. GameTest with a datapack pattern. Check the station's Load design and the journal with it.
+- K2 Modded material pigments (item 2): no `pigment/<material>.json` -> palette from the material item's model
+  texture read from the mod's jar on the server (k-means 8 colors in OKLab, ordered by brightness), cached per
+  reload; pack JSON wins. Audit mortar/tuner material acceptance. JUnit for the k-means on a fixture PNG.
+- K3 Trimmable equipment (Trimica): `#trimsgalore:trimmable` item tag (default: elytra, shield; modded by tag)
+  joins the trim smithing bases; render on elytra and shields from the humanoid pattern textures; drop a target
+  whose look can't be made (log it in this file).
+- K4 Pattern icon overlays (Trimica): procedural per-pattern item icon overlay from the pattern textures for any
+  pattern without our icon; else none.
+- K5 Recipe viewers: JEI (both loaders) first, then EMI, then REI: categories for the tuner, station, mortar
+  styling, stylish gem, grindstone shards; recipe data read from the same rule classes (no duplicated logic).
+- K6 Config screens: Mod Menu (Fabric), NeoForge `IConfigScreenFactory`, over `trimsgalore.json` + client config.
+- K7 Jade (both loaders) / WTHIT (Fabric): mortar contents and grind count.
+- K8 LambDynamicLights on NeoForge (data only if LDL exists there).
+- K9 `-Pcompat` dev run per loader + one test pass: content mods (More Armor Trims etc.), armor mods (2-3),
+  Show Me Your Skin!, Elytra/Animal Armor Trims, ETF, ModernFix, ImmediatelyFast; results in this file, each real
+  failure becomes its own small fix slice.
+Order: K1 and K2 in parallel, then K9a (the `-Pcompat` run config + a baseline pass on today's code, so failures
+drive fix slices) + K5 (JEI), then K3 (starts with a render spike: elytra and shield trims drawn from the humanoid
+pattern textures, user-judged screenshots; fail = that target dropped), K4, K6, K7, K8, REI, then K9b (the full pass).
+Design review 2026-12-22 (EGM): K1/K2 blockers fixed in their specs (mechanism, precedence, tests); kept against
+the review because the user decided them: k-means pigments, Trimica features, every integration ("as much compat
+as possible"). EMI has no 26.3 build (Modrinth, 2026-12-22): skipped until it does.
