@@ -110,7 +110,7 @@ if (sceneShots.present) {
 }
 
 if (shaders) {
-	loom.runs.matching { it.name == "clientGameTest" }.configureEach {
+	loom.runs.matching { it.name in ["clientGameTest", "client"] }.configureEach {
 		vmArg "-Dtrimsgalore.shaderpack=${shaderpack}"
 	}
 }
