@@ -101,3 +101,55 @@ All integrations optional (compileOnly / soft checks); Fabric API stays the only
      layer replacement).
 4. One test pass: every style (incl. special, designs, glow) x each mod, side-by-side screenshots; record results
    in this file. Lunar Client is closed source: test only via player reports.
+
+## Compat plan: other content mods (user, 2026-12-21: "as much compat as possible"; unscheduled)
+Goal: other mods' trim patterns, materials and armor work with dust, designs, styles and loot, with no per-mod code
+where data or vanilla registries can do it. Every integration optional; no new required dependency. Each item lands
+on `main` and is ported to `mc/1.21.1` and `mc/1.20.1` like any feature. Status of today's code (from
+architecture.md, untested with real mods): plain modded trims stay `minecraft:trim` and render as vanilla; dust
+needs a per-pattern recipe and a pigment file per material, so modded ones are left out.
+
+Open decisions (user): pigment fallback (2: a, b or both); when this runs vs Phase B (suggested: 1-2 right after
+A4, before B, so the backports carry them); modded patterns in loot by default (4).
+
+**Content mods (patterns, materials)**
+1. Dust on any pattern: replace the per-pattern `*_dust_trim.json` with one `DustTrimRecipe` whose template is
+   `#minecraft:trim_templates` and whose pattern is found at match time from the `SmithingTrimRecipe` with the same
+   template (cached per reload; vanilla classes only, no mixin). A pack's explicit JSON still wins. Covers More
+   Armor Trims, Too Many Trims, Trims Expanded and datapack patterns. Check the recipe book and recipe viewers.
+2. Modded materials in dust: today a material without `pigment/<material>.json` can't be priced or ground.
+   (a) runtime fallback: 8 OKLab shades ramped from the material's description color (server has no palettes);
+   (b) generated pigment files for popular mods' materials (data only; inert when that mod is absent; generated
+   like `PigmentGeneratorTest` from their palette PNGs, never copying textures). Also audit what the mortar and
+   tuner accept as a material item (`provides_trim_material`?).
+3. Designs: check the station's "Load design" lists modded patterns (it reads pattern textures) and the journal
+   shows modded-pattern dust trims.
+4. Loot: `RandomTrimFunction` takes `minecraft` entries only; packs can widen it with the `patterns`/`materials`
+   tags. Optional: a default tag that includes modded entries.
+
+**Armor mods**
+5. Modded armor with equipment assets in `#minecraft:trimmable_armor`: dust trims, styles, glow and item icons on
+   2-3 popular armor mods. Custom-renderer armor (GeckoLib, 3D Armor): vanilla trims don't show there either;
+   out of scope unless the mod exposes a trim layer.
+6. Elytra Armor Trims, Animal Armor Trims: our mixins must not break their layers; dust on them is a stretch.
+7. Show Me Your Skin! and other armor hiders: every pass we add (styles, glow, blooms, Voided) hides with the piece.
+
+**Trim-overhaul mods (overlap)**
+8. All The Trims (1.20/1.20.1/1.21; Fabric, Forge, NeoForge; last update 2024-10): only meets us after the
+   backports. Test its any-item materials as dust inputs (needs 2) and its trim rendering against ours; if they
+   fight, list a known incompatibility instead of a hack.
+9. Armor Trim Item Fix, Trim Patcher, glow mods (Glowing Trims, Glore, Pulse Trims): test; overlapping glow mods
+   get a "pick one" note on the mod page.
+
+**Integrations**
+10. Recipe viewers (user, 2026-11-23): JEI, EMI, REI plugins with categories for the Dust Tuner, station, mortar
+    styling, stylish gem and grindstone shards; a thin plugin per loader subproject, logic in `common`.
+11. Config screens: Mod Menu (Fabric) and NeoForge's mod list config button for `trimsgalore.json` and the
+    client config.
+12. Jade / WTHIT: the mortar's contents and grind count.
+13. LambDynamicLights on NeoForge and on the backport versions (data only; check it exists there).
+14. Shader and performance stacks per loader and version: the shaders plan above, plus Iris/Sodium on NeoForge
+    and Oculus/Embeddium on 1.20.1 Forge (B6/C6).
+
+**Test harness**: a `-Pcompat` dev run per loader (like `-Pshaders`) loading the content mods above; one GameTest
+per content item (modded pattern dust craft, modded material grind); render items end with screenshots.
