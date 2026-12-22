@@ -33,10 +33,16 @@ public final class ItemModelWrapping {
 	 */
 	public static ItemModel wrap(Identifier itemId, ItemModel baked, ItemModel.Unbaked unbaked, Matrix4fc transformation,
 			ItemModel.BakingContext bakingContext) {
+		return wrap(itemId, baked, unbaked, transformation, bakingContext, false);
+	}
+
+	/** As above; {@code unbakedIsBase} when {@code unbaked} is already the untrimmed base model (NeoForge's own trim wrapper strips the select). */
+	public static ItemModel wrap(Identifier itemId, ItemModel baked, ItemModel.Unbaked unbaked, Matrix4fc transformation,
+			ItemModel.BakingContext bakingContext, boolean unbakedIsBase) {
 		if (itemId.equals(TrimsGalore.id("trimming_dust"))) {
 			return wrapDust(baked, unbaked, transformation, bakingContext);
 		}
-		Optional<Base> base = findBase(unbaked, transformation, false);
+		Optional<Base> base = findBase(unbaked, transformation, unbakedIsBase);
 		if (base.isEmpty()) {
 			return baked;
 		}
