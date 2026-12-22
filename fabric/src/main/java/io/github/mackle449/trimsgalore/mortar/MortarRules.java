@@ -134,12 +134,12 @@ public final class MortarRules {
 	/** {@code count} dusts with this composition (null = special), style and glow. */
 	public record Product(int count, @Nullable DustComposition composition, Optional<Holder<TrimStyle>> style, boolean glow) {
 		public ItemStack toStack() {
-			ItemStack dust = new ItemStack(TrimsGaloreItems.TRIMMING_DUST, count);
+			ItemStack dust = new ItemStack(TrimsGaloreItems.TRIMMING_DUST.get(), count);
 			if (composition != null) {
-				dust.set(TrimsGaloreComponents.DUST, composition);
+				dust.set(TrimsGaloreComponents.DUST.get(), composition);
 			}
 			if (style.isPresent() || glow) {
-				dust.set(TrimsGaloreComponents.STYLE, new TrimStyleComponent(style, glow));
+				dust.set(TrimsGaloreComponents.STYLE.get(), new TrimStyleComponent(style, glow));
 			}
 			return dust;
 		}
@@ -182,17 +182,17 @@ public final class MortarRules {
 
 	/** Reads {@code stack} as a part; additives come from the style registry in {@code registries}. */
 	public static Part part(ItemStack stack, HolderLookup.@Nullable Provider registries) {
-		if (stack.is(TrimsGaloreItems.TRIMMING_DUST)) {
-			DustComposition composition = stack.get(TrimsGaloreComponents.DUST);
-			TrimStyleComponent style = stack.get(TrimsGaloreComponents.STYLE);
+		if (stack.is(TrimsGaloreItems.TRIMMING_DUST.get())) {
+			DustComposition composition = stack.get(TrimsGaloreComponents.DUST.get());
+			TrimStyleComponent style = stack.get(TrimsGaloreComponents.STYLE.get());
 			Optional<Holder<TrimStyle>> styleHolder = style == null ? Optional.empty() : style.style();
-			boolean tuned = stack.has(TrimsGaloreComponents.TUNED);
+			boolean tuned = stack.has(TrimsGaloreComponents.TUNED.get());
 			if (composition == null && styleHolder.isEmpty() && !tuned) {
 				return new Part.Other(stack.getHoverName()); // empty dust is not dust
 			}
 			return new Part.Dust(composition, styleHolder, style != null && style.glow(), tuned);
 		}
-		if (stack.is(TrimsGaloreItems.STYLISH_GEM)) {
+		if (stack.is(TrimsGaloreItems.STYLISH_GEM.get())) {
 			return new Part.Gem();
 		}
 		if (stack.is(Items.GLOW_INK_SAC)) {

@@ -80,7 +80,7 @@ final class JournalChapters {
 
 		/** A mortar recipe of dust + additive (drawn with a "+"), not of raw parts. */
 		boolean plus() {
-			return kind == Kind.MORTAR && inputs.getFirst().options().stream().anyMatch(s -> s.is(TrimsGaloreItems.TRIMMING_DUST));
+			return kind == Kind.MORTAR && inputs.getFirst().options().stream().anyMatch(s -> s.is(TrimsGaloreItems.TRIMMING_DUST.get()));
 		}
 
 		Slot outputSlot() {
@@ -151,7 +151,7 @@ final class JournalChapters {
 		ItemStack armor = new ItemStack(Items.IRON_CHESTPLATE);
 		registries.lookupOrThrow(Registries.TRIM_PATTERN).get(TrimPatterns.COAST).ifPresent(pattern -> {
 			Optional<Holder<TrimStyle>> holder = style == null ? Optional.empty() : styleHolder(registries, style(style));
-			armor.set(TrimsGaloreComponents.TRIM, new TrimsGaloreTrim(new PatternSource.Vanilla(pattern),
+			armor.set(TrimsGaloreComponents.TRIM.get(), new TrimsGaloreTrim(new PatternSource.Vanilla(pattern),
 				new PaletteSource.Colors(TrimPalette.of(palette.stream().mapToInt(Integer::intValue).toArray())), holder, glow));
 		});
 		return armor;
@@ -190,11 +190,11 @@ final class JournalChapters {
 		}
 
 		ItemStack dust(DustComposition composition, String style, boolean glow) {
-			ItemStack stack = new ItemStack(TrimsGaloreItems.TRIMMING_DUST);
-			stack.set(TrimsGaloreComponents.DUST, composition);
+			ItemStack stack = new ItemStack(TrimsGaloreItems.TRIMMING_DUST.get());
+			stack.set(TrimsGaloreComponents.DUST.get(), composition);
 			Optional<Holder<TrimStyle>> holder = style == null ? Optional.empty() : styleHolder(registries, style(style));
 			if (holder.isPresent() || glow) {
-				stack.set(TrimsGaloreComponents.STYLE, new TrimStyleComponent(holder, glow));
+				stack.set(TrimsGaloreComponents.STYLE.get(), new TrimStyleComponent(holder, glow));
 			}
 			return stack;
 		}
@@ -202,10 +202,10 @@ final class JournalChapters {
 		ItemStack armor(ItemStack dust) {
 			ItemStack armor = new ItemStack(Items.IRON_CHESTPLATE);
 			Optional<Holder.Reference<TrimPattern>> pattern = registries.lookupOrThrow(Registries.TRIM_PATTERN).get(TrimPatterns.COAST);
-			DustComposition composition = dust.get(TrimsGaloreComponents.DUST);
+			DustComposition composition = dust.get(TrimsGaloreComponents.DUST.get());
 			if (pattern.isPresent() && composition != null) {
-				TrimStyleComponent style = dust.get(TrimsGaloreComponents.STYLE);
-				armor.set(TrimsGaloreComponents.TRIM, new TrimsGaloreTrim(new PatternSource.Vanilla(pattern.get()), new PaletteSource.Blend(composition),
+				TrimStyleComponent style = dust.get(TrimsGaloreComponents.STYLE.get());
+				armor.set(TrimsGaloreComponents.TRIM.get(), new TrimsGaloreTrim(new PatternSource.Vanilla(pattern.get()), new PaletteSource.Blend(composition),
 					style == null ? Optional.empty() : style.style(), style != null && style.glow()));
 			}
 			return armor;
@@ -262,7 +262,7 @@ final class JournalChapters {
 		Recipe mortar() {
 			Slot k = item(Items.DEEPSLATE); // the recipe takes any #trimsgalore:mortar_stone; the page shows one, for a clean picture
 			return new Recipe(title("mortar"), Kind.CRAFT, grid(Slot.EMPTY, item(Items.FLINT), Slot.EMPTY, k, item(Items.BOWL), k, k, k, k),
-				new ItemStack(TrimsGaloreItems.MORTAR_AND_PESTLE), 0, Optional.empty());
+				new ItemStack(TrimsGaloreItems.MORTAR_AND_PESTLE.get()), 0, Optional.empty());
 		}
 
 		Recipe blend() {
@@ -276,7 +276,7 @@ final class JournalChapters {
 
 		Recipe journal() {
 			return new Recipe(title("journal"), Kind.CRAFT, grid(item(Items.BOOK), template()),
-				new ItemStack(TrimsGaloreItems.TRIMMING_JOURNAL), 0, Optional.empty());
+				new ItemStack(TrimsGaloreItems.TRIMMING_JOURNAL.get()), 0, Optional.empty());
 		}
 
 		Recipe dustTrim() {
@@ -302,26 +302,26 @@ final class JournalChapters {
 		Recipe grind() {
 			ItemStack dust = dust(TrimMaterials.GOLD, null, false);
 			return new Recipe(title("shards"), Kind.GRIND, List.of(item(armor(dust))), new ItemStack(Items.IRON_CHESTPLATE), 0,
-				note("shards.note"), new ItemStack(TrimsGaloreItems.TRIM_SHARDS));
+				note("shards.note"), new ItemStack(TrimsGaloreItems.TRIM_SHARDS.get()));
 		}
 
 		Recipe gem() {
-			Slot s = item(TrimsGaloreItems.TRIM_SHARDS);
+			Slot s = item(TrimsGaloreItems.TRIM_SHARDS.get());
 			Slot d = item(Items.DIAMOND);
 			return new Recipe(title("gem"), Kind.CRAFT, grid(Slot.EMPTY, d, Slot.EMPTY, s, Slot.EMPTY, s, Slot.EMPTY, d),
-				new ItemStack(TrimsGaloreItems.STYLISH_GEM), 0, Optional.empty());
+				new ItemStack(TrimsGaloreItems.STYLISH_GEM.get()), 0, Optional.empty());
 		}
 
 		/** Four stylish gems around a smithing table with a comparator below; the block is unreleased, so its slot may be empty. */
 		Recipe tuner() {
-			Slot g = item(TrimsGaloreItems.STYLISH_GEM);
+			Slot g = item(TrimsGaloreItems.STYLISH_GEM.get());
 			ItemStack out = new ItemStack(BuiltInRegistries.ITEM.getValue(TrimsGalore.id("dust_tuner")));
 			return new Recipe(title("tuner"), Kind.CRAFT, grid(g, Slot.EMPTY, g, Slot.EMPTY, item(Items.SMITHING_TABLE), Slot.EMPTY, g, item(Items.COMPARATOR), g),
 				out, 0, Optional.empty());
 		}
 
 		Recipe station() {
-			Slot s = item(TrimsGaloreItems.TRIM_SHARDS);
+			Slot s = item(TrimsGaloreItems.TRIM_SHARDS.get());
 			Slot t = anyTemplate();
 			return new Recipe(title("station"), Kind.CRAFT, grid(s, t, s, t, item(Items.SMITHING_TABLE), t, s, t, s),
 				new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(TrimsGalore.id("trimming_station"))),
@@ -331,14 +331,14 @@ final class JournalChapters {
 		Recipe blank() {
 			Slot c = item(io.github.mackle449.trimsgalore.config.TrimsGaloreConfig.displayedItem());
 			return new Recipe(title("blank"), Kind.CRAFT, grid(Slot.EMPTY, c, Slot.EMPTY, c, template(), c, Slot.EMPTY, c, Slot.EMPTY),
-				new ItemStack(TrimsGaloreItems.BLANK_TRIM_TEMPLATE), 0, Optional.empty());
+				new ItemStack(TrimsGaloreItems.BLANK_TRIM_TEMPLATE.get()), 0, Optional.empty());
 		}
 
 		Recipe copy() {
 			Slot d = item(Items.DIAMOND);
-			Slot t = new Slot(List.of(new ItemStack(TrimsGaloreItems.WRITTEN_TRIM_TEMPLATE), new ItemStack(TrimsGaloreItems.BLANK_TRIM_TEMPLATE)));
+			Slot t = new Slot(List.of(new ItemStack(TrimsGaloreItems.WRITTEN_TRIM_TEMPLATE.get()), new ItemStack(TrimsGaloreItems.BLANK_TRIM_TEMPLATE.get())));
 			return new Recipe(title("copy"), Kind.CRAFT, grid(d, t, d, d, item(io.github.mackle449.trimsgalore.config.TrimsGaloreConfig.displayedItem()),
-				d, d, d, d), new ItemStack(TrimsGaloreItems.WRITTEN_TRIM_TEMPLATE, 2), 0, note("copy.note"));
+				d, d, d, d), new ItemStack(TrimsGaloreItems.WRITTEN_TRIM_TEMPLATE.get(), 2), 0, note("copy.note"));
 		}
 
 		/** Every shard copy recipe on one page: the template, its block and the shards, cycling in step. */
@@ -357,7 +357,7 @@ final class JournalChapters {
 				templates.add(new ItemStack(Items.COAST_ARMOR_TRIM_SMITHING_TEMPLATE));
 				blocks.add(new ItemStack(Items.COBBLESTONE));
 			}
-			Slot shard = item(TrimsGaloreItems.TRIM_SHARDS);
+			Slot shard = item(TrimsGaloreItems.TRIM_SHARDS.get());
 			// The recipe's layout: " T " / " B " / "S S".
 			return new Recipe(title("shard_copy"), Kind.CRAFT,
 				grid(Slot.EMPTY, new Slot(templates), Slot.EMPTY, Slot.EMPTY, new Slot(blocks), Slot.EMPTY, shard, Slot.EMPTY, shard),
@@ -367,7 +367,7 @@ final class JournalChapters {
 
 		Recipe designTrim() {
 			ItemStack dust = dust(TrimMaterials.GOLD, null, false);
-			return new Recipe(title("design_trim"), Kind.SMITH, List.of(item(TrimsGaloreItems.WRITTEN_TRIM_TEMPLATE), item(Items.IRON_CHESTPLATE), item(dust)),
+			return new Recipe(title("design_trim"), Kind.SMITH, List.of(item(TrimsGaloreItems.WRITTEN_TRIM_TEMPLATE.get()), item(Items.IRON_CHESTPLATE), item(dust)),
 				armor(dust), 0, note("design_trim.note"));
 		}
 	}

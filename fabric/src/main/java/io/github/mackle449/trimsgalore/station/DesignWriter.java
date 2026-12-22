@@ -61,17 +61,17 @@ public final class DesignWriter {
 			ItemStack templates = menu.getInput();
 			templates.shrink(1);
 			menu.setInput(templates.isEmpty() ? ItemStack.EMPTY : templates);
-			ItemStack written = new ItemStack(TrimsGaloreItems.WRITTEN_TRIM_TEMPLATE);
+			ItemStack written = new ItemStack(TrimsGaloreItems.WRITTEN_TRIM_TEMPLATE.get());
 			TrimDesign clean = design.withCleanName();
 			if (clean.name().isEmpty()) {
 				clean = new TrimDesign(Optional.of(defaultName(WRITES.merge(player.getUUID(), 1, Integer::sum))),
 					clean.layer1(), clean.layer2());
 			}
-			written.set(TrimsGaloreComponents.DESIGN, clean);
+			written.set(TrimsGaloreComponents.DESIGN.get(), clean);
 			menu.setOutput(written);
 			LAST_WRITE.put(player.getUUID(), tick);
-			io.github.mackle449.trimsgalore.advancement.TrimsGaloreTriggers.WRITE_DESIGN.trigger(player);
-			menu.pos().ifPresent(pos -> TrimsGaloreSounds.playAt(player.level(), pos, TrimsGaloreSounds.STATION_WRITE));
+			io.github.mackle449.trimsgalore.advancement.TrimsGaloreTriggers.WRITE_DESIGN.get().trigger(player);
+			menu.pos().ifPresent(pos -> TrimsGaloreSounds.playAt(player.level(), pos, TrimsGaloreSounds.STATION_WRITE.get()));
 		} else if (LOGGED.add(player.getUUID() + "/" + result)) {
 			TrimsGalore.LOGGER.warn("Rejected trimming station write from {}: {} (further rejections of this kind are not logged)",
 				player.getGameProfile().name(), result);

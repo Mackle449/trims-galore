@@ -119,13 +119,13 @@ public class MagmaticClientGameTest implements FabricClientGameTest {
 		Optional<Holder<TrimStyle>> magmatic = Optional.of(styles.magmatic());
 		Optional<Holder<TrimStyle>> lavaStill = Optional.of(styles.still());
 		Function<Optional<Holder<TrimStyle>>, Function<ItemStack, ItemStack>> trim = style -> stack -> {
-			stack.set(TrimsGaloreComponents.TRIM, new TrimsGaloreTrim(styles.sentry(), new PaletteSource.Colors(RED), style));
+			stack.set(TrimsGaloreComponents.TRIM.get(), new TrimsGaloreTrim(styles.sentry(), new PaletteSource.Colors(RED), style));
 			return stack;
 		};
 		Function<Optional<Holder<TrimStyle>>, ItemStack> dust = style -> {
-			ItemStack stack = new ItemStack(TrimsGaloreItems.TRIMMING_DUST);
-			stack.set(TrimsGaloreComponents.DUST, GOLD);
-			style.ifPresent(s -> stack.set(TrimsGaloreComponents.STYLE, new TrimStyleComponent(s)));
+			ItemStack stack = new ItemStack(TrimsGaloreItems.TRIMMING_DUST.get());
+			stack.set(TrimsGaloreComponents.DUST.get(), GOLD);
+			style.ifPresent(s -> stack.set(TrimsGaloreComponents.STYLE.get(), new TrimStyleComponent(s)));
 			return stack;
 		};
 

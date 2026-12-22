@@ -76,7 +76,7 @@ public class DustTunerMenu extends AbstractContainerMenu {
 	}
 
 	public DustTunerMenu(int containerId, Inventory inventory, ContainerLevelAccess access) {
-		super(DustTuners.MENU, containerId);
+		super(DustTuners.MENU.get(), containerId);
 		this.access = access;
 		this.player = inventory.player;
 		addSlot(new PageSlot(slots2, DUST_SLOT, DUST_X, DUST_Y) {
@@ -152,7 +152,7 @@ public class DustTunerMenu extends AbstractContainerMenu {
 
 	/** What the dust slot takes: any trimming dust (mortar, tuned or special). */
 	public static boolean isDust(ItemStack stack) {
-		return stack.is(TrimsGaloreItems.TRIMMING_DUST);
+		return stack.is(TrimsGaloreItems.TRIMMING_DUST.get());
 	}
 
 	public ItemStack getSlotItem(int index) {
@@ -366,7 +366,7 @@ public class DustTunerMenu extends AbstractContainerMenu {
 
 	@Override
 	public boolean stillValid(Player player) {
-		return stillValid(access, player, DustTuners.BLOCK);
+		return stillValid(access, player, DustTuners.BLOCK.get());
 	}
 
 	@Override

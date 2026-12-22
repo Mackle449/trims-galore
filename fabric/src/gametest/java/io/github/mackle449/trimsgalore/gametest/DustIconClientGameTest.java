@@ -179,8 +179,8 @@ public class DustIconClientGameTest implements FabricClientGameTest {
 		world.getServer().runOnServer(server -> {
 			ServerPlayer player = server.getPlayerList().getPlayers().get(0);
 			for (int i = 0; i < row.size(); i++) {
-				ItemStack dust = new ItemStack(TrimsGaloreItems.TRIMMING_DUST);
-				dust.set(TrimsGaloreComponents.DUST, row.get(i));
+				ItemStack dust = new ItemStack(TrimsGaloreItems.TRIMMING_DUST.get());
+				dust.set(TrimsGaloreComponents.DUST.get(), row.get(i));
 				player.getInventory().setItem(9 + i, dust);
 			}
 		});

@@ -71,7 +71,7 @@ public class StationClientGameTest implements FabricClientGameTest {
 		BlockPos pos = world.getServer().computeOnServer(server -> {
 			ServerPlayer player = server.getPlayerList().getPlayers().get(0);
 			BlockPos p = BlockPos.containing(Math.floor(player.getX()) + 0.5, Math.floor(player.getY()), Math.floor(player.getZ()) + 3.5);
-			player.level().setBlock(p, TrimmingStations.BLOCK.defaultBlockState(), 3);
+			player.level().setBlock(p, TrimmingStations.BLOCK.get().defaultBlockState(), 3);
 			return p;
 		});
 		context.runOnClient(mc -> {
@@ -108,7 +108,7 @@ public class StationClientGameTest implements FabricClientGameTest {
 		world.getServer().runOnServer(server -> {
 			ServerPlayer player = server.getPlayerList().getPlayers().get(0);
 			if (player.containerMenu instanceof TrimmingStationMenu menu) {
-				menu.getSlot(TrimmingStationMenu.INPUT_SLOT).set(new ItemStack(TrimsGaloreItems.BLANK_TRIM_TEMPLATE));
+				menu.getSlot(TrimmingStationMenu.INPUT_SLOT).set(new ItemStack(TrimsGaloreItems.BLANK_TRIM_TEMPLATE.get()));
 			}
 		});
 		context.getInput().resizeWindow(WINDOW_W, WINDOW_H);

@@ -46,9 +46,9 @@ public class DynamicLightGameTests {
 		PaletteSource palette = new PaletteSource.Ref(material.value().paletteId());
 
 		ItemStack glowing = new ItemStack(Items.IRON_CHESTPLATE);
-		glowing.set(TrimsGaloreComponents.TRIM, new TrimsGaloreTrim(new PatternSource.Vanilla(pattern), palette, Optional.empty(), true));
+		glowing.set(TrimsGaloreComponents.TRIM.get(), new TrimsGaloreTrim(new PatternSource.Vanilla(pattern), palette, Optional.empty(), true));
 		ItemStack dull = new ItemStack(Items.IRON_CHESTPLATE);
-		dull.set(TrimsGaloreComponents.TRIM, new TrimsGaloreTrim(pattern, palette, Optional.empty()));
+		dull.set(TrimsGaloreComponents.TRIM.get(), new TrimsGaloreTrim(pattern, palette, Optional.empty()));
 		ItemStack vanilla = new ItemStack(Items.IRON_CHESTPLATE);
 		vanilla.set(DataComponents.TRIM, new ArmorTrim(material, pattern));
 

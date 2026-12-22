@@ -4,14 +4,13 @@ import io.github.mackle449.trimsgalore.EasierRecipes;
 import io.github.mackle449.trimsgalore.TrimsGalore;
 import io.github.mackle449.trimsgalore.platform.Services;
 import io.github.mackle449.trimsgalore.pricing.PricingDataPayload;
+import io.github.mackle449.trimsgalore.platform.Registered;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.gamerule.v1.GameRuleEvents;
 import net.fabricmc.fabric.api.menu.v1.ExtendedMenuType;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
-import net.minecraft.core.Registry;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
@@ -30,13 +29,13 @@ public final class DustTuners {
 	private static final ResourceKey<Item> ITEM_KEY = ResourceKey.create(Registries.ITEM, TrimsGalore.id(NAME));
 
 	/** A smithing-table copy (wood, axe-mineable by the tag) that drops itself (loot table). */
-	public static final Block BLOCK = Registry.register(BuiltInRegistries.BLOCK, BLOCK_KEY,
-		new DustTunerBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.SMITHING_TABLE).setId(BLOCK_KEY)));
-	public static final Item ITEM = Registry.register(BuiltInRegistries.ITEM, ITEM_KEY,
-		new BlockItem(BLOCK, new Item.Properties().setId(ITEM_KEY).useBlockDescriptionPrefix()));
+	public static final Registered<Block> BLOCK = Services.REGISTRATION.register(Registries.BLOCK, BLOCK_KEY.identifier(),
+		() -> new DustTunerBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.SMITHING_TABLE).setId(BLOCK_KEY)));
+	public static final Registered<Item> ITEM = Services.REGISTRATION.register(Registries.ITEM, ITEM_KEY.identifier(),
+		() -> new BlockItem(BLOCK.get(), new Item.Properties().setId(ITEM_KEY).useBlockDescriptionPrefix()));
 	/** Extended only because Fabric opens modded menus that way; it carries no data. */
-	public static final net.minecraft.world.inventory.MenuType<DustTunerMenu> MENU = Registry.register(BuiltInRegistries.MENU, TrimsGalore.id(NAME),
-		new ExtendedMenuType<DustTunerMenu, Unit>((id, inventory, data) -> new DustTunerMenu(id, inventory), Unit.STREAM_CODEC));
+	public static final Registered<net.minecraft.world.inventory.MenuType<DustTunerMenu>> MENU = Services.REGISTRATION.register(Registries.MENU, TrimsGalore.id(NAME),
+		() -> new ExtendedMenuType<DustTunerMenu, Unit>((id, inventory, data) -> new DustTunerMenu(id, inventory), Unit.STREAM_CODEC));
 
 	private DustTuners() {
 	}
@@ -44,7 +43,7 @@ public final class DustTuners {
 	/** Forces class initialization, registers the packets and the sync, and adds the creative entry. */
 	public static void register() {
 		Services.CONTENT.addToCreativeTab(
-			ResourceKey.create(Registries.CREATIVE_MODE_TAB, Identifier.withDefaultNamespace("functional_blocks")), ITEM);
+			ResourceKey.create(Registries.CREATIVE_MODE_TAB, Identifier.withDefaultNamespace("functional_blocks")), ITEM.get());
 		PayloadTypeRegistry.serverboundPlay().register(TunerPayloads.Craft.TYPE, TunerPayloads.Craft.STREAM_CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(TunerPayloads.Modify.TYPE, TunerPayloads.Modify.STREAM_CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(TunerPayloads.Layout.TYPE, TunerPayloads.Layout.STREAM_CODEC);

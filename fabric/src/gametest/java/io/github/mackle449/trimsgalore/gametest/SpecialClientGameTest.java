@@ -125,16 +125,16 @@ public class SpecialClientGameTest implements FabricClientGameTest {
 		Optional<Holder<TrimStyle>> none = Optional.empty();
 		Optional<Holder<TrimStyle>> magmatic = Optional.of(styles.magmatic());
 		Function<PaletteSource, Function<Optional<Holder<TrimStyle>>, Function<ItemStack, ItemStack>>> trim = palette -> style -> stack -> {
-			stack.set(TrimsGaloreComponents.TRIM, new TrimsGaloreTrim(styles.sentry(), palette, style));
+			stack.set(TrimsGaloreComponents.TRIM.get(), new TrimsGaloreTrim(styles.sentry(), palette, style));
 			return stack;
 		};
 		Function<ItemStack, ItemStack> special = trim.apply(new PaletteSource.None()).apply(magmatic);
 		Function<ItemStack, ItemStack> redPlain = trim.apply(new PaletteSource.Colors(RED)).apply(none);
-		ItemStack specialDust = new ItemStack(TrimsGaloreItems.TRIMMING_DUST);
-		specialDust.set(TrimsGaloreComponents.STYLE, new TrimStyleComponent(styles.magmatic()));
-		ItemStack goldMagmaDust = new ItemStack(TrimsGaloreItems.TRIMMING_DUST);
-		goldMagmaDust.set(TrimsGaloreComponents.DUST, DustComposition.of(TrimMaterials.GOLD));
-		goldMagmaDust.set(TrimsGaloreComponents.STYLE, new TrimStyleComponent(styles.magmatic()));
+		ItemStack specialDust = new ItemStack(TrimsGaloreItems.TRIMMING_DUST.get());
+		specialDust.set(TrimsGaloreComponents.STYLE.get(), new TrimStyleComponent(styles.magmatic()));
+		ItemStack goldMagmaDust = new ItemStack(TrimsGaloreItems.TRIMMING_DUST.get());
+		goldMagmaDust.set(TrimsGaloreComponents.DUST.get(), DustComposition.of(TrimMaterials.GOLD));
+		goldMagmaDust.set(TrimsGaloreComponents.STYLE.get(), new TrimStyleComponent(styles.magmatic()));
 
 		world.getServer().runCommand("time set midnight");
 		world.getServer().runCommand("weather clear");

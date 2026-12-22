@@ -92,10 +92,10 @@ public class PlaytestPacksGameTests {
 			helper.assertTrue(filled(helper, origin.offset(6, 0, 2)) == 17, "dust chest should hold 17 stacks");
 			// A ready dust really decodes: the first dust is a colored (composition) dust; the last is a special one.
 			Container dusts = (Container) level.getBlockEntity(origin.offset(6, 0, 2));
-			helper.assertTrue(dusts.getItem(0).is(TrimsGaloreItems.TRIMMING_DUST)
-				&& dusts.getItem(0).has(io.github.mackle449.trimsgalore.trim.TrimsGaloreComponents.DUST), "colored dust lost its composition");
+			helper.assertTrue(dusts.getItem(0).is(TrimsGaloreItems.TRIMMING_DUST.get())
+				&& dusts.getItem(0).has(io.github.mackle449.trimsgalore.trim.TrimsGaloreComponents.DUST.get()), "colored dust lost its composition");
 			helper.assertTrue(io.github.mackle449.trimsgalore.trim.TunedDust.isSpecial(dusts.getItem(16)), "last dust should be special dust");
-			helper.assertTrue(dusts.getItem(10).has(io.github.mackle449.trimsgalore.trim.TrimsGaloreComponents.STYLE), "styled dust lost its style");
+			helper.assertTrue(dusts.getItem(10).has(io.github.mackle449.trimsgalore.trim.TrimsGaloreComponents.STYLE.get()), "styled dust lost its style");
 		}
 		helper.succeed();
 	}
@@ -120,9 +120,9 @@ public class PlaytestPacksGameTests {
 			for (var stand : stands) {
 				for (var slot : List.of(net.minecraft.world.entity.EquipmentSlot.HEAD, net.minecraft.world.entity.EquipmentSlot.CHEST,
 					net.minecraft.world.entity.EquipmentSlot.LEGS, net.minecraft.world.entity.EquipmentSlot.FEET)) {
-					helper.assertTrue(stand.getItemBySlot(slot).has(io.github.mackle449.trimsgalore.trim.TrimsGaloreComponents.TRIM), "stand piece without a trim in " + slot);
+					helper.assertTrue(stand.getItemBySlot(slot).has(io.github.mackle449.trimsgalore.trim.TrimsGaloreComponents.TRIM.get()), "stand piece without a trim in " + slot);
 				}
-				var trim = stand.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST).get(io.github.mackle449.trimsgalore.trim.TrimsGaloreComponents.TRIM);
+				var trim = stand.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST).get(io.github.mackle449.trimsgalore.trim.TrimsGaloreComponents.TRIM.get());
 				seen.add(trim.style().map(h -> h.unwrapKey().orElseThrow().identifier().getPath()).orElse("plain") + (trim.glow() ? "+glow" : ""));
 			}
 			for (String style : List.of("plain", "echoing", "gateway", "magmatic", "pulsing", "slime", "twinkling", "voided")) {
@@ -163,7 +163,7 @@ public class PlaytestPacksGameTests {
 		run(helper, "trims_galore_journal", "give_journal", source(helper, helper.absolutePos(BlockPos.ZERO)).withEntity(player));
 		int journals = 0;
 		for (ItemStack stack : player.getInventory().getNonEquipmentItems()) {
-			journals += stack.is(TrimsGaloreItems.TRIMMING_JOURNAL) ? stack.getCount() : 0;
+			journals += stack.is(TrimsGaloreItems.TRIMMING_JOURNAL.get()) ? stack.getCount() : 0;
 		}
 		helper.assertTrue(journals == 1, "expected one journal, found " + journals);
 		helper.succeed();

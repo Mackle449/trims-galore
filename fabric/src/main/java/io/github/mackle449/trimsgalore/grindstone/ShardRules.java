@@ -60,7 +60,7 @@ public record ShardRules(int base, int design) {
 
 	/** Shards for grinding the trim off {@code stack}; 0 if it has no trim. A custom design adds {@code design}; a vanilla trim is just {@code base}. */
 	public int amount(ItemStack stack) {
-		TrimsGaloreTrim ours = stack.get(TrimsGaloreComponents.TRIM);
+		TrimsGaloreTrim ours = stack.get(TrimsGaloreComponents.TRIM.get());
 		if (ours == null) {
 			return stack.has(DataComponents.TRIM) ? base : 0;
 		}

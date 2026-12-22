@@ -32,8 +32,8 @@ public class CopyTemplateRecipe extends CustomRecipe {
 	private static final int OBSIDIAN_SLOT = 4;
 
 	private static boolean isCopyable(ItemStack stack) {
-		return stack.is(TrimsGaloreItems.BLANK_TRIM_TEMPLATE)
-			|| stack.is(TrimsGaloreItems.WRITTEN_TRIM_TEMPLATE) && stack.has(TrimsGaloreComponents.DESIGN);
+		return stack.is(TrimsGaloreItems.BLANK_TRIM_TEMPLATE.get())
+			|| stack.is(TrimsGaloreItems.WRITTEN_TRIM_TEMPLATE.get()) && stack.has(TrimsGaloreComponents.DESIGN.get());
 	}
 
 	@Override

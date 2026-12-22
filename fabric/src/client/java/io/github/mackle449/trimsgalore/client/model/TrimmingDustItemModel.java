@@ -64,11 +64,11 @@ public final class TrimmingDustItemModel extends WrapperBakedItemModel {
 	}
 
 	private static Optional<TrimPalette> ownPalette(ItemStack stack) {
-		TunedDust tuned = stack.get(TrimsGaloreComponents.TUNED);
+		TunedDust tuned = stack.get(TrimsGaloreComponents.TUNED.get());
 		if (tuned != null && tuned.palette().isPresent()) {
 			return tuned.palette();
 		}
-		DustComposition composition = stack.get(TrimsGaloreComponents.DUST);
+		DustComposition composition = stack.get(TrimsGaloreComponents.DUST.get());
 		return composition != null
 			? BlendPaletteResolver.resolve(composition, Optional.empty())
 			: SpecialPresets.palette(new PaletteSource.None(), style(stack));
@@ -84,7 +84,7 @@ public final class TrimmingDustItemModel extends WrapperBakedItemModel {
 
 	/** A dust's style params: tuned dust's own (clamped to its style), else none (the style's defaults and special preset). */
 	public static Optional<StyleParams> params(ItemStack stack) {
-		TunedDust tuned = stack.get(TrimsGaloreComponents.TUNED);
+		TunedDust tuned = stack.get(TrimsGaloreComponents.TUNED.get());
 		Optional<Holder<TrimStyle>> style = style(stack);
 		if (tuned == null || style.isEmpty() || !style.get().isBound()) {
 			return Optional.empty();
@@ -98,12 +98,12 @@ public final class TrimmingDustItemModel extends WrapperBakedItemModel {
 	}
 
 	private static Optional<Holder<TrimStyle>> style(ItemStack stack) {
-		return Optional.ofNullable(stack.get(TrimsGaloreComponents.STYLE)).flatMap(TrimStyleComponent::style);
+		return Optional.ofNullable(stack.get(TrimsGaloreComponents.STYLE.get())).flatMap(TrimStyleComponent::style);
 	}
 
 	/** The dust's style look (the whole icon takes it); {@link StyleRenderer.Look#NONE} if unstyled. */
 	public static StyleRenderer.Look iconLook(ItemStack stack) {
-		TrimStyleComponent style = stack.get(TrimsGaloreComponents.STYLE);
+		TrimStyleComponent style = stack.get(TrimsGaloreComponents.STYLE.get());
 		return style == null ? StyleRenderer.Look.NONE : StyleRenderer.look(style.style(), params(stack), style.glow());
 	}
 

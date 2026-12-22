@@ -11,7 +11,7 @@ public final class TrimResolver {
 
 	/** Our component wins; otherwise vanilla {@code minecraft:trim} becomes a {@link PaletteSource.Ref}. */
 	public static Optional<ResolvedTrim> resolve(ItemStack stack) {
-		TrimsGaloreTrim ours = stack.get(TrimsGaloreComponents.TRIM);
+		TrimsGaloreTrim ours = stack.get(TrimsGaloreComponents.TRIM.get());
 		if (ours != null) {
 			return Optional.of(new ResolvedTrim(ours.pattern(), ours.palette(), ours.style(), ours.glow(), ours.styleParams()));
 		}

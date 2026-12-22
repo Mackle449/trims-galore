@@ -46,7 +46,7 @@ public class ReadabilityClientGameTest implements FabricClientGameTest {
 				ItemStack piece = new ItemStack(Items.IRON_CHESTPLATE);
 				piece.enchant(server.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.PROTECTION), 3);
 				TrimPalette palette = TrimPalette.of(0xFFE8F0FF, 0xFFB5C8F5, 0xFF8AA6EA, 0xFF5E80D6, 0xFF3F5FBA, 0xFF2B4596, 0xFF1D3073, 0xFF121E4D);
-				piece.set(TrimsGaloreComponents.TRIM, new TrimsGaloreTrim(
+				piece.set(TrimsGaloreComponents.TRIM.get(), new TrimsGaloreTrim(
 					new PatternSource.Design(TrimDesign.of(Cells.empty().with(22, 24, Cells.DRAWN), Cells.empty())),
 					new PaletteSource.Colors(palette), Optional.empty(), false));
 				player.openMenu(new SimpleMenuProvider((id, inv, p) -> new GrindstoneMenu(id, inv, ContainerLevelAccess.NULL),

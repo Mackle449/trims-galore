@@ -97,7 +97,7 @@ public class VoidedClientGameTest implements FabricClientGameTest {
 		Optional<Holder<TrimStyle>> none = Optional.empty();
 		Optional<Holder<TrimStyle>> style = Optional.of(voided);
 		Function<PaletteSource, Function<Optional<Holder<TrimStyle>>, Function<ItemStack, ItemStack>>> trim = palette -> st -> stack -> {
-			stack.set(TrimsGaloreComponents.TRIM, new TrimsGaloreTrim(sentry, palette, st));
+			stack.set(TrimsGaloreComponents.TRIM.get(), new TrimsGaloreTrim(sentry, palette, st));
 			return stack;
 		};
 		PaletteSource colored = new PaletteSource.Colors(RED);
@@ -276,9 +276,9 @@ public class VoidedClientGameTest implements FabricClientGameTest {
 	}
 
 	private static ItemStack dust(Optional<DustComposition> composition, Optional<Holder<TrimStyle>> style) {
-		ItemStack stack = new ItemStack(TrimsGaloreItems.TRIMMING_DUST);
-		composition.ifPresent(c -> stack.set(TrimsGaloreComponents.DUST, c));
-		style.ifPresent(s -> stack.set(TrimsGaloreComponents.STYLE, new TrimStyleComponent(s)));
+		ItemStack stack = new ItemStack(TrimsGaloreItems.TRIMMING_DUST.get());
+		composition.ifPresent(c -> stack.set(TrimsGaloreComponents.DUST.get(), c));
+		style.ifPresent(s -> stack.set(TrimsGaloreComponents.STYLE.get(), new TrimStyleComponent(s)));
 		return stack;
 	}
 

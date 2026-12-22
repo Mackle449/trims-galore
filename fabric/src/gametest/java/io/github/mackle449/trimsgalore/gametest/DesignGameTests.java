@@ -53,13 +53,13 @@ public class DesignGameTests {
 	}
 
 	private static ItemStack written() {
-		ItemStack stack = new ItemStack(TrimsGaloreItems.WRITTEN_TRIM_TEMPLATE);
-		stack.set(TrimsGaloreComponents.DESIGN, design());
+		ItemStack stack = new ItemStack(TrimsGaloreItems.WRITTEN_TRIM_TEMPLATE.get());
+		stack.set(TrimsGaloreComponents.DESIGN.get(), design());
 		return stack;
 	}
 
 	private static ItemStack blank() {
-		return new ItemStack(TrimsGaloreItems.BLANK_TRIM_TEMPLATE);
+		return new ItemStack(TrimsGaloreItems.BLANK_TRIM_TEMPLATE.get());
 	}
 
 	private static DustComposition goldDiamond() {
@@ -67,8 +67,8 @@ public class DesignGameTests {
 	}
 
 	private static ItemStack dust() {
-		ItemStack stack = new ItemStack(TrimsGaloreItems.TRIMMING_DUST);
-		stack.set(TrimsGaloreComponents.DUST, goldDiamond());
+		ItemStack stack = new ItemStack(TrimsGaloreItems.TRIMMING_DUST.get());
+		stack.set(TrimsGaloreComponents.DUST.get(), goldDiamond());
 		return stack;
 	}
 
@@ -102,7 +102,7 @@ public class DesignGameTests {
 			.getRecipeFor(RecipeType.CRAFTING, input, helper.getLevel()).orElse(null);
 		helper.assertTrue(holder != null, "blank recipe did not match");
 		ItemStack out = holder.value().assemble(input);
-		helper.assertTrue(out.is(TrimsGaloreItems.BLANK_TRIM_TEMPLATE) && out.getCount() == 1, "crafted " + out);
+		helper.assertTrue(out.is(TrimsGaloreItems.BLANK_TRIM_TEMPLATE.get()) && out.getCount() == 1, "crafted " + out);
 		// A swapped corner/edge does not match.
 		List<ItemStack> wrong = new ArrayList<>(items);
 		wrong.set(0, c.copy());
@@ -120,8 +120,8 @@ public class DesignGameTests {
 		}
 		menu.clicked(CraftingMenu.RESULT_SLOT, 0, ContainerInput.PICKUP, player);
 		ItemStack crafted = menu.getCarried();
-		helper.assertTrue(crafted.is(TrimsGaloreItems.WRITTEN_TRIM_TEMPLATE) && crafted.getCount() == 2, "crafted " + crafted);
-		helper.assertTrue(design().equals(crafted.get(TrimsGaloreComponents.DESIGN)), "design changed by copy");
+		helper.assertTrue(crafted.is(TrimsGaloreItems.WRITTEN_TRIM_TEMPLATE.get()) && crafted.getCount() == 2, "crafted " + crafted);
+		helper.assertTrue(design().equals(crafted.get(TrimsGaloreComponents.DESIGN.get())), "design changed by copy");
 		helper.assertTrue(crafted.getHoverName().getString().equals("Test"), "copy lost the name: " + crafted.getHoverName().getString());
 		helper.assertTrue(Boolean.TRUE.equals(crafted.get(net.minecraft.core.component.DataComponents.ENCHANTMENT_GLINT_OVERRIDE)), "copy lost the glint");
 		for (int i = 0; i < 9; i++) {
@@ -152,7 +152,7 @@ public class DesignGameTests {
 		}
 		menu.clicked(CraftingMenu.RESULT_SLOT, 0, ContainerInput.PICKUP, player);
 		ItemStack crafted = menu.getCarried();
-		helper.assertTrue(crafted.is(TrimsGaloreItems.BLANK_TRIM_TEMPLATE) && crafted.getCount() == 2, "crafted " + crafted);
+		helper.assertTrue(crafted.is(TrimsGaloreItems.BLANK_TRIM_TEMPLATE.get()) && crafted.getCount() == 2, "crafted " + crafted);
 		for (int i = 0; i < 9; i++) {
 			helper.assertTrue(menu.getInputGridSlots().get(i).getItem().isEmpty(), "grid slot " + i + " not consumed");
 		}
@@ -166,7 +166,7 @@ public class DesignGameTests {
 		helper.assertTrue(!matchesCrafting(helper, copyGrid(written(), blank())), "old layout copied a written template");
 		helper.assertTrue(!matchesCrafting(helper, copyGrid(blank(), blank())), "old layout copied a blank");
 		helper.assertTrue(!matchesCrafting(helper, copyGrid(written(), new ItemStack(Items.DIAMOND))), "copied without obsidian");
-		helper.assertTrue(!matchesCrafting(helper, copyGrid(new ItemStack(TrimsGaloreItems.WRITTEN_TRIM_TEMPLATE), obsidian)),
+		helper.assertTrue(!matchesCrafting(helper, copyGrid(new ItemStack(TrimsGaloreItems.WRITTEN_TRIM_TEMPLATE.get()), obsidian)),
 			"copied a template with no design");
 		helper.assertTrue(!matchesCrafting(helper, copyGrid(new ItemStack(Items.COAST_ARMOR_TRIM_SMITHING_TEMPLATE), obsidian)),
 			"copied a vanilla template");
@@ -194,7 +194,7 @@ public class DesignGameTests {
 	@GameTest
 	public void stationRecipeTakesAnyMixOfTemplates(GameTestHelper helper) {
 		ServerPlayer player = Knows.player(helper);
-		ItemStack shards = new ItemStack(TrimsGaloreItems.TRIM_SHARDS);
+		ItemStack shards = new ItemStack(TrimsGaloreItems.TRIM_SHARDS.get());
 		ItemStack table = new ItemStack(Items.SMITHING_TABLE);
 		ItemStack[] templates = {new ItemStack(Items.COAST_ARMOR_TRIM_SMITHING_TEMPLATE), blank(), written(), new ItemStack(Items.BOLT_ARMOR_TRIM_SMITHING_TEMPLATE)};
 		CraftingMenu menu = craftingMenu(helper, player);
@@ -227,7 +227,7 @@ public class DesignGameTests {
 		SmithingMenu menu = smithing(helper, player, written().copyWithCount(2), armor, dust());
 		ItemStack result = menu.getSlot(SmithingMenu.RESULT_SLOT).getItem();
 		helper.assertTrue(!result.isEmpty(), "no result for design + chestplate + dust");
-		TrimsGaloreTrim trim = result.get(TrimsGaloreComponents.TRIM);
+		TrimsGaloreTrim trim = result.get(TrimsGaloreComponents.TRIM.get());
 		helper.assertTrue(trim != null && !result.has(DataComponents.TRIM), "trim component wrong on " + result);
 		helper.assertTrue(trim.palette().equals(new PaletteSource.Blend(goldDiamond())), "palette was " + trim.palette());
 		TrimDesign part = design().partFor(net.minecraft.world.entity.EquipmentSlot.CHEST).orElseThrow();
@@ -235,7 +235,7 @@ public class DesignGameTests {
 		// The chest part carries the chest cell only, not the helmet's.
 		helper.assertTrue(part.layer1().get(12, 10) == 0 && part.layer1().get(22, 24) == Cells.DRAWN, "part cells wrong");
 		menu.clicked(SmithingMenu.RESULT_SLOT, 0, ContainerInput.PICKUP, player);
-		helper.assertTrue(menu.getCarried().has(TrimsGaloreComponents.TRIM), "taken stack lost the trim");
+		helper.assertTrue(menu.getCarried().has(TrimsGaloreComponents.TRIM.get()), "taken stack lost the trim");
 		int templates = menu.getSlot(SmithingMenu.TEMPLATE_SLOT).getItem().getCount();
 		helper.assertTrue(templates == 1, "templates left: " + templates);
 		helper.assertTrue(menu.getSlot(SmithingMenu.ADDITIONAL_SLOT).getItem().isEmpty(), "dust not consumed");
@@ -248,7 +248,7 @@ public class DesignGameTests {
 		SmithingMenu menu = smithing(helper, player, written(), new ItemStack(Items.DIAMOND_HELMET), new ItemStack(Items.GOLD_INGOT));
 		ItemStack result = menu.getSlot(SmithingMenu.RESULT_SLOT).getItem();
 		helper.assertTrue(!result.isEmpty(), "no result for design + helmet + gold");
-		TrimsGaloreTrim trim = result.get(TrimsGaloreComponents.TRIM);
+		TrimsGaloreTrim trim = result.get(TrimsGaloreComponents.TRIM.get());
 		RegistryAccess access = helper.getLevel().registryAccess();
 		var gold = access.lookupOrThrow(Registries.TRIM_MATERIAL).getOrThrow(TrimMaterials.GOLD).value().paletteId();
 		helper.assertTrue(trim != null && trim.palette().equals(new PaletteSource.Ref(gold)), "trim was " + trim);
@@ -268,7 +268,7 @@ public class DesignGameTests {
 		SmithingMenu helmet = smithing(helper, player, written(), new ItemStack(Items.IRON_HELMET), dust());
 		helper.assertTrue(!helmet.getSlot(SmithingMenu.RESULT_SLOT).getItem().isEmpty(), "helmet part did not match");
 		// A written template with no design never matches.
-		SmithingMenu none = smithing(helper, player, new ItemStack(TrimsGaloreItems.WRITTEN_TRIM_TEMPLATE), new ItemStack(Items.IRON_HELMET), dust());
+		SmithingMenu none = smithing(helper, player, new ItemStack(TrimsGaloreItems.WRITTEN_TRIM_TEMPLATE.get()), new ItemStack(Items.IRON_HELMET), dust());
 		helper.assertTrue(none.getSlot(SmithingMenu.RESULT_SLOT).getItem().isEmpty(), "matched without a design");
 		helper.succeed();
 	}
@@ -279,11 +279,11 @@ public class DesignGameTests {
 		var ops = access.createSerializationContext(NbtOps.INSTANCE);
 		Tag saved = ItemStack.CODEC.encodeStart(ops, written()).getOrThrow();
 		ItemStack loaded = ItemStack.CODEC.parse(ops, saved).getOrThrow();
-		helper.assertTrue(design().equals(loaded.get(TrimsGaloreComponents.DESIGN)), "design changed across save/load");
+		helper.assertTrue(design().equals(loaded.get(TrimsGaloreComponents.DESIGN.get())), "design changed across save/load");
 
 		RegistryFriendlyByteBuf buf = new RegistryFriendlyByteBuf(Unpooled.buffer(), access);
 		ItemStack.STREAM_CODEC.encode(buf, written());
-		helper.assertTrue(design().equals(ItemStack.STREAM_CODEC.decode(buf).get(TrimsGaloreComponents.DESIGN)), "design changed on the wire");
+		helper.assertTrue(design().equals(ItemStack.STREAM_CODEC.decode(buf).get(TrimsGaloreComponents.DESIGN.get())), "design changed on the wire");
 
 		List<Component> lines = written().getTooltipLines(Item.TooltipContext.of(helper.getLevel()), null, TooltipFlag.NORMAL);
 		helper.assertTrue(lines.stream().anyMatch(l -> l.getString().contains("Test")), "tooltip lacks the design name: " + lines);
@@ -296,16 +296,16 @@ public class DesignGameTests {
 		var ops = access.createSerializationContext(NbtOps.INSTANCE);
 		TrimDesign part = design().partFor(net.minecraft.world.entity.EquipmentSlot.CHEST).orElseThrow();
 		ItemStack armor = new ItemStack(Items.IRON_CHESTPLATE);
-		armor.set(TrimsGaloreComponents.TRIM, new TrimsGaloreTrim(new PatternSource.Design(part), new PaletteSource.Blend(goldDiamond()), Optional.empty()));
+		armor.set(TrimsGaloreComponents.TRIM.get(), new TrimsGaloreTrim(new PatternSource.Design(part), new PaletteSource.Blend(goldDiamond()), Optional.empty()));
 
 		Tag saved = ItemStack.CODEC.encodeStart(ops, armor).getOrThrow();
 		ItemStack loaded = ItemStack.CODEC.parse(ops, saved).getOrThrow();
-		helper.assertTrue(armor.get(TrimsGaloreComponents.TRIM).equals(loaded.get(TrimsGaloreComponents.TRIM)), "trim changed across save/load");
+		helper.assertTrue(armor.get(TrimsGaloreComponents.TRIM.get()).equals(loaded.get(TrimsGaloreComponents.TRIM.get())), "trim changed across save/load");
 		helper.assertTrue(TrimResolver.resolve(loaded).orElseThrow().pattern().equals(new PatternSource.Design(part)), "resolved pattern differs");
 
 		RegistryFriendlyByteBuf buf = new RegistryFriendlyByteBuf(Unpooled.buffer(), access);
 		ItemStack.STREAM_CODEC.encode(buf, armor);
-		helper.assertTrue(armor.get(TrimsGaloreComponents.TRIM).equals(ItemStack.STREAM_CODEC.decode(buf).get(TrimsGaloreComponents.TRIM)),
+		helper.assertTrue(armor.get(TrimsGaloreComponents.TRIM.get()).equals(ItemStack.STREAM_CODEC.decode(buf).get(TrimsGaloreComponents.TRIM.get())),
 			"trim changed on the wire");
 
 		List<Component> lines = armor.getTooltipLines(Item.TooltipContext.of(helper.getLevel()), null, TooltipFlag.NORMAL);

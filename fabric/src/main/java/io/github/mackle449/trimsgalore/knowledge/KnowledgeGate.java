@@ -36,7 +36,7 @@ public final class KnowledgeGate {
 	/** Level for dust: its style, glow and (no composition) special. */
 	public static int dustLevel(ItemStack dust) {
 		KnowledgeLevels levels = KnowledgeLevels.current();
-		TrimStyleComponent style = dust.get(TrimsGaloreComponents.STYLE);
+		TrimStyleComponent style = dust.get(TrimsGaloreComponents.STYLE.get());
 		int needed = 0;
 		if (style != null) {
 			needed = style.style().isPresent() ? levels.styleLevel() : 0;

@@ -90,7 +90,7 @@ public class SlimeClientGameTest implements FabricClientGameTest {
 		}
 		Optional<Holder<TrimStyle>> none = Optional.empty();
 		Function<PaletteSource, Function<Optional<Holder<TrimStyle>>, Function<ItemStack, ItemStack>>> trim = palette -> st -> stack -> {
-			stack.set(TrimsGaloreComponents.TRIM, new TrimsGaloreTrim(sentry, palette, st));
+			stack.set(TrimsGaloreComponents.TRIM.get(), new TrimsGaloreTrim(sentry, palette, st));
 			return stack;
 		};
 		PaletteSource colored = new PaletteSource.Colors(GREEN);
@@ -197,9 +197,9 @@ public class SlimeClientGameTest implements FabricClientGameTest {
 	}
 
 	private static ItemStack dust(Optional<Holder<TrimStyle>> style) {
-		ItemStack stack = new ItemStack(TrimsGaloreItems.TRIMMING_DUST);
-		stack.set(TrimsGaloreComponents.DUST, DustComposition.of(TrimMaterials.GOLD));
-		style.ifPresent(s -> stack.set(TrimsGaloreComponents.STYLE, new TrimStyleComponent(s)));
+		ItemStack stack = new ItemStack(TrimsGaloreItems.TRIMMING_DUST.get());
+		stack.set(TrimsGaloreComponents.DUST.get(), DustComposition.of(TrimMaterials.GOLD));
+		style.ifPresent(s -> stack.set(TrimsGaloreComponents.STYLE.get(), new TrimStyleComponent(s)));
 		return stack;
 	}
 

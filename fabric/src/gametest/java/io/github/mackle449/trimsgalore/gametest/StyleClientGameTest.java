@@ -100,23 +100,23 @@ public class StyleClientGameTest implements FabricClientGameTest {
 			((StyleEffect.Pulsing) s.registryAccess().lookupOrThrow(TrimStyle.KEY)
 				.getOrThrow(ResourceKey.create(TrimStyle.KEY, TrimsGalore.id("pulsing"))).value().effect()).periodTicks()));
 		Function<Optional<Holder<TrimStyle>>, Function<ItemStack, ItemStack>> trim = style -> stack -> {
-			stack.set(TrimsGaloreComponents.TRIM, new TrimsGaloreTrim(styles.sentry(), new PaletteSource.Blend(GOLD), style));
+			stack.set(TrimsGaloreComponents.TRIM.get(), new TrimsGaloreTrim(styles.sentry(), new PaletteSource.Blend(GOLD), style));
 			return stack;
 		};
 		Function<Optional<Holder<TrimStyle>>, Function<ItemStack, ItemStack>> glowTrim = style -> stack -> {
-			stack.set(TrimsGaloreComponents.TRIM, new TrimsGaloreTrim(new PatternSource.Vanilla(styles.sentry()), new PaletteSource.Blend(GOLD), style, true));
+			stack.set(TrimsGaloreComponents.TRIM.get(), new TrimsGaloreTrim(new PatternSource.Vanilla(styles.sentry()), new PaletteSource.Blend(GOLD), style, true));
 			return stack;
 		};
 		Function<Optional<Holder<TrimStyle>>, ItemStack> dust = style -> {
-			ItemStack stack = new ItemStack(TrimsGaloreItems.TRIMMING_DUST);
-			stack.set(TrimsGaloreComponents.DUST, GOLD);
-			style.ifPresent(s -> stack.set(TrimsGaloreComponents.STYLE, new TrimStyleComponent(s)));
+			ItemStack stack = new ItemStack(TrimsGaloreItems.TRIMMING_DUST.get());
+			stack.set(TrimsGaloreComponents.DUST.get(), GOLD);
+			style.ifPresent(s -> stack.set(TrimsGaloreComponents.STYLE.get(), new TrimStyleComponent(s)));
 			return stack;
 		};
 		Function<Optional<Holder<TrimStyle>>, ItemStack> glowDust = style -> {
-			ItemStack stack = new ItemStack(TrimsGaloreItems.TRIMMING_DUST);
-			stack.set(TrimsGaloreComponents.DUST, GOLD);
-			stack.set(TrimsGaloreComponents.STYLE, new TrimStyleComponent(style, true));
+			ItemStack stack = new ItemStack(TrimsGaloreItems.TRIMMING_DUST.get());
+			stack.set(TrimsGaloreComponents.DUST.get(), GOLD);
+			stack.set(TrimsGaloreComponents.STYLE.get(), new TrimStyleComponent(style, true));
 			return stack;
 		};
 		Optional<Holder<TrimStyle>> none = Optional.empty();

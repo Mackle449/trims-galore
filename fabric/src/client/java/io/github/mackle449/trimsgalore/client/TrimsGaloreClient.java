@@ -40,10 +40,10 @@ public class TrimsGaloreClient implements ClientModInitializer {
 			context -> new io.github.mackle449.trimsgalore.client.render.ScaledGuiItems.Renderer());
 		io.github.mackle449.trimsgalore.client.mortar.MortarRenderer.registerModels();
 		net.fabricmc.fabric.api.client.rendering.v1.BlockEntityRendererRegistry.register(
-			io.github.mackle449.trimsgalore.mortar.Mortars.BLOCK_ENTITY, io.github.mackle449.trimsgalore.client.mortar.MortarRenderer::new);
+			io.github.mackle449.trimsgalore.mortar.Mortars.BLOCK_ENTITY.get(), io.github.mackle449.trimsgalore.client.mortar.MortarRenderer::new);
 		// Echoing blooms: client sound listener, local attack input, hits, per-tick pruning (looks only, no packets).
 		EchoingSounds.register();
-		MenuScreens.register(TrimmingStations.MENU, TrimmingStationScreen::new);
+		MenuScreens.register(TrimmingStations.MENU.get(), TrimmingStationScreen::new);
 		io.github.mackle449.trimsgalore.client.tuner.TunerClient.register();
 		io.github.mackle449.trimsgalore.client.grindstone.GrindstoneHint.register();
 		// The journal is only a view of player data: using the item opens the screen, no menu. Levels come from the server.

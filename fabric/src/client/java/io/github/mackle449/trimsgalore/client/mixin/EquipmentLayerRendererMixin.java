@@ -85,7 +85,7 @@ public class EquipmentLayerRendererMixin {
 		ItemStack stack, DataComponentType<?> type, Operation<Object> original,
 		@Share("trimsgalore$resolved") LocalRef<ResolvedTrim> resolved
 	) {
-		if (type == DataComponents.TRIM && stack.has(TrimsGaloreComponents.TRIM)) {
+		if (type == DataComponents.TRIM && stack.has(TrimsGaloreComponents.TRIM.get())) {
 			ResolvedTrim trim = TrimResolver.resolve(stack).orElse(null);
 			if (trim != null) {
 				resolved.set(trim);

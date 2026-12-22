@@ -90,7 +90,7 @@ public final class TunerBill {
 				rows.add(material(material, tuning.materialItems(n)));
 			}
 		}
-		TrimStyleComponent old = dust.get(TrimsGaloreComponents.STYLE);
+		TrimStyleComponent old = dust.get(TrimsGaloreComponents.STYLE.get());
 		Optional<Holder<TrimStyle>> oldStyle = old == null ? Optional.empty() : old.style();
 		settings.style().ifPresent(s -> {
 			boolean same = oldStyle.isPresent() && TrimStyles.same(oldStyle.get(), s);
@@ -111,11 +111,11 @@ public final class TunerBill {
 	 */
 	public static Set<Identifier> dustMaterials(ItemStack dust, PigmentTable table, DustTuning tuning) {
 		Set<Identifier> out = new TreeSet<>();
-		DustComposition composition = dust.get(TrimsGaloreComponents.DUST);
+		DustComposition composition = dust.get(TrimsGaloreComponents.DUST.get());
 		if (composition != null) {
 			composition.weights().keySet().forEach(k -> out.add(k.identifier()));
 		}
-		TunedDust tuned = dust.get(TrimsGaloreComponents.TUNED);
+		TunedDust tuned = dust.get(TrimsGaloreComponents.TUNED.get());
 		if (tuned != null && tuned.palette().isPresent() && !table.isEmpty()) {
 			out.addAll(DustPricing.price(new DustDesign(tuned.palette().get(), Optional.empty(), false), 1, table, tuning).materials().keySet());
 		}

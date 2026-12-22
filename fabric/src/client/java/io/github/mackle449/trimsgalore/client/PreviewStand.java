@@ -29,7 +29,7 @@ public final class PreviewStand {
 	/** An armor piece wearing {@code trim} (sanitized), for a preview only. */
 	public static ItemStack trimmed(Item item, TrimsGaloreTrim trim) {
 		ItemStack stack = new ItemStack(item);
-		stack.set(TrimsGaloreComponents.TRIM, trim.sanitized());
+		stack.set(TrimsGaloreComponents.TRIM.get(), trim.sanitized());
 		return stack;
 	}
 

@@ -77,7 +77,7 @@ public class DesignTrimRecipe extends SimpleSmithingRecipe {
 
 	/** The trim to apply, or empty if the template has no design, the slot has no part, or the addition gives no palette. */
 	private static Optional<TrimsGaloreTrim> trimFor(SmithingRecipeInput input) {
-		TrimDesign design = input.template().get(TrimsGaloreComponents.DESIGN);
+		TrimDesign design = input.template().get(TrimsGaloreComponents.DESIGN.get());
 		Equippable equippable = input.base().get(DataComponents.EQUIPPABLE);
 		if (design == null || equippable == null) {
 			return Optional.empty();

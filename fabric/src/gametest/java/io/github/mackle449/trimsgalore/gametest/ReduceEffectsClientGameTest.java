@@ -82,7 +82,7 @@ public class ReduceEffectsClientGameTest implements FabricClientGameTest {
 		Optional<Holder<TrimStyle>> voided = Optional.of(style(world, "voided"));
 		PaletteSource red = new PaletteSource.Colors(RED);
 		Function<Optional<Holder<TrimStyle>>, Function<ItemStack, ItemStack>> trim = st -> stack -> {
-			stack.set(TrimsGaloreComponents.TRIM, new TrimsGaloreTrim(sentry, red, st));
+			stack.set(TrimsGaloreComponents.TRIM.get(), new TrimsGaloreTrim(sentry, red, st));
 			return stack;
 		};
 
@@ -198,8 +198,8 @@ public class ReduceEffectsClientGameTest implements FabricClientGameTest {
 		world.getServer().runCommand("gamemode creative @p");
 		world.getServer().runOnServer(server -> {
 			ServerPlayer player = server.getPlayerList().getPlayers().get(0);
-			ItemStack dust = new ItemStack(TrimsGaloreItems.TRIMMING_DUST);
-			dust.set(TrimsGaloreComponents.STYLE, new TrimStyleComponent(voided));
+			ItemStack dust = new ItemStack(TrimsGaloreItems.TRIMMING_DUST.get());
+			dust.set(TrimsGaloreComponents.STYLE.get(), new TrimStyleComponent(voided));
 			player.getInventory().setItem(SLOT, dust);
 			player.getInventory().setSelectedSlot(0);
 		});

@@ -36,7 +36,7 @@ public class MortarBlockEntity extends BlockEntity {
 	private int progress;
 
 	public MortarBlockEntity(BlockPos pos, BlockState state) {
-		super(Mortars.BLOCK_ENTITY, pos, state);
+		super(Mortars.BLOCK_ENTITY.get(), pos, state);
 	}
 
 	/** The items in the bowl, oldest first (copies are not made: do not modify). */
@@ -124,7 +124,7 @@ public class MortarBlockEntity extends BlockEntity {
 		for (MortarRules.Product product : ok.products()) {
 			Block.popResourceFromFace(level, worldPosition, Direction.UP, product.toStack());
 			if (player instanceof net.minecraft.server.level.ServerPlayer sp) {
-				TrimsGaloreTriggers.GRIND_DUST.trigger(sp, product.style().flatMap(TrimsGaloreTriggers::styleId), product.glow(), product.composition() == null);
+				TrimsGaloreTriggers.GRIND_DUST.get().trigger(sp, product.style().flatMap(TrimsGaloreTriggers::styleId), product.glow(), product.composition() == null);
 			}
 		}
 		for (int leftover : ok.leftovers()) {

@@ -305,7 +305,7 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 		viewer.corners(
 			new PreviewViewer.Corner(() -> armorIcon(armorIndex),
 				() -> Component.translatable("screen.trimsgalore.tuner.armor_button", armorName(armorIndex)), this::pickArmor),
-			new PreviewViewer.Corner(() -> customDesign.isPresent() ? new ItemStack(TrimsGaloreItems.WRITTEN_TRIM_TEMPLATE)
+			new PreviewViewer.Corner(() -> customDesign.isPresent() ? new ItemStack(TrimsGaloreItems.WRITTEN_TRIM_TEMPLATE.get())
 					: patterns.isEmpty() ? ItemStack.EMPTY : patternIcon(patternIndex),
 				() -> Component.translatable("screen.trimsgalore.tuner.trim", patternName()),
 				this::pickPattern));
@@ -451,7 +451,7 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 		if (patternPage == DesignPage.JOURNAL) {
 			for (TrimDesign design : Journal.data(minecraft.player).designs()) {
 				Component name = Component.literal(design.name().orElse(""));
-				entries.add(new IconPicker.Entry(new ItemStack(TrimsGaloreItems.WRITTEN_TRIM_TEMPLATE), name, () -> customDesign = Optional.of(design)));
+				entries.add(new IconPicker.Entry(new ItemStack(TrimsGaloreItems.WRITTEN_TRIM_TEMPLATE.get()), name, () -> customDesign = Optional.of(design)));
 			}
 		} else {
 			for (int i = 0; i < patterns.size(); i++) {
@@ -578,11 +578,11 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 
 	/** A dust that appeared in the dust slot: its palette (special: the preset's) and settings. */
 	private void loadDust(ItemStack dust) {
-		TrimStyleComponent component = dust.get(TrimsGaloreComponents.STYLE);
+		TrimStyleComponent component = dust.get(TrimsGaloreComponents.STYLE.get());
 		Optional<Holder<TrimStyle>> style = component == null ? Optional.empty() : component.style();
 		boolean special = io.github.mackle449.trimsgalore.trim.TunedDust.isSpecial(dust);
-		Optional<TrimPalette> colors = dust.has(TrimsGaloreComponents.TUNED) && !special ? dust.get(TrimsGaloreComponents.TUNED).palette()
-			: dust.has(TrimsGaloreComponents.DUST) ? BlendPaletteResolver.resolve(dust.get(TrimsGaloreComponents.DUST), Optional.empty())
+		Optional<TrimPalette> colors = dust.has(TrimsGaloreComponents.TUNED.get()) && !special ? dust.get(TrimsGaloreComponents.TUNED.get()).palette()
+			: dust.has(TrimsGaloreComponents.DUST.get()) ? BlendPaletteResolver.resolve(dust.get(TrimsGaloreComponents.DUST.get()), Optional.empty())
 			: SpecialPresets.palette(new PaletteSource.None(), style);
 		colors.ifPresent(p -> palette.set(p.colors().stream().mapToInt(Integer::intValue).toArray()));
 		hsv = null;

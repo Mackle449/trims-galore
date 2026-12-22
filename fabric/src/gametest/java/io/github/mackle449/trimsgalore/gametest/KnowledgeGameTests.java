@@ -69,8 +69,8 @@ public class KnowledgeGameTests {
 	}
 
 	private static ItemStack goldDust() {
-		ItemStack dust = new ItemStack(TrimsGaloreItems.TRIMMING_DUST);
-		dust.set(TrimsGaloreComponents.DUST, DustComposition.of(TrimMaterials.GOLD));
+		ItemStack dust = new ItemStack(TrimsGaloreItems.TRIMMING_DUST.get());
+		dust.set(TrimsGaloreComponents.DUST.get(), DustComposition.of(TrimMaterials.GOLD));
 		return dust;
 	}
 
@@ -100,7 +100,7 @@ public class KnowledgeGameTests {
 		player.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
 		helper.assertTrue(Knowledge.level(player) == 0 && Knowledge.has(player, 18), "creative passes every gate, stored level unchanged");
 		BlockPos pos = new BlockPos(1, 2, 1);
-		helper.setBlock(pos, TrimmingStations.BLOCK);
+		helper.setBlock(pos, TrimmingStations.BLOCK.get());
 		helper.useBlock(pos, player);
 		helper.assertTrue(player.containerMenu instanceof TrimmingStationMenu, "creative opens the station at knowledge 0");
 		helper.succeed();
@@ -109,7 +109,7 @@ public class KnowledgeGameTests {
 	@GameTest
 	public void stationRefusesBelowLevelNine(GameTestHelper helper) {
 		BlockPos pos = new BlockPos(1, 2, 1);
-		helper.setBlock(pos, TrimmingStations.BLOCK);
+		helper.setBlock(pos, TrimmingStations.BLOCK.get());
 		ServerPlayer low = Knows.player(helper, 8);
 		helper.useBlock(pos, low);
 		helper.assertTrue(!(low.containerMenu instanceof TrimmingStationMenu), "opened at 8");
@@ -124,7 +124,7 @@ public class KnowledgeGameTests {
 		Item o = Items.CRYING_OBSIDIAN;
 		for (Item template : TEMPLATES) {
 			ItemStack out = craft(helper, Knows.player(helper, 0), null, o, null, o, template, o, null, o, null);
-			helper.assertTrue(out.is(TrimsGaloreItems.BLANK_TRIM_TEMPLATE) && out.getCount() == 1, template + " gave " + out);
+			helper.assertTrue(out.is(TrimsGaloreItems.BLANK_TRIM_TEMPLATE.get()) && out.getCount() == 1, template + " gave " + out);
 		}
 		helper.assertTrue(craft(helper, Knows.player(helper, 100), o, o, o, o, TEMPLATES.getFirst(), o, o, o, o).isEmpty(), "filled corners still matched");
 		helper.succeed();
@@ -132,10 +132,10 @@ public class KnowledgeGameTests {
 
 	@GameTest
 	public void theStationCraftsAtLevelZero(GameTestHelper helper) {
-		Item s = TrimsGaloreItems.TRIM_SHARDS;
+		Item s = TrimsGaloreItems.TRIM_SHARDS.get();
 		Item t = TEMPLATES.getFirst();
 		ItemStack out = craft(helper, Knows.player(helper, 0), s, t, s, t, Items.SMITHING_TABLE, t, s, t, s);
-		helper.assertTrue(out.is(TrimmingStations.BLOCK.asItem()), "gave " + out);
+		helper.assertTrue(out.is(TrimmingStations.BLOCK.get().asItem()), "gave " + out);
 		helper.succeed();
 	}
 
@@ -144,7 +144,7 @@ public class KnowledgeGameTests {
 		ItemStack d = new ItemStack(Items.DIAMOND);
 		ItemStack out = resultOf(menu(helper, Knows.player(helper, 0)), d.copy(), written(), d.copy(), d.copy(),
 			new ItemStack(Items.CRYING_OBSIDIAN), d.copy(), d.copy(), d.copy(), d.copy());
-		helper.assertTrue(out.is(TrimsGaloreItems.WRITTEN_TRIM_TEMPLATE) && out.getCount() == 2, "gave " + out);
+		helper.assertTrue(out.is(TrimsGaloreItems.WRITTEN_TRIM_TEMPLATE.get()) && out.getCount() == 2, "gave " + out);
 		helper.succeed();
 	}
 
@@ -152,7 +152,7 @@ public class KnowledgeGameTests {
 	public void mortarCraftsFromDeepslateCobblestoneAndBlackstone(GameTestHelper helper) {
 		for (Item stone : List.of(Items.DEEPSLATE, Items.COBBLED_DEEPSLATE, Items.COBBLESTONE, Items.BLACKSTONE)) {
 			ItemStack out = craft(helper, Knows.player(helper, 0), null, Items.FLINT, null, stone, Items.BOWL, stone, stone, stone, stone);
-			helper.assertTrue(out.is(TrimsGaloreItems.MORTAR_AND_PESTLE), stone + " gave " + out);
+			helper.assertTrue(out.is(TrimsGaloreItems.MORTAR_AND_PESTLE.get()), stone + " gave " + out);
 		}
 		ItemStack mixed = craft(helper, Knows.player(helper, 0), null, Items.FLINT, null, Items.STONE, Items.BOWL, Items.STONE,
 			Items.STONE, Items.STONE, Items.STONE);
@@ -161,15 +161,15 @@ public class KnowledgeGameTests {
 	}
 
 	private static ItemStack written() {
-		ItemStack written = new ItemStack(TrimsGaloreItems.WRITTEN_TRIM_TEMPLATE);
-		written.set(TrimsGaloreComponents.DESIGN, new TrimDesign(Optional.of("Test"),
+		ItemStack written = new ItemStack(TrimsGaloreItems.WRITTEN_TRIM_TEMPLATE.get());
+		written.set(TrimsGaloreComponents.DESIGN.get(), new TrimDesign(Optional.of("Test"),
 			Cells.empty().with(22, 24, Cells.DRAWN), Cells.empty()));
 		return written;
 	}
 
 	private static ItemStack styledDust(GameTestHelper helper, String style) {
 		ItemStack dust = goldDust();
-		dust.set(TrimsGaloreComponents.STYLE, new TrimStyleComponent(style(helper, style)));
+		dust.set(TrimsGaloreComponents.STYLE.get(), new TrimStyleComponent(style(helper, style)));
 		return dust;
 	}
 
@@ -185,7 +185,7 @@ public class KnowledgeGameTests {
 	@GameTest
 	public void smithingIsNeverGated(GameTestHelper helper) {
 		for (ItemStack template : List.of(new ItemStack(Items.COAST_ARMOR_TRIM_SMITHING_TEMPLATE), written())) {
-			TrimsGaloreTrim trim = smith(helper, Knows.player(helper, 0), template, styledDust(helper, "voided")).get(TrimsGaloreComponents.TRIM);
+			TrimsGaloreTrim trim = smith(helper, Knows.player(helper, 0), template, styledDust(helper, "voided")).get(TrimsGaloreComponents.TRIM.get());
 			helper.assertTrue(trim != null && trim.style().isPresent(), template + " + voided dust refused at 0: " + trim);
 		}
 		helper.succeed();
@@ -203,7 +203,7 @@ public class KnowledgeGameTests {
 	@GameTest
 	public void tunerRefusesBelowLevelTen(GameTestHelper helper) {
 		BlockPos pos = new BlockPos(1, 2, 1);
-		helper.setBlock(pos, DustTuners.BLOCK);
+		helper.setBlock(pos, DustTuners.BLOCK.get());
 		ServerPlayer low = Knows.player(helper, 9);
 		helper.useBlock(pos, low);
 		helper.assertTrue(!(low.containerMenu instanceof DustTunerMenu), "opened at 9");
@@ -216,7 +216,7 @@ public class KnowledgeGameTests {
 	/** The mortar's verdict on gold dust + {@code additive} for {@code player}. */
 	private static MortarRules.Result mortar(GameTestHelper helper, ServerPlayer player, Item additive) {
 		BlockPos pos = new BlockPos(1, 2, 1);
-		helper.setBlock(pos, Mortars.BLOCK);
+		helper.setBlock(pos, Mortars.BLOCK.get());
 		MortarBlockEntity mortar = helper.getBlockEntity(pos, MortarBlockEntity.class);
 		mortar.insert(goldDust(), player);
 		mortar.insert(new ItemStack(additive), player);
@@ -236,11 +236,11 @@ public class KnowledgeGameTests {
 			helper.assertTrue(mortar(helper, player, Items.GLOW_INK_SAC) instanceof MortarRules.Result.Ok, "glow dust refused");
 			helper.assertTrue(KnowledgeGate.allow(player, KnowledgeGate.dustLevel(styledDust(helper, "voided"))), "tuner's styled dust refused");
 			BlockPos station = new BlockPos(1, 2, 3);
-			helper.setBlock(station, TrimmingStations.BLOCK);
+			helper.setBlock(station, TrimmingStations.BLOCK.get());
 			helper.useBlock(station, player);
 			helper.assertTrue(player.containerMenu instanceof TrimmingStationMenu, "station did not open");
 			BlockPos tuner = new BlockPos(3, 2, 1);
-			helper.setBlock(tuner, DustTuners.BLOCK);
+			helper.setBlock(tuner, DustTuners.BLOCK.get());
 			helper.useBlock(tuner, player);
 			helper.assertTrue(player.containerMenu instanceof DustTunerMenu, "tuner did not open");
 			player.getInventory().add(new ItemStack(Items.COAST_ARMOR_TRIM_SMITHING_TEMPLATE));

@@ -53,7 +53,7 @@ public final class GrindstoneHint {
 		if (shards > 0) {
 			lines.add(new Line(Component.translatable("screen.trimsgalore.grindstone.shards", shards), DARK_GRAY));
 		}
-		TrimsGaloreTrim ours = piece.get(TrimsGaloreComponents.TRIM);
+		TrimsGaloreTrim ours = piece.get(TrimsGaloreComponents.TRIM.get());
 		if (ours != null && ours.pattern() instanceof PatternSource.Design) {
 			lines.add(new Line(Component.translatable("screen.trimsgalore.grindstone.design_lost"), RED));
 		}

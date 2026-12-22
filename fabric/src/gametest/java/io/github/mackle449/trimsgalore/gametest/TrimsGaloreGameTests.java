@@ -53,12 +53,12 @@ public class TrimsGaloreGameTests {
 		var ops = access.createSerializationContext(NbtOps.INSTANCE);
 		TrimsGaloreTrim trim = new TrimsGaloreTrim(pattern(access), new PaletteSource.Colors(PALETTE), Optional.empty());
 		ItemStack stack = new ItemStack(Items.IRON_CHESTPLATE);
-		stack.set(TrimsGaloreComponents.TRIM, trim);
+		stack.set(TrimsGaloreComponents.TRIM.get(), trim);
 
 		Tag saved = ItemStack.CODEC.encodeStart(ops, stack).getOrThrow();
 		ItemStack loaded = ItemStack.CODEC.parse(ops, saved).getOrThrow();
 
-		helper.assertTrue(trim.equals(loaded.get(TrimsGaloreComponents.TRIM)), "component changed across save/load");
+		helper.assertTrue(trim.equals(loaded.get(TrimsGaloreComponents.TRIM.get())), "component changed across save/load");
 		ResolvedTrim resolved = TrimResolver.resolve(loaded).orElse(null);
 		helper.assertTrue(resolved != null, "resolver returned empty for custom trim");
 		helper.assertTrue(resolved.pattern().equals(trim.pattern())
@@ -101,7 +101,7 @@ public class TrimsGaloreGameTests {
 		ItemStack stack = new ItemStack(Items.IRON_CHESTPLATE);
 		stack.set(DataComponents.TRIM, new ArmorTrim(material(access), pattern(access)));
 		Holder<TrimPattern> ourPattern = access.lookupOrThrow(Registries.TRIM_PATTERN).getOrThrow(TrimPatterns.COAST);
-		stack.set(TrimsGaloreComponents.TRIM, new TrimsGaloreTrim(ourPattern, new PaletteSource.Colors(PALETTE), Optional.empty()));
+		stack.set(TrimsGaloreComponents.TRIM.get(), new TrimsGaloreTrim(ourPattern, new PaletteSource.Colors(PALETTE), Optional.empty()));
 
 		ResolvedTrim resolved = TrimResolver.resolve(stack).orElse(null);
 		helper.assertTrue(resolved != null, "resolver returned empty");
@@ -136,14 +136,14 @@ public class TrimsGaloreGameTests {
 		var ops = access.createSerializationContext(NbtOps.INSTANCE);
 		DustComposition dust = DustComposition.blend(java.util.List.of(
 			DustComposition.of(TrimMaterials.GOLD), DustComposition.of(TrimMaterials.DIAMOND), DustComposition.of(TrimMaterials.IRON)));
-		ItemStack stack = new ItemStack(TrimsGaloreItems.TRIMMING_DUST, 3);
-		stack.set(TrimsGaloreComponents.DUST, dust);
+		ItemStack stack = new ItemStack(TrimsGaloreItems.TRIMMING_DUST.get(), 3);
+		stack.set(TrimsGaloreComponents.DUST.get(), dust);
 
 		Tag saved = ItemStack.CODEC.encodeStart(ops, stack).getOrThrow();
 		ItemStack loaded = ItemStack.CODEC.parse(ops, saved).getOrThrow();
 
-		helper.assertTrue(dust.equals(loaded.get(TrimsGaloreComponents.DUST)), "dust composition changed across save/load");
-		helper.assertTrue(loaded.getCount() == 3 && loaded.is(TrimsGaloreItems.TRIMMING_DUST), "stack changed across save/load");
+		helper.assertTrue(dust.equals(loaded.get(TrimsGaloreComponents.DUST.get())), "dust composition changed across save/load");
+		helper.assertTrue(loaded.getCount() == 3 && loaded.is(TrimsGaloreItems.TRIMMING_DUST.get()), "stack changed across save/load");
 		helper.assertTrue(ItemStack.isSameItemSameComponents(stack, loaded), "reloaded dust no longer stacks with the original");
 		helper.succeed();
 	}
@@ -151,8 +151,8 @@ public class TrimsGaloreGameTests {
 	@GameTest
 	public void dustTooltipListsMaterials(GameTestHelper helper) {
 		RegistryAccess access = helper.getLevel().registryAccess();
-		ItemStack stack = new ItemStack(TrimsGaloreItems.TRIMMING_DUST);
-		stack.set(TrimsGaloreComponents.DUST, DustComposition.blend(java.util.List.of(
+		ItemStack stack = new ItemStack(TrimsGaloreItems.TRIMMING_DUST.get());
+		stack.set(TrimsGaloreComponents.DUST.get(), DustComposition.blend(java.util.List.of(
 			DustComposition.of(TrimMaterials.GOLD), DustComposition.of(TrimMaterials.DIAMOND))));
 
 		var lines = stack.getTooltipLines(net.minecraft.world.item.Item.TooltipContext.of(access), null,

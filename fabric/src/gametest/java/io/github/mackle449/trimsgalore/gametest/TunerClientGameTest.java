@@ -92,7 +92,7 @@ public class TunerClientGameTest implements FabricClientGameTest {
 		BlockPos pos = world.getServer().computeOnServer(server -> {
 			ServerPlayer player = server.getPlayerList().getPlayers().get(0);
 			BlockPos p = BlockPos.containing(Math.floor(player.getX()) + 0.5, Math.floor(player.getY()), Math.floor(player.getZ()) + 2.5);
-			player.level().setBlock(p, DustTuners.BLOCK.defaultBlockState(), 3);
+			player.level().setBlock(p, DustTuners.BLOCK.get().defaultBlockState(), 3);
 			player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL); // creative would make the tuner free
 			Knowledge.setLevel(player, 100);
 			return p;
@@ -190,7 +190,7 @@ public class TunerClientGameTest implements FabricClientGameTest {
 			boolean crafted = world.getServer().computeOnServer(server -> {
 				ServerPlayer player = server.getPlayerList().getPlayers().get(0);
 				return player.containerMenu instanceof DustTunerMenu menu
-					&& menu.getSlotItem(DustTunerMenu.OUTPUT_SLOT).has(TrimsGaloreComponents.TUNED);
+					&& menu.getSlotItem(DustTunerMenu.OUTPUT_SLOT).has(TrimsGaloreComponents.TUNED.get());
 			});
 			int extras = world.getServer().computeOnServer(server ->
 				server.getPlayerList().getPlayers().get(0).containerMenu instanceof DustTunerMenu m
@@ -213,11 +213,11 @@ public class TunerClientGameTest implements FabricClientGameTest {
 				.getOrThrow(ResourceKey.create(TrimStyle.KEY, TrimsGalore.id("voided")));
 			Holder<TrimPattern> sentry = player.level().registryAccess().lookupOrThrow(Registries.TRIM_PATTERN).getOrThrow(TrimPatterns.SENTRY);
 			ItemStack chest = new ItemStack(Items.IRON_CHESTPLATE);
-			chest.set(TrimsGaloreComponents.TRIM, new TrimsGaloreTrim(sentry, new PaletteSource.Colors(TrimPalette.of(
+			chest.set(TrimsGaloreComponents.TRIM.get(), new TrimsGaloreTrim(sentry, new PaletteSource.Colors(TrimPalette.of(
 				0xFFFFA0A0, 0xFFFF7070, 0xFFF04848, 0xFFD83030, 0xFFC02020, 0xFFA01414, 0xFF800C0C, 0xFF600808)), Optional.of(voided)));
-			ItemStack dust = new ItemStack(TrimsGaloreItems.TRIMMING_DUST);
-			dust.set(TrimsGaloreComponents.DUST, DustComposition.of(TrimMaterials.GOLD));
-			dust.set(TrimsGaloreComponents.STYLE, new TrimStyleComponent(voided));
+			ItemStack dust = new ItemStack(TrimsGaloreItems.TRIMMING_DUST.get());
+			dust.set(TrimsGaloreComponents.DUST.get(), DustComposition.of(TrimMaterials.GOLD));
+			dust.set(TrimsGaloreComponents.STYLE.get(), new TrimStyleComponent(voided));
 			player.getInventory().setItem(9, chest);
 			player.getInventory().setItem(10, dust);
 		});

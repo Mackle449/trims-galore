@@ -252,7 +252,7 @@ public class DesignClientGameTest implements FabricClientGameTest {
 			for (EquipmentSlot slot : SLOTS) {
 				ItemStack stack = new ItemStack(ARMOR.get(slot));
 				if (design != null) {
-					stack.set(TrimsGaloreComponents.TRIM, new TrimsGaloreTrim(
+					stack.set(TrimsGaloreComponents.TRIM.get(), new TrimsGaloreTrim(
 						new PatternSource.Design(design.partFor(slot).orElseThrow()), new PaletteSource.Colors(PALETTE), style));
 				}
 				stand.setItemSlot(slot, stack);

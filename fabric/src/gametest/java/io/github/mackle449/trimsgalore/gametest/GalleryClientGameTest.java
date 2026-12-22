@@ -165,16 +165,16 @@ public class GalleryClientGameTest implements FabricClientGameTest {
 	}
 
 	private void station(ClientGameTestContext context, TestSingleplayerContext world, Path dir) {
-		open(context, world, TrimmingStations.BLOCK.defaultBlockState(), 3);
+		open(context, world, TrimmingStations.BLOCK.get().defaultBlockState(), 3);
 		context.waitForScreen(TrimmingStationScreen.class);
 		world.getServer().runOnServer(server -> server.getPlayerList().getPlayers().get(0).containerMenu
-			.getSlot(TrimmingStationMenu.INPUT_SLOT).set(new ItemStack(TrimsGaloreItems.BLANK_TRIM_TEMPLATE)));
+			.getSlot(TrimmingStationMenu.INPUT_SLOT).set(new ItemStack(TrimsGaloreItems.BLANK_TRIM_TEMPLATE.get())));
 		context.waitTicks(5);
 		context.clickScreenButton("Helmet");
 		context.clickScreenButton("3D: Off");
 		// Preview in a gold-and-white tuned dust, so the canvas and the stand show more than one hue.
-		ItemStack dust = new ItemStack(TrimsGaloreItems.TRIMMING_DUST);
-		dust.set(TrimsGaloreComponents.TUNED, new TunedDust(TrimPalette.of(
+		ItemStack dust = new ItemStack(TrimsGaloreItems.TRIMMING_DUST.get());
+		dust.set(TrimsGaloreComponents.TUNED.get(), new TunedDust(TrimPalette.of(
 			0xFFFFFFFF, 0xFFF4F4F4, 0xFFFFF0B0, 0xFFFFDC60, 0xFFF0C030, 0xFFD09818, 0xFFE8E8E8, 0xFF8A5A0C), Optional.empty()));
 		context.runOnClient(mc -> {
 			TrimmingStationScreen screen = (TrimmingStationScreen) mc.gui.screen();
@@ -194,7 +194,7 @@ public class GalleryClientGameTest implements FabricClientGameTest {
 	}
 
 	private void tuner(ClientGameTestContext context, TestSingleplayerContext world, Path dir) {
-		open(context, world, DustTuners.BLOCK.defaultBlockState(), 2);
+		open(context, world, DustTuners.BLOCK.get().defaultBlockState(), 2);
 		context.waitForScreen(DustTunerScreen.class);
 		context.waitTicks(5);
 		context.runOnClient(mc -> ((DustTunerScreen) mc.gui.screen()).tunerPalette().load(new int[] {
@@ -222,7 +222,7 @@ public class GalleryClientGameTest implements FabricClientGameTest {
 			ServerPlayer player = server.getPlayerList().getPlayers().get(0);
 			player.getInventory().clearContent();
 			player.getInventory().setItem(0, new ItemStack(Items.IRON_HELMET));
-			player.getInventory().setItem(1, new ItemStack(TrimsGaloreItems.TRIM_SHARDS, 4));
+			player.getInventory().setItem(1, new ItemStack(TrimsGaloreItems.TRIM_SHARDS.get(), 4));
 			player.getInventory().setItem(9, new ItemStack(Items.GOLD_INGOT));
 			player.getInventory().setItem(10, new ItemStack(Items.DIAMOND));
 			BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(pos).add(0, 0.5, 0), Direction.UP, pos, false);
@@ -432,7 +432,7 @@ public class GalleryClientGameTest implements FabricClientGameTest {
 					Holder<TrimStyle> style = server.registryAccess().lookupOrThrow(TrimStyle.KEY)
 						.getOrThrow(ResourceKey.create(TrimStyle.KEY, TrimsGalore.id(look.style())));
 					PaletteSource palette = special ? new PaletteSource.None() : new PaletteSource.Blend(DustComposition.of(look.material()));
-					armor.set(TrimsGaloreComponents.TRIM, new TrimsGaloreTrim(pattern, palette, Optional.of(style)));
+					armor.set(TrimsGaloreComponents.TRIM.get(), new TrimsGaloreTrim(pattern, palette, Optional.of(style)));
 				}
 				stand.setItemSlot(slots[s], armor);
 			}
