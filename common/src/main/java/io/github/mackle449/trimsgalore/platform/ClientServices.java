@@ -1,6 +1,5 @@
 package io.github.mackle449.trimsgalore.platform;
 
-// In fabric/ until A2e gives common the client classes; then it moves.
 /**
  * Client-side services, held apart from {@link Services} because a dedicated server has no client implementation
  * to load. Client only: never touch this class from common server code.

@@ -16,7 +16,6 @@ import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 
-// In fabric/ until A2e gives common the client classes; then it moves.
 /** Client registrations: reload listeners, screens, renderers and extra models. Call during client init. */
 public interface ClientRenderHooks {
 	/** Builds a menu's screen (vanilla's own constructor type is private). */

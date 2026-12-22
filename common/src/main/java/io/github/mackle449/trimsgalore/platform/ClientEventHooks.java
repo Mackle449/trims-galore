@@ -8,7 +8,6 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 
-// In fabric/ until A2e gives common the client classes; then it moves.
 /** Client-side events. */
 public interface ClientEventHooks {
 	/** Draws over a screen after it extracts its own render state. */
