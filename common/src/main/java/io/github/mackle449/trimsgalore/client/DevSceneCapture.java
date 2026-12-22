@@ -75,7 +75,8 @@ public final class DevSceneCapture {
 
 	private void tick(Minecraft mc) {
 		if (mc.player == null || mc.level == null) {
-			if (!worldRequested && mc.gui.screen() instanceof TitleScreen && mc.gui.overlay() == null) {
+			// The first screen once loading ends: the title, or on a first launch the accessibility onboarding.
+			if (!worldRequested && mc.gui.screen() != null && mc.gui.overlay() == null) {
 				worldRequested = true;
 				openWorld(mc);
 			}
