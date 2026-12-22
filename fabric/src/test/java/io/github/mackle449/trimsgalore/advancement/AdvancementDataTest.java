@@ -18,7 +18,7 @@ import org.junit.jupiter.api.Test;
 
 /** The Trims Galore advancement tab as data: every file parses, parents exist, one root, every title/description has a lang key. */
 class AdvancementDataTest {
-	private static final Path RESOURCES = Path.of("src/main/resources");
+	private static final Path RESOURCES = Path.of("../common/src/main/resources");
 
 	private static JsonObject read(Path file) throws IOException {
 		try (Reader reader = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {

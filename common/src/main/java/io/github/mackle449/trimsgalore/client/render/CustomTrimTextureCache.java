@@ -2,7 +2,6 @@ package io.github.mackle449.trimsgalore.client.render;
 
 import com.mojang.blaze3d.platform.NativeImage;
 import io.github.mackle449.trimsgalore.TrimsGalore;
-import io.github.mackle449.trimsgalore.client.model.TrimmingDustItemModel;
 import io.github.mackle449.trimsgalore.client.render.echoing.EchoBlooms;
 import io.github.mackle449.trimsgalore.client.render.echoing.EchoingAnimation;
 import io.github.mackle449.trimsgalore.client.render.echoing.EchoingShading;
@@ -542,7 +541,7 @@ public final class CustomTrimTextureCache {
 		}
 		int[] marks = new int[TrimPalette.SIZE];
 		// The dust icon is not drawn in a key palette: its shades are luminance ranks (the DUST_ICON remap).
-		Kind kind = TrimmingDustItemModel.SOURCE_TEXTURE.equals(baseTexture) ? Kind.DUST_ICON : Kind.TRIM;
+		Kind kind = DustIcons.SOURCE_TEXTURE.equals(baseTexture) ? Kind.DUST_ICON : Kind.TRIM;
 		for (int i = 0; i < marks.length; i++) {
 			marks[i] = 0xFF000000 | 0xFF0000 | i;
 		}

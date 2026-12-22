@@ -6,21 +6,22 @@ base {
 	archivesName = 'trimsgalore'
 }
 
-// common's sources compile into this jar (MultiLoader-Template's multiloader-loader.gradle, inline until A3).
+// common's sources and resources compile into this jar (MultiLoader-Template's multiloader-loader.gradle, inline until A3).
 configurations {
 	commonJava {
+		canBeResolved = true
+	}
+	commonResources {
 		canBeResolved = true
 	}
 }
 
 loom {
-	splitEnvironmentSourceSets()
 	accessWidenerPath = file("src/main/resources/trimsgalore.accesswidener")
 
 	mods {
 		"trimsgalore" {
 			sourceSet sourceSets.main
-			sourceSet sourceSets.client
 		}
 	}
 
@@ -107,6 +108,7 @@ if (shaders) {
 
 dependencies {
 	commonJava project(path: ':common', configuration: 'commonJava')
+	commonResources project(path: ':common', configuration: 'commonResources')
 
 	if (shaders) {
 		runtimeOnly "maven.modrinth:sodium:bAZQdGpg" // mc26.3-0.9.2-fabric, what this Iris requires
@@ -124,12 +126,11 @@ dependencies {
 	testImplementation platform('org.junit:junit-bom:5.11.4')
 	testImplementation 'org.junit.jupiter:junit-jupiter'
 	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
-	// Pure client classes (cache logic, pixel mapping) are unit-tested without a GL context.
-	testImplementation sourceSets.client.output
-	testImplementation sourceSets.client.compileClasspath
 }
 
 processResources {
+	dependsOn(configurations.commonResources)
+	from(configurations.commonResources)
 	def version = project.version
 	inputs.property "version", version
 
@@ -140,19 +141,14 @@ processResources {
 
 tasks.named('compileJava', JavaCompile) {
 	dependsOn(configurations.commonJava)
-	source(configurations.commonJava.asFileTree.matching { exclude '**/platform/Client*.java' })
-}
-
-// Split sources: the Client* platform interfaces need client classes, so they compile with the client source set.
-tasks.named('compileClientJava', JavaCompile) {
-	dependsOn(configurations.commonJava)
-	source(configurations.commonJava.asFileTree.matching { include '**/platform/Client*.java' })
+	source(configurations.commonJava)
 }
 
 // sourcesJar is registered after this script runs, so match it by name.
 tasks.matching { it.name == 'sourcesJar' }.configureEach {
-	dependsOn(configurations.commonJava)
+	dependsOn(configurations.commonJava, configurations.commonResources)
 	from(configurations.commonJava)
+	from(configurations.commonResources)
 }
 
 tasks.withType(JavaCompile).configureEach {

@@ -2,7 +2,7 @@ package io.github.mackle449.trimsgalore.gametest;
 
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.renderpearl.api.textures.GpuTexture;
-import io.github.mackle449.trimsgalore.client.model.TrimmingDustItemModel;
+import io.github.mackle449.trimsgalore.client.render.DustIcons;
 import io.github.mackle449.trimsgalore.client.render.BlendPaletteResolver;
 import io.github.mackle449.trimsgalore.client.render.CustomTrimTextureCache;
 import io.github.mackle449.trimsgalore.client.render.CustomTrimTextures;
@@ -76,7 +76,7 @@ public class DustIconClientGameTest implements FabricClientGameTest {
 	}
 
 	private static PixelImage sourceImage(Minecraft mc) {
-		Identifier file = TrimmingDustItemModel.SOURCE_TEXTURE.withPath(p -> "textures/" + p + ".png");
+		Identifier file = DustIcons.SOURCE_TEXTURE.withPath(p -> "textures/" + p + ".png");
 		try (InputStream in = mc.getResourceManager().getResourceOrThrow(file).open(); NativeImage image = NativeImage.read(in)) {
 			return new PixelImage(image.getWidth(), image.getHeight(), image.getPixels());
 		} catch (IOException e) {
@@ -85,7 +85,7 @@ public class DustIconClientGameTest implements FabricClientGameTest {
 	}
 
 	private static GpuTexture iconTexture(Minecraft mc, TrimPalette palette) {
-		CustomTrimTextureCache.Key key = new CustomTrimTextureCache.Key(TrimmingDustItemModel.SOURCE_TEXTURE, palette,
+		CustomTrimTextureCache.Key key = new CustomTrimTextureCache.Key(DustIcons.SOURCE_TEXTURE, palette,
 			CustomTrimTextureCache.Kind.DUST_ICON);
 		return CustomTrimTextures.cache().getOrBuild(mc.getResourceManager(), key)
 			.map(e -> mc.getTextureManager().getTexture(e.textureLocation()).getTexture())
