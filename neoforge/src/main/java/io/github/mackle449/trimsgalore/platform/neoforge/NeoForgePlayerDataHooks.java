@@ -4,6 +4,7 @@ import com.mojang.serialization.Codec;
 import io.github.mackle449.trimsgalore.platform.PlayerData;
 import io.github.mackle449.trimsgalore.platform.PlayerDataHooks;
 import io.github.mackle449.trimsgalore.platform.Registered;
+import io.github.mackle449.trimsgalore.platform.SaveCarryOver;
 import io.github.mackle449.trimsgalore.platform.Services;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
@@ -25,6 +26,11 @@ public final class NeoForgePlayerDataHooks implements PlayerDataHooks {
 				.sync((holder, to) -> holder == to, streamCodec)
 				.build());
 		return new NeoForgePlayerData<>(type, empty);
+	}
+
+	@Override
+	public SaveCarryOver.SaveLayout saveLayout() {
+		return SaveCarryOver.NEOFORGE;
 	}
 
 	private record NeoForgePlayerData<T>(Registered<AttachmentType<T>> type, T empty) implements PlayerData<T> {

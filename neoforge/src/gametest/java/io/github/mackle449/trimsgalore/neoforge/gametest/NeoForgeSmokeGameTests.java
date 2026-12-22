@@ -12,14 +12,18 @@ import io.github.mackle449.trimsgalore.item.TrimsGaloreItems;
 import io.github.mackle449.trimsgalore.journal.DeleteJournalDesignPayload;
 import io.github.mackle449.trimsgalore.journal.DeleteJournalEntryPayload;
 import io.github.mackle449.trimsgalore.journal.Journal;
+import io.github.mackle449.trimsgalore.journal.JournalData;
+import io.github.mackle449.trimsgalore.journal.JournalEntry;
 import io.github.mackle449.trimsgalore.journal.RenameJournalDesignPayload;
 import io.github.mackle449.trimsgalore.journal.RenameJournalEntryPayload;
 import io.github.mackle449.trimsgalore.journal.SaveHeldDustPayload;
 import io.github.mackle449.trimsgalore.knowledge.Knowledge;
+import io.github.mackle449.trimsgalore.knowledge.KnowledgeData;
 import io.github.mackle449.trimsgalore.knowledge.KnowledgeLevelsPayload;
 import io.github.mackle449.trimsgalore.mortar.MortarBlockEntity;
 import io.github.mackle449.trimsgalore.mortar.Mortars;
 import io.github.mackle449.trimsgalore.platform.Registered;
+import io.github.mackle449.trimsgalore.platform.SaveCarryOver;
 import io.github.mackle449.trimsgalore.platform.Services;
 import io.github.mackle449.trimsgalore.pricing.PricingDataPayload;
 import io.github.mackle449.trimsgalore.station.TrimmingStations;
@@ -35,13 +39,18 @@ import io.github.mackle449.trimsgalore.tuner.DustTuners;
 import io.github.mackle449.trimsgalore.tuner.TunerPayloads;
 import io.netty.buffer.Unpooled;
 import io.netty.channel.embedded.EmbeddedChannel;
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
@@ -55,6 +64,10 @@ import net.minecraft.gametest.framework.FunctionGameTestInstance;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.TestData;
 import net.minecraft.gametest.framework.TestEnvironmentDefinition;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtIo;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.NbtUtils;
 import net.minecraft.network.Connection;
 import net.minecraft.network.ConnectionProtocol;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -63,7 +76,9 @@ import net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.players.NameAndId;
 import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityTypes;
@@ -80,6 +95,7 @@ import net.minecraft.world.item.equipment.trim.TrimMaterial;
 import net.minecraft.world.item.equipment.trim.TrimMaterials;
 import net.minecraft.world.item.equipment.trim.TrimPatterns;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.storage.LevelResource;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
@@ -111,6 +127,7 @@ public final class NeoForgeSmokeGameTests {
 		TESTS.put("menu_opens", NeoForgeSmokeGameTests::menuOpens);
 		TESTS.put("grindstone_shards", NeoForgeSmokeGameTests::grindstoneShards);
 		TESTS.put("join_config_sync", NeoForgeSmokeGameTests::joinConfigSync);
+		TESTS.put("carry_over_from_other_loader", NeoForgeSmokeGameTests::carryOverFromOtherLoader);
 	}
 
 	private NeoForgeSmokeGameTests() {
@@ -174,6 +191,47 @@ public final class NeoForgeSmokeGameTests {
 	}
 
 	// ---- tests ----
+
+	/** Fabric's SaveCarryOverGameTests: a save written in Fabric's layout loads here. */
+	public static void carryOverFromOtherLoader(GameTestHelper helper) {
+		SaveCarryOver.SaveLayout own = SaveCarryOver.NEOFORGE;
+		SaveCarryOver.SaveLayout other = SaveCarryOver.FABRIC;
+		KnowledgeData knowledge = new KnowledgeData(Set.of(Identifier.parse("minecraft:coast"), Identifier.parse("minecraft:dune"), Identifier.parse("minecraft:bolt")));
+		JournalData journal = new JournalData(List.of(new JournalEntry("A", new PaletteSource.Blend(DustComposition.of(TrimMaterials.GOLD)),
+			Optional.empty(), false, List.of(), Optional.empty())), List.of());
+
+		CompoundTag attachments = new CompoundTag();
+		attachments.put(SaveCarryOver.IDS.get(0), JournalData.CODEC.encodeStart(NbtOps.INSTANCE, journal).getOrThrow());
+		attachments.put(SaveCarryOver.IDS.get(1), KnowledgeData.CODEC.encodeStart(NbtOps.INSTANCE, knowledge).getOrThrow());
+		CompoundTag saved = new CompoundTag();
+		saved.put(other.key(), attachments);
+		NbtUtils.addCurrentDataVersion(saved);
+
+		MinecraftServer server = helper.getLevel().getServer();
+		GameProfile profile = new GameProfile(UUID.randomUUID(), "carry-over-test");
+		Path file = server.getWorldPath(LevelResource.PLAYER_DATA_DIR).resolve(profile.id() + ".dat");
+		try {
+			Files.createDirectories(file.getParent());
+			NbtIo.writeCompressed(saved, file);
+			CompoundTag loaded = server.getPlayerList().loadPlayerData(new NameAndId(profile)).orElseThrow();
+			CompoundTag ownAttachments = loaded.getCompound(own.key()).orElseThrow();
+			helper.assertTrue(ownAttachments.contains(SaveCarryOver.IDS.get(0)) && ownAttachments.contains(SaveCarryOver.IDS.get(1)), "own layout lacks our ids: " + loaded);
+			helper.assertTrue(!loaded.contains(other.key()), "other layout still present: " + loaded);
+
+			ServerPlayer player = mockPlayer(helper);
+			player.load(net.minecraft.world.level.storage.TagValueInput.create(net.minecraft.util.ProblemReporter.DISCARDING, helper.getLevel().registryAccess(), loaded));
+			helper.assertTrue(Knowledge.DATA.get(player).equals(knowledge), "knowledge " + Knowledge.DATA.get(player));
+			helper.assertTrue(Journal.DATA.get(player).equals(journal), "journal " + Journal.DATA.get(player));
+		} catch (IOException e) {
+			throw new UncheckedIOException(e);
+		} finally {
+			try {
+				Files.deleteIfExists(file);
+			} catch (IOException ignored) {
+			}
+		}
+		helper.succeed();
+	}
 
 	/** Everything our code registers exists after NeoForge's registry events, and the easier-recipes rule defaults off. */
 	public static void registriesPopulated(GameTestHelper helper) {
