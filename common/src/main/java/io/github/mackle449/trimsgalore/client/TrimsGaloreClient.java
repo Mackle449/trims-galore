@@ -55,6 +55,8 @@ public final class TrimsGaloreClient {
 		ClientServices.EVENTS.onDisconnect(client -> GuiMemory.clear());
 		// A screen open at disconnect can re-fill the holder in removed() after the clear above, so clear on join too.
 		ClientServices.EVENTS.onJoin(client -> GuiMemory.clear());
+		// Dev only: -Dtrimsgalore.sceneShots=<dir> captures the loader match scene, then quits.
+		DevSceneCapture.registerIfRequested();
 		TrimsGalore.LOGGER.info("Trims Galore client initialized");
 	}
 }

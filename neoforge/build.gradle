@@ -62,6 +62,15 @@ neoForge {
 	}
 }
 
+// Dev only (-PsceneShots=<dir>): runClient builds the A3b match scene, saves its shots to <dir> and quits (DevSceneCapture).
+def sceneShots = providers.gradleProperty("sceneShots")
+if (sceneShots.present) {
+	neoForge.runs.matching { it.name == 'client' }.configureEach {
+		systemProperty 'trimsgalore.sceneShots', rootProject.file(sceneShots.get()).absolutePath
+		programArguments.addAll '--width', '1280', '--height', '720'
+	}
+}
+
 // NFRT's asset download defaults to a Java 21 toolchain; JDK 25 is the only one this project needs.
 tasks.withType(net.neoforged.nfrtgradle.NeoFormRuntimeTask).configureEach {
 	javaExecutable = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(25) }

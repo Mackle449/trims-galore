@@ -21,7 +21,6 @@ import io.github.mackle449.trimsgalore.trim.TrimStyleComponent;
 import io.github.mackle449.trimsgalore.trim.TrimsGaloreComponents;
 import io.github.mackle449.trimsgalore.trim.TunedDust;
 import java.util.Optional;
-import net.fabricmc.fabric.api.client.model.loading.v1.wrapper.WrapperBakedItemModel;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.item.ItemModel;
 import net.minecraft.client.renderer.item.ItemModelResolver;
@@ -40,7 +39,7 @@ import org.joml.Matrix4fc;
  * style layer reads the dust's own params ({@link DustIcons#params}: tuned dust, incl. a modified special dust), so e.g. a
  * Voided dust anchored to the armor draws its stars fixed to the icon (the item path writes the icon's UVs).
  */
-public final class TrimmingDustItemModel extends WrapperBakedItemModel {
+public final class TrimmingDustItemModel extends DelegatingItemModel {
 	private final ModelRenderProperties baseProperties;
 	private final Matrix4fc baseTransform;
 

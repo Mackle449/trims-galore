@@ -20,7 +20,8 @@ import net.minecraft.world.item.equipment.trim.TrimPattern;
 
 /**
  * {@code /trimsgalore knowledge get|set <n>|record <pattern>|reset [player]} (op level 2; for testing), and the dev-only
- * {@code /trimsgalore trim <pattern> <palette|test>}, registered only in a development environment.
+ * {@code /trimsgalore trim <pattern> <palette|test>} and {@code /trimsgalore dev_scene} ({@link DevSceneCommand}), registered only in a
+ * development environment.
  */
 public final class TrimsGaloreCommands {
 	private TrimsGaloreCommands() {
@@ -37,6 +38,7 @@ public final class TrimsGaloreCommands {
 
 	private static void build(CommandDispatcher<CommandSourceStack> dispatcher, CommandBuildContext context) {
 		dispatcher.register(Commands.literal("trimsgalore")
+			.then(DevSceneCommand.node())
 			.then(Commands.literal("trim")
 				.then(Commands.argument("pattern", ResourceArgument.resource(context, Registries.TRIM_PATTERN))
 					.then(Commands.literal("test").executes(c -> run(c.getSource(),
