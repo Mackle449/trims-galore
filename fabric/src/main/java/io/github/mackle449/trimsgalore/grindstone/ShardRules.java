@@ -9,10 +9,6 @@ import io.github.mackle449.trimsgalore.trim.PatternSource;
 import io.github.mackle449.trimsgalore.trim.TrimsGaloreComponents;
 import io.github.mackle449.trimsgalore.trim.TrimsGaloreTrim;
 import java.io.Reader;
-import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
-import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
-import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
-import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.resources.Identifier;
@@ -70,11 +66,11 @@ public record ShardRules(int base, int design) {
 	/** Registers the datapack reload listener that fills {@link #current()}. */
 	public static void register() {
 		Services.DATA.registerServerReloadListener(TrimsGalore.id("shards"), new Loader());
-		PayloadTypeRegistry.clientboundPlay().register(ShardRulesPayload.TYPE, ShardRulesPayload.STREAM_CODEC);
-		ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> ServerPlayNetworking.send(handler.getPlayer(), new ShardRulesPayload(current)));
-		ServerLifecycleEvents.END_DATA_PACK_RELOAD.register((server, resourceManager, success) -> {
+		Services.NETWORK.registerClientbound(ShardRulesPayload.TYPE, ShardRulesPayload.STREAM_CODEC);
+		Services.SERVER_EVENTS.onPlayerJoin(player -> Services.NETWORK.send(player, new ShardRulesPayload(current)));
+		Services.SERVER_EVENTS.onDataPackReloadEnd(server -> {
 			for (ServerPlayer player : server.getPlayerList().getPlayers()) {
-				ServerPlayNetworking.send(player, new ShardRulesPayload(current));
+				Services.NETWORK.send(player, new ShardRulesPayload(current));
 			}
 		});
 	}

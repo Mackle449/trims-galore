@@ -3,20 +3,14 @@ package io.github.mackle449.trimsgalore.knowledge;
 import io.github.mackle449.trimsgalore.TrimsGalore;
 import io.github.mackle449.trimsgalore.advancement.TrimsGaloreTriggers;
 import io.github.mackle449.trimsgalore.config.TrimsGaloreConfig;
+import io.github.mackle449.trimsgalore.platform.PlayerData;
+import io.github.mackle449.trimsgalore.platform.Services;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
-import net.fabricmc.fabric.api.attachment.v1.AttachmentSyncPredicate;
-import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
-import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
-import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
-import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
-import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
-import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -34,10 +28,8 @@ import net.minecraft.world.item.equipment.trim.TrimPattern;
  * of each player's inventory (and cursor) records any template's pattern; nothing is consumed.
  */
 public final class Knowledge {
-	public static final AttachmentType<KnowledgeData> ATTACHMENT = AttachmentRegistry.create(TrimsGalore.id("knowledge"), builder -> builder
-		.persistent(KnowledgeData.CODEC)
-		.copyOnDeath()
-		.syncWith(KnowledgeData.STREAM_CODEC, AttachmentSyncPredicate.targetOnly()));
+	public static final PlayerData<KnowledgeData> DATA = Services.PLAYER_DATA.create(TrimsGalore.id("knowledge"),
+		KnowledgeData.CODEC, KnowledgeData.STREAM_CODEC, KnowledgeData.EMPTY);
 
 	/** Ticks between inventory scans per player (spread across players by entity id). */
 	private static final int SCAN_INTERVAL = 10;
@@ -49,15 +41,15 @@ public final class Knowledge {
 	public static void register() {
 		TemplatePatterns.register();
 		KnowledgeLevels.register();
-		PayloadTypeRegistry.clientboundPlay().register(KnowledgeLevelsPayload.TYPE, KnowledgeLevelsPayload.STREAM_CODEC);
-		ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> sendLevels(handler.getPlayer()));
-		ServerLifecycleEvents.END_DATA_PACK_RELOAD.register((server, resourceManager, success) -> {
+		Services.NETWORK.registerClientbound(KnowledgeLevelsPayload.TYPE, KnowledgeLevelsPayload.STREAM_CODEC);
+		Services.SERVER_EVENTS.onPlayerJoin(Knowledge::sendLevels);
+		Services.SERVER_EVENTS.onDataPackReloadEnd(server -> {
 			for (ServerPlayer player : server.getPlayerList().getPlayers()) {
 				sendLevels(player);
 			}
 		});
-		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> KnowledgeGate.forget(handler.getPlayer()));
-		ServerTickEvents.END_SERVER_TICK.register(server -> {
+		Services.SERVER_EVENTS.onPlayerLeave(KnowledgeGate::forget);
+		Services.SERVER_EVENTS.onServerTickEnd(server -> {
 			for (ServerPlayer player : server.getPlayerList().getPlayers()) {
 				if ((server.getTickCount() + player.getId()) % SCAN_INTERVAL == 0) {
 					scan(player);
@@ -67,11 +59,11 @@ public final class Knowledge {
 	}
 
 	private static void sendLevels(ServerPlayer player) {
-		ServerPlayNetworking.send(player, new KnowledgeLevelsPayload(KnowledgeLevels.current()));
+		Services.NETWORK.send(player, new KnowledgeLevelsPayload(KnowledgeLevels.current()));
 	}
 
 	public static KnowledgeData data(Player player) {
-		return player.getAttachedOrElse(ATTACHMENT, KnowledgeData.EMPTY);
+		return DATA.get(player);
 	}
 
 	/** The player's knowledge level (works on the client too, via the synced attachment). */
@@ -102,7 +94,7 @@ public final class Knowledge {
 		if (data.has(pattern)) {
 			return false;
 		}
-		player.setAttached(ATTACHMENT, data.with(pattern));
+		DATA.set(player, data.with(pattern));
 		TrimsGaloreTriggers.KNOWLEDGE_COUNT.get().trigger(player, level(player));
 		Map<Item, Identifier> templates = TemplatePatterns.of(player.level().getServer());
 		Component name = player.registryAccess().lookupOrThrow(Registries.TRIM_PATTERN)
@@ -115,7 +107,7 @@ public final class Knowledge {
 	}
 
 	public static void set(ServerPlayer player, KnowledgeData data) {
-		player.setAttached(ATTACHMENT, data);
+		DATA.set(player, data);
 		TrimsGaloreTriggers.KNOWLEDGE_COUNT.get().trigger(player, data.level());
 	}
 

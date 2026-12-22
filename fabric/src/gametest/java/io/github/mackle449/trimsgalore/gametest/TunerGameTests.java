@@ -29,6 +29,7 @@ import io.github.mackle449.trimsgalore.tuner.TunerSettings;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import io.github.mackle449.trimsgalore.platform.Services;
 import java.util.Optional;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
@@ -131,6 +132,17 @@ public class TunerGameTests {
 	private static List<TunerBill.Row> rows(List<Integer> shades, TunerSettings settings, int count) {
 		DustBill bill = DustPricing.price(new DustDesign(shades, settings.style(), settings.glow()), count);
 		return TunerBill.craft(bill, io.github.mackle449.trimsgalore.pricing.DustTuning.current(), settings.style());
+	}
+
+	@GameTest
+	public void menuOpensThroughService(GameTestHelper helper) {
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		BlockPos pos = new BlockPos(1, 1, 1);
+		helper.setBlock(pos, DustTuners.BLOCK.get());
+		BlockPos abs = helper.absolutePos(pos);
+		Services.MENUS.open(player, helper.getLevel().getBlockState(abs).getMenuProvider(helper.getLevel(), abs));
+		helper.assertTrue(player.containerMenu.getType() == DustTuners.MENU.get(), "opened " + player.containerMenu.getType());
+		helper.succeed();
 	}
 
 	@GameTest

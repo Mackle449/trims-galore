@@ -5,6 +5,7 @@ import io.github.mackle449.trimsgalore.journal.Journal;
 import io.github.mackle449.trimsgalore.loot.TrimmedLoot;
 import io.github.mackle449.trimsgalore.grindstone.ShardRules;
 import io.github.mackle449.trimsgalore.knowledge.Knowledge;
+import io.github.mackle449.trimsgalore.platform.Services;
 import io.github.mackle449.trimsgalore.pricing.DustTuning;
 import io.github.mackle449.trimsgalore.pricing.PigmentTable;
 import io.github.mackle449.trimsgalore.item.TrimsGaloreItems;
@@ -14,12 +15,11 @@ import io.github.mackle449.trimsgalore.trim.CoalMaterial;
 import io.github.mackle449.trimsgalore.trim.TrimStyles;
 import io.github.mackle449.trimsgalore.trim.TrimsGaloreComponents;
 import io.github.mackle449.trimsgalore.tuner.DustTuners;
-import net.fabricmc.api.ModInitializer;
 import net.minecraft.resources.Identifier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-public class TrimsGalore implements ModInitializer {
+public class TrimsGalore {
 	public static final String MOD_ID = "trimsgalore";
 	public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
 
@@ -27,14 +27,13 @@ public class TrimsGalore implements ModInitializer {
 		return Identifier.fromNamespaceAndPath(MOD_ID, path);
 	}
 
-	@Override
-	public void onInitialize() {
+	/** Loader-independent initialization; each loader's entrypoint calls it. */
+	public static void init() {
 		io.github.mackle449.trimsgalore.config.TrimsGaloreConfig.load();
-		io.github.mackle449.trimsgalore.config.ConfigFlagCondition.register();
-		net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry.clientboundPlay().register(
+		Services.NETWORK.registerClientbound(
 			io.github.mackle449.trimsgalore.config.ConfigSyncPayload.TYPE, io.github.mackle449.trimsgalore.config.ConfigSyncPayload.STREAM_CODEC);
-		net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents.JOIN.register((handler, sender, server) ->
-			net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(handler.getPlayer(),
+		Services.SERVER_EVENTS.onPlayerJoin(player ->
+			Services.NETWORK.send(player,
 				new io.github.mackle449.trimsgalore.config.ConfigSyncPayload(io.github.mackle449.trimsgalore.config.TrimsGaloreConfig.useObsidian(),
 					io.github.mackle449.trimsgalore.config.TrimsGaloreConfig.requireKnowledge())));
 		TrimsGaloreSounds.register();

@@ -2,6 +2,8 @@ package io.github.mackle449.trimsgalore.journal;
 
 import io.github.mackle449.trimsgalore.TrimsGalore;
 import io.github.mackle449.trimsgalore.item.TrimsGaloreItems;
+import io.github.mackle449.trimsgalore.platform.PlayerData;
+import io.github.mackle449.trimsgalore.platform.Services;
 import io.github.mackle449.trimsgalore.trim.DustComposition;
 import io.github.mackle449.trimsgalore.trim.PaletteSource;
 import io.github.mackle449.trimsgalore.trim.TrimDesign;
@@ -11,11 +13,6 @@ import io.github.mackle449.trimsgalore.trim.TrimsGaloreComponents;
 import io.github.mackle449.trimsgalore.trim.TrimsGaloreTrim;
 import java.util.List;
 import java.util.Optional;
-import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
-import net.fabricmc.fabric.api.attachment.v1.AttachmentSyncPredicate;
-import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
-import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
-import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.Holder;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.component.DataComponents;
@@ -40,10 +37,8 @@ import net.minecraft.world.item.equipment.trim.TrimMaterial;
  * refuses anything else, a full list and an exact duplicate. Designs have their own rename and delete packets.
  */
 public final class Journal {
-	public static final AttachmentType<JournalData> ATTACHMENT = AttachmentRegistry.create(TrimsGalore.id("journal"), builder -> builder
-		.persistent(JournalData.CODEC)
-		.copyOnDeath()
-		.syncWith(JournalData.STREAM_CODEC, AttachmentSyncPredicate.targetOnly()));
+	public static final PlayerData<JournalData> DATA = Services.PLAYER_DATA.create(TrimsGalore.id("journal"),
+		JournalData.CODEC, JournalData.STREAM_CODEC, JournalData.EMPTY);
 
 	public enum Result {
 		SAVED("saved"),
@@ -64,23 +59,20 @@ public final class Journal {
 
 	/** Forces the attachment's registration and registers the packets. */
 	public static void register() {
-		PayloadTypeRegistry.serverboundPlay().register(SaveHeldDustPayload.TYPE, SaveHeldDustPayload.STREAM_CODEC);
-		PayloadTypeRegistry.serverboundPlay().register(RenameJournalEntryPayload.TYPE, RenameJournalEntryPayload.STREAM_CODEC);
-		PayloadTypeRegistry.serverboundPlay().register(DeleteJournalEntryPayload.TYPE, DeleteJournalEntryPayload.STREAM_CODEC);
-		PayloadTypeRegistry.serverboundPlay().register(RenameJournalDesignPayload.TYPE, RenameJournalDesignPayload.STREAM_CODEC);
-		PayloadTypeRegistry.serverboundPlay().register(DeleteJournalDesignPayload.TYPE, DeleteJournalDesignPayload.STREAM_CODEC);
-		ServerPlayNetworking.registerGlobalReceiver(SaveHeldDustPayload.TYPE, (payload, context) -> saveHeld(context.player()));
-		ServerPlayNetworking.registerGlobalReceiver(RenameJournalEntryPayload.TYPE,
-			(payload, context) -> rename(context.player(), payload.index(), payload.name()));
-		ServerPlayNetworking.registerGlobalReceiver(DeleteJournalEntryPayload.TYPE, (payload, context) -> delete(context.player(), payload.index()));
-		ServerPlayNetworking.registerGlobalReceiver(RenameJournalDesignPayload.TYPE,
-			(payload, context) -> renameDesign(context.player(), payload.index(), payload.name()));
-		ServerPlayNetworking.registerGlobalReceiver(DeleteJournalDesignPayload.TYPE,
-			(payload, context) -> deleteDesign(context.player(), payload.index()));
+		Services.NETWORK.registerServerbound(SaveHeldDustPayload.TYPE, SaveHeldDustPayload.STREAM_CODEC,
+			(payload, player) -> saveHeld(player));
+		Services.NETWORK.registerServerbound(RenameJournalEntryPayload.TYPE, RenameJournalEntryPayload.STREAM_CODEC,
+			(payload, player) -> rename(player, payload.index(), payload.name()));
+		Services.NETWORK.registerServerbound(DeleteJournalEntryPayload.TYPE, DeleteJournalEntryPayload.STREAM_CODEC,
+			(payload, player) -> delete(player, payload.index()));
+		Services.NETWORK.registerServerbound(RenameJournalDesignPayload.TYPE, RenameJournalDesignPayload.STREAM_CODEC,
+			(payload, player) -> renameDesign(player, payload.index(), payload.name()));
+		Services.NETWORK.registerServerbound(DeleteJournalDesignPayload.TYPE, DeleteJournalDesignPayload.STREAM_CODEC,
+			(payload, player) -> deleteDesign(player, payload.index()));
 	}
 
 	public static JournalData data(Player player) {
-		return player.getAttachedOrElse(ATTACHMENT, JournalData.EMPTY);
+		return DATA.get(player);
 	}
 
 	/** Saves the look of the dust or trimmed armor in the player's offhand; tells the player (action bar) what happened. */
@@ -99,7 +91,7 @@ public final class Journal {
 		} else if (data.hasLook(read.get())) {
 			result = Result.DUPLICATE;
 		} else {
-			player.setAttached(ATTACHMENT, data.with(read.get()));
+			DATA.set(player, data.with(read.get()));
 			io.github.mackle449.trimsgalore.advancement.TrimsGaloreTriggers.JOURNAL_SAVE.get().trigger(player, "dust");
 			result = Result.SAVED;
 		}
@@ -125,7 +117,7 @@ public final class Journal {
 		} else if (data.hasDesign(named)) {
 			result = Result.DUPLICATE;
 		} else {
-			player.setAttached(ATTACHMENT, data.withDesign(named));
+			DATA.set(player, data.withDesign(named));
 			io.github.mackle449.trimsgalore.advancement.TrimsGaloreTriggers.JOURNAL_SAVE.get().trigger(player, "design");
 			result = Result.SAVED;
 		}
@@ -143,7 +135,7 @@ public final class Journal {
 		if (!data.validDesignIndex(index) || clean.isEmpty()) {
 			return false;
 		}
-		player.setAttached(ATTACHMENT, data.designRenamed(index, clean.get()));
+		DATA.set(player, data.designRenamed(index, clean.get()));
 		return true;
 	}
 
@@ -153,7 +145,7 @@ public final class Journal {
 		if (!data.validDesignIndex(index)) {
 			return false;
 		}
-		player.setAttached(ATTACHMENT, data.withoutDesign(index));
+		DATA.set(player, data.withoutDesign(index));
 		return true;
 	}
 
@@ -164,7 +156,7 @@ public final class Journal {
 		if (!data.validIndex(index) || clean.isEmpty()) {
 			return false;
 		}
-		player.setAttached(ATTACHMENT, data.renamed(index, clean.get()));
+		DATA.set(player, data.renamed(index, clean.get()));
 		return true;
 	}
 
@@ -174,7 +166,7 @@ public final class Journal {
 		if (!data.validIndex(index)) {
 			return false;
 		}
-		player.setAttached(ATTACHMENT, data.without(index));
+		DATA.set(player, data.without(index));
 		return true;
 	}
 
