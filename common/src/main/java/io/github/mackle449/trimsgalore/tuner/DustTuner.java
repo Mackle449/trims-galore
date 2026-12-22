@@ -92,7 +92,7 @@ public final class DustTuner {
 	/** Craft {@code count} tuned dusts of the design into the output slot, paying the server's own bill. */
 	public static Result craft(ServerPlayer player, DustTunerMenu menu, List<Integer> shades, TunerSettings sent, int count) {
 		TunerSettings settings = sent.sanitized();
-		DustTuning tuning = DustTuning.current().withPerCraft(player.level().getGameRules().get(EasierRecipes.RULE));
+		DustTuning tuning = DustTuning.current().withPerCraft(player.level().getGameRules().get(EasierRecipes.RULE.get()));
 		PigmentTable table = PigmentTable.current();
 		Optional<DustDesign> design = design(shades, settings);
 		if (design.isEmpty()) {
@@ -126,7 +126,7 @@ public final class DustTuner {
 	/** Rewrite the dust in the dust slot with the design, paying only for what the design adds. */
 	public static Result modify(ServerPlayer player, DustTunerMenu menu, List<Integer> shades, TunerSettings sent) {
 		TunerSettings settings = sent.sanitized();
-		DustTuning tuning = DustTuning.current().withPerCraft(player.level().getGameRules().get(EasierRecipes.RULE));
+		DustTuning tuning = DustTuning.current().withPerCraft(player.level().getGameRules().get(EasierRecipes.RULE.get()));
 		PigmentTable table = PigmentTable.current();
 		ItemStack dust = menu.getSlotItem(DustTunerMenu.DUST_SLOT);
 		if (!DustTunerMenu.isDust(dust)) {

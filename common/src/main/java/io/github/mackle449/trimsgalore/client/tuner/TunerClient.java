@@ -19,7 +19,7 @@ public final class TunerClient {
 	}
 
 	public static void register() {
-		ClientServices.RENDER.registerMenuScreen(DustTuners.MENU.get(), DustTunerScreen::new);
+		ClientServices.RENDER.registerMenuScreen(DustTuners.MENU, DustTunerScreen::new);
 		ClientServices.NETWORK.registerReceiver(PricingDataPayload.TYPE, payload -> {
 			PigmentTable.setSynced(PigmentTable.of(payload.pigments()));
 			DustTuning.setSynced(payload.tuning().withPerCraft(payload.easierRecipes()));

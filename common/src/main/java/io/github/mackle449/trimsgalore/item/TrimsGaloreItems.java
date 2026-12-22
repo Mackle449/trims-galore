@@ -64,9 +64,9 @@ public final class TrimsGaloreItems {
 	public static void register() {
 		Services.CONTENT.addToCreativeTab(
 			ResourceKey.create(Registries.CREATIVE_MODE_TAB, Identifier.withDefaultNamespace("ingredients")),
-			TRIMMING_DUST.get(), BLANK_TRIM_TEMPLATE.get(), TRIM_SHARDS.get(), STYLISH_GEM.get());
+			List.of(TRIMMING_DUST, BLANK_TRIM_TEMPLATE, TRIM_SHARDS, STYLISH_GEM));
 		Services.CONTENT.addToCreativeTab(
 			ResourceKey.create(Registries.CREATIVE_MODE_TAB, Identifier.withDefaultNamespace("tools_and_utilities")),
-			MORTAR_AND_PESTLE.get(), TRIMMING_JOURNAL.get());
+			List.of(MORTAR_AND_PESTLE, TRIMMING_JOURNAL));
 	}
 }

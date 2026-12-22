@@ -2,6 +2,7 @@ package io.github.mackle449.trimsgalore.platform.fabric;
 
 import io.github.mackle449.trimsgalore.platform.ServerEventHooks;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.gamerule.v1.GameRuleEvents;
@@ -35,7 +36,7 @@ public final class FabricServerEventHooks implements ServerEventHooks {
 	}
 
 	@Override
-	public void onGameRuleChange(GameRule<Boolean> rule, Consumer<MinecraftServer> handler) {
-		GameRuleEvents.changeCallback(rule).register((value, server) -> handler.accept(server));
+	public void onGameRuleChange(Supplier<GameRule<Boolean>> rule, Consumer<MinecraftServer> handler) {
+		GameRuleEvents.changeCallback(rule.get()).register((value, server) -> handler.accept(server));
 	}
 }

@@ -32,14 +32,14 @@ public final class FabricClientRenderHooks implements ClientRenderHooks {
 
 	@Override
 	public <M extends AbstractContainerMenu, U extends Screen & MenuAccess<M>> void registerMenuScreen(
-			MenuType<? extends M> type, ScreenFactory<M, U> factory) {
-		MenuScreens.<M, U>register(type, (menu, inventory, title) -> factory.create(menu, inventory, title));
+			Supplier<? extends MenuType<? extends M>> type, ScreenFactory<M, U> factory) {
+		MenuScreens.<M, U>register(type.get(), (menu, inventory, title) -> factory.create(menu, inventory, title));
 	}
 
 	@Override
 	public <E extends BlockEntity, S extends BlockEntityRenderState> void registerBlockEntityRenderer(
-			BlockEntityType<E> type, BlockEntityRendererProvider<? super E, ? super S> provider) {
-		BlockEntityRendererRegistry.register(type, provider);
+			Supplier<BlockEntityType<E>> type, BlockEntityRendererProvider<? super E, ? super S> provider) {
+		BlockEntityRendererRegistry.register(type.get(), provider);
 	}
 
 	@Override

@@ -38,10 +38,10 @@ public final class TrimsGaloreClient {
 		// Enlarged GUI icons render at their drawn size (vanilla's item atlas would blow up Voided's stars).
 		ClientServices.RENDER.registerPictureInPictureRenderer(ScaledGuiItems.Renderer::new);
 		MortarRenderer.init();
-		ClientServices.RENDER.registerBlockEntityRenderer(Mortars.BLOCK_ENTITY.get(), MortarRenderer::new);
+		ClientServices.RENDER.registerBlockEntityRenderer(Mortars.BLOCK_ENTITY, MortarRenderer::new);
 		// Echoing blooms: client sound listener, local attack input, hits, per-tick pruning (looks only, no packets).
 		EchoingSounds.register();
-		ClientServices.RENDER.registerMenuScreen(TrimmingStations.MENU.get(), TrimmingStationScreen::new);
+		ClientServices.RENDER.registerMenuScreen(TrimmingStations.MENU, TrimmingStationScreen::new);
 		io.github.mackle449.trimsgalore.client.tuner.TunerClient.register();
 		io.github.mackle449.trimsgalore.client.grindstone.GrindstoneHint.register();
 		// The journal is only a view of player data: using the item opens the screen, no menu. Levels come from the server.
