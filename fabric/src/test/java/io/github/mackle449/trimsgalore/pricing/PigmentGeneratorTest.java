@@ -22,7 +22,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * The generator and the staleness check for the vanilla pigment files
- * ({@code src/main/resources/data/<ns>/trimsgalore/pigment/<material>.json}).
+ * ({@code common/src/main/resources/data/<ns>/trimsgalore/pigment/<material>.json}).
  *
  * <p>Regenerate after a Minecraft update (or a change to {@link Oklab}) with
  * {@code TRIMSGALORE_REGEN_PIGMENTS=1 ./gradlew test --tests '*PigmentGeneratorTest'} and commit the files. The numbers
@@ -95,7 +95,7 @@ class PigmentGeneratorTest {
 		for (Identifier material : ALL) {
 			Pigment expected = generate(material);
 			if (regenerate) {
-				Path dir = Path.of("src/main/resources" + resourceDir(material));
+				Path dir = Path.of("../common/src/main/resources" + resourceDir(material));
 				Files.createDirectories(dir);
 				Files.writeString(dir.resolve(material.getPath() + ".json"), format(expected), StandardCharsets.UTF_8);
 				continue; // the classpath copy is only refreshed by the next build

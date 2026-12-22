@@ -40,6 +40,7 @@ Trims Galore runs on the loaders and Minecraft versions players actually use, wi
 - `fabric`: Fabric entrypoints, Fabric service implementations, `client/model` wrappers (Fabric model loading),
   access widener with the same 6 entries (kept in sync with the AT), `fabric.mod.json`, all GameTests, **JUnit**
   (stays here: it needs client classes and client-jar assets on its classpath, which Loom already gives it).
+  Loom source sets are not split (A2e); `CommonModuleRulesTest` (JUnit) checks that common's server code stays client-free.
 - `neoforge`: NeoForge entrypoints, `neoforge.mods.toml`, service implementations, model loading, smoke GameTests.
 - Rule enforced by a build check: nothing under `common` imports `net.fabricmc` or `net.neoforged`.
 
