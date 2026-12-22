@@ -420,6 +420,13 @@ public final class NeoForgeSmokeGameTests {
 		helper.assertTrue(menu.getCarried().is(Items.IRON_CHESTPLATE), "took " + menu.getCarried());
 		int shards = player.getInventory().countItem(TrimsGaloreItems.TRIM_SHARDS.get());
 		helper.assertTrue(shards == 1, "shards " + shards);
+
+		GrindstoneMenu lone = new GrindstoneMenu(1, player.getInventory(), ContainerLevelAccess.create(helper.getLevel(), BlockPos.ZERO));
+		ItemStack template = new ItemStack(Items.COAST_ARMOR_TRIM_SMITHING_TEMPLATE);
+		helper.assertTrue(lone.getSlot(GrindstoneMenu.INPUT_SLOT).mayPlace(template), "template refused (input slot mixin)");
+		lone.getSlot(GrindstoneMenu.INPUT_SLOT).set(template);
+		ItemStack out = lone.getSlot(GrindstoneMenu.RESULT_SLOT).getItem();
+		helper.assertTrue(out.is(TrimsGaloreItems.TRIM_SHARDS.get()) && out.getCount() == 1, "lone template result " + out);
 		helper.succeed();
 	}
 

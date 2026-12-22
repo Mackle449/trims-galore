@@ -123,6 +123,7 @@ class AdvancementDataTest {
 		JsonObject shards = read(RESOURCES.resolve("data/trimsgalore/trimsgalore/shards.json"));
 		assertEquals(1, shards.get("base").getAsInt());
 		assertEquals(1, shards.get("design").getAsInt());
+		assertEquals(1, shards.get("template").getAsInt());
 		assertTrue(!shards.has("style") && !shards.has("glow"), "no style/glow bonus");
 	}
 
