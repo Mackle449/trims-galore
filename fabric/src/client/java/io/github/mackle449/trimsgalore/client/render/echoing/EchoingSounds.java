@@ -1,15 +1,12 @@
 package io.github.mackle449.trimsgalore.client.render.echoing;
 
+import io.github.mackle449.trimsgalore.platform.ClientServices;
 import io.github.mackle449.trimsgalore.client.render.StyleRenderer;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalDouble;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
-import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.resources.sounds.SoundInstance;
@@ -30,7 +27,7 @@ import net.minecraft.world.phys.Vec3;
  * positional sound the client plays and blooms each Echoing wearer within 8 blocks ({@link EchoBlooms#soundStrength}).
  * Footsteps are sound ids ending in {@code .step}; their source is the nearest living entity within 1.5 blocks of the
  * sound, and a crouching source is silent. A wearer's own steps rise from its feet. The local player
- * hitting an entity ({@link AttackEntityCallback}) blooms at 1.3; a hit with a source position ({@link #onDamage}) at 1.15 from the
+ * hitting an entity ((the loader's attack-entity event)) blooms at 1.3; a hit with a source position ({@link #onDamage}) at 1.15 from the
  * struck point. Other players' attacks are not detected (no client signal without a
  * mixin). A client tick prunes the state.
  */
@@ -43,16 +40,15 @@ public final class EchoingSounds implements SoundEventListener {
 
 	/** Registers the sound listener, attack callback, tick pruning and disconnect reset. */
 	public static void register() {
-		ClientLifecycleEvents.CLIENT_STARTED.register(client -> client.getSoundManager().addListener(new EchoingSounds()));
-		// Only an attack that hits an entity (Fabric fires this on the client too); air swings and mining don't bloom.
-		AttackEntityCallback.EVENT.register((player, level, hand, target, hit) -> {
-			if (level.isClientSide() && player == Minecraft.getInstance().player && EchoingTrims.isWearer(player)) {
+		ClientServices.EVENTS.onClientStarted(client -> client.getSoundManager().addListener(new EchoingSounds()));
+		// Only an attack that hits an entity (fires on the client too); air swings and mining don't bloom.
+		ClientServices.EVENTS.onAttackEntity((player, target) -> {
+			if (player.level().isClientSide() && player == Minecraft.getInstance().player && EchoingTrims.isWearer(player)) {
 				EchoingTrims.blooms().attack(player.getId(), StyleRenderer.clientTime());
 			}
-			return InteractionResult.PASS;
 		});
-		ClientTickEvents.END_CLIENT_TICK.register(EchoingTrims::tick);
-		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(() -> EchoingTrims.reset(client)));
+		ClientServices.EVENTS.onClientTickEnd(EchoingTrims::tick);
+		ClientServices.EVENTS.onDisconnect(client -> client.execute(() -> EchoingTrims.reset(client)));
 	}
 
 	/** True if a sound id is a footstep ({@code ...step}, e.g. {@code block.stone.step}, {@code entity.zombie.step}). */

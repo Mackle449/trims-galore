@@ -1,5 +1,6 @@
 package io.github.mackle449.trimsgalore.client.grindstone;
 
+import io.github.mackle449.trimsgalore.platform.ClientServices;
 import io.github.mackle449.trimsgalore.grindstone.Grinding;
 import io.github.mackle449.trimsgalore.grindstone.ShardRules;
 import io.github.mackle449.trimsgalore.trim.PatternSource;
@@ -7,7 +8,6 @@ import io.github.mackle449.trimsgalore.trim.TrimsGaloreComponents;
 import io.github.mackle449.trimsgalore.trim.TrimsGaloreTrim;
 import java.util.ArrayList;
 import java.util.List;
-import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.GrindstoneScreen;
 import net.minecraft.network.chat.Component;
@@ -61,9 +61,9 @@ public final class GrindstoneHint {
 	}
 
 	public static void register() {
-		ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
+		ClientServices.EVENTS.onScreenAfterInit(screen -> {
 			if (screen instanceof GrindstoneScreen grindstone) {
-				ScreenEvents.afterExtract(screen).register((s, g, mouseX, mouseY, delta) -> {
+				ClientServices.EVENTS.afterScreenExtract(screen, (s, g, mouseX, mouseY, delta) -> {
 					GrindstoneMenu menu = grindstone.getMenu();
 					List<Line> lines = lines(menu.getSlot(0).getItem(), menu.getSlot(1).getItem());
 					int left = (s.width - PANEL_W) / 2 + X;

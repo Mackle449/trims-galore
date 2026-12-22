@@ -1,5 +1,6 @@
 package io.github.mackle449.trimsgalore.client.journal;
 
+import io.github.mackle449.trimsgalore.platform.ClientServices;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.google.gson.JsonParser;
 import io.github.mackle449.trimsgalore.TrimsGalore;
@@ -34,7 +35,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
@@ -403,7 +403,7 @@ public class JournalScreen extends Screen {
 
 	/** Same as pressing "Save held dust". */
 	public void pressSave() {
-		ClientPlayNetworking.send(new SaveHeldDustPayload());
+		ClientServices.NETWORK.sendToServer(new SaveHeldDustPayload());
 	}
 
 	private void cancelRename() {
@@ -443,7 +443,7 @@ public class JournalScreen extends Screen {
 			}
 			if (event.key() == 257 || event.key() == 335) { // enter: send
 				String name = nameBox.getValue();
-				ClientPlayNetworking.send(selectedDesign ? new RenameJournalDesignPayload(selected, name) : new RenameJournalEntryPayload(selected, name));
+				ClientServices.NETWORK.sendToServer(selectedDesign ? new RenameJournalDesignPayload(selected, name) : new RenameJournalEntryPayload(selected, name));
 				cancelRename();
 				return true;
 			}
@@ -1120,7 +1120,7 @@ public class JournalScreen extends Screen {
 		link(c, Component.translatable("screen.trimsgalore.journal.rename"), 174, y, this::startRename, false);
 		y += 14;
 		link(c, Component.translatable("screen.trimsgalore.journal.delete"), 174, y, () -> {
-			ClientPlayNetworking.send(new DeleteJournalDesignPayload(index));
+			ClientServices.NETWORK.sendToServer(new DeleteJournalDesignPayload(index));
 			selected = -1;
 			cancelRename();
 		}, false);
@@ -1187,7 +1187,7 @@ public class JournalScreen extends Screen {
 		link(c, Component.translatable("screen.trimsgalore.journal.rename"), 174, y, this::startRename, false);
 		y += 14;
 		link(c, Component.translatable("screen.trimsgalore.journal.delete"), 174, y, () -> {
-			ClientPlayNetworking.send(new DeleteJournalEntryPayload(index));
+			ClientServices.NETWORK.sendToServer(new DeleteJournalEntryPayload(index));
 			selected = -1;
 			cancelRename();
 		}, false);
