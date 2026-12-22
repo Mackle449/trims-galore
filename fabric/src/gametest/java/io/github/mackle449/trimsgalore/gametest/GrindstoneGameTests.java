@@ -1,6 +1,7 @@
 package io.github.mackle449.trimsgalore.gametest;
 
 import io.github.mackle449.trimsgalore.TrimsGalore;
+import io.github.mackle449.trimsgalore.grindstone.ShardRules;
 import io.github.mackle449.trimsgalore.item.TrimsGaloreItems;
 import io.github.mackle449.trimsgalore.trim.Cells;
 import io.github.mackle449.trimsgalore.trim.DustComposition;
@@ -20,11 +21,13 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.inventory.GrindstoneMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
@@ -205,6 +208,117 @@ public class GrindstoneGameTests {
 		helper.assertTrue(result.is(Items.IRON_CHESTPLATE) && result.has(DataComponents.TRIM), "merge changed: " + result);
 		menu.clicked(GrindstoneMenu.RESULT_SLOT, 0, ContainerInput.PICKUP, player);
 		helper.assertTrue(shards(player) == 0, "shards for a merge: " + shards(player));
+		helper.succeed();
+	}
+
+	// ---- lone trim templates ----
+
+	/** A menu filled the way vanilla's click does: only items the slot's mayPlace accepts end up in it. */
+	private static GrindstoneMenu placed(GameTestHelper helper, ServerPlayer player, ItemStack first, ItemStack second) {
+		GrindstoneMenu menu = new GrindstoneMenu(1, player.getInventory(), ContainerLevelAccess.create(helper.getLevel(), BlockPos.ZERO));
+		ItemStack[] items = {first, second};
+		for (int i = 0; i < 2; i++) {
+			if (!items[i].isEmpty()) {
+				helper.assertTrue(menu.getSlot(i).mayPlace(items[i]), "slot " + i + " refused " + items[i]);
+				menu.getSlot(i).set(items[i]);
+			}
+		}
+		return menu;
+	}
+
+	private static ItemStack template(int count) {
+		return new ItemStack(Items.COAST_ARMOR_TRIM_SMITHING_TEMPLATE, count);
+	}
+
+	private static ItemStack written(int count) {
+		ItemStack stack = new ItemStack(TrimsGaloreItems.WRITTEN_TRIM_TEMPLATE.get(), count);
+		stack.set(TrimsGaloreComponents.DESIGN.get(), TrimDesign.of(Cells.empty().with(22, 24, Cells.DRAWN), Cells.empty()));
+		return stack;
+	}
+
+	private static ItemStack resultOf(GrindstoneMenu menu) {
+		return menu.getSlot(GrindstoneMenu.RESULT_SLOT).getItem();
+	}
+
+	private static void assertShards(GameTestHelper helper, ItemStack result, int count) {
+		helper.assertTrue(result.is(TrimsGaloreItems.TRIM_SHARDS.get()) && result.getCount() == count, "expected " + count + " shards, got " + result);
+	}
+
+	@GameTest
+	public void loneTemplateGrindsToOneShardAndIsUsedUp(GameTestHelper helper) {
+		ServerPlayer player = Knows.player(helper, 0);
+		player.setGameMode(GameType.SURVIVAL);
+		player.getAdvancements().reload(helper.getLevel().getServer().getAdvancements());
+		AdvancementHolder essence = helper.getLevel().getServer().getAdvancements().get(TrimsGalore.id("essence"));
+		helper.assertTrue(essence != null && !player.getAdvancements().getOrStartProgress(essence).isDone(), "essence already done");
+		GrindstoneMenu menu = placed(helper, player, template(1), ItemStack.EMPTY);
+		assertShards(helper, resultOf(menu), 1);
+		menu.clicked(GrindstoneMenu.RESULT_SLOT, 0, ContainerInput.PICKUP, player);
+		assertShards(helper, menu.getCarried(), 1);
+		helper.assertTrue(menu.getSlot(0).getItem().isEmpty() && menu.getSlot(1).getItem().isEmpty(), "inputs kept");
+		helper.assertTrue(player.getAdvancements().getOrStartProgress(essence).isDone(), "essence not granted");
+		helper.succeed();
+	}
+
+	@GameTest
+	public void blankGivesOneAndWrittenWithDesignGivesTwo(GameTestHelper helper) {
+		ServerPlayer player = Knows.player(helper, 0);
+		assertShards(helper, resultOf(placed(helper, player, new ItemStack(TrimsGaloreItems.BLANK_TRIM_TEMPLATE.get()), ItemStack.EMPTY)), 1);
+		assertShards(helper, resultOf(placed(helper, player, ItemStack.EMPTY, written(1))), 2);
+		assertShards(helper, resultOf(placed(helper, player, new ItemStack(TrimsGaloreItems.WRITTEN_TRIM_TEMPLATE.get()), ItemStack.EMPTY)), 1);
+		helper.succeed();
+	}
+
+	@GameTest
+	public void stackedTemplatesScaleAndRulesAreRespected(GameTestHelper helper) {
+		ServerPlayer player = Knows.player(helper, 0);
+		assertShards(helper, resultOf(placed(helper, player, template(5), ItemStack.EMPTY)), 5);
+		ShardRules defaults = ShardRules.current();
+		try {
+			ShardRules.setCurrentForTest(new ShardRules(1, 1, 20));
+			helper.assertTrue(resultOf(placed(helper, player, template(4), ItemStack.EMPTY)).isEmpty(), "80 shards must not grind");
+		} finally {
+			ShardRules.setCurrentForTest(defaults);
+		}
+		helper.succeed();
+	}
+
+	@GameTest
+	public void thirtyThreeWrittenTemplatesGrindToNothing(GameTestHelper helper) {
+		ServerPlayer player = Knows.player(helper, 0);
+		helper.assertTrue(resultOf(placed(helper, player, written(33), ItemStack.EMPTY)).isEmpty(), "66 shards must not grind");
+		assertShards(helper, resultOf(placed(helper, player, written(32), ItemStack.EMPTY)), 64);
+		helper.succeed();
+	}
+
+	@GameTest
+	public void twoTemplatesOrATemplateAndAnItemGiveNothing(GameTestHelper helper) {
+		ServerPlayer player = Knows.player(helper, 0);
+		helper.assertTrue(resultOf(placed(helper, player, template(1), template(1))).isEmpty(), "same templates");
+		helper.assertTrue(resultOf(placed(helper, player, template(1), new ItemStack(Items.DUNE_ARMOR_TRIM_SMITHING_TEMPLATE))).isEmpty(), "different templates");
+		helper.assertTrue(resultOf(menu(helper, player, template(1), new ItemStack(Items.DIAMOND_SWORD))).isEmpty(), "template + sword");
+		helper.succeed();
+	}
+
+	@GameTest
+	public void inputSlotsTakeTemplatesButNotNetheriteUpgrade(GameTestHelper helper) {
+		GrindstoneMenu menu = new GrindstoneMenu(1, Knows.player(helper, 0).getInventory(), ContainerLevelAccess.create(helper.getLevel(), BlockPos.ZERO));
+		for (int i = 0; i < 2; i++) {
+			helper.assertTrue(!menu.getSlot(i).mayPlace(new ItemStack(Items.NETHERITE_UPGRADE_SMITHING_TEMPLATE)), "slot " + i + " took the upgrade");
+			helper.assertTrue(menu.getSlot(i).mayPlace(template(1)), "slot " + i + " refused a template");
+		}
+		helper.succeed();
+	}
+
+	@GameTest
+	public void shiftClickingTemplateShardsMovesThemAndTakesNoXp(GameTestHelper helper) {
+		ServerPlayer player = Knows.player(helper, 0);
+		int xp = player.totalExperience;
+		GrindstoneMenu menu = placed(helper, player, template(3), ItemStack.EMPTY);
+		menu.quickMoveStack(player, GrindstoneMenu.RESULT_SLOT);
+		helper.assertTrue(shards(player) == 3, "shards " + shards(player));
+		helper.assertTrue(menu.getSlot(0).getItem().isEmpty() && menu.getSlot(1).getItem().isEmpty(), "inputs kept");
+		helper.assertTrue(player.totalExperience == xp, "xp changed " + xp + " -> " + player.totalExperience);
 		helper.succeed();
 	}
 }

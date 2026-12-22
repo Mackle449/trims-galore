@@ -38,10 +38,22 @@ public final class GrindstoneHint {
 	public record Line(Component text, int color) {
 	}
 
-	/** The lines for these two grindstone inputs; empty unless a lone trimmed piece is in. */
+	/** The lines for these two grindstone inputs; empty unless a lone trimmed piece or trim template is in. */
 	public static List<Line> lines(ItemStack first, ItemStack second) {
-		ItemStack piece = Grinding.loneTrimmedPiece(first, second);
 		List<Line> lines = new ArrayList<>();
+		ItemStack template = Grinding.loneTemplate(first, second);
+		if (!template.isEmpty()) {
+			int shards = ShardRules.synced().templateAmount(template);
+			if (shards > 0) {
+				lines.add(new Line(Component.translatable("screen.trimsgalore.grindstone.template_shards", shards), DARK_GRAY));
+				lines.add(new Line(Component.translatable("screen.trimsgalore.grindstone.template_destroyed"), RED));
+				if (template.has(TrimsGaloreComponents.DESIGN.get())) {
+					lines.add(new Line(Component.translatable("screen.trimsgalore.grindstone.design_lost"), RED));
+				}
+			}
+			return lines;
+		}
+		ItemStack piece = Grinding.loneTrimmedPiece(first, second);
 		if (piece.isEmpty()) {
 			return lines;
 		}

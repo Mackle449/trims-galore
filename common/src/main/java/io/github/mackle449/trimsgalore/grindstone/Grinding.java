@@ -1,12 +1,16 @@
 package io.github.mackle449.trimsgalore.grindstone;
 
+import io.github.mackle449.trimsgalore.TrimsGalore;
 import io.github.mackle449.trimsgalore.item.TrimsGaloreItems;
 import io.github.mackle449.trimsgalore.trim.TrimsGaloreComponents;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.tags.EnchantmentTags;
+import net.minecraft.tags.TagKey;
 import net.minecraft.util.Prediction;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 
@@ -18,6 +22,9 @@ import net.minecraft.world.item.enchantment.EnchantmentHelper;
  * trim kept, no shards), the second strips the trim. Merging two pieces is untouched, so a merged result keeps its trim.
  */
 public final class Grinding {
+	/** Every trim template (vanilla, blank, written). */
+	public static final TagKey<Item> TEMPLATES = TagKey.create(Registries.ITEM, TrimsGalore.id("any_trim_templates"));
+
 	private Grinding() {
 	}
 
@@ -28,6 +35,19 @@ public final class Grinding {
 		}
 		ItemStack only = first.isEmpty() ? second : first;
 		return only.getCount() == 1 ? only : ItemStack.EMPTY;
+	}
+
+	/** The stack in the one filled input slot (any count) if it is a trim template, else empty. */
+	public static ItemStack loneTemplate(ItemStack first, ItemStack second) {
+		if (first.isEmpty() == second.isEmpty()) {
+			return ItemStack.EMPTY;
+		}
+		ItemStack only = first.isEmpty() ? second : first;
+		return only.is(TEMPLATES) ? only : ItemStack.EMPTY;
+	}
+
+	private static boolean bothTemplates(ItemStack first, ItemStack second) {
+		return first.is(TEMPLATES) && second.is(TEMPLATES);
 	}
 
 	private static boolean trimmed(ItemStack stack) {
@@ -60,6 +80,14 @@ public final class Grinding {
 	 * trim, in which case it is the vanilla result (a curse-only piece's copy) or a plain copy, with the trim removed.
 	 */
 	public static ItemStack result(ItemStack vanilla, ItemStack first, ItemStack second) {
+		ItemStack template = loneTemplate(first, second);
+		if (!template.isEmpty()) {
+			int shards = ShardRules.current().templateAmount(template);
+			return shards == 0 ? ItemStack.EMPTY : new ItemStack(TrimsGaloreItems.TRIM_SHARDS.get(), shards);
+		}
+		if (bothTemplates(first, second)) {
+			return ItemStack.EMPTY;
+		}
 		ItemStack piece = strippedPiece(first, second);
 		if (piece.isEmpty()) {
 			return vanilla;
@@ -70,8 +98,16 @@ public final class Grinding {
 		return out;
 	}
 
-	/** Gives the shards for the grindstone's current inputs (call before they are cleared); a no-op unless a trim is stripped. */
+	/**
+	 * Gives the shards for the grindstone's current inputs (call before they are cleared); a no-op unless a trim is
+	 * stripped. A lone template that grinds to shards only triggers the advancement: the result item is the shards.
+	 */
 	public static void giveShards(Player player, Container inputs) {
+		ItemStack template = loneTemplate(inputs.getItem(0), inputs.getItem(1));
+		if (!template.isEmpty() && ShardRules.current().templateAmount(template) > 0
+			&& player instanceof net.minecraft.server.level.ServerPlayer sp) {
+			io.github.mackle449.trimsgalore.advancement.TrimsGaloreTriggers.GRIND_TRIM.get().trigger(sp);
+		}
 		int amount = ShardRules.current().amount(strippedPiece(inputs.getItem(0), inputs.getItem(1)));
 		if (amount > 0 && player instanceof net.minecraft.server.level.ServerPlayer sp) {
 			io.github.mackle449.trimsgalore.advancement.TrimsGaloreTriggers.GRIND_TRIM.get().trigger(sp);

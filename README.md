@@ -22,7 +22,7 @@ Armor trims in any color, with animated styles and patterns you draw yourself. A
 - **Stylish Gems.** Try grinding one with a style's ingredient. You might be surprised.
 - **Dust Tuner.** Set all eight shades of a palette yourself and adjust how each style moves.
 - **Trimming Station.** Draw your own trim pattern for each armor piece, with a live 3D preview.
-- **Take trims off.** A grindstone strips a trim and gives back Trim Shards, used for gems, templates and the station.
+- **Take trims off.** A grindstone strips a trim and gives back Trim Shards, used for gems, templates and the station. A lone trim template ground the same way breaks into one trim shard, two if it carried a custom design.
 - **Coal and charcoal** work as trim materials.
 
 ## Getting started
