@@ -1,6 +1,6 @@
 package io.github.mackle449.trimsgalore.client.compat.jei;
 
-import java.util.List;
+import io.github.mackle449.trimsgalore.client.compat.viewer.ViewerRecipes.Shown;
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
 import mezz.jei.api.gui.drawable.IDrawable;
 import mezz.jei.api.gui.ingredient.IRecipeSlotsView;
@@ -14,11 +14,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ItemLike;
 
 /** Every category's layout: the input slots (three to a row), an arrow, one result. */
-final class JeiCategory implements IRecipeCategory<JeiCategory.Shown> {
-	/** One recipe on screen; each input slot cycles through its stacks. */
-	record Shown(List<List<ItemStack>> inputs, ItemStack output) {
-	}
-
+final class JeiCategory implements IRecipeCategory<Shown> {
 	private static final int SLOT = 18;
 	private static final int WIDTH = 116;
 

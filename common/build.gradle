@@ -33,7 +33,22 @@ repositories {
 	}
 }
 
+repositories {
+	exclusiveContent {
+		forRepository {
+			maven {
+				name = "Modrinth"
+				url = "https://api.modrinth.com/maven"
+			}
+		}
+		filter { includeGroup "maven.modrinth" }
+	}
+}
+
 dependencies {
+	compileOnly "maven.modrinth:nfn13YXA:${rei_neoforge}"
+	compileOnly "maven.modrinth:9s6osm5g:${cloth_config_neoforge}"
+	compileOnly "maven.modrinth:lhGA9TYQ:${architectury_neoforge}"
 	// Compile only: each loader provides Mixin at runtime.
 	compileOnly "mezz.jei:jei-26.3-common-api:${jei_version}"
 	compileOnly "org.spongepowered:mixin:${mixin_version}"

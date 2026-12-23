@@ -1,4 +1,4 @@
-package io.github.mackle449.trimsgalore.client.compat.jei;
+package io.github.mackle449.trimsgalore.client.compat.viewer;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -24,7 +24,7 @@ import net.minecraft.world.item.crafting.Ingredient;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-class JeiRecipesTest {
+class ViewerRecipesTest {
 	private static List<Holder<TrimStyle>> styles;
 
 	@BeforeAll
@@ -47,21 +47,21 @@ class JeiRecipesTest {
 
 	@Test
 	void listsFromTheRules() {
-		assertEquals(1, JeiRecipes.grinding(pigments()).size());
-		assertEquals(3, JeiRecipes.styling(pigments(), styles).size()); // two styles + glow ink sac
-		assertEquals(1, JeiRecipes.special(styles).size()); // only the special style
+		assertEquals(1, ViewerRecipes.grinding(pigments()).size());
+		assertEquals(3, ViewerRecipes.styling(pigments(), styles).size()); // two styles + glow ink sac
+		assertEquals(1, ViewerRecipes.special(styles).size()); // only the special style
 	}
 
 	@Test
 	void designAddsAShard() {
-		assertEquals(List.of(1, 2, 1), JeiRecipes.shards(new ShardRules(1, 1, 1)).stream().map(JeiRecipes.Shards::count).toList());
+		assertEquals(List.of(1, 2, 1), ViewerRecipes.shards(new ShardRules(1, 1, 1)).stream().map(ViewerRecipes.Shards::count).toList());
 	}
 
 	@Test
 	void emptyWithEmptyTables() {
-		assertTrue(JeiRecipes.grinding(PigmentTable.EMPTY).isEmpty());
-		assertTrue(JeiRecipes.styling(PigmentTable.EMPTY, styles).isEmpty());
-		assertTrue(JeiRecipes.special(List.of()).isEmpty());
-		assertTrue(JeiRecipes.shards(new ShardRules(0, 0, 0)).isEmpty());
+		assertTrue(ViewerRecipes.grinding(PigmentTable.EMPTY).isEmpty());
+		assertTrue(ViewerRecipes.styling(PigmentTable.EMPTY, styles).isEmpty());
+		assertTrue(ViewerRecipes.special(List.of()).isEmpty());
+		assertTrue(ViewerRecipes.shards(new ShardRules(0, 0, 0)).isEmpty());
 	}
 }
