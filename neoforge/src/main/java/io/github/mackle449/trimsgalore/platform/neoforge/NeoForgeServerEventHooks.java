@@ -18,7 +18,12 @@ public final class NeoForgeServerEventHooks implements ServerEventHooks {
 
 	@Override
 	public void onPlayerJoin(Consumer<ServerPlayer> handler) {
-		NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedInEvent event) -> handler.accept((ServerPlayer) event.getEntity()));
+		// Not PlayerLoggedInEvent: that fires after the recipes are sent, and JEI starts on those, before our tables arrive.
+		NeoForge.EVENT_BUS.addListener((OnDatapackSyncEvent event) -> {
+			if (event.getPlayer() != null) {
+				handler.accept(event.getPlayer());
+			}
+		});
 	}
 
 	@Override

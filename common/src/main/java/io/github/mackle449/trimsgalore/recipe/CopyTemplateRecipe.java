@@ -23,13 +23,15 @@ import net.minecraft.world.level.Level;
  * a component). Everything in the grid is used up, so a copy nets one more template.
  */
 public class CopyTemplateRecipe extends CustomRecipe {
-	public static final MapCodec<CopyTemplateRecipe> MAP_CODEC = MapCodec.unit(CopyTemplateRecipe::new);
+	// One instance: StreamCodec.unit refuses any other when recipes are synced (NeoForge with JEI).
+	private static final CopyTemplateRecipe INSTANCE = new CopyTemplateRecipe();
+	public static final MapCodec<CopyTemplateRecipe> MAP_CODEC = MapCodec.unit(INSTANCE);
 	public static final StreamCodec<RegistryFriendlyByteBuf, CopyTemplateRecipe> STREAM_CODEC =
-		StreamCodec.unit(new CopyTemplateRecipe());
+		StreamCodec.unit(INSTANCE);
 	public static final RecipeSerializer<CopyTemplateRecipe> SERIALIZER = new RecipeSerializer<>(MAP_CODEC, STREAM_CODEC);
 
-	private static final int TEMPLATE_SLOT = 1;
-	private static final int OBSIDIAN_SLOT = 4;
+	public static final int TEMPLATE_SLOT = 1;
+	public static final int OBSIDIAN_SLOT = 4;
 
 	private static boolean isCopyable(ItemStack stack) {
 		return stack.is(TrimsGaloreItems.BLANK_TRIM_TEMPLATE.get())

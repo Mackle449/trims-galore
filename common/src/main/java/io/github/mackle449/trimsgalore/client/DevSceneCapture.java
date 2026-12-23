@@ -10,7 +10,9 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
 import net.minecraft.client.Minecraft;
@@ -46,9 +48,12 @@ public final class DevSceneCapture {
 	private record Step(int delay, Consumer<Minecraft> action) {
 	}
 
+	/** Extra shots after the scene's, by file name: each action opens a screen. Filled by optional integrations (JEI). */
+	public static final Map<String, Consumer<Minecraft>> EXTRA_SHOTS = new LinkedHashMap<>();
+
 	private final Path dir;
 	private final boolean shaders;
-	private final List<Step> steps;
+	private final List<Step> steps = new ArrayList<>();
 	private String failure;
 	private final AtomicInteger writing = new AtomicInteger();
 	private boolean worldRequested;
@@ -59,7 +64,6 @@ public final class DevSceneCapture {
 	private DevSceneCapture(Path dir, Path pack) {
 		this.dir = dir;
 		this.shaders = pack != null;
-		List<Step> steps = new ArrayList<>();
 		if (shaders) {
 			steps.add(new Step(20, mc -> installPack(mc, pack)));
 			steps.add(new Step(200, this::checkPack));
@@ -92,7 +96,6 @@ public final class DevSceneCapture {
 				new Step(5, mc -> pose(mc, "spectator", 16.5, 0, DevSceneCommand.STANDS_Z + 2.5, 180, 10)),
 				new Step(SETTLE, mc -> shot(mc, "night_voided_close.png"))));
 		}
-		this.steps = List.copyOf(steps);
 	}
 
 	/** Registers the capture when {@code trimsgalore.sceneShots} is set. */
@@ -113,6 +116,13 @@ public final class DevSceneCapture {
 				openWorld(mc);
 			}
 			return;
+		}
+		if (step == steps.size() && !EXTRA_SHOTS.isEmpty()) {
+			EXTRA_SHOTS.forEach((name, open) -> {
+				steps.add(new Step(5, open));
+				steps.add(new Step(SETTLE, client -> shot(client, name)));
+			});
+			EXTRA_SHOTS.clear();
 		}
 		if (step == steps.size()) {
 			if (writing.get() == 0) {

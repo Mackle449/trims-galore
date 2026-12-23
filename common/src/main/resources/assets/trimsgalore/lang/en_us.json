@@ -1,4 +1,13 @@
 {
+	"jei.trimsgalore.mortar_grinding": "Mortar Grinding",
+	"jei.trimsgalore.mortar_styling": "Mortar Styling",
+	"jei.trimsgalore.mortar_special": "Special Dust",
+	"jei.trimsgalore.grindstone_shards": "Trim Shards",
+	"jei.trimsgalore.dust_trimming": "Dust Trimming",
+	"jei.trimsgalore.design_trimming": "Design Trimming",
+	"jei.trimsgalore.template_copy": "Template Copying",
+	"jei.trimsgalore.info.dust_tuner": "Set each of the eight shades of a trim, then craft dust in exactly those colors. It shows the materials to pay and also takes one stylish gem. Load a tuned dust to change it.",
+	"jei.trimsgalore.info.trimming_dust": "Grind trim materials in a mortar to make dust, and add an additive for a style. Use it at the smithing table as the trim material, or make your own colors at the Dust Tuner.",
 	"gamerule.trimsgalore.easier_recipes": "Easier Recipes",
 	"gamerule.trimsgalore.easier_recipes.description": "1 material, additive and gem per tuner craft or mortar bowl",
 	"trimsgalore.name": "Trims Galore",

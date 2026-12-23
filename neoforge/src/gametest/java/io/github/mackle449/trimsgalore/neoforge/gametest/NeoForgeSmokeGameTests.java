@@ -99,6 +99,9 @@ import net.minecraft.world.level.storage.LevelResource;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.RegisterGameTestsEvent;
@@ -432,7 +435,17 @@ public final class NeoForgeSmokeGameTests {
 
 	/** Joining sends the config sync payload (onPlayerJoin -> NETWORK.send), captured on the mock player's channel. */
 	public static void joinConfigSync(GameTestHelper helper) {
+		// Recipe viewers start on the recipe packet, so our tables must be out before the login event that follows it.
+		List<Object> beforeLogin = new ArrayList<>();
+		Consumer<PlayerEvent.PlayerLoggedInEvent> snapshot = event -> beforeLogin.addAll(
+			((EmbeddedChannel) ((ServerPlayer) event.getEntity()).connection.getConnection().channel()).outboundMessages());
+		NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, snapshot);
 		ServerPlayer player = mockPlayer(helper);
+		NeoForge.EVENT_BUS.unregister(snapshot);
+		for (Class<?> type : List.of(PricingDataPayload.class, ShardRulesPayload.class)) {
+			helper.assertTrue(beforeLogin.stream().anyMatch(message -> message instanceof ClientboundCustomPayloadPacket(CustomPacketPayload payload)
+				&& type.isInstance(payload)), type.getSimpleName() + " not sent before the login event");
+		}
 		EmbeddedChannel channel = (EmbeddedChannel) player.connection.getConnection().channel();
 		ConfigSyncPayload expected = new ConfigSyncPayload(TrimsGaloreConfig.useObsidian(), TrimsGaloreConfig.requireKnowledge());
 		boolean sent = channel.outboundMessages().stream().anyMatch(message ->
