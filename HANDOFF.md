@@ -1,14 +1,12 @@
 # Handoff
 _Updated: 2026-12-22 - at most 45 lines; update in place, don't append._
-
 ## Goal right now
 Compat (`docs/plans/compat.md` K1-K9), then 1.21.1 NeoForge + Fabric (`multiloader-backports.md` B), then 26.4, then 1.20.1. User 2026-12-22: work
 autonomously; don't ask the user to merge (merging worker PRs is blocked by the permission classifier, so leave PRs
 open and stack). Open PRs: #193 K1 dust on any pattern (merge first), #194 K2 modded pigments, #195 K9a `-Pcompat`
 run + baseline, #196 K6 config screen (Fabric shot OK; NeoForge shot owed: its runClient hung twice at 'Loaded 1897 advancements', cause unknown, take it when no other client runs), #198 K8 LDL on NeoForge (same data file, `-Pldl` on both loaders), #199 Voided star blend (shots OK by coordinator; user look owed: click/drag on the background row, shader pack), #200 K10 config options (stacked on #196; both shots OK; options 1-2, modded patterns/materials, wait for K1/K2), #197 workers -> claude-sonnet-5-6 (pass `--model
-claude-sonnet-5-6` until merged). Running workers (PC rebooted 22:05, all resumed; user OK'd all three): compat-k5 (JEI: code done, shots + PR left), compat-k7 (Jade + WTHIT). Workers may open game windows (user 2026-12-22), one at a time via the lock dir `<git dir>/lean/client.lock` (stale after a crash: rmdir). Finished workers' workspaces are removed once their PR is checked (user 2026-12-22); logs kept in `<git dir>/lean/kept/`. Dispatch gotcha: state `start_unknown` = brief typed, not sent; fix with `orca terminal send --terminal <t> --enter`.
+claude-sonnet-5-6` until merged). #201 K7 Jade + WTHIT, #202 K5 JEI (also fixes 2 NeoForge bugs: CopyTemplateRecipe sync disconnect, tables sent too late on join); both reviewed OK, coordinator is taking the owed shots (NeoForge JEI x3, WTHIT). No workers running. Workers may open game windows (user 2026-12-22), one at a time via the lock dir `<git dir>/lean/client.lock` (stale after a crash: rmdir). Finished workers' workspaces are removed once their PR is checked (user 2026-12-22); logs kept in `<git dir>/lean/kept/`. Dispatch gotcha: state `start_unknown` = brief typed, not sent; fix with `orca terminal send --terminal <t> --enter`.
 Then K4, REI, K9b, then 1.21.1. K3 (elytra/shield trims, render spike first) moved AFTER 1.21.1 (user 2026-12-22). Max 2 workers.
-
 ## Decisions for this phase (and why)
 - 2026-12-22 (user): Dust Tuner prices/bills/slots use vanilla materials only (minecraft + trimsgalore:coal,
   `PigmentTable.isPricingMaterial`); modded pigments only color mortar dust. Config options picked (K10): moddedPatternsTakeDust,
@@ -25,7 +23,7 @@ Then K4, REI, K9b, then 1.21.1. K3 (elytra/shield trims, render spike first) mov
 - 2026-11-24 review (user): 1 shard per grind (+1 design); gem = 2 diamonds + 2 shards; mortar stone + cobble/
   blackstone; gating levels kept (playtesters use /trimsgalore knowledge set); all styles one group at 6 (#114). Advancements (2026-11-23): per special style, wear a full 4-piece set; hidden capstone for all seven.
 ## Done (newest first; details in git log and `docs/claude/architecture.md`)
-- 2026-12-22 PRs #193-#200 opened (see Goal). K9a baseline: no crashes/mixin conflicts with ~80 mods; 4th stand color shift likely the scene picking dust by material index.
+- 2026-12-22 PRs #193-#202 opened (see Goal). K9a baseline: no crashes/mixin conflicts with ~80 mods; 4th stand color shift likely the scene picking dust by material index.
 - 2026-12-22 #188-#192: A3d shaders on NeoForge (user OK'd), grindstone template -> shards (user OK'd), NeoForge tuner preview fix, compat plan K1-K9. a3d-match/neoforge/tuner.png is still the old no-trim shot. EMI: no 26.3 build.
 - 2026-12-21/22 #175-#187: A1-A3 multiloader (`common/`, `fabric/`, `neoforge/`), save carry-over. Baselines: JUnit 499, GameTests Fabric 176, NeoForge 13.
 - 2026-12-22 Comments read (CurseForge + 4 reels; context only, user wants no replies/drafts): top ask by far NeoForge 1.21.1, then 26.4, 1.20.1, Bedrock, datapack/server plugin; many can't find it on Modrinth (pending approval). Ideas: client-side-only version (user floated it), holographic style (user likes it).
@@ -38,7 +36,7 @@ M. A4 release 0.2.0+26.3 (jar renames) ON HOLD (user 2026-12-22: no full release
 S. Stretch: dyeables, template icon, Gateway align.
 ## Gotchas / don'ts
 - Paths: everything is under fabric/ now (fabric/src, fabric/build/libs, fabric/run). Workers stopping runClient must kill only their own PID, never all java.exe.
-- NeoForge hooks register only inside the `@Mod` constructor (`NeoForgeBus.MOD` is null after). Flaky: `PlaytestPacksGameTests.shaderLabBuilds`. Dev clients hang/OOM when two run: one at a time.
+- NeoForge hooks register only inside the `@Mod` constructor (`NeoForgeBus.MOD` is null after). Flaky: `PlaytestPacksGameTests.shaderLabBuilds`. Dev clients hang/OOM when two run: one at a time. Before `-PsceneShots` delete `<loader>/run/saves/a3b-scene`: reopening it seems to hang the client (likely the K6 hang too; unconfirmed).
 - EGM spec reviews: ~25-30% of major findings are real; keep them.
 - New server GameTest classes must be listed in fabric/src/gametest/resources/fabric.mod.json or they silently don't run. Sodium breaks waitForChunksRender.
 - See `docs/claude/architecture.md` (data, wire ids, mixins, tests; <= 80 lines). Client GameTest screenshots live
