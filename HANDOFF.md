@@ -2,7 +2,7 @@
 _Updated: 2026-12-22 - at most 45 lines; update in place, don't append._
 
 ## Goal right now
-Compat (`docs/plans/compat.md` K1-K9), then 26.4, then backports (`multiloader-backports.md`). User 2026-12-22: work
+Compat (`docs/plans/compat.md` K1-K9), then 1.21.1 NeoForge + Fabric (`multiloader-backports.md` B), then 26.4, then 1.20.1. User 2026-12-22: work
 autonomously; don't ask the user to merge (merging worker PRs is blocked by the permission classifier, so leave PRs
 open and stack). Open PRs: #193 K1 dust on any pattern (merge first), #194 K2 modded pigments, #195 K9a `-Pcompat`
 run + baseline, #196 K6 config screen (Fabric shot OK; NeoForge shot owed: its runClient hung twice at 'Loaded 1897 advancements', cause unknown, take it when no other client runs), #198 K8 LDL on NeoForge (same data file, `-Pldl` on both loaders), #199 Voided star blend (shots OK by coordinator; user look owed: click/drag on the background row, shader pack), #200 K10 config options (stacked on #196; both shots OK; options 1-2, modded patterns/materials, wait for K1/K2), #197 workers -> claude-sonnet-5-6 (pass `--model
@@ -14,7 +14,7 @@ Then K3 (elytra/shield trims, render spike first), K4, REI, K9b. Max 2 workers.
   `PigmentTable.isPricingMaterial`); modded pigments only color mortar dust. Config options picked (K10): moddedPatternsTakeDust,
   moddedMaterialsInDust, allowGlow, grindstoneStripsTrims, per-effect client toggles, shaderGlowStrength, trimItemIcons.
 - Ports (user, 2026-12-21; players asked): template split (no Architectury dependency), FULL parity on every version,
-  NeoForge 26.3 -> 1.21.1 (NeoForge+Fabric) -> 1.20.1 (Forge+Fabric) planned now; 26.4 waits. Bedrock: not possible (said publicly).
+  NeoForge 26.3 -> 1.21.1 (NeoForge+Fabric) -> 1.20.1 (Forge+Fabric) ; 1.21.1 goes BEFORE 26.4 (user 2026-12-22: top player ask). Bedrock: not possible (said publicly).
   Unmatched effect on a version = ship with that effect off, fixed later; knowledge/journal carry over between loaders (both user).
 - Money (user, 2026-12-21): CurseForge Rewards joined (user still enables 2FA); Modrinth payouts at first withdraw; Ko-fi LATER.
 - Dust tuner (`dust-tuner.md`): discuss before mocking. Rule: standard = tuner defaults; workbench = game's exact math (pinned JUnit). Tune armor DROPPED (#91).
@@ -30,11 +30,11 @@ Then K3 (elytra/shield trims, render spike first), K4, REI, K9b. Max 2 workers.
 - 2026-12-21/22 #175-#187: A1-A3 multiloader (`common/`, `fabric/`, `neoforge/`), save carry-over. Baselines: JUnit 499, GameTests Fabric 176, NeoForge 13.
 - 2026-12-22 Comments read (CurseForge + 4 reels; context only, user wants no replies/drafts): top ask by far NeoForge 1.21.1, then 26.4, 1.20.1, Bedrock, datapack/server plugin; many can't find it on Modrinth (pending approval). Ideas: client-side-only version (user floated it), holographic style (user likes it).
 - 2026-12-21 Analytics: Instagram is the big platform (Mortar 32K, Glow 5.9K); top asks = older versions/loaders, Bedrock. Reddit post drafted (trailer/outreach/reddit-posts.md, user posts); creator pitches drafted in chat (AsianHalfSquat, demonjoeTV, Lupin, Rekrap; EnderVerse after backports).
-## Next (user 2026-12-22: order A3d, A4, compat, 26.4, backports; everything else cleared but these)
+## Next (user 2026-12-22: order compat, 1.21.1, 26.4, 1.20.1; everything else cleared but these)
 M. A4 release 0.2.0+26.3 (jar renames) ON HOLD (user 2026-12-22: no full release for a while). NEXT: compat
    (`docs/plans/compat.md`: content + armor mods; modded material palettes = k-means 8 colors from the item texture by
    brightness, server reads mod jars; build in trimmable shields, any equipment via tag, procedural per-pattern icon
-   overlays (else drop); no stacked trims/rainbow). Then 26.4 (26.3 and 26.4 both supported), then backports.
+   overlays (else drop); no stacked trims/rainbow). Then 1.21.1, 26.4 (26.3 and 26.4 both supported), 1.20.1.
 S. Stretch: dyeables, template icon, Gateway align.
 ## Gotchas / don'ts
 - Paths: everything is under fabric/ now (fabric/src, fabric/build/libs, fabric/run). Workers stopping runClient must kill only their own PID, never all java.exe.

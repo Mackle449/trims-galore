@@ -109,7 +109,7 @@ on `main` and is ported to `mc/1.21.1` and `mc/1.20.1` like any feature. Status 
 architecture.md, untested with real mods): plain modded trims stay `minecraft:trim` and render as vanilla; dust
 needs a per-pattern recipe and a pigment file per material, so modded ones are left out.
 
-Decided (user, 2026-12-22): runs after A4, before the 26.4 port; scope = content mods (1-4), armor mods (5-7) and
+Decided (user, 2026-12-22): runs after A4, before the 1.21.1 backport (which now comes before 26.4); scope = content mods (1-4), armor mods (5-7) and
 whatever else they need; loot stays vanilla-only by default (4: packs opt in via the tags). Pigment fallback (2), user
 2026-12-22: from the material item's textures, k-means to 8 colors, ordered by brightness (All The Trims
 lives on as Trimica: client-side, HSB grouping, any item a material). Also (user 2026-12-22): build Trimica's features into
