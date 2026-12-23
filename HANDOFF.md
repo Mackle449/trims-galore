@@ -5,9 +5,9 @@ _Updated: 2026-12-22 - at most 45 lines; update in place, don't append._
 Compat (`docs/plans/compat.md` K1-K9), then 26.4, then backports (`multiloader-backports.md`). User 2026-12-22: work
 autonomously; don't ask the user to merge (merging worker PRs is blocked by the permission classifier, so leave PRs
 open and stack). Open PRs: #193 K1 dust on any pattern (merge first), #194 K2 modded pigments, #195 K9a `-Pcompat`
-run + baseline, #196 K6 config screen (Fabric shot OK; NeoForge shot owed: its runClient hung twice at 'Loaded 1897 advancements', cause unknown, take it when no other client runs), #197 workers -> claude-sonnet-5-6 (pass `--model
-claude-sonnet-5-6` until merged). Running workers: compat-k5 (JEI; restarted 21:00 on Sonnet 5.6, first start never got its brief), compat-k8. Undispatched specs (reviewed) in `<git dir>/lean/specs/`: compat-k10 (config options; base
-on `origin/Mackle449/compat-k6`, dispatch after K6 lands), compat-k7 (Jade/WTHIT).
+run + baseline, #196 K6 config screen (Fabric shot OK; NeoForge shot owed: its runClient hung twice at 'Loaded 1897 advancements', cause unknown, take it when no other client runs), #198 K8 LDL on NeoForge (same data file, `-Pldl` on both loaders), #197 workers -> claude-sonnet-5-6 (pass `--model
+claude-sonnet-5-6` until merged). Running workers: compat-k5 (JEI; restarted 21:00 on Sonnet 5.6, first start never got its brief), compat-k7. Dispatch gotcha: state `start_unknown` = brief typed, not sent; fix with `orca terminal send --terminal <t> --enter`. Undispatched specs (reviewed) in `<git dir>/lean/specs/`: compat-k10 (config options; base
+on `origin/Mackle449/compat-k6`, dispatch after K6 lands).
 Then K3 (elytra/shield trims, render spike first), K4, REI, K9b. Max 2 workers.
 
 ## Decisions for this phase (and why)
