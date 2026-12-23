@@ -442,6 +442,20 @@ public class TwinklingClientGameTest implements FabricClientGameTest {
 		return out;
 	}
 
+	/** True if one of the 8 pixels around {@code i} (of a region {@code width} wide) is on the trim. */
+	private static boolean besideTrim(boolean[] mask, int width, int i) {
+		int x = i % width;
+		for (int row = i / width - 1; row <= i / width + 1; row++) {
+			for (int col = Math.max(0, x - 1); col <= Math.min(width - 1, x + 1); col++) {
+				int at = row * width + col;
+				if (at >= 0 && at < mask.length && mask[at]) {
+					return true;
+				}
+			}
+		}
+		return false;
+	}
+
 	private static long count(boolean[] mask) {
 		long n = 0;
 		for (boolean b : mask) {
@@ -452,7 +466,10 @@ public class TwinklingClientGameTest implements FabricClientGameTest {
 		return n;
 	}
 
-	/** {@code styled} may differ from {@code plain} only on {@code trimMask} pixels, and must differ on some. */
+	/**
+	 * {@code styled} may differ from {@code plain} only on {@code trimMask} pixels or right beside one (an edge pixel the
+	 * mask's two shots happen to agree on), and must differ on some.
+	 */
 	private void requireOnlyOnTrim(String what, int[] r, boolean[] trimMask, PixelImage plain, PixelImage styled) {
 		boolean[] changed = differing(r, plain, styled);
 		long inside = 0;
@@ -461,7 +478,7 @@ public class TwinklingClientGameTest implements FabricClientGameTest {
 			if (changed[i]) {
 				if (trimMask[i]) {
 					inside++;
-				} else {
+				} else if (!besideTrim(trimMask, r[2], i)) {
 					outside++;
 				}
 			}

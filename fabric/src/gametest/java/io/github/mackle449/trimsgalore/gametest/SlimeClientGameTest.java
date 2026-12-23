@@ -46,7 +46,7 @@ import net.minecraft.world.level.block.Blocks;
 
 /**
  * Slime ({@code trimsgalore:slime}, scrolling body gradient) and special rainbow Pulsing: worn slime, colored and
- * special, differs between two times, the helmet and the boots show different shades at the same moment, an item
+ * special, differs between two times, the helmet and the chest show different shades at the same moment, an item
  * frame shows it on armor and dust; special pulsing shows two hues 40 ticks apart. Screenshots go to
  * {@code slime-screenshots/}. Local only, like the other client GameTests.
  */
@@ -117,7 +117,7 @@ public class SlimeClientGameTest implements FabricClientGameTest {
 			}
 		});
 
-		// ---- worn: slime, colored and special (a full set, so helmet and boots are both there) ----
+		// ---- worn: slime, colored and special (a full set) ----
 		StyleRenderer.overrideClock(10.0);
 		PixelImage untrimmed = wornShot(context, world, dir, "worn_untrimmed_night", stack -> stack);
 		int[] stand = {untrimmed.width() * 38 / 100, untrimmed.height() * 20 / 100, untrimmed.width() * 24 / 100, untrimmed.height() * 62 / 100};
@@ -140,19 +140,20 @@ public class SlimeClientGameTest implements FabricClientGameTest {
 		requireDiffers("worn: special slime t=10 vs t=50", stand, rainbow10, rainbow50);
 		requireDiffers("worn: special vs colored slime t=10", stand, rainbow10, green10);
 
-		// Helmet (top of the stand) and boots (bottom) take different shades of the gradient at the same moment.
+		// Helmet (top of the stand) and chest (middle) take different shades of the gradient at the same moment; the
+		// legs are about one band below the helmet, so they match it again.
 		int third = stand[3] / 3;
 		int[] head = {stand[0], stand[1], stand[2], third};
-		int[] feet = {stand[0], stand[1] + stand[3] - third, stand[2], third};
+		int[] chest = {stand[0], stand[1] + third, stand[2], third};
 		for (Object[] shot : new Object[][] {{"colored", green10}, {"special", rainbow10}}) {
 			PixelImage image = (PixelImage) shot[1];
 			double[] top = meanColor(head, trimMask, stand, image);
-			double[] bottom = meanColor(feet, trimMask, stand, image);
-			double distance = Math.sqrt(sq(top[0] - bottom[0]) + sq(top[1] - bottom[1]) + sq(top[2] - bottom[2]));
-			notes.add(String.format("slime %s t=10 mean trim color: helmet (%.0f,%.0f,%.0f) boots (%.0f,%.0f,%.0f), distance %.1f",
-				shot[0], top[0], top[1], top[2], bottom[0], bottom[1], bottom[2], distance));
+			double[] middle = meanColor(chest, trimMask, stand, image);
+			double distance = Math.sqrt(sq(top[0] - middle[0]) + sq(top[1] - middle[1]) + sq(top[2] - middle[2]));
+			notes.add(String.format("slime %s t=10 mean trim color: helmet (%.0f,%.0f,%.0f) chest (%.0f,%.0f,%.0f), distance %.1f",
+				shot[0], top[0], top[1], top[2], middle[0], middle[1], middle[2], distance));
 			if (!(distance > 6.0)) {
-				failures.add("slime " + shot[0] + ": helmet and boots show the same shade (distance " + distance + ")");
+				failures.add("slime " + shot[0] + ": helmet and chest show the same shade (distance " + distance + ")");
 			}
 		}
 
