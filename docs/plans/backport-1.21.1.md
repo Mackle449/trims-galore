@@ -284,13 +284,17 @@ The list is `gradle/not-ported.gradle`. Each slice removes its own lines.
 
 | Slice | Excluded or switched off | Restore with it |
 |---|---|---|
-| B3 | `client/mortar`, `client/model`, `ItemTrim*`, `ItemModelBakeMixin`; their JUnit and `ItemTrimVariantTest` | `ClientRenderHooks.registerExtraBlockModel`, item model wrappers, mortar renderer; the mortar item is only its bowl (merged model); coal's item-icon atlas source; dust icons stay plain redstone |
 | B4b | `client/station`, `client/journal`, `client/grindstone`; their JUnit | station menu screen, `TrimmingJournalItem.clientOpener`, the journal's Copy code / Paste code buttons, grindstone hint overlay; drop copper armor from `JournalScreen` |
-| B5 | `client/mixin`, Echoing classes, `ShaderGlow`, `IrisCompat`; `EchoBloom*Test`, `ShaderGlow*Test` | Twinkling, Echoing and glow on worn armor (`TrimOverlays` overlay pass, `WornTrims` passes `glow=false`), `EchoingSounds`, damage mixin + `RenderTypeAccessor` back into `trimsgalore.client.mixins.json`, `-Pshaders` and shader shots |
+| B5 | `client/mixin` (all but `ItemRendererMixin`), Echoing classes, `ShaderGlow`, `IrisCompat`; `EchoBloom*Test`, `ShaderGlow*Test` | Twinkling, Echoing and glow on worn armor (`TrimOverlays` overlay pass, `WornTrims` passes `glow=false`), `EchoingSounds`, damage mixin + `RenderTypeAccessor` back into `trimsgalore.client.mixins.json`, `-Pshaders` and shader shots |
 | B6 | Voided renderer classes; their JUnit and `VoidedShaderPatchTest` (1.21.1's end portal shader needs its own patch) | Voided on worn armor (plain trim until then, gem Voided dust included), `ClientEventHooks.onLevelExtractionEnd` |
 | B7 | `compat/**`; its JUnit | compat dependencies, repositories and `-P` flags |
 
 Client GameTests have no module on 1.21.1.
+
+After B3 (item icons, dust icon, mortar): JUnit 440, GameTests Fabric 200, NeoForge 202; shots in
+`docs/images/port-b3/`. One common mixin (`ItemRendererMixin`, spec 3.2) replaces the item model wrappers on both
+loaders. No coal atlas source: 26.3 draws no icon layer for a vanilla coal trim either. Items drawn through the Fabric
+Renderer API (non-vanilla models) and armor that is not an `ArmorItem` get no trim layer.
 
 After B2: JUnit 370 pass (522 on the base; the rest is B3 to B7 code). GameTests: Fabric 195 shared, NeoForge 197
 (195 + 2). Data is converted by `tools/convert-data-1.21.1.mjs <dir>...` (rerunnable after a merge from the base).

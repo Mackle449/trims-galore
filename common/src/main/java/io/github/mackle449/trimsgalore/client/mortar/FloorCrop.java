@@ -2,17 +2,21 @@ package io.github.mackle449.trimsgalore.client.mortar;
 
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.client.model.geom.builders.UVPair;
-import net.minecraft.client.renderer.item.ItemStackRenderState;
-import net.minecraft.client.resources.model.geometry.BakedQuad;
-import net.minecraft.client.resources.model.geometry.ItemQuads;
-import org.joml.Vector3f;
+import java.util.Optional;
+import net.minecraft.client.renderer.block.model.BakedQuad;
+import net.minecraft.client.renderer.block.model.ItemOverrides;
+import net.minecraft.client.renderer.block.model.ItemTransforms;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.client.resources.model.BakedModel;
+import net.minecraft.core.Direction;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.block.state.BlockState;
 
 /**
  * Crops a flat item at the bowl floor: the item sinks {@code sink} whole bowl pixels, and every quad is clipped at
  * that plane (positions and UVs interpolated), so nothing below the floor is ever drawn. Works on the item's own
- * baked quads (front/back faces and the extruded side walls), so any sprite model, including generated dust icons,
- * is cropped the same way. Pure math in {@link #clip}; the rest maps it onto the game's quad types.
+ * baked quads (front/back faces and the extruded side walls), so any sprite model is cropped the same way; the dust
+ * icon and trim layers the item renderer mixin draws are cut alike ({@link Cropped}). Pure math in {@link #clip}; the rest maps it onto the game's quad types.
  */
 public final class FloorCrop {
 	/** The item is 16 texels over 4 bowl pixels. */
@@ -104,63 +108,111 @@ public final class FloorCrop {
 			new Poly(new float[][] {p[0], p[3], p[4], p[4]}, new float[][] {t[0], t[3], t[4], t[4]}));
 	}
 
-	/**
-	 * Replaces every layer's quads with copies cropped {@code sink} pixels up from the item's lowest point.
-	 * Returns false (nothing changed) if a layer has no quads (a non-sprite, special-rendered model).
-	 */
-	public static boolean crop(ItemStackRenderState state, int sink) {
-		if (sink <= 0) {
-			return true;
+	/** An item model sunk {@code sink} pixels: its quads cropped, all of them as unculled ones. */
+	public record Cropped(BakedModel model, int sink, List<BakedQuad> quads) implements BakedModel {
+		@Override
+		public List<BakedQuad> getQuads(BlockState state, Direction side, RandomSource random) {
+			return side == null ? quads : List.of();
 		}
-		int count = state.activeLayerCount;
-		for (int i = 0; i < count; i++) {
-			if (state.layers[i].quads.isEmpty()) {
-				return false;
-			}
+
+		@Override
+		public boolean useAmbientOcclusion() {
+			return model.useAmbientOcclusion();
 		}
-		for (int i = 0; i < count; i++) {
-			ItemStackRenderState.LayerRenderState layer = state.layers[i];
-			List<BakedQuad> all = layer.quads.all();
-			float low = Float.MAX_VALUE;
-			float high = -Float.MAX_VALUE;
-			for (BakedQuad q : all) {
-				for (int v = 0; v < 4; v++) {
-					low = Math.min(low, q.position(v).y());
-					high = Math.max(high, q.position(v).y());
-				}
-			}
-			float cut = low + cutHeight(high - low, sink);
-			List<BakedQuad> out = new ArrayList<>();
-			for (BakedQuad q : all) {
-				cropQuad(q, cut, out);
-			}
-			layer.setQuads(ItemQuads.split(out));
+
+		@Override
+		public boolean isGui3d() {
+			return model.isGui3d();
 		}
-		return true;
+
+		@Override
+		public boolean usesBlockLight() {
+			return model.usesBlockLight();
+		}
+
+		@Override
+		public boolean isCustomRenderer() {
+			return false;
+		}
+
+		@Override
+		public TextureAtlasSprite getParticleIcon() {
+			return model.getParticleIcon();
+		}
+
+		@Override
+		public ItemTransforms getTransforms() {
+			return model.getTransforms();
+		}
+
+		@Override
+		public ItemOverrides getOverrides() {
+			return model.getOverrides();
+		}
 	}
 
+	/** {@code model} cropped {@code sink} pixels up from its lowest point; empty for a model with no quads (special-rendered). */
+	public static Optional<Cropped> crop(BakedModel model, int sink) {
+		if (model.isCustomRenderer()) {
+			return Optional.empty();
+		}
+		List<BakedQuad> all = new ArrayList<>();
+		RandomSource random = RandomSource.create();
+		for (Direction direction : Direction.values()) {
+			random.setSeed(42L);
+			all.addAll(model.getQuads(null, direction, random));
+		}
+		random.setSeed(42L);
+		all.addAll(model.getQuads(null, null, random));
+		return all.isEmpty() ? Optional.empty() : Optional.of(new Cropped(model, sink, crop(all, sink)));
+	}
+
+	/** Copies of {@code quads} (one layer) cropped {@code sink} pixels up from their lowest point. */
+	public static List<BakedQuad> crop(List<BakedQuad> quads, int sink) {
+		float low = Float.MAX_VALUE;
+		float high = -Float.MAX_VALUE;
+		for (BakedQuad q : quads) {
+			for (int v = 0; v < 4; v++) {
+				float y = Float.intBitsToFloat(q.getVertices()[v * STRIDE + 1]);
+				low = Math.min(low, y);
+				high = Math.max(high, y);
+			}
+		}
+		float cut = low + cutHeight(high - low, sink);
+		List<BakedQuad> out = new ArrayList<>();
+		for (BakedQuad q : quads) {
+			cropQuad(q, cut, out);
+		}
+		return out;
+	}
+
+	/** Ints per vertex in a baked quad: x, y, z, color, u, v, light, normal. */
+	private static final int STRIDE = 8;
+
 	private static void cropQuad(BakedQuad q, float cut, List<BakedQuad> out) {
+		int[] data = q.getVertices();
 		float[][] pos = new float[4][];
 		float[][] uv = new float[4][];
 		for (int v = 0; v < 4; v++) {
-			pos[v] = new float[] {q.position(v).x(), q.position(v).y(), q.position(v).z()};
-			uv[v] = new float[] {UVPair.unpackU(q.packedUV(v)), UVPair.unpackV(q.packedUV(v))};
+			int at = v * STRIDE;
+			pos[v] = new float[] {Float.intBitsToFloat(data[at]), Float.intBitsToFloat(data[at + 1]), Float.intBitsToFloat(data[at + 2])};
+			uv[v] = new float[] {Float.intBitsToFloat(data[at + 4]), Float.intBitsToFloat(data[at + 5])};
 		}
 		Poly poly = clip(pos, uv, cut);
 		if (poly == null) {
 			return;
 		}
 		for (Poly part : toQuads(poly)) {
-			out.add(new BakedQuad(vec(part, 0), vec(part, 1), vec(part, 2), vec(part, 3),
-				uvAt(part, 0), uvAt(part, 1), uvAt(part, 2), uvAt(part, 3), q.direction(), q.materialInfo()));
+			int[] cropped = data.clone(); // color, light and normal are the same on all four vertices
+			for (int v = 0; v < 4; v++) {
+				int at = v * STRIDE;
+				for (int i = 0; i < 3; i++) {
+					cropped[at + i] = Float.floatToRawIntBits(part.pos()[v][i]);
+				}
+				cropped[at + 4] = Float.floatToRawIntBits(part.uv()[v][0]);
+				cropped[at + 5] = Float.floatToRawIntBits(part.uv()[v][1]);
+			}
+			out.add(new BakedQuad(cropped, q.getTintIndex(), q.getDirection(), q.getSprite(), q.isShade()));
 		}
-	}
-
-	private static Vector3f vec(Poly poly, int i) {
-		return new Vector3f(poly.pos()[i][0], poly.pos()[i][1], poly.pos()[i][2]);
-	}
-
-	private static long uvAt(Poly poly, int i) {
-		return UVPair.pack(poly.uv()[i][0], poly.uv()[i][1]);
 	}
 }

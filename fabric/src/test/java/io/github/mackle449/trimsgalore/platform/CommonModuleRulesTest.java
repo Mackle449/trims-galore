@@ -77,7 +77,8 @@ class CommonModuleRulesTest {
 				continue;
 			}
 			String[] t = line.trim().split("\\s+");
-			aw.add(t[2].replace('/', '.') + (t.length > 3 ? " " + t[3] : ""));
+			// An AT method entry is name and descriptor in one word; a field entry is the name alone.
+			aw.add(t[2].replace('/', '.') + (t.length > 3 ? " " + t[3] + (t[1].equals("method") ? t[4] : "") : ""));
 		}
 		assertEquals(aw, at, "access transformer and access widener differ");
 	}

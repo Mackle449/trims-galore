@@ -3,12 +3,6 @@
 // Left out for good: 26.3's LegacyGemDustStackMixin (no 1.21.1 release, so no old gem dust exists).
 def client = '**/trimsgalore/client/'
 ext.notPorted = [
-	// B3: item icons, dust, mortar. Until then the tuner's icons (slots, preview windows, Load picker) show dust as plain
-	// redstone and armor without its trim.
-	client + 'mortar/**',
-	client + 'model/**',
-	client + 'render/ItemTrim*.java',
-	'**/neoforge/mixin/client/ItemModelBakeMixin.java',
 	// B4b: station, journal, grindstone hint
 	// Not station/WalkCycle and DesignEditor: pure, and B4a's viewer and GuiMemory use them.
 	client + 'station/TrimmingStationScreen.java',
@@ -19,7 +13,9 @@ ext.notPorted = [
 	client + 'journal/**',
 	client + 'grindstone/**',
 	// B5: overlays, Echoing, glow
-	client + 'mixin/**',
+	client + 'mixin/EquipmentLayerRendererMixin.java',
+	client + 'mixin/LivingEntityDamageEventMixin.java',
+	client + 'mixin/RenderTypeAccessor.java',
 	client + 'render/echoing/EchoBloomTextures.java',
 	client + 'render/echoing/EchoingSounds.java',
 	client + 'render/echoing/EchoingTrims.java',
@@ -40,8 +36,6 @@ ext.notPorted = [
 ]
 // The JUnit of the code above (same slices).
 ext.notPortedTests = [
-	client + 'mortar/**', // B3
-	client + 'render/ItemTrim*Test.java', // B3
 	client + 'compat/**', // B7
 	client + 'station/TexelFacesTest.java', // B4b
 	client + 'station/VanillaDesignsTest.java', // B4b

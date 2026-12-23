@@ -37,8 +37,8 @@ import net.minecraft.world.phys.Vec3;
  * Dev only, when system property {@code trimsgalore.sceneShots} names a folder: creates afresh (flat, seed 0, creative; an old one is deleted)
  * the world {@code a3b-scene}, runs {@code /trimsgalore dev_scene}, saves {@code world.png}, {@code dusts.png},
  * {@code station.png}, the tuner's ({@code tuner.png}, {@code tuner_dust.png}, {@code tuner_load.png},
- * {@code tuner_advanced.png}, {@code tuner_3d.png}) and {@code config.png} there from fixed poses, then quits. The same on
- * every loader and version, so their shots compare side by side. Not ported yet: the mortar shot (B3), shader pack
+ * {@code tuner_advanced.png}, {@code tuner_3d.png}), {@code config.png} and {@code mortar.png} there from fixed poses,
+ * then quits. The same on every loader and version, so their shots compare side by side. Not ported yet: shader pack
  * shots (B5); until B4b the station shot only shows that opening it does not crash.
  */
 public final class DevSceneCapture {
@@ -94,6 +94,26 @@ public final class DevSceneCapture {
 			new Step(5, mc -> mc.player.closeContainer()),
 			new Step(5, mc -> mc.setScreen(new ConfigScreen(new TitleScreen()))),
 			new Step(SETTLE, mc -> shot(mc, "config.png"))));
+		// The filled mortar, HUD on: what a tooltip mod (dev -Pjade / -Pwthit) shows for it.
+		steps.addAll(List.of(
+			new Step(5, mc -> {
+				mc.player.closeContainer(); // closes the config screen
+				mc.options.hideGui = false;
+				pose(mc, "creative", DevSceneCommand.MORTAR.getX() + 0.5, 0, DevSceneCommand.MORTAR.getZ() + 2.0, 180, 43);
+				fillMortar(mc);
+			}),
+			new Step(SETTLE, mc -> shot(mc, "mortar.png"))));
+	}
+
+	/** A full mortar, part ground, so the shot shows eight items in the bowl (sunk) and the pestle. */
+	private void fillMortar(Minecraft mc) {
+		BlockPos pos = origin.offset(DevSceneCommand.MORTAR);
+		String[] ids = {"redstone", "gold_ingot", "emerald", "lapis_lazuli", "amethyst_shard", "diamond", "glow_ink_sac", "iron_ingot"};
+		StringBuilder items = new StringBuilder();
+		for (int i = 0; i < ids.length; i++) {
+			items.append(i == 0 ? "" : ",").append("{Slot:").append(i).append("b,id:\"minecraft:").append(ids[i]).append("\",count:1}");
+		}
+		mc.player.connection.sendCommand("data merge block " + pos.getX() + " " + pos.getY() + " " + pos.getZ() + " {Items:[" + items + "],progress:5}");
 	}
 
 	private static DustTunerScreen tuner(Minecraft mc) {

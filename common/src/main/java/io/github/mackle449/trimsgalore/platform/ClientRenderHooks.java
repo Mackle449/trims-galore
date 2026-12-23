@@ -4,6 +4,7 @@ import java.util.function.Supplier;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.MenuAccess;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.PreparableReloadListener;
 import net.minecraft.network.chat.Component;
@@ -31,4 +32,10 @@ public interface ClientRenderHooks {
 	/** Binds a block entity type to its renderer. Pass the {@code Registered}; implementations call {@code get()} when allowed. */
 	<E extends BlockEntity> void registerBlockEntityRenderer(
 			Supplier<BlockEntityType<E>> type, BlockEntityRendererProvider<? super E> provider);
+
+	/**
+	 * Registers a standalone block model baked with the others. The supplier returns it, or null if it did not
+	 * resolve.
+	 */
+	Supplier<BakedModel> registerExtraBlockModel(ResourceLocation modelId);
 }

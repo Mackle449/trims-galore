@@ -4,13 +4,17 @@ import io.github.mackle449.trimsgalore.platform.ClientRenderHooks;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
 import java.util.function.Supplier;
+import net.fabricmc.fabric.api.client.model.loading.v1.ModelLoadingPlugin;
 import net.fabricmc.fabric.api.resource.IdentifiableResourceReloadListener;
 import net.fabricmc.fabric.api.resource.ResourceManagerHelper;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.MenuAccess;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderers;
+import net.minecraft.client.resources.model.BakedModel;
+import net.minecraft.client.resources.model.ModelManager;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.resources.PreparableReloadListener;
@@ -49,5 +53,15 @@ public final class FabricClientRenderHooks implements ClientRenderHooks {
 	public <E extends BlockEntity> void registerBlockEntityRenderer(
 			Supplier<BlockEntityType<E>> type, BlockEntityRendererProvider<? super E> provider) {
 		BlockEntityRenderers.register(type.get(), provider);
+	}
+
+	@Override
+	public Supplier<BakedModel> registerExtraBlockModel(ResourceLocation modelId) {
+		ModelLoadingPlugin.register(context -> context.addModels(modelId));
+		return () -> {
+			ModelManager models = Minecraft.getInstance().getModelManager();
+			BakedModel model = models.getModel(modelId);
+			return model == models.getMissingModel() ? null : model;
+		};
 	}
 }

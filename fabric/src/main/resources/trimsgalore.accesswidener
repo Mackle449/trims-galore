@@ -8,3 +8,6 @@ accessible field net/minecraft/world/item/crafting/SmithingTrimRecipe template L
 
 # Mortars builds its BlockEntityType (vanilla's factory interface is package-private).
 accessible class net/minecraft/world/level/block/entity/BlockEntityType$BlockEntitySupplier
+
+# ItemTrimLayers replaces the trim_type item predicate (its registration is private).
+accessible method net/minecraft/client/renderer/item/ItemProperties registerGeneric (Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/client/renderer/item/ClampedItemPropertyFunction;)Lnet/minecraft/client/renderer/item/ClampedItemPropertyFunction;
