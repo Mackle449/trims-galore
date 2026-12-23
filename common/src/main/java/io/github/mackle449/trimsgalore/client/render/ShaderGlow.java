@@ -1,5 +1,6 @@
 package io.github.mackle449.trimsgalore.client.render;
 
+import io.github.mackle449.trimsgalore.client.config.TrimsGaloreClientConfig;
 import com.mojang.blaze3d.ProjectionType;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -45,14 +46,13 @@ import net.minecraft.util.ARGB;
  * Render thread only.
  */
 public final class ShaderGlow {
-	/** How much of the trim's own color a glowing trim's pass adds, 0..1: the base strength. */
-	public static final float STRENGTH = 0.7f;
-	/** Twinkling: how much of the sparkle's color is added where it sparkles. */
-	public static final float TWINKLING_STRENGTH = STRENGTH;
-	/** Magmatic: how much of the frame's color is added on its hot spots (cold pixels get {@code LavaShading.COLD_GLOW} of it). */
-	public static final float MAGMATIC_STRENGTH = STRENGTH;
-	/** Echoing: how much of the bloom color is added at full bloom. */
-	public static final float ECHOING_STRENGTH = STRENGTH;
+	/** The default share of the trim's own color a pass adds, 0..1. */
+	public static final float DEFAULT_STRENGTH = TrimsGaloreClientConfig.DEFAULT_GLOW_STRENGTH;
+
+	/** The configured base strength ({@code shaderGlowStrength}, clamped there): glow, sparkles, hot spots, blooms. */
+	public static float strength() {
+		return TrimsGaloreClientConfig.options().shaderGlowStrength();
+	}
 
 	/** What of a worn trim the pass covers. */
 	public enum Part {
@@ -72,7 +72,7 @@ public final class ShaderGlow {
 
 	/** Gateway's strength: glow's, scaled by the light it draws with (standard 11 of 15). */
 	public static float lightStrength(int light) {
-		return STRENGTH * Math.clamp(light, 0, StyleRenderer.MAX_LIGHT) / StyleRenderer.MAX_LIGHT;
+		return strength() * Math.clamp(light, 0, StyleRenderer.MAX_LIGHT) / StyleRenderer.MAX_LIGHT;
 	}
 
 	/**
@@ -81,15 +81,15 @@ public final class ShaderGlow {
 	 */
 	static Pass pass(Optional<StyleEffect> effect, boolean glow) {
 		if (glow) {
-			return new Pass(Part.TRIM, STRENGTH);
+			return new Pass(Part.TRIM, strength());
 		}
 		return effect.map(e -> switch (e) {
 			// Sparkles set to take world light (glow off) are not meant to shine.
-			case StyleEffect.Twinkling twinkling -> twinkling.glow() ? new Pass(Part.SPARKLES, TWINKLING_STRENGTH) : Pass.NONE;
+			case StyleEffect.Twinkling twinkling -> twinkling.glow() ? new Pass(Part.SPARKLES, strength()) : Pass.NONE;
 			case StyleEffect.AnimatedTexture texture -> texture.light() > 0
 				? new Pass(Part.TRIM, lightStrength(texture.light())) : Pass.NONE;
-			case StyleEffect.Magmatic magmatic -> new Pass(Part.HOT_SPOTS, MAGMATIC_STRENGTH);
-			case StyleEffect.Echoing echoing -> new Pass(Part.BLOOMS, ECHOING_STRENGTH);
+			case StyleEffect.Magmatic magmatic -> new Pass(Part.HOT_SPOTS, strength());
+			case StyleEffect.Echoing echoing -> new Pass(Part.BLOOMS, strength());
 			case StyleEffect.Pulsing pulsing -> Pass.NONE;
 			case StyleEffect.Slime slime -> Pass.NONE;
 			case StyleEffect.EndPortal endPortal -> Pass.NONE;
@@ -117,7 +117,7 @@ public final class ShaderGlow {
 			return Pass.NONE;
 		}
 		Float override = strengthOverride;
-		float strength = override == null ? pass.strength() : pass.strength() * override / STRENGTH;
+		float strength = override == null ? pass.strength() : pass.strength() * override / strength();
 		return strength > 0f && Pipeline.ASSIGNED ? new Pass(pass.part(), Math.min(strength, 1f)) : Pass.NONE;
 	}
 

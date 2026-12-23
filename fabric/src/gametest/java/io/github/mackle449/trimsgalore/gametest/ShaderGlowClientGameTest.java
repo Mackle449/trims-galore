@@ -53,7 +53,7 @@ import net.minecraft.world.level.block.Blocks;
  * Glowing trims under a shader pack, run alone by {@code ./gradlew runClientGameTest -Pshaders} (Sodium + Iris +
  * Complementary Reimagined). Armor stands at night against a black wall: with shaders off the emissive pass is never
  * submitted and shots with it enabled and disabled are compared; with the pack on, each scene is shot without the pass
- * ("before") and with it ("after", plus stronger values to tune {@link ShaderGlow#STRENGTH}).
+ * ("before") and with it ("after", plus stronger values to tune {@link ShaderGlow#DEFAULT_STRENGTH}).
  *
  * <p>Styles without glow (Twinkling, Gateway, Echoing mid-bloom, Magmatic, plus an unstyled control) get the same
  * shaders-off checks (nothing submitted, identical shots) and, with the pack on, wide and close shots before and after,

@@ -19,16 +19,22 @@ import net.minecraft.world.item.Items;
 public final class TrimsGaloreConfig {
 	public static final String FLAG_KEY = "useObsidianInsteadOfCryingObsidian";
 	public static final String KNOWLEDGE_KEY = "requireKnowledge";
+	public static final String GLOW_KEY = "allowGlow";
+	public static final String GRINDSTONE_KEY = "grindstoneStripsTrims";
 	private static final String COMMENT = "Changes need a game restart (and, on a server, the server's value is what players see).";
 
 	/** Use regular obsidian wherever the mod's recipes use crying obsidian. */
 	private static volatile boolean useObsidian;
 	/** False = every knowledge gate passes and the journal shows every chapter; knowledge is still counted. */
 	private static volatile boolean requireKnowledge = true;
+	/** False = no new glow (mortar, smithing, tuner) and existing glowing trims render without it. */
+	private static volatile boolean allowGlow = true;
+	/** False = the grindstone is vanilla for trimmed pieces and templates. */
+	private static volatile boolean grindstoneStripsTrims = true;
 
 	/** The file's flags. */
-	public record Values(boolean useObsidian, boolean requireKnowledge) {
-		public static final Values DEFAULTS = new Values(false, true);
+	public record Values(boolean useObsidian, boolean requireKnowledge, boolean allowGlow, boolean grindstoneStripsTrims) {
+		public static final Values DEFAULTS = new Values(false, true, true, true);
 	}
 
 	private TrimsGaloreConfig() {
@@ -42,13 +48,34 @@ public final class TrimsGaloreConfig {
 		return requireKnowledge;
 	}
 
+	public static boolean allowGlow() {
+		return allowGlow;
+	}
+
+	public static boolean grindstoneStripsTrims() {
+		return grindstoneStripsTrims;
+	}
+
 	/** The server's flags as last synced to this client (the defaults until received); never read by the server. */
 	private static volatile boolean synced;
 	private static volatile boolean syncedRequireKnowledge = true;
 
-	public static void setSynced(boolean obsidian, boolean knowledge) {
+	private static volatile boolean syncedAllowGlow = true;
+	private static volatile boolean syncedGrindstoneStripsTrims = true;
+
+	public static void setSynced(boolean obsidian, boolean knowledge, boolean glow, boolean grindstone) {
 		synced = obsidian;
 		syncedRequireKnowledge = knowledge;
+		syncedAllowGlow = glow;
+		syncedGrindstoneStripsTrims = grindstone;
+	}
+
+	public static boolean syncedAllowGlow() {
+		return syncedAllowGlow;
+	}
+
+	public static boolean syncedGrindstoneStripsTrims() {
+		return syncedGrindstoneStripsTrims;
 	}
 
 	public static boolean syncedRequireKnowledge() {
@@ -70,6 +97,16 @@ public final class TrimsGaloreConfig {
 		requireKnowledge = value;
 	}
 
+	/** Sets the flag at runtime (tests). */
+	public static void setAllowGlow(boolean value) {
+		allowGlow = value;
+	}
+
+	/** Sets the flag at runtime (tests). */
+	public static void setGrindstoneStripsTrims(boolean value) {
+		grindstoneStripsTrims = value;
+	}
+
 	/** The block item the mod's recipes ask for. */
 	public static Item obsidianItem() {
 		return useObsidian ? Items.OBSIDIAN : Items.CRYING_OBSIDIAN;
@@ -85,7 +122,9 @@ public final class TrimsGaloreConfig {
 			}
 			JsonObject o = root.getAsJsonObject();
 			return new Values(flag(o, FLAG_KEY, Values.DEFAULTS.useObsidian()),
-				flag(o, KNOWLEDGE_KEY, Values.DEFAULTS.requireKnowledge()));
+				flag(o, KNOWLEDGE_KEY, Values.DEFAULTS.requireKnowledge()),
+				flag(o, GLOW_KEY, Values.DEFAULTS.allowGlow()),
+				flag(o, GRINDSTONE_KEY, Values.DEFAULTS.grindstoneStripsTrims()));
 		} catch (RuntimeException e) {
 			TrimsGalore.LOGGER.warn("trimsgalore.json is not valid JSON ({}); using defaults", e.getMessage());
 		}
@@ -115,6 +154,8 @@ public final class TrimsGaloreConfig {
 		o.addProperty("_comment", COMMENT);
 		o.addProperty(FLAG_KEY, v.useObsidian());
 		o.addProperty(KNOWLEDGE_KEY, v.requireKnowledge());
+		o.addProperty(GLOW_KEY, v.allowGlow());
+		o.addProperty(GRINDSTONE_KEY, v.grindstoneStripsTrims());
 		return new com.google.gson.GsonBuilder().setPrettyPrinting().create().toJson(o) + "\n";
 	}
 
@@ -159,5 +200,7 @@ public final class TrimsGaloreConfig {
 		}
 		useObsidian = values.useObsidian();
 		requireKnowledge = values.requireKnowledge();
+		allowGlow = values.allowGlow();
+		grindstoneStripsTrims = values.grindstoneStripsTrims();
 	}
 }

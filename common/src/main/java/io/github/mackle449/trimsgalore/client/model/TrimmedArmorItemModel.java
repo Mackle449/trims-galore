@@ -1,5 +1,6 @@
 package io.github.mackle449.trimsgalore.client.model;
 
+import io.github.mackle449.trimsgalore.client.config.TrimsGaloreClientConfig;
 import io.github.mackle449.trimsgalore.client.render.ItemTrimLayers;
 import io.github.mackle449.trimsgalore.trim.ResolvedTrim;
 import io.github.mackle449.trimsgalore.trim.TrimPalette;
@@ -42,7 +43,7 @@ public final class TrimmedArmorItemModel extends DelegatingItemModel {
 		// Resolved once per update: GUI items update every frame.
 		Optional<ResolvedTrim> trim = TrimResolver.resolve(stack);
 		Optional<TrimPalette> palette = ItemTrimLayers.customPalette(stack, trim);
-		if (palette.isEmpty()) {
+		if (palette.isEmpty() || !TrimsGaloreClientConfig.options().trimItemIcons()) {
 			wrapped.update(state, stack, resolver, displayContext, level, owner, seed);
 			return;
 		}

@@ -285,19 +285,19 @@ public final class StyleRenderer {
 		return glow ? look.glowing() : look;
 	}
 
-	/** The time every style shows while trim effects are reduced: a static frame (pulsing at its own palette). */
+	/** The time every style shows while animations are off: a static frame (pulsing at its own palette). */
 	public static final double REDUCED_TIME = 0;
 
 	/** Keeps the clock running while a singleplayer pause screen freezes game time ({@link PausableClock}). */
 	private static final PausableClock PAUSABLE = new PausableClock();
 
 	/**
-	 * The style clock: {@link #REDUCED_TIME} while trim effects are reduced; else the test override; else the client
+	 * The style clock: {@link #REDUCED_TIME} while animations are off; else the test override; else the client
 	 * level's game time plus partial tick, kept running through pause screens (advancement icons animate there), 0
 	 * without a level.
 	 */
 	public static double clientTime() {
-		if (reduced()) {
+		if (!TrimsGaloreClientConfig.options().animateStyles()) {
 			return REDUCED_TIME;
 		}
 		Double override = clockOverride;
@@ -320,17 +320,12 @@ public final class StyleRenderer {
 
 	/**
 	 * Ticks the style clock runs ahead of the level's game time after singleplayer pauses ({@link PausableClock#offset}),
-	 * for Voided's shader, which reads vanilla's frozen {@code GameTime}: 0 without a level. Ignores the reduced option
-	 * (reduced Voided draws the plain trim) and the test override.
+	 * for Voided's shader, which reads vanilla's frozen {@code GameTime}: 0 without a level. Ignores the client options
+	 * and the test override.
 	 */
 	public static double pauseOffset() {
 		pausableTime();
 		return PAUSABLE.offset();
-	}
-
-	/** True while the client option "reduce trim effects" is on ({@link TrimsGaloreClientConfig}). */
-	public static boolean reduced() {
-		return TrimsGaloreClientConfig.reduceEffects();
 	}
 
 	/** Pins the style clock to {@code ticks} (null restores the level clock). For client GameTests only. */
@@ -345,8 +340,9 @@ public final class StyleRenderer {
 	 */
 	public static Optional<OverlayMask> overlay(StyleEffect effect) {
 		return switch (effect) {
-			// Reduced effects: no sparkles (the trim draws as its palette).
-			case StyleEffect.Twinkling twinkling -> reduced() ? Optional.empty() : Optional.of(new TwinklingMask(twinklingParams(twinkling)));
+			// Sparkles off: the trim draws as its palette.
+			case StyleEffect.Twinkling twinkling -> !TrimsGaloreClientConfig.options().twinklingSparkles() ? Optional.empty()
+				: Optional.of(new TwinklingMask(twinklingParams(twinkling)));
 			case StyleEffect.Animated animated -> Optional.empty();
 			case StyleEffect.Pulsing pulsing -> Optional.empty();
 			case StyleEffect.EndPortal endPortal -> Optional.empty();

@@ -153,6 +153,14 @@ class MortarRulesTest {
 		return Holder.direct(new TrimStyle(Ingredient.of(Items.SLIME_BALL), new StyleEffect.Slime(), Component.literal("Slime"), true));
 	}
 
+	@Test
+	void glowTurnedOffRefusesSacsOnly() {
+		List<Part> withSac = List.of(dust(TrimMaterials.GOLD, null, false), SAC);
+		assertEquals(MortarRules.NO_GLOW,
+			assertInstanceOf(Result.Refused.class, MortarRules.grind(withSac, LEVELS, 9, 1, false)).key());
+		assertInstanceOf(Result.Ok.class, MortarRules.grind(List.of(dust(TrimMaterials.GOLD, null, false)), LEVELS, 9, 1, false));
+	}
+
 	private static Result.Ok grind(Part... parts) {
 		return assertInstanceOf(Result.Ok.class, MortarRules.grind(List.of(parts)));
 	}

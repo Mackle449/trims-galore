@@ -1,5 +1,6 @@
 package io.github.mackle449.trimsgalore.client.render.echoing;
 
+import io.github.mackle449.trimsgalore.client.config.TrimsGaloreClientConfig;
 import com.mojang.blaze3d.vertex.PoseStack;
 import io.github.mackle449.trimsgalore.client.render.CustomTrimTextureCache;
 import io.github.mackle449.trimsgalore.client.render.CustomTrimTextures;
@@ -158,8 +159,8 @@ public final class EchoingTrims {
 		ShaderGlow.Pass pass = ShaderGlow.passNow(trim);
 		boolean bloomPass = pass.part() == ShaderGlow.Part.BLOOMS;
 		Optional<CustomTrimTextureCache.Entry> glow = Optional.empty();
-		// Reduced effects: no blooms or passive echoes, only the static speck frame below.
-		OptionalInt entity = StyleRenderer.reduced() ? OptionalInt.empty() : entityId(state, t);
+		// Blooms off: no blooms or passive echoes, only the static speck frame below.
+		OptionalInt entity = !TrimsGaloreClientConfig.options().echoingBlooms() ? OptionalInt.empty() : entityId(state, t);
 		if (entity.isPresent()) {
 			int id = entity.getAsInt();
 			if (BLOOMS.triggered(id, t, timing)) {
@@ -287,8 +288,8 @@ public final class EchoingTrims {
 			reset(minecraft);
 			return;
 		}
-		if (StyleRenderer.reduced()) {
-			// Reduced effects: no blooms, so no wearer scan; an empty wearer set stops sounds and hits at their first check.
+		if (!TrimsGaloreClientConfig.options().echoingBlooms()) {
+			// Blooms off: no wearer scan; an empty wearer set stops sounds and hits at their first check.
 			if (!WEARERS.isEmpty() || bloomTextureCount() > 0) {
 				reset(minecraft);
 			}

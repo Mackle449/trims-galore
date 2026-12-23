@@ -49,10 +49,10 @@ class ShaderGlowTest {
 
 	@Test
 	void fourStylesBloomWithoutGlowEachOverItsOwnPart() {
-		assertEquals(new ShaderGlow.Pass(Part.SPARKLES, ShaderGlow.TWINKLING_STRENGTH), pass(new StyleEffect.Twinkling(), false));
-		assertEquals(new ShaderGlow.Pass(Part.TRIM, ShaderGlow.STRENGTH * 11 / 15), pass(gateway(11), false));
-		assertEquals(new ShaderGlow.Pass(Part.BLOOMS, ShaderGlow.ECHOING_STRENGTH), pass(new StyleEffect.Echoing(), false));
-		assertEquals(new ShaderGlow.Pass(Part.HOT_SPOTS, ShaderGlow.MAGMATIC_STRENGTH), pass(new StyleEffect.Magmatic(), false));
+		assertEquals(new ShaderGlow.Pass(Part.SPARKLES, ShaderGlow.DEFAULT_STRENGTH), pass(new StyleEffect.Twinkling(), false));
+		assertEquals(new ShaderGlow.Pass(Part.TRIM, ShaderGlow.DEFAULT_STRENGTH * 11 / 15), pass(gateway(11), false));
+		assertEquals(new ShaderGlow.Pass(Part.BLOOMS, ShaderGlow.DEFAULT_STRENGTH), pass(new StyleEffect.Echoing(), false));
+		assertEquals(new ShaderGlow.Pass(Part.HOT_SPOTS, ShaderGlow.DEFAULT_STRENGTH), pass(new StyleEffect.Magmatic(), false));
 		assertEquals(ShaderGlow.Pass.NONE, pass(null, false));
 		assertEquals(ShaderGlow.Pass.NONE, pass(gateway(0), false), "a gateway that takes no light of its own");
 		assertEquals(ShaderGlow.Pass.NONE,
@@ -64,14 +64,14 @@ class ShaderGlowTest {
 	void glowKeepsTheWholeTrimPassAndNothingElse() {
 		for (StyleEffect effect : new StyleEffect[] {null, new StyleEffect.Twinkling(), gateway(11), new StyleEffect.Echoing(),
 			new StyleEffect.Magmatic()}) {
-			assertEquals(new ShaderGlow.Pass(Part.TRIM, ShaderGlow.STRENGTH), pass(effect, true), String.valueOf(effect));
+			assertEquals(new ShaderGlow.Pass(Part.TRIM, ShaderGlow.DEFAULT_STRENGTH), pass(effect, true), String.valueOf(effect));
 		}
 	}
 
 	@Test
 	void strengthsAreFractions() {
-		for (float strength : new float[] {ShaderGlow.STRENGTH, ShaderGlow.TWINKLING_STRENGTH, ShaderGlow.MAGMATIC_STRENGTH,
-			ShaderGlow.ECHOING_STRENGTH, ShaderGlow.lightStrength(15)}) {
+		for (float strength : new float[] {ShaderGlow.DEFAULT_STRENGTH, ShaderGlow.DEFAULT_STRENGTH, ShaderGlow.DEFAULT_STRENGTH,
+			ShaderGlow.DEFAULT_STRENGTH, ShaderGlow.lightStrength(15)}) {
 			assertTrue(strength > 0f && strength <= 1f);
 		}
 	}

@@ -1,5 +1,6 @@
 package io.github.mackle449.trimsgalore.client.render.voided;
 
+import io.github.mackle449.trimsgalore.client.config.TrimsGaloreClientConfig;
 import com.mojang.blaze3d.ProjectionType;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -79,11 +80,11 @@ public final class VoidedRenderer {
 	}
 
 	/**
-	 * True if the style is Voided (the end_portal effect) and draws as such: false while trim effects are reduced, so
+	 * True if the style is Voided (the end_portal effect) and draws as such: false while the voidedEffect option is off, so
 	 * every caller draws the ordinary trim in its palette (a special trim: the preset palette).
 	 */
 	public static boolean isVoided(Optional<Holder<TrimStyle>> style) {
-		return style.isPresent() && style.get().value().effect() instanceof StyleEffect.EndPortal && !StyleRenderer.reduced();
+		return style.isPresent() && style.get().value().effect() instanceof StyleEffect.EndPortal && TrimsGaloreClientConfig.options().voidedEffect();
 	}
 
 	/**

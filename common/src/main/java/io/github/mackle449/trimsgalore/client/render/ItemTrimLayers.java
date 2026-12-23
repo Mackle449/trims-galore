@@ -1,5 +1,6 @@
 package io.github.mackle449.trimsgalore.client.render;
 
+import io.github.mackle449.trimsgalore.client.config.TrimsGaloreClientConfig;
 import io.github.mackle449.trimsgalore.client.render.echoing.EchoingTrims;
 import io.github.mackle449.trimsgalore.client.render.slime.SlimeTrims;
 import io.github.mackle449.trimsgalore.client.render.overlay.OverlayMask;
@@ -180,7 +181,7 @@ public final class ItemTrimLayers {
 		state.appendModelIdentityElement(key);
 		if (!look.isNone()) {
 			state.appendModelIdentityElement(variant);
-			if (look.animated() && !StyleRenderer.reduced()) { // reduced effects: a static frame, cached like any icon
+			if (look.animated() && TrimsGaloreClientConfig.options().animateStyles()) { // off: a static frame, cached like any icon
 				state.setAnimated();
 			}
 		}
@@ -235,7 +236,7 @@ public final class ItemTrimLayers {
 
 	/**
 	 * Appends an overlay layer: the current frame of {@code mask} over {@code baseTexture}'s trim pixels, tinted
-	 * {@code color}, full-bright (light emission 15) and translucent. The render is marked animated (unless effects are reduced) and the frame key
+	 * {@code color}, full-bright (light emission 15) and translucent. The render is marked animated (unless animations are off) and the frame key
 	 * joins the model identity, so GUI item caching redraws it every frame. False if a texture can't be built.
 	 */
 	public static boolean appendOverlay(ItemStackRenderState state, Identifier baseTexture, OverlayMask mask, int color,
@@ -270,7 +271,7 @@ public final class ItemTrimLayers {
 		state.appendModelIdentityElement(key);
 		state.appendModelIdentityElement(color);
 		state.appendModelIdentityElement(fullBright);
-		if (!StyleRenderer.reduced()) {
+		if (TrimsGaloreClientConfig.options().animateStyles()) {
 			state.setAnimated();
 		}
 		ItemStackRenderState.LayerRenderState layer = state.newLayer();

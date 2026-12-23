@@ -45,6 +45,7 @@ import org.jspecify.annotations.Nullable;
  * </ul>
  * Bowl to refusal key, checked in this order:
  * <pre>
+ * glow ink sac while glow is turned off                           NO_GLOW
  * nothing                                                        EMPTY
  * anything the mortar can't use                                  CANNOT_GRIND
  * tuned dust with an additive, sac or gem                        TUNED
@@ -88,6 +89,7 @@ public final class MortarRules {
 	public static final String STYLE_EXACT = KEY + "style_exact";
 	public static final String STYLE_MIXED = KEY + "style_mixed";
 	public static final String GLOW_EXACT = KEY + "glow_exact";
+	public static final String NO_GLOW = KEY + "no_glow";
 	public static final String GEM_EXACT = KEY + "gem_exact";
 	public static final String GEM_STYLE = KEY + "gem_style";
 	public static final String SPECIAL_GEM = KEY + "special_gem";
@@ -229,6 +231,14 @@ public final class MortarRules {
 
 	/** As above, with one additive or gem covering {@code perBowl} dusts (B). */
 	public static Result grind(List<Part> parts, KnowledgeLevels levels, int knowledge, int perBowl) {
+		return grind(parts, levels, knowledge, perBowl, true);
+	}
+
+	/** As above; {@code allowGlow} false (the server option) refuses glow ink sacs. */
+	public static Result grind(List<Part> parts, KnowledgeLevels levels, int knowledge, int perBowl, boolean allowGlow) {
+		if (!allowGlow && parts.stream().anyMatch(part -> part instanceof Part.GlowInk)) {
+			return Result.refused(NO_GLOW);
+		}
 		Result result = grind(parts, perBowl);
 		if (result instanceof Result.Ok ok) {
 			int needed = ok.products().stream().mapToInt(product -> product.level(levels)).max().orElse(0);
