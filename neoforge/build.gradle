@@ -76,6 +76,9 @@ if (sceneShots.present) {
 def shaders = providers.gradleProperty("shaders").present
 def shaderpack = file("run/shaderpacks/ComplementaryReimagined_r5.10.zip")
 
+// Dev only (-Pldl): the dev client also loads LambDynamicLights (never in the jar; we only ship data for it).
+def ldl = providers.gradleProperty("ldl").present
+
 repositories {
 	exclusiveContent {
 		forRepository {
@@ -127,6 +130,10 @@ dependencies {
 	if (shaders) {
 		runtimeOnly "maven.modrinth:sodium:2R9btaY6" // mc26.3-0.9.3-neoforge, what this Iris requires
 		runtimeOnly "maven.modrinth:iris:FXnlSFOS" // 1.12.3+26.3-neoforge
+	}
+
+	if (ldl) {
+		runtimeOnly "maven.modrinth:lambdynamiclights:psn1Sf1S" // 4.13.1+26.3, one jar for Fabric and NeoForge
 	}
 }
 
