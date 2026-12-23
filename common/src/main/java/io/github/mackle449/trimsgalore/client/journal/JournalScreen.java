@@ -4,6 +4,7 @@ import io.github.mackle449.trimsgalore.platform.ClientServices;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.google.gson.JsonParser;
 import io.github.mackle449.trimsgalore.TrimsGalore;
+import io.github.mackle449.trimsgalore.client.DustCodes;
 import io.github.mackle449.trimsgalore.client.UiSounds;
 import io.github.mackle449.trimsgalore.client.journal.JournalLayout.Laid;
 import io.github.mackle449.trimsgalore.client.journal.JournalChapters.Recipe;
@@ -20,6 +21,7 @@ import io.github.mackle449.trimsgalore.journal.JournalEntry;
 import io.github.mackle449.trimsgalore.journal.RenameJournalDesignPayload;
 import io.github.mackle449.trimsgalore.journal.RenameJournalEntryPayload;
 import io.github.mackle449.trimsgalore.journal.SaveHeldDustPayload;
+import io.github.mackle449.trimsgalore.journal.SaveSharedDustPayload;
 import io.github.mackle449.trimsgalore.knowledge.Knowledge;
 import io.github.mackle449.trimsgalore.knowledge.KnowledgeLevels;
 import io.github.mackle449.trimsgalore.trim.PaletteSource;
@@ -141,6 +143,9 @@ public class JournalScreen extends Screen {
 	private EditBox nameBox;
 	private final List<Hit> hits = new ArrayList<>();
 	private Component tip;
+	/** A Copy or Paste result, shown on the page until {@link #noteUntil}. */
+	private Component note;
+	private long noteUntil;
 	private int scale = 1;
 	private int left;
 	private int top;
@@ -406,7 +411,39 @@ public class JournalScreen extends Screen {
 		ClientServices.NETWORK.sendToServer(new SaveHeldDustPayload());
 	}
 
+	/** Same as pressing "Paste code": the clipboard's dust into the saved dusts (the server checks it again). */
+	public void pressPaste() {
+		DustCodes.Pasted pasted = DustCodes.paste();
+		if (pasted.entry().isEmpty()) {
+			note(pasted.note().orElseThrow());
+			return;
+		}
+		JournalEntry entry = pasted.entry().get();
+		if (data().isFull()) {
+			note(Component.translatable("trimsgalore.journal.full", JournalData.MAX_ENTRIES));
+		} else if (data().hasLook(entry)) {
+			note(Component.translatable("trimsgalore.journal.duplicate"));
+		} else {
+			ClientServices.NETWORK.sendToServer(new SaveSharedDustPayload(entry));
+			note(pasted.note().orElseGet(() -> Component.translatable("trimsgalore.journal.saved", entry.name(), data().size() + 1,
+				JournalData.MAX_ENTRIES)));
+		}
+	}
+
+	private void note(Component line) {
+		note = line;
+		noteUntil = System.currentTimeMillis() + 4000;
+	}
+
+	private void drawNote(Ctx c, int y) {
+		if (note != null && System.currentTimeMillis() < noteUntil) {
+			wrap(c, note, 174, y, 118, MUTED, 10, 3);
+		}
+	}
+
+	/** Every page turn comes through here, so a Copy/Paste line doesn't follow the reader. */
 	private void cancelRename() {
+		note = null;
 		renaming = false;
 		if (nameBox != null) {
 			nameBox.visible = false;
@@ -1080,6 +1117,16 @@ public class JournalScreen extends Screen {
 			center(c, name, x + 29, y + 37, locked ? LOCKED : INK);
 		}
 		savePanel(c, data);
+		codeButton(c, "paste", 146, this::pressPaste);
+		drawNote(c, 165);
+	}
+
+	/** A "Copy code" / "Paste code" button under the save button, with its tooltip. */
+	private void codeButton(Ctx c, String key, int y, Runnable action) {
+		button(c, DustCodes.line(key), 174, y, 90, action, false);
+		if (c.mx >= 174 && c.mx < 264 && c.my >= y && c.my < y + 16) {
+			tip = DustCodes.line(key + ".tooltip");
+		}
 	}
 
 	private void designPages(Ctx c, int page) {
@@ -1204,6 +1251,9 @@ public class JournalScreen extends Screen {
 		if (e.special()) {
 			text(c, Component.translatable("screen.trimsgalore.journal.special"), 174, y, INK);
 		}
+		codeButton(c, "copy", 126, () -> paletteOf(e).ifPresentOrElse(colors -> note(DustCodes.copy(e, colors)),
+			() -> note(DustCodes.line("no_colors"))));
+		drawNote(c, 146);
 	}
 
 	/** The crafting tree of a dust made at the mortar: parts -> mortar -> dust, then + additive -> mortar -> styled dust. */

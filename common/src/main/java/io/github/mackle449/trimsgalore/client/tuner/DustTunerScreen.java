@@ -5,6 +5,7 @@ import io.github.mackle449.trimsgalore.platform.ClientServices;
 import com.mojang.blaze3d.platform.InputConstants;
 import io.github.mackle449.trimsgalore.TrimsGalore;
 import io.github.mackle449.trimsgalore.client.ArmorSets;
+import io.github.mackle449.trimsgalore.client.DustCodes;
 import io.github.mackle449.trimsgalore.client.DesignPage;
 import io.github.mackle449.trimsgalore.client.IconPicker;
 import io.github.mackle449.trimsgalore.client.GuiMemory;
@@ -227,6 +228,11 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 	private Button modifyButton;
 	private Button resetButton;
 	private Button doneButton;
+	private Button copyButton;
+	private Button pasteButton;
+	/** A Copy or Paste result, shown on the status line until {@link #noteUntil}. */
+	private Component note;
+	private long noteUntil;
 	/** The bill's item list last laid out (sent to the server). */
 	private List<Item> sentLayout;
 
@@ -315,6 +321,10 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 		modifyButton = button("modify", leftPos + 218, topPos + 214, 38, 14, this::modify);
 		resetButton = button("reset", leftPos + 122, topPos + 4, 50, 14, this::resetAdvanced);
 		doneButton = button("done", leftPos + 176, topPos + 4, 50, 14, () -> setPage(Page.MAIN));
+		copyButton = button("copy", leftPos + 146, topPos + 4, 36, 12, this::copyCode);
+		pasteButton = button("paste", leftPos + 186, topPos + 4, 36, 12, this::pasteCode);
+		tip(copyButton, "copy");
+		tip(pasteButton, "paste");
 		// The picker buttons live in the 3D well's bottom corners: armor left, pattern right (hidden with the panel).
 		viewer.corners(
 			new PreviewViewer.Corner(() -> armorIcon(armorIndex),
@@ -551,6 +561,26 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 			hsv = null;
 		});
 		loadSettings(new TunerSettings(plan.style().flatMap(this::styleHolder), plan.glow(), plan.params()).sanitized());
+	}
+
+	/** The current settings as a share code on the clipboard. */
+	private void copyCode() {
+		TunerSettings s = settings();
+		note(DustCodes.copy(new JournalEntry(DustCodes.line("name").getString(), new PaletteSource.Colors(shownPalette()), styleId(), s.glow(),
+			List.of(), Optional.empty(), s.params()), shownPalette()));
+	}
+
+	/** Loads the clipboard's share code as picking that saved dust does; a bad one changes nothing. */
+	private void pasteCode() {
+		picker.close();
+		DustCodes.Pasted pasted = DustCodes.paste();
+		pasted.entry().ifPresent(this::loadJournal);
+		note(pasted.note().orElseGet(() -> DustCodes.line("loaded")));
+	}
+
+	private void note(Component line) {
+		note = line;
+		noteUntil = Util.getMillis() + 4000;
 	}
 
 	private void openAdvanced() {
@@ -801,7 +831,7 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 	private void syncWidgets() {
 		boolean main = page == Page.MAIN;
 		boolean design = main;
-		for (Button b : List.of(loadButton, blendButton, flipButton, undoButton, redoButton, minusButton, plusButton)) {
+		for (Button b : List.of(loadButton, blendButton, flipButton, undoButton, redoButton, minusButton, plusButton, copyButton, pasteButton)) {
 			b.visible = design;
 		}
 		if (!viewer.open() && pickerKind != PickerKind.LOAD) {
@@ -952,7 +982,13 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 		g.text(font, playerInventoryTitle, inventoryLabelX, inventoryLabelY, TEXT, false);
 		boolean mod = modifyHover && showModify();
 		g.text(font, Component.translatable("screen.trimsgalore.tuner." + (mod ? "modify_needs" : "needs")), 180, 150, TEXT, false);
-		status().ifPresent(line -> g.text(font, line, 180, 198, TEXT_GRAY, false));
+		Optional<Component> shown = note != null && Util.getMillis() < noteUntil ? Optional.of(note) : status();
+		shown.ifPresent(line -> {
+			var lines = font.split(line, WIDTH - 184); // two tight lines fit between a two-row bill and Craft
+			for (int i = 0; i < lines.size(); i++) {
+				g.text(font, lines.get(i), 180, lines.size() == 1 ? 198 : 197 + i * 8, TEXT_GRAY, false);
+			}
+		});
 		if (!showModify()) {
 			g.text(font, ">", 254, 217, TEXT, false);
 		}
@@ -2036,6 +2072,11 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 	}
 
 	// ---- test hooks (client GameTests) ------------------------------------------------------------------
+
+	/** Test hook: presses Paste. */
+	public void testPasteCode() {
+		pasteCode();
+	}
 
 	/** Test hook: the palette editor. */
 	public TunerPalette tunerPalette() {

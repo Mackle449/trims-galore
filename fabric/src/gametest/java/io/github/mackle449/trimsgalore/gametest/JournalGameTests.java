@@ -6,10 +6,12 @@ import io.github.mackle449.trimsgalore.journal.Journal;
 import io.github.mackle449.trimsgalore.journal.Journal.Result;
 import io.github.mackle449.trimsgalore.journal.JournalData;
 import io.github.mackle449.trimsgalore.journal.JournalEntry;
+import io.github.mackle449.trimsgalore.journal.SaveSharedDustPayload;
 import io.github.mackle449.trimsgalore.trim.Cells;
 import io.github.mackle449.trimsgalore.trim.DustComposition;
 import io.github.mackle449.trimsgalore.trim.PaletteSource;
 import io.github.mackle449.trimsgalore.trim.PatternSource;
+import io.github.mackle449.trimsgalore.trim.StyleParams;
 import io.github.mackle449.trimsgalore.trim.TrimDesign;
 import io.github.mackle449.trimsgalore.trim.TrimPalette;
 import io.github.mackle449.trimsgalore.trim.TrimStyle;
@@ -27,6 +29,7 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -292,6 +295,58 @@ public class JournalGameTests {
 		}
 		helper.assertTrue(save(player, written("Extra", 30, 30)) == Result.FULL, "33rd design saved");
 		helper.assertTrue(save(player, dust(TrimMaterials.GOLD)) == Result.SAVED, "a full design list blocked a dust");
+		helper.succeed();
+	}
+
+	/** A pasted entry as the server gets it: through the payload's codec. */
+	private static void paste(GameTestHelper helper, ServerPlayer player, JournalEntry entry) {
+		var buffer = io.netty.buffer.Unpooled.buffer();
+		SaveSharedDustPayload.STREAM_CODEC.encode(buffer, new SaveSharedDustPayload(entry));
+		Journal.paste(player, SaveSharedDustPayload.STREAM_CODEC.decode(buffer).entry());
+	}
+
+	private static JournalEntry shared(int goldWeight) {
+		return new JournalEntry("Shared " + goldWeight, new PaletteSource.Blend(mix(goldWeight).get(TrimsGaloreComponents.DUST.get())),
+			Optional.of(TrimsGalore.id("pulsing")), false, List.of(), Optional.empty(),
+			Optional.of(new StyleParams(Map.of("period_ticks", new StyleParams.Value.Num(80)))));
+	}
+
+	@GameTest
+	public void aPastedDustIsSavedOnceAndRateLimited(GameTestHelper helper) {
+		ServerPlayer player = Knows.player(helper, 0);
+		paste(helper, player, shared(1));
+		paste(helper, player, shared(2)); // same tick: the cooldown drops it
+		helper.assertTrue(Journal.data(player).entries().equals(List.of(shared(1))), "entries " + Journal.data(player).entries());
+		helper.assertTrue(Journal.saveShared(player, shared(1)) == Result.DUPLICATE, "duplicate");
+		helper.runAfterDelay(Journal.PASTE_COOLDOWN_TICKS, () -> {
+			paste(helper, player, shared(2));
+			helper.assertTrue(Journal.data(player).size() == 2, "after the cooldown: " + Journal.data(player).size());
+			for (int i = 3; i <= JournalData.MAX_ENTRIES; i++) {
+				helper.assertTrue(Journal.saveShared(player, shared(i)) == Result.SAVED, "filling " + i);
+			}
+			helper.assertTrue(Journal.saveShared(player, shared(100)) == Result.FULL, "full");
+			helper.assertTrue(Journal.data(player).size() == JournalData.MAX_ENTRIES, "over the cap");
+			helper.succeed();
+		});
+	}
+
+	@GameTest
+	public void aTamperedPasteIsRefused(GameTestHelper helper) {
+		ServerPlayer player = Knows.player(helper, 0);
+		JournalEntry good = shared(1);
+		Identifier gone = Identifier.fromNamespaceAndPath("nope", "gone");
+		List<JournalEntry> tampered = List.of(
+			new JournalEntry("A", new PaletteSource.Blend(DustComposition.of(ResourceKey.create(Registries.TRIM_MATERIAL, gone))),
+				Optional.empty(), false, List.of(), Optional.empty()),
+			new JournalEntry("B", good.palette(), Optional.of(gone), false, List.of(), Optional.empty()),
+			good.withParams(Optional.of(new StyleParams(Map.of("period_ticks", new StyleParams.Value.Num(1e9))))),
+			good.withParams(Optional.of(new StyleParams(Map.of("bogus", new StyleParams.Value.Num(1))))),
+			new JournalEntry("C", good.palette(), Optional.empty(), false, List.of(gone), Optional.empty()),
+			new JournalEntry("D", new PaletteSource.None(), Optional.of(gone), false, List.of(), Optional.empty()));
+		for (JournalEntry entry : tampered) {
+			helper.assertTrue(Journal.saveShared(player, entry) == Result.INVALID, "accepted " + entry);
+		}
+		helper.assertTrue(Journal.data(player).equals(JournalData.EMPTY), "journal changed");
 		helper.succeed();
 	}
 }

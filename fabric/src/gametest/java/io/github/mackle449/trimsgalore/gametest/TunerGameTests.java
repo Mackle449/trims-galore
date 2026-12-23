@@ -2,6 +2,9 @@ package io.github.mackle449.trimsgalore.gametest;
 
 import io.github.mackle449.trimsgalore.TrimsGalore;
 import io.github.mackle449.trimsgalore.item.TrimsGaloreItems;
+import io.github.mackle449.trimsgalore.journal.Journal;
+import io.github.mackle449.trimsgalore.journal.JournalEntry;
+import io.github.mackle449.trimsgalore.journal.ShareCode;
 import io.github.mackle449.trimsgalore.knowledge.Knowledge;
 import io.github.mackle449.trimsgalore.pricing.DustBill;
 import io.github.mackle449.trimsgalore.pricing.DustDesign;
@@ -412,6 +415,30 @@ public class TunerGameTests {
 		helper.assertTrue(DustTuner.modify(player, menu, shades, pulsingGlow).ok(), "new material stocked");
 		helper.assertTrue(count(menu, added.getFirst().icon().getItem()) == 0 && count(menu, Items.GOLD_INGOT) == 5, "charged wrong");
 		helper.succeed();
+	}
+
+	@GameTest
+	public void aPastedDustCostsWhatTheSameDustSetByHandDoes(GameTestHelper helper) {
+		ServerPlayer player = Knows.player(helper);
+		Holder<TrimStyle> pulsing = style(helper, "pulsing");
+		StyleParams params = new StyleParams(Map.of("period_ticks", new Value.Num(320), "mode", new Value.Text("fade")));
+		List<Integer> byHand = twoMaterials("gold");
+		TrimPalette colors = TrimPalette.of(byHand.stream().mapToInt(Integer::intValue).toArray());
+		JournalEntry shared = new JournalEntry("Shared", new PaletteSource.Colors(colors), pulsing.unwrapKey().map(ResourceKey::identifier), true,
+			List.of(), Optional.empty(), Optional.of(params));
+		ShareCode.Read read = ShareCode.read("try " + ShareCode.encode(shared, colors));
+		helper.assertTrue(read instanceof ShareCode.Read.Ok, "read " + read);
+		JournalEntry pasted = Journal.adapt(player.registryAccess(), (ShareCode.Read.Ok) read).entry();
+		helper.assertTrue(pasted.equals(shared), "pasted " + pasted);
+		List<Integer> shades = ((PaletteSource.Colors) pasted.palette()).palette().colors();
+		TunerSettings loaded = new TunerSettings(Optional.of(pulsing), pasted.glow(), pasted.params()).sanitized();
+		TunerSettings set = new TunerSettings(Optional.of(pulsing), true, Optional.of(params)).sanitized();
+		helper.assertTrue(billLines(rows(shades, loaded, 3)).equals(billLines(rows(byHand, set, 3))), "bills differ");
+		helper.succeed();
+	}
+
+	private static List<String> billLines(List<TunerBill.Row> rows) {
+		return rows.stream().map(r -> r.kind() + " " + r.icon().getItem() + " x" + r.count()).toList();
 	}
 
 	@GameTest
