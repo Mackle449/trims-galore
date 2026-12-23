@@ -247,7 +247,6 @@ The list is `gradle/not-ported.gradle`. Each slice removes its own lines.
 | Slice | Excluded or switched off | Restore with it |
 |---|---|---|
 | B3 | `client/mortar`, `client/model`, `ItemTrim*`, `ItemModelBakeMixin`; their JUnit and `ItemTrimVariantTest` | `ClientRenderHooks.registerExtraBlockModel`, item model wrappers, mortar renderer; the mortar item is only its bowl (merged model); coal's item-icon atlas source; dust icons stay plain redstone |
-| B4a | config and tuner screens, shared widgets (list in the gradle file), `ScaledGuiItems`; their JUnit | tuner menu screen, NeoForge mods-screen config button (`IConfigScreenFactory`), `GuiMemory` hooks, config shot; drop resin from `PreviewMaterials`, `DustTunerScreen`; copper armor from `ArmorSets`; `TunerBill.craft/modify/materialItem` take registries |
 | B4b | `client/station`, `client/journal`, `client/grindstone`; their JUnit | station menu screen, `TrimmingJournalItem.clientOpener`, grindstone hint overlay; drop copper armor from `JournalScreen` |
 | B5 | `client/mixin`, Echoing classes, `ShaderGlow`, `IrisCompat`; `EchoBloom*Test`, `ShaderGlow*Test` | Twinkling, Echoing and glow on worn armor (`TrimOverlays` overlay pass, `WornTrims` passes `glow=false`), `EchoingSounds`, damage mixin + `RenderTypeAccessor` back into `trimsgalore.client.mixins.json`, `-Pshaders` and shader shots |
 | B6 | Voided renderer classes; their JUnit and `VoidedShaderPatchTest` (1.21.1's end portal shader needs its own patch) | Voided on worn armor (plain trim until then), special Voided preset (plain gray), `ClientEventHooks.onLevelExtractionEnd` |
@@ -259,6 +258,8 @@ After B2: JUnit 370 pass (522 on the base; the rest is B3 to B7 code). GameTests
 (195 + 2). Data is converted by `tools/convert-data-1.21.1.mjs <dir>...` (rerunnable after a merge from the base).
 Without a resin material, generated Pulsing ramps that copied resin's shape on 26.3 (orange, gold) differ slightly
 here; `workbench_timeline.json` is regenerated with `tools/pulse-fixtures.mjs <workbench> --no-resin`.
+
+After B4a (tuner and config screens): JUnit 431. Its icons of dust stay plain redstone, and of armor untrimmed, until B3.
 
 ## 9. Decisions for the user
 

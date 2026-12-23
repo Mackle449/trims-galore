@@ -6,7 +6,7 @@ import io.github.mackle449.trimsgalore.config.TrimsGaloreConfig.Values;
 import java.util.function.BiFunction;
 import java.util.function.Consumer;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractSliderButton;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.CycleButton;
@@ -107,18 +107,18 @@ public class ConfigScreen extends Screen {
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
-		super.extractRenderState(g, mouseX, mouseY, partialTick);
-		g.centeredText(font, title, width / 2, 10, 0xFFFFFFFF);
-		g.centeredText(font, Component.translatable("config.trimsgalore.server"), left + columnWidth / 2, TOP - 12, 0xFFFFFFFF);
-		g.centeredText(font, Component.translatable("config.trimsgalore.client"), right + columnWidth / 2, TOP - 12, 0xFFFFFFFF);
-		g.centeredText(font, Component.translatable("config.trimsgalore.restart"), width / 2, TOP + 6 * ROW + 6, 0xFFAAAAAA);
+	public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+		super.render(g, mouseX, mouseY, partialTick);
+		g.drawCenteredString(font, title, width / 2, 10, 0xFFFFFFFF);
+		g.drawCenteredString(font, Component.translatable("config.trimsgalore.server"), left + columnWidth / 2, TOP - 12, 0xFFFFFFFF);
+		g.drawCenteredString(font, Component.translatable("config.trimsgalore.client"), right + columnWidth / 2, TOP - 12, 0xFFFFFFFF);
+		g.drawCenteredString(font, Component.translatable("config.trimsgalore.restart"), width / 2, TOP + 6 * ROW + 6, 0xFFAAAAAA);
 	}
 
 	@Override
 	public void onClose() {
 		TrimsGaloreConfig.save(values);
 		TrimsGaloreClientConfig.save();
-		Minecraft.getInstance().gui.setScreen(parent);
+		Minecraft.getInstance().setScreen(parent);
 	}
 }

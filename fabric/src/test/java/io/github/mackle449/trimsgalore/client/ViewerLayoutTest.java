@@ -115,9 +115,9 @@ class ViewerLayoutTest {
 
 	@Test
 	void armorSetsAreOneListWithChainmail() {
-		assertEquals(7, ArmorSets.FULL.size());
+		assertEquals(6, ArmorSets.FULL.size()); // 26.3 has 7: 1.21.1 has no copper armor
 		assertTrue(ArmorSets.FULL.contains("chainmail"));
-		assertEquals(ArmorSets.FULL, ArmorSets.ALL.subList(0, 7));
+		assertEquals(ArmorSets.FULL, ArmorSets.ALL.subList(0, 6));
 	}
 
 	@Test

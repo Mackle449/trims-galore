@@ -2,6 +2,8 @@ package io.github.mackle449.trimsgalore.client;
 
 import com.mojang.blaze3d.platform.NativeImage;
 import io.github.mackle449.trimsgalore.TrimsGalore;
+import io.github.mackle449.trimsgalore.client.config.ConfigScreen;
+import io.github.mackle449.trimsgalore.client.tuner.DustTunerScreen;
 import io.github.mackle449.trimsgalore.command.DevSceneCommand;
 import io.github.mackle449.trimsgalore.platform.ClientServices;
 import java.io.IOException;
@@ -20,6 +22,8 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelSettings;
@@ -32,12 +36,15 @@ import net.minecraft.world.phys.Vec3;
 /**
  * Dev only, when system property {@code trimsgalore.sceneShots} names a folder: creates afresh (flat, seed 0, creative; an old one is deleted)
  * the world {@code a3b-scene}, runs {@code /trimsgalore dev_scene}, saves {@code world.png}, {@code dusts.png},
- * {@code station.png} and {@code tuner.png} there from fixed poses, then quits. The same on every loader and version, so
- * their shots compare side by side. Not ported yet: the mortar shot (B3), the config screen shot (B4a), shader pack
- * shots (B5); until B4 the station and tuner shots only show that opening them does not crash.
+ * {@code station.png}, the tuner's ({@code tuner.png}, {@code tuner_dust.png}, {@code tuner_load.png},
+ * {@code tuner_advanced.png}, {@code tuner_3d.png}) and {@code config.png} there from fixed poses, then quits. The same on
+ * every loader and version, so their shots compare side by side. Not ported yet: the mortar shot (B3), shader pack
+ * shots (B5); until B4b the station shot only shows that opening it does not crash.
  */
 public final class DevSceneCapture {
 	private static final String WORLD = "a3b-scene";
+	private static final String MIXED_DUST = "trimsgalore:trimming_dust[trimsgalore:dust=["
+		+ "{material:\"minecraft:gold\",weight:420},{material:\"minecraft:diamond\",weight:420}]]";
 	/** Ticks each pose settles before its shot. */
 	private static final int SETTLE = 60;
 
@@ -69,7 +76,47 @@ public final class DevSceneCapture {
 			new Step(5, mc -> mc.player.closeContainer()),
 			new Step(5, mc -> pose(mc, "creative", DevSceneCommand.TUNER.getX() + 0.5, 0, DevSceneCommand.TUNER.getZ() + 2.5, 180, 30)),
 			new Step(20, mc -> use(mc, DevSceneCommand.TUNER)),
-			new Step(SETTLE, mc -> shot(mc, "tuner.png"))));
+			new Step(SETTLE, mc -> shot(mc, "tuner.png")),
+			// The tuner with a mixed dust loaded, its Load picker, the Pulsing advanced page and the 3D view beside it.
+			new Step(5, mc -> mc.player.connection.sendCommand("item replace entity @s hotbar.0 with " + MIXED_DUST)),
+			new Step(20, this::loadDust),
+			new Step(SETTLE, mc -> shot(mc, "tuner_dust.png")),
+			new Step(5, mc -> tuner(mc).testSetLoadOpen(true)),
+			new Step(SETTLE, mc -> shot(mc, "tuner_load.png")),
+			new Step(5, mc -> {
+				tuner(mc).testSetLoadOpen(false);
+				tuner(mc).testSelectStyle("pulsing");
+				tuner(mc).testOpenAdvanced();
+			}),
+			new Step(SETTLE, mc -> shot(mc, "tuner_advanced.png")),
+			new Step(5, DevSceneCapture::toggle3d),
+			new Step(SETTLE, mc -> shot(mc, "tuner_3d.png")),
+			new Step(5, mc -> mc.player.closeContainer()),
+			new Step(5, mc -> mc.setScreen(new ConfigScreen(new TitleScreen()))),
+			new Step(SETTLE, mc -> shot(mc, "config.png"))));
+	}
+
+	private static DustTunerScreen tuner(Minecraft mc) {
+		return (DustTunerScreen) mc.screen;
+	}
+
+	/** Shift-clicks the dust in the inventory into the tuner's dust slot. */
+	private void loadDust(Minecraft mc) {
+		var menu = tuner(mc).getMenu();
+		for (Slot slot : menu.slots) {
+			if (slot.getItem().is(io.github.mackle449.trimsgalore.item.TrimsGaloreItems.TRIMMING_DUST.get())) {
+				mc.gameMode.handleInventoryMouseClick(menu.containerId, slot.index, 0, ClickType.QUICK_MOVE, mc.player);
+				return;
+			}
+		}
+		TrimsGalore.LOGGER.error("Scene capture: no dust to load");
+	}
+
+	/** Clicks the tuner's 3D toggle (top right of the 314 x 240 GUI, {@link ViewerLayout}), with the panel closed. */
+	private static void toggle3d(Minecraft mc) {
+		int left = (mc.getWindow().getGuiScaledWidth() - 314) / 2;
+		int top = (mc.getWindow().getGuiScaledHeight() - 240) / 2;
+		mc.screen.mouseClicked(left + ViewerLayout.toggleX(314) + 10, top + ViewerLayout.TOGGLE_Y + 6, 0);
 	}
 
 	/**

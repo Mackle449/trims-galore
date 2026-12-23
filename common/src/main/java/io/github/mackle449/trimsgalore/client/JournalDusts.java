@@ -12,7 +12,7 @@ import io.github.mackle449.trimsgalore.tuner.TunerSettings;
 import java.util.Optional;
 import java.util.function.Function;
 import net.minecraft.core.Holder;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 
 /** The dust a journal entry saved, as an item (the station's preview and the tuner's Load picker show and use it). */
@@ -21,7 +21,7 @@ public final class JournalDusts {
 	}
 
 	/** The entry's blend, tuned colors or special style, with its style and glow ({@code styles} resolves a style id). */
-	public static ItemStack stack(JournalEntry entry, Function<Identifier, Optional<Holder<TrimStyle>>> styles) {
+	public static ItemStack stack(JournalEntry entry, Function<ResourceLocation, Optional<Holder<TrimStyle>>> styles) {
 		Optional<Holder<TrimStyle>> style = entry.style().flatMap(styles);
 		if (entry.palette() instanceof PaletteSource.Colors colors) {
 			return DustTuner.tunedDust(colors.palette(), new TunerSettings(style, entry.glow(), entry.params()), 1);

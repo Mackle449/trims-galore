@@ -12,18 +12,18 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.resources.ResourceKey;
 import org.junit.jupiter.api.Test;
 
 /** What loading a saved dust into the tuner changes, per dust kind. */
 class DustLoadPlanTest {
-	private static final Optional<Identifier> STYLE = Optional.of(Identifier.parse("trimsgalore:pulsing"));
+	private static final Optional<ResourceLocation> STYLE = Optional.of(ResourceLocation.parse("trimsgalore:pulsing"));
 	private static final Optional<StyleParams> PARAMS =
 		Optional.of(new StyleParams(Map.of("speed", new StyleParams.Value.Num(2))));
 
 	private static PaletteSource.Blend blend() {
-		return new PaletteSource.Blend(DustComposition.of(ResourceKey.create(Registries.TRIM_MATERIAL, Identifier.parse("minecraft:gold"))));
+		return new PaletteSource.Blend(DustComposition.of(ResourceKey.create(Registries.TRIM_MATERIAL, ResourceLocation.parse("minecraft:gold"))));
 	}
 
 	@Test

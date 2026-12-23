@@ -1,13 +1,13 @@
 package io.github.mackle449.trimsgalore.client;
 
 import java.util.List;
-import java.util.Optional;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.inventory.tooltip.DefaultTooltipPositioner;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 
 /**
@@ -31,13 +31,13 @@ public final class IconPicker {
 	public record Tab(Component title, List<Entry> entries) {
 	}
 
-	private static final Identifier SLOT_SPRITE = Identifier.withDefaultNamespace("container/slot");
+	private static final ResourceLocation SLOT_SPRITE = ResourceLocation.withDefaultNamespace("container/slot");
 	private static final int TAB_H = 14;
 	private static final int TAB_PAD = PickerGrid.TAB_PAD;
 	private static final int FOOTER_H = 16;
 	private static final int FOOTER_BUTTON_H = 14;
-	private static final Identifier BUTTON = Identifier.withDefaultNamespace("widget/button");
-	private static final Identifier BUTTON_HOVER = Identifier.withDefaultNamespace("widget/button_highlighted");
+	private static final ResourceLocation BUTTON = ResourceLocation.withDefaultNamespace("widget/button");
+	private static final ResourceLocation BUTTON_HOVER = ResourceLocation.withDefaultNamespace("widget/button_highlighted");
 
 	private boolean open;
 	private int x;
@@ -189,7 +189,7 @@ public final class IconPicker {
 	}
 
 	/** Draws the picker (call last, over the widgets) and sets the hover tooltip. */
-	public void extract(GuiGraphicsExtractor g, Font font, int mouseX, int mouseY) {
+	public void extract(GuiGraphics g, Font font, int mouseX, int mouseY) {
 		if (!open) {
 			return;
 		}
@@ -205,21 +205,21 @@ public final class IconPicker {
 				boolean selected = i == tab;
 				g.fill(tx, y + 1, tx + tw, y + TAB_H, selected ? 0xFFC6C6C6 : 0xFF8B8B8B);
 				g.fill(tx, y + 1, tx + tw, y + 2, selected ? 0xFFFFFFFF : 0xFFA8A8A8);
-				g.text(font, tabs.get(i).title(), tx + TAB_PAD, y + 4, selected ? 0xFF404040 : 0xFF303030, false);
+				g.drawString(font, tabs.get(i).title(), tx + TAB_PAD, y + 4, selected ? 0xFF404040 : 0xFF303030, false);
 				tx += tw + 1;
 			}
 			g.fill(x + 1, y + TAB_H, x + fw, y + TAB_H + 1, 0xFFFFFFFF);
 		}
 		if (footer != null) {
 			boolean over = onFooter(mouseX, mouseY);
-			g.blitSprite(RenderPipelines.GUI_TEXTURED, over ? BUTTON_HOVER : BUTTON, x + PickerGrid.PAD, footerY(), fw - 2 * PickerGrid.PAD, FOOTER_BUTTON_H);
-			g.text(font, footer.label(), x + (fw - font.width(footer.label())) / 2, footerY() + 3, 0xFFFFFFFF, true);
+			g.blitSprite(over ? BUTTON_HOVER : BUTTON, x + PickerGrid.PAD, footerY(), fw - 2 * PickerGrid.PAD, FOOTER_BUTTON_H);
+			g.drawString(font, footer.label(), x + (fw - font.width(footer.label())) / 2, footerY() + 3, 0xFFFFFFFF, true);
 		}
 		List<Entry> entries = entries();
 		PickerGrid grid = grid();
 		scroll = grid.clamp(scroll);
 		if (entries.isEmpty()) {
-			g.text(font, Component.translatable("screen.trimsgalore.picker.empty"), gridX() + 2, gridY() + 4, 0xFF404040, false);
+			g.drawString(font, Component.translatable("screen.trimsgalore.picker.empty"), gridX() + 2, gridY() + 4, 0xFF404040, false);
 			return;
 		}
 		int hovered = cellAt(mouseX, mouseY);
@@ -231,10 +231,10 @@ public final class IconPicker {
 				}
 				int sx = gridX() + col * PickerGrid.CELL;
 				int sy = gridY() + row * PickerGrid.CELL;
-				g.blitSprite(RenderPipelines.GUI_TEXTURED, SLOT_SPRITE, sx, sy, PickerGrid.CELL, PickerGrid.CELL);
-				g.item(entries.get(index).icon(), sx + 1, sy + 1);
+				g.blitSprite(SLOT_SPRITE, sx, sy, PickerGrid.CELL, PickerGrid.CELL);
+				g.renderItem(entries.get(index).icon(), sx + 1, sy + 1);
 				if (index == hovered) {
-					g.fill(sx + 1, sy + 1, sx + 17, sy + 17, 0x80FFFFFF);
+					g.fill(RenderType.guiOverlay(), sx + 1, sy + 1, sx + 17, sy + 17, 0x80FFFFFF); // over the item
 				}
 			}
 		}
@@ -248,7 +248,9 @@ public final class IconPicker {
 			g.fill(bx, ty, bx + 3, ty + th - 1, 0xFFC0C0C0);
 		}
 		if (hovered >= 0) {
-			g.setTooltipForNextFrame(font, List.of(entries.get(hovered).name()), Optional.empty(), mouseX, mouseY);
+			// Drawn after the screen; a tooltip something else set this frame stays.
+			Minecraft.getInstance().screen.setTooltipForNextRenderPass(List.of(entries.get(hovered).name().getVisualOrderText()),
+				DefaultTooltipPositioner.INSTANCE, false);
 		}
 	}
 

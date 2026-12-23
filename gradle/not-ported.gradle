@@ -2,28 +2,19 @@
 // Also missing: client GameTests (no module on 1.21.1) and -Pshaders (B5).
 def client = '**/trimsgalore/client/'
 ext.notPorted = [
-	// B3: item icons, dust, mortar
+	// B3: item icons, dust, mortar. Until then the tuner's icons (slots, preview windows, Load picker) show dust as plain
+	// redstone and armor without its trim.
 	client + 'mortar/**',
 	client + 'model/**',
 	client + 'render/ItemTrim*.java',
 	'**/neoforge/mixin/client/ItemModelBakeMixin.java',
-	// B4a: config and tuner screens, shared widgets
-	client + 'config/ConfigScreen.java',
-	client + 'tuner/**',
-	client + 'ArmorSets.java',
-	client + 'DesignPage.java',
-	client + 'GuiMemory.java',
-	client + 'IconButton.java',
-	client + 'IconPicker.java',
-	client + 'JournalDusts.java',
-	client + 'PickerGrid.java',
-	client + 'PopupPlacement.java',
-	client + 'Preview*.java',
-	client + 'UiSounds.java',
-	client + 'ViewerLayout.java',
-	client + 'render/ScaledGuiItems.java',
 	// B4b: station, journal, grindstone hint
-	client + 'station/**',
+	// Not station/WalkCycle and DesignEditor: pure, and B4a's viewer and GuiMemory use them.
+	client + 'station/TrimmingStationScreen.java',
+	client + 'station/StationOutline.java',
+	client + 'station/TexelFaces.java',
+	client + 'station/VanillaDesigns.java',
+	client + 'station/LoadPopupWidgets.java',
 	client + 'journal/**',
 	client + 'grindstone/**',
 	// B5: overlays, Echoing, glow
@@ -51,13 +42,8 @@ ext.notPortedTests = [
 	client + 'mortar/**', // B3
 	client + 'render/ItemTrim*Test.java', // B3
 	client + 'compat/**', // B7
-	client + 'tuner/**', // B4a
-	client + 'GuiMemoryTest.java', // B4a
-	client + 'PickerLogicTest.java', // B4a
-	client + 'PopupPlacementTest.java', // B4a
-	client + 'UiSoundsTest.java', // B4a
-	client + 'ViewerLayoutTest.java', // B4a
-	client + 'station/**', // B4b
+	client + 'station/TexelFacesTest.java', // B4b
+	client + 'station/VanillaDesignsTest.java', // B4b
 	client + 'journal/**', // B4b
 	client + 'render/echoing/EchoBloom*Test.java', // B5 (EchoBloomsTest also covers EchoingSounds)
 	client + 'render/ShaderGlow*Test.java', // B5

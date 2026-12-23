@@ -16,6 +16,7 @@
 	"trimsgalore.knowledge.recorded": "Recorded: %s (%s/%s)",
 	"tag.item.trimsgalore.mortar_stone": "Mortar Stone",
 	"tag.item.trimsgalore.trim_templates": "Armor Trim Templates",
+	"tag.item.trimsgalore.any_trim_templates": "Trim Templates",
 	"item.trimsgalore.mortar_and_pestle": "Mortar and Pestle",
 	"item.trimsgalore.mortar_and_pestle.tooltip": "Put items in, then use it with an empty hand to grind. Sneak with an empty hand to take the last item out.",
 	"block.trimsgalore.mortar_and_pestle": "Mortar and Pestle",
