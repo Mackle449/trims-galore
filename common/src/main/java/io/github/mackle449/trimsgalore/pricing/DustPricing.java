@@ -93,6 +93,7 @@ public final class DustPricing {
 
 		Points(PigmentTable table) {
 			List<Pigment> sorted = new ArrayList<>(table.pigments().values());
+			sorted.removeIf(p -> !PigmentTable.isPricingMaterial(p.material()));
 			sorted.sort(Comparator.comparing(p -> p.material().toString())); // namespace:path, like the workbench
 			size = sorted.size() * Pigment.SHADES;
 			l = new double[size];

@@ -7,7 +7,8 @@
 	"license": "MIT",
 	"entrypoints": {
 		"main": [
-			"io.github.mackle449.trimsgalore.gametest.GametestItems"
+			"io.github.mackle449.trimsgalore.gametest.GametestItems",
+			"io.github.mackle449.trimsgalore.gametest.TestGems"
 		],
 		"fabric-gametest": [
 			"io.github.mackle449.trimsgalore.gametest.TrimsGaloreGameTests",
@@ -28,7 +29,8 @@
 			"io.github.mackle449.trimsgalore.gametest.PlaytestPacksGameTests",
 			"io.github.mackle449.trimsgalore.gametest.DynamicLightGameTests",
 			"io.github.mackle449.trimsgalore.gametest.SaveCarryOverGameTests",
-			"io.github.mackle449.trimsgalore.gametest.DustAnyPatternGameTests"
+			"io.github.mackle449.trimsgalore.gametest.DustAnyPatternGameTests",
+			"io.github.mackle449.trimsgalore.gametest.ModdedPigmentGameTests"
 		],
 		"fabric-client-gametest": [
 			"io.github.mackle449.trimsgalore.gametest.ClientGameTestSuite::TRIM_PIXEL_IDENTITY",

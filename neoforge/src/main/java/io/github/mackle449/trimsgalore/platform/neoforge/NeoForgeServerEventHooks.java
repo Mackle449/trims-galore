@@ -10,6 +10,7 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.OnDatapackSyncEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.level.GameRuleChangedEvent;
+import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 public final class NeoForgeServerEventHooks implements ServerEventHooks {
@@ -29,6 +30,11 @@ public final class NeoForgeServerEventHooks implements ServerEventHooks {
 	@Override
 	public void onServerTickEnd(Consumer<MinecraftServer> handler) {
 		NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post event) -> handler.accept(event.getServer()));
+	}
+
+	@Override
+	public void onServerStarted(Consumer<MinecraftServer> handler) {
+		NeoForge.EVENT_BUS.addListener((ServerStartedEvent event) -> handler.accept(event.getServer()));
 	}
 
 	/** A null player is the /reload broadcast; a join syncs one player and Fabric's END_DATA_PACK_RELOAD skips joins. */

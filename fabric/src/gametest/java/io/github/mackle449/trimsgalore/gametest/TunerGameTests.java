@@ -171,6 +171,23 @@ public class TunerGameTests {
 		helper.succeed();
 	}
 
+	/** K2 (user, 2026-12-22): a modded material is never billed, even for a design colored exactly like its pigment. */
+	@GameTest
+	public void moddedMaterialIsNeverBilledOrAccepted(GameTestHelper helper) {
+		Pigment gem = PigmentTable.current().pigments().get(TestGems.GEM);
+		helper.assertTrue(gem != null, "the test material has a pigment");
+		List<Integer> shades = gem.shades().stream().map(l -> Oklab.toArgb(l.l(), l.a(), l.b())).toList();
+		DustTunerMenu menu = tuner(helper, Knows.player(helper));
+		List<TunerBill.Row> rows = rows(shades, new TunerSettings(Optional.empty(), false, Optional.empty()), 1);
+		helper.assertTrue(rows.stream().noneMatch(r -> r.material().filter(TestGems.GEM::equals).isPresent()), "no row asks for the test material");
+		layout(helper, menu, rows);
+		ItemStack item = new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(TestGems.GEM));
+		for (int i = 0; i < DustTunerMenu.INGREDIENT_SLOTS; i++) {
+			helper.assertTrue(!menu.getSlot(DustTunerMenu.INGREDIENT_START + i).mayPlace(item), "slot " + i + " took the modded item");
+		}
+		helper.succeed();
+	}
+
 	@GameTest
 	public void creativeCraftsFreeWithEmptySlotsButSurvivalPays(GameTestHelper helper) {
 		TunerSettings settings = new TunerSettings(Optional.of(style(helper, "twinkling")), false, Optional.empty());
