@@ -5,9 +5,8 @@ _Updated: 2026-12-22 - at most 45 lines; update in place, don't append._
 Compat (`docs/plans/compat.md` K1-K9), then 26.4, then backports (`multiloader-backports.md`). User 2026-12-22: work
 autonomously; don't ask the user to merge (merging worker PRs is blocked by the permission classifier, so leave PRs
 open and stack). Open PRs: #193 K1 dust on any pattern (merge first), #194 K2 modded pigments, #195 K9a `-Pcompat`
-run + baseline, #196 K6 config screen (Fabric shot OK; NeoForge shot owed: its runClient hung twice at 'Loaded 1897 advancements', cause unknown, take it when no other client runs), #198 K8 LDL on NeoForge (same data file, `-Pldl` on both loaders), #197 workers -> claude-sonnet-5-6 (pass `--model
-claude-sonnet-5-6` until merged). Running workers: compat-k5 (JEI; restarted 21:00 on Sonnet 5.6, first start never got its brief), voided-blend (V). compat-k7 (Jade) was interrupted 21:20 ("by user"), no changes: resume only if the user says so. Finished workers' workspaces are removed once their PR is checked (user 2026-12-22); logs kept in `<git dir>/lean/kept/`. Dispatch gotcha: state `start_unknown` = brief typed, not sent; fix with `orca terminal send --terminal <t> --enter`. Undispatched specs (reviewed) in `<git dir>/lean/specs/`: compat-k10 (config options; base
-on `origin/Mackle449/compat-k6`, stack it now, next free slot).
+run + baseline, #196 K6 config screen (Fabric shot OK; NeoForge shot owed: its runClient hung twice at 'Loaded 1897 advancements', cause unknown, take it when no other client runs), #198 K8 LDL on NeoForge (same data file, `-Pldl` on both loaders), #199 Voided star blend (shots OK by coordinator; user look owed: click/drag on the background row, shader pack), #197 workers -> claude-sonnet-5-6 (pass `--model
+claude-sonnet-5-6` until merged). Running workers: compat-k5 (JEI; restarted 21:00 on Sonnet 5.6, first start never got its brief), compat-k10 (config options, stacked on #196, options 1-2 wait for K1/K2). compat-k7 (Jade) was interrupted 21:20 ("by user"), no changes: resume only if the user says so. Finished workers' workspaces are removed once their PR is checked (user 2026-12-22); logs kept in `<git dir>/lean/kept/`. Dispatch gotcha: state `start_unknown` = brief typed, not sent; fix with `orca terminal send --terminal <t> --enter`.
 Then K3 (elytra/shield trims, render spike first), K4, REI, K9b. Max 2 workers.
 
 ## Decisions for this phase (and why)
@@ -26,7 +25,7 @@ Then K3 (elytra/shield trims, render spike first), K4, REI, K9b. Max 2 workers.
 - 2026-11-24 review (user): 1 shard per grind (+1 design); gem = 2 diamonds + 2 shards; mortar stone + cobble/
   blackstone; gating levels kept (playtesters use /trimsgalore knowledge set); all styles one group at 6 (#114). Advancements (2026-11-23): per special style, wear a full 4-piece set; hidden capstone for all seven.
 ## Done (newest first; details in git log and `docs/claude/architecture.md`)
-- 2026-12-22 PRs #193-#198 opened (see Goal). K9a baseline: no crashes/mixin conflicts with ~80 mods; 4th stand color shift likely the scene picking dust by material index.
+- 2026-12-22 PRs #193-#199 opened (see Goal). K9a baseline: no crashes/mixin conflicts with ~80 mods; 4th stand color shift likely the scene picking dust by material index.
 - 2026-12-22 #188-#192: A3d shaders on NeoForge (user OK'd), grindstone template -> shards (user OK'd), NeoForge tuner preview fix, compat plan K1-K9. a3d-match/neoforge/tuner.png is still the old no-trim shot. EMI: no 26.3 build.
 - 2026-12-21/22 #175-#187: A1-A3 multiloader (`common/`, `fabric/`, `neoforge/`), save carry-over. Baselines: JUnit 499, GameTests Fabric 176, NeoForge 13.
 - 2026-12-21 Analytics: Instagram is the big platform (Mortar 32K, Glow 5.9K); top asks = older versions/loaders, Bedrock. Reddit post drafted (trailer/outreach/reddit-posts.md, user posts); creator pitches drafted in chat (AsianHalfSquat, demonjoeTV, Lupin, Rekrap; EnderVerse after backports).
@@ -35,7 +34,6 @@ M. A4 release 0.2.0+26.3 (jar renames) ON HOLD (user 2026-12-22: no full release
    (`docs/plans/compat.md`: content + armor mods; modded material palettes = k-means 8 colors from the item texture by
    brightness, server reads mod jars; build in trimmable shields, any equipment via tag, procedural per-pattern icon
    overlays (else drop); no stacked trims/rainbow). Then 26.4 (26.3 and 26.4 both supported), then backports.
-V. Voided star blend: user OK'd workbench v228 2026-12-22 (https://claude.ai/artifact/GYzpwdBMmn2zx4cJGn34gx); port = spec voided-blend (math + v225-v228 decisions are in it).
 S. Stretch: dyeables, template icon, Gateway align.
 ## Gotchas / don'ts
 - Paths: everything is under fabric/ now (fabric/src, fabric/build/libs, fabric/run). Workers stopping runClient must kill only their own PID, never all java.exe.
