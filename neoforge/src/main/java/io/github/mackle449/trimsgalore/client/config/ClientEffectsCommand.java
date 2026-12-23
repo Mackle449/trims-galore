@@ -9,8 +9,8 @@ import net.neoforged.neoforge.common.NeoForge;
 
 /**
  * {@code /trimsgalore_client effects [on|off]}: client-side only (NeoForge client commands, works on any server); the
- * twin of Fabric's. {@code off} reduces trim effects ({@link TrimsGaloreClientConfig#reduceEffects}), {@code on}
- * restores them; no argument reports the current state. Applies at once and saves {@code config/trimsgalore-client.json}.
+ * twin of Fabric's. {@code off} turns all four trim effects off, {@code on}
+ * turns them on; no argument lists the four. Applies at once and saves {@code config/trimsgalore-client.json}.
  */
 public final class ClientEffectsCommand {
 	private ClientEffectsCommand() {
@@ -20,8 +20,8 @@ public final class ClientEffectsCommand {
 		NeoForge.EVENT_BUS.addListener((RegisterClientCommandsEvent event) -> event.getDispatcher().register(
 			Commands.literal("trimsgalore_client").then(Commands.literal("effects")
 				.executes(ClientEffectsCommand::report)
-				.then(Commands.literal("on").executes(c -> set(c, false)))
-				.then(Commands.literal("off").executes(c -> set(c, true))))));
+				.then(Commands.literal("on").executes(c -> set(c, true)))
+				.then(Commands.literal("off").executes(c -> set(c, false))))));
 	}
 
 	private static int report(CommandContext<CommandSourceStack> context) {
@@ -29,8 +29,9 @@ public final class ClientEffectsCommand {
 		return 1;
 	}
 
-	private static int set(CommandContext<CommandSourceStack> context, boolean reduce) {
-		boolean saved = TrimsGaloreClientConfig.setAndSave(reduce);
+	private static int set(CommandContext<CommandSourceStack> context, boolean on) {
+		TrimsGaloreClientConfig.set(TrimsGaloreClientConfig.options().withEffects(on));
+		boolean saved = TrimsGaloreClientConfig.save();
 		context.getSource().sendSuccess(ClientEffectsCommand::state, false);
 		if (!saved) {
 			context.getSource().sendFailure(Component.translatable("message.trimsgalore.client.effects.not_saved"));
@@ -39,7 +40,12 @@ public final class ClientEffectsCommand {
 	}
 
 	private static Component state() {
-		return Component.translatable(TrimsGaloreClientConfig.reduceEffects()
-			? "message.trimsgalore.client.effects.reduced" : "message.trimsgalore.client.effects.full");
+		var o = TrimsGaloreClientConfig.options();
+		return Component.translatable("message.trimsgalore.client.effects.list", onOff(o.animateStyles()),
+			onOff(o.twinklingSparkles()), onOff(o.echoingBlooms()), onOff(o.voidedEffect()));
+	}
+
+	private static Component onOff(boolean on) {
+		return Component.translatable(on ? "options.on" : "options.off");
 	}
 }

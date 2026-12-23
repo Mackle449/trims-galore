@@ -1,5 +1,6 @@
 package io.github.mackle449.trimsgalore.gametest;
 
+import io.github.mackle449.trimsgalore.config.TrimsGaloreConfig;
 import io.github.mackle449.trimsgalore.TrimsGalore;
 import io.github.mackle449.trimsgalore.grindstone.ShardRules;
 import io.github.mackle449.trimsgalore.item.TrimsGaloreItems;
@@ -319,6 +320,24 @@ public class GrindstoneGameTests {
 		helper.assertTrue(shards(player) == 3, "shards " + shards(player));
 		helper.assertTrue(menu.getSlot(0).getItem().isEmpty() && menu.getSlot(1).getItem().isEmpty(), "inputs kept");
 		helper.assertTrue(player.totalExperience == xp, "xp changed " + xp + " -> " + player.totalExperience);
+		helper.succeed();
+	}
+
+	@GameTest
+	public void strippingTurnedOffLeavesTheTrimAndGivesNoShards(GameTestHelper helper) {
+		ServerPlayer player = Knows.player(helper, 0);
+		TrimsGaloreConfig.setGrindstoneStripsTrims(false);
+		try {
+			ItemStack piece = vanillaTrimmed(helper, new ItemStack(Items.IRON_CHESTPLATE));
+			GrindstoneMenu menu = menu(helper, player, piece, ItemStack.EMPTY);
+			helper.assertTrue(menu.getSlot(GrindstoneMenu.RESULT_SLOT).getItem().isEmpty(), "no result, as vanilla");
+			helper.assertTrue(!trimless(menu.getSlot(GrindstoneMenu.INPUT_SLOT).getItem()), "trim stays");
+			helper.assertTrue(!menu.getSlot(GrindstoneMenu.INPUT_SLOT).mayPlace(new ItemStack(Items.SENTRY_ARMOR_TRIM_SMITHING_TEMPLATE)),
+				"templates not placeable");
+			helper.assertTrue(shards(player) == 0, "no shards");
+		} finally {
+			TrimsGaloreConfig.setGrindstoneStripsTrims(true);
+		}
 		helper.succeed();
 	}
 }

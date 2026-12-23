@@ -17,6 +17,9 @@
 		"main": [
 			"io.github.mackle449.trimsgalore.fabric.TrimsGaloreFabric"
 		],
+		"modmenu": [
+			"io.github.mackle449.trimsgalore.compat.ModMenuCompat"
+		],
 		"client": [
 			"io.github.mackle449.trimsgalore.fabric.TrimsGaloreFabricClient"
 		]

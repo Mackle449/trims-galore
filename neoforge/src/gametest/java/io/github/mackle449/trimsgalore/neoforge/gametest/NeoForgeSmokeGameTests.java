@@ -434,7 +434,8 @@ public final class NeoForgeSmokeGameTests {
 	public static void joinConfigSync(GameTestHelper helper) {
 		ServerPlayer player = mockPlayer(helper);
 		EmbeddedChannel channel = (EmbeddedChannel) player.connection.getConnection().channel();
-		ConfigSyncPayload expected = new ConfigSyncPayload(TrimsGaloreConfig.useObsidian(), TrimsGaloreConfig.requireKnowledge());
+		ConfigSyncPayload expected = new ConfigSyncPayload(TrimsGaloreConfig.useObsidian(), TrimsGaloreConfig.requireKnowledge(),
+			TrimsGaloreConfig.allowGlow(), TrimsGaloreConfig.grindstoneStripsTrims());
 		boolean sent = channel.outboundMessages().stream().anyMatch(message ->
 			message instanceof ClientboundCustomPayloadPacket(CustomPacketPayload payload) && expected.equals(payload));
 		helper.assertTrue(sent, "no " + expected + " among " + channel.outboundMessages().size() + " join packets");

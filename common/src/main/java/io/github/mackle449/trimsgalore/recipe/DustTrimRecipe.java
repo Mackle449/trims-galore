@@ -2,6 +2,7 @@ package io.github.mackle449.trimsgalore.recipe;
 
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import io.github.mackle449.trimsgalore.config.TrimsGaloreConfig;
 import io.github.mackle449.trimsgalore.trim.DustComposition;
 import io.github.mackle449.trimsgalore.trim.PaletteSource;
 import io.github.mackle449.trimsgalore.trim.PatternSource;
@@ -83,7 +84,7 @@ public class DustTrimRecipe extends SimpleSmithingRecipe {
 		DustComposition composition = dust.get(TrimsGaloreComponents.DUST.get());
 		TrimStyleComponent component = dust.get(TrimsGaloreComponents.STYLE.get());
 		Optional<Holder<TrimStyle>> style = component == null ? Optional.empty() : component.style();
-		boolean glow = component != null && component.glow();
+		boolean glow = component != null && component.glow() && TrimsGaloreConfig.allowGlow();
 		PaletteSource palette;
 		TunedDust tuned = dust.get(TrimsGaloreComponents.TUNED.get());
 		if (tuned != null && (tuned.palette().isPresent() || style.isPresent() && style.get().value().special())) {

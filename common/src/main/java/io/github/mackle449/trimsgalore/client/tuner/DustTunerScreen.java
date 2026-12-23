@@ -1,5 +1,6 @@
 package io.github.mackle449.trimsgalore.client.tuner;
 
+import io.github.mackle449.trimsgalore.config.TrimsGaloreConfig;
 import io.github.mackle449.trimsgalore.platform.ClientServices;
 import com.mojang.blaze3d.platform.InputConstants;
 import io.github.mackle449.trimsgalore.TrimsGalore;
@@ -329,6 +330,11 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 		return need > known() ? need : 0;
 	}
 
+	/** The Glow box's value; always false while the server turns glow off (the box is hidden). */
+	private boolean glow() {
+		return glow && TrimsGaloreConfig.syncedAllowGlow();
+	}
+
 	private int glowNeeds() {
 		int need = KnowledgeLevels.synced().glowLevel();
 		return need > known() ? need : 0;
@@ -395,7 +401,7 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 	/** Style, glow and (advanced on) the style's params: what Craft and Modify send. */
 	public TunerSettings settings() {
 		Optional<StyleParams> params = advancedActive() ? Optional.of(new StyleParams(values())) : Optional.empty();
-		return new TunerSettings(style(), glow, params).sanitized();
+		return new TunerSettings(style(), glow(), params).sanitized();
 	}
 
 	private void setPage(Page p) {
@@ -610,13 +616,13 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 	// ---- pricing ----------------------------------------------------------------------------------------
 
 	private DustDesign design() {
-		return new DustDesign(java.util.Arrays.stream(palette.colors()).boxed().toList(), style(), glow);
+		return new DustDesign(java.util.Arrays.stream(palette.colors()).boxed().toList(), style(), glow());
 	}
 
 	/** The server's bill for the design (recomputed when the design changes); null without synced pigments. */
 	private DustBill bill() {
 		PigmentTable table = PigmentTable.synced();
-		String key = java.util.Arrays.toString(palette.colors()) + styleIndex + glow + count + System.identityHashCode(table)
+		String key = java.util.Arrays.toString(palette.colors()) + styleIndex + glow() + count + System.identityHashCode(table)
 			+ DustTuning.synced();
 		if (!key.equals(billKey)) {
 			billKey = key;
@@ -1106,6 +1112,9 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 	}
 
 	private void drawGlow(GuiGraphicsExtractor g, int mouseX, int mouseY) {
+		if (!TrimsGaloreConfig.syncedAllowGlow()) {
+			return;
+		}
 		int x = leftPos + GLOW_X;
 		int y = topPos + GLOW_Y;
 		boolean hover = mouseX >= x && mouseY >= y && mouseX < x + 20 && mouseY < y + 20;
@@ -1506,7 +1515,7 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 			cycleStyle(-1);
 			return true;
 		}
-		if (button == InputConstants.MOUSE_BUTTON_LEFT && mx >= leftPos + GLOW_X && my >= topPos + GLOW_Y && mx < leftPos + GLOW_X + 20 && my < topPos + GLOW_Y + 20) {
+		if (TrimsGaloreConfig.syncedAllowGlow() && button == InputConstants.MOUSE_BUTTON_LEFT && mx >= leftPos + GLOW_X && my >= topPos + GLOW_Y && mx < leftPos + GLOW_X + 20 && my < topPos + GLOW_Y + 20) {
 			if (glowNeeds() == 0 || glow) { // a locked box can still be switched off (a loaded setting)
 				glow = !glow;
 				UiSounds.click();

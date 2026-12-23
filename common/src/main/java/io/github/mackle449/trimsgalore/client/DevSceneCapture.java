@@ -2,6 +2,7 @@ package io.github.mackle449.trimsgalore.client;
 
 import com.mojang.blaze3d.platform.NativeImage;
 import io.github.mackle449.trimsgalore.TrimsGalore;
+import io.github.mackle449.trimsgalore.client.config.ConfigScreen;
 import io.github.mackle449.trimsgalore.client.render.IrisCompat;
 import io.github.mackle449.trimsgalore.command.DevSceneCommand;
 import io.github.mackle449.trimsgalore.platform.ClientServices;
@@ -30,7 +31,7 @@ import net.minecraft.world.phys.Vec3;
 /**
  * Dev only, when system property {@code trimsgalore.sceneShots} names a folder: opens (or creates: flat, seed 0, creative)
  * the world {@code a3b-scene}, runs {@code /trimsgalore dev_scene}, saves {@code world.png}, {@code dusts.png},
- * {@code station.png} and {@code tuner.png} there from fixed poses, then quits. The same on every loader, so their shots
+ * {@code station.png} and {@code tuner.png} and {@code config.png} (the config screen) there from fixed poses, then quits. The same on every loader, so their shots
  * compare side by side.
  *
  * <p>When {@code trimsgalore.shaderpack} also names a zip (dev {@code -Pshaders}), the run first installs it into
@@ -92,6 +93,10 @@ public final class DevSceneCapture {
 				new Step(5, mc -> pose(mc, "spectator", 16.5, 0, DevSceneCommand.STANDS_Z + 2.5, 180, 10)),
 				new Step(SETTLE, mc -> shot(mc, "night_voided_close.png"))));
 		}
+		steps.addAll(List.of(
+			new Step(5, mc -> mc.player.closeContainer()),
+			new Step(5, mc -> mc.gui.setScreen(new ConfigScreen(new TitleScreen()))),
+			new Step(SETTLE, mc -> shot(mc, "config.png"))));
 		this.steps = List.copyOf(steps);
 	}
 

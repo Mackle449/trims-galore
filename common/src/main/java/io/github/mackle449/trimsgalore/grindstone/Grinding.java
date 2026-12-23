@@ -1,8 +1,10 @@
 package io.github.mackle449.trimsgalore.grindstone;
 
 import io.github.mackle449.trimsgalore.TrimsGalore;
+import io.github.mackle449.trimsgalore.config.TrimsGaloreConfig;
 import io.github.mackle449.trimsgalore.item.TrimsGaloreItems;
 import io.github.mackle449.trimsgalore.trim.TrimsGaloreComponents;
+import java.util.function.BooleanSupplier;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.tags.EnchantmentTags;
@@ -26,6 +28,11 @@ public final class Grinding {
 	public static final TagKey<Item> TEMPLATES = TagKey.create(Registries.ITEM, TrimsGalore.id("any_trim_templates"));
 
 	private Grinding() {
+	}
+
+	/** Added to the grindstone's input slots by mixin; the menu gives them the server option. */
+	public interface InputSlot {
+		void trimsgalore$setStrips(BooleanSupplier strips);
 	}
 
 	/** The one stack in the two inputs if exactly one slot is filled with a single item, else empty. */
@@ -77,9 +84,12 @@ public final class Grinding {
 
 	/**
 	 * The grindstone result for these inputs: {@code vanilla} (what the menu computed) unless this grind strips a
-	 * trim, in which case it is the vanilla result (a curse-only piece's copy) or a plain copy, with the trim removed.
+	 * trim (never if {@code strips}, the server option, is off), in which case it is the vanilla result (a curse-only piece's copy) or a plain copy, with the trim removed.
 	 */
-	public static ItemStack result(ItemStack vanilla, ItemStack first, ItemStack second) {
+	public static ItemStack result(ItemStack vanilla, ItemStack first, ItemStack second, boolean strips) {
+		if (!strips) {
+			return vanilla;
+		}
 		ItemStack template = loneTemplate(first, second);
 		if (!template.isEmpty()) {
 			int shards = ShardRules.current().templateAmount(template);
@@ -103,6 +113,9 @@ public final class Grinding {
 	 * stripped. A lone template that grinds to shards only triggers the advancement: the result item is the shards.
 	 */
 	public static void giveShards(Player player, Container inputs) {
+		if (!TrimsGaloreConfig.grindstoneStripsTrims()) {
+			return;
+		}
 		ItemStack template = loneTemplate(inputs.getItem(0), inputs.getItem(1));
 		if (!template.isEmpty() && ShardRules.current().templateAmount(template) > 0
 			&& player instanceof net.minecraft.server.level.ServerPlayer sp) {

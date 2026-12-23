@@ -1,5 +1,6 @@
 package io.github.mackle449.trimsgalore.client.grindstone;
 
+import io.github.mackle449.trimsgalore.config.TrimsGaloreConfig;
 import io.github.mackle449.trimsgalore.platform.ClientServices;
 import io.github.mackle449.trimsgalore.grindstone.Grinding;
 import io.github.mackle449.trimsgalore.grindstone.ShardRules;
@@ -41,6 +42,9 @@ public final class GrindstoneHint {
 	/** The lines for these two grindstone inputs; empty unless a lone trimmed piece or trim template is in. */
 	public static List<Line> lines(ItemStack first, ItemStack second) {
 		List<Line> lines = new ArrayList<>();
+		if (!TrimsGaloreConfig.syncedGrindstoneStripsTrims()) {
+			return lines;
+		}
 		ItemStack template = Grinding.loneTemplate(first, second);
 		if (!template.isEmpty()) {
 			int shards = ShardRules.synced().templateAmount(template);

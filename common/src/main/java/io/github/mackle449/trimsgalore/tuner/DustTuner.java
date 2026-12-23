@@ -1,5 +1,6 @@
 package io.github.mackle449.trimsgalore.tuner;
 
+import io.github.mackle449.trimsgalore.config.TrimsGaloreConfig;
 import io.github.mackle449.trimsgalore.EasierRecipes;
 import io.github.mackle449.trimsgalore.TrimsGaloreSounds;
 import io.github.mackle449.trimsgalore.item.TrimsGaloreItems;
@@ -91,7 +92,7 @@ public final class DustTuner {
 
 	/** Craft {@code count} tuned dusts of the design into the output slot, paying the server's own bill. */
 	public static Result craft(ServerPlayer player, DustTunerMenu menu, List<Integer> shades, TunerSettings sent, int count) {
-		TunerSettings settings = sent.sanitized();
+		TunerSettings settings = withAllowedGlow(sent.sanitized(), false);
 		DustTuning tuning = DustTuning.current().withPerCraft(player.level().getGameRules().get(EasierRecipes.RULE.get()));
 		PigmentTable table = PigmentTable.current();
 		Optional<DustDesign> design = design(shades, settings);
@@ -123,6 +124,11 @@ public final class DustTuner {
 		return Result.OK;
 	}
 
+	/** With glow turned off on the server, the tuner adds none: a dust keeps only the glow it already {@code had}. */
+	private static TunerSettings withAllowedGlow(TunerSettings settings, boolean had) {
+		return TrimsGaloreConfig.allowGlow() ? settings : new TunerSettings(settings.style(), had, settings.params());
+	}
+
 	/** Rewrite the dust in the dust slot with the design, paying only for what the design adds. */
 	public static Result modify(ServerPlayer player, DustTunerMenu menu, List<Integer> shades, TunerSettings sent) {
 		TunerSettings settings = sent.sanitized();
@@ -132,6 +138,8 @@ public final class DustTuner {
 		if (!DustTunerMenu.isDust(dust)) {
 			return Result.fail("no_dust");
 		}
+		TrimStyleComponent old = dust.get(TrimsGaloreComponents.STYLE.get());
+		settings = withAllowedGlow(settings, old != null && old.glow());
 		Optional<DustDesign> design = design(shades, settings);
 		if (design.isEmpty()) {
 			return Result.fail("bad_design");

@@ -1,5 +1,6 @@
 package io.github.mackle449.trimsgalore.trim;
 
+import io.github.mackle449.trimsgalore.config.TrimsGaloreConfig;
 import java.util.Optional;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.ItemStack;
@@ -13,7 +14,8 @@ public final class TrimResolver {
 	public static Optional<ResolvedTrim> resolve(ItemStack stack) {
 		TrimsGaloreTrim ours = stack.get(TrimsGaloreComponents.TRIM.get());
 		if (ours != null) {
-			return Optional.of(new ResolvedTrim(ours.pattern(), ours.palette(), ours.style(), ours.glow(), ours.styleParams()));
+			return Optional.of(new ResolvedTrim(ours.pattern(), ours.palette(), ours.style(),
+				ours.glow() && TrimsGaloreConfig.syncedAllowGlow(), ours.styleParams()));
 		}
 		ArmorTrim vanilla = stack.get(DataComponents.TRIM);
 		if (vanilla != null) {
