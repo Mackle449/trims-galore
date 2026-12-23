@@ -10,7 +10,7 @@ branch_prefix = "Mackle449/"
 real_checkout = 'C:\Users\dowellmw\Desktop\trims-galore'
 after_merge = '.\gradlew.bat build'      # one shell command run in the real checkout (cmd.exe); "" = none
 after_merge_skip = ["*.md", "docs/**"] # skip after_merge when every changed file matches
-worker_model = "claude-sonnet-5-5"     # Orca workers always run Claude Code
+worker_model = "claude-sonnet-5-6"     # Orca workers always run Claude Code
 worker_effort = "medium"
 release_cmd = '.\gradlew.bat clean build -Pversion=%LEAN_VERSION:~1%'
 release_assets = ["fabric/build/libs/trimsgalore-*[0-9].jar"]
