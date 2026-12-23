@@ -11,7 +11,6 @@ import io.github.mackle449.trimsgalore.client.journal.JournalChapters.Recipe;
 import io.github.mackle449.trimsgalore.client.journal.JournalChapters.Slot;
 import io.github.mackle449.trimsgalore.client.render.BlendPaletteResolver;
 import io.github.mackle449.trimsgalore.client.render.ScaledGuiItems;
-import io.github.mackle449.trimsgalore.client.render.SpecialPresets;
 import io.github.mackle449.trimsgalore.item.TrimsGaloreItems;
 import io.github.mackle449.trimsgalore.journal.DeleteJournalDesignPayload;
 import io.github.mackle449.trimsgalore.journal.DeleteJournalEntryPayload;
@@ -723,11 +722,6 @@ public class JournalScreen extends Screen {
 		ItemStack stack = new ItemStack(TrimsGaloreItems.TRIMMING_DUST.get());
 		switch (entry.palette()) {
 			case PaletteSource.Blend blend -> stack.set(TrimsGaloreComponents.DUST.get(), blend.composition());
-			case PaletteSource.None none -> {
-				if (!styled) {
-					return Optional.empty();
-				}
-			}
 			default -> {
 				return Optional.empty();
 			}
@@ -746,7 +740,6 @@ public class JournalScreen extends Screen {
 		return switch (entry.palette()) {
 			case PaletteSource.Blend b -> BlendPaletteResolver.resolve(b.composition(), Optional.empty());
 			case PaletteSource.Colors colors -> Optional.of(colors.palette());
-			case PaletteSource.None n -> SpecialPresets.palette(n, entry.style().flatMap(this::styleHolder));
 			default -> Optional.empty();
 		};
 	}
@@ -775,15 +768,12 @@ public class JournalScreen extends Screen {
 		}
 	}
 
-	/** Knowledge an entry needs: its style, glow, special-ness or (for a tuned palette) the Dust Tuner. */
+	/** Knowledge an entry needs: its style, glow or (for a tuned palette) the Dust Tuner. */
 	private int need(JournalEntry entry) {
 		KnowledgeLevels levels = levels();
 		int need = entry.style().isPresent() ? levels.styleLevel() : 0;
 		if (entry.glow()) {
 			need = Math.max(need, levels.glowLevel());
-		}
-		if (entry.special()) {
-			need = Math.max(need, levels.specialLevel());
 		}
 		if (entry.palette() instanceof PaletteSource.Colors) {
 			need = Math.max(need, levels.feature(TrimsGalore.id("dust_tuner")));
@@ -1247,9 +1237,6 @@ public class JournalScreen extends Screen {
 		if (e.glow()) {
 			text(c, Component.translatable("screen.trimsgalore.journal.glow"), 174, y, INK);
 			y += 11;
-		}
-		if (e.special()) {
-			text(c, Component.translatable("screen.trimsgalore.journal.special"), 174, y, INK);
 		}
 		codeButton(c, "copy", 126, () -> paletteOf(e).ifPresentOrElse(colors -> note(DustCodes.copy(e, colors)),
 			() -> note(DustCodes.line("no_colors"))));

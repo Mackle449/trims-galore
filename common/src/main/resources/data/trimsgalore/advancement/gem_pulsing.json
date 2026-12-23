@@ -1,0 +1,158 @@
+{
+	"parent": "trimsgalore:nether",
+	"display": {
+		"icon": {
+			"id": "trimsgalore:trimming_dust",
+			"components": {
+				"trimsgalore:tuned": {
+					"palette": ["#FF4F40", "#F07E00", "#96AA00", "#00C436", "#00BFE5", "#2184FF", "#A250FF", "#FA50C1"],
+					"params": {
+						"color_fade": "smooth",
+						"curve": [
+							[
+								0,
+								-1
+							],
+							[
+								0.0625,
+								0
+							],
+							[
+								0.125,
+								-1
+							],
+							[
+								0.1875,
+								0
+							],
+							[
+								0.25,
+								-1
+							],
+							[
+								0.3125,
+								0
+							],
+							[
+								0.375,
+								-1
+							],
+							[
+								0.4375,
+								0
+							],
+							[
+								0.5,
+								-1
+							],
+							[
+								0.5625,
+								0
+							],
+							[
+								0.625,
+								-1
+							],
+							[
+								0.6875,
+								0
+							],
+							[
+								0.75,
+								-1
+							],
+							[
+								0.8125,
+								0
+							],
+							[
+								0.875,
+								-1
+							],
+							[
+								0.9375,
+								0
+							]
+						],
+						"mode": "fade",
+						"past_darkest": "hold",
+						"period_ticks": 320,
+						"smooth": 1,
+						"stops": [
+							[
+								0.0625,
+								0,
+								6,
+								0
+							],
+							[
+								0.1875,
+								1,
+								6,
+								0
+							],
+							[
+								0.3125,
+								2,
+								6,
+								0
+							],
+							[
+								0.4375,
+								3,
+								6,
+								0
+							],
+							[
+								0.5625,
+								4,
+								6,
+								0
+							],
+							[
+								0.6875,
+								5,
+								6,
+								0
+							],
+							[
+								0.8125,
+								6,
+								6,
+								0
+							],
+							[
+								0.9375,
+								7,
+								6,
+								0
+							]
+						]
+					}
+				},
+				"trimsgalore:style": "trimsgalore:pulsing",
+				"minecraft:item_name": {
+					"translate": "item.trimsgalore.tuned_dust"
+				}
+			}
+		},
+		"title": {
+			"translate": "advancements.trimsgalore.gem_pulsing.title"
+		},
+		"description": {
+			"translate": "advancements.trimsgalore.gem_pulsing.description"
+		},
+		"frame": "challenge"
+	},
+	"criteria": {
+		"ground": {
+			"trigger": "trimsgalore:grind_dust",
+			"conditions": {
+				"styles": [
+					"trimsgalore:pulsing"
+				],
+				"gem": true
+			}
+		}
+	}
+}

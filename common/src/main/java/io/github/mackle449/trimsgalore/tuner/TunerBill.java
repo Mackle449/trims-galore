@@ -84,8 +84,7 @@ public final class TunerBill {
 		int n = dust.getCount();
 		Set<Identifier> had = dustMaterials(dust, table, tuning);
 		List<Row> rows = new ArrayList<>();
-		boolean special = TunedDust.isSpecial(dust); // stays special: its palette is the preset, no materials
-		for (Identifier material : special ? Set.<Identifier>of() : newBill.materials().keySet()) {
+		for (Identifier material : newBill.materials().keySet()) {
 			if (!had.contains(material)) {
 				rows.add(material(material, tuning.materialItems(n)));
 			}
@@ -107,7 +106,7 @@ public final class TunerBill {
 
 	/**
 	 * The materials a dust already holds, which Modify does not charge again: a mortar dust's composition, a tuned
-	 * dust's own price picks (its palette priced as a design), none for special dust (the server has no preset palette).
+	 * dust's own price picks (its palette priced as a design).
 	 */
 	public static Set<Identifier> dustMaterials(ItemStack dust, PigmentTable table, DustTuning tuning) {
 		Set<Identifier> out = new TreeSet<>();

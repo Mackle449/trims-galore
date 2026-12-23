@@ -160,7 +160,6 @@ public final class Journal {
 		return ShareCode.adapt(read,
 			id -> materials.get(ResourceKey.create(Registries.TRIM_MATERIAL, id)).isPresent(),
 			id -> styles.get(ResourceKey.create(TrimStyle.KEY, id)).map(h -> h.value().params()),
-			id -> styles.get(ResourceKey.create(TrimStyle.KEY, id)).map(h -> h.value().special()).orElse(false),
 			BuiltInRegistries.ITEM::containsKey);
 	}
 
@@ -233,8 +232,7 @@ public final class Journal {
 	}
 
 	/**
-	 * The dust look {@code stack} stands for, named {@code name} (also used by the client to preview a save): a dust (its composition, or a special dust's
-	 * style), or armor with a trim (ours, or vanilla's whose material becomes a single-material blend). Empty for
+	 * The dust look {@code stack} stands for, named {@code name} (also used by the client to preview a save): a dust (its composition or tuned colors), or armor with a trim (ours, or vanilla's whose material becomes a single-material blend). Empty for
 	 * anything else. A dust's mortar parts are not stored on it, so they are never known here.
 	 */
 	public static Optional<JournalEntry> read(RegistryAccess registries, ItemStack stack, String name) {
@@ -247,7 +245,7 @@ public final class Journal {
 				case PaletteSource.Ref ref -> material(registries, ref.paletteId()).map(key -> new PaletteSource.Blend(DustComposition.of(key)));
 				default -> Optional.of(trim.palette());
 			};
-			return palette.map(p -> make(name, p, trim.style().flatMap(Journal::styleId), trim.glow()));
+			return palette.map(p -> make(name, p, trim.style().flatMap(Journal::styleId), trim.glow()).withParams(trim.styleParams()));
 		}
 		ArmorTrim vanilla = stack.get(DataComponents.TRIM);
 		if (vanilla != null) {
@@ -265,16 +263,11 @@ public final class Journal {
 			return Optional.of(make(name, new PaletteSource.Blend(composition), styleId, glow));
 		}
 		io.github.mackle449.trimsgalore.trim.TunedDust tuned = stack.get(TrimsGaloreComponents.TUNED.get());
-		if (tuned != null) { // tuned dust: its colors and Advanced params (a special dust tuned at the tuner has params only)
-			PaletteSource palette = tuned.palette().<PaletteSource>map(PaletteSource.Colors::new).orElseGet(PaletteSource.None::new);
-			if (palette instanceof PaletteSource.None && styleId.isEmpty()) {
-				return Optional.empty();
-			}
-			JournalEntry entry = make(name, palette, styleId, glow);
-			return Optional.of(styleId.isPresent() ? entry.withParams(tuned.params()) : entry);
+		if (tuned == null || tuned.palette().isEmpty()) {
+			return Optional.empty(); // glow-only dust, or nothing to draw
 		}
-		// Special dust has only a style.
-		return styleId.map(id -> make(name, new PaletteSource.None(), styleId, glow));
+		JournalEntry entry = make(name, new PaletteSource.Colors(tuned.palette().get()), styleId, glow);
+		return Optional.of(styleId.isPresent() ? entry.withParams(tuned.params()) : entry);
 	}
 
 	private static JournalEntry make(String name, PaletteSource palette, Optional<Identifier> style, boolean glow) {

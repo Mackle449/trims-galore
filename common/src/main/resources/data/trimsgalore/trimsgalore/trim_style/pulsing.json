@@ -1,6 +1,5 @@
 {
 	"additive": "minecraft:blaze_powder",
-	"special": true,
 	"gem_dust": {
 		"palette": ["#FF4F40", "#F07E00", "#96AA00", "#00C436", "#00BFE5", "#2184FF", "#A250FF", "#FA50C1"],
 		"params": {

@@ -49,8 +49,7 @@ public final class ArmorTrimTextures {
 	/**
 	 * Picks the handle for a palette source: {@code Ref} goes through {@code refLookup} (vanilla's paletted
 	 * manager), {@code Colors} through {@code colorsLookup}, {@code Blend} through {@code blendResolver} (for the
-	 * equipment asset being rendered) and then {@code colorsLookup}, {@code None} takes {@code nonePalette} (a special
-	 * trim's preset palette, {@link SpecialPresets}) through {@code colorsLookup}; an empty result uses
+	 * equipment asset being rendered) and then {@code colorsLookup}; an empty result uses
 	 * {@code fallback} (trim_base).
 	 */
 	public static PalettedTextureManager.Handle select(
@@ -58,15 +57,11 @@ public final class ArmorTrimTextures {
 		Function<Identifier, PalettedTextureManager.Handle> refLookup,
 		Function<TrimPalette, Optional<? extends PalettedTextureManager.Handle>> colorsLookup,
 		Function<DustComposition, Optional<TrimPalette>> blendResolver,
-		Optional<TrimPalette> nonePalette,
 		Supplier<PalettedTextureManager.Handle> fallback
 	) {
 		return switch (source) {
 			case PaletteSource.Ref ref -> refLookup.apply(ref.paletteId());
 			case PaletteSource.Colors colors -> colorsLookup.apply(colors.palette())
-				.<PalettedTextureManager.Handle>map(h -> h)
-				.orElseGet(fallback);
-			case PaletteSource.None none -> nonePalette.flatMap(colorsLookup)
 				.<PalettedTextureManager.Handle>map(h -> h)
 				.orElseGet(fallback);
 			case PaletteSource.Blend blend -> blendResolver.apply(blend.composition())

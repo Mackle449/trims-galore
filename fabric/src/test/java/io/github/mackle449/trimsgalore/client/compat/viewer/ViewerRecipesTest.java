@@ -43,11 +43,11 @@ class ViewerRecipesTest {
 		MappedRegistry<TrimStyle> registry = new MappedRegistry<>(TrimStyle.KEY, Lifecycle.stable());
 		styles = List.of(
 			Registry.registerForHolder(registry, TrimsGalore.id("magmatic"),
-				new TrimStyle(Ingredient.of(Items.MAGMA_CREAM), new StyleEffect.Magmatic(), Component.literal("Magmatic"), true)),
+				new TrimStyle(Ingredient.of(Items.MAGMA_CREAM), new StyleEffect.Magmatic(), Component.literal("Magmatic"))),
 			Registry.registerForHolder(registry, TrimsGalore.id("twinkling"),
-				new TrimStyle(Ingredient.of(Items.AMETHYST_SHARD), new StyleEffect.Twinkling(), Component.literal("Twinkling"), false)),
+				new TrimStyle(Ingredient.of(Items.AMETHYST_SHARD), new StyleEffect.Twinkling(), Component.literal("Twinkling"))),
 			Registry.registerForHolder(registry, TrimsGalore.id("gateway"),
-				new TrimStyle(Ingredient.of(Items.NETHER_STAR), new StyleEffect.Magmatic(), Component.literal("Gateway"), true)));
+				new TrimStyle(Ingredient.of(Items.NETHER_STAR), new StyleEffect.Magmatic(), Component.literal("Gateway"))));
 		registry.freeze();
 	}
 
@@ -122,7 +122,7 @@ class ViewerRecipesTest {
 		DustComposition mix = DustComposition.blend(ViewerRecipes.materials(pigments()).stream().map(DustComposition::of).toList());
 		Optional<Holder<TrimStyle>> style = Optional.of(styles.getFirst());
 		assertEquals("tuned", DustKind.of(gold, new TrimStyleComponent(style, true), true));
-		assertEquals("special:trimsgalore:magmatic", DustKind.of(null, new TrimStyleComponent(style, false), false));
+		assertEquals("style:trimsgalore:magmatic", DustKind.of(null, new TrimStyleComponent(style, false), false));
 		assertEquals("style:trimsgalore:magmatic", DustKind.of(mix, new TrimStyleComponent(style, true), false));
 		assertEquals("glow", DustKind.of(gold, new TrimStyleComponent(Optional.empty(), true), false));
 		assertEquals("material:minecraft:gold", DustKind.of(gold, null, false));

@@ -59,7 +59,7 @@ import net.minecraft.world.level.block.Blocks;
  * shaders-off checks (nothing submitted, identical shots) and, with the pack on, wide and close shots before and after,
  * each style submitting its own pass; the glowing groups must submit no style's pass on top of glow's.
  *
- * <p>Voided: standard, special, light recolor, armor-anchored and black stands (a black void shows any lighting left
+ * <p>Voided: standard, gem, light recolor, armor-anchored and black stands (a black void shows any lighting left
  * in it) are shot with shaders off and with the pack on, where the world route paints its own star textures (two clock times), plus the hand and the
  * inventory. With only the sky drawn (it doesn't move), the shaders-off shot before the pack and the one after it must
  * match (up to a few pixels: where two armor pieces' Voided quads coincide, either may draw first), and nothing may be
@@ -97,7 +97,7 @@ public class ShaderGlowClientGameTest implements FabricClientGameTest {
 		StyleParams armor = still ? params("layer_min", 15, "layer_max", 1, "anchor", "armor") : params("anchor", "armor");
 		return List.of(
 			new Look("voided_standard", TrimMaterials.AMETHYST, "voided", false, false, null, plain),
-			new Look("voided_special", TrimMaterials.AMETHYST, "voided", false, false, new PaletteSource.None(), plain),
+			new Look("voided_gem", TrimMaterials.AMETHYST, "voided", false, false, null, plain),
 			new Look("voided_light", TrimMaterials.QUARTZ, "voided", false, false, LIGHT, plain),
 			new Look("voided_gold_armor_anchor", TrimMaterials.GOLD, "voided", false, false, null, armor),
 			new Look("voided_black", TrimMaterials.QUARTZ, "voided", false, false, BLACK, plain));
@@ -374,7 +374,7 @@ public class ShaderGlowClientGameTest implements FabricClientGameTest {
 		notes.add(what + ": " + diff.describe());
 	}
 
-	/** The moving Voided stands at two clock times (wide), then close-ups of the special and the light one. */
+	/** The moving Voided stands at two clock times (wide), then close-ups of the gem and the light one. */
 	private static void voidedShots(ClientGameTestContext context, TestSingleplayerContext world, Path dir, BlockPos origin,
 		String prefix) {
 		equip(world, voided(false));
@@ -407,7 +407,7 @@ public class ShaderGlowClientGameTest implements FabricClientGameTest {
 		return shot(context, dir, name);
 	}
 
-	/** A special Voided chestplate in the first-person hand (world route) and in the inventory (GUI route), pack on. */
+	/** A gem Voided chestplate in the first-person hand (world route) and in the inventory (GUI route), pack on. */
 	private static void handAndInventory(ClientGameTestContext context, TestSingleplayerContext world, Path dir, BlockPos origin) {
 		world.getServer().runCommand("gamemode creative @p");
 		world.getServer().runOnServer(server -> {
@@ -416,8 +416,7 @@ public class ShaderGlowClientGameTest implements FabricClientGameTest {
 				.getOrThrow(ResourceKey.create(TrimStyle.KEY, TrimsGalore.id("voided")));
 			var silence = server.registryAccess().lookupOrThrow(Registries.TRIM_PATTERN).getOrThrow(TrimPatterns.SILENCE);
 			ItemStack chestplate = new ItemStack(Items.IRON_CHESTPLATE);
-			chestplate.set(TrimsGaloreComponents.TRIM.get(),
-				new TrimsGaloreTrim(silence, new PaletteSource.None(), Optional.of(voided)));
+			chestplate.set(TrimsGaloreComponents.TRIM.get(), GemLook.trim(silence, voided));
 			player.getInventory().setSelectedSlot(0);
 			player.getInventory().setItem(0, chestplate.copy());
 			player.getInventory().setItem(9, chestplate.copy());
@@ -488,8 +487,15 @@ public class ShaderGlowClientGameTest implements FabricClientGameTest {
 						PatternSource pattern = look.design()
 							? new PatternSource.Design(design.partFor(slot).orElseThrow()) : new PatternSource.Vanilla(silence);
 						PaletteSource palette = look.palette() != null ? look.palette() : new PaletteSource.Ref(material.paletteId());
-						stack.set(TrimsGaloreComponents.TRIM.get(),
-							new TrimsGaloreTrim(pattern, palette, style, look.glow(), Optional.ofNullable(look.params())));
+						Optional<StyleParams> params = Optional.ofNullable(look.params());
+						if (look.name().equals("voided_gem")) { // the gem look's colors and params, the still shot's on top
+							var gem = style.orElseThrow().value().gemDust().orElseThrow();
+							TreeMap<String, StyleParams.Value> merged = new TreeMap<>(gem.params().orElseThrow().values());
+							params.ifPresent(p -> merged.putAll(p.values()));
+							palette = new PaletteSource.Colors(gem.palette());
+							params = Optional.of(new StyleParams(merged));
+						}
+						stack.set(TrimsGaloreComponents.TRIM.get(), new TrimsGaloreTrim(pattern, palette, style, look.glow(), params));
 						stand.setItemSlot(slot, stack);
 					}
 				}

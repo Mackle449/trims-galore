@@ -42,7 +42,7 @@ import net.minecraft.world.item.equipment.trim.TrimMaterial;
  * <p>Version 1 payload ({@code str} = varint byte length + UTF-8; {@code id} = u8 namespace (0 minecraft, 1
  * trimsgalore, 2 = a str follows) + str path; {@code varint} = unsigned LEB128):
  * <pre>
- * u8 flags: bits 0-1 palette kind (0 blend, 1 colors, 2 none), 4 style, 8 glow, 16 additive, 32 params, 64 alpha
+ * u8 flags: bits 0-1 palette kind (0 blend, 1 colors), 4 style, 8 glow, 16 additive, 32 params, 64 alpha
  * str name
  * 8 colors: RGB, or ARGB with the alpha flag (kind colors: these are the palette)
  * blend only: u8 n, n x (id material, varint weight)
@@ -80,7 +80,6 @@ public final class ShareCode {
 
 	private static final int KIND_BLEND = 0;
 	private static final int KIND_COLORS = 1;
-	private static final int KIND_NONE = 2;
 	private static final int STYLE = 4;
 	private static final int GLOW = 8;
 	private static final int ADDITIVE = 16;
@@ -117,7 +116,6 @@ public final class ShareCode {
 		int kind = switch (entry.palette()) {
 			case PaletteSource.Blend b -> KIND_BLEND;
 			case PaletteSource.Colors c -> KIND_COLORS;
-			case PaletteSource.None n -> KIND_NONE;
 			case PaletteSource.Ref r -> throw new IllegalArgumentException("a journal entry has no palette reference");
 		};
 		ByteArrayOutputStream out = new ByteArrayOutputStream();
@@ -186,22 +184,20 @@ public final class ShareCode {
 
 	/**
 	 * {@code read} made usable here. A material this game lacks: the sharer's 8 colors as a tuned palette. A style it
-	 * lacks (or a special dust whose style is not special here): no style and no params, glow kept, a special dust as
-	 * its colors. Params are clamped to the style's ranges; mortar parts and additive are dropped if any item is missing.
+	 * lacks: no style and no params, glow kept. Params are clamped to the style's ranges; mortar parts and additive are dropped if any item is missing.
 	 *
 	 * @param specs the known style's param ranges, empty for an unknown style
 	 */
 	public static Adapted adapt(Read.Ok read, Predicate<Identifier> material,
 			Function<Identifier, Optional<Map<String, StyleParamSpec>>> specs,
-			Predicate<Identifier> specialStyle, Predicate<Identifier> item) {
+			Predicate<Identifier> item) {
 		JournalEntry in = read.entry();
 		PaletteSource palette = in.palette();
-		boolean unknownStyle = in.style().isPresent() && (specs.apply(in.style().get()).isEmpty()
-			|| in.special() && !specialStyle.test(in.style().get()));
+		boolean unknownStyle = in.style().isPresent() && specs.apply(in.style().get()).isEmpty();
 		Optional<Identifier> style = unknownStyle ? Optional.empty() : in.style();
 		boolean unknownMaterial = palette instanceof PaletteSource.Blend b
 			&& !b.composition().weights().keySet().stream().allMatch(k -> material.test(k.identifier()));
-		if (unknownMaterial || in.special() && unknownStyle) {
+		if (unknownMaterial) {
 			palette = new PaletteSource.Colors(read.colors());
 		}
 		boolean recipe = !unknownMaterial && in.parts().stream().allMatch(item) && in.additive().map(item::test).orElse(true);
@@ -215,7 +211,7 @@ public final class ShareCode {
 	private static Read.Ok parse(ByteBuffer in) {
 		int flags = in.get() & 0xFF;
 		int kind = flags & 3;
-		require(flags < 128 && kind <= KIND_NONE);
+		require(flags < 128 && kind <= KIND_COLORS);
 		String name = TrimDesign.cleanName(string(in)).orElseThrow(IllegalArgumentException::new);
 		List<Integer> colors = new ArrayList<>(TrimPalette.SIZE);
 		for (int i = 0; i < TrimPalette.SIZE; i++) {
@@ -223,11 +219,7 @@ public final class ShareCode {
 			colors.add(color);
 		}
 		TrimPalette shown = new TrimPalette(colors);
-		PaletteSource palette = switch (kind) {
-			case KIND_BLEND -> new PaletteSource.Blend(composition(in));
-			case KIND_COLORS -> new PaletteSource.Colors(shown);
-			default -> new PaletteSource.None();
-		};
+		PaletteSource palette = kind == KIND_BLEND ? new PaletteSource.Blend(composition(in)) : new PaletteSource.Colors(shown);
 		Optional<Identifier> style = (flags & STYLE) != 0 ? Optional.of(id(in)) : Optional.empty();
 		int count = in.get() & 0xFF;
 		require(count <= JournalEntry.MAX_PARTS);

@@ -90,11 +90,11 @@ public class PlaytestPacksGameTests {
 			helper.assertTrue(filled(helper, origin.offset(-6, 0, 6)) == 15, "additives chest wrong size");
 			helper.assertTrue(filled(helper, origin.offset(-6, 0, 8)) == 24, "armor chest should hold 6 sets of 4");
 			helper.assertTrue(filled(helper, origin.offset(6, 0, 2)) == 17, "dust chest should hold 17 stacks");
-			// A ready dust really decodes: the first dust is a colored (composition) dust; the last is a special one.
+			// A ready dust really decodes: the first dust is a colored (composition) dust; the last is a gem dust.
 			Container dusts = (Container) level.getBlockEntity(origin.offset(6, 0, 2));
 			helper.assertTrue(dusts.getItem(0).is(TrimsGaloreItems.TRIMMING_DUST.get())
 				&& dusts.getItem(0).has(io.github.mackle449.trimsgalore.trim.TrimsGaloreComponents.DUST.get()), "colored dust lost its composition");
-			helper.assertTrue(io.github.mackle449.trimsgalore.trim.TunedDust.isSpecial(dusts.getItem(16)), "last dust should be special dust");
+			helper.assertTrue(dusts.getItem(16).has(io.github.mackle449.trimsgalore.trim.TrimsGaloreComponents.TUNED.get()), "last dust should be gem dust");
 			helper.assertTrue(dusts.getItem(10).has(io.github.mackle449.trimsgalore.trim.TrimsGaloreComponents.STYLE.get()), "styled dust lost its style");
 		}
 		helper.succeed();

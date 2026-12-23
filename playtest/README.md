@@ -6,7 +6,7 @@ Three datapacks for playtesters; they are **not** inside the mod jar. Pack forma
   doorway should be; it extends south): Mortar, Dust Tuner, Trimming Station, smithing table, grindstone, crafting
   table, and labeled chests (all trim templates, trim materials + coal, style additives / glow ink / gems / shards /
   blank templates / journal, trimmable armor, ready dusts). Re-running rebuilds it in place (chests reset).
-  `/function playtest:unlock` sets your knowledge to 18 (every recipe, style, glow and special dust).
+  `/function playtest:unlock` sets your knowledge to 18 (every recipe, style, glow and gem dust).
 - `datapacks/trims_galore_journal`: gives each player one Trimming Journal the first time they are in the world
   (hidden advancement `playtest:first_join`, no toast, rewards `playtest:give_journal`). Works in any world.
 

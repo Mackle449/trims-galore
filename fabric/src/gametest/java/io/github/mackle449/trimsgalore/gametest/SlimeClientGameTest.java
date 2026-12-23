@@ -82,11 +82,11 @@ public class SlimeClientGameTest implements FabricClientGameTest {
 			s.registryAccess().lookupOrThrow(TrimStyle.KEY).getOrThrow(ResourceKey.create(TrimStyle.KEY, TrimsGalore.id(name))));
 		Holder<TrimStyle> slime = styleOf.apply("slime");
 		Holder<TrimStyle> pulsing = styleOf.apply("pulsing");
-		if (!(slime.value().effect() instanceof StyleEffect.Slime) || !slime.value().special()) {
-			failures.add("trimsgalore:slime is not a special slime style: " + slime.value());
+		if (!(slime.value().effect() instanceof StyleEffect.Slime) || !slime.value().gemDust().isPresent()) {
+			failures.add("trimsgalore:slime is not a slime style: " + slime.value());
 		}
-		if (!(pulsing.value().effect() instanceof StyleEffect.Pulsing) || !pulsing.value().special()) {
-			failures.add("trimsgalore:pulsing is not a special pulsing style: " + pulsing.value());
+		if (!(pulsing.value().effect() instanceof StyleEffect.Pulsing) || !pulsing.value().gemDust().isPresent()) {
+			failures.add("trimsgalore:pulsing is not a pulsing style: " + pulsing.value());
 		}
 		Optional<Holder<TrimStyle>> none = Optional.empty();
 		Function<PaletteSource, Function<Optional<Holder<TrimStyle>>, Function<ItemStack, ItemStack>>> trim = palette -> st -> stack -> {
@@ -94,7 +94,7 @@ public class SlimeClientGameTest implements FabricClientGameTest {
 			return stack;
 		};
 		PaletteSource colored = new PaletteSource.Colors(GREEN);
-		PaletteSource special = new PaletteSource.None();
+		Function<Optional<Holder<TrimStyle>>, Function<ItemStack, ItemStack>> gem = st -> GemLook.armor(sentry, st.orElseThrow());
 
 		world.getServer().runCommand("time set midnight");
 		world.getServer().runCommand("weather clear");
@@ -134,9 +134,9 @@ public class SlimeClientGameTest implements FabricClientGameTest {
 		requireDiffers("worn: colored slime t=10 vs t=50", stand, green10, green50);
 
 		StyleRenderer.overrideClock(10.0);
-		PixelImage rainbow10 = wornShot(context, world, dir, "worn_special_slime_night_t10", trim.apply(special).apply(Optional.of(slime)));
+		PixelImage rainbow10 = wornShot(context, world, dir, "worn_special_slime_night_t10", gem.apply(Optional.of(slime)));
 		StyleRenderer.overrideClock(50.0);
-		PixelImage rainbow50 = wornShot(context, world, dir, "worn_special_slime_night_t50", trim.apply(special).apply(Optional.of(slime)));
+		PixelImage rainbow50 = wornShot(context, world, dir, "worn_special_slime_night_t50", gem.apply(Optional.of(slime)));
 		requireDiffers("worn: special slime t=10 vs t=50", stand, rainbow10, rainbow50);
 		requireDiffers("worn: special vs colored slime t=10", stand, rainbow10, green10);
 
@@ -158,9 +158,9 @@ public class SlimeClientGameTest implements FabricClientGameTest {
 
 		// ---- special pulsing (the rainbow preset, loop 280): two hues 40 ticks apart, at the same point of the curve ----
 		StyleRenderer.overrideClock(10.0);
-		PixelImage pulse10 = wornShot(context, world, dir, "worn_special_pulsing_night_t10", trim.apply(special).apply(Optional.of(pulsing)));
+		PixelImage pulse10 = wornShot(context, world, dir, "worn_special_pulsing_night_t10", gem.apply(Optional.of(pulsing)));
 		StyleRenderer.overrideClock(50.0);
-		PixelImage pulse50 = wornShot(context, world, dir, "worn_special_pulsing_night_t50", trim.apply(special).apply(Optional.of(pulsing)));
+		PixelImage pulse50 = wornShot(context, world, dir, "worn_special_pulsing_night_t50", gem.apply(Optional.of(pulsing)));
 		requireOnlyOnTrim("worn: special pulsing t=10", stand, trimMask, plain, pulse10);
 		double[] hueA = meanColor(stand, trimMask, stand, pulse10);
 		double[] hueB = meanColor(stand, trimMask, stand, pulse50);

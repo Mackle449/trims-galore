@@ -19,7 +19,7 @@ final class TrimStyles {
 	private TrimStyles() {
 	}
 
-	static Holder<TrimStyle> holder(StyleEffect effect, boolean special) {
-		return Holder.direct(new TrimStyle(Ingredient.of(Items.GLOWSTONE_DUST), effect, Component.literal("test"), special));
+	static Holder<TrimStyle> holder(StyleEffect effect) {
+		return Holder.direct(new TrimStyle(Ingredient.of(Items.GLOWSTONE_DUST), effect, Component.literal("test")));
 	}
 }

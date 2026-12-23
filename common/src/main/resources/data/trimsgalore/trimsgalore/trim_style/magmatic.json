@@ -1,6 +1,5 @@
 {
 	"additive": "minecraft:magma_cream",
-	"special": true,
 	"gem_dust": {
 		"palette": ["#F0CA5B", "#EAB54C", "#E5A23F", "#DF8E31", "#DA7A24", "#D36617", "#CD520E", "#C84509"],
 		"params": {

@@ -1,6 +1,5 @@
 {
 	"additive": "minecraft:echo_shard",
-	"special": true,
 	"gem_dust": {
 		"palette": ["#29DFEB", "#009295", "#05625D", "#194648", "#034150", "#052A32", "#111B21", "#0D1217"],
 		"params": {

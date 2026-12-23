@@ -22,7 +22,6 @@ import io.github.mackle449.trimsgalore.client.PreviewViewer;
 import io.github.mackle449.trimsgalore.client.render.BlendPaletteResolver;
 import io.github.mackle449.trimsgalore.client.render.RainbowPulse;
 import io.github.mackle449.trimsgalore.client.render.ScaledGuiItems;
-import io.github.mackle449.trimsgalore.client.render.SpecialPresets;
 import io.github.mackle449.trimsgalore.client.render.StyleRenderer;
 import io.github.mackle449.trimsgalore.client.render.StyleSettings;
 import io.github.mackle449.trimsgalore.knowledge.Knowledge;
@@ -41,7 +40,6 @@ import io.github.mackle449.trimsgalore.trim.StyleParams;
 import io.github.mackle449.trimsgalore.trim.StyleParams.Value;
 import io.github.mackle449.trimsgalore.trim.TrimPalette;
 import io.github.mackle449.trimsgalore.trim.TrimStyle;
-import io.github.mackle449.trimsgalore.trim.TrimStyleComponent;
 import io.github.mackle449.trimsgalore.trim.TrimsGaloreComponents;
 import io.github.mackle449.trimsgalore.trim.TrimsGaloreTrim;
 import io.github.mackle449.trimsgalore.tuner.DustTuner;
@@ -625,22 +623,15 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 		}));
 	}
 
-	/** A dust that appeared in the dust slot: its palette (special: the preset's) and settings. */
+	/** A dust that appeared in the dust slot: its colors (tuned, else its blend) and settings. */
 	private void loadDust(ItemStack dust) {
-		TrimStyleComponent component = dust.get(TrimsGaloreComponents.STYLE.get());
-		Optional<Holder<TrimStyle>> style = component == null ? Optional.empty() : component.style();
-		boolean special = io.github.mackle449.trimsgalore.trim.TunedDust.isSpecial(dust);
-		Optional<TrimPalette> colors = dust.has(TrimsGaloreComponents.TUNED.get()) && !special ? dust.get(TrimsGaloreComponents.TUNED.get()).palette()
+		var tuned = dust.get(TrimsGaloreComponents.TUNED.get());
+		Optional<TrimPalette> colors = tuned != null ? tuned.palette()
 			: dust.has(TrimsGaloreComponents.DUST.get()) ? BlendPaletteResolver.resolve(dust.get(TrimsGaloreComponents.DUST.get()), Optional.empty())
-			: SpecialPresets.palette(new PaletteSource.None(), style);
+			: Optional.empty();
 		colors.ifPresent(p -> palette.set(p.colors().stream().mapToInt(Integer::intValue).toArray()));
 		hsv = null;
-		TunerSettings settings = TunerSettings.of(dust).orElse(TunerSettings.NONE);
-		if (special) {
-			StyleParams shown = TunerPresets.special(style.get().value().effect(), style.get().value().params(), settings.params());
-			settings = new TunerSettings(style, settings.glow(), Optional.of(shown)).sanitized();
-		}
-		loadSettings(settings);
+		loadSettings(TunerSettings.of(dust).orElse(TunerSettings.NONE));
 	}
 
 	@Override
@@ -770,9 +761,6 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 		if (bill == null) {
 			return Optional.of(Component.translatable("screen.trimsgalore.tuner.result.no_pigments"));
 		}
-		if (mod && !DustTuner.modifyAllowed(menu.getSlotItem(DustTunerMenu.DUST_SLOT), settings())) {
-			return Optional.of(Component.translatable("screen.trimsgalore.tuner.result.style_locked"));
-		}
 		if (!mod && !outputFits()) {
 			return Optional.of(Component.translatable("screen.trimsgalore.tuner.status.output_full"));
 		}
@@ -862,8 +850,7 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 			boolean free = creative();
 			boolean locked = styleNeed > 0 || glowNeeds() > 0;
 			craftButton.active = !locked && bill != null && (free || TunerBill.covered(menu.ingredients(), craftRows)) && outputFits();
-			modifyButton.active = modifyShown && !locked && bill != null && (free || TunerBill.covered(menu.ingredients(), modifyRows()))
-				&& DustTuner.modifyAllowed(menu.getSlotItem(DustTunerMenu.DUST_SLOT), settings());
+			modifyButton.active = modifyShown && !locked && bill != null && (free || TunerBill.covered(menu.ingredients(), modifyRows()));
 		}
 		boolean adv = page == Page.ADVANCED;
 		resetButton.visible = adv;
@@ -1287,7 +1274,7 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 					}
 				}
 				if (sel != null) {
-					int[] ramp = SpecialPresets.rainbowPulse().stopRamp(TrimPalette.of(palette.colors()),
+					int[] ramp = RainbowPulse.shared().stopRamp(TrimPalette.of(palette.colors()),
 						new StyleEffect.Pulsing.Stop(sel.a(), (int) sel.b(), (int) sel.c(), (int) sel.d()));
 					for (int i = 0; i < 8; i++) {
 						int sx = x + ADJUST_PREVIEW_X + i * 7;
@@ -1464,7 +1451,7 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 			return;
 		}
 		TrimPalette pal = TrimPalette.of(palette.colors());
-		RainbowPulse pulse = SpecialPresets.rainbowPulse();
+		RainbowPulse pulse = RainbowPulse.shared();
 		int xw = TL_W - 2 * TL_X0;
 		for (int c = 0; c < xw; c++) {
 			double u = c / (double) xw;

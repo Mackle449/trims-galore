@@ -37,8 +37,7 @@ public final class ItemTrimLayers {
 	}
 
 	/**
-	 * The custom palette to draw if the stack's resolved trim is {@link PaletteSource.Colors},
-	 * {@link PaletteSource.None} (a special trim's preset palette, {@link SpecialPresets}; else trim_base) or
+	 * The custom palette to draw if the stack's resolved trim is {@link PaletteSource.Colors} or
 	 * {@link PaletteSource.Blend} (blended for the item's {@code minecraft:equippable} asset, so gold dust on gold
 	 * armor takes the darker palette as vanilla's icon {@code select} does), a design's {@link PaletteSource.Ref}
 	 * (likewise darker on its own material's armor), or a styled vanilla pattern's {@code Ref} (its palette as is: the
@@ -53,8 +52,6 @@ public final class ItemTrimLayers {
 		return resolved.flatMap(trim -> switch (trim.palette()) {
 			case PaletteSource.Colors colors -> Optional.of(colors.palette());
 			case PaletteSource.Blend blend -> BlendPaletteResolver.resolve(blend.composition(), equipmentAssetId(stack));
-			case PaletteSource.None none -> SpecialPresets.palette(none, trim.style())
-				.or(() -> BlendPaletteResolver.palette(ArmorTrimTextures.BASE_PALETTE));
 			case PaletteSource.Ref ref -> trim.pattern() instanceof PatternSource.Design
 				? BlendPaletteResolver.refPalette(ref.paletteId(), equipmentAssetId(stack))
 				: trim.style().isPresent() ? BlendPaletteResolver.palette(ref.paletteId()) : Optional.empty();
@@ -73,7 +70,7 @@ public final class ItemTrimLayers {
 
 	/** The overlay pass of a trimmed stack's style (twinkling), if any. */
 	public static Optional<OverlayMask> trimOverlay(ItemStack stack) {
-		return TrimResolver.resolve(stack).flatMap(trim -> StyleRenderer.overlay(trim.palette(), trim.style(), trim.params()));
+		return TrimResolver.resolve(stack).flatMap(trim -> StyleRenderer.overlay(trim.style(), trim.params(), Optional.empty()));
 	}
 
 	/** The id of the stack's {@code minecraft:equippable} asset, if any. */
@@ -125,10 +122,10 @@ public final class ItemTrimLayers {
 		if (base.isEmpty()) {
 			return;
 		}
-		// Every palette kind arrives as colors: a special trim's is its preset palette (see customPalette).
+		// Every palette kind arrives as colors (see customPalette).
 		Optional<ResolvedTrim> voided = resolved.filter(t -> VoidedRenderer.isVoided(t.style()));
 		if (voided.isPresent() && VoidedRenderer.appendItemLayer(state, base.get(), palette,
-			VoidedRenderer.settings(voided.get().palette(), voided.get().style(), voided.get().params()), properties, localTransform,
+			VoidedRenderer.settings(voided.get().style(), voided.get().params()), properties, localTransform,
 			displayContext)) {
 			return;
 		}
@@ -136,13 +133,13 @@ public final class ItemTrimLayers {
 		// gateway: this frame's recolor of the same base; else the (pulsed) palette.
 		CustomTrimTextureCache.TextureKey key = resolved
 			.<CustomTrimTextureCache.TextureKey>flatMap(t -> EchoingTrims.key(base.get(), t.style(), t.params(), Optional.of(palette), false))
-			.or(() -> resolved.flatMap(t -> SlimeTrims.key(base.get(), t.palette(), t.style(), t.params(), Optional.of(palette), CustomTrimTextureCache.Kind.TRIM))
+			.or(() -> resolved.flatMap(t -> SlimeTrims.key(base.get(), t.style(), t.params(), Optional.of(palette), CustomTrimTextureCache.Kind.TRIM))
 				.map(k -> (CustomTrimTextureCache.TextureKey) k))
-			.or(() -> resolved.flatMap(t -> LavaTrims.animated(t.palette(), t.style(), t.params())
+			.or(() -> resolved.flatMap(t -> LavaTrims.animated(t.style(), t.params())
 				.flatMap(effect -> LavaTrims.key(base.get(), palette, LavaTrims.range(effect), effect))
 				.map(k -> (CustomTrimTextureCache.TextureKey) k)))
 			.orElseGet(() -> resolved
-				.map(t -> StyleRenderer.paletteKey(base.get(), t.style(), t.params(), t.palette(), palette,
+				.map(t -> StyleRenderer.paletteKey(base.get(), t.style(), t.params(), palette,
 					CustomTrimTextureCache.Kind.TRIM))
 				.orElseGet(() -> new CustomTrimTextureCache.Key(base.get(), palette)));
 		appendTexture(state, stack, key, look, properties, localTransform, displayContext);
@@ -212,7 +209,7 @@ public final class ItemTrimLayers {
 	public static void appendTrimOverlay(ItemStackRenderState state, ItemStack stack, Optional<ResolvedTrim> resolved,
 		TrimPalette palette, ModelRenderProperties properties, Matrix4fc localTransform, ItemDisplayContext displayContext) {
 		Optional<OverlayMask> mask = resolved.flatMap(trim ->
-			StyleRenderer.overlay(trim.palette(), trim.style(), trim.params(), Optional.of(palette)));
+			StyleRenderer.overlay(trim.style(), trim.params(), Optional.of(palette)));
 		Equippable equippable = stack.get(DataComponents.EQUIPPABLE);
 		if (equippable == null) {
 			return;

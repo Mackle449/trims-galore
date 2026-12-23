@@ -1,6 +1,5 @@
 {
 	"additive": "minecraft:dragon_breath",
-	"special": true,
 	"gem_dust": {
 		"palette": ["#C0FFE4", "#F5D5FF", "#F3F7FF", "#C3D6FF", "#BDD6FF", "#C4FFEA", "#8EFFFD", "#7BF2FF"],
 		"params": {

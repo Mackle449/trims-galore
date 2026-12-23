@@ -150,7 +150,7 @@ class DustPricingTest {
 	@Test
 	void easierRecipesChargePerCraft() {
 		PigmentTable one = PigmentTable.of(List.of(pigment("minecraft:red", 0xFFC02020)));
-		Holder<TrimStyle> style = Holder.direct(new TrimStyle(Ingredient.of(Items.MAGMA_CREAM), new StyleEffect.Slime(), Component.literal("S"), false));
+		Holder<TrimStyle> style = Holder.direct(new TrimStyle(Ingredient.of(Items.MAGMA_CREAM), new StyleEffect.Slime(), Component.literal("S")));
 		DustDesign design = new DustDesign(flat(0xFFC02020), Optional.of(style), false);
 		DustBill bill = DustPricing.price(design, 8, one, DustTuning.DEFAULT.withPerCraft(true));
 		assertEquals(Map.of(Identifier.parse("minecraft:red"), 1), bill.materials());

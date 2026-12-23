@@ -9,11 +9,9 @@ import io.github.mackle449.trimsgalore.client.render.CustomTrimTextures;
 import io.github.mackle449.trimsgalore.client.render.IrisCompat;
 import io.github.mackle449.trimsgalore.client.render.LruCache;
 import io.github.mackle449.trimsgalore.client.render.ScaledGuiItems;
-import io.github.mackle449.trimsgalore.client.render.SpecialPresets;
 import io.github.mackle449.trimsgalore.client.render.StyleRenderer;
 import io.github.mackle449.trimsgalore.client.render.StyleSettings;
 import io.github.mackle449.trimsgalore.trim.StyleParams;
-import io.github.mackle449.trimsgalore.trim.PaletteSource;
 import io.github.mackle449.trimsgalore.trim.StyleEffect;
 import io.github.mackle449.trimsgalore.trim.TrimPalette;
 import io.github.mackle449.trimsgalore.trim.TrimStyle;
@@ -81,34 +79,23 @@ public final class VoidedRenderer {
 
 	/**
 	 * True if the style is Voided (the end_portal effect) and draws as such: false while the voidedEffect option is off, so
-	 * every caller draws the ordinary trim in its palette (a special trim: the preset palette).
+	 * every caller draws the ordinary trim in its palette.
 	 */
 	public static boolean isVoided(Optional<Holder<TrimStyle>> style) {
 		return style.isPresent() && style.get().value().effect() instanceof StyleEffect.EndPortal && TrimsGaloreClientConfig.options().voidedEffect();
 	}
 
 	/**
-	 * The settings to draw with (brightness, nearest and farthest layer shades): the style's effect, the special preset
-	 * for a special trim, then the trim's own params ({@link StyleSettings}); the defaults if it is not Voided.
+	 * The settings to draw with (brightness, nearest and farthest layer shades): the style's effect, then the trim's own
+	 * params ({@link StyleSettings}); the defaults if it is not Voided.
 	 */
-	public static StyleEffect.EndPortal settings(PaletteSource source, Optional<Holder<TrimStyle>> style, Optional<StyleParams> params) {
-		return StyleSettings.effect(source, style, params).orElse(null) instanceof StyleEffect.EndPortal e
+	public static StyleEffect.EndPortal settings(Optional<Holder<TrimStyle>> style, Optional<StyleParams> params) {
+		return StyleSettings.effect(style, params).orElse(null) instanceof StyleEffect.EndPortal e
 			? e : new StyleEffect.EndPortal();
 	}
 
 	/**
-	 * Vanilla's 16 layer colors (for the special preset palette), compiling the pipeline if needed; empty if it can't
-	 * be built.
-	 */
-	public static Optional<float[]> vanillaColors() {
-		if (!VoidedPipeline.ensureCompiled()) {
-			return Optional.empty();
-		}
-		return VoidedPipeline.vanillaColors();
-	}
-
-	/**
-	 * The 16 layer colors for a palette (a special trim's preset palette) and settings; empty if the pipeline can't
+	 * The 16 layer colors for a palette and settings; empty if the pipeline can't
 	 * be built.
 	 */
 	public static Optional<float[]> colors(TrimPalette palette, StyleEffect.EndPortal settings) {

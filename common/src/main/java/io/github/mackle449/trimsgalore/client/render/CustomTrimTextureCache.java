@@ -144,7 +144,7 @@ public final class CustomTrimTextureCache {
 	/**
 	 * One frame of an Echoing trim over {@code baseTexture}'s trim pixels: the lit base ({@code glow} false: the sculk
 	 * ranks mapped onto {@code palette}, base alpha kept) or the shared full-bright speck overlay ({@code glow} true:
-	 * color and alpha from {@link EchoingShading#overlay} with no bloom). Special trims pass the sculk's own palette.
+	 * color and alpha from {@link EchoingShading#overlay} with no bloom).
 	 * {@code speed} is the breathing speed that picked the frame.
 	 */
 	public record EchoKey(Identifier baseTexture, TrimPalette palette, EchoingAnimation animation, int frame, boolean glow,
@@ -195,7 +195,7 @@ public final class CustomTrimTextureCache {
 	/**
 	 * One frame of a Slime trim: {@code baseTexture} (a trim texture, or the dust icon with {@code kind} DUST_ICON)
 	 * recolored by {@link SlimeShading#paint} at the tick step {@code phase} (0..period-1) with {@code palette}
-	 * (a special trim's preset palette and settings). The effect's numbers are part of the key.
+	 * and settings. The effect's numbers are part of the key.
 	 */
 	public record SlimeKey(Identifier baseTexture, TrimPalette palette, StyleEffect.Slime effect, int phase, Kind kind)
 		implements TextureKey {

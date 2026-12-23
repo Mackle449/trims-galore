@@ -132,7 +132,7 @@ public final class ShaderGlow {
 		if (pass.part() == Part.TRIM) {
 			submit(pass, collector, model, state, poseStack, texture, uvMapping, 0xFFFFFF);
 		} else if (pass.part() == Part.HOT_SPOTS) {
-			LavaTrims.animated(trim.palette(), trim.style(), trim.params()).flatMap(effect -> TrimOverlays.palette(trim, equipmentAssetId)
+			LavaTrims.animated(trim.style(), trim.params()).flatMap(effect -> TrimOverlays.palette(trim, equipmentAssetId)
 				.flatMap(palette -> LavaTrims.key(baseTexture, palette, LavaTrims.range(effect), effect)))
 				.flatMap(key -> CustomTrimTextures.cache().getOrBuild(Minecraft.getInstance().getResourceManager(),
 					new CustomTrimTextureCache.LavaGlowKey(key)))

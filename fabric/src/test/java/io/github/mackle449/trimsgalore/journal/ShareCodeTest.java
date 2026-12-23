@@ -119,8 +119,7 @@ class ShareCodeTest {
 			entry("Sixteen", blend(sixteen), null, false, Map.of()),
 			entry("Tuned, no style", new PaletteSource.Colors(GOLD), null, false, Map.of()),
 			entry("See-through", new PaletteSource.Colors(TrimPalette.of(1, 2, 3, 4, 5, 6, 7, 8)), null, true, Map.of()),
-			entry("Special", new PaletteSource.None(), tg("magmatic"), false, Map.of()),
-			entry("Special, tuned \u00e9\ud83d\ude00", new PaletteSource.None(), tg("twinkling"), true,
+			entry("Gem, tuned \u00e9\ud83d\ude00", new PaletteSource.Colors(GOLD), tg("twinkling"), true,
 				Map.of("sparkles_per_tick", num(10.666666666666666), "shape", word("blink"), "unknown_param", num(-7))),
 			entry("Odd numbers", new PaletteSource.Colors(GOLD), Identifier.fromNamespaceAndPath("pack", "my_style"), false,
 				Map.of("curve", new Value.Pairs(odd), "speed", num(Double.NaN), "mix", num(0.3))),
@@ -165,8 +164,8 @@ class ShareCodeTest {
 			"tgd1:ePnnjVYm4-EKLs0rTi1RAMb8vY26V5do7exXWl4nPTlfvCVZMD-IL8aZi5mBA2bZDCYGFpA2IM0BM38GEyMr2BsMADTdGhc",
 			"tgd1:ePnnjVYm0-VG8un+zxv-X0z7sijyeX7gEVezPh2PaHl+I2F7RnaozxjYuRAhysgGCWdWcMgxMTCxgMKVkQUkx4Mc3IwsoFjjQQ5xBoYGVqh2BgYmVnAEAE0AANvzMNQ",
 			"tgd1:ePnnjVYm0-VG8un+zxv-X0z7sijyeX7gEVezPh2PaHl+I2F7RnaozxjYuRAhysgGCWdWcMgxCTAxMDAwsjziZGBg+sUIZC2TZWBgMgIyXhkAhd6xAlnrXIBKuICMT-FAIaBSRpZt2UBV00Dqf9UBxa7xAln7JjEyMLCAYomRBWQTD3LkMbKA0gAPcvwxMDSwQh0DNIwVHJ1MHExgt4CcwQRyAgvIdjaQzRwgS7lA9vGAreIDAMskR-Y",
-			"tgd1:ePnnjVYm0xMNLkhNzkzM0VEoAflb4fDKD+NnNNzbqHt1idbOfqXlddKT88VbkgXzg+hinLkYOeGeZWBmBSdkRlZwTApiZAEG9oYDBbyledl5wCiJB8om5jIw8AIAsCApvQ");
-		List<JournalEntry> dusts = List.of(plain(), mixed(), tuned(), fade(), everyKind().get(9));
+			"tgd1:ePnnjVYm0xV0T83VUSgB-Vnh8MoP82c03Nuoe3WJ1s5-peV10pPzxVuSBfOD-GKcuRg54R5lYGYFJ2JGVnAsCmIkfwb2hgMFvKV52XnA6IgHyibmMjDwAgD33SgQ");
+		List<JournalEntry> dusts = List.of(plain(), mixed(), tuned(), fade(), everyKind().get(8));
 		for (int i = 0; i < codes.size(); i++) {
 			assertEquals(dusts.get(i), ok(codes.get(i)).entry(), codes.get(i));
 		}
@@ -236,36 +235,29 @@ class ShareCodeTest {
 
 	private static final Map<String, StyleParamSpec> SPECS = Map.of("period_ticks", StyleParamSpec.number(StyleParamSpec.Type.INT, 4, 2400, 40));
 
-	private static ShareCode.Adapted adapt(JournalEntry entry, List<Identifier> missing, boolean special) {
+	private static ShareCode.Adapted adapt(JournalEntry entry, List<Identifier> missing) {
 		return ShareCode.adapt(new Read.Ok(entry, SUNSET), id -> !missing.contains(id),
-			id -> missing.contains(id) ? Optional.empty() : Optional.of(SPECS), id -> special, id -> !missing.contains(id));
+			id -> missing.contains(id) ? Optional.empty() : Optional.of(SPECS), id -> !missing.contains(id));
 	}
 
 	@Test
 	void unknownMaterialsAndStylesFallBack() {
 		JournalEntry dust = entry("D", blend(mc("gold"), tg("gone")), tg("pulsing"), true, Map.of("period_ticks", num(99999), "bogus", num(1)));
-		ShareCode.Adapted known = adapt(dust, List.of(), true);
+		ShareCode.Adapted known = adapt(dust, List.of());
 		assertEquals(entry("D", dust.palette(), tg("pulsing"), true, Map.of("period_ticks", num(2400))), known.entry(), "params are clamped");
 		assertTrue(!known.unknownMaterial() && !known.unknownStyle());
 
-		ShareCode.Adapted noMaterial = adapt(dust, List.of(tg("gone")), true);
+		ShareCode.Adapted noMaterial = adapt(dust, List.of(tg("gone")));
 		assertEquals(new PaletteSource.Colors(SUNSET), noMaterial.entry().palette());
 		assertTrue(noMaterial.unknownMaterial() && !noMaterial.unknownStyle());
 
-		ShareCode.Adapted noStyle = adapt(dust, List.of(tg("pulsing")), true);
+		ShareCode.Adapted noStyle = adapt(dust, List.of(tg("pulsing")));
 		assertEquals(entry("D", dust.palette(), null, true, Map.of()), noStyle.entry(), "no style, no params, glow kept");
 		assertTrue(!noStyle.unknownMaterial() && noStyle.unknownStyle());
 
-		JournalEntry special = entry("S", new PaletteSource.None(), tg("magmatic"), false, Map.of());
-		assertEquals(special, adapt(special, List.of(), true).entry());
-		for (ShareCode.Adapted a : List.of(adapt(special, List.of(tg("magmatic")), true), adapt(special, List.of(), false))) {
-			assertEquals(entry("S", new PaletteSource.Colors(SUNSET), null, false, Map.of()), a.entry());
-			assertTrue(a.unknownStyle());
-		}
-
 		JournalEntry made = everyKind().getLast();
-		assertEquals(made, adapt(made, List.of(), true).entry());
-		ShareCode.Adapted noItem = adapt(made, List.of(mc("slime_ball")), true);
+		assertEquals(made, adapt(made, List.of()).entry());
+		ShareCode.Adapted noItem = adapt(made, List.of(mc("slime_ball")));
 		assertTrue(noItem.entry().parts().isEmpty() && noItem.entry().additive().isEmpty(), "a recipe with a missing item is dropped");
 	}
 }

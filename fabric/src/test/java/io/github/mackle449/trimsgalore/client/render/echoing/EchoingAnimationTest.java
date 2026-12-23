@@ -5,7 +5,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import io.github.mackle449.trimsgalore.trim.TrimPalette;
 import org.junit.jupiter.api.Test;
 
-/** Echoing base: the texture's 8 colors ranked by luminance become palette shades; special = its own colors. */
+/** Echoing base: the texture's 8 colors ranked by luminance become palette shades. */
 class EchoingAnimationTest {
 	/** 8 sculk-ish colors, darkest first (so ranking must reorder them). */
 	private static final int[] COLORS = {0x051D25, 0x0A2A33, 0x0D3640, 0x11414C, 0x164D59, 0x2A8C8F, 0x5CD6CF, 0xC8FFF6};
@@ -56,21 +56,6 @@ class EchoingAnimationTest {
 	}
 
 	@Test
-	void specialPaletteIsTheTexturesOwnColorsSoIntegerIndicesAreExactPixels() {
-		EchoingAnimation a = sculk();
-		TrimPalette own = a.palette();
-		for (int i = 0; i < 8; i++) {
-			assertEquals(0xFF000000 | COLORS[7 - i], own.color(i));
-		}
-		int[] alpha = {255, 255, 255, 255, 255, 255, 255, 0};
-		int[] out = EchoingShading.paintBase(alpha, 4, 2, EchoingShading.shades(own), a, 0);
-		for (int i = 0; i < 7; i++) {
-			assertEquals(0xFF000000 | COLORS[i], out[i], "special texel " + i + " is the source pixel");
-		}
-		assertEquals(0, out[7], "non-trim texels stay transparent");
-	}
-
-	@Test
 	void coloredTrimTakesThePaletteShadeOfTheRankAndIgnoresTheTrimsOwnShades() {
 		EchoingAnimation a = sculk();
 		int[] alpha = {255, 255, 255, 255, 255, 255, 255, 255};
@@ -87,7 +72,5 @@ class EchoingAnimationTest {
 		assertEquals(2, a.colorCount());
 		assertEquals(7, a.index(0, 0, 0), 1e-5);
 		assertEquals(0, a.index(0, 1, 0), 1e-5);
-		assertEquals(0xFFFFFFFF, a.palette().color(0));
-		assertEquals(0xFF000000, a.palette().color(7));
 	}
 }

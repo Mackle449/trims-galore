@@ -7,7 +7,7 @@ import net.minecraft.world.item.ItemStack;
 import org.jspecify.annotations.Nullable;
 
 /**
- * What a recipe viewer tells dusts apart by, first match wins: tuned; special + style; style; glow; single material;
+ * What a recipe viewer tells dusts apart by, first match wins: tuned; style; glow; single material;
  * mix; none. Apart from {@link ViewerRecipes} because REI's common plugin runs it on servers too: keep it client-free.
  */
 public final class DustKind {
@@ -25,7 +25,7 @@ public final class DustKind {
 		}
 		if (style != null && style.style().isPresent()) {
 			String id = style.style().get().unwrapKey().map(key -> key.identifier().toString()).orElse("");
-			return (composition == null ? "special:" : "style:") + id;
+			return "style:" + id;
 		}
 		if (style != null && style.glow()) {
 			return "glow";

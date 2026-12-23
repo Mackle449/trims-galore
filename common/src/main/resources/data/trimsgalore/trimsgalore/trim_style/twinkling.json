@@ -1,6 +1,5 @@
 {
 	"additive": "minecraft:glowstone_dust",
-	"special": true,
 	"gem_dust": {
 		"palette": ["#FFE3DC", "#F0DBB9", "#C2D5B3", "#9BC9C1", "#90B4C9", "#9B9ABD", "#A4849A", "#9C756F"],
 		"params": {

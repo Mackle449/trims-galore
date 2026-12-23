@@ -14,6 +14,7 @@ import io.github.mackle449.trimsgalore.mortar.MortarRules.Product;
 import io.github.mackle449.trimsgalore.mortar.MortarRules.Result;
 import io.github.mackle449.trimsgalore.trim.DustComposition;
 import io.github.mackle449.trimsgalore.trim.StyleEffect;
+import io.github.mackle449.trimsgalore.trim.TrimPalette;
 import io.github.mackle449.trimsgalore.trim.TrimStyle;
 import java.util.List;
 import java.util.Map;
@@ -34,10 +35,10 @@ import org.junit.jupiter.api.Test;
 
 /** The mortar's contents -> result rules: each recipe, each refusal, and the knowledge gate. */
 class MortarRulesTest {
-	private static Holder<TrimStyle> magmatic; // special-capable
-	private static Holder<TrimStyle> twinkling; // not special
+	private static Holder<TrimStyle> magmatic; // has gem_dust
+	private static Holder<TrimStyle> twinkling; // no gem_dust
 	private static final KnowledgeLevels LEVELS = new KnowledgeLevels(
-		Optional.of(10), Optional.of(2), Optional.of(3), Map.of());
+		Optional.of(10), Optional.of(2), Map.of());
 
 	@BeforeAll
 	static void bootstrap() {
@@ -45,10 +46,15 @@ class MortarRulesTest {
 		Bootstrap.bootStrap();
 		MappedRegistry<TrimStyle> registry = new MappedRegistry<>(TrimStyle.KEY, Lifecycle.stable());
 		magmatic = Registry.registerForHolder(registry, TrimsGalore.id("magmatic"),
-			new TrimStyle(Ingredient.of(Items.MAGMA_CREAM), new StyleEffect.Magmatic(), Component.literal("Magmatic"), true));
+			style(Items.MAGMA_CREAM, new StyleEffect.Magmatic(), true));
 		twinkling = Registry.registerForHolder(registry, TrimsGalore.id("twinkling"),
-			new TrimStyle(Ingredient.of(Items.AMETHYST_SHARD), new StyleEffect.Twinkling(), Component.literal("Twinkling"), false));
+			style(Items.AMETHYST_SHARD, new StyleEffect.Twinkling(), false));
 		registry.freeze(); // binds the holders' values
+	}
+
+	private static TrimStyle style(net.minecraft.world.item.Item additive, StyleEffect effect, boolean gem) {
+		var data = new TrimStyle.GemDust(TrimPalette.of(1, 2, 3, 4, 5, 6, 7, 8), Optional.empty());
+		return new TrimStyle(Ingredient.of(additive), effect, Component.literal("test"), gem ? Optional.of(data) : Optional.empty(), Map.of());
 	}
 
 	private static Part material(ResourceKey<TrimMaterial> material) {
@@ -59,8 +65,9 @@ class MortarRulesTest {
 		return new Part.Dust(DustComposition.of(material), Optional.ofNullable(style), glow, false);
 	}
 
-	private static Part.Dust special(Holder<TrimStyle> style) {
-		return new Part.Dust(null, Optional.of(style), false, false);
+	/** A dust made by the gem recipe, as the mortar sees it: tuned dust. */
+	private static Part.Dust gemDust(Holder<TrimStyle> style) {
+		return new Part.Dust(null, Optional.of(style), false, true);
 	}
 
 	private static final Part.Dust TUNED = new Part.Dust(null, Optional.empty(), false, true);
@@ -84,7 +91,6 @@ class MortarRulesTest {
 		assertEquals(3, spare.product().count());
 		assertEquals(List.of(4), spare.leftovers());
 		assertEquals(8, bowl(cream, GEM).product().count());
-		assertEquals(2, bowl(special(twinkling), special(twinkling), cream, GEM).product().count());
 		Part.Dust styled = dust(TrimMaterials.GOLD, magmatic, false);
 		assertEquals(7, bowl(styled, styled, styled, styled, styled, styled, styled, GEM).product().count());
 	}
@@ -139,18 +145,18 @@ class MortarRulesTest {
 		assertTrue(p.glow());
 	}
 
-	@Test
-	void restylingSpecialDustCostsAGemAndNeedsASpecialStyle() {
-		Product p = ok(special(slimeSpecial()), additive(magmatic), GEM);
-		assertNull(p.composition());
-		assertEquals(Optional.of(magmatic), p.style());
-		assertEquals(MortarRules.SPECIAL_GEM, refusal(special(magmatic), additive(magmatic)));
-		assertEquals(MortarRules.SPECIAL_STYLE, refusal(special(magmatic), additive(twinkling), GEM));
+	private static Holder<TrimStyle> slime() {
+		return Holder.direct(style(Items.SLIME_BALL, new StyleEffect.Slime(), true));
 	}
 
-	/** A second special-capable style, so a special dust can be restyled to magmatic. */
-	private static Holder<TrimStyle> slimeSpecial() {
-		return Holder.direct(new TrimStyle(Ingredient.of(Items.SLIME_BALL), new StyleEffect.Slime(), Component.literal("Slime"), true));
+	@Test
+	void gemDustIsRefusedLikeAnyTunedDust() {
+		Part made = gemDust(magmatic);
+		Part gold = material(TrimMaterials.GOLD);
+		for (Part[] parts : List.of(new Part[] {made, gold}, new Part[] {made, SAC}, new Part[] {made, additive(twinkling)},
+				new Part[] {made, additive(magmatic), GEM}, new Part[] {made, GEM})) {
+			assertEquals(MortarRules.TUNED, refusal(parts));
+		}
 	}
 
 	@Test
@@ -211,29 +217,9 @@ class MortarRulesTest {
 		Part cream = additive(magmatic);
 		assertEquals(MortarRules.STYLE_MIXED, refusal(plain, plain, cream, additive(twinkling)));
 		assertEquals(MortarRules.STYLED_RECOLOR, refusal(plain, twinkle, cream, cream));
-		assertEquals(MortarRules.STYLED_RECOLOR, refusal(dust(TrimMaterials.GOLD, slimeSpecial(), false), twinkle, cream));
+		assertEquals(MortarRules.STYLED_RECOLOR, refusal(dust(TrimMaterials.GOLD, slime(), false), twinkle, cream));
 		assertEquals(MortarRules.SAME_STYLE, refusal(plain, dust(TrimMaterials.IRON, magmatic, false), cream, cream));
 		assertEquals(MortarRules.TUNED, refusal(plain, TUNED, cream));
-	}
-
-	@Test
-	void eachSpecialDustNeedsItsOwnGem() {
-		Holder<TrimStyle> slime = slimeSpecial();
-		Part plain = special(slime);
-		Part lit = new Part.Dust(null, Optional.of(slime), true, false);
-		Part cream = additive(magmatic);
-		assertEquals(List.of(product(2, null, magmatic, false)), grind(plain, plain, cream, cream, GEM, GEM).products());
-		assertEquals(MortarRules.SPECIAL_GEM, refusal(plain, plain, cream, cream, GEM));
-		assertEquals(MortarRules.SPECIAL_GEM, refusal(plain, cream, cream, GEM, GEM));
-		assertEquals(MortarRules.SPECIAL_BLEND, refusal(plain, dust(TrimMaterials.GOLD, slime, false), cream, GEM));
-		// Special dusts never blend: each keeps its glow.
-		assertEquals(List.of(product(1, null, magmatic, true), product(1, null, magmatic, false)),
-			grind(lit, plain, cream, cream, GEM, GEM).products());
-		// The unpaired special dust and its gem come back unchanged.
-		Result.Ok moreDust = grind(plain, lit, cream, GEM, GEM);
-		assertEquals(List.of(product(1, null, magmatic, false)), moreDust.products());
-		assertEquals(List.of(1, 4), moreDust.leftovers());
-		assertEquals(List.of(2), grind(plain, cream, cream, GEM).leftovers());
 	}
 
 	@Test
@@ -250,7 +236,6 @@ class MortarRulesTest {
 		assertEquals(DustComposition.of(TrimMaterials.EMERALD), p.composition());
 		assertEquals(Optional.of(magmatic), p.style());
 		assertTrue(p.glow());
-		assertTrue(ok(special(magmatic), SAC).glow()); // special dust can glow too
 	}
 
 	@Test
@@ -269,22 +254,15 @@ class MortarRulesTest {
 		Result.Ok sacs = grind(gold, SAC, SAC, SAC);
 		assertEquals(List.of(product(1, DustComposition.of(TrimMaterials.GOLD), null, true)), sacs.products());
 		assertEquals(List.of(2, 3), sacs.leftovers());
-		Holder<TrimStyle> slime = slimeSpecial();
-		assertEquals(List.of(product(1, null, magmatic, true), product(1, null, slime, true)),
-			grind(special(magmatic), special(slime), SAC, SAC).products());
-		Result.Ok partial = grind(special(magmatic), special(slime), SAC);
-		assertEquals(List.of(product(1, null, magmatic, true)), partial.products());
-		assertEquals(List.of(1), partial.leftovers());
 		assertEquals(MortarRules.STYLED_RECOLOR, refusal(dust(TrimMaterials.GOLD, magmatic, false), iron, SAC, SAC));
 		assertEquals(MortarRules.STYLED_RECOLOR, refusal(dust(TrimMaterials.GOLD, magmatic, false), dust(TrimMaterials.IRON, twinkling, false), SAC, SAC));
-		assertEquals(MortarRules.SPECIAL_BLEND, refusal(special(magmatic), gold, SAC, SAC));
 		assertEquals(MortarRules.ALREADY_GLOWS, refusal(gold, dust(TrimMaterials.IRON, null, true), SAC, SAC));
 		assertEquals(MortarRules.GEM_EXACT, refusal(gold, SAC, GEM));
 		assertEquals(MortarRules.TUNED, refusal(gold, TUNED, SAC));
 	}
 
 	@Test
-	void gemWashesStyledColoredDustIntoSpecialDust() {
+	void gemTurnsStyledColoredDustIntoGemDust() {
 		Product p = ok(dust(TrimMaterials.DIAMOND, magmatic, true), GEM);
 		assertNull(p.composition());
 		assertEquals(Optional.of(magmatic), p.style());
@@ -300,21 +278,18 @@ class MortarRulesTest {
 		assertEquals(MortarRules.STYLE_EXACT, refusal(additive(magmatic), SAC));
 		assertEquals(MortarRules.SAME_STYLE, refusal(dust(TrimMaterials.GOLD, magmatic, false), additive(magmatic)));
 		assertEquals(MortarRules.GLOW_EXACT, refusal(SAC));
-		assertEquals(MortarRules.GEM_EXACT, refusal(special(magmatic), GEM, SAC));
 		assertEquals(MortarRules.ALREADY_GLOWS, refusal(dust(TrimMaterials.GOLD, null, true), SAC));
 		assertEquals(MortarRules.GEM_EXACT, refusal(GEM));
 		assertEquals(MortarRules.GEM_EXACT, refusal(dust(TrimMaterials.GOLD, magmatic, false), GEM, GEM));
 		assertEquals(MortarRules.GEM_STYLE, refusal(dust(TrimMaterials.GOLD, null, false), GEM));
 		assertEquals(MortarRules.GEM_STYLE, refusal(dust(TrimMaterials.GOLD, twinkling, false), GEM));
-		assertEquals(MortarRules.GEM_STYLE, refusal(special(magmatic), GEM));
-		assertEquals(MortarRules.SPECIAL_BLEND, refusal(special(magmatic), material(TrimMaterials.GOLD)));
 		for (Part[] tuned : List.of(new Part[] {TUNED}, new Part[] {TUNED, SAC}, new Part[] {TUNED, additive(magmatic)}, new Part[] {TUNED, GEM})) {
 			assertEquals(MortarRules.TUNED, refusal(tuned));
 		}
 	}
 
 	@Test
-	void knowledgeGatesTheResultsStyleGlowAndSpecial() {
+	void knowledgeGatesTheResultsStyleAndGlow() {
 		List<Part> styling = List.of(dust(TrimMaterials.GOLD, null, false), additive(magmatic));
 		Result refused = MortarRules.grind(styling, LEVELS, 9);
 		assertEquals(MortarRules.KNOWLEDGE, assertInstanceOf(Result.Refused.class, refused).key());
@@ -322,7 +297,7 @@ class MortarRulesTest {
 		assertInstanceOf(Result.Ok.class, MortarRules.grind(styling, LEVELS, 10));
 		assertInstanceOf(Result.Refused.class, MortarRules.grind(List.of(dust(TrimMaterials.GOLD, null, false), SAC), LEVELS, 1));
 		assertInstanceOf(Result.Ok.class, MortarRules.grind(List.of(dust(TrimMaterials.GOLD, null, false), SAC), LEVELS, 2));
-		List<Part> gem = List.of(dust(TrimMaterials.GOLD, slimeSpecial(), false), GEM); // any style needs the group level
+		List<Part> gem = List.of(dust(TrimMaterials.GOLD, slime(), false), GEM); // any style needs the group level
 		assertEquals(List.of(10), assertInstanceOf(Result.Refused.class, MortarRules.grind(gem, LEVELS, 2)).args());
 		assertInstanceOf(Result.Ok.class, MortarRules.grind(List.of(material(TrimMaterials.GOLD)), LEVELS, 0));
 		// A refusal of the contents wins over knowledge (nothing to gate).
@@ -356,40 +331,17 @@ class MortarRulesTest {
 	}
 
 	@Test
-	void gemAndAdditiveMakeSpecialDustWithoutDust() {
+	void gemAndAdditiveMakeGemDustWithoutDust() {
 		Part cream = additive(magmatic);
 		check(List.of(product(1, null, magmatic, false)), List.of(), cream, GEM);
 		check(List.of(product(2, null, magmatic, false)), List.of(), cream, cream, GEM, GEM);
 		check(List.of(product(1, null, magmatic, false)), List.of(0), material(TrimMaterials.GOLD), cream, GEM);
 		check(List.of(product(1, null, magmatic, true)), List.of(), cream, GEM, SAC);
 		check(List.of(product(1, null, magmatic, true), product(1, null, magmatic, false)), List.of(), cream, cream, GEM, GEM, SAC);
-		assertEquals(MortarRules.SPECIAL_GEM, refusal(cream, cream, GEM));
-		assertEquals(MortarRules.SPECIAL_STYLE, refusal(additive(twinkling), GEM));
+		assertEquals(MortarRules.GEM_COUNT, refusal(cream, cream, GEM));
+		assertEquals(MortarRules.NO_GEM_DUST, refusal(additive(twinkling), GEM));
 		assertEquals(MortarRules.STYLE_MIXED, refusal(cream, additive(twinkling), GEM, GEM));
 		assertEquals(MortarRules.ALREADY_GLOWS, refusal(dust(TrimMaterials.GOLD, null, true), cream, GEM, SAC));
-	}
-
-	@Test
-	void specialRestyleTakesSacs() {
-		Part plain = special(slimeSpecial());
-		Holder<TrimStyle> slime = ((Part.Dust) plain).style().orElseThrow();
-		Part cream = additive(magmatic);
-		Part other = special(slime);
-		check(List.of(product(1, null, magmatic, true), product(1, null, magmatic, false)), List.of(),
-			plain, other, cream, cream, GEM, GEM, SAC);
-		check(List.of(product(1, null, magmatic, true)), List.of(1, 4, 6), plain, other, cream, GEM, GEM, SAC, SAC);
-		assertEquals(MortarRules.ALREADY_GLOWS, refusal(new Part.Dust(null, Optional.of(slime), true, false), cream, GEM, SAC));
-	}
-
-	@Test
-	void specialDustRefusals() {
-		Part plain = special(slimeSpecial());
-		Part lit = new Part.Dust(null, Optional.of(slimeSpecial()), true, false);
-		Part cream = additive(magmatic);
-		assertEquals(MortarRules.ALREADY_GLOWS, refusal(lit, SAC));
-		assertEquals(MortarRules.STYLE_MIXED, refusal(plain, cream, additive(twinkling), GEM));
-		assertEquals(MortarRules.SAME_STYLE, refusal(special(magmatic), cream, GEM));
-		assertEquals(MortarRules.STYLED_RECOLOR, refusal(plain, special(twinkling), cream, GEM, GEM));
 	}
 
 	private static void check(List<Product> products, List<Integer> leftovers, Part... parts) {

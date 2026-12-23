@@ -93,7 +93,7 @@ mockup and rejected: a pure gold palette priced as five materials.)
   = shade 0); rainbow styles use `RAINBOW8` (OKLab L 0.7, C 0.15, hue 0.5 + k/8 turns, 8 distinct hues). Magmatic: lava palette, shades
   0 to 7. Gateway: portal palette, shades 0 to 7 (standard Gateway = the middle 6, 1..6). Echoing: the sculk's 8 colors. Voided: vanilla's layer colors
   normalized, brightness 2. Slime: `RAINBOW8`, saw, mix 0, trim brightness 1. Pulsing: the preset above. Game
-  (2026-11-15): `SpecialPresets`; the wire stays `PaletteSource.None` + a special style.
+  (2026-11-15) as client presets; since 2026-12-23 each style's `gem_dust` data.
 - A **break-it toggle** lifts every limit in the mockup and flags what the server would clamp or reject.
 - Extra controls (per-shade glow, per-piece palettes, animated palettes, timing curves) are decided style by style.
 

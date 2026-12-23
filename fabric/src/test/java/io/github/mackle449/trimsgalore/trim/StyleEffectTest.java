@@ -47,7 +47,6 @@ class StyleEffectTest {
 		assertEquals(new StyleEffect.EndPortal(2f, 0, 7, StyleEffect.EndPortal.Background.END_SKY),
 			ok("{\"type\":\"trimsgalore:end_portal\",\"background\":\"end_sky\"}"));
 		assertTrue(parse("{\"type\":\"trimsgalore:end_portal\",\"background\":\"shade\"}").error().isPresent());
-		assertTrue(new StyleEffect.EndPortal().supportsSpecial());
 	}
 
 	@Test

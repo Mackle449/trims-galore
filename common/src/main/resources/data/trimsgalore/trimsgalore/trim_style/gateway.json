@@ -1,6 +1,5 @@
 {
 	"additive": "minecraft:nether_star",
-	"special": true,
 	"gem_dust": {
 		"palette": ["#AC58E7", "#A34AE4", "#983CE0", "#8B2DDB", "#7C1FD6", "#6B11CE", "#5405C0", "#3F00AD"],
 		"params": {

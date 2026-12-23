@@ -33,7 +33,7 @@ public final class TrimsGaloreItems {
 	/** Only source: grinding a trim off armor at a grindstone (see {@code Grinding}). */
 	public static final Registered<Item> TRIM_SHARDS = register("trim_shards", Item::new, () -> new Item.Properties());
 
-	/** Diamond + 4 shards; a gem + an additive (or a styled colored dust) makes special dust (see {@code MortarRules}). */
+	/** A gem + an additive (or a styled colored dust) makes the style's gem dust (see {@code MortarRules}). */
 	public static final Registered<Item> STYLISH_GEM = register("stylish_gem", Item::new, () -> new Item.Properties());
 
 	/** Crafted from a netherite upgrade template and later-game materials; the trimming station (step 3) writes it. */

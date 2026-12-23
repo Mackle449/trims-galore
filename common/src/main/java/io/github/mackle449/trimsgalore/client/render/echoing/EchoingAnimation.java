@@ -1,7 +1,7 @@
 package io.github.mackle449.trimsgalore.client.render.echoing;
 
-import io.github.mackle449.trimsgalore.client.render.lava.LavaAnimation;
 import io.github.mackle449.trimsgalore.trim.TrimPalette;
+import io.github.mackle449.trimsgalore.client.render.lava.LavaAnimation;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -16,8 +16,7 @@ import java.util.Set;
  * exactly 8 colors, so rank = shade). Frames cross-fade by interpolating that index (the workbench {@code sculkIdx}),
  * quantized to {@link #STEPS} sub-steps per source frame so the texture cache sees a bounded set of frames.
  *
- * <p>Sampling is 1:1 with tiling, like {@link LavaAnimation}. Special trims draw with {@link #palette()}: the
- * texture's own colors in rank order, so integer indices give its exact pixels.
+ * <p>Sampling is 1:1 with tiling, like {@link LavaAnimation}.
  */
 public final class EchoingAnimation {
 	/** Playback speed relative to the texture's mcmeta durations (user, 2026-11-12: twice vanilla). Applied to time. */
@@ -28,18 +27,10 @@ public final class EchoingAnimation {
 
 	private final LavaAnimation ranks;
 	private final int[] rankedColors;
-	private final TrimPalette palette;
 
 	private EchoingAnimation(LavaAnimation ranks, int[] rankedColors) {
 		this.ranks = ranks;
 		this.rankedColors = rankedColors;
-		int[] own = new int[TrimPalette.SIZE];
-		int n = rankedColors.length;
-		for (int i = 0; i < own.length; i++) {
-			// Exactly 8 colors map one for one; any other count is resampled by rank (n = 1: one flat color).
-			own[i] = 0xFF000000 | rankedColors[n == TrimPalette.SIZE ? i : (int) Math.round(i * (n - 1) / (TrimPalette.SIZE - 1.0))];
-		}
-		this.palette = TrimPalette.of(own);
 	}
 
 	/**
@@ -61,7 +52,7 @@ public final class EchoingAnimation {
 			}
 		}
 		// LavaAnimation stretches its field over min..max: ranks span 0..7, so value * 7 is the index again.
-		return new EchoingAnimation(new LavaAnimation(width, height, index, null, order, durations, STEPS), ranked);
+		return new EchoingAnimation(new LavaAnimation(width, height, index, order, durations, STEPS), ranked);
 	}
 
 	/** The distinct RGB colors of all frames (alpha ignored), lightest (Rec.709) first; ties by RGB value. */
@@ -90,11 +81,6 @@ public final class EchoingAnimation {
 	/** The distinct colors, lightest first (RGB, no alpha). */
 	public int[] rankedColors() {
 		return Arrays.copyOf(rankedColors, rankedColors.length);
-	}
-
-	/** The texture's own colors as a palette (rank order): what special trims draw with. */
-	public TrimPalette palette() {
-		return palette;
 	}
 
 	public int width() {

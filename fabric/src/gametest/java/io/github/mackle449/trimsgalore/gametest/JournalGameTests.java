@@ -130,10 +130,11 @@ public class JournalGameTests {
 		helper.assertTrue(e.style().equals(Optional.of(TrimsGalore.id("slime"))) && e.glow(), "style/glow " + e);
 		helper.assertTrue(player.getItemInHand(InteractionHand.OFF_HAND) == held && held.getCount() == 1, "the dust was consumed");
 
-		ItemStack special = new ItemStack(TrimsGaloreItems.TRIMMING_DUST.get());
-		special.set(TrimsGaloreComponents.STYLE.get(), new TrimStyleComponent(style(helper, "magmatic")));
-		helper.assertTrue(save(player, special) == Result.SAVED, "special dust not saved");
-		helper.assertTrue(Journal.data(player).entries().get(1).special(), "not special");
+		ItemStack made = Grind.out(helper, new ItemStack(Items.MAGMA_CREAM), new ItemStack(TrimsGaloreItems.STYLISH_GEM.get()));
+		helper.assertTrue(save(player, made) == Result.SAVED, "gem dust not saved");
+		JournalEntry gem = Journal.data(player).entries().get(1);
+		var look = style(helper, "magmatic").value().gemDust().orElseThrow();
+		helper.assertTrue(gem.palette().equals(new PaletteSource.Colors(look.palette())) && gem.params().equals(look.params()), "entry " + gem);
 		helper.succeed();
 	}
 
@@ -341,8 +342,7 @@ public class JournalGameTests {
 			new JournalEntry("B", good.palette(), Optional.of(gone), false, List.of(), Optional.empty()),
 			good.withParams(Optional.of(new StyleParams(Map.of("period_ticks", new StyleParams.Value.Num(1e9))))),
 			good.withParams(Optional.of(new StyleParams(Map.of("bogus", new StyleParams.Value.Num(1))))),
-			new JournalEntry("C", good.palette(), Optional.empty(), false, List.of(gone), Optional.empty()),
-			new JournalEntry("D", new PaletteSource.None(), Optional.of(gone), false, List.of(), Optional.empty()));
+			new JournalEntry("C", good.palette(), Optional.empty(), false, List.of(gone), Optional.empty()));
 		for (JournalEntry entry : tampered) {
 			helper.assertTrue(Journal.saveShared(player, entry) == Result.INVALID, "accepted " + entry);
 		}

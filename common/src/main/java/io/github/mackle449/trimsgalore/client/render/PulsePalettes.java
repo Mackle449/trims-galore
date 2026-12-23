@@ -12,7 +12,7 @@ import java.util.function.Supplier;
  * it. Bounded, dropped on resource reload (the timeline's ramps come from resource palettes). Pure apart from that.
  */
 final class PulsePalettes {
-	/** Room for several loops' worth of steps (special Pulsing has 640 per loop). */
+	/** Room for several loops' worth of steps (a 320-tick Pulsing loop has 640). */
 	static final int MAX_ENTRIES = 4096;
 
 	/** A plain slide's step: the shift in quarter shades, which is all {@code shiftPalette} reads of it. */
