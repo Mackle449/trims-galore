@@ -7,9 +7,6 @@ import io.github.mackle449.trimsgalore.grindstone.ShardRules;
 import io.github.mackle449.trimsgalore.item.TrimsGaloreItems;
 import io.github.mackle449.trimsgalore.mortar.MortarRules;
 import io.github.mackle449.trimsgalore.mortar.MortarRules.Part;
-import io.github.mackle449.trimsgalore.pricing.DustBill;
-import io.github.mackle449.trimsgalore.pricing.DustDesign;
-import io.github.mackle449.trimsgalore.pricing.DustPricing;
 import io.github.mackle449.trimsgalore.pricing.DustTuning;
 import io.github.mackle449.trimsgalore.pricing.PigmentTable;
 import io.github.mackle449.trimsgalore.recipe.CopyTemplateRecipe;
@@ -24,7 +21,6 @@ import io.github.mackle449.trimsgalore.trim.TrimStyleComponent;
 import io.github.mackle449.trimsgalore.trim.TrimsGaloreComponents;
 import io.github.mackle449.trimsgalore.tuner.DustTuner;
 import io.github.mackle449.trimsgalore.tuner.DustTuners;
-import io.github.mackle449.trimsgalore.tuner.TunerBill;
 import io.github.mackle449.trimsgalore.tuner.TunerSettings;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -60,26 +56,18 @@ import net.minecraft.world.item.equipment.trim.TrimPattern;
 import org.jspecify.annotations.Nullable;
 
 /**
- * The recipes a recipe viewer (JEI, REI) lists; the viewers only draw them. The mortar, tuner, example and shards lists
- * are free of item stacks (testable); {@link #recipes} turns them into stacks. Knowledge gates are ignored.
+ * The recipes a recipe viewer (JEI, REI) lists; the viewers only draw them. The mortar, example and shards lists
+ * are free of item stacks (testable); {@link #recipes} turns them into stacks. Knowledge gates are ignored, but
+ * special dusts and the stylish gem that makes them are left out: finding them is the player's.
  */
 public final class ViewerRecipes {
 	/** Alternating draws of one mortar recipe. */
 	private static final int DRAWS = 12;
-	/** The viewers' input grid: the bowl holds 8, and longer tuner bills are redrawn. */
+	/** The viewers' input grid: the bowl holds 8. */
 	public static final int GRID = 8;
 
 	/** One mortar recipe: {@code inputs.get(slot).get(i)} grind into {@code outputs.get(i)}. */
 	public record Mortar(List<List<Part>> inputs, List<MortarRules.Product> outputs) {
-	}
-
-	/** One tuner craft of one dust: the design and the server's price for it. */
-	public record Tuned(TrimPalette palette, TunerSettings settings, DustBill bill) {
-		/** As many as {@link TunerBill#craft} makes rows. */
-		public int rows() {
-			return (bill.base() > 0 ? 1 : 0) + bill.materials().size() + (settings.style().isPresent() && bill.additive() > 0 ? 1 : 0)
-				+ (bill.glowInk() > 0 ? 1 : 0);
-		}
 	}
 
 	/** One example dust; {@code tuned} is its palette when it is tuned dust. */
@@ -111,7 +99,7 @@ public final class ViewerRecipes {
 	}
 
 	/**
-	 * Every mortar page, in order: grinding, mixing, styles and glow, special. Outputs come from
+	 * Every mortar page, in order: grinding, mixing, styles and glow. Outputs come from
 	 * {@link MortarRules#grind(List, int)}; a draw with several products or leftovers is left out.
 	 */
 	public static List<Mortar> mortar(PigmentTable pigments, List<Holder<TrimStyle>> styles, int perBowl, boolean glow, RandomSource random) {
@@ -125,11 +113,9 @@ public final class ViewerRecipes {
 			add(out, perBowl, draws(DRAWS, i -> mixing(size, materials, styles, glow, random)));
 		}
 
-		// What one additive covers under the easier-recipes rule, next to its own slot (and, restyling, the gem's).
+		// What one additive covers under the easier-recipes rule, next to its own slot.
 		int styled = perBowl == 1 ? 1 : GRID - 1;
-		int restyled = perBowl == 1 ? 1 : GRID - 2;
 		Part ink = new Part.GlowInk();
-		Part gem = new Part.Gem();
 		for (Holder<TrimStyle> style : styles) {
 			add(out, perBowl, draws(DRAWS, i -> with(Collections.nCopies(styled, colored(materials, random)), new Part.Additive(style))));
 		}
@@ -139,52 +125,7 @@ public final class ViewerRecipes {
 				add(out, perBowl, draws(DRAWS, i -> List.of(colored(materials, random), new Part.Additive(style), ink)));
 			}
 		}
-
-		List<Holder<TrimStyle>> specials = styles.stream().filter(style -> style.value().special()).toList();
-		int n = specials.size();
-		specials.forEach(style -> add(out, perBowl, List.of(List.of(gem, new Part.Additive(style)))));
-		if (glow) {
-			specials.forEach(style -> add(out, perBowl, List.of(List.of(gem, new Part.Additive(style), ink))));
-		}
-		add(out, perBowl, draws(n, i -> with(Collections.nCopies(styled, new Part.Dust(DustComposition.of(pick(materials, random)),
-			Optional.of(specials.get(i)), false, false)), gem)));
-		// One per new style, so a lookup of its additive lists only its own; the old dust alternates.
-		for (int to = 0; to < n; to++) {
-			int target = to;
-			add(out, perBowl, draws(n - 1, i -> with(Collections.nCopies(restyled, special(specials.get((target + 1 + i) % n))),
-				new Part.Additive(specials.get(target)), gem)));
-		}
-		if (glow) {
-			add(out, perBowl, draws(n, i -> List.of(special(specials.get(i)), ink)));
-		}
 		return out;
-	}
-
-	/** One tuner recipe without a style, one per style and one glowing. */
-	public static List<Tuned> tuner(PigmentTable pigments, List<Holder<TrimStyle>> styles, DustTuning tuning, boolean glow, RandomSource random) {
-		List<Tuned> out = new ArrayList<>();
-		if (pigments.isEmpty()) {
-			return out;
-		}
-		tuned(out, pigments, tuning, Optional.empty(), false, random);
-		styles.forEach(style -> tuned(out, pigments, tuning, Optional.of(style), false, random));
-		if (glow) {
-			tuned(out, pigments, tuning, Optional.empty(), true, random);
-		}
-		return out;
-	}
-
-	private static void tuned(List<Tuned> out, PigmentTable pigments, DustTuning tuning, Optional<Holder<TrimStyle>> style, boolean glow,
-			RandomSource random) {
-		for (int attempt = 0; attempt < 100; attempt++) {
-			TrimPalette palette = palette(random);
-			Tuned tuned = new Tuned(palette, new TunerSettings(style, glow, Optional.empty()),
-				DustPricing.price(new DustDesign(palette, style, glow), 1, pigments, tuning));
-			if (tuned.rows() <= GRID) {
-				out.add(tuned);
-				return;
-			}
-		}
 	}
 
 	/** A light to dark run between two random colors: it prices in far fewer materials than 8 unrelated ones. */
@@ -198,7 +139,7 @@ public final class ViewerRecipes {
 		return TrimPalette.of(shades);
 	}
 
-	/** One example dust per kind: each material, style and special style, glow (if allowed), a mix and a tuned one. */
+	/** One example dust per kind: each material and style, glow (if allowed), a mix and a tuned one. */
 	public static List<Example> examples(List<ResourceKey<TrimMaterial>> materials, List<Holder<TrimStyle>> styles, boolean glow,
 			RandomSource random) {
 		List<Example> out = new ArrayList<>();
@@ -208,9 +149,6 @@ public final class ViewerRecipes {
 		materials.forEach(material -> out.add(new Example(DustComposition.of(material), Optional.empty(), false, null)));
 		for (Holder<TrimStyle> style : styles) {
 			out.add(new Example(DustComposition.of(pick(materials, random)), Optional.of(style), false, null));
-			if (style.value().special()) {
-				out.add(new Example(null, Optional.of(style), false, null));
-			}
 		}
 		if (glow) {
 			out.add(new Example(DustComposition.of(pick(materials, random)), Optional.empty(), true, null));
@@ -242,10 +180,6 @@ public final class ViewerRecipes {
 
 	private static Part.Dust colored(List<ResourceKey<TrimMaterial>> materials, RandomSource random) {
 		return new Part.Dust(blend(materials, random), Optional.empty(), false, false);
-	}
-
-	private static Part.Dust special(Holder<TrimStyle> style) {
-		return new Part.Dust(null, Optional.of(style), false, false);
 	}
 
 	private static DustComposition blend(List<ResourceKey<TrimMaterial>> materials, RandomSource random) {
@@ -293,7 +227,7 @@ public final class ViewerRecipes {
 
 	/** One category each, in the order a viewer lists them; the id's path also names the title's lang key. */
 	public enum Category {
-		MORTAR(4, 2), TRIMMING_STATION(1, 1), DUST_TUNER(4, 2), GRINDSTONE_SHARDS(3, 1), DUST_TRIMMING(3, 1), DESIGN_TRIMMING(3, 1),
+		MORTAR(4, 2), TRIMMING_STATION(1, 1), GRINDSTONE_SHARDS(3, 1), DUST_TRIMMING(3, 1), DESIGN_TRIMMING(3, 1),
 		TEMPLATE_COPY(3, 3);
 
 		private final int columns;
@@ -320,7 +254,7 @@ public final class ViewerRecipes {
 
 		public Component title() {
 			return switch (this) {
-				case MORTAR, TRIMMING_STATION, DUST_TUNER -> Component.translatable("block.trimsgalore." + station().builtInRegistryHolder()
+				case MORTAR, TRIMMING_STATION -> Component.translatable("block.trimsgalore." + station().builtInRegistryHolder()
 					.key().identifier().getPath());
 				default -> Component.translatable("jei.trimsgalore." + path());
 			};
@@ -338,7 +272,6 @@ public final class ViewerRecipes {
 			return switch (this) {
 				case MORTAR -> TrimsGaloreItems.MORTAR_AND_PESTLE.get();
 				case TRIMMING_STATION -> TrimmingStations.ITEM.get();
-				case DUST_TUNER -> DustTuners.ITEM.get();
 				case GRINDSTONE_SHARDS -> Items.GRINDSTONE;
 				case DUST_TRIMMING, DESIGN_TRIMMING -> Items.SMITHING_TABLE;
 				case TEMPLATE_COPY -> Items.CRAFTING_TABLE;
@@ -370,6 +303,9 @@ public final class ViewerRecipes {
 		List<ItemStack> out = new ArrayList<>(List.of(new ItemStack(item)));
 		if (item == TrimsGaloreItems.TRIMMING_DUST.get()) {
 			out.addAll(exampleDusts(RandomSource.create()));
+		} else if (item == DustTuners.ITEM.get()) {
+			// The tuner's text also explains where a tuned dust comes from.
+			out.addAll(exampleDusts(RandomSource.create()).stream().filter(stack -> stack.has(TrimsGaloreComponents.TUNED.get())).toList());
 		}
 		return out;
 	}
@@ -401,13 +337,6 @@ public final class ViewerRecipes {
 				expand(rows, recipe.inputs().stream().map(slot -> stacks(slot.get(index))).toList(), recipe.outputs().get(i).toStack());
 			}
 			out.get(Category.MORTAR).add(shown(rows));
-		}
-		for (Tuned recipe : tuner(pigments, styles, tuning, glow, random)) {
-			List<Row> rows = new ArrayList<>();
-			expand(rows, TunerBill.craft(recipe.bill(), tuning, recipe.settings().style()).stream()
-				.map(row -> items(row.matches()).stream().map(stack -> stack.copyWithCount(row.count())).toList()).toList(),
-				DustTuner.tunedDust(recipe.palette(), recipe.settings(), 1));
-			out.get(Category.DUST_TUNER).add(shown(rows));
 		}
 
 		List<Holder.Reference<TrimPattern>> patterns = registries.lookupOrThrow(Registries.TRIM_PATTERN).listElements()

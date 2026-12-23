@@ -7,7 +7,6 @@ import io.github.mackle449.trimsgalore.TrimsGalore;
 import io.github.mackle449.trimsgalore.grindstone.ShardRules;
 import io.github.mackle449.trimsgalore.mortar.MortarRules;
 import io.github.mackle449.trimsgalore.mortar.MortarRules.Part;
-import io.github.mackle449.trimsgalore.pricing.DustTuning;
 import io.github.mackle449.trimsgalore.pricing.Pigment;
 import io.github.mackle449.trimsgalore.pricing.PigmentTable;
 import io.github.mackle449.trimsgalore.trim.DustComposition;
@@ -101,8 +100,20 @@ class ViewerRecipesTest {
 			}
 		}
 		assertTrue(uses > 0);
-		assertEquals(1, ViewerRecipes.tuner(pigments(), styles, DustTuning.DEFAULT, true, RandomSource.create(1)).stream()
-			.filter(tuned -> tuned.bill().additive() > 0 && tuned.settings().style().equals(Optional.of(own))).count());
+	}
+
+	/** Special dusts and the stylish gem are for the player to find. */
+	@Test
+	void specialDustsAndTheGemAreNeverShown() {
+		for (int perBowl : new int[] {1, MortarRules.CAPACITY}) {
+			for (ViewerRecipes.Mortar recipe : mortar(perBowl)) {
+				assertTrue(recipe.inputs().stream().flatMap(List::stream).noneMatch(part -> part instanceof Part.Gem
+					|| part instanceof Part.Dust dust && dust.composition() == null));
+				assertTrue(recipe.outputs().stream().allMatch(product -> product.composition() != null));
+			}
+		}
+		assertTrue(ViewerRecipes.examples(ViewerRecipes.materials(pigments()), styles, true, RandomSource.create(1)).stream()
+			.noneMatch(example -> example.style().isPresent() && example.composition() == null));
 	}
 
 	@Test
@@ -125,7 +136,7 @@ class ViewerRecipesTest {
 		var examples = ViewerRecipes.examples(ViewerRecipes.materials(pigments()), styles, true, RandomSource.create(1));
 		var kinds = examples.stream().map(ViewerRecipes.Example::kind).collect(Collectors.toSet());
 		assertEquals(examples.size(), kinds.size());
-		assertEquals(2 + 3 + 2 + 3, kinds.size()); // materials, styles, the special ones, glow + mix + tuned
+		assertEquals(2 + 3 + 3, kinds.size()); // materials, styles, glow + mix + tuned
 		assertEquals(kinds, ViewerRecipes.cycle(examples, 29).stream().map(ViewerRecipes.Example::kind).collect(Collectors.toSet()));
 	}
 
@@ -137,7 +148,6 @@ class ViewerRecipesTest {
 	@Test
 	void emptyWithEmptyTables() {
 		assertTrue(ViewerRecipes.mortar(PigmentTable.EMPTY, styles, 1, true, RandomSource.create(1)).isEmpty());
-		assertTrue(ViewerRecipes.tuner(PigmentTable.EMPTY, styles, DustTuning.DEFAULT, true, RandomSource.create(1)).isEmpty());
 		assertTrue(ViewerRecipes.shards(new ShardRules(0, 0, 0)).isEmpty());
 	}
 }

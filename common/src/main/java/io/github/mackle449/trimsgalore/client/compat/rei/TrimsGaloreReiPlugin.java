@@ -72,8 +72,6 @@ public class TrimsGaloreReiPlugin implements REIClientPlugin {
 		DevSceneCapture.EXTRA_SHOTS.put("rei_blaze_mortar.png",
 			mc -> open(mc, ViewSearchBuilder.builder().addUsagesFor(EntryStacks.of(Items.BLAZE_POWDER))
 				.setPreferredOpenedCategory(id(Category.MORTAR))));
-		DevSceneCapture.EXTRA_SHOTS.put("rei_blaze_tuner.png", mc -> open(mc, ViewSearchBuilder.builder()
-			.addUsagesFor(EntryStacks.of(Items.BLAZE_POWDER)).setPreferredOpenedCategory(id(Category.DUST_TUNER))));
 		DevSceneCapture.EXTRA_SHOTS.put("rei_list.png", mc -> {
 			mc.gui.setScreen(new InventoryScreen(mc.player));
 			REIRuntime.getInstance().getSearchTextField().setText("@trimsgalore");

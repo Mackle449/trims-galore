@@ -7,6 +7,7 @@ import io.github.mackle449.trimsgalore.client.compat.viewer.ViewerRecipes;
 import io.github.mackle449.trimsgalore.client.compat.viewer.ViewerRecipes.Category;
 import io.github.mackle449.trimsgalore.client.compat.viewer.ViewerRecipes.Shown;
 import io.github.mackle449.trimsgalore.item.TrimsGaloreItems;
+import io.github.mackle449.trimsgalore.trim.TrimsGaloreComponents;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -112,8 +113,16 @@ public final class TrimsGaloreJeiPlugin implements IModPlugin {
 			runtime.getRecipesGui().show(List.of(blaze));
 			runtime.getRecipesGui().setRecipeCategory(mortar);
 		});
-		DevSceneCapture.EXTRA_SHOTS.put("jei_blaze_tuner.png",
-			mc -> runtime.getRecipesGui().setRecipeCategory(TYPES.get(Category.DUST_TUNER)));
+		var gem = runtime.getJeiHelpers().getFocusFactory()
+			.createFocus(RecipeIngredientRole.INPUT, VanillaTypes.ITEM_STACK, new ItemStack(TrimsGaloreItems.STYLISH_GEM.get()));
+		DevSceneCapture.EXTRA_SHOTS.put("jei_gem.png", mc -> {
+			mc.gui.setScreen(new InventoryScreen(mc.player));
+			runtime.getRecipesGui().show(List.of(gem));
+		});
+		ViewerRecipes.exampleDusts(RandomSource.create()).stream().filter(stack -> stack.has(TrimsGaloreComponents.TUNED.get()))
+			.findFirst().ifPresent(tuned -> DevSceneCapture.EXTRA_SHOTS.put("jei_tuned_dust.png", mc -> runtime.getRecipesGui()
+				.show(List.of(runtime.getJeiHelpers().getFocusFactory()
+					.createFocus(RecipeIngredientRole.OUTPUT, VanillaTypes.ITEM_STACK, tuned)))));
 		DevSceneCapture.EXTRA_SHOTS.put("jei_list.png", mc -> {
 			mc.gui.setScreen(new InventoryScreen(mc.player));
 			runtime.getIngredientFilter().setFilterText("@trimsgalore");

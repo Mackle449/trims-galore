@@ -114,8 +114,8 @@ public final class DevSceneCapture {
 	}
 
 	/**
-	 * REI's shots of the mortar tab: {@code open} shows its first page, scrolling turns pages (11 with vanilla's materials
-	 * and our styles; past the last one it wraps). Each page is shot twice, 3 seconds apart, so the alternation shows.
+	 * REI's shots of the mortar tab: {@code open} shows its first page, scrolling turns pages (past the last
+	 * one it wraps). Each page is shot twice, 3 seconds apart, so the alternation shows.
 	 */
 	// shortcut: REI drops a single scroll right after opening, so p2 repeats p1; click REI's arrows if p2 is ever needed.
 	public static void mortarPages(String viewer, Consumer<Minecraft> open) {
