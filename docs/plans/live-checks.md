@@ -10,7 +10,8 @@ drag/zoom/walk); journal (save, rename, delete, load in the tuner); grindstone s
 **Full pass, once per version on one loader:** dyed leather, enchanted, netherite, iron on iron, trimmed mob; shader pack (glow, Voided; day,
 night, third person, toggled mid-game); Echoing from sound, hit, damage; GUI scales 2/3/4 + small window; fresh survival progression;
 config switches live, allowGlow off; JEI/REI/EMI/Jade (R, U, special dusts hidden); crowd performance with F3.
-**One-offs:** multiplayer with a friend; world moved Fabric <-> NeoForge both ways; share code posted and pasted across versions; the
+**One-offs:** multiplayer with a friend, hosted through Essential (user asked 2026-12-23; its 1.5.3 lists 26.3 and 1.21.1 on Fabric + NeoForge;
+untested with us: worn trims with its cosmetics, its menu buttons over our screens, trims and journal synced to the guest); world moved Fabric <-> NeoForge both ways; share code posted and pasted across versions; the
 user's usual modpack; 1.21.1 world updated to 26.3.
 **Owed on 26.3:** JEI/REI pages (#207), Voided background row click/drag and under a shader pack (#199), config toggles (#200).
 **Coordinator checks first (automated):** a 1.21.1 NeoForge save opened on 26.3 NeoForge: 1.21.1 stores attachments bare, 26.3 as
