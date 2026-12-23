@@ -78,6 +78,8 @@ Use as a test list before release; re-check versions then.
 - Seen (`runClientGameTest -Pldl -Pshaders` with a throwaway test, armor stand at midnight): item luminance 0 with glow
   off, 7 on, dynamic light 6.5 at the stand and 2.4 two blocks aside, the same under Complementary. Lit floor and wall
   are clear without a pack and faint under it. Other packs untested.
+- NeoForge (2026-12-22, LDL 4.13.1+26.3, `:neoforge:runClient -Pldl`): the same data file works, no extra code; glow stand
+  luminance 7, untrimmed and non-glow stands 0 (`docs/images/k8-ldl/neoforge.png`). Fabric dev stays on 4.13.0.
 
 ## APIs
 - Fabric `ArmorRenderer` (fabric-rendering-v1) still the armor hook; check the 0.165.x changelog.
