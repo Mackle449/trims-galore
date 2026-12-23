@@ -42,18 +42,6 @@ repositories {
 	}
 }
 
-repositories {
-	exclusiveContent {
-		forRepository {
-			maven {
-				name = "Modrinth"
-				url = "https://api.modrinth.com/maven"
-			}
-		}
-		filter { includeGroup "maven.modrinth" }
-	}
-}
-
 dependencies {
 	compileOnly "maven.modrinth:nfn13YXA:${rei_neoforge}"
 	compileOnly "maven.modrinth:9s6osm5g:${cloth_config_neoforge}"

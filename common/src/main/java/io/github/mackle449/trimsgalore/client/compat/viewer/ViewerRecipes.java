@@ -77,7 +77,9 @@ public final class ViewerRecipes {
 		}
 		Part dust = new Part.Dust(DustComposition.of(materials.getFirst()), Optional.empty(), false, false);
 		styles.forEach(style -> add(out, dust, new Part.Additive(style)));
-		add(out, dust, new Part.GlowInk());
+		if (TrimsGaloreConfig.syncedAllowGlow()) {
+			add(out, dust, new Part.GlowInk());
+		}
 		return out;
 	}
 
