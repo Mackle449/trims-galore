@@ -5,6 +5,7 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
 import io.github.mackle449.trimsgalore.client.model.ItemModelWrapping;
 import net.minecraft.client.renderer.item.ItemModel;
+import net.minecraft.client.renderer.item.SelectItemModel;
 import net.neoforged.neoforge.client.model.item.TrimmedArmorModel;
 import net.minecraft.client.resources.model.ModelBakery;
 import net.minecraft.resources.Identifier;
@@ -24,8 +25,10 @@ abstract class ItemModelBakeMixin {
 	private ItemModel trimsgalore$wrapItemModel(ItemModel.Unbaked unbaked, ItemModel.BakingContext context, Matrix4fc transformation,
 			Operation<ItemModel> original, @Local(argsOnly = true) Identifier itemId) {
 		// NeoForge swaps vanilla's trim select for its own TrimmedArmorModel (base model + trim layers): our base is its base model.
-		boolean neoForgeTrim = unbaked instanceof TrimmedArmorModel.Unbaked;
-		ItemModel.Unbaked base = neoForgeTrim ? ((TrimmedArmorModel.Unbaked) unbaked).baseModel() : unbaked;
+		// Armor Trim Item Fix puts its own select around it, with NeoForge's model as the fallback.
+		ItemModel.Unbaked inner = unbaked instanceof SelectItemModel.Unbaked select ? select.fallback().orElse(unbaked) : unbaked;
+		boolean neoForgeTrim = inner instanceof TrimmedArmorModel.Unbaked;
+		ItemModel.Unbaked base = neoForgeTrim ? ((TrimmedArmorModel.Unbaked) inner).baseModel() : unbaked;
 		return ItemModelWrapping.wrap(itemId, original.call(unbaked, context, transformation), base, transformation, context, neoForgeTrim);
 	}
 }

@@ -224,3 +224,27 @@ Not run: NeoForge GameTests (smoke only), client GameTests (out of scope).
 | Show Me Your Skin! | Fabric | no 26.3 build (latest 26.2) | - | - |
 | Immersive Armors 1.8.3 | both | yes | own armor not shown in our scene; trimmable-armor tag untested | K9b |
 | ModernFix, Too Many Trims, Trims Expanded, Animal Armor Trims, CIT Resewn, Trimica | both | no 26.3 build (Modrinth, 2026-12-22) | - | - |
+
+## Result (K9b, 2026-12-22, all finished slices combined, MC 26.3)
+One `runClient -PsceneShots` run each, shots in `docs/images/k9b/`: Fabric and NeoForge `-Pcompat -Pjei -Pjade`, Fabric
+`-Pcompat -Pshaders`, Fabric `-Prei`. All four saved their shots (plus one NeoForge rerun after the icon fix); no mixin conflicts, registry errors or unexpected
+disconnects. `:fabric:runGameTest -Pcompat`: 188/188 (the K9a failure is gone). K9a's "4th stand" color is not a
+material-index mix-up: `DevSceneCommand` picks materials by key; that stand is Pulsing, whose colors move with time.
+"Loads" means no error in our scene, not that the mod's own content was exercised.
+
+| Mod | Loader | Result | Suggested fix |
+|---|---|---|---|
+| More Armor Trims | Fabric | works: dust takes all its patterns (GameTest). Known issue: JEI/REI list vanilla patterns only | list every smithing-trim pattern in `ViewerRecipes` |
+| Armor Trim Item Fix | NeoForge | was broken: no dust trim on any item icon; fixed in `ItemModelBakeMixin`, seen in a second run | - |
+| Armor Trim Item Fix | Fabric | works | - |
+| Glowing Trims Mod | Fabric | known issue: under Complementary vanilla and styled trims look lit, unlike A3d (likely this mod, not isolated) | "pick one" note on the mod page |
+| Elytra Trims | both | loads; we don't trim elytra | K3 |
+| Immersive Armors | both | loads; its armor was not worn in the scene | manual look |
+| Show Me Your Skin! | NeoForge | loads; hiding armor with our trim passes not exercised | manual look |
+| ETF + EMF, ImmediatelyFast, Entity Culling, Trim Patcher, GeckoLib, FerriteCore | both | works in our scene | - |
+| JEI | both | works | - |
+| REI (incl. info page) | Fabric | works | - |
+| Jade | both | works (mortar contents, grind count) | - |
+| Iris + Sodium + Complementary | Fabric | works; Iris logs `BIOME_ICE_CAVES` and one GL error at pack load | - |
+
+Not run in this pass: NeoForge shaders and REI, WTHIT, Mod Menu (the config screen was opened directly), LambDynamicLights.
