@@ -1,0 +1,252 @@
+# Backport to 1.21.1 (NeoForge + Fabric): audit and slices
+
+Parent plan: [multiloader-backports.md](multiloader-backports.md) (Phase B). Status: B0 audit, 2026-12-23, read-only.
+Base: #206 (26.3). Goal: full parity on both loaders.
+
+Every 1.21.1 name below was seen in the decompiled 1.21.1 / NeoForge 21.1.268 / Fabric API 0.116.19+1.21.1 / compat mod
+jars, unless marked **UNCHECKED**. Nothing was drawn on a 1.21.1 client yet. Effort: *same* (compiles or nearly), *rename*
+(mechanical), *rewrite* (new code).
+
+**Short answer.** Game rules, pricing, palettes, masks and shading carry over. Data and recipes are mechanical. The draw
+layer and about 20 GUI files are rewritten, and mostly get simpler (immediate drawing, no picture-in-picture, no submit
+order). All 36 vanilla armor trim textures, 14 material palettes, the grey base palette, 4 item trim textures and the 16
+end portal colors are pixel-identical in both versions, so our textures come out identical too.
+
+## 1. Toolchain
+
+| Piece | 26.3 now | 1.21.1 | Note |
+|---|---|---|---|
+| Java toolchain, `release` | 25 | **21** | only JDK 25 is installed on this machine; install a 21 or let Gradle download it |
+| Fabric plugin | `net.fabricmc.fabric-loom` 1.19.7 | `net.fabricmc.fabric-loom-remap` 1.19.7 | 1.21.1 is obfuscated, so jars are remapped |
+| Fabric deps | `implementation` | `modImplementation`, `modCompileOnly`, `modRuntimeOnly` | every mod dependency, compat mods included |
+| Loader / Fabric API | 0.20.1 / 0.165.2 | 0.20.1 / 0.116.19+1.21.1 | |
+| NeoForm / NeoForge | 26.3-2 / 26.3.0.119 | 1.21.1-20240808.144430 / 21.1.268 | |
+| Mixin / MixinExtras | 0.8.7 / 0.5.5 | same | configs: `compatibilityLevel` JAVA_25 -> JAVA_21 |
+| Access widener / AT | 6 entries | 2 to 5 (see 2) | AW stays in `named`; Loom rewrites it to intermediary in the jar (seen) |
+
+**Mappings: Mojang's official names on all three projects** (`mappings loom.officialMojangMappings()` on Fabric; NeoForm
+and NeoForge use them already). Why: one source tree for both loaders, the same names as `main`, so features port by diff.
+
+**Proof** (throwaway project outside the repo, versions above, Gradle 9.8.2 and ModDevGradle 2.0.151 as now, Temurin
+21.0.13.1). Laid out like ours, with AT + AW and two mixins in `common`.
+- `./gradlew build`: BUILD SUCCESSFUL, both jars built, class version 65. In the Fabric jar the mixin targets are remapped
+  in place (`class_970`, `method_17157`); no refmap needed.
+- Headless game on both loaders: one shared GameTest class, checking the server mixin, passed 1 of 1 on each.
+- JUnit on Fabric with Minecraft bootstrapped: 1 of 1 passed.
+- Not run: a client on either loader, or the built jars outside the dev setup.
+
+## 2. API table
+
+Counts are files in `common/src/main` (222 files, 31.6K lines; 48 files / 5.5K lines import no Minecraft code at all). Of
+280 distinct Minecraft/Blaze3D imports, 180 exist unchanged, 17 moved package, 83 are gone (mostly rendering).
+
+| Area | We use (files) | 1.21.1 | Effort | Risk |
+|---|---|---|---|---|
+| Ids, trim classes | `Identifier` (76), `equipment.trim.*` (~25) | `ResourceLocation`, `world.item.armortrim.*` | rename | low |
+| Items, blocks, components | registries, `DataComponentType` | same system; `Item.Properties` needs no id | same | low |
+| Trim material | `paletteId()` (12) | `assetName()` (a bare string), `ingredient()` (**one** item), `itemModelIndex()`, `overrideArmorMaterials()` | rewrite, small | medium: see note 1 |
+| Trim pattern | `assetId`; item from recipe | adds `templateItem()` | same, simpler | low |
+| Armor slot and material | `Equippable`, equipment assets (2+4) | `ArmorItem.getEquipmentSlot()/getMaterial()`, `ArmorMaterial.layers()` | rewrite, small | items that aren't `ArmorItem` can't show vanilla trims here |
+| Player data | Fabric attachments + sync; NeoForge `AttachmentType.sync` | both exist: `AttachmentRegistry.Builder.syncWith`, `AttachmentType.Builder.sync(StreamCodec)` | same | see note 2 |
+| Networking | `CustomPacketPayload` (13), `StreamCodec` (31) | same; Fabric `PayloadTypeRegistry.playC2S/playS2C`, NeoForge `RegisterPayloadHandlersEvent`, `PacketDistributor` | rename in loader code | low |
+| Our 3 smithing recipes | `SimpleSmithingRecipe`, `CommonInfo`, `PlacementInfo`, displays | `SmithingRecipe`: `isTemplate/Base/AdditionIngredient`, `matches`, `assemble(input, provider)`, `getResultItem`; `RecipeSerializer` is an interface (`codec`, `streamCodec`). Copy recipe: `CustomRecipe(CraftingBookCategory)` | rewrite, small | low |
+| Vanilla trim smithing | mixin on `applyTrim` | mixin on `SmithingTrimRecipe.assemble` | rewrite, small | low |
+| Loot | loot.v3; `LootTableLoadEvent` | Fabric loot.v3 `MODIFY` and `LootTableSource` exist; NeoForge event has `getTable/getRegistries`. Our loot function: `getType()` returns `LootItemFunctionType` | same | low; all 29 chest tables we target exist |
+| Menus, commands | `ExtendedMenuType/Provider`; `LEVEL_GAMEMASTERS` (2) | Fabric `ExtendedScreenHandlerType/Factory`, NeoForge `IMenuTypeExtension`; `source.hasPermission(2)` | rename | low |
+| Grindstone | 3 mixins, `$2`, `$3`, `$4` | same methods, same inner class numbers; NeoForge returns early from `onTake` through `onGrindstoneTake` | same | low |
+| Game rule | `GameRule` registry (3) | `GameRules.register` with `BooleanValue.create(default, onChange)`; Fabric `GameRuleFactory/Registry`; public on NeoForge | rewrite, small | low; values are no longer registry objects |
+| Reload listeners | `ResourceLoader`; `Add*ReloadListenersEvent` | `ResourceManagerHelper` + `IdentifiableResourceReloadListener`; `AddReloadListenerEvent`, `RegisterClientReloadListenersEvent` | rename | low |
+| Advancements | 7 triggers, trim predicate | `advancements.critereon.SimpleCriterionTrigger`; `ItemSubPredicate.Type`, `SingleComponentItemPredicate` | rename | low |
+| Our item tooltips | component tooltip events | no such event: Fabric `ItemTooltipCallback`, NeoForge `ItemTooltipEvent` | rewrite, small | our lines must be inserted where they sit now, not appended |
+| Data registry, recipe condition | trim styles; `trimsgalore:config_flag` | `DynamicRegistries`, `DataPackRegistryEvent.NewRegistry`; `ResourceCondition(Type)`, `ICondition` | rename | low |
+| Worn armor; item icons | `EquipmentLayerRenderer` mixin; model wrappers (4+4) | `HumanoidArmorLayer` (3.1); `ItemRenderer.render` (3.2) | rewrite | medium; **high** |
+| Mortar block entity | `ValueInput/Output`; extract/submit renderer | `loadAdditional/saveAdditional(CompoundTag, Provider)`; `BlockEntityRenderer.render(be, tick, pose, buffers, light, overlay)` | rewrite, small | low |
+| Screens | `GuiGraphicsExtractor` (12), `MouseButtonEvent`/`KeyEvent` (5) | `GuiGraphics`; `mouseClicked(x, y, button)`, `keyPressed(key, scan, mods)` | rewrite, mechanical | medium: size (9K lines) |
+| GUI items and 3D | picture-in-picture (3) | draw through `GuiGraphics.pose()`; `InventoryScreen.renderEntityInInventory` | rewrite, simpler | medium |
+| Textures | `NativeImage.getPixel` ARGB (14) | `getPixelRGBA/setPixelRGBA`, which are **ABGR** | rename + swap | medium: silent red/blue swap; put it in one helper (`PixelImage`) |
+| Particles, sounds | `ItemParticleOption`, dust | `ItemParticleOption(type, ItemStack)`; `DustColorTransitionOptions(Vector3f, Vector3f, scale)` | rename | low; all `SoundEvents` and the 6 vanilla sound files we name exist |
+| Shaders, Iris | pipelines (11); reflection on `IrisApi` | `RenderType.create` + `CompositeState`, `ShaderInstance` (3.6); 3.7 | rewrite | **high** |
+
+**Note 1, materials.** A material names one ingredient item. Coal keeps charcoal through a small mixin on
+`TrimMaterials.getFromIngredient`. `coal.json` becomes `asset_name`, `ingredient`, `item_model_index`, `description`.
+`asset_name` has no namespace: the palette file comes from the `permutations` map of the merged
+`atlases/armor_trims.json`, so modded palettes must be looked up there. Our saved palette ids (`minecraft:trim/gold`) stay
+the same on every version; only the id-to-file step changes, to `textures/trims/color_palettes/<name>.png`.
+
+**Note 2, moving a world between loaders.** Two things differ from 26.3:
+- NeoForge stores a codec attachment as the bare value here, not `{v: value}`. `SaveLayout.NEOFORGE` is unwrapped.
+- In singleplayer the host's data comes from `level.dat` through `PlayerList.load`, which skips `PlayerDataStorage`. And
+  `PlayerDataStorage.load(Player)` loads the entity *before* it returns. So the current hook would silently do nothing.
+  Hook `Entity.load(CompoundTag)` at HEAD for `ServerPlayer` instead.
+
+**Mixins after the port**: worn armor, item icon, damage event (`LivingEntity.handleDamageEvent`, same name), smithing,
+trim ingredient, 3 grindstone, player data. AT/AW: `GrindstoneMenu.repairSlots`, `ModelPart.Cube.polygons` (private; the
+Voided mesh needs it), `RenderType.create`, `GameRules` for Fabric only if its API isn't used.
+
+### Data files (93 JSON files under `data/`)
+
+| What | Change |
+|---|---|
+| Recipe ingredients (28 files) | `"minecraft:x"` -> `{"item": "minecraft:x"}`, `"#tag"` -> `{"tag": "tag"}` |
+| Loot (6) | entry `"modifier": {"type": ...}` -> `"functions": [{"function": ...}]` |
+| `root.json` advancement | `background` is a full texture path: `minecraft:textures/block/deepslate.png` |
+| `copy.json` advancement | `recipe_crafted` takes one `recipe_id`, not a `recipes` list |
+| `assets/*/items` (9) | gone; the item uses `models/item/<id>.json`. Three block items need one; the mortar's is a composite of two block models, so write one merged model |
+
+Everything else keeps its format (minus section 4). Convert by script; a GameTest must check that every file loaded.
+
+## 3. Rendering
+
+1.21.1 draws at once into a `MultiBufferSource` instead of submitting for later. Types without their own buffer share one,
+and are drawn in the order asked for. Types with a fixed buffer (item sheets, glints) are drawn **after** them. "Exact"
+below means our pixels are the same; the light on them is 1.21.1's own, as on vanilla trims there.
+
+### 3.1 Worn trims
+- **Path**: `HumanoidArmorLayer.renderArmorPiece` -> `renderTrim(material, pose, buffers, light, trim, model, inner)`,
+  which reads the `armor_trims` atlas. **Hook**: `@WrapOperation` on the `renderTrim` call in `renderArmorPiece`: entity
+  and stack are in scope there, so no render state is needed. Draw with `model.renderToBuffer` and
+  `RenderType.armorCutoutNoCull(ourTexture)`. NeoForge passes a `Model` instead of the layer's armor model type, and gives
+  `renderArmorPiece` a second overload with 6 more floats: the common mixin needs one target per loader.
+- **Carries over**: `CustomTrimTextureCache`, `TrimBase`, `TrimPixelMapper`, `LruCache`, blend math. Texture paths change
+  (`trims/models/armor/<pattern>[_leggings]`), and `trim_overrides` becomes `overrideArmorMaterials`.
+- **Match**: exact. Mods that draw armor themselves (Fabric `ArmorRenderer`) skip this layer, as vanilla trims do.
+
+### 3.2 Item icons
+- **Path**: vanilla swaps the whole model by the `trim_type` predicate (`ItemOverrides`), then `ItemRenderer.render` draws
+  one quad list in one render type. No quad can carry its own texture or light, so our quad approach does not fit.
+- **Hook (one common mixin, both loaders)**: in `ItemRenderer.render`, just before its `popPose`, draw our extruded quads
+  with our own render types; the pose is already right for GUI, hand, ground and frames. Keep the untrimmed base model by
+  making `trim_type` (a private `ItemProperties` entry: access entry or mixin) report "none" for trims we draw. This
+  replaces the Fabric wrappers and the NeoForge bake mixin.
+- **Carries over**: `ItemTrimGeometry`, the cache, `DustIconMapper`. Rewritten: `ItemTrimQuads/Layers`.
+- **Match**: exact in shape and color. **Unknown**: the base item sits in a fixed buffer, so our layer would be drawn
+  first and see-through pixels would blend with the background. **Spike S1**: flush the base type before our quads;
+  compare one translucent trim in GUI, hand and frame. Also enchanted armor, and Sodium (it mixes into the same method).
+
+### 3.3 Dust icon
+- Same mixin: for our dust, skip `renderModelLists` and draw our recolored `item/redstone`. **Match**: exact, after S1.
+
+### 3.4 Styles
+
+| Style | How it draws now | 1.21.1 | Match |
+|---|---|---|---|
+| Pulsing, Magmatic, Slime | swaps the texture, repainted in place | same, `DynamicTexture.upload` | exact |
+| Twinkling | extra translucent pass | `entityTranslucent` state + `VIEW_OFFSET_Z_LAYERING`, both exist | exact |
+| Echoing | blooms from hits; needs player state | same pass; read the entity directly | exact |
+| Gateway (animated texture) | portal texture, light 11 | same texture (identical), packed light argument | exact |
+| Voided | patched end portal shader | 3.6 | exact without a shader pack |
+
+All shading and timing code is untouched.
+
+### 3.5 Glow
+- Without a pack: full light (15/15) as an argument, for armor and icons. **Match**: exact.
+- With a pack: vanilla's `rendertype_eyes` shader with `LIGHTNING_TRANSPARENCY` (source alpha, one), which is the blend
+  our pipeline copies. Iris swaps that shader for the pack's spider-eyes program without being asked. No API call needed.
+
+### 3.6 Voided without a shader pack
+- **Path**: own `RenderType` whose shader is a `ShaderInstance` we build. Its constructor takes a `ResourceProvider`, so
+  we hand it one that returns the patched source and a JSON listing `Sampler2`: no pipeline cache, no loader event.
+  Vanilla binds texture slots 0 to 11 to `SamplerN` by itself. The mesh comes from `ModelPart.visit`, as now.
+- **Patch**: vanilla's fragment shader is the same in structure. Two of our patterns must change: the loop bound is
+  `EndPortalLayers` (was `PORTAL_LAYERS`), and `in vec3 Position;` has no `layout(...)`.
+- **Match**: exact expected. **Spike S2**: one armor piece and one icon with the patched shader, next to a 26.3 shot.
+
+### 3.7 Shader-pack passes
+- Iris 1.8.14's `IrisApi` has `isShaderPackInUse` and `isRenderingShadowPass`, but **no `assignPipeline`**. Instead it
+  replaces vanilla's shader getters while drawing the world, and skips any shader it doesn't know (unless the player
+  turned on "allow unknown shaders"). So our own shader draws nothing in the world, but still works in GUIs.
+- `VoidedProjected` maps one to one by choosing the vanilla shader: material pass = `getPositionTexShader` (Iris
+  TEXTURED), clear pass = `getRendertypeArmorEntityGlintShader` (GLINT -> armor glint), color pass = eyes (3.5).
+- The offscreen star pass uses our own shader, so it must run before the world is drawn: at the head of
+  `GameRenderer.render` (common mixin, or NeoForge `RenderFrameEvent.Pre`). Stars then lag one frame (should not be
+  visible).
+- **Unknown (the biggest)**: Iris sorts entity draws by transparency kind and its own graph, so material -> clear -> color
+  may be reordered. **Spike S3**: that three-pass stack on one chestplate with Complementary, on both loaders. If the
+  order breaks, try flushing between passes; if that fails, the standing rule applies (ship with Voided's pack look off).
+
+### 3.8 Design, tuner and journal previews
+- `InventoryScreen.renderEntityInInventory(g, x, y, scale, offset, pose, camera, entity)` draws a real client-side
+  `ArmorStand`, as vanilla's smithing screen does. It has arm, leg, body and head pose setters, so Walk works.
+- Rewritten: `PreviewViewer`, `PreviewStand`, `StationOutline` (all use render states). `getExtentsForGui` does not exist:
+  measure the framing by drawing once into a `VertexConsumer` that only records bounds.
+- `ScaledGuiItems` shrinks to a pose scale: items draw at screen resolution here. Voided's atlas special case goes too.
+- GUI layering is by depth (items at z 150): push popups forward. **Match**: same layout; check framing by eye.
+
+## 4. Content that doesn't exist on 1.21.1
+
+| Missing | Where we use it | Do |
+|---|---|---|
+| Resin (`minecraft:resin` material, `resin_brick`) | `pigment/resin.json`, `PreviewMaterials`, `SpecialPresets`, `DustTunerScreen` | drop the pigment file and the three list entries |
+| Copper armor (4 items) | `loot_table/chests/trimmed_armor.json`, `ArmorSets`, `JournalScreen` | drop them; an unknown item makes the whole table fail to load. Copper *material* exists |
+
+Present: all 18 patterns, the 10 other materials, every other item and block we name. Pale oak is absent and unused.
+
+## 5. Java
+
+**Zero** Java 22+ features. Checked by compiling with `javac --release 21`: common + Fabric main (241 files), Fabric
+GameTests (49) and JUnit (93) all pass. NeoForge's 19 files: no language errors, API use **UNCHECKED**. For 1.20.1 (Java
+17) later: `switch` patterns in 34 files, 88 `Math.clamp`, 30 `getFirst`/`getLast`-style calls, 1 file with record
+patterns.
+
+## 6. Compat mods on 1.21.1
+
+| Mod | Loaders | What changes for us |
+|---|---|---|
+| JEI 19.76.1 | both | `IRecipeType` -> `RecipeType` (a class with `create`), `addCraftingStation` -> `addRecipeCatalyst`. Slot, text and arrow builders exist |
+| REI 16.0.799 | both | `REICommonPlugin` -> `REIServerPlugin` (still the `rei_common` entrypoint); a `Display` has no `getSerializer`. Compiling also needs Cloth Config 15.0.166 and Architectury 13.0.12 |
+| **EMI 1.1.24** | both | **new**: `EmiPlugin.register`, `BasicEmiRecipe` over the shared `ViewerRecipes` (which already holds all the logic). Its bridge to JEI plugins (`jemi`) is itself a JEI plugin, so without JEI players would see nothing |
+| Jade 15.11 | both | `JadeUI.item` -> `IElementHelper.get().item`; the rest is the same |
+| WTHIT 12.11, Mod Menu 11.0.5 | WTHIT **both** (ours is Fabric only), Mod Menu Fabric | same APIs; move the WTHIT plugin to `common` and add `waila_plugins.json` for NeoForge |
+| LambDynamicLights 4.8.12 | both | same data format (`match`, `luminance`); our predicate type is registered as an `ItemSubPredicate`. In game: **UNCHECKED** |
+| Iris 1.8.14-beta.1 + Sodium 0.8.15 | both | 3.7. The dev scene's Iris config calls are reflection on internals: **UNCHECKED**. The NeoForge jar declares Minecraft `[1.21,1.21.1)`, as JEI does, so it presumably loads: **UNCHECKED** |
+
+## 7. Tests
+
+| Suite | Carries over | How it runs |
+|---|---|---|
+| JUnit (93 files; 51 import Minecraft) | nearly all; renames, plus 1.21.1 fixtures for shader source, recipes, save layout | `./gradlew test`, `fabric-loader-junit` (proved) |
+| Server GameTests (25 files) | logic yes; registration changes | Fabric: `fabric-gametest` entrypoint, `-Dfabric-api.gametest`. NeoForge: `gameTestServer` run (both proved) |
+| NeoForge smoke tests (1 file) | yes | as above; can shrink if the shared tests run there |
+| Client GameTests (24 files, 8.1K lines) | **no**: Fabric API for 1.21.1 has no client GameTest module | replace with `DevSceneCapture` shots (already loader-neutral, in `common`) compared by eye with 26.3's |
+
+- **One suite for both loaders works**: a class in `common` with a `@GameTestGenerator` method returning `TestFunction`s
+  (and an empty structure file of ours). Plain `@GameTest` methods don't: NeoForge files them under `minecraft` and
+  filters them out.
+- **Trap**: on NeoForge, zero tests found logs "No test functions were given!" and Gradle still reports BUILD SUCCESSFUL.
+  The build must check that the log says `N GAME TESTS COMPLETE` with the expected N.
+
+## 8. Slices
+
+Changed from the outline: B1 is split (too big for one PR), client start-up moves into worn trims, styles join the slices
+that draw them, and compat is its own slice. Files not ported yet are excluded in Gradle, and each slice removes its own
+exclusions, so every PR builds. S, M, L compare the slices with each other.
+
+| Slice | Content | Needs | Size |
+|---|---|---|---|
+| **B0s** Spikes | S1, S2, S3 in a throwaway project, with shots; no PR. S3 decides B6b | - | S |
+| **B1a** Build + shared code | toolchain, 3 projects, Java 21, renames; everything outside `client/` compiles; JUnit for it | - | L |
+| **B1b** Server on both loaders | server services, recipes, loot, data conversion, grindstone, save carry-over, shared GameTests. **Both loaders first start headless** | B1a | L |
+| **B2** Client + worn trims | client entry points and services, texture cache (ABGR), palette lookup, worn mixin, texture-swap styles, scene capture. **Both loaders first start in game** | B1b | M |
+| **B3** Item icons, dust, mortar | 3.2, 3.3, mortar renderer, item models | B2, S1 | M |
+| **B4a** Tuner + config screens | shared widgets, `ScaledGuiItems`, `PreviewViewer`/`PreviewStand` | B2 | L |
+| **B4b** Station + journal | both screens, outline, design editor | B4a | L |
+| **B5** Overlays and glow | Twinkling, Echoing, glow, glow under packs | B2; icon part B3 | M |
+| **B6a** Voided, no pack | 3.6 | B3, S2 | M |
+| **B6b** Voided under packs | 3.7 | B6a, B5, S3 | M |
+| **B7** Compat | JEI, REI, EMI, Jade, WTHIT, Mod Menu, LambDynamicLights; armor-mod pass | B3, B4a | M |
+| **B8** Release `+1.21.1` | full scene comparison on both loaders, release rows | all | S |
+
+- **In parallel**: after B2: B3 and B4a. After B3: B5 and B6a (different folders). After B4a: B4b and B7.
+- **Longest chain**: B1a, B1b, B2, B3, B6a, B6b, B8. **Gate for B2 to B6**: 26.3's scene shots on both loaders, side by
+  side.
+
+## 9. Decisions for the user
+
+1. **EMI pages.** It has no 26.3 build but does have one here, so a native plugin would be extra to parity.
+   Recommendation: yes, in B7. It is small because `ViewerRecipes` already does the work.
+
+Nothing else for now: no effect is planned to be dropped, and if S3 fails the standing rule (ship with it off) applies.
+
+**Biggest risks**: (1) Voided under shader packs: Iris may reorder our passes, and has no API to prevent it. (2) Item
+icons: a new hook on everything that draws items, plus the order of see-through layers. (3) Screens: about 9K lines
+rewritten and checked by eye, since client GameTests don't exist here.
