@@ -113,6 +113,24 @@ public final class DevSceneCapture {
 			new Step(SETTLE, mc -> shot(mc, "mortar.png"))));
 	}
 
+	/**
+	 * REI's shots of the mortar tab: {@code open} shows its first page, scrolling turns pages (11 with vanilla's materials
+	 * and our styles; past the last one it wraps). Each page is shot twice, 3 seconds apart, so the alternation shows.
+	 */
+	// shortcut: REI drops a single scroll right after opening, so p2 repeats p1; click REI's arrows if p2 is ever needed.
+	public static void mortarPages(String viewer, Consumer<Minecraft> open) {
+		for (int page = 0; page < 11; page++) {
+			int turns = page;
+			EXTRA_SHOTS.put(viewer + "_mortar_p" + (page + 1) + ".png", mc -> {
+				open.accept(mc);
+				for (int i = 0; i < turns; i++) {
+					mc.gui.screen().mouseScrolled(mc.getWindow().getGuiScaledWidth() / 2.0, mc.getWindow().getGuiScaledHeight() / 2.0, 0, -1);
+				}
+			});
+			EXTRA_SHOTS.put(viewer + "_mortar_p" + (page + 1) + "_later.png", mc -> { });
+		}
+	}
+
 	/** Registers the capture when {@code trimsgalore.sceneShots} is set. */
 	public static void registerIfRequested() {
 		String value = System.getProperty("trimsgalore.sceneShots");

@@ -1,33 +1,40 @@
 package io.github.mackle449.trimsgalore.client.compat.jei;
 
+import io.github.mackle449.trimsgalore.client.compat.viewer.ViewerRecipes;
+import io.github.mackle449.trimsgalore.client.compat.viewer.ViewerRecipes.Category;
 import io.github.mackle449.trimsgalore.client.compat.viewer.ViewerRecipes.Shown;
+import java.util.ArrayList;
+import java.util.List;
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
+import mezz.jei.api.gui.builder.IRecipeSlotBuilder;
 import mezz.jei.api.gui.drawable.IDrawable;
-import mezz.jei.api.gui.ingredient.IRecipeSlotsView;
+import mezz.jei.api.gui.widgets.IRecipeExtrasBuilder;
 import mezz.jei.api.helpers.IGuiHelper;
 import mezz.jei.api.recipe.IFocusGroup;
 import mezz.jei.api.recipe.category.IRecipeCategory;
 import mezz.jei.api.recipe.types.IRecipeType;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.ItemLike;
 
-/** Every category's layout: the input slots (three to a row), an arrow, one result. */
+/**
+ * The input grid, an arrow, one result; slots that alternate are linked. The station's page is laid out as JEI's
+ * Stonecutting page, centered, with its text below.
+ */
 final class JeiCategory implements IRecipeCategory<Shown> {
 	private static final int SLOT = 18;
-	private static final int WIDTH = 116;
+	private static final int TEXT_WIDTH = 150;
+	/** JEI's Stonecutting page. */
+	private static final int CUT_WIDTH = 82;
+	private static final int CUT_HEIGHT = 34;
 
 	private final IRecipeType<Shown> type;
-	private final IGuiHelper gui;
+	private final Category category;
 	private final IDrawable icon;
-	private final int height;
 
-	JeiCategory(IRecipeType<Shown> type, IGuiHelper gui, ItemLike icon, int rows) {
+	JeiCategory(IRecipeType<Shown> type, IGuiHelper gui, Category category) {
 		this.type = type;
-		this.gui = gui;
-		this.icon = gui.createDrawableItemLike(icon);
-		this.height = rows * SLOT;
+		this.category = category;
+		this.icon = gui.createDrawableItemLike(category.icon());
 	}
 
 	@Override
@@ -37,17 +44,29 @@ final class JeiCategory implements IRecipeCategory<Shown> {
 
 	@Override
 	public Component getTitle() {
-		return Component.translatable("jei.trimsgalore." + type.getUid().getPath());
+		return category.title();
+	}
+
+	private boolean station() {
+		return category == Category.TRIMMING_STATION;
+	}
+
+	private int arrowX() {
+		return category.columns() * SLOT + 7;
 	}
 
 	@Override
 	public int getWidth() {
-		return WIDTH;
+		return station() ? TEXT_WIDTH : arrowX() + 32 + SLOT - 1;
 	}
 
 	@Override
 	public int getHeight() {
-		return height;
+		if (!station()) {
+			return category.rows() * SLOT;
+		}
+		var font = Minecraft.getInstance().font;
+		return CUT_HEIGHT + font.split(ViewerRecipes.stationText(), TEXT_WIDTH).size() * (font.lineHeight + 2);
 	}
 
 	@Override
@@ -57,14 +76,36 @@ final class JeiCategory implements IRecipeCategory<Shown> {
 
 	@Override
 	public void setRecipe(IRecipeLayoutBuilder builder, Shown recipe, IFocusGroup focuses) {
+		int left = (TEXT_WIDTH - CUT_WIDTH) / 2;
+		List<IRecipeSlotBuilder> linked = new ArrayList<>();
 		for (int i = 0; i < recipe.inputs().size(); i++) {
-			builder.addInputSlot(1 + i % 3 * SLOT, 1 + i / 3 * SLOT).setStandardSlotBackground().addItemStacks(recipe.inputs().get(i));
+			IRecipeSlotBuilder slot = station() ? builder.addInputSlot(left + 1, 9)
+				: builder.addInputSlot(1 + i % category.columns() * SLOT, 1 + i / category.columns() * SLOT);
+			add(linked, slot.setStandardSlotBackground(), recipe.inputs().get(i));
 		}
-		builder.addOutputSlot(WIDTH - SLOT + 1, (height - SLOT) / 2 + 1).setStandardSlotBackground().add(recipe.output());
+		IRecipeSlotBuilder output = station() ? builder.addOutputSlot(left + 61, 9).setOutputSlotBackground()
+			: builder.addOutputSlot(arrowX() + 32, (getHeight() - SLOT) / 2 + 1).setStandardSlotBackground();
+		add(linked, output, recipe.outputs());
+		if (linked.size() > 1) {
+			builder.createFocusLink(linked.toArray(IRecipeSlotBuilder[]::new));
+		}
+	}
+
+	private static void add(List<IRecipeSlotBuilder> linked, IRecipeSlotBuilder slot, List<net.minecraft.world.item.ItemStack> stacks) {
+		slot.addItemStacks(stacks);
+		if (stacks.size() > 1) {
+			linked.add(slot);
+		}
 	}
 
 	@Override
-	public void draw(Shown recipe, IRecipeSlotsView slots, GuiGraphicsExtractor graphics, double mouseX, double mouseY) {
-		gui.getRecipeArrow().draw(graphics, 65, (height - 16) / 2);
+	public void createRecipeExtras(IRecipeExtrasBuilder builder, Shown recipe, IFocusGroup focuses) {
+		if (station()) {
+			builder.addRecipeArrowWidget().setPosition((TEXT_WIDTH - CUT_WIDTH) / 2 + 26, 9);
+			builder.addText(ViewerRecipes.stationText(), TEXT_WIDTH, getHeight() - CUT_HEIGHT).setPosition(0, CUT_HEIGHT)
+				.setColor(0xFF404040);
+		} else {
+			builder.addRecipeArrowWidget().setPosition(arrowX(), (getHeight() - 16) / 2);
+		}
 	}
 }

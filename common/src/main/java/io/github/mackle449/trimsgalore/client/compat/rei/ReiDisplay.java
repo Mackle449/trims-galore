@@ -19,7 +19,7 @@ record ReiDisplay(CategoryIdentifier<ReiDisplay> category, Shown recipe) impleme
 
 	@Override
 	public List<EntryIngredient> getOutputEntries() {
-		return List.of(EntryIngredients.of(recipe.output()));
+		return List.of(EntryIngredients.ofItemStacks(recipe.outputs()));
 	}
 
 	@Override
