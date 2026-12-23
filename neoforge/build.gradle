@@ -76,6 +76,10 @@ if (sceneShots.present) {
 def shaders = providers.gradleProperty("shaders").present
 def shaderpack = file("run/shaderpacks/ComplementaryReimagined_r5.10.zip")
 
+// Dev only (-Pcompat): the dev client/server also loads popular mods next to ours (never in the jar, never required).
+// Combines with -Pshaders and -PsceneShots. Versions pinned from Modrinth 2026-12-22 (26.3 builds); results in docs/plans/compat.md.
+def compat = providers.gradleProperty("compat").present
+
 repositories {
 	exclusiveContent {
 		forRepository {
@@ -123,6 +127,23 @@ tasks.withType(net.neoforged.nfrtgradle.NeoFormRuntimeTask).configureEach {
 dependencies {
 	commonJava project(path: ':common', configuration: 'commonJava')
 	commonResources project(path: ':common', configuration: 'commonResources')
+
+	if (compat) {
+		// Version ids: elytra-trims 4.9.8, ETF 7.2.11, EMF 3.3.17, immediatelyfast 1.17.2+26.3, entityculling 1.12.3,
+		// armor-trim-item-fix 2.1.6, trim-patcher 2.1-mc26.3, geckolib 5.5.7, ferrite-core 9.0.0,
+		// show-me-your-skin-neoforge-port 2.1.0+26.3, immersive-armors 1.8.3+26.3. More Armor Trims, Glowing Trims: no NeoForge 26.3 build.
+		runtimeOnly "maven.modrinth:elytra-trims:vm53lYhv"
+		runtimeOnly "maven.modrinth:entitytexturefeatures:yyIRk23q"
+		runtimeOnly "maven.modrinth:entity-model-features:NBPxAebQ"
+		runtimeOnly "maven.modrinth:immediatelyfast:IatdXLZk"
+		runtimeOnly "maven.modrinth:entityculling:uGQoxx7y"
+		runtimeOnly "maven.modrinth:armor-trim-item-fix:Mlpyq22g"
+		runtimeOnly "maven.modrinth:trim-patcher:bQHUxbO4"
+		runtimeOnly "maven.modrinth:geckolib:2s1O42FX"
+		runtimeOnly "maven.modrinth:ferrite-core:LtVvw4uS"
+		runtimeOnly "maven.modrinth:show-me-your-skin-neoforge-port:H4EIhCsN"
+		runtimeOnly "maven.modrinth:immersive-armors:4Ws89tS3"
+	}
 
 	if (shaders) {
 		runtimeOnly "maven.modrinth:sodium:2R9btaY6" // mc26.3-0.9.3-neoforge, what this Iris requires
