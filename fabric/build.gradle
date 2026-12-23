@@ -144,12 +144,24 @@ if (shaders) {
 
 // Dev only (-Pjei): the dev client also loads JEI (never in the jar).
 def jei = providers.gradleProperty("jei").present
+// Dev only (-Prei): the same for REI and the two mods it needs.
+def rei = providers.gradleProperty("rei").present
 
 dependencies {
 	compileOnly "mezz.jei:jei-26.3-common-api:${jei_version}"
 	compileOnly "mezz.jei:jei-26.3-fabric-api:${jei_version}"
 	if (jei) {
 		runtimeOnly "mezz.jei:jei-26.3-fabric:${jei_version}"
+	}
+
+	compileOnly "maven.modrinth:nfn13YXA:${rei_fabric}"
+	// The NeoForge jar: the Fabric one nests me.shedaniel.math (Point, Rectangle), which javac cannot see.
+	compileOnly "maven.modrinth:9s6osm5g:${cloth_config_neoforge}"
+	compileOnly "maven.modrinth:lhGA9TYQ:${architectury_fabric}"
+	if (rei) {
+		runtimeOnly "maven.modrinth:nfn13YXA:${rei_fabric}"
+		runtimeOnly "maven.modrinth:9s6osm5g:${cloth_config_fabric}"
+		runtimeOnly "maven.modrinth:lhGA9TYQ:${architectury_fabric}"
 	}
 
 	commonJava project(path: ':common', configuration: 'commonJava')
