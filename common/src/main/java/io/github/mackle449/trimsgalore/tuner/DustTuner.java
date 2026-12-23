@@ -1,17 +1,15 @@
 package io.github.mackle449.trimsgalore.tuner;
 
+import io.github.mackle449.trimsgalore.config.TrimsGaloreConfig;
 import io.github.mackle449.trimsgalore.EasierRecipes;
 import io.github.mackle449.trimsgalore.TrimsGaloreSounds;
-import io.github.mackle449.trimsgalore.config.TrimsGaloreConfig;
 import io.github.mackle449.trimsgalore.item.TrimsGaloreItems;
-import io.github.mackle449.trimsgalore.journal.JournalEntry;
 import io.github.mackle449.trimsgalore.knowledge.KnowledgeGate;
 import io.github.mackle449.trimsgalore.pricing.DustBill;
 import io.github.mackle449.trimsgalore.pricing.DustDesign;
 import io.github.mackle449.trimsgalore.pricing.DustPricing;
 import io.github.mackle449.trimsgalore.pricing.DustTuning;
 import io.github.mackle449.trimsgalore.pricing.PigmentTable;
-import io.github.mackle449.trimsgalore.trim.PaletteSource;
 import io.github.mackle449.trimsgalore.trim.TrimPalette;
 import io.github.mackle449.trimsgalore.trim.TrimStyleComponent;
 import io.github.mackle449.trimsgalore.trim.TrimStyles;
@@ -22,10 +20,8 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
-import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 
@@ -196,17 +192,6 @@ public final class DustTuner {
 		out.set(TrimsGaloreComponents.STYLE.get(), new TrimStyleComponent(own.style(), settings.glow()));
 		out.set(TrimsGaloreComponents.TUNED.get(), new TunedDust(Optional.empty(), settings.params()));
 		return out;
-	}
-
-	/**
-	 * The dust the tuner's Copy shares: with a special {@code dust} in the slot that Modify would keep special, the
-	 * special dust it would write; else the tuned dust Craft makes from {@code shown} and the settings.
-	 */
-	public static JournalEntry shared(String name, ItemStack dust, TunerSettings settings, TrimPalette shown) {
-		boolean special = TunedDust.isSpecial(dust) && modifyAllowed(dust, settings);
-		return new JournalEntry(name, special ? new PaletteSource.None() : new PaletteSource.Colors(shown),
-			settings.style().flatMap(Holder::unwrapKey).map(ResourceKey::identifier), settings.glow(), List.of(), Optional.empty(),
-			settings.params());
 	}
 
 	/** {@code count} tuned dusts: these colors and settings, named "Tuned Dust". */

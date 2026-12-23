@@ -72,15 +72,4 @@ class DustLoadPlanTest {
 		assertEquals(STYLE, plan.style());
 		assertTrue(plan.glow());
 	}
-
-	@Test
-	void aPastedSpecialDustAlsoLoadsItsColors() {
-		TrimPalette shown = TrimPalette.of(1, 2, 3, 4, 5, 6, 7, 8);
-		JournalEntry special = new JournalEntry("S", new PaletteSource.None(), STYLE, true, List.of(), Optional.empty(), PARAMS);
-		DustLoadPlan plan = DustLoadPlan.pasted(special, shown);
-		assertEquals(new DustLoadPlan(Optional.of(new PaletteSource.Colors(shown)), STYLE, true, PARAMS), plan);
-		assertEquals(Optional.empty(), DustLoadPlan.of(special).palette(), "picking it from Load leaves the colors alone");
-		JournalEntry blended = new JournalEntry("B", blend(), STYLE, false, List.of(), Optional.empty());
-		assertEquals(DustLoadPlan.of(blended), DustLoadPlan.pasted(blended, shown));
-	}
 }

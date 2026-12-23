@@ -437,31 +437,6 @@ public class TunerGameTests {
 		helper.succeed();
 	}
 
-	@GameTest
-	public void copyingASpecialDustGivesASpecialCode(GameTestHelper helper) {
-		ServerPlayer player = Knows.player(helper);
-		Holder<TrimStyle> magmatic = style(helper, "magmatic");
-		ItemStack special = new ItemStack(TrimsGaloreItems.TRIMMING_DUST.get());
-		special.set(TrimsGaloreComponents.STYLE.get(), new TrimStyleComponent(Optional.of(magmatic), false));
-		TrimPalette shown = TrimPalette.of(palette("gold").stream().mapToInt(Integer::intValue).toArray());
-		TunerSettings same = new TunerSettings(Optional.of(magmatic), true, Optional.of(new StyleParams(Map.of("speed", new Value.Num(2)))));
-
-		JournalEntry entry = DustTuner.shared("S", special, same, shown);
-		helper.assertTrue(entry.special() && entry.glow() && entry.params().equals(same.params()), "not special: " + entry);
-		ShareCode.Read read = ShareCode.read(ShareCode.encode(entry, shown));
-		helper.assertTrue(read instanceof ShareCode.Read.Ok ok && Journal.adapt(player.registryAccess(), ok).entry().equals(entry), "read " + read);
-
-		// Another style (Modify refuses it), an empty slot or a plain dust: the tuned dust Craft makes.
-		TunerSettings other = new TunerSettings(Optional.of(style(helper, "pulsing")), false, Optional.empty());
-		ItemStack plain = new ItemStack(TrimsGaloreItems.TRIMMING_DUST.get());
-		plain.set(TrimsGaloreComponents.DUST.get(), DustComposition.of(TrimMaterials.GOLD));
-		for (JournalEntry tuned : List.of(DustTuner.shared("T", special, other, shown), DustTuner.shared("T", ItemStack.EMPTY, same, shown),
-				DustTuner.shared("T", plain, same, shown))) {
-			helper.assertTrue(tuned.palette().equals(new PaletteSource.Colors(shown)), "not tuned: " + tuned);
-		}
-		helper.succeed();
-	}
-
 	private static List<String> billLines(List<TunerBill.Row> rows) {
 		return rows.stream().map(r -> r.kind() + " " + r.icon().getItem() + " x" + r.count()).toList();
 	}

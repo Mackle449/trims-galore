@@ -3,7 +3,6 @@ package io.github.mackle449.trimsgalore.client.tuner;
 import io.github.mackle449.trimsgalore.journal.JournalEntry;
 import io.github.mackle449.trimsgalore.trim.PaletteSource;
 import io.github.mackle449.trimsgalore.trim.StyleParams;
-import io.github.mackle449.trimsgalore.trim.TrimPalette;
 import java.util.Optional;
 import net.minecraft.resources.Identifier;
 
@@ -27,11 +26,5 @@ public record DustLoadPlan(Optional<PaletteSource> palette, Optional<Identifier>
 	/** A journal entry loads its palette, style, glow and the Advanced params it kept (tuned dust). */
 	public static DustLoadPlan of(JournalEntry entry) {
 		return of(entry.palette(), entry.style(), entry.glow(), entry.params());
-	}
-
-	/** A pasted code's dust: as {@link #of(JournalEntry)}, except that a special one also loads the code's colors. */
-	public static DustLoadPlan pasted(JournalEntry entry, TrimPalette shown) {
-		DustLoadPlan plan = of(entry);
-		return entry.special() ? new DustLoadPlan(Optional.of(new PaletteSource.Colors(shown)), plan.style, plan.glow, plan.params) : plan;
 	}
 }

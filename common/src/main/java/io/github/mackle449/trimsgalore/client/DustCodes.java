@@ -10,11 +10,8 @@ import net.minecraft.network.chat.Component;
 
 /** Dust share codes on the clipboard (the Dust Tuner's and the journal's Copy and Paste). The clipboard is never logged. */
 public final class DustCodes {
-	/**
-	 * A pasted dust ready to use, with the sharer's colors (empty = nothing to use), and the one line to show (empty = all
-	 * of it came over).
-	 */
-	public record Pasted(Optional<ShareCode.Read.Ok> dust, Optional<Component> note) {
+	/** A pasted dust ready to use (empty = nothing to use) and the one line to show (empty = all of it came over). */
+	public record Pasted(Optional<JournalEntry> entry, Optional<Component> note) {
 	}
 
 	private DustCodes() {
@@ -34,7 +31,7 @@ public final class DustCodes {
 			ShareCode.Adapted dust = Journal.adapt(minecraft.level.registryAccess(), ok);
 			String missing = dust.unknownMaterial() ? dust.unknownStyle() ? "unknown_both" : "unknown_material"
 				: dust.unknownStyle() ? "unknown_style" : null;
-			return new Pasted(Optional.of(new ShareCode.Read.Ok(dust.entry(), ok.colors())), Optional.ofNullable(missing).map(DustCodes::line));
+			return new Pasted(Optional.of(dust.entry()), Optional.ofNullable(missing).map(DustCodes::line));
 		}
 		return new Pasted(Optional.empty(), Optional.of(line(((ShareCode.Read.Failure) read).name().toLowerCase(java.util.Locale.ROOT))));
 	}
