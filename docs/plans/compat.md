@@ -171,7 +171,7 @@ there and listed in this file.
 - K2 Modded material pigments (item 2): no `pigment/<material>.json` -> palette from the material item's model
   texture read from the mod's jar on the server (k-means 8 colors in OKLab, ordered by brightness), cached per
   reload; pack JSON wins. Audit mortar/tuner material acceptance. JUnit for the k-means on a fixture PNG.
-- K3 Trimmable equipment (Trimica): `#trimsgalore:trimmable` item tag (default: elytra, shield; modded by tag)
+- K3 (user, 2026-12-22: moved AFTER the 1.21.1 backport) Trimmable equipment (Trimica): `#trimsgalore:trimmable` item tag (default: elytra, shield; modded by tag)
   joins the trim smithing bases; render on elytra and shields from the humanoid pattern textures; drop a target
   whose look can't be made (log it in this file).
 - K4 Pattern icon overlays (Trimica): procedural per-pattern item icon overlay from the pattern textures for any

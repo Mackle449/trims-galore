@@ -7,7 +7,7 @@ autonomously; don't ask the user to merge (merging worker PRs is blocked by the 
 open and stack). Open PRs: #193 K1 dust on any pattern (merge first), #194 K2 modded pigments, #195 K9a `-Pcompat`
 run + baseline, #196 K6 config screen (Fabric shot OK; NeoForge shot owed: its runClient hung twice at 'Loaded 1897 advancements', cause unknown, take it when no other client runs), #198 K8 LDL on NeoForge (same data file, `-Pldl` on both loaders), #199 Voided star blend (shots OK by coordinator; user look owed: click/drag on the background row, shader pack), #200 K10 config options (stacked on #196; both shots OK; options 1-2, modded patterns/materials, wait for K1/K2), #197 workers -> claude-sonnet-5-6 (pass `--model
 claude-sonnet-5-6` until merged). Running workers (PC rebooted 22:05, all resumed; user OK'd all three): compat-k5 (JEI: code done, shots + PR left), compat-k7 (Jade + WTHIT). Workers may open game windows (user 2026-12-22), one at a time via the lock dir `<git dir>/lean/client.lock` (stale after a crash: rmdir). Finished workers' workspaces are removed once their PR is checked (user 2026-12-22); logs kept in `<git dir>/lean/kept/`. Dispatch gotcha: state `start_unknown` = brief typed, not sent; fix with `orca terminal send --terminal <t> --enter`.
-Then K3 (elytra/shield trims, render spike first), K4, REI, K9b. Max 2 workers.
+Then K4, REI, K9b, then 1.21.1. K3 (elytra/shield trims, render spike first) moved AFTER 1.21.1 (user 2026-12-22). Max 2 workers.
 
 ## Decisions for this phase (and why)
 - 2026-12-22 (user): Dust Tuner prices/bills/slots use vanilla materials only (minecraft + trimsgalore:coal,
