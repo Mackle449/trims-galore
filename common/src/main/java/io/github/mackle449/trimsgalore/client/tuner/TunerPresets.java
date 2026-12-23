@@ -98,6 +98,8 @@ public final class TunerPresets {
 				num(out, "layer_max", v.layerMax());
 				text(out, "anchor", v.anchor().getSerializedName());
 				text(out, "background", v.background().getSerializedName());
+				text(out, "star_blend", v.starBlend().getSerializedName());
+				num(out, "blend_strength", v.blendStrength());
 			}
 			case StyleEffect.Echoing e -> {
 				num(out, "breathing_speed", e.breathingSpeed());

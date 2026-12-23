@@ -132,7 +132,9 @@ public final class StyleSettings {
 				Math.clamp(integer(p, "layer_min", e.layerMin()), 1, StyleEffect.EndPortal.STAR_LAYERS),
 				Math.clamp(integer(p, "layer_max", e.layerMax()), 1, StyleEffect.EndPortal.STAR_LAYERS),
 				word(p, "anchor", StyleEffect.EndPortal.Anchor.values(), e.anchor()),
-				word(p, "background", StyleEffect.EndPortal.Background.values(), e.background()));
+				word(p, "background", StyleEffect.EndPortal.Background.values(), e.background()),
+				word(p, "star_blend", StyleEffect.EndPortal.StarBlend.values(), e.starBlend()),
+				(float) clamp(number(p, "blend_strength", e.blendStrength()), 0, 1));
 			case StyleEffect.Echoing e -> new StyleEffect.Echoing(e.source(),
 				(float) atLeast(number(p, "bloom_speed", e.bloomSpeed()), 0.01),
 				atLeast(integer(p, "bloom_life", e.bloomLife()), 1),

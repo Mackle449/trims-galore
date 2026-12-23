@@ -32,7 +32,8 @@ final class VoidedColorMemo {
 		return colors.computeIfAbsent(new Look(palette, settings, uvAnchor), look -> VoidedColors.withSettings(
 			VoidedColors.layerColors(palette, vanilla, settings.brightness(), settings.nearestShade(), settings.farthestShade()),
 			settings.starSpeed(), uvAnchor,
-			settings.starScale(), settings.layerMin(), settings.layerMax(), settings.background()));
+			settings.starScale(), settings.layerMin(), settings.layerMax(), settings.background(), settings.starBlend(),
+			settings.blendStrength(), settings.background().shadeIndex() < 0 ? 0 : palette.color(settings.background().shadeIndex())));
 	}
 
 	void clear() {

@@ -2,6 +2,7 @@ package io.github.mackle449.trimsgalore.client.render.voided;
 
 import io.github.mackle449.trimsgalore.client.render.BlendPaletteResolver;
 import io.github.mackle449.trimsgalore.trim.StyleEffect.EndPortal.Background;
+import io.github.mackle449.trimsgalore.trim.StyleEffect.EndPortal.StarBlend;
 import io.github.mackle449.trimsgalore.trim.TrimPalette;
 import net.minecraft.util.ARGB;
 
@@ -26,7 +27,7 @@ public final class VoidedColors {
 	/** Texels of the 16 layer colors in the encoded strip: hi and lo byte per layer. */
 	public static final int TEXELS = LAYERS * 2;
 	/**
-	 * Texels in the whole strip: the colors, then two more carrying the style's per-draw settings (a texture instead of a
+	 * Texels in the whole strip: the colors, then the ones carrying the style's per-draw settings (a texture instead of a
 	 * custom uniform, which a render type can't bind without a mixin): texel 32 = (star speed hi byte, anchor flag, 0),
 	 * texel 33 = (star speed lo byte, {@code layerMin - 1}, {@code 15 - layerMax}), texel 34 = (star scale hi byte, lo byte,
 	 * background ordinal), texel 35 = the time offset ({@link #TIME_TEXEL}). Speed is {@code round(v * 8192)} and scale
@@ -34,9 +35,15 @@ public final class VoidedColors {
 	 * (1 and 15) leave texels 32 and 33 as they were before the range existed. A color array of {@link #LAYERS} x 3 floats
 	 * means speed 1, screen, scale 1, layers 1-15, background {@code sky}; six more floats are speed, anchor, scale, layer
 	 * min, layer max and background ordinal (a 50-float array, from before scale, range and background, means their
-	 * defaults).
+	 * defaults). Texel 36 = (star blend ordinal, blend strength {@code round(k * 65535)} hi, lo), texel 37 = the
+	 * background shade's 8-bit rgb (black for the skies); five more floats are blend ordinal, strength and r, g, b (0-1),
+	 * and a shorter array means lighten, strength 1, black.
 	 */
-	public static final int STRIP_TEXELS = TEXELS + 4;
+	public static final int STRIP_TEXELS = TEXELS + 6;
+	/** Texel 36: the star blend and its strength. */
+	public static final int BLEND_TEXEL = TEXELS + 4;
+	/** Texel 37: the background shade's color. */
+	public static final int SHADE_TEXEL = TEXELS + 5;
 	/**
 	 * Texel 35: the pause offset ({@link #timeTexel}), the one texel not derived from the colors. {@link #encode} leaves it
 	 * at 0; the pipeline rewrites it in each strip texture when the offset changes (only while a pause screen is open).
@@ -58,6 +65,9 @@ public final class VoidedColors {
 	public static final int WITH_SPEED_ANCHOR = LAYERS * 3 + 2;
 	/** Floats in a color array that carries every setting: 48 colors, star speed, anchor (1 = armor), scale, layer min, layer max, background ordinal. */
 	public static final int WITH_SETTINGS = LAYERS * 3 + 6;
+
+	/** Floats in a color array that also carries the star blend, its strength and the background shade's r, g, b. */
+	public static final int WITH_BLEND = WITH_SETTINGS + 5;
 
 	private VoidedColors() {
 	}
@@ -134,6 +144,13 @@ public final class VoidedColors {
 		int background = full ? Math.clamp(Math.round(colors[LAYERS * 3 + 5]), 0, Background.values().length - 1) : 0;
 		out[TEXELS + 2] = ARGB.color(255, s >> 8, s & 0xFF, background);
 		out[TIME_TEXEL] = timeTexel(0);
+		boolean blended = colors.length >= WITH_BLEND;
+		int blend = blended ? Math.clamp(Math.round(colors[WITH_SETTINGS]), 0, StarBlend.values().length - 1) : 0;
+		int k = blended ? (int) Math.round(Math.clamp(colors[WITH_SETTINGS + 1], 0.0, 1.0) * 65535.0) : 65535;
+		out[BLEND_TEXEL] = ARGB.color(255, blend, k >> 8, k & 0xFF);
+		out[SHADE_TEXEL] = blended
+			? ARGB.color(255, Math.round(colors[WITH_SETTINGS + 2] * 255), Math.round(colors[WITH_SETTINGS + 3] * 255), Math.round(colors[WITH_SETTINGS + 4] * 255))
+			: ARGB.color(255, 0, 0, 0);
 		return out;
 	}
 
@@ -162,6 +179,38 @@ public final class VoidedColors {
 	/** The background a strip carries (what the shader reads from texel 34's blue). */
 	public static Background decodeBackground(int[] texels) {
 		return Background.values()[ARGB.blue(texels[TEXELS + 2])];
+	}
+
+	/** The star blend a strip carries (texel 36, red). */
+	public static StarBlend decodeBlend(int[] texels) {
+		return StarBlend.values()[ARGB.red(texels[BLEND_TEXEL])];
+	}
+
+	/** The blend strength a strip carries (texel 36, green and blue). */
+	public static double decodeStrength(int[] texels) {
+		return (ARGB.green(texels[BLEND_TEXEL]) * 256 + ARGB.blue(texels[BLEND_TEXEL])) / 65535.0;
+	}
+
+	/** The background shade color a strip carries (texel 37), as opaque ARGB. */
+	public static int decodeShade(int[] texels) {
+		return texels[SHADE_TEXEL];
+	}
+
+	/**
+	 * One star layer drawn over {@code color}: the Java twin of the patched shader's {@code trimsgalore_blend}. {@code star}
+	 * is the star texel as sampled, {@code layer} that layer's color, {@code k} the blend strength.
+	 */
+	public static double[] blend(double[] color, double[] star, double[] layer, StarBlend blend, double k) {
+		double a = k * (LUMA[0] * star[0] + LUMA[1] * star[1] + LUMA[2] * star[2]);
+		double[] out = new double[3];
+		for (int c = 0; c < 3; c++) {
+			out[c] = switch (blend) {
+				case LIGHTEN -> color[c] + k * star[c] * layer[c];
+				case DARKEN -> color[c] * (1 - a);
+				case MIX -> color[c] * (1 - a) + layer[c] * a;
+			};
+		}
+		return out;
 	}
 
 	/**
@@ -209,13 +258,25 @@ public final class VoidedColors {
 	 */
 	public static float[] withSettings(float[] colors, float starSpeed, boolean armor, float starScale, int layerMin, int layerMax,
 		Background background) {
-		float[] out = java.util.Arrays.copyOf(colors, WITH_SETTINGS);
+		return withSettings(colors, starSpeed, armor, starScale, layerMin, layerMax, background, StarBlend.LIGHTEN, 1f, 0);
+	}
+
+	/** As above with the star blend, its strength (0-1) and the background's palette shade (ARGB; ignored for the skies). */
+	public static float[] withSettings(float[] colors, float starSpeed, boolean armor, float starScale, int layerMin, int layerMax,
+		Background background, StarBlend blend, float strength, int shade) {
+		float[] out = java.util.Arrays.copyOf(colors, WITH_BLEND);
 		out[LAYERS * 3] = starSpeed;
 		out[LAYERS * 3 + 1] = armor ? 1f : 0f;
 		out[LAYERS * 3 + 2] = starScale;
 		out[LAYERS * 3 + 3] = layerMin;
 		out[LAYERS * 3 + 4] = layerMax;
 		out[LAYERS * 3 + 5] = background.ordinal();
+		out[WITH_SETTINGS] = blend.ordinal();
+		out[WITH_SETTINGS + 1] = strength;
+		boolean flat = background.shadeIndex() >= 0;
+		out[WITH_SETTINGS + 2] = flat ? ARGB.red(shade) / 255f : 0f;
+		out[WITH_SETTINGS + 3] = flat ? ARGB.green(shade) / 255f : 0f;
+		out[WITH_SETTINGS + 4] = flat ? ARGB.blue(shade) / 255f : 0f;
 		return out;
 	}
 

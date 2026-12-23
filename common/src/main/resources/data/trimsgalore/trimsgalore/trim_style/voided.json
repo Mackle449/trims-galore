@@ -60,9 +60,32 @@
 			"type": "enum",
 			"values": [
 				"sky",
-				"end_sky"
+				"end_sky",
+				"shade_0",
+				"shade_1",
+				"shade_2",
+				"shade_3",
+				"shade_4",
+				"shade_5",
+				"shade_6",
+				"shade_7"
 			],
 			"default": "sky"
+		},
+		"star_blend": {
+			"type": "enum",
+			"values": [
+				"lighten",
+				"darken",
+				"mix"
+			],
+			"default": "lighten"
+		},
+		"blend_strength": {
+			"type": "float",
+			"min": 0,
+			"max": 1,
+			"default": 1
 		}
 	},
 	"description": {

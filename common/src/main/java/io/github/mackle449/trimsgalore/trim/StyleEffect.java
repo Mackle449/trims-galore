@@ -508,16 +508,25 @@ public sealed interface StyleEffect {
 	 * own shades ignored.
 	 */
 	record EndPortal(float brightness, int nearestShade, int farthestShade, float starSpeed, float starScale, int layerMin,
-		int layerMax, Anchor anchor, Background background)
+		int layerMax, Anchor anchor, Background background, StarBlend starBlend, float blendStrength)
 		implements StyleEffect {
 		/**
 		 * What shows behind the stars (tinted by the farthest layer's color): {@code sky} (standard: vanilla's end sky in
-		 * gray, so the palette alone sets the hue) or {@code end_sky} (vanilla's own colored end sky, the special preset's).
+		 * gray, so the palette alone sets the hue), {@code end_sky} (vanilla's own colored end sky, the special preset's) or one
+		 * palette shade as a flat color ({@code shade_0}-{@code shade_7}).
 		 * The ordinal rides in the client's color strip ({@code VoidedColors}): add new kinds at the end.
 		 */
 		public enum Background implements StringRepresentable {
 			SKY("sky"),
-			END_SKY("end_sky");
+			END_SKY("end_sky"),
+			SHADE_0("shade_0"),
+			SHADE_1("shade_1"),
+			SHADE_2("shade_2"),
+			SHADE_3("shade_3"),
+			SHADE_4("shade_4"),
+			SHADE_5("shade_5"),
+			SHADE_6("shade_6"),
+			SHADE_7("shade_7");
 
 			public static final Codec<Background> CODEC = StringRepresentable.fromEnum(Background::values);
 
@@ -525,6 +534,11 @@ public sealed interface StyleEffect {
 
 			Background(String name) {
 				this.name = name;
+			}
+
+			/** The palette shade this draws, or -1 for the two skies. */
+			public int shadeIndex() {
+				return Math.max(-1, ordinal() - SHADE_0.ordinal());
 			}
 
 			@Override
@@ -550,6 +564,27 @@ public sealed interface StyleEffect {
 				return name;
 			}
 		}
+
+		/** How a star layer's color combines with what is behind it. The ordinal rides in the color strip: add at the end. */
+		public enum StarBlend implements StringRepresentable {
+			LIGHTEN("lighten"),
+			DARKEN("darken"),
+			MIX("mix");
+
+			private final String name;
+
+			StarBlend(String name) {
+				this.name = name;
+			}
+
+			@Override
+			public String getSerializedName() {
+				return name;
+			}
+		}
+
+		/** Full blend strength; 0 draws no stars. */
+		public static final float DEFAULT_BLEND_STRENGTH = 1.0f;
 
 		/** Vanilla speed (1x GameTime). */
 		public static final float DEFAULT_STAR_SPEED = 1.0f;
@@ -587,6 +622,8 @@ public sealed interface StyleEffect {
 			require(layerMax >= 1 && layerMax <= STAR_LAYERS, "layer_max must be 1-" + STAR_LAYERS + ", got " + layerMax);
 			require(anchor != null, "anchor must be set");
 			require(background != null, "background must be set");
+			require(starBlend != null, "star_blend must be set");
+			require(blendStrength >= 0 && blendStrength <= 1, "blend_strength must be in [0, 1], got " + blendStrength);
 			require(validBrightness(brightness), "brightness must be in (0, " + MAX_BRIGHTNESS + "], got " + brightness);
 			require(nearestShade >= 0 && nearestShade <= 7, "nearest_shade must be 0-7, got " + nearestShade);
 			require(farthestShade >= 0 && farthestShade <= 7, "farthest_shade must be 0-7, got " + farthestShade);
@@ -595,7 +632,7 @@ public sealed interface StyleEffect {
 		/** The given brightness, layer shades and background at vanilla speed and scale, all layers, anchored to the screen. */
 		public EndPortal(float brightness, int nearestShade, int farthestShade, Background background) {
 			this(brightness, nearestShade, farthestShade, DEFAULT_STAR_SPEED, DEFAULT_STAR_SCALE, DEFAULT_LAYER_MIN,
-				DEFAULT_LAYER_MAX, Anchor.SCREEN, background);
+				DEFAULT_LAYER_MAX, Anchor.SCREEN, background, StarBlend.LIGHTEN, DEFAULT_BLEND_STRENGTH);
 		}
 
 		/** As above on the standard {@code sky} background. */

@@ -42,7 +42,7 @@ class TunerPresetsTest {
 		assertEquals(new Value.Text("end_sky"), shown.values().get("background"));
 		assertEquals(SpecialPresets.presetSettings(new StyleEffect.EndPortal()), preview(shown, specs));
 		assertTrue(TunerControls.of(new StyleEffect.EndPortal(), specs).stream()
-			.anyMatch(c -> c instanceof TunerControls.Cycle cycle && cycle.param().equals("background") && cycle.choices().size() == 2));
+			.anyMatch(c -> c instanceof TunerControls.Swatches row && row.param().equals("background") && row.words().size() == 10));
 	}
 
 	@Test

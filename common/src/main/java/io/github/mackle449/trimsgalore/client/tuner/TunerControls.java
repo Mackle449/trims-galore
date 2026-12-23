@@ -78,6 +78,19 @@ public final class TunerControls {
 		}
 	}
 
+	/** One cell per background (gray sky, end sky, the 8 palette shades); click or drag picks. */
+	public record Swatches(String param, String label, List<String> words) implements Ctl {
+		@Override
+		public int height() {
+			return 14;
+		}
+
+		@Override
+		public List<String> params() {
+			return List.of(param);
+		}
+	}
+
 	/** On/off switches in one row (Echoing's bloom triggers). */
 	public record Toggles(String label, List<String> switches) implements Ctl {
 		@Override
@@ -152,8 +165,10 @@ public final class TunerControls {
 				rows.add(new Slider("layer_max", "layer_max", 1, 15, 1, 1));
 				rows.add(new Slider("star_scale", "star_scale", 0.25, 8, 0.05, 1));
 				rows.add(new Cycle("anchor", "anchor", List.of(word("screen"), word("armor"))));
-				rows.add(new Cycle("background", "background", Arrays.stream(StyleEffect.EndPortal.Background.values())
-					.map(b -> word(b.getSerializedName())).toList()));
+				rows.add(new Cycle("star_blend", "star_blend", List.of(word("lighten"), word("darken"), word("mix"))));
+				rows.add(new Slider("blend_strength", "blend_strength", 0, 1, 0.05, 1));
+				rows.add(new Swatches("background", "background", Arrays.stream(StyleEffect.EndPortal.Background.values())
+					.map(StyleEffect.EndPortal.Background::getSerializedName).toList()));
 			}
 			case StyleEffect.Echoing e -> {
 				rows.add(new Slider("breathing_speed", "breathing_speed", 0.25, 4, 0.25, 1));
@@ -178,6 +193,9 @@ public final class TunerControls {
 				double min = Math.max(s.min() * s.scale(), spec.min()) / s.scale();
 				double max = Math.min(s.max() * s.scale(), spec.max()) / s.scale();
 				out.add(new Slider(s.param(), s.label(), Math.min(min, max), Math.max(min, max), s.step(), s.scale()));
+			} else if (ctl instanceof Swatches s) {
+				List<String> declared = specs.get(s.param()).values();
+				out.add(new Swatches(s.param(), s.label(), s.words().stream().filter(declared::contains).toList()));
 			} else {
 				out.add(ctl);
 			}
