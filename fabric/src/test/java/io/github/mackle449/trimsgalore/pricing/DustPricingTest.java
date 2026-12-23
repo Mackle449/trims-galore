@@ -89,6 +89,17 @@ class DustPricingTest {
 		return new Pigment(Identifier.parse(material), Collections.nCopies(8, new Pigment.Lab(lab[0], lab[1], lab[2])));
 	}
 
+	@Test
+	void moddedPigmentsNeverChangeTheBill() throws IOException {
+		List<Pigment> all = new ArrayList<>(vanilla.pigments().values());
+		all.add(pigment("somemod:ruby", 0xFFD01030));
+		PigmentTable withMod = PigmentTable.of(all);
+		DustDesign ruby = design(flat(0xFFD01030)); // exactly the modded pigment's color
+		assertEquals(price(ruby, 2), DustPricing.price(ruby, 2, withMod, DustTuning.DEFAULT));
+		assertTrue(price(ruby, 2).materials().keySet().stream().allMatch(PigmentTable::isPricingMaterial));
+		assertTrue(PigmentTable.of(List.of(pigment("somemod:ruby", 0xFFD01030))).isEmpty());
+	}
+
 	// ---- materials ----------------------------------------------------------------------------------------
 
 	@Test
@@ -124,25 +135,25 @@ class DustPricingTest {
 	void aMixOfTwoMaterialsCostsOneOfEachAndTheHoverMapSumsToOne() {
 		int red = 0xFFC02020;
 		int blue = 0xFF2040C0;
-		PigmentTable two = PigmentTable.of(List.of(pigment("t:red", red), pigment("t:blue", blue)));
+		PigmentTable two = PigmentTable.of(List.of(pigment("minecraft:red", red), pigment("minecraft:blue", blue)));
 		double[] r = Oklab.fromArgb(red);
 		double[] b = Oklab.fromArgb(blue);
 		int target = Oklab.toArgb(r[0] + 0.3 * (b[0] - r[0]), r[1] + 0.3 * (b[1] - r[1]), r[2] + 0.3 * (b[2] - r[2]));
 		DustBill bill = DustPricing.price(design(flat(target)), 3, two, DustTuning.DEFAULT);
-		assertEquals(Map.of(Identifier.parse("t:red"), 3, Identifier.parse("t:blue"), 3), bill.materials());
+		assertEquals(Map.of(Identifier.parse("minecraft:red"), 3, Identifier.parse("minecraft:blue"), 3), bill.materials());
 		for (Map<Identifier, Double> pick : bill.picks()) {
 			assertEquals(1.0, pick.values().stream().mapToDouble(Double::doubleValue).sum(), 1e-9);
-			assertEquals(0.7, pick.get(Identifier.parse("t:red")), 0.02);
+			assertEquals(0.7, pick.get(Identifier.parse("minecraft:red")), 0.02);
 		}
 	}
 
 	@Test
 	void easierRecipesChargePerCraft() {
-		PigmentTable one = PigmentTable.of(List.of(pigment("t:red", 0xFFC02020)));
+		PigmentTable one = PigmentTable.of(List.of(pigment("minecraft:red", 0xFFC02020)));
 		Holder<TrimStyle> style = Holder.direct(new TrimStyle(Ingredient.of(Items.MAGMA_CREAM), new StyleEffect.Slime(), Component.literal("S"), false));
 		DustDesign design = new DustDesign(flat(0xFFC02020), Optional.of(style), false);
 		DustBill bill = DustPricing.price(design, 8, one, DustTuning.DEFAULT.withPerCraft(true));
-		assertEquals(Map.of(Identifier.parse("t:red"), 1), bill.materials());
+		assertEquals(Map.of(Identifier.parse("minecraft:red"), 1), bill.materials());
 		assertEquals(1, bill.additive());
 	}
 
@@ -164,8 +175,8 @@ class DustPricingTest {
 		double[] b = Oklab.fromArgb(0xFF2030D0);
 		double ca = (r[1] + g[1] + b[1]) / 3;
 		double cb = (r[2] + g[2] + b[2]) / 3;
-		PigmentTable three = PigmentTable.of(List.of(drifting("t:red", 0xFFD02020, ca, cb), drifting("t:green", 0xFF20A030, ca, cb),
-			drifting("t:blue", 0xFF2030D0, ca, cb)));
+		PigmentTable three = PigmentTable.of(List.of(drifting("minecraft:red", 0xFFD02020, ca, cb), drifting("minecraft:green", 0xFF20A030, ca, cb),
+			drifting("minecraft:blue", 0xFF2030D0, ca, cb)));
 		int center = Oklab.toArgb(0.6, ca, cb);
 		DustBill bill = DustPricing.price(design(flat(center)), 1, three, tolerance(0));
 		assertTrue(bill.materials().size() <= 2, "the price has no triples: " + bill.materials());
@@ -311,7 +322,7 @@ class DustPricingTest {
 
 	@Test
 	void everyNumberComesFromTheTuning() throws IOException {
-		DustTuning tuned = new DustTuning(2, 0.01, 3, 4, 3, id("ink_sac"), 5, Identifier.parse("t:gem"), 7, 1);
+		DustTuning tuned = new DustTuning(2, 0.01, 3, 4, 3, id("ink_sac"), 5, Identifier.parse("minecraft:gem"), 7, 1);
 		DustDesign d = new DustDesign(palette("gold"), Optional.of(style), true);
 		DustBill bill = DustPricing.price(d, 4, vanilla, tuned);
 		assertEquals(Map.of(id("gold"), 2 * 4), bill.materials());
