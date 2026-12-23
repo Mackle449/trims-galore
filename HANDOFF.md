@@ -2,12 +2,19 @@
 _Updated: 2026-12-22 - at most 45 lines; update in place, don't append._
 
 ## Goal right now
-Compat (`docs/plans/compat.md` Implementation Plan K1-K9, EGM design-reviewed 2026-12-22), then 26.4, then backports
-(`docs/plans/multiloader-backports.md`). User away 2026-12-22, said: work autonomously until back or until every widely
-used version is ported (coordinator merges reviewed worker PRs meanwhile). In flight: K1 (dust on any pattern),
-K2 (modded pigments) workers. CurseForge LIVE; Modrinth still in review.
+Compat (`docs/plans/compat.md` K1-K9), then 26.4, then backports (`multiloader-backports.md`). User 2026-12-22: work
+autonomously; don't ask the user to merge (merging worker PRs is blocked by the permission classifier, so leave PRs
+open and stack). Open PRs: #193 K1 dust on any pattern (merge first), #194 K2 modded pigments, #195 K9a `-Pcompat`
+run + baseline, #196 K6 config screen (shots pending), #197 workers -> claude-sonnet-5-6 (pass `--model
+claude-sonnet-5-6` until merged). Running workers: compat-k5 (JEI), compat-k6 follow-up (one more shot run per loader,
+else ship without shots). Undispatched specs (reviewed) in `<git dir>/lean/specs/`: compat-k10 (config options; base
+on `origin/Mackle449/compat-k6`, dispatch after K6 lands), compat-k7 (Jade/WTHIT), compat-k8 (LDL NeoForge).
+Then K3 (elytra/shield trims, render spike first), K4, REI, K9b. Max 2 workers.
 
 ## Decisions for this phase (and why)
+- 2026-12-22 (user): Dust Tuner prices/bills/slots use vanilla materials only (minecraft + trimsgalore:coal,
+  `PigmentTable.isPricingMaterial`); modded pigments only color mortar dust. Config options picked (K10): moddedPatternsTakeDust,
+  moddedMaterialsInDust, allowGlow, grindstoneStripsTrims, per-effect client toggles, shaderGlowStrength, trimItemIcons.
 - Ports (user, 2026-12-21; players asked): template split (no Architectury dependency), FULL parity on every version,
   NeoForge 26.3 -> 1.21.1 (NeoForge+Fabric) -> 1.20.1 (Forge+Fabric) planned now; 26.4 waits. Bedrock: not possible (said publicly).
   Unmatched effect on a version = ship with that effect off, fixed later; knowledge/journal carry over between loaders (both user).
@@ -20,6 +27,7 @@ K2 (modded pigments) workers. CurseForge LIVE; Modrinth still in review.
 - 2026-11-24 review (user): 1 shard per grind (+1 design); gem = 2 diamonds + 2 shards; mortar stone + cobble/
   blackstone; gating levels kept (playtesters use /trimsgalore knowledge set); all styles one group at 6 (#114). Advancements (2026-11-23): per special style, wear a full 4-piece set; hidden capstone for all seven.
 ## Done (newest first)
+- 2026-12-22 PRs #193-#197 opened (see Goal). K9a baseline: no crashes/mixin conflicts with ~80 mods; 4th stand color shift likely the scene picking dust by material index. Flaky: `PlaytestPacksGameTests.shaderLabBuilds`. Concurrent dev clients hang at world load / OOM: run client shots one at a time.
 - 2026-12-22 #192 compat plan slices K1-K9 (order: K1+K2, K9a baseline + K5 JEI, K3 spike, K4, K6-K8, REI, K9b). EMI: no 26.3 build.
 - 2026-12-22 #191 NeoForge tuner preview draws the trim: NeoForge's `TrimmedArmorModel.Unbaked` replaced vanilla's trim select, so `ItemModelBakeMixin` now unwraps its baseModel (`ItemModelWrapping.wrap` unbakedIsBase flag). Shot a3b-match/neoforge/tuner.png; a3d-match/neoforge/tuner.png still the old no-trim one.
 - 2026-12-22 #190 G grindstone: lone trim template -> shards (1/template, +1 written design; >64 or 0 = no result; two templates = none), `GrindstoneInputSlotMixin` (8 mixins), shards.json `template:1`. GameTests Fabric 176, NeoForge 13. User OK'd the hint in game.
