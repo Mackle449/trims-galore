@@ -1,10 +1,11 @@
 # Backport to 1.21.1 (NeoForge + Fabric): audit and slices
 
-Parent plan: [multiloader-backports.md](multiloader-backports.md) (Phase B). Status: B0 audit, 2026-12-23, read-only.
+Parent plan: [multiloader-backports.md](multiloader-backports.md) (Phase B). Status: B0 audit + B0s rendering spikes, 2026-12-23.
 Base: #206 (26.3). Goal: full parity on both loaders.
 
 Every 1.21.1 name below was seen in the decompiled 1.21.1 / NeoForge 21.1.268 / Fabric API 0.116.19+1.21.1 / compat mod
-jars, unless marked **UNCHECKED**. Nothing was drawn on a 1.21.1 client yet. Effort: *same* (compiles or nearly), *rename*
+jars, unless marked **UNCHECKED**. The three rendering unknowns (S1 to S3) were drawn in game on both loaders: all work, see
+3.2, 3.6, 3.7 and the shots in `docs/images/port-b0s/`. Effort: *same* (compiles or nearly), *rename*
 (mechanical), *rewrite* (new code).
 
 **Short answer.** Game rules, pricing, palettes, masks and shading carry over. Data and recipes are mechanical. The draw
@@ -119,12 +120,25 @@ below means our pixels are the same; the light on them is 1.21.1's own, as on va
   making `trim_type` (a private `ItemProperties` entry: access entry or mixin) report "none" for trims we draw. This
   replaces the Fabric wrappers and the NeoForge bake mixin.
 - **Carries over**: `ItemTrimGeometry`, the cache, `DustIconMapper`. Rewritten: `ItemTrimQuads/Layers`.
-- **Match**: exact in shape and color. **Unknown**: the base item sits in a fixed buffer, so our layer would be drawn
-  first and see-through pixels would blend with the background. **Spike S1**: flush the base type before our quads;
-  compare one translucent trim in GUI, hand and frame. Also enchanted armor, and Sodium (it mixes into the same method).
+- **Spike S1: works**, both loaders; plain, Sodium, Iris without and with a pack; GUI, hand and frame. In GUIs an opaque
+  trim is pixel-identical to vanilla's, and alpha 128 blends to within 1/255. Shots: `s1_*.png`.
+- **Flush order**: `if (buffers instanceof BufferSource b) b.endBatch(ItemBlockRenderTypes.getRenderType(stack, true))`,
+  then our quads. Without it the base (a fixed buffer) draws last and the trim is **gone**, not just badly blended.
+  In the world Iris swaps in its own source, where `endBatch(type)` does nothing; its order was right anyway.
+- **Render type**: `RenderType.entityTranslucentCull(ourTexture)`, the same state as the base sheet, on the same plane. No
+  layering: it scales the view, which shifts GUI icons.
+- **Enchanted**: don't use `getFoilBufferDirect`. The glint is placed by UV, so our 0 to 1 UVs make its pattern far too
+  fine, over the whole icon. Request `RenderType.glint()` first and draw the same quads into it with the base sprite's
+  atlas UVs (`model.getParticleIcon()`), then draw the trim. Same strength and scale as vanilla, only shifted.
+- **Seen by players**: enchanted trimmed icons shine more than on 26.3. 1.21.1 draws the glint once per layer, for vanilla's
+  own trims too, so ours follow vanilla.
+- **Quads**: `FaceBakery` over a stand-in sprite must override `uvShrinkRatio()` to 0, or the UVs come out wrong.
+- **Trap**: Indigo and Sodium cancel `render` before our hook for Fabric Renderer API models (read in the code, not tried).
+  Vanilla armor is not one. Glowing-outline entities, dropped items: not tried.
 
 ### 3.3 Dust icon
-- Same mixin: for our dust, skip `renderModelLists` and draw our recolored `item/redstone`. **Match**: exact, after S1.
+- Same mixin: for our dust, skip `renderModelLists` and draw our recolored `item/redstone`. **Match**: exact; same flush
+  and glint rules as 3.2.
 
 ### 3.4 Styles
 
@@ -134,7 +148,7 @@ below means our pixels are the same; the light on them is 1.21.1's own, as on va
 | Twinkling | extra translucent pass | `entityTranslucent` state + `VIEW_OFFSET_Z_LAYERING`, both exist | exact |
 | Echoing | blooms from hits; needs player state | same pass; read the entity directly | exact |
 | Gateway (animated texture) | portal texture, light 11 | same texture (identical), packed light argument | exact |
-| Voided | patched end portal shader | 3.6 | exact without a shader pack |
+| Voided | patched end portal shader | 3.6, 3.7 | exact without a pack, same look under one |
 
 All shading and timing code is untouched.
 
@@ -147,9 +161,18 @@ All shading and timing code is untouched.
 - **Path**: own `RenderType` whose shader is a `ShaderInstance` we build. Its constructor takes a `ResourceProvider`, so
   we hand it one that returns the patched source and a JSON listing `Sampler2`: no pipeline cache, no loader event.
   Vanilla binds texture slots 0 to 11 to `SamplerN` by itself. The mesh comes from `ModelPart.visit`, as now.
-- **Patch**: vanilla's fragment shader is the same in structure. Two of our patterns must change: the loop bound is
-  `EndPortalLayers` (was `PORTAL_LAYERS`), and `in vec3 Position;` has no `layout(...)`.
-- **Match**: exact expected. **Spike S2**: one armor piece and one icon with the patched shader, next to a 26.3 shot.
+- **Spike S2: works**, both loaders, with and without Sodium or a pack-less Iris: worn, GUI, hand and frame.
+  Average colors are within 1/255 of 26.3 on helmet and torso (`s2_voided_worn_*.png`).
+- **Patch**: four changes. The loop bound is `EndPortalLayers` (was `PORTAL_LAYERS`). `in vec3 Position;` has no
+  `layout(...)`. `uniform float GameTime;` is declared *after* `Sampler1`, so put our functions where `COLORS` was and
+  replace `GameTime` only below that. `offscreenVertex` needs `#version 150` and a plain quad (no `gl_VertexIndex`).
+- **ShaderInstance**: its `ResourceProvider` returns our three files and passes the rest on. A shader reload closes it:
+  rebuild when `GameRenderer.getRendertypeEndPortalShader()` returns a new instance (tried with a resource reload).
+- **Render type**: `POSITION_TEX` quads, `NO_TRANSPARENCY`, the two portal textures plus our strip as slot 2. Layering is
+  vanilla's view scale at strength 2 worn, 1 for items in the world, none in GUIs. Icons use 3.2's hook and flush, plus
+  `endBatch(RenderType.glint())` before our quads: else a GUI icon's glint lands on the stars, which 26.3 keeps clean.
+- **Mesh**: humanoid armor models have no root part: walk head, hat, body, arms and legs, and skip parts that are not
+  `visible` (`visit` ignores it). Baby scaling is applied outside the parts, so add it (read in the code, not tried).
 
 ### 3.7 Shader-pack passes
 - Iris 1.8.14's `IrisApi` has `isShaderPackInUse` and `isRenderingShadowPass`, but **no `assignPipeline`**. Instead it
@@ -160,9 +183,19 @@ All shading and timing code is untouched.
 - The offscreen star pass uses our own shader, so it must run before the world is drawn: at the head of
   `GameRenderer.render` (common mixin, or NeoForge `RenderFrameEvent.Pre`). Stars then lag one frame (should not be
   visible).
-- **Unknown (the biggest)**: Iris sorts entity draws by transparency kind and its own graph, so material -> clear -> color
-  may be reordered. **Spike S3**: that three-pass stack on one chestplate with Complementary, on both loaders. If the
-  order breaks, try flushing between passes; if that fails, the standing rule applies (ship with Voided's pack look off).
+- **Spike S3: works**, both loaders, Iris 1.8.14-beta.1 + Complementary Reimagined r5.10. The logged draw order was
+  material, clear, color every time: worn, frames, and four stands of mixed armor, two of them enchanted. The look
+  matches 26.3's (`s3_*.png`). No flush and no Iris call needed.
+- **Why it holds**: Iris draws `NO_TRANSPARENCY` types first and the color pass (`LIGHTNING_TRANSPARENCY`) after them, so
+  color is always last. Material before clear follows from the order we ask for the buffers, through Iris's graph: always
+  request material, clear, color in that order, in one go. If a scene ever breaks it, the way out is giving the clear
+  type a later kind, which needs Iris internals.
+- **Render types**: material `POSITION_TEX`, layering 2; clear `POSITION_TEX`, 2.5; color `NEW_ENTITY`, 3, full bright.
+  Items in the world: 1, 1.5, 2. All write color and depth. Skip all three in the shadow pass.
+- **Star pass**: head of `GameRenderer.render`, then bind the main target again.
+- **Iris without a pack** keeps vanilla's shaders: use 3.6, decided per draw by `isShaderPackInUse`. GUIs always use 3.6.
+- **Not ours**: under the pack, vanilla's own trimmed icon in a frame lost its trim in both runs (the plain one on Fabric,
+  the enchanted one on NeoForge). Ours never did.
 
 ### 3.8 Design, tuner and journal previews
 - `InventoryScreen.renderEntityInInventory(g, x, y, scale, offset, pose, camera, entity)` draws a real client-side
@@ -198,7 +231,12 @@ patterns.
 | Jade 15.11 | both | `JadeUI.item` -> `IElementHelper.get().item`; the rest is the same |
 | WTHIT 12.11, Mod Menu 11.0.5 | WTHIT **both** (ours is Fabric only), Mod Menu Fabric | same APIs; move the WTHIT plugin to `common` and add `waila_plugins.json` for NeoForge |
 | LambDynamicLights 4.8.12 | both | same data format (`match`, `luminance`); our predicate type is registered as an `ItemSubPredicate`. In game: **UNCHECKED** |
-| Iris 1.8.14-beta.1 + Sodium 0.8.15 | both | 3.7. The dev scene's Iris config calls are reflection on internals: **UNCHECKED**. The NeoForge jar declares Minecraft `[1.21,1.21.1)`, as JEI does, so it presumably loads: **UNCHECKED** |
+| Iris 1.8.14-beta.1 + Sodium 0.8.15 | both | 3.7. The dev scene's Iris config calls work unchanged, and the NeoForge jar loads on 1.21.1 (both seen). Dev runs need help, see below |
+
+**Iris in dev runs (`-Pshaders`, B2).** Fabric: the Loader's dev remapper crashes on two Iris mixin selectors that have an
+owner but no descriptor, so patch a local copy of the jar (`fixiris.py`, kept with the spike). Loom also drops Iris's
+nested jars (antlr4-runtime, glsl-transformer, jcpp): add them as `runtimeOnly`. NeoForge: put both jars in `run/mods`; on
+the classpath Sodium's nested jar is not unpacked. Players are not affected.
 
 ## 7. Tests
 
@@ -223,16 +261,16 @@ exclusions, so every PR builds. S, M, L compare the slices with each other.
 
 | Slice | Content | Needs | Size |
 |---|---|---|---|
-| **B0s** Spikes | S1, S2, S3 in a throwaway project, with shots; no PR. S3 decides B6b | - | S |
+| **B0s** Spikes | **done**: S1, S2, S3 all work on both loaders, so B6b goes ahead. Source: `.git/lean/kept/port-b0s/` | - | S |
 | **B1a** Build + shared code | toolchain, 3 projects, Java 21, renames; everything outside `client/` compiles; JUnit for it | - | L |
 | **B1b** Server on both loaders | server services, recipes, loot, data conversion, grindstone, save carry-over, shared GameTests. **Both loaders first start headless** | B1a | L |
-| **B2** Client + worn trims | client entry points and services, texture cache (ABGR), palette lookup, worn mixin, texture-swap styles, scene capture. **Both loaders first start in game** | B1b | M |
-| **B3** Item icons, dust, mortar | 3.2, 3.3, mortar renderer, item models | B2, S1 | M |
+| **B2** Client + worn trims | client entry points and services, texture cache (ABGR), palette lookup, worn mixin, texture-swap styles, scene capture, the `-Pshaders` dev run (6). **Both loaders first start in game** | B1b | M |
+| **B3** Item icons, dust, mortar | 3.2, 3.3, mortar renderer, item models | B2 | M |
 | **B4a** Tuner + config screens | shared widgets, `ScaledGuiItems`, `PreviewViewer`/`PreviewStand` | B2 | L |
 | **B4b** Station + journal | both screens, outline, design editor | B4a | L |
 | **B5** Overlays and glow | Twinkling, Echoing, glow, glow under packs | B2; icon part B3 | M |
-| **B6a** Voided, no pack | 3.6 | B3, S2 | M |
-| **B6b** Voided under packs | 3.7 | B6a, B5, S3 | M |
+| **B6a** Voided, no pack | 3.6 | B3 | M |
+| **B6b** Voided under packs | 3.7 | B6a, B5 | M |
 | **B7** Compat | JEI, REI, EMI, Jade, WTHIT, Mod Menu, LambDynamicLights; armor-mod pass | B3, B4a | M |
 | **B8** Release `+1.21.1` | full scene comparison on both loaders, release rows | all | S |
 
@@ -245,8 +283,8 @@ exclusions, so every PR builds. S, M, L compare the slices with each other.
 1. **EMI pages.** It has no 26.3 build but does have one here, so a native plugin would be extra to parity.
    Recommendation: yes, in B7. It is small because `ViewerRecipes` already does the work.
 
-Nothing else for now: no effect is planned to be dropped, and if S3 fails the standing rule (ship with it off) applies.
+Nothing else for now: no effect is dropped. S3 works, so Voided keeps its look under shader packs.
 
-**Biggest risks**: (1) Voided under shader packs: Iris may reorder our passes, and has no API to prevent it. (2) Item
-icons: a new hook on everything that draws items, plus the order of see-through layers. (3) Screens: about 9K lines
-rewritten and checked by eye, since client GameTests don't exist here.
+**Biggest risks**: (1) Screens: about 9K lines rewritten and checked by eye, since client GameTests don't exist here.
+(2) Item icons: a new hook on everything that draws items; it works, but only vanilla armor was tried. (3) Voided under
+shader packs: only Complementary was tried, and Iris offers no promise about the order of our first two passes.
