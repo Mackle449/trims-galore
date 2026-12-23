@@ -37,13 +37,13 @@ public record TrimsGaloreTrim(PatternSource pattern, PaletteSource palette, Opti
 	 */
 	public static final Codec<TrimsGaloreTrim> CODEC = RecordCodecBuilder.create(i -> i.group(
 		PatternSource.CODEC.fieldOf("pattern").forGetter(TrimsGaloreTrim::pattern),
-		PaletteSource.CODEC.fieldOf("palette").forGetter(TrimsGaloreTrim::palette),
+		LegacyGemDust.PALETTE.fieldOf("palette").forGetter(t -> Optional.of(t.palette())),
 		TrimStyle.LENIENT.optionalFieldOf("style").forGetter(t -> t.style().map(Either::right)),
 		Codec.BOOL.optionalFieldOf("glow", false).forGetter(TrimsGaloreTrim::glow),
 		StyleParams.CODEC.optionalFieldOf("style_params").forGetter(TrimsGaloreTrim::styleParams)
 	).apply(i, (pattern, palette, style, glow, params) -> {
 		TrimStyleComponent stored = TrimStyleComponent.fromStored(style, glow);
-		return new TrimsGaloreTrim(pattern, palette, stored.style(), stored.glow(), params).sanitized();
+		return LegacyGemDust.trim(pattern, palette, stored.style(), stored.glow(), params).sanitized();
 	}));
 
 	public static final StreamCodec<RegistryFriendlyByteBuf, TrimsGaloreTrim> STREAM_CODEC = StreamCodec.composite(
@@ -100,7 +100,7 @@ public record TrimsGaloreTrim(PatternSource pattern, PaletteSource palette, Opti
 	/**
 	 * Vanilla-style lines: the "Armor Trim:" header, the pattern, then the material. Blend lists the composition
 	 * (as the dust tooltip does) in the largest material's style; Ref names the material whose palette it is, if any;
-	 * Colors is "Custom" plus its swatches; None (special) is "Material: Magma".
+	 * Colors is "Custom" plus its swatches.
 	 */
 	@Override
 	public void addToTooltip(Item.TooltipContext context, Consumer<Component> consumer, TooltipFlag flag, DataComponentHolder components) {
@@ -123,10 +123,6 @@ public record TrimsGaloreTrim(PatternSource pattern, PaletteSource palette, Opti
 					.findFirst().map(h -> (Holder<TrimMaterial>) h));
 				consumer.accept(patternLine(material));
 				material.ifPresent(h -> consumer.accept(CommonComponents.space().append(h.value().description())));
-			}
-			case PaletteSource.None none -> {
-				consumer.accept(patternLine(Optional.empty()));
-				consumer.accept(CommonComponents.space().append(Component.translatable(TrimStyle.specialMaterialKey(style)).withStyle(ChatFormatting.GRAY)));
 			}
 			case PaletteSource.Colors colors -> {
 				consumer.accept(patternLine(Optional.empty()));

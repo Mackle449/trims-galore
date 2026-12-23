@@ -123,7 +123,7 @@ final class VanillaResources implements ResourceManager {
 
 	static LavaAnimation lava(String texture, int frametime) throws IOException {
 		Strip s = strip(texture, frametime);
-		return new LavaAnimation(s.size(), s.size(), s.luma(), s.colors(), s.order(), s.durations());
+		return new LavaAnimation(s.size(), s.size(), s.luma(), s.order(), s.durations());
 	}
 
 	static EchoingAnimation sculk() throws IOException {

@@ -33,7 +33,7 @@ public final class KnowledgeGate {
 	private KnowledgeGate() {
 	}
 
-	/** Level for dust: its style, glow and (no composition) special. */
+	/** Level for dust: its style and glow. */
 	public static int dustLevel(ItemStack dust) {
 		KnowledgeLevels levels = KnowledgeLevels.current();
 		TrimStyleComponent style = dust.get(TrimsGaloreComponents.STYLE.get());
@@ -43,9 +43,6 @@ public final class KnowledgeGate {
 			if (style.glow()) {
 				needed = Math.max(needed, levels.glowLevel());
 			}
-		}
-		if (io.github.mackle449.trimsgalore.trim.TunedDust.isSpecial(dust)) { // incl. a special dust modified at the tuner
-			needed = Math.max(needed, levels.specialLevel());
 		}
 		return needed;
 	}

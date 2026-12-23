@@ -9,10 +9,10 @@ public class SharedGameTests {
 	@GameTestGenerator
 	public static Collection<TestFunction> shared() {
 		return TestFunctions.of(AdvancementGameTests.class, DataLoadGameTests.class, DesignGameTests.class, DustAnyPatternGameTests.class,
-			DynamicLightGameTests.class, GrindstoneGameTests.class, JournalGameTests.class, KnowledgeGameTests.class,
+			DynamicLightGameTests.class, GemDustGameTests.class, GrindstoneGameTests.class, JournalGameTests.class, KnowledgeGameTests.class,
 			LoaderGlueGameTests.class, ModdedPigmentGameTests.class, MortarGameTests.class, PayloadFuzzGameTests.class,
 			PlaytestPacksGameTests.class, SaveCarryOverGameTests.class, ShardTemplateCopyGameTests.class, SmithingGameTests.class,
-			SpecialGameTests.class, StationGameTests.class, StyleGameTests.class, TrimmedLootGameTests.class,
+			StationGameTests.class, StyleGameTests.class, TrimmedLootGameTests.class,
 			TrimsGaloreGameTests.class, TunerGameTests.class);
 	}
 }

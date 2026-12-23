@@ -13,8 +13,8 @@ import java.util.Map;
  * Slime's colors (pure; ported from the workbench {@code slimeColor}, {@code SL_SHAPE}). A texel's phase is
  * {@code fract(bodyY / band - t / period)}; its color is the palette (OKLab between shades) at
  * {@code shape(phase) * 7 * (1 - mix) + own * mix}. With {@code trim_brightness} k above 0 that color's OKLab lightness
- * becomes {@code L * (1 - k) + RB_L[own] * k}, so the trim's own shading shows on any palette (special Slime: the
- * rainbow preset, saw, mix 0, k 1). Time advances one step per tick: {@code period} steps per period ({@link #step}),
+ * becomes {@code L * (1 - k) + RB_L[own] * k}, so the trim's own shading shows on any palette (Slime's gem dust: the
+ * rainbow palette, saw, mix 0, k 1). Time advances one step per tick: {@code period} steps per period ({@link #step}),
  * the cache's frames.
  */
 public final class SlimeShading {
@@ -87,7 +87,7 @@ public final class SlimeShading {
 
 	/**
 	 * The Slime frame: {@code alpha} is the base's ARGB (alpha says which texels are trim), {@code shades} each texel's
-	 * own shade; special trims pass the preset palette and settings. {@code step} is the tick step 0..period-1
+	 * own shade. {@code step} is the tick step 0..period-1
 	 * ({@link #step}).
 	 */
 	public static int[] paint(int[] alpha, int[] shades, int width, int height, TrimPalette palette, StyleEffect.Slime effect, int step) {

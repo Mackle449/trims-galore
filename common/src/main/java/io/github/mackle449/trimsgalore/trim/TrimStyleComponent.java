@@ -6,7 +6,6 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.Optional;
 import java.util.function.Consumer;
-import net.minecraft.ChatFormatting;
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponentHolder;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -17,8 +16,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.TooltipFlag;
 
 /**
- * Value of {@code trimsgalore:style} on dust: its optional style and its glow flag. Dust with this and no
- * {@code trimsgalore:dust} is special dust (it must then have a style), and its tooltip says so.
+ * Value of {@code trimsgalore:style} on dust: its optional style and its glow flag.
  * Serialized as the style's plain id when there is a style and no glow (as it always was), else as
  * {@code {style?, glow?}}; the removed Glowing style's id reads as {@code glow = true} with no style.
  */
@@ -57,10 +55,6 @@ public record TrimStyleComponent(Optional<Holder<TrimStyle>> style, boolean glow
 
 	@Override
 	public void addToTooltip(Item.TooltipContext context, Consumer<Component> consumer, TooltipFlag flag, DataComponentHolder components) {
-		if (style.isPresent() && components.get(TrimsGaloreComponents.DUST.get()) == null
-				&& (components.get(TrimsGaloreComponents.TUNED.get()) == null || components.get(TrimsGaloreComponents.TUNED.get()).palette().isEmpty())) {
-			consumer.accept(Component.translatable(TrimStyle.SPECIAL_KEY).withStyle(ChatFormatting.GRAY));
-		}
 		style.ifPresent(s -> consumer.accept(s.value().tooltipLine()));
 		if (glow) {
 			consumer.accept(TrimStyle.glowLine());

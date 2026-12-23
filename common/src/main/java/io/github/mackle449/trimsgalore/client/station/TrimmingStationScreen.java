@@ -585,7 +585,7 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 	private Optional<TrimPalette> palette() {
 		if (!paletteResolved) {
 			Look l = dust.isEmpty() ? null : look();
-			palette = l != null ? TunerClient.colors(l.palette(), l.style())
+			palette = l != null ? TunerClient.colors(l.palette())
 				: BlendPaletteResolver.resolve(DustComposition.of(material), Optional.empty());
 			paletteResolved = true;
 		}

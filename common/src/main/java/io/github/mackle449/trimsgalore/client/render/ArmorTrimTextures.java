@@ -43,21 +43,18 @@ public final class ArmorTrimTextures {
 	/**
 	 * Picks the texture for a palette source: {@code Ref} goes through {@code refLookup} (the palette's file),
 	 * {@code Colors} through {@code colorsLookup}, {@code Blend} through {@code blendResolver} (for the armor being
-	 * rendered) and then {@code colorsLookup}, {@code None} takes {@code nonePalette} (a special trim's preset palette,
-	 * {@link SpecialPresets}) through {@code colorsLookup}; an empty result uses {@code fallback} (trim_palette).
+	 * rendered) and then {@code colorsLookup}; an empty result uses {@code fallback} (trim_palette).
 	 */
 	public static <T> T select(
 		PaletteSource source,
 		Function<ResourceLocation, T> refLookup,
 		Function<TrimPalette, Optional<T>> colorsLookup,
 		Function<DustComposition, Optional<TrimPalette>> blendResolver,
-		Optional<TrimPalette> nonePalette,
 		Supplier<T> fallback
 	) {
 		return switch (source) {
 			case PaletteSource.Ref ref -> refLookup.apply(ref.paletteId());
 			case PaletteSource.Colors colors -> colorsLookup.apply(colors.palette()).orElseGet(fallback);
-			case PaletteSource.None none -> nonePalette.flatMap(colorsLookup).orElseGet(fallback);
 			case PaletteSource.Blend blend -> blendResolver.apply(blend.composition()).flatMap(colorsLookup).orElseGet(fallback);
 		};
 	}

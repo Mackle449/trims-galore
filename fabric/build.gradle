@@ -48,7 +48,7 @@ fabricApi {
 sourceSets.gametest {
 	java {
 		srcDir rootProject.file('common/src/gametest/java')
-		exclude '**/*ClientGameTest*.java', '**/GpuReadback.java'
+		exclude '**/*ClientGameTest*.java', '**/GpuReadback.java', '**/GemLook.java'
 	}
 	resources.srcDir rootProject.file('common/src/gametest/resources')
 }

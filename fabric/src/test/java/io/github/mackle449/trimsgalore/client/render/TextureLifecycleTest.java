@@ -7,7 +7,6 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.mackle449.trimsgalore.trim.Cells;
-import io.github.mackle449.trimsgalore.trim.PaletteSource;
 import io.github.mackle449.trimsgalore.trim.StyleEffect;
 import io.github.mackle449.trimsgalore.trim.StyleParams;
 import io.github.mackle449.trimsgalore.trim.TrimPalette;
@@ -61,7 +60,7 @@ class TextureLifecycleTest {
 		TrimStyleScenarios scenariosSource = new TrimStyleScenarios();
 		for (int step = 0; step < 400; step++) {
 			now[0] = step * LruCache.RETRY_NANOS / 20; // 20 retry periods
-			assertTrue(cache.getOrBuild(resources, new CustomTrimTextureCache.SlimeKey(gone, SpecialPresets.RAINBOW8,
+			assertTrue(cache.getOrBuild(resources, new CustomTrimTextureCache.SlimeKey(gone, GemLooks.palette("slime"),
 				new StyleEffect.Slime(), step % 40, CustomTrimTextureCache.Kind.TRIM)).isEmpty());
 			assertTrue(cache.getOrBuild(resources, new CustomTrimTextureCache.LavaKey(gone, scenariosSource.gold,
 				io.github.mackle449.trimsgalore.client.render.lava.LavaShading.Range.FULL, scenariosSource.flow, step)).isEmpty());
@@ -79,9 +78,9 @@ class TextureLifecycleTest {
 		PulsePalettes.clear();
 		StyleEffect.Pulsing slide = new StyleEffect.Pulsing(40, 7f);
 		StyleEffect.Pulsing loop = new StyleEffect.Pulsing(33, 5f, true, false);
-		StyleEffect.Pulsing special = SpecialPresets.specialPulsing(new StyleEffect.Pulsing(40, 7f));
+		StyleEffect.Pulsing special = GemLooks.apply("pulsing", new StyleEffect.Pulsing(40, 7f));
 		for (StyleEffect.Pulsing effect : new StyleEffect.Pulsing[] {slide, loop, special}) {
-			TrimPalette palette = effect == special ? SpecialPresets.SPECIAL_PULSING : source.gold;
+			TrimPalette palette = effect == special ? GemLooks.palette("pulsing") : source.gold;
 			for (int i = 0; i < 4000; i++) {
 				double t = i * 0.173 + (i % 3 == 0 ? 100_000 : 0);
 				assertEquals(LegacyTrimFrames.pulsePalette(effect, palette, t, source.rainbow),
@@ -90,12 +89,12 @@ class TextureLifecycleTest {
 		}
 		long computed = PulsePalettes.computed();
 		for (int frame = 0; frame < 640 * 6; frame++) { // special Pulsing's whole loop, three frames per half tick, six wearers
-			PulsePalettes.at(special, SpecialPresets.SPECIAL_PULSING, (frame % 640) * 0.5, () -> source.rainbow);
+			PulsePalettes.at(special, GemLooks.palette("pulsing"), (frame % 640) * 0.5, () -> source.rainbow);
 		}
 		assertTrue(PulsePalettes.computed() - computed <= 640, "at most one computation per step of a loop");
 		computed = PulsePalettes.computed();
 		for (int frame = 0; frame < 640; frame++) {
-			PulsePalettes.at(special, SpecialPresets.SPECIAL_PULSING, frame * 0.5, () -> source.rainbow);
+			PulsePalettes.at(special, GemLooks.palette("pulsing"), frame * 0.5, () -> source.rainbow);
 		}
 		assertEquals(computed, PulsePalettes.computed(), "a repeated loop computes nothing");
 		assertTrue(PulsePalettes.size() <= PulsePalettes.MAX_ENTRIES);
@@ -104,51 +103,45 @@ class TextureLifecycleTest {
 	@Test
 	void effectiveEffectsAreRememberedAndUnchanged() {
 		assertEquals(LegacyTrimFrames.specialPulsing(new StyleEffect.Pulsing(40, 5f)),
-			SpecialPresets.specialPulsing(new StyleEffect.Pulsing(40, 5f)));
+			GemLooks.apply("pulsing", new StyleEffect.Pulsing(40, 5f)));
 		StyleParams params = new StyleParams(Map.of("period_ticks", new StyleParams.Value.Num(90)));
 		StyleSettings.clearCache();
 		for (StyleEffect own : new StyleEffect[] {new StyleEffect.Pulsing(40, 7f), new StyleEffect.Slime(), new StyleEffect.Twinkling(),
 			new StyleEffect.Magmatic(), new StyleEffect.EndPortal()}) {
-			var style = TrimStyles.holder(own, true);
+			var style = TrimStyles.holder(own);
 			for (Optional<StyleParams> p : List.<Optional<StyleParams>>of(Optional.empty(), Optional.of(params))) {
-				StyleEffect plain = StyleSettings.effect(new PaletteSource.Colors(SpecialPresets.OPAL), Optional.of(style), p).orElseThrow();
-				StyleEffect special = StyleSettings.effect(new PaletteSource.None(), Optional.of(style), p).orElseThrow();
-				assertEquals(StyleSettings.apply(own, p), plain);
-				assertEquals(StyleSettings.apply(SpecialPresets.presetSettings(own), p), special);
-				assertSame(plain, StyleSettings.effect(new PaletteSource.Colors(SpecialPresets.OPAL), Optional.of(style), p).orElseThrow());
-				assertSame(special, StyleSettings.effect(new PaletteSource.None(), Optional.of(style), p).orElseThrow());
-				assertSame(plain, StyleSettings.effect(Optional.of(style), p).orElseThrow());
+				StyleEffect effect = StyleSettings.effect(Optional.of(style), p).orElseThrow();
+				assertEquals(StyleSettings.apply(own, p), effect);
+				assertSame(effect, StyleSettings.effect(Optional.of(style), p).orElseThrow());
 			}
 		}
-		var pulsing = TrimStyles.holder(new StyleEffect.Pulsing(40, 7f), true);
-		StyleEffect before = StyleSettings.effect(new PaletteSource.None(), Optional.of(pulsing), Optional.empty()).orElseThrow();
+		var pulsing = TrimStyles.holder(new StyleEffect.Pulsing(40, 7f));
+		StyleEffect before = StyleSettings.effect(Optional.of(pulsing), Optional.of(params)).orElseThrow();
 		for (int i = 0; i < StyleSettings.MAX_PLANS * 2; i++) { // new params instances, as new components bring
 			StyleSettings.effect(Optional.of(pulsing),
 				Optional.of(new StyleParams(Map.of("period_ticks", new StyleParams.Value.Num(i + 4)))));
 		}
-		assertNotSame(before, StyleSettings.effect(new PaletteSource.None(), Optional.of(pulsing), Optional.empty()).orElseThrow(),
-			"the memo is bounded");
+		assertNotSame(before, StyleSettings.effect(Optional.of(pulsing), Optional.of(params)).orElseThrow(), "the memo is bounded");
 		StyleSettings.clearCache();
 	}
 
 	@Test
 	void pulsingTrimsAskForOneStreamAndOthersForThePlainKey() {
 		ResourceLocation base = ResourceLocation.withDefaultNamespace("trims/models/armor/sentry");
-		PaletteSource colors = new PaletteSource.Colors(SpecialPresets.OPAL);
 		try {
 			StyleRenderer.overrideClock(3.0);
-			var pulsing = Optional.of(TrimStyles.holder(new StyleEffect.Pulsing(40, 7f), false));
-			var first = (CustomTrimTextureCache.PulseKey) StyleRenderer.paletteKey(base, pulsing, Optional.empty(), colors,
-				SpecialPresets.OPAL, CustomTrimTextureCache.Kind.TRIM);
-			assertEquals(StyleRenderer.pulsedPalette(pulsing, colors, SpecialPresets.OPAL), first.palette());
+			var pulsing = Optional.of(TrimStyles.holder(new StyleEffect.Pulsing(40, 7f)));
+			var first = (CustomTrimTextureCache.PulseKey) StyleRenderer.paletteKey(base, pulsing, Optional.empty(),
+				GemLooks.palette("twinkling"), CustomTrimTextureCache.Kind.TRIM);
+			assertEquals(StyleRenderer.shiftedPalette(pulsing, GemLooks.palette("twinkling")), first.palette());
 			StyleRenderer.overrideClock(13.0);
-			var later = (CustomTrimTextureCache.PulseKey) StyleRenderer.paletteKey(base, pulsing, Optional.empty(), colors,
-				SpecialPresets.OPAL, CustomTrimTextureCache.Kind.TRIM);
+			var later = (CustomTrimTextureCache.PulseKey) StyleRenderer.paletteKey(base, pulsing, Optional.empty(),
+				GemLooks.palette("twinkling"), CustomTrimTextureCache.Kind.TRIM);
 			assertTrue(!first.palette().equals(later.palette()));
 			assertEquals(first.stream(), later.stream());
-			var plain = StyleRenderer.paletteKey(base, Optional.empty(), Optional.empty(), colors, SpecialPresets.OPAL,
+			var plain = StyleRenderer.paletteKey(base, Optional.empty(), Optional.empty(), GemLooks.palette("twinkling"),
 				CustomTrimTextureCache.Kind.TRIM);
-			assertEquals(new CustomTrimTextureCache.Key(base, SpecialPresets.OPAL), plain);
+			assertEquals(new CustomTrimTextureCache.Key(base, GemLooks.palette("twinkling")), plain);
 		} finally {
 			StyleRenderer.overrideClock(null);
 		}

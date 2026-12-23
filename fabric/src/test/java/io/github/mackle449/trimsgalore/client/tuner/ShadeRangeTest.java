@@ -49,16 +49,14 @@ class ShadeRangeTest {
 	}
 
 	@Test
-	void invertedMagmaticPairSurvivesCodecAndPresets() throws IOException {
+	void invertedMagmaticPairSurvivesCodecAndParams() throws IOException {
 		Map<String, StyleParamSpec> specs = shipped("magmatic");
 		for (int[] pair : new int[][] {{7, 1}, {7, 0}, {6, 7}, {1, 0}}) {
 			StyleEffect.Magmatic inverted = new StyleEffect.Magmatic(StyleEffect.Magmatic.Source.FLOW, 1f, pair[0], pair[1]);
 			JsonElement json = StyleEffect.Magmatic.CODEC.codec().encodeStart(JsonOps.INSTANCE, inverted).getOrThrow();
 			assertEquals(inverted, StyleEffect.Magmatic.CODEC.codec().parse(JsonOps.INSTANCE, json).getOrThrow());
 
-			Map<String, Value> params = TunerPresets.params(inverted, specs);
-			assertEquals(new Value.Num(pair[0]), params.get("lightest_shade"));
-			assertEquals(new Value.Num(pair[1]), params.get("darkest_shade"));
+			Map<String, Value> params = Map.of("lightest_shade", new Value.Num(pair[0]), "darkest_shade", new Value.Num(pair[1]));
 			StyleEffect.Magmatic applied = (StyleEffect.Magmatic) StyleSettings.apply(new StyleEffect.Magmatic(),
 				StyleParams.sanitize(Optional.of(new StyleParams(params)), specs));
 			assertEquals(inverted, applied);

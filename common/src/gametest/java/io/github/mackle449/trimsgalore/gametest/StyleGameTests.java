@@ -406,12 +406,10 @@ public class StyleGameTests {
 		// Styled dust: style kept.
 		ItemStack styled = glowCraft(helper, sac, ItemStack.EMPTY, goldDust(pulsing));
 		helper.assertTrue(glows(styled) && styled.get(TrimsGaloreComponents.STYLE.get()).style().get().is(key("pulsing")), "styled glow " + styled);
-		// Special (tuned preset) dust: stays special, style and glow both set.
-		ItemStack special = new ItemStack(TrimsGaloreItems.TRIMMING_DUST.get());
-		special.set(TrimsGaloreComponents.STYLE.get(), new TrimStyleComponent(style(helper, "magmatic")));
-		ItemStack lit = glowCraft(helper, special, sac);
-		helper.assertTrue(glows(lit) && lit.get(TrimsGaloreComponents.DUST.get()) == null
-			&& lit.get(TrimsGaloreComponents.STYLE.get()).style().get().is(key("magmatic")), "special glow " + lit);
+		// A sac in the gem recipe lights the gem dust.
+		ItemStack lit = glowCraft(helper, new ItemStack(Items.MAGMA_CREAM), new ItemStack(TrimsGaloreItems.STYLISH_GEM.get()), sac);
+		helper.assertTrue(glows(lit) && lit.has(TrimsGaloreComponents.TUNED.get()) && lit.get(TrimsGaloreComponents.DUST.get()) == null
+			&& lit.get(TrimsGaloreComponents.STYLE.get()).style().get().is(key("magmatic")), "gem glow " + lit);
 		helper.succeed();
 	}
 

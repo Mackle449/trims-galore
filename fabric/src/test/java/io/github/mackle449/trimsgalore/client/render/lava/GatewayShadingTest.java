@@ -17,8 +17,7 @@ class GatewayShadingTest {
 
 	/** 2x2 portal-ish frame pair: luminance 0..3 stretches to v = 0, 1/3, 2/3, 1. */
 	private static LavaAnimation portal() {
-		int[][] colors = {{0xFF200040, 0xFF400080, 0xFF6000C0, 0xFF8000FF}, {0xFF200040, 0xFF400080, 0xFF6000C0, 0xFF8000FF}};
-		return new LavaAnimation(2, 2, new float[][] {{0, 1, 2, 3}, {0, 1, 2, 3}}, colors, new int[] {0, 1}, new int[] {4, 4});
+		return new LavaAnimation(2, 2, new float[][] {{0, 1, 2, 3}, {0, 1, 2, 3}}, new int[] {0, 1}, new int[] {4, 4});
 	}
 
 	@Test
@@ -60,7 +59,7 @@ class GatewayShadingTest {
 	@Test
 	void framesCrossFadeInQuarterSubStepsLikeTheWorkbenchPortalAt() {
 		// portalAt (smooth on): fr = floor((ft - f0) * 4) / 4, v = src[f] * (1 - fr) + src[f + 1] * fr, 1 tick per frame.
-		LavaAnimation a = new LavaAnimation(2, 2, new float[][] {{0, 1, 2, 3}, {3, 2, 1, 0}}, null, new int[] {0, 1}, new int[] {1, 1});
+		LavaAnimation a = new LavaAnimation(2, 2, new float[][] {{0, 1, 2, 3}, {3, 2, 1, 0}}, new int[] {0, 1}, new int[] {1, 1});
 		for (double t : new double[] {0, 0.3, 0.5, 0.99, 1.25, 1.8}) {
 			int f0 = (int) Math.floor(t);
 			double fr = Math.floor((t - f0) * 4) / 4;
@@ -76,7 +75,6 @@ class GatewayShadingTest {
 	@Test
 	void gatewayEffectGlowsAtBlockLightEleven() {
 		StyleEffect.AnimatedTexture gateway = new StyleEffect.AnimatedTexture(ResourceLocation.withDefaultNamespace("block/nether_portal"), 1f, 11);
-		assertTrue(gateway.supportsSpecial());
 		StyleRenderer.Look look = StyleRenderer.designedLook(gateway);
 		assertTrue(look.animated());
 		assertEquals(11, look.lightEmission());

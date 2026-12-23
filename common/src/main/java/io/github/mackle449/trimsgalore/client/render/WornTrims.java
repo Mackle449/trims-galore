@@ -72,23 +72,23 @@ public final class WornTrims {
 		CustomTrimTextureCache cache = CustomTrimTextures.cache();
 		ResourceLocation base = ArmorTrimTextures.baseTexture(trim, leggings);
 		Optional<Holder<ArmorMaterial>> on = Optional.of(armor);
-		// Styles and designs read every palette kind as colors; a special trim's is its preset palette (SpecialPresets).
+		// Styles and designs read every palette kind as colors.
 		Optional<TrimPalette> colors = trim.style().isPresent() || trim.pattern() instanceof PatternSource.Design
 			? TrimOverlays.palette(trim, on) : Optional.empty();
 		// Slime: the trim texture recolored by the scrolling gradient.
 		Optional<CustomTrimTextureCache.Entry> styled = SlimeTrims
-			.key(base, trim.palette(), trim.style(), trim.params(), colors, CustomTrimTextureCache.Kind.TRIM)
+			.key(base, trim.style(), trim.params(), colors, CustomTrimTextureCache.Kind.TRIM)
 			.flatMap(key -> cache.getOrBuild(resources, key));
 		// Magmatic / gateway: the trim texture is this frame's recolor (palette-specific); else as below.
 		if (styled.isEmpty()) {
-			styled = LavaTrims.animated(trim.palette(), trim.style(), trim.params()).flatMap(effect -> colors
+			styled = LavaTrims.animated(trim.style(), trim.params()).flatMap(effect -> colors
 				.flatMap(palette -> LavaTrims.key(base, palette, LavaTrims.range(effect), effect))
 				.flatMap(key -> cache.getOrBuild(resources, key)));
 		}
 		// Pulsing: the palette read as colors (a Ref too), slid toward its darkest color for now.
 		if (styled.isEmpty() && StyleRenderer.isPulsing(trim.style())) {
 			styled = colors
-				.map(palette -> StyleRenderer.paletteKey(base, trim.style(), trim.params(), trim.palette(), palette,
+				.map(palette -> StyleRenderer.paletteKey(base, trim.style(), trim.params(), palette,
 					CustomTrimTextureCache.Kind.TRIM))
 				.flatMap(key -> cache.getOrBuild(resources, key));
 		}
@@ -108,7 +108,6 @@ public final class WornTrims {
 				.orElseGet(() -> TrimAtlas.png(base)),
 			custom -> cache.getOrBuild(resources, base, custom).map(CustomTrimTextureCache.Entry::textureLocation),
 			composition -> BlendPaletteResolver.resolve(composition, on),
-			SpecialPresets.palette(trim.palette(), trim.style()),
 			// The vanilla texture as it is: already in the gray key palette.
 			() -> TrimAtlas.png(base));
 	}

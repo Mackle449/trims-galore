@@ -318,7 +318,7 @@ public class DesignGameTests {
 		var ops = access.createSerializationContext(NbtOps.INSTANCE);
 		Holder<TrimPattern> bolt = access.lookupOrThrow(Registries.TRIM_PATTERN).getOrThrow(TrimPatterns.BOLT);
 		// What every save before designs holds: pattern is a bare id string.
-		Tag old = TrimsGaloreTrim.CODEC.encodeStart(ops, new TrimsGaloreTrim(bolt, new PaletteSource.None(), Optional.empty())).getOrThrow();
+		Tag old = TrimsGaloreTrim.CODEC.encodeStart(ops, new TrimsGaloreTrim(bolt, new PaletteSource.Ref(net.minecraft.resources.ResourceLocation.withDefaultNamespace("trim_base")), Optional.empty())).getOrThrow();
 		helper.assertTrue(old instanceof net.minecraft.nbt.CompoundTag c && c.get("pattern") instanceof net.minecraft.nbt.StringTag,
 			"vanilla pattern should still be written as a bare id: " + old);
 		TrimsGaloreTrim decoded = TrimsGaloreTrim.CODEC.parse(ops, old).getOrThrow();

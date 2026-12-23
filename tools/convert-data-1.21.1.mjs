@@ -48,6 +48,10 @@ function json(path, data) {
 	} else if (p.includes('/loot_table/')) {
 		return functions(data);
 	} else if (p.includes('/advancement/')) {
+		// 1.21.1 reads item_name as a JSON string.
+		const components = data.display?.icon?.components;
+		const name = components?.['minecraft:item_name'];
+		if (name && typeof name !== 'string') components['minecraft:item_name'] = JSON.stringify(name);
 		const background = data.display?.background;
 		if (background && !background.endsWith('.png')) {
 			const [namespace, texture] = background.split(':');
@@ -93,7 +97,7 @@ function rewrite(line, key, change) {
 	return line;
 }
 
-const snbtTextToJson = (snbt) => snbt.replace(/([{,])(text|color):/g, '$1"$2":');
+const snbtTextToJson = (snbt) => snbt.replace(/([{,])(text|color|translate):/g, '$1"$2":');
 
 function command(line) {
 	if (line.startsWith('#')) return line;
@@ -109,6 +113,10 @@ function command(line) {
 		}
 		return `ArmorItems:[${['feet', 'legs', 'chest', 'head'].map((s) => slots[s] ?? '{}').join(',')}]`;
 	});
+	// 1.21.1 lists hold one number type: a list with any double is all doubles.
+	line = line.replace(/\[(-?[\d.]+d?(?:,-?[\d.]+d?)+)\]/g, (list, inner) => /d/.test(inner)
+		? `[${inner.split(',').map((n) => n.endsWith('d') ? n : `${n}d`).join(',')}]` : list);
+	line = rewrite(line, '"minecraft:item_name":', (name) => `"minecraft:item_name":${quoted(snbtTextToJson(name))}`);
 	// Sign lines and display text are JSON strings on 1.21.1.
 	line = rewrite(line, 'messages:', (list) => list.startsWith("['") ? `messages:${list}`
 		: `messages:[${JSON.parse(list).map((s) => quoted(JSON.stringify(s))).join(',')}]`);

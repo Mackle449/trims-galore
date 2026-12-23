@@ -2,7 +2,16 @@
 	"additive": {
 		"item": "minecraft:nether_star"
 	},
-	"special": true,
+	"gem_dust": {
+		"palette": ["#AC58E7", "#A34AE4", "#983CE0", "#8B2DDB", "#7C1FD6", "#6B11CE", "#5405C0", "#3F00AD"],
+		"params": {
+			"darkest_shade": 7,
+			"light": 11,
+			"lightest_shade": 0,
+			"smoothing": 1,
+			"speed": 1
+		}
+	},
 	"effect": {
 		"type": "trimsgalore:animated_texture",
 		"source": "minecraft:block/nether_portal",

@@ -62,14 +62,22 @@ class JournalTest {
 
 	@Test
 	void entriesRoundTripOnDiskAndWire() {
-		JournalEntry special = new JournalEntry("Plain", new PaletteSource.None(), Optional.of(TrimsGalore.id("magmatic")), false, List.of(), Optional.empty());
-		for (JournalEntry entry : List.of(blend("Gold", DustComposition.TOTAL), blend("Mix", 280), colors("Tuned"), mortar("Mortar made"), special)) {
+		for (JournalEntry entry : List.of(blend("Gold", DustComposition.TOTAL), blend("Mix", 280), colors("Tuned"), mortar("Mortar made"))) {
 			var json = JournalEntry.CODEC.encodeStart(JsonOps.INSTANCE, entry).getOrThrow();
 			assertEquals(entry, JournalEntry.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow());
 			ByteBuf buf = buf();
 			JournalEntry.STREAM_CODEC.encode(buf, entry);
 			assertEquals(entry, JournalEntry.STREAM_CODEC.decode(buf));
 		}
+	}
+
+	@Test
+	void anOldEmptyPaletteEntryNeverFailsToLoad() {
+		// without the registry to hand (and for a style without gem_dust) it keeps its style and turns gray
+		var json = com.google.gson.JsonParser.parseString("{\"name\":\"Old\",\"palette\":{\"type\":\"none\"},\"style\":\"trimsgalore:magmatic\"}");
+		JournalEntry old = JournalEntry.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow();
+		assertEquals(Optional.of(TrimsGalore.id("magmatic")), old.style());
+		assertEquals(0xFFE0E0E0, ((PaletteSource.Colors) old.palette()).palette().color(0));
 	}
 
 	@Test
@@ -103,8 +111,6 @@ class JournalTest {
 		assertFalse(JournalEntry.check(blend("x".repeat(32), 840)).isError(), "32 characters");
 		JournalEntry ref = new JournalEntry("Ref", new PaletteSource.Ref(ResourceLocation.withDefaultNamespace("trim/gold")), Optional.empty(), false, List.of(), Optional.empty());
 		assertTrue(JournalEntry.check(ref).isError(), "palette reference");
-		JournalEntry noStyle = new JournalEntry("None", new PaletteSource.None(), Optional.empty(), false, List.of(), Optional.empty());
-		assertTrue(JournalEntry.check(noStyle).isError(), "special without a style");
 		List<ResourceLocation> nine = new ArrayList<>();
 		for (int i = 0; i < 9; i++) {
 			nine.add(ResourceLocation.withDefaultNamespace("gold_ingot"));

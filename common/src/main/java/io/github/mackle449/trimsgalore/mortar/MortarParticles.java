@@ -22,7 +22,7 @@ import net.minecraft.world.item.armortrim.TrimMaterial;
  * The particles one grind step throws for one bowl item (user 2026-11-24): trim materials keep their item particle
  * (the texture is right); dust shows its own colors as vanilla dust particles. Colored dust: a random material by
  * weight, then a random one of that pigment's middle shades (2..5, the server has no palette PNGs; see
- * {@link PigmentTable}), fading to a second pick. Special dust (no composition): a fixed color pair per style id (a
+ * {@link PigmentTable}), fading to a second pick. Tuned dust (no composition): a fixed color pair per style id (a
  * sensible look of that style; unknown styles are white-gold), also fading.
  */
 public final class MortarParticles {
@@ -30,8 +30,8 @@ public final class MortarParticles {
 	private static final int FIRST_SHADE = 2;
 	private static final int LAST_SHADE = 5;
 	private static final int FALLBACK = 0xFFE8D8A0;
-	/** Special style id path -> {from, to}. */
-	private static final Map<String, int[]> SPECIAL = Map.of(
+	/** Style id path -> {from, to}. */
+	private static final Map<String, int[]> BY_STYLE = Map.of(
 		"echoing", new int[] {0x29DFEB, 0x0C5B63},
 		"gateway", new int[] {0xC07CFF, 0x5B1FA8},
 		"magmatic", new int[] {0xFFB43C, 0xD8430C},
@@ -63,7 +63,7 @@ public final class MortarParticles {
 		}
 		var style = stack.get(io.github.mackle449.trimsgalore.trim.TrimsGaloreComponents.STYLE.get());
 		Optional<ResourceLocation> id = style == null ? Optional.empty() : style.style().flatMap(h -> h.unwrapKey().map(ResourceKey::location));
-		int[] pair = id.map(i -> SPECIAL.get(i.getPath())).orElse(new int[] {FALLBACK & 0xFFFFFF, 0xFFFFFF});
+		int[] pair = id.map(i -> BY_STYLE.get(i.getPath())).orElse(new int[] {FALLBACK & 0xFFFFFF, 0xFFFFFF});
 		if (pair == null) {
 			pair = new int[] {FALLBACK & 0xFFFFFF, 0xFFFFFF};
 		}

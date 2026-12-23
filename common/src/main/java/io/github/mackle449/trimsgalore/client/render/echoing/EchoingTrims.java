@@ -76,7 +76,7 @@ public final class EchoingTrims {
 		return BLOOMS;
 	}
 
-	/** The effective Echoing effect of a trim (effect, special preset, params; {@link StyleSettings}), if it is one. */
+	/** The effective Echoing effect of a trim (effect, params; {@link StyleSettings}), if it is one. */
 	public static Optional<StyleEffect.Echoing> echoing(ResolvedTrim trim) {
 		return StyleSettings.effect(trim).filter(StyleEffect.Echoing.class::isInstance).map(StyleEffect.Echoing.class::cast);
 	}
@@ -110,7 +110,7 @@ public final class EchoingTrims {
 
 	/**
 	 * The key of an Echoing trim's frame over {@code base}, or empty if the trim is not Echoing or can't draw.
-	 * {@code colors} is the palette read as colors (a special trim's preset palette: the sculk's own colors).
+	 * {@code colors} is the palette read as colors.
 	 */
 	public static Optional<CustomTrimTextureCache.EchoKey> key(Identifier base, Optional<Holder<TrimStyle>> style,
 		Optional<TrimPalette> colors, boolean glow) {

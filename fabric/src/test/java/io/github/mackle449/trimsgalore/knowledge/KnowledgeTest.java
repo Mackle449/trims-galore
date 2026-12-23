@@ -56,24 +56,12 @@ class KnowledgeTest {
 	}
 
 	@Test
-	void legacyUncoloredLevelReadsAsSpecialAndIsWrittenAsSpecial() {
-		KnowledgeLevels old = KnowledgeLevels.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString("{\"uncolored\":4}")).getOrThrow();
-		assertEquals(4, old.specialLevel());
-		var json = KnowledgeLevels.CODEC.encodeStart(JsonOps.INSTANCE, old).getOrThrow().getAsJsonObject();
-		assertEquals(4, json.get("special").getAsInt());
-		assertFalse(json.has("uncolored"));
-		// The new name wins when both are present.
-		assertEquals(5, KnowledgeLevels.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString("{\"special\":5,\"uncolored\":4}")).getOrThrow().specialLevel());
-	}
-
-	@Test
 	void missingLevelEntriesAreZeroAndPacksOverlay() {
 		KnowledgeLevels base = KnowledgeLevels.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString(
 			"{\"styles\":6,\"glow\":2,\"features\":{\"trimsgalore:trimming_station\":11}}")).getOrThrow();
 		assertEquals(6, base.styleLevel());
 		assertEquals(0, KnowledgeLevels.EMPTY.styleLevel());
 		assertEquals(2, base.glowLevel());
-		assertEquals(0, base.specialLevel());
 		assertEquals(11, base.feature(TrimsGalore.id("trimming_station")));
 		assertEquals(0, KnowledgeLevels.EMPTY.feature(TrimsGalore.id("trimming_station")));
 		KnowledgeLevels pack = KnowledgeLevels.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString("{\"styles\":1}")).getOrThrow();

@@ -1,8 +1,12 @@
 package io.github.mackle449.trimsgalore.journal;
 
+import com.mojang.datafixers.util.Pair;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
+import com.mojang.serialization.Decoder;
+import com.mojang.serialization.DynamicOps;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import io.github.mackle449.trimsgalore.trim.LegacyGemDust;
 import io.github.mackle449.trimsgalore.trim.PaletteSource;
 import io.github.mackle449.trimsgalore.trim.StyleParams;
 import io.github.mackle449.trimsgalore.trim.TrimDesign;
@@ -18,8 +22,7 @@ import net.minecraft.resources.ResourceLocation;
  * One saved dust: its look and a name. Registry-free (styles and mortar parts are plain ids), so the codecs are pure.
  *
  * @param name     {@link TrimDesign#cleanName} form, 1 to {@link TrimDesign#MAX_NAME_LENGTH} characters
- * @param palette  {@code Blend} (a mortar or material dust), {@code Colors} (a tuned palette) or {@code None}
- *                 (special: the style supplies the colors, so a style is required); never {@code Ref}
+ * @param palette  {@code Blend} (a mortar or material dust) or {@code Colors} (a tuned palette); never {@code Ref}
  * @param style    the style's registry id, if any
  * @param parts    the mortar parts (item ids, at most {@link #MAX_PARTS}) when known, for the crafting tree; else empty
  * @param additive the additive item that styled it, when known
@@ -42,15 +45,21 @@ public record JournalEntry(String name, PaletteSource palette, Optional<Resource
 
 	private static final Codec<JournalEntry> RAW = RecordCodecBuilder.create(i -> i.group(
 		Codec.STRING.fieldOf("name").forGetter(JournalEntry::name),
-		PaletteSource.CODEC.fieldOf("palette").forGetter(JournalEntry::palette),
+		LegacyGemDust.PALETTE.fieldOf("palette").forGetter(e -> Optional.of(e.palette())),
 		ResourceLocation.CODEC.optionalFieldOf("style").forGetter(JournalEntry::style),
 		Codec.BOOL.optionalFieldOf("glow", false).forGetter(JournalEntry::glow),
 		ResourceLocation.CODEC.listOf().optionalFieldOf("parts", List.of()).forGetter(JournalEntry::parts),
 		ResourceLocation.CODEC.optionalFieldOf("additive").forGetter(JournalEntry::additive),
 		StyleParams.CODEC.optionalFieldOf("params").forGetter(JournalEntry::params)
-	).apply(i, JournalEntry::new));
+	).apply(i, (name, palette, style, glow, parts, additive, params) ->
+		new JournalEntry(name, palette.orElse(null), style, glow, parts, additive, params))); // null only until converted below
 
-	public static final Codec<JournalEntry> CODEC = RAW.validate(JournalEntry::check);
+	public static final Codec<JournalEntry> CODEC = Codec.of(RAW, new Decoder<JournalEntry>() {
+		@Override
+		public <T> DataResult<Pair<JournalEntry, T>> decode(DynamicOps<T> ops, T input) {
+			return RAW.decode(ops, input).map(p -> p.mapFirst(e -> e.palette() == null ? LegacyGemDust.entry(ops, e) : e));
+		}
+	}).validate(JournalEntry::check);
 
 	private static final StreamCodec<ByteBuf, String> NAME_STREAM = ByteBufCodecs.stringUtf8(TrimDesign.MAX_NAME_LENGTH);
 	private static final StreamCodec<ByteBuf, Optional<ResourceLocation>> ID_STREAM = ByteBufCodecs.optional(ResourceLocation.STREAM_CODEC);
@@ -85,9 +94,6 @@ public record JournalEntry(String name, PaletteSource palette, Optional<Resource
 		if (entry.palette instanceof PaletteSource.Ref) {
 			return DataResult.error(() -> "A journal entry holds a blend or colors, not a palette reference");
 		}
-		if (entry.palette instanceof PaletteSource.None && entry.style.isEmpty()) {
-			return DataResult.error(() -> "A special journal entry needs a style");
-		}
 		if (entry.parts.size() > MAX_PARTS) {
 			return DataResult.error(() -> "A journal entry has at most " + MAX_PARTS + " mortar parts");
 		}
@@ -105,11 +111,6 @@ public record JournalEntry(String name, PaletteSource palette, Optional<Resource
 
 	public JournalEntry withParams(Optional<StyleParams> newParams) {
 		return new JournalEntry(name, palette, style, glow, parts, additive, newParams);
-	}
-
-	/** Special dust: no palette, a style supplies the colors. */
-	public boolean special() {
-		return palette instanceof PaletteSource.None;
 	}
 
 	public boolean hasParts() {

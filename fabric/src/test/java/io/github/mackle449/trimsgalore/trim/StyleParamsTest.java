@@ -48,7 +48,7 @@ class StyleParamsTest {
 		SharedConstants.tryDetectVersion();
 		Bootstrap.bootStrap();
 		MappedRegistry<TrimStyle> registry = new MappedRegistry<>(TrimStyle.KEY, Lifecycle.stable());
-		TrimStyle style = new TrimStyle(Ingredient.of(Items.SLIME_BALL), new StyleEffect.Slime(), Component.literal("Slime"), true, shippedParams("slime"));
+		TrimStyle style = new TrimStyle(Ingredient.of(Items.SLIME_BALL), new StyleEffect.Slime(), Component.literal("Slime"), java.util.Optional.empty(), shippedParams("slime"));
 		Registry.register(registry, SLIME_ID, style);
 		registry.freeze();
 		access = new RegistryAccess.ImmutableRegistryAccess(List.of(registry));

@@ -150,7 +150,7 @@ public class DustTunerMenu extends AbstractContainerMenu {
 		}
 	}
 
-	/** What the dust slot takes: any trimming dust (mortar, tuned or special). */
+	/** What the dust slot takes: any trimming dust (mortar or tuned). */
 	public static boolean isDust(ItemStack stack) {
 		return stack.is(TrimsGaloreItems.TRIMMING_DUST.get());
 	}

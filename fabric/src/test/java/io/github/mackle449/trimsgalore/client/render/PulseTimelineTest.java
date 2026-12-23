@@ -76,7 +76,7 @@ class PulseTimelineTest {
 
 	@Test
 	void timelineMatchesTheWorkbench() throws IOException {
-		RainbowPulse pulse = new RainbowPulse(SpecialPresets.MATERIALS, SpecialPresetsTest.vanillaMaterials());
+		RainbowPulse pulse = new RainbowPulse(RainbowPulse.MATERIALS, GemLooks.vanillaMaterials());
 		JsonObject fixtures;
 		try (InputStream in = PulseTimelineTest.class.getResourceAsStream("/pulse/workbench_timeline.json")) {
 			fixtures = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject();

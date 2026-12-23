@@ -47,7 +47,7 @@ public final class LavaAnimations {
 		Optional<LavaAnimation> known = LOADED.get(source);
 		if (known == null) {
 			known = read(Minecraft.getInstance().getResourceManager(), source)
-				.map(f -> new LavaAnimation(f.width(), f.height(), f.luma(), f.colors(), f.order(), f.durations()));
+				.map(f -> new LavaAnimation(f.width(), f.height(), f.luma(), f.order(), f.durations()));
 			LOADED.put(source, known);
 		}
 		return known;

@@ -58,7 +58,7 @@ import org.jspecify.annotations.Nullable;
 /**
  * The recipes a recipe viewer (JEI, REI) lists; the viewers only draw them. The mortar, example and shards lists
  * are free of item stacks (testable); {@link #recipes} turns them into stacks. Knowledge gates are ignored, but
- * special dusts and the stylish gem that makes them are left out: finding them is the player's.
+ * the stylish gem recipes are left out: finding them is the player's.
  */
 public final class ViewerRecipes {
 	/** Alternating draws of one mortar recipe. */

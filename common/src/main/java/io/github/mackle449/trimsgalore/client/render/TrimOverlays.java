@@ -15,9 +15,7 @@ public final class TrimOverlays {
 
 	/**
 	 * The palette a worn trim draws with, read as colors (Ref palettes are read from resources; a design's takes the
-	 * armor's darker variant, {@link BlendPaletteResolver#refPalette}): a special trim
-	 * ({@code None} on a special style) takes its preset palette ({@link SpecialPresets}); any other {@code None}
-	 * (or a preset that can't be read) takes trim_palette.
+	 * armor's darker variant, {@link BlendPaletteResolver#refPalette}).
 	 */
 	public static Optional<TrimPalette> palette(ResolvedTrim trim, Optional<Holder<ArmorMaterial>> armor) {
 		return switch (trim.palette()) {
@@ -26,8 +24,6 @@ public final class TrimOverlays {
 				: BlendPaletteResolver.palette(ref.paletteId());
 			case PaletteSource.Colors colors -> Optional.of(colors.palette());
 			case PaletteSource.Blend blend -> BlendPaletteResolver.resolve(blend.composition(), armor);
-			case PaletteSource.None none -> SpecialPresets.palette(none, trim.style())
-				.or(() -> BlendPaletteResolver.palette(ArmorTrimTextures.BASE_PALETTE));
 		};
 	}
 }

@@ -124,7 +124,7 @@ public class MortarBlockEntity extends BlockEntity {
 		for (MortarRules.Product product : ok.products()) {
 			Block.popResourceFromFace(level, worldPosition, Direction.UP, product.toStack());
 			if (player instanceof net.minecraft.server.level.ServerPlayer sp) {
-				TrimsGaloreTriggers.GRIND_DUST.get().trigger(sp, product.style().flatMap(TrimsGaloreTriggers::styleId), product.glow(), product.composition() == null);
+				TrimsGaloreTriggers.GRIND_DUST.get().trigger(sp, product.style().flatMap(TrimsGaloreTriggers::styleId), product.glow(), product.gem());
 			}
 		}
 		for (int leftover : ok.leftovers()) {

@@ -111,13 +111,11 @@ public class DustAnyPatternGameTests {
 	}
 
 	@SharedTest
-	public void specialDustWorks(GameTestHelper helper) {
-		ItemStack special = new ItemStack(TrimsGaloreItems.TRIMMING_DUST.get());
-		special.set(TrimsGaloreComponents.STYLE.get(), new TrimStyleComponent(helper.getLevel().registryAccess()
-			.lookupOrThrow(TrimStyle.KEY).getOrThrow(ResourceKey.create(TrimStyle.KEY, TrimsGalore.id("magmatic")))));
-		ItemStack out = result(helper, GametestItems.TEMPLATE, new ItemStack(Items.IRON_CHESTPLATE), special);
-		assertPattern(helper, out, TEST_PATTERN, "special dust");
-		helper.assertTrue(out.get(TrimsGaloreComponents.TRIM.get()).palette() instanceof PaletteSource.None, "special dust palette");
+	public void gemDustWorks(GameTestHelper helper) {
+		ItemStack made = Grind.out(helper, new ItemStack(Items.MAGMA_CREAM), new ItemStack(TrimsGaloreItems.STYLISH_GEM.get()));
+		ItemStack out = result(helper, GametestItems.TEMPLATE, new ItemStack(Items.IRON_CHESTPLATE), made);
+		assertPattern(helper, out, TEST_PATTERN, "gem dust");
+		helper.assertTrue(out.get(TrimsGaloreComponents.TRIM.get()).palette() instanceof PaletteSource.Colors, "gem dust palette");
 		helper.succeed();
 	}
 

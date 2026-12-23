@@ -13,8 +13,7 @@ import net.minecraft.util.FastColor;
  * layer, times the style's {@code brightness}. (v29 matched luminance, which over-drove red palettes.) Vanilla's colors
  * give a trim its intensity only, never its hue (user, 2026-11-26): a black shade is black, and on the standard
  * {@code sky} background the shader draws the sky texture in gray ({@link #skyGray}); {@code end_sky} keeps vanilla's
- * purple. Special trims are plain settings: the preset palette (vanilla's colors normalized,
- * {@code SpecialPresets.voidedPalette}) on {@code end_sky}. Pure.
+ * purple. Pure.
  */
 public final class VoidedColors {
 	/** Layer colors in vanilla's shader (the sky plus 15 star layers share 16 colors). */

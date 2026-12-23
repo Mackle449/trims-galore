@@ -61,7 +61,7 @@ const cases = [
     A: { ...base, mode: "colors", loop: 100, cinterp: "step", stops: [[0.05, 0], [0.4, 1], [0.6, 3], [0.9, 4]] }, t: [0, 20, 45, 70, 95] },
   { name: "slide_own_curve", pal: P.redstone.map(hex), A: { ...base, mode: "slide", loop: 80, cinterp: "step", stops: [],
       pts: [[0.1, -0.2], [0.6, -0.9]] }, t: [0, 12, 40, 75] },
-  // The user's special Pulsing (SPECIAL_PULSE, workbench v218): per-stop contrast 6, loop 320.
+  // The user's gem Pulsing timeline (SPECIAL_PULSE, workbench v218): per-stop contrast 6, loop 320.
   { name: "special_pulsing", pal: ["#ff4f40", "#f07e00", "#96aa00", "#00c436", "#00bfe5", "#2184ff", "#a250ff", "#fa50c1"].map(hex),
     A: { ...base, mode: "colors", loop: 320, cinterp: "smooth",
       pts: [0, 1, 2, 3, 4, 5, 6, 7].flatMap(k => [[k / 8, -1], [(k + 0.5) / 8, 0]]),

@@ -99,8 +99,8 @@ public class VoidedClientGameTest implements FabricClientGameTest {
 			s.registryAccess().lookupOrThrow(Registries.TRIM_PATTERN).getOrThrow(TrimPatterns.SENTRY));
 		Holder<TrimStyle> voided = world.getServer().computeOnServer(s ->
 			s.registryAccess().lookupOrThrow(TrimStyle.KEY).getOrThrow(ResourceKey.create(TrimStyle.KEY, TrimsGalore.id("voided"))));
-		if (!(voided.value().effect() instanceof StyleEffect.EndPortal) || !voided.value().special()) {
-			failures.add("trimsgalore:voided is not a special end_portal style: " + voided.value());
+		if (!(voided.value().effect() instanceof StyleEffect.EndPortal) || !voided.value().gemDust().isPresent()) {
+			failures.add("trimsgalore:voided is not a end_portal style: " + voided.value());
 		}
 		Optional<Holder<TrimStyle>> none = Optional.empty();
 		Optional<Holder<TrimStyle>> style = Optional.of(voided);
@@ -109,7 +109,7 @@ public class VoidedClientGameTest implements FabricClientGameTest {
 			return stack;
 		};
 		PaletteSource colored = new PaletteSource.Colors(RED);
-		PaletteSource special = new PaletteSource.None();
+		Function<Optional<Holder<TrimStyle>>, Function<ItemStack, ItemStack>> gem = st -> GemLook.armor(sentry, st.orElseThrow());
 
 		world.getServer().runCommand("time set noon");
 		world.getServer().runCommand("weather clear");
@@ -135,9 +135,9 @@ public class VoidedClientGameTest implements FabricClientGameTest {
 		PixelImage redA = wornShot(context, world, dir, "worn_red_voided_t0", trim.apply(colored).apply(style));
 		context.waitTicks(40);
 		PixelImage redB = wornShot(context, world, dir, "worn_red_voided_t1", trim.apply(colored).apply(style));
-		PixelImage rawA = wornShot(context, world, dir, "worn_special_voided_t0", trim.apply(special).apply(style));
+		PixelImage rawA = wornShot(context, world, dir, "worn_special_voided_t0", gem.apply(style));
 		context.waitTicks(40);
-		PixelImage rawB = wornShot(context, world, dir, "worn_special_voided_t1", trim.apply(special).apply(style));
+		PixelImage rawB = wornShot(context, world, dir, "worn_special_voided_t1", gem.apply(style));
 		if (!context.computeOnClient(mc -> VoidedPipeline.ensureCompiled())) {
 			failures.add("the Voided pipeline did not compile");
 		}
@@ -168,7 +168,7 @@ public class VoidedClientGameTest implements FabricClientGameTest {
 		wornShot(context, world, dir, "worn_red_voided_closeup", trim.apply(colored).apply(style));
 		wornShot(context, world, dir, "worn_netherite_voided_closeup", trim.apply(netherite).apply(style));
 		wornShot(context, world, dir, "worn_half_black_voided_closeup", trim.apply(halfBlack).apply(style));
-		wornShot(context, world, dir, "worn_special_voided_closeup", trim.apply(special).apply(style));
+		wornShot(context, world, dir, "worn_special_voided_closeup", gem.apply(style));
 		look(world, origin, 1.6, 0.4, 2.4, 70f, 10f);
 		wornShot(context, world, dir, "worn_red_voided_grazing", trim.apply(colored).apply(style));
 		look(world, origin, 0.5, 0.0, 0.0, 0f, 8f);
@@ -194,11 +194,11 @@ public class VoidedClientGameTest implements FabricClientGameTest {
 		PixelImage frameA = frameShot(context, world, dir, "frame_chestplate_red_voided_t0", trim.apply(colored).apply(style).apply(new ItemStack(Items.IRON_CHESTPLATE)));
 		context.waitTicks(40);
 		PixelImage frameB = frameShot(context, world, dir, "frame_chestplate_red_voided_t1", trim.apply(colored).apply(style).apply(new ItemStack(Items.IRON_CHESTPLATE)));
-		frameShot(context, world, dir, "frame_chestplate_special_voided", trim.apply(special).apply(style).apply(new ItemStack(Items.IRON_CHESTPLATE)));
+		frameShot(context, world, dir, "frame_chestplate_special_voided", gem.apply(style).apply(new ItemStack(Items.IRON_CHESTPLATE)));
 		PixelImage dustA = frameShot(context, world, dir, "frame_dust_gold_voided_t0", dust(Optional.of(DustComposition.of(TrimMaterials.GOLD)), style));
 		context.waitTicks(40);
 		PixelImage dustB = frameShot(context, world, dir, "frame_dust_gold_voided_t1", dust(Optional.of(DustComposition.of(TrimMaterials.GOLD)), style));
-		frameShot(context, world, dir, "frame_dust_special_voided", dust(Optional.empty(), style));
+		frameShot(context, world, dir, "frame_dust_special_voided", GemLook.dust(style.orElseThrow()));
 		requireOnlyOnTrim("item frame: red voided chestplate", frameBare, framePlain, frameA);
 		requireDiffers("item frame: voided chestplate t0 vs t1", frameA, frameB);
 		requireDiffers("item frame: voided dust t0 vs t1", dustA, dustB);
@@ -228,9 +228,9 @@ public class VoidedClientGameTest implements FabricClientGameTest {
 			player.getInventory().setSelectedSlot(0);
 			player.getInventory().setItem(0, trim.apply(colored).apply(style).apply(new ItemStack(Items.IRON_CHESTPLATE)));
 			player.getInventory().setItem(9, trim.apply(colored).apply(style).apply(new ItemStack(Items.IRON_CHESTPLATE)));
-			player.getInventory().setItem(10, trim.apply(special).apply(style).apply(new ItemStack(Items.IRON_LEGGINGS)));
+			player.getInventory().setItem(10, gem.apply(style).apply(new ItemStack(Items.IRON_LEGGINGS)));
 			player.getInventory().setItem(11, dust(Optional.of(DustComposition.of(TrimMaterials.GOLD)), style));
-			player.getInventory().setItem(12, dust(Optional.empty(), style));
+			player.getInventory().setItem(12, GemLook.dust(style.orElseThrow()));
 			player.getInventory().setItem(13, trim.apply(colored).apply(none).apply(new ItemStack(Items.IRON_CHESTPLATE)));
 		});
 		hud(context, true);
