@@ -25,4 +25,14 @@ class TrimsGaloreConfigTest {
 			assertEquals(Values.DEFAULTS, TrimsGaloreConfig.parse(json), json);
 		}
 	}
+
+	@Test
+	void textRoundTrips() {
+		for (boolean a : new boolean[] {false, true}) {
+			for (boolean b : new boolean[] {false, true}) {
+				Values v = new Values(a, b);
+				assertEquals(v, TrimsGaloreConfig.parse(TrimsGaloreConfig.text(v)));
+			}
+		}
+	}
 }

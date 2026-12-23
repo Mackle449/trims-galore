@@ -42,7 +42,19 @@ def shaderpack = file("run/shaderpacks/ComplementaryReimagined_r5.10.zip")
 // (assets/trimsgalore/dynamiclights/), so nothing compiles against it.
 def ldl = providers.gradleProperty("ldl").present
 
+// Dev only for running (-Pmodmenu): Mod Menu loads in the dev client; it always compiles (compileOnly), never in the jar.
+def modmenu = providers.gradleProperty("modmenu").present
+
 repositories {
+	exclusiveContent {
+		forRepository {
+			maven {
+				name = "TerraformersMC"
+				url = "https://maven.terraformersmc.com/releases/"
+			}
+		}
+		filter { includeGroup "com.terraformersmc" }
+	}
 	exclusiveContent {
 		forRepository {
 			maven {
@@ -122,6 +134,11 @@ dependencies {
 	if (shaders) {
 		runtimeOnly "maven.modrinth:sodium:bAZQdGpg" // mc26.3-0.9.2-fabric, what this Iris requires
 		runtimeOnly "maven.modrinth:iris:vTN4NRGW" // 1.11.7+26.3-fabric
+	}
+
+	compileOnly "com.terraformersmc:modmenu:${project.modmenu_version}"
+	if (modmenu) {
+		runtimeOnly "com.terraformersmc:modmenu:${project.modmenu_version}"
 	}
 
 	if (ldl) {
