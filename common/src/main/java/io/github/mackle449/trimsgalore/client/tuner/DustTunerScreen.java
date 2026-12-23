@@ -550,7 +550,10 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 
 	/** Loads a saved journal dust for editing, as far as it carries it ({@link DustLoadPlan}). */
 	private void loadJournal(JournalEntry entry) {
-		DustLoadPlan plan = DustLoadPlan.of(entry);
+		load(DustLoadPlan.of(entry));
+	}
+
+	private void load(DustLoadPlan plan) {
 		plan.palette().ifPresent(source -> {
 			Optional<TrimPalette> colors = switch (source) {
 				case PaletteSource.Colors c -> Optional.of(c.palette());
@@ -563,19 +566,31 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 		loadSettings(new TunerSettings(plan.style().flatMap(this::styleHolder), plan.glow(), plan.params()).sanitized());
 	}
 
-	/** The current settings as a share code on the clipboard. */
+	/** The current settings as a share code on the clipboard ({@link DustTuner#shared}). */
 	private void copyCode() {
-		TunerSettings s = settings();
-		note(DustCodes.copy(new JournalEntry(DustCodes.line("name").getString(), new PaletteSource.Colors(shownPalette()), styleId(), s.glow(),
-			List.of(), Optional.empty(), s.params()), shownPalette()));
+		JournalEntry entry = DustTuner.shared(DustCodes.line("name").getString(), menu.getSlotItem(DustTunerMenu.DUST_SLOT), settings(), shownPalette());
+		// A special dust shows its preset's colors, whatever the swatches were edited to (Modify ignores them).
+		note(DustCodes.copy(entry, SpecialPresets.palette(entry.palette(), style()).orElse(shownPalette())));
 	}
 
-	/** Loads the clipboard's share code as picking that saved dust does; a bad one changes nothing. */
+	/**
+	 * Loads the clipboard's share code as picking that saved dust does; a bad one changes nothing. A special dust also
+	 * loads its colors, and its preset's settings as the dust slot shows them, so Craft gives what was shared.
+	 */
 	private void pasteCode() {
 		picker.close();
 		DustCodes.Pasted pasted = DustCodes.paste();
-		pasted.entry().ifPresent(this::loadJournal);
-		note(pasted.note().orElseGet(() -> DustCodes.line("loaded")));
+		Component line = pasted.note().orElseGet(() -> DustCodes.line("loaded"));
+		if (pasted.dust().isPresent()) {
+			JournalEntry entry = pasted.dust().get().entry();
+			load(DustLoadPlan.pasted(entry, pasted.dust().get().colors()));
+			if (entry.special()) {
+				style().ifPresent(s -> loadSettings(new TunerSettings(style(), entry.glow(),
+					Optional.of(TunerPresets.special(s.value().effect(), s.value().params(), entry.params()))).sanitized()));
+				line = DustCodes.line("special");
+			}
+		}
+		note(line);
 	}
 
 	private void note(Component line) {

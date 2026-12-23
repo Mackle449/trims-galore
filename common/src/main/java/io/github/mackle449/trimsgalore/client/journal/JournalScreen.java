@@ -414,11 +414,11 @@ public class JournalScreen extends Screen {
 	/** Same as pressing "Paste code": the clipboard's dust into the saved dusts (the server checks it again). */
 	public void pressPaste() {
 		DustCodes.Pasted pasted = DustCodes.paste();
-		if (pasted.entry().isEmpty()) {
+		if (pasted.dust().isEmpty()) {
 			note(pasted.note().orElseThrow());
 			return;
 		}
-		JournalEntry entry = pasted.entry().get();
+		JournalEntry entry = pasted.dust().get().entry();
 		if (data().isFull()) {
 			note(Component.translatable("trimsgalore.journal.full", JournalData.MAX_ENTRIES));
 		} else if (data().hasLook(entry)) {

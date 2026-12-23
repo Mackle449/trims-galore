@@ -138,7 +138,7 @@ class ShareCodeTest {
 	void everyKindOfDustRoundTripsExactly() {
 		for (JournalEntry entry : everyKind()) {
 			String code = ShareCode.encode(entry, GOLD);
-			assertTrue(code.matches("tgd1:[A-Za-z0-9_-]+"), code);
+			assertTrue(code.matches("tgd1:[A-Za-z0-9+-]+"), code);
 			Read.Ok read = ok(code);
 			assertEquals(entry, read.entry(), entry.name());
 			assertEquals(entry.palette() instanceof PaletteSource.Colors c ? c.palette() : GOLD, read.colors(), entry.name());
@@ -163,9 +163,9 @@ class ShareCodeTest {
 		List<String> codes = List.of(
 			"tgd1:ePnnjVYmY2ADeVnB8N5G3atLtHb2Ky2vk56cL96SLJgfxBfjzMXIwAJSdoKNAQBFfw4D",
 			"tgd1:ePnnjVYm4-EKLs0rTi1RAMb8vY26V5do7exXWl4nPTlfvCVZMD-IL8aZi5mBA2bZDCYGFpA2IM0BM38GEyMr2BsMADTdGhc",
-			"tgd1:ePnnjVYm0-VG8un_zxv-X0z7sijyeX7gEVezPh2PaHl_I2F7RnaozxjYuRAhysgGCWdWcMgxMTCxgMKVkQUkx4Mc3IwsoFjjQQ5xBoYGVqh2BgYmVnAEAE0AANvzMNQ",
-			"tgd1:ePnnjVYm0-VG8un_zxv-X0z7sijyeX7gEVezPh2PaHl_I2F7RnaozxjYuRAhysgGCWdWcMgxCTAxMDAwsjziZGBg_sUIZC2TZWBgMgIyXhkAhd6xAlnrXIBKuICMT-FAIaBSRpZt2UBV00Dqf9UBxa7xAln7JjEyMLCAYomRBWQTD3LkMbKA0gAPcvwxMDSwQh0DNIwVHJ1MHExgt4CcwQRyAgvIdjaQzRwgS7lA9vGAreIDAMskR-Y",
-			"tgd1:ePnnjVYm0xMNLkhNzkzM0VEoAflb4fDKD_NnNNzbqHt1idbOfqXlddKT88VbkgXzg_hinLkYOeGeZWBmBSdkRlZwTApiZAEG9oYDBbyledl5wCiJB8om5jIw8AIAsCApvQ");
+			"tgd1:ePnnjVYm0-VG8un+zxv-X0z7sijyeX7gEVezPh2PaHl+I2F7RnaozxjYuRAhysgGCWdWcMgxMTCxgMKVkQUkx4Mc3IwsoFjjQQ5xBoYGVqh2BgYmVnAEAE0AANvzMNQ",
+			"tgd1:ePnnjVYm0-VG8un+zxv-X0z7sijyeX7gEVezPh2PaHl+I2F7RnaozxjYuRAhysgGCWdWcMgxCTAxMDAwsjziZGBg+sUIZC2TZWBgMgIyXhkAhd6xAlnrXIBKuICMT-FAIaBSRpZt2UBV00Dqf9UBxa7xAln7JjEyMLCAYomRBWQTD3LkMbKA0gAPcvwxMDSwQh0DNIwVHJ1MHExgt4CcwQRyAgvIdjaQzRwgS7lA9vGAreIDAMskR-Y",
+			"tgd1:ePnnjVYm0xMNLkhNzkzM0VEoAflb4fDKD+NnNNzbqHt1idbOfqXlddKT88VbkgXzg+hinLkYOeGeZWBmBSdkRlZwTApiZAEG9oYDBbyledl5wCiJB8om5jIw8AIAsCApvQ");
 		List<JournalEntry> dusts = List.of(plain(), mixed(), tuned(), fade(), everyKind().get(9));
 		for (int i = 0; i < codes.size(); i++) {
 			assertEquals(dusts.get(i), ok(codes.get(i)).entry(), codes.get(i));
@@ -185,6 +185,24 @@ class ShareCodeTest {
 		assertEquals(Read.Failure.BAD, ShareCode.read("tgd0:abcd"));
 	}
 
+	/** A pasted comment is Markdown: {@code _ * ~ `} and the like would eat characters of a code. */
+	@Test
+	void noCodeHoldsAMarkdownCharacter() {
+		Random random = new Random(3);
+		StringBuilder seen = new StringBuilder();
+		for (int i = 0; i < 500; i++) {
+			int[] colors = random.ints(TrimPalette.SIZE).map(c -> c | 0xFF000000).toArray();
+			String code = ShareCode.encode(entry("Dust " + random.nextInt(), new PaletteSource.Colors(TrimPalette.of(colors)), tg("pulsing"),
+				random.nextBoolean(), Map.of("mix", num(random.nextDouble()))), GOLD);
+			assertTrue(code.matches("tgd1:[A-Za-z0-9+-]+"), code);
+			seen.append(code);
+		}
+		assertTrue(seen.indexOf("+") >= 0 && seen.indexOf("-") >= 0, "both extra characters occur");
+		String both = ShareCode.encode(fade(), GOLD);
+		assertTrue(both.contains("+") && both.contains("-"), both);
+		assertEquals(fade(), ok("**look** at _this_: " + both + " - nice + glowing").entry());
+	}
+
 	@Test
 	void damagedRandomHugeAndBombInputIsRefused() {
 		String code = ShareCode.encode(fade(), GOLD);
@@ -193,7 +211,7 @@ class ShareCodeTest {
 		}
 		assertEquals(Read.Failure.BAD, ShareCode.read(code + "AAAA"), "trailing bytes");
 		Random random = new Random(7);
-		byte[] body = Base64.getUrlDecoder().decode(code.substring(ShareCode.PREFIX.length()));
+		byte[] body = Base64.getUrlDecoder().decode(code.substring(ShareCode.PREFIX.length()).replace('+', '_'));
 		for (int i = 0; i < 3000; i++) {
 			byte[] noise = new byte[1 + random.nextInt(200)];
 			random.nextBytes(noise);
@@ -213,7 +231,7 @@ class ShareCodeTest {
 	}
 
 	private static String code(byte[] compressed) {
-		return ShareCode.PREFIX + Base64.getUrlEncoder().withoutPadding().encodeToString(compressed);
+		return ShareCode.PREFIX + ShareCode.text(compressed);
 	}
 
 	private static final Map<String, StyleParamSpec> SPECS = Map.of("period_ticks", StyleParamSpec.number(StyleParamSpec.Type.INT, 4, 2400, 40));

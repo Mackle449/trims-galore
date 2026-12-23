@@ -33,7 +33,8 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.equipment.trim.TrimMaterial;
 
 /**
- * Dust share codes (user, 2026-12-23): {@code tgd1:} + base64url (no padding) of a zlib stream (preset dictionary
+ * Dust share codes (user, 2026-12-23): {@code tgd1:} + base64 (no padding; {@code -} and {@code +} for 62 and 63, since
+ * Markdown eats a {@code _}) of a zlib stream (preset dictionary
  * {@link #DICTIONARY}) holding one {@link JournalEntry} and the 8 colors it showed for the sharer. A public format,
  * the same bytes on every Minecraft version: ids are strings, never registry numbers or NBT. Pure and registry-free;
  * what is missing on the reader's side is {@link #adapt}'s job. {@code tg1:} is the drawn designs' prefix, not this.
@@ -75,7 +76,7 @@ public final class ShareCode {
 
 	private static final double[] SCALES = {1, 10, 100, 1_000, 10_000, 100_000, 1_000_000, 86_400};
 	private static final int RAW_NUMBER = 8;
-	private static final Pattern CODE = Pattern.compile("tgd(\\d{1,4}):([A-Za-z0-9_-]+)");
+	private static final Pattern CODE = Pattern.compile("tgd(\\d{1,4}):([A-Za-z0-9+-]+)");
 
 	private static final int KIND_BLEND = 0;
 	private static final int KIND_COLORS = 1;
@@ -141,7 +142,12 @@ public final class ShareCode {
 		entry.parts().forEach(id -> id(out, id));
 		entry.additive().ifPresent(id -> id(out, id));
 		entry.params().ifPresent(params -> params(out, params));
-		return PREFIX + Base64.getUrlEncoder().withoutPadding().encodeToString(deflate(out.toByteArray()));
+		return PREFIX + text(deflate(out.toByteArray()));
+	}
+
+	/** Base64url with {@code +} where it has {@code _}. */
+	static String text(byte[] bytes) {
+		return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes).replace('_', '+');
 	}
 
 	/** The first readable code in {@code text} (a whole comment may be pasted); never throws. */
@@ -172,7 +178,7 @@ public final class ShareCode {
 			return Read.Failure.BAD;
 		}
 		try {
-			return parse(ByteBuffer.wrap(inflate(Base64.getUrlDecoder().decode(body))));
+			return parse(ByteBuffer.wrap(inflate(Base64.getUrlDecoder().decode(body.replace('+', '_')))));
 		} catch (DataFormatException | RuntimeException e) {
 			return Read.Failure.BAD;
 		}
