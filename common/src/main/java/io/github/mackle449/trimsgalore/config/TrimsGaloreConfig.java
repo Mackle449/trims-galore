@@ -21,6 +21,8 @@ public final class TrimsGaloreConfig {
 	public static final String KNOWLEDGE_KEY = "requireKnowledge";
 	public static final String GLOW_KEY = "allowGlow";
 	public static final String GRINDSTONE_KEY = "grindstoneStripsTrims";
+	public static final String MODDED_PATTERNS_KEY = "moddedPatternsTakeDust";
+	public static final String MODDED_MATERIALS_KEY = "moddedMaterialsInDust";
 	private static final String COMMENT = "Changes need a game restart (and, on a server, the server's value is what players see).";
 
 	/** Use regular obsidian wherever the mod's recipes use crying obsidian. */
@@ -31,10 +33,15 @@ public final class TrimsGaloreConfig {
 	private static volatile boolean allowGlow = true;
 	/** False = the grindstone is vanilla for trimmed pieces and templates. */
 	private static volatile boolean grindstoneStripsTrims = true;
+	/** False = the generic dust recipe only takes {@code minecraft} patterns. */
+	private static volatile boolean moddedPatternsTakeDust = true;
+	/** False = no pigments are extracted for modded materials (datapack pigments still count). */
+	private static volatile boolean moddedMaterialsInDust = true;
 
 	/** The file's flags. */
-	public record Values(boolean useObsidian, boolean requireKnowledge, boolean allowGlow, boolean grindstoneStripsTrims) {
-		public static final Values DEFAULTS = new Values(false, true, true, true);
+	public record Values(boolean useObsidian, boolean requireKnowledge, boolean allowGlow, boolean grindstoneStripsTrims,
+			boolean moddedPatternsTakeDust, boolean moddedMaterialsInDust) {
+		public static final Values DEFAULTS = new Values(false, true, true, true, true, true);
 	}
 
 	private TrimsGaloreConfig() {
@@ -54,6 +61,14 @@ public final class TrimsGaloreConfig {
 
 	public static boolean grindstoneStripsTrims() {
 		return grindstoneStripsTrims;
+	}
+
+	public static boolean moddedPatternsTakeDust() {
+		return moddedPatternsTakeDust;
+	}
+
+	public static boolean moddedMaterialsInDust() {
+		return moddedMaterialsInDust;
 	}
 
 	/** The server's flags as last synced to this client (the defaults until received); never read by the server. */
@@ -107,6 +122,16 @@ public final class TrimsGaloreConfig {
 		grindstoneStripsTrims = value;
 	}
 
+	/** Sets the flag at runtime (tests). */
+	public static void setModdedPatternsTakeDust(boolean value) {
+		moddedPatternsTakeDust = value;
+	}
+
+	/** Sets the flag at runtime (tests). */
+	public static void setModdedMaterialsInDust(boolean value) {
+		moddedMaterialsInDust = value;
+	}
+
 	/** The block item the mod's recipes ask for. */
 	public static Item obsidianItem() {
 		return useObsidian ? Items.OBSIDIAN : Items.CRYING_OBSIDIAN;
@@ -124,7 +149,9 @@ public final class TrimsGaloreConfig {
 			return new Values(flag(o, FLAG_KEY, Values.DEFAULTS.useObsidian()),
 				flag(o, KNOWLEDGE_KEY, Values.DEFAULTS.requireKnowledge()),
 				flag(o, GLOW_KEY, Values.DEFAULTS.allowGlow()),
-				flag(o, GRINDSTONE_KEY, Values.DEFAULTS.grindstoneStripsTrims()));
+				flag(o, GRINDSTONE_KEY, Values.DEFAULTS.grindstoneStripsTrims()),
+				flag(o, MODDED_PATTERNS_KEY, Values.DEFAULTS.moddedPatternsTakeDust()),
+				flag(o, MODDED_MATERIALS_KEY, Values.DEFAULTS.moddedMaterialsInDust()));
 		} catch (RuntimeException e) {
 			TrimsGalore.LOGGER.warn("trimsgalore.json is not valid JSON ({}); using defaults", e.getMessage());
 		}
@@ -156,6 +183,8 @@ public final class TrimsGaloreConfig {
 		o.addProperty(KNOWLEDGE_KEY, v.requireKnowledge());
 		o.addProperty(GLOW_KEY, v.allowGlow());
 		o.addProperty(GRINDSTONE_KEY, v.grindstoneStripsTrims());
+		o.addProperty(MODDED_PATTERNS_KEY, v.moddedPatternsTakeDust());
+		o.addProperty(MODDED_MATERIALS_KEY, v.moddedMaterialsInDust());
 		return new com.google.gson.GsonBuilder().setPrettyPrinting().create().toJson(o) + "\n";
 	}
 
@@ -202,5 +231,7 @@ public final class TrimsGaloreConfig {
 		requireKnowledge = values.requireKnowledge();
 		allowGlow = values.allowGlow();
 		grindstoneStripsTrims = values.grindstoneStripsTrims();
+		moddedPatternsTakeDust = values.moddedPatternsTakeDust();
+		moddedMaterialsInDust = values.moddedMaterialsInDust();
 	}
 }

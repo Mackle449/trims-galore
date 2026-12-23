@@ -2,6 +2,7 @@ package io.github.mackle449.trimsgalore.recipe;
 
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import io.github.mackle449.trimsgalore.config.TrimsGaloreConfig;
 import io.github.mackle449.trimsgalore.knowledge.TemplatePatterns;
 import java.util.List;
 import java.util.Optional;
@@ -66,7 +67,10 @@ public class DustTrimAnyRecipe extends SimpleSmithingRecipe {
 		}
 		TemplatePatterns.Built built = TemplatePatterns.scanned(server);
 		Item item = input.template().getItem();
-		return built.holders().containsKey(item) && !built.explicit().contains(item)
+		Holder<TrimPattern> pattern = built.holders().get(item);
+		return pattern != null && !built.explicit().contains(item)
+			&& (TrimsGaloreConfig.moddedPatternsTakeDust()
+				|| pattern.unwrapKey().orElseThrow().identifier().getNamespace().equals("minecraft"))
 			&& base.test(input.base()) && addition.test(input.addition());
 	}
 

@@ -5,6 +5,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.google.gson.JsonPrimitive;
 import io.github.mackle449.trimsgalore.TrimsGalore;
+import io.github.mackle449.trimsgalore.config.TrimsGaloreConfig;
 import io.github.mackle449.trimsgalore.platform.Services;
 import io.github.mackle449.trimsgalore.tuner.TunerBill;
 import java.nio.charset.StandardCharsets;
@@ -52,7 +53,7 @@ public final class ModdedPigments {
 		PigmentTable current = PigmentTable.current();
 		server.registryAccess().lookupOrThrow(Registries.TRIM_MATERIAL).listElementIds().forEach(key -> {
 			Identifier material = key.identifier();
-			if (!material.getNamespace().equals("minecraft") && !current.pigments().containsKey(material)) {
+			if (needsFallback(material, current)) {
 				try {
 					pigment(material).ifPresent(extra::add);
 				} catch (RuntimeException | LinkageError e) { // one bad mod (or a server without java.desktop) skips only its material
@@ -68,6 +69,11 @@ public final class ModdedPigments {
 			all.addAll(extra);
 			PigmentTable.setCurrent(PigmentTable.of(all));
 		}
+	}
+
+	static boolean needsFallback(Identifier material, PigmentTable current) {
+		return TrimsGaloreConfig.moddedMaterialsInDust() && !material.getNamespace().equals("minecraft")
+			&& !current.pigments().containsKey(material);
 	}
 
 	private static Optional<Pigment> pigment(Identifier material) {

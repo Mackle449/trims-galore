@@ -10,7 +10,9 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractSliderButton;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.CycleButton;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 
 /**
@@ -37,14 +39,18 @@ public class ConfigScreen extends Screen {
 		columnWidth = Math.min(200, (width - 3 * GAP) / 2);
 		left = width / 2 - GAP / 2 - columnWidth;
 		right = width / 2 + GAP / 2;
-		toggle(left, 0, "use_obsidian", values.useObsidian(), on -> values =
-			new Values(on, values.requireKnowledge(), values.allowGlow(), values.grindstoneStripsTrims()));
-		toggle(left, 1, "require_knowledge", values.requireKnowledge(), on -> values =
-			new Values(values.useObsidian(), on, values.allowGlow(), values.grindstoneStripsTrims()));
-		toggle(left, 2, "allow_glow", values.allowGlow(), on -> values =
-			new Values(values.useObsidian(), values.requireKnowledge(), on, values.grindstoneStripsTrims()));
-		toggle(left, 3, "grindstone_strips_trims", values.grindstoneStripsTrims(), on -> values =
-			new Values(values.useObsidian(), values.requireKnowledge(), values.allowGlow(), on));
+		toggle(left, 0, "use_obsidian", values.useObsidian(), on -> values = new Values(on, values.requireKnowledge(),
+			values.allowGlow(), values.grindstoneStripsTrims(), values.moddedPatternsTakeDust(), values.moddedMaterialsInDust()));
+		toggle(left, 1, "require_knowledge", values.requireKnowledge(), on -> values = new Values(values.useObsidian(), on,
+			values.allowGlow(), values.grindstoneStripsTrims(), values.moddedPatternsTakeDust(), values.moddedMaterialsInDust()));
+		toggle(left, 2, "allow_glow", values.allowGlow(), on -> values = new Values(values.useObsidian(), values.requireKnowledge(),
+			on, values.grindstoneStripsTrims(), values.moddedPatternsTakeDust(), values.moddedMaterialsInDust()));
+		toggle(left, 3, "grindstone_strips_trims", values.grindstoneStripsTrims(), on -> values = new Values(values.useObsidian(),
+			values.requireKnowledge(), values.allowGlow(), on, values.moddedPatternsTakeDust(), values.moddedMaterialsInDust()));
+		toggle(left, 4, "modded_patterns_take_dust", values.moddedPatternsTakeDust(), on -> values = new Values(values.useObsidian(),
+			values.requireKnowledge(), values.allowGlow(), values.grindstoneStripsTrims(), on, values.moddedMaterialsInDust()));
+		toggle(left, 5, "modded_materials_in_dust", values.moddedMaterialsInDust(), on -> values = new Values(values.useObsidian(),
+			values.requireKnowledge(), values.allowGlow(), values.grindstoneStripsTrims(), values.moddedPatternsTakeDust(), on));
 
 		Options now = TrimsGaloreClientConfig.options();
 		client(0, "animate_styles", now.animateStyles(), (o, on) -> new Options(on, o.twinklingSparkles(), o.echoingBlooms(),
@@ -64,8 +70,12 @@ public class ConfigScreen extends Screen {
 	}
 
 	private void toggle(int x, int row, String key, boolean value, Consumer<Boolean> changed) {
-		addRenderableWidget(CycleButton.onOffBuilder(value).create(x, TOP + row * ROW, columnWidth, 20,
-			Component.translatable("config.trimsgalore." + key), (b, on) -> changed.accept(on)));
+		String name = "config.trimsgalore." + key;
+		CycleButton.Builder<Boolean> builder = CycleButton.onOffBuilder(value);
+		if (Language.getInstance().has(name + ".tooltip")) {
+			builder.withTooltip(on -> Tooltip.create(Component.translatable(name + ".tooltip")));
+		}
+		addRenderableWidget(builder.create(x, TOP + row * ROW, columnWidth, 20, Component.translatable(name), (b, on) -> changed.accept(on)));
 	}
 
 	private void client(int row, String key, boolean value, BiFunction<Options, Boolean, Options> with) {

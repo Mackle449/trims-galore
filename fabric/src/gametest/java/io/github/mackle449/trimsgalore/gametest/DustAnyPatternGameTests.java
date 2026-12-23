@@ -1,6 +1,7 @@
 package io.github.mackle449.trimsgalore.gametest;
 
 import io.github.mackle449.trimsgalore.TrimsGalore;
+import io.github.mackle449.trimsgalore.config.TrimsGaloreConfig;
 import io.github.mackle449.trimsgalore.item.TrimsGaloreItems;
 import io.github.mackle449.trimsgalore.recipe.DustTrimRecipe;
 import io.github.mackle449.trimsgalore.trim.DustComposition;
@@ -91,6 +92,20 @@ public class DustAnyPatternGameTests {
 			}
 		}
 		helper.assertTrue(seen == 18, "vanilla smithing trim recipes seen: " + seen);
+		helper.succeed();
+	}
+
+	@GameTest
+	public void moddedPatternsOffLeavesOnlyVanillaPatterns(GameTestHelper helper) {
+		Item coast = Items.COAST_ARMOR_TRIM_SMITHING_TEMPLATE;
+		TrimsGaloreConfig.setModdedPatternsTakeDust(false);
+		try {
+			helper.assertTrue(result(helper, GametestItems.TEMPLATE, new ItemStack(Items.IRON_CHESTPLATE), dust()).isEmpty(), "modded pattern took dust");
+			assertPattern(helper, result(helper, coast, new ItemStack(Items.IRON_CHESTPLATE), dust()), TrimPatterns.COAST, "vanilla pattern, option off");
+			assertPattern(helper, result(helper, GametestItems.TEMPLATE_EXPLICIT, new ItemStack(Items.IRON_CHESTPLATE), dust()), TrimPatterns.COAST, "explicit recipe, option off");
+		} finally {
+			TrimsGaloreConfig.setModdedPatternsTakeDust(true);
+		}
 		helper.succeed();
 	}
 

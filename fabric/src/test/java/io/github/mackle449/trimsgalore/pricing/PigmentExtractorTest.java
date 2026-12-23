@@ -11,6 +11,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import javax.imageio.ImageIO;
+import net.minecraft.resources.Identifier;
 import org.junit.jupiter.api.Test;
 
 class PigmentExtractorTest {
@@ -27,6 +28,19 @@ class PigmentExtractorTest {
 			px[i] = colors[i % colors.length];
 		}
 		return px;
+	}
+
+	@Test
+	void moddedMaterialsOffTakesNoModdedPigments() {
+		Identifier modded = Identifier.fromNamespaceAndPath("somemod", "tin");
+		PigmentTable empty = PigmentTable.of(java.util.List.of());
+		org.junit.jupiter.api.Assertions.assertTrue(ModdedPigments.needsFallback(modded, empty));
+		io.github.mackle449.trimsgalore.config.TrimsGaloreConfig.setModdedMaterialsInDust(false);
+		try {
+			org.junit.jupiter.api.Assertions.assertFalse(ModdedPigments.needsFallback(modded, empty));
+		} finally {
+			io.github.mackle449.trimsgalore.config.TrimsGaloreConfig.setModdedMaterialsInDust(true);
+		}
 	}
 
 	@Test
