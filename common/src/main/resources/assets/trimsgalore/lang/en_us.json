@@ -15,6 +15,8 @@
 	"message.trimsgalore.client.effects.full": "Trim effects: full (animations, blooms, sparkles and Voided on).",
 	"message.trimsgalore.client.effects.reduced": "Trim effects: reduced (static trims, no blooms or sparkles, plain Voided).",
 	"message.trimsgalore.client.effects.not_saved": "Could not save config/trimsgalore-client.json; the change lasts until restart.",
+	"config.jade.plugin_trimsgalore.mortar": "Mortar and Pestle",
+	"jade.trimsgalore.mortar.grinding": "Grinding: %s/%s",
 	"message.trimsgalore.mortar.empty": "The bowl is empty: use items on the mortar to put them in.",
 	"message.trimsgalore.mortar.full": "The bowl is full (8 items).",
 	"message.trimsgalore.mortar.cannot_grind": "%s can't be ground in the mortar.",

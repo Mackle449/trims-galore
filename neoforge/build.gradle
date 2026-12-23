@@ -124,6 +124,11 @@ dependencies {
 	commonJava project(path: ':common', configuration: 'commonJava')
 	commonResources project(path: ':common', configuration: 'commonResources')
 
+	compileOnly "maven.modrinth:jade:${project.jade_neoforge_version}"
+	if (providers.gradleProperty("jade").present) {
+		runtimeOnly "maven.modrinth:jade:${project.jade_neoforge_version}"
+	}
+
 	if (shaders) {
 		runtimeOnly "maven.modrinth:sodium:2R9btaY6" // mc26.3-0.9.3-neoforge, what this Iris requires
 		runtimeOnly "maven.modrinth:iris:FXnlSFOS" // 1.12.3+26.3-neoforge

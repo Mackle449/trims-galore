@@ -30,7 +30,7 @@ import net.minecraft.world.phys.Vec3;
 /**
  * Dev only, when system property {@code trimsgalore.sceneShots} names a folder: opens (or creates: flat, seed 0, creative)
  * the world {@code a3b-scene}, runs {@code /trimsgalore dev_scene}, saves {@code world.png}, {@code dusts.png},
- * {@code station.png} and {@code tuner.png} there from fixed poses, then quits. The same on every loader, so their shots
+ * {@code station.png}, {@code tuner.png} and (last, after any night shots) {@code mortar.png} there from fixed poses, then quits. The same on every loader, so their shots
  * compare side by side.
  *
  * <p>When {@code trimsgalore.shaderpack} also names a zip (dev {@code -Pshaders}), the run first installs it into
@@ -92,6 +92,15 @@ public final class DevSceneCapture {
 				new Step(5, mc -> pose(mc, "spectator", 16.5, 0, DevSceneCommand.STANDS_Z + 2.5, 180, 10)),
 				new Step(SETTLE, mc -> shot(mc, "night_voided_close.png"))));
 		}
+		// The filled mortar, HUD on: what a tooltip mod (dev -Pjade / -Pwthit) shows for it.
+		steps.addAll(List.of(
+			new Step(5, mc -> {
+				mc.player.closeContainer(); // the tuner screen is still open without night shots
+				mc.gui.hud.toggle();
+				pose(mc, "creative", DevSceneCommand.MORTAR.getX() + 0.5, 0, DevSceneCommand.MORTAR.getZ() + 2.0, 180, 43);
+				fillMortar(mc);
+			}),
+			new Step(SETTLE, mc -> shot(mc, "mortar.png"))));
 		this.steps = List.copyOf(steps);
 	}
 
@@ -199,6 +208,17 @@ public final class DevSceneCapture {
 	private void use(Minecraft mc, BlockPos offset) {
 		BlockPos pos = origin.offset(offset);
 		mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(pos).add(0, 0.5, 0), Direction.UP, pos, false));
+	}
+
+	/** Puts 8 items into the scene's mortar, 5 grind clicks in. */
+	private void fillMortar(Minecraft mc) {
+		BlockPos pos = origin.offset(DevSceneCommand.MORTAR);
+		String[] ids = {"redstone", "gold_ingot", "emerald", "lapis_lazuli", "amethyst_shard", "diamond", "glow_ink_sac", "iron_ingot"};
+		StringBuilder items = new StringBuilder();
+		for (int i = 0; i < ids.length; i++) {
+			items.append(i == 0 ? "" : ",").append("{Slot:").append(i).append("b,id:\"minecraft:").append(ids[i]).append("\",count:1}");
+		}
+		mc.player.connection.sendCommand("data merge block " + pos.getX() + " " + pos.getY() + " " + pos.getZ() + " {Items:[" + items + "],progress:5}");
 	}
 
 	private void shot(Minecraft mc, String name) {
