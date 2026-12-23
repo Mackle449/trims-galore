@@ -9,7 +9,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.core.Holder;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundSoundPacket;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -22,9 +22,9 @@ import net.minecraft.world.item.ItemStack;
  * Crafting and smithing recipes are never gated (user, 2026-11-28).
  */
 public final class KnowledgeGate {
-	public static final Identifier TRIMMING_STATION = TrimsGalore.id("trimming_station");
+	public static final ResourceLocation TRIMMING_STATION = TrimsGalore.id("trimming_station");
 	/** The Dust Tuner block's gate id (see {@code knowledge_levels.json}). */
-	public static final Identifier DUST_TUNER = TrimsGalore.id("dust_tuner");
+	public static final ResourceLocation DUST_TUNER = TrimsGalore.id("dust_tuner");
 
 	/** At most one refusal message + sound per player per this many ticks. */
 	private static final int REFUSAL_COOLDOWN_TICKS = 20;
@@ -61,14 +61,14 @@ public final class KnowledgeGate {
 			return false; // repeated clicks
 		}
 		LAST_REFUSAL.put(player.getUUID(), now);
-		player.sendOverlayMessage(Component.translatable("trimsgalore.knowledge.needed", needed));
+		player.displayClientMessage(Component.translatable("trimsgalore.knowledge.needed", needed), true);
 		player.connection.send(new ClientboundSoundPacket(Holder.direct(SoundEvents.DISPENSER_FAIL), SoundSource.PLAYERS,
 			player.getX(), player.getY(), player.getZ(), 0.5F, 0.8F, player.getRandom().nextLong()));
 		return false;
 	}
 
 	/** A block or feature gated by {@code trimsgalore:knowledge_levels} {@code features}. */
-	public static boolean allowFeature(ServerPlayer player, Identifier feature) {
+	public static boolean allowFeature(ServerPlayer player, ResourceLocation feature) {
 		return allow(player, KnowledgeLevels.current().feature(feature));
 	}
 

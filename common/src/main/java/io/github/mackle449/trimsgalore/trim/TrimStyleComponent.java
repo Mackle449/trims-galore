@@ -8,14 +8,13 @@ import java.util.Optional;
 import java.util.function.Consumer;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.Holder;
-import net.minecraft.core.component.DataComponentGetter;
+import net.minecraft.core.component.DataComponentHolder;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.item.component.TooltipProvider;
 
 /**
  * Value of {@code trimsgalore:style} on dust: its optional style and its glow flag. Dust with this and no
@@ -23,7 +22,7 @@ import net.minecraft.world.item.component.TooltipProvider;
  * Serialized as the style's plain id when there is a style and no glow (as it always was), else as
  * {@code {style?, glow?}}; the removed Glowing style's id reads as {@code glow = true} with no style.
  */
-public record TrimStyleComponent(Optional<Holder<TrimStyle>> style, boolean glow) implements TooltipProvider {
+public record TrimStyleComponent(Optional<Holder<TrimStyle>> style, boolean glow) implements ComponentTooltip {
 	private static final Codec<TrimStyleComponent> OBJECT = RecordCodecBuilder.create(i -> i.group(
 		TrimStyle.LENIENT.optionalFieldOf("style").forGetter(c -> c.style().map(Either::right)),
 		Codec.BOOL.optionalFieldOf("glow", false).forGetter(TrimStyleComponent::glow)
@@ -57,7 +56,7 @@ public record TrimStyleComponent(Optional<Holder<TrimStyle>> style, boolean glow
 	}
 
 	@Override
-	public void addToTooltip(Item.TooltipContext context, Consumer<Component> consumer, TooltipFlag flag, DataComponentGetter components) {
+	public void addToTooltip(Item.TooltipContext context, Consumer<Component> consumer, TooltipFlag flag, DataComponentHolder components) {
 		if (style.isPresent() && components.get(TrimsGaloreComponents.DUST.get()) == null
 				&& (components.get(TrimsGaloreComponents.TUNED.get()) == null || components.get(TrimsGaloreComponents.TUNED.get()).palette().isEmpty())) {
 			consumer.accept(Component.translatable(TrimStyle.SPECIAL_KEY).withStyle(ChatFormatting.GRAY));

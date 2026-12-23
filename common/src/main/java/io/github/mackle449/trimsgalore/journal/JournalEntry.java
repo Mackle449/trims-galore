@@ -12,7 +12,7 @@ import java.util.List;
 import java.util.Optional;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 
 /**
  * One saved dust: its look and a name. Registry-free (styles and mortar parts are plain ids), so the codecs are pure.
@@ -25,8 +25,8 @@ import net.minecraft.resources.Identifier;
  * @param additive the additive item that styled it, when known
  * @param params   a tuned dust's Advanced settings (as {@code trimsgalore:tuned} stores them); empty = the style's standard look
  */
-public record JournalEntry(String name, PaletteSource palette, Optional<Identifier> style, boolean glow,
-		List<Identifier> parts, Optional<Identifier> additive, Optional<StyleParams> params) {
+public record JournalEntry(String name, PaletteSource palette, Optional<ResourceLocation> style, boolean glow,
+		List<ResourceLocation> parts, Optional<ResourceLocation> additive, Optional<StyleParams> params) {
 	public static final int MAX_PARTS = 8;
 
 	public JournalEntry {
@@ -35,32 +35,42 @@ public record JournalEntry(String name, PaletteSource palette, Optional<Identifi
 	}
 
 	/** An entry without Advanced params (everything saved before they were kept). */
-	public JournalEntry(String name, PaletteSource palette, Optional<Identifier> style, boolean glow,
-			List<Identifier> parts, Optional<Identifier> additive) {
+	public JournalEntry(String name, PaletteSource palette, Optional<ResourceLocation> style, boolean glow,
+			List<ResourceLocation> parts, Optional<ResourceLocation> additive) {
 		this(name, palette, style, glow, parts, additive, Optional.empty());
 	}
 
 	private static final Codec<JournalEntry> RAW = RecordCodecBuilder.create(i -> i.group(
 		Codec.STRING.fieldOf("name").forGetter(JournalEntry::name),
 		PaletteSource.CODEC.fieldOf("palette").forGetter(JournalEntry::palette),
-		Identifier.CODEC.optionalFieldOf("style").forGetter(JournalEntry::style),
+		ResourceLocation.CODEC.optionalFieldOf("style").forGetter(JournalEntry::style),
 		Codec.BOOL.optionalFieldOf("glow", false).forGetter(JournalEntry::glow),
-		Identifier.CODEC.listOf().optionalFieldOf("parts", List.of()).forGetter(JournalEntry::parts),
-		Identifier.CODEC.optionalFieldOf("additive").forGetter(JournalEntry::additive),
+		ResourceLocation.CODEC.listOf().optionalFieldOf("parts", List.of()).forGetter(JournalEntry::parts),
+		ResourceLocation.CODEC.optionalFieldOf("additive").forGetter(JournalEntry::additive),
 		StyleParams.CODEC.optionalFieldOf("params").forGetter(JournalEntry::params)
 	).apply(i, JournalEntry::new));
 
 	public static final Codec<JournalEntry> CODEC = RAW.validate(JournalEntry::check);
 
-	private static final StreamCodec<ByteBuf, JournalEntry> RAW_STREAM = StreamCodec.composite(
-		ByteBufCodecs.stringUtf8(TrimDesign.MAX_NAME_LENGTH), JournalEntry::name,
-		PaletteSource.STREAM_CODEC, JournalEntry::palette,
-		ByteBufCodecs.optional(Identifier.STREAM_CODEC), JournalEntry::style,
-		ByteBufCodecs.BOOL, JournalEntry::glow,
-		Identifier.STREAM_CODEC.apply(ByteBufCodecs.list(MAX_PARTS)), JournalEntry::parts,
-		ByteBufCodecs.optional(Identifier.STREAM_CODEC), JournalEntry::additive,
-		ByteBufCodecs.optional(StyleParams.STREAM_CODEC), JournalEntry::params,
-		JournalEntry::new);
+	private static final StreamCodec<ByteBuf, String> NAME_STREAM = ByteBufCodecs.stringUtf8(TrimDesign.MAX_NAME_LENGTH);
+	private static final StreamCodec<ByteBuf, Optional<ResourceLocation>> ID_STREAM = ByteBufCodecs.optional(ResourceLocation.STREAM_CODEC);
+	private static final StreamCodec<ByteBuf, List<ResourceLocation>> PARTS_STREAM =
+		ResourceLocation.STREAM_CODEC.apply(ByteBufCodecs.list(MAX_PARTS));
+	private static final StreamCodec<ByteBuf, Optional<StyleParams>> PARAMS_STREAM = ByteBufCodecs.optional(StyleParams.STREAM_CODEC);
+
+	/** By hand: 1.21.1's {@code composite} takes at most six fields. Same field order and bytes as 26.3. */
+	private static final StreamCodec<ByteBuf, JournalEntry> RAW_STREAM = StreamCodec.of(
+		(buf, e) -> {
+			NAME_STREAM.encode(buf, e.name);
+			PaletteSource.STREAM_CODEC.encode(buf, e.palette);
+			ID_STREAM.encode(buf, e.style);
+			ByteBufCodecs.BOOL.encode(buf, e.glow);
+			PARTS_STREAM.encode(buf, e.parts);
+			ID_STREAM.encode(buf, e.additive);
+			PARAMS_STREAM.encode(buf, e.params);
+		},
+		buf -> new JournalEntry(NAME_STREAM.decode(buf), PaletteSource.STREAM_CODEC.decode(buf), ID_STREAM.decode(buf),
+			ByteBufCodecs.BOOL.decode(buf), PARTS_STREAM.decode(buf), ID_STREAM.decode(buf), PARAMS_STREAM.decode(buf)));
 
 	/** Validates on both encode and decode, like {@code TrimDesign.STREAM_CODEC}. */
 	public static final StreamCodec<ByteBuf, JournalEntry> STREAM_CODEC = StreamCodec.of(

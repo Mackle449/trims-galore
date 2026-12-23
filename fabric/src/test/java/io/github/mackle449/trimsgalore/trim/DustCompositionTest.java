@@ -17,14 +17,14 @@ import java.util.Map;
 import java.util.stream.IntStream;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.world.item.equipment.trim.TrimMaterial;
+import net.minecraft.world.item.armortrim.TrimMaterial;
 import org.junit.jupiter.api.Test;
 
 class DustCompositionTest {
 	private static ResourceKey<TrimMaterial> key(String path) {
-		return ResourceKey.create(Registries.TRIM_MATERIAL, Identifier.fromNamespaceAndPath("test", path));
+		return ResourceKey.create(Registries.TRIM_MATERIAL, ResourceLocation.fromNamespaceAndPath("test", path));
 	}
 
 	private static final ResourceKey<TrimMaterial> GOLD = key("gold");
@@ -177,7 +177,7 @@ class DustCompositionTest {
 
 		ByteBuf badSum = Unpooled.buffer();
 		badSum.writeByte(1);
-		Identifier.STREAM_CODEC.encode(badSum, Identifier.parse("a:b"));
+		ResourceLocation.STREAM_CODEC.encode(badSum, ResourceLocation.parse("a:b"));
 		ByteBufCodecs.VAR_INT.encode(badSum, 5);
 		assertThrows(DecoderException.class, () -> DustComposition.STREAM_CODEC.decode(badSum));
 	}
@@ -198,7 +198,7 @@ class DustCompositionTest {
 
 	@Test
 	void paletteSourceRefAndColorsStillDecode() {
-		PaletteSource ref = new PaletteSource.Ref(Identifier.parse("minecraft:trim/gold"));
+		PaletteSource ref = new PaletteSource.Ref(ResourceLocation.parse("minecraft:trim/gold"));
 		PaletteSource colors = new PaletteSource.Colors(TrimPalette.of(1, 2, 3, 4, 5, 6, 7, 8));
 		assertEquals(0, ref.type().id);
 		assertEquals(1, colors.type().id);

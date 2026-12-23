@@ -6,14 +6,14 @@ import io.netty.buffer.ByteBuf;
 import io.netty.handler.codec.DecoderException;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.StringRepresentable;
 
 /** Where a trim's colors come from: a resource-pack palette by id, or explicit colors. */
 public sealed interface PaletteSource {
 	/** A palette loaded from resource packs, e.g. {@code minecraft:trim/gold}. */
-	record Ref(Identifier paletteId) implements PaletteSource {
-		static final MapCodec<Ref> MAP_CODEC = Identifier.CODEC.fieldOf("id").xmap(Ref::new, Ref::paletteId);
+	record Ref(ResourceLocation paletteId) implements PaletteSource {
+		static final MapCodec<Ref> MAP_CODEC = ResourceLocation.CODEC.fieldOf("id").xmap(Ref::new, Ref::paletteId);
 
 		@Override
 		public Type type() {
@@ -95,12 +95,12 @@ public sealed interface PaletteSource {
 			case BLEND -> Blend.MAP_CODEC;
 			case NONE -> None.MAP_CODEC;
 		}),
-		Identifier.CODEC.xmap(Ref::new, Ref::paletteId));
+		ResourceLocation.CODEC.xmap(Ref::new, Ref::paletteId));
 
 	StreamCodec<ByteBuf, PaletteSource> STREAM_CODEC = ByteBufCodecs.VAR_INT.<PaletteSource>dispatch(
 		s -> s.type().id,
 		id -> switch (Type.byId(id)) {
-			case REF -> Identifier.STREAM_CODEC.map(Ref::new, Ref::paletteId);
+			case REF -> ResourceLocation.STREAM_CODEC.map(Ref::new, Ref::paletteId);
 			case COLORS -> TrimPalette.STREAM_CODEC.map(Colors::new, Colors::palette);
 			case BLEND -> DustComposition.STREAM_CODEC.map(Blend::new, Blend::composition);
 			case NONE -> StreamCodec.unit(new None());

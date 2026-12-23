@@ -1,5 +1,5 @@
 plugins {
-	id 'net.fabricmc.fabric-loom' version "${loom_version}"
+	id 'net.fabricmc.fabric-loom-remap' version "${loom_version}"
 }
 
 base {
@@ -33,188 +33,36 @@ loom {
 	}
 }
 
-// Dev only (-Pshaders): the dev client also loads Sodium + Iris (never in the jar) and gets Complementary Reimagined in
-// fabric/run/shaderpacks/ (gitignored; the pack is never committed). runClientGameTest -Pshaders runs only the shader check.
-def shaders = providers.gradleProperty("shaders").present
-def shaderpack = file("run/shaderpacks/ComplementaryReimagined_r5.10.zip")
-
-// Dev only (-Pldl): the game also loads LambDynamicLights (never in the jar). We only ship data for it
-// (assets/trimsgalore/dynamiclights/), so nothing compiles against it.
-def ldl = providers.gradleProperty("ldl").present
-
-// Dev only (-Pcompat): the dev client/server also loads popular mods next to ours (never in the jar, never required).
-// Combines with -Pshaders and -PsceneShots. Versions pinned from Modrinth 2026-12-22 (26.3 builds); results in docs/plans/compat.md.
-def compat = providers.gradleProperty("compat").present
-// Dev only for running (-Pmodmenu): Mod Menu loads in the dev client; it always compiles (compileOnly), never in the jar.
-def modmenu = providers.gradleProperty("modmenu").present
-
-repositories {
-	exclusiveContent {
-		forRepository {
-			maven {
-				name = "TerraformersMC"
-				url = "https://maven.terraformersmc.com/releases/"
-			}
-		}
-		filter { includeGroup "com.terraformersmc" }
-	}
-	exclusiveContent {
-		forRepository {
-			maven {
-				name = 'BlameJared'
-				url = 'https://maven.blamejared.com'
-			}
-		}
-		filter {
-			includeGroup 'mezz.jei'
-			includeGroup 'net.mezzdev.config'
-		}
-	}
-	exclusiveContent {
-		forRepository {
-			maven {
-				name = "Gegy"
-				url = "https://maven.gegy.dev/releases/"
-			}
-		}
-		filter {
-			includeGroupAndSubgroups "dev.lambdaurora"
-			includeGroup "io.github.queerbric"
-		}
-	}
-	exclusiveContent {
-		forRepository {
-			maven {
-				name = "Modrinth"
-				url = "https://api.modrinth.com/maven"
-			}
-		}
-		filter { includeGroup "maven.modrinth" }
-	}
+// NOT PORTED TO 1.21.1 YET. Each line names the slice that removes it (docs/plans/backport-1.21.1.md, section 8).
+// Also missing until then: client GameTests (no module on 1.21.1), and fabric.mod.json's client mixin config (B2).
+tasks.named('compileJava', JavaCompile) {
+	exclude { !it.directory && it.file.path.replace('\\', '/').contains('/trimsgalore/client/') && it.name != 'PixelImage.java' } // B2-B7
+	exclude '**/platform/Client*.java' // B2
+	exclude '**/mixin/PlayerDataStorageMixin.java' // B1b (save carry-over hook)
+	exclude '**/trimsgalore/fabric/**', '**/platform/fabric/**' // B1b (loader entry points and services)
+	exclude '**/config/ConfigFlagCondition.java' // B1b (recipe condition)
+	exclude '**/compat/**' // B7
 }
-
-tasks.register("downloadShaderpack") {
-	description = "Downloads Complementary Reimagined into fabric/run/shaderpacks/."
-	def target = shaderpack
-	def source = "https://cdn.modrinth.com/data/HVnmMxH1/versions/RKfUB9VC/ComplementaryReimagined_r5.10.zip"
-	def sha1 = "ce5f303920c12f858c6b4c27a521fe7a1ba70aea"
-	outputs.file(target)
-	doLast {
-		byte[] bytes = new URI(source).toURL().bytes
-		def got = java.security.MessageDigest.getInstance("SHA-1").digest(bytes).encodeHex().toString()
-		if (got != sha1) {
-			throw new GradleException("Shader pack checksum mismatch: " + got)
-		}
-		target.parentFile.mkdirs()
-		target.bytes = bytes
-	}
+// Server GameTests (fabric/src/gametest): B1b restores fabricApi.configureTests.
+// Dev flags -PsceneShots and -Pshaders: B2. -Pcompat, -Pjei, -Prei, -Pjade, -Pwthit, -Pmodmenu, -Pldl and the mod repositories: B7.
+tasks.named('compileTestJava', JavaCompile) {
+	exclude { !it.directory && it.file.path.replace('\\', '/').contains('/trimsgalore/client/') && it.name != 'PixelImageTest.java' } // B2-B7
+	exclude '**/platform/ClientServicesTest.java' // B2
+	exclude '**/platform/ServicesTest.java' // B1b (loader services)
 }
-
-if (shaders) {
-	tasks.matching { it.name in ["runClient", "runClientGameTest"] }.configureEach {
-		dependsOn "downloadShaderpack"
-	}
-}
-
-fabricApi {
-	// Adds a "gametest" source set and the runGameTest task (headless server GameTests).
-	configureTests {
-		createSourceSet = true
-		modId = "trimsgalore-gametest"
-		enableGameTests = true
-		enableClientGameTests = true
-		eula = true
-	}
-}
-
-// Dev only (-PsceneShots=<dir>): runClient builds the A3b match scene, saves its shots to <dir> and quits (DevSceneCapture).
-def sceneShots = providers.gradleProperty("sceneShots")
-if (sceneShots.present) {
-	loom.runs.matching { it.name == "client" }.configureEach {
-		vmArg "-Dtrimsgalore.sceneShots=${rootProject.file(sceneShots.get()).absolutePath}"
-		programArgs "--width", "1280", "--height", "720"
-	}
-}
-
-if (shaders) {
-	loom.runs.matching { it.name in ["clientGameTest", "client"] }.configureEach {
-		vmArg "-Dtrimsgalore.shaderpack=${shaderpack}"
-	}
-}
-
-// Dev only (-Pjei): the dev client also loads JEI (never in the jar).
-def jei = providers.gradleProperty("jei").present
-// Dev only (-Prei): the same for REI and the two mods it needs.
-def rei = providers.gradleProperty("rei").present
 
 dependencies {
-	compileOnly "mezz.jei:jei-26.3-common-api:${jei_version}"
-	compileOnly "mezz.jei:jei-26.3-fabric-api:${jei_version}"
-	if (jei) {
-		runtimeOnly "mezz.jei:jei-26.3-fabric:${jei_version}"
-	}
-
-	compileOnly "maven.modrinth:nfn13YXA:${rei_fabric}"
-	// The NeoForge jar: the Fabric one nests me.shedaniel.math (Point, Rectangle), which javac cannot see.
-	compileOnly "maven.modrinth:9s6osm5g:${cloth_config_neoforge}"
-	compileOnly "maven.modrinth:lhGA9TYQ:${architectury_fabric}"
-	if (rei) {
-		runtimeOnly "maven.modrinth:nfn13YXA:${rei_fabric}"
-		runtimeOnly "maven.modrinth:9s6osm5g:${cloth_config_fabric}"
-		runtimeOnly "maven.modrinth:lhGA9TYQ:${architectury_fabric}"
-	}
-
+	// @Nullable as on 26.3, where Minecraft ships it; annotations only.
+	compileOnly "org.jspecify:jspecify:1.0.0"
 	commonJava project(path: ':common', configuration: 'commonJava')
 	commonResources project(path: ':common', configuration: 'commonResources')
 
-	if (compat) {
-		// Version ids: more-armor-trims 1.5.4.1-26.3, elytra-trims 4.9.8 (needs Fabric Language Kotlin), ETF 7.2.11, EMF 3.3.17,
-		// immediatelyfast 1.17.2+26.3, entityculling 1.12.3, armor-trim-item-fix 2.1.6, trim-patcher 2.1-mc26.3, geckolib 5.5.7,
-		// ferrite-core 9.0.0, glowing-trims-mod 1.1.26.3.x, immersive-armors 1.8.3+26.3 (armor mod with its own equipment assets).
-		runtimeOnly "maven.modrinth:more-armor-trims:n9w7jzCV"
-		runtimeOnly "maven.modrinth:elytra-trims:sII0Ecot"
-		runtimeOnly "maven.modrinth:fabric-language-kotlin:5gm6MHc3" // 1.14.4+kotlin.2.5.0, Elytra Trims requires it
-		runtimeOnly "maven.modrinth:entitytexturefeatures:Zr5HBjAL"
-		runtimeOnly "maven.modrinth:entity-model-features:UUP6jAsn"
-		runtimeOnly "maven.modrinth:immediatelyfast:T5V2fmpY"
-		runtimeOnly "maven.modrinth:entityculling:GhNW7PQ9"
-		runtimeOnly "maven.modrinth:armor-trim-item-fix:VV0B4wzF"
-		runtimeOnly "maven.modrinth:trim-patcher:WyGnSVQW"
-		runtimeOnly "maven.modrinth:geckolib:kSxHvs99"
-		runtimeOnly "maven.modrinth:ferrite-core:d5ddUdiB"
-		runtimeOnly "maven.modrinth:glowing-trims-mod:Vg7gL2OC"
-		runtimeOnly "maven.modrinth:immersive-armors:tHoXDaqe"
-	}
-
-	if (shaders) {
-		runtimeOnly "maven.modrinth:sodium:bAZQdGpg" // mc26.3-0.9.2-fabric, what this Iris requires
-		runtimeOnly "maven.modrinth:iris:vTN4NRGW" // 1.11.7+26.3-fabric
-	}
-
-	compileOnly "com.terraformersmc:modmenu:${project.modmenu_version}"
-	if (modmenu) {
-		runtimeOnly "com.terraformersmc:modmenu:${project.modmenu_version}"
-	}
-
-	if (ldl) {
-		runtimeOnly "dev.lambdaurora.lambdynamiclights:lambdynamiclights-runtime:${project.ldl_version}"
-	}
-
-	// Optional tooltip mods, never in the jar.
-	compileOnly "maven.modrinth:jade:${project.jade_fabric_version}"
-	compileOnly "maven.modrinth:wthit:${project.wthit_fabric_version}"
-	if (providers.gradleProperty("jade").present) {
-		runtimeOnly "maven.modrinth:jade:${project.jade_fabric_version}"
-	}
-	if (providers.gradleProperty("wthit").present) {
-		runtimeOnly "maven.modrinth:wthit:${project.wthit_fabric_version}"
-		runtimeOnly "maven.modrinth:badpackets:${project.badpackets_fabric_version}"
-	}
-
 	minecraft "com.mojang:minecraft:${project.minecraft_version}"
-	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
-	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+	mappings loom.officialMojangMappings()
+	modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+	modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
 
+	testImplementation "net.fabricmc:fabric-loader-junit:${project.loader_version}"
 	testImplementation platform('org.junit:junit-bom:5.11.4')
 	testImplementation 'org.junit.jupiter:junit-jupiter'
 	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
@@ -244,14 +92,14 @@ tasks.matching { it.name == 'sourcesJar' }.configureEach {
 }
 
 tasks.withType(JavaCompile).configureEach {
-	it.options.release = 25
+	it.options.release = 21
 }
 
 java {
 	withSourcesJar()
 
-	sourceCompatibility = JavaVersion.VERSION_25
-	targetCompatibility = JavaVersion.VERSION_25
+	sourceCompatibility = JavaVersion.VERSION_21
+	targetCompatibility = JavaVersion.VERSION_21
 }
 
 test {

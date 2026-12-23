@@ -10,13 +10,17 @@ import io.github.mackle449.trimsgalore.recipe.DustTrimRecipe;
 import io.netty.buffer.Unpooled;
 import java.util.List;
 import java.util.Map;
+import com.mojang.serialization.Lifecycle;
+import net.minecraft.network.chat.Component;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.RegistrationInfo;
+import net.minecraft.core.MappedRegistry;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.Holder;
-import net.minecraft.core.HolderOwner;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.Bootstrap;
 import net.minecraft.world.item.Item;
@@ -25,8 +29,8 @@ import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.SmithingTrimRecipe;
-import net.minecraft.world.item.equipment.trim.TrimPattern;
-import net.minecraft.world.item.equipment.trim.TrimPatterns;
+import net.minecraft.world.item.armortrim.TrimPattern;
+import net.minecraft.world.item.armortrim.TrimPatterns;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -40,7 +44,7 @@ class KnowledgeTest {
 
 	@Test
 	void attachmentCodecRoundTrips() {
-		Identifier coast = Identifier.withDefaultNamespace("coast");
+		ResourceLocation coast = ResourceLocation.withDefaultNamespace("coast");
 		KnowledgeData data = KnowledgeData.EMPTY.with(coast).with(TrimsGalore.id("custom")).with(coast);
 		assertEquals(2, data.level());
 		var json = KnowledgeData.CODEC.encodeStart(JsonOps.INSTANCE, data).getOrThrow();
@@ -87,26 +91,31 @@ class KnowledgeTest {
 		assertFalse(KnowledgeLevels.CODEC.encodeStart(JsonOps.INSTANCE, old).getOrThrow().getAsJsonObject().has("recipes"));
 	}
 
-	private static Holder<TrimPattern> pattern(ResourceKey<TrimPattern> key) {
-		return Holder.Reference.createStandAlone(new HolderOwner<TrimPattern>() { }, key);
+	/** 1.21.1 patterns name their template item, so the scan reads them from a registry. */
+	private static Holder<TrimPattern> pattern(MappedRegistry<TrimPattern> registry, ResourceKey<TrimPattern> key, Item template) {
+		return registry.register(key, new TrimPattern(key.location(), BuiltInRegistries.ITEM.wrapAsHolder(template), Component.empty(), false),
+			RegistrationInfo.BUILT_IN);
 	}
 
 	private static RecipeHolder<Recipe<?>> holder(String path, Recipe<?> recipe) {
-		return new RecipeHolder<>(ResourceKey.create(Registries.RECIPE, TrimsGalore.id(path)), recipe);
+		return new RecipeHolder<>(TrimsGalore.id(path), recipe);
 	}
 
 	@Test
 	void templateMapsToItsPatternFromVanillaAndDustRecipes() {
-		Recipe.CommonInfo info = new Recipe.CommonInfo(true);
+		MappedRegistry<TrimPattern> patterns = new MappedRegistry<>(Registries.TRIM_PATTERN, Lifecycle.stable());
+		Holder<TrimPattern> coast = pattern(patterns, TrimPatterns.COAST, Items.COAST_ARMOR_TRIM_SMITHING_TEMPLATE);
+		Holder<TrimPattern> dune = pattern(patterns, TrimPatterns.DUNE, Items.DUNE_ARMOR_TRIM_SMITHING_TEMPLATE);
+		patterns.freeze();
 		Ingredient base = Ingredient.of(Items.IRON_CHESTPLATE);
 		Ingredient addition = Ingredient.of(Items.GOLD_INGOT);
 		List<RecipeHolder<?>> recipes = List.of(
-			holder("vanilla_coast", new SmithingTrimRecipe(info, Ingredient.of(Items.COAST_ARMOR_TRIM_SMITHING_TEMPLATE), base, addition, pattern(TrimPatterns.COAST))),
-			holder("dust_dune", new DustTrimRecipe(info, Ingredient.of(Items.DUNE_ARMOR_TRIM_SMITHING_TEMPLATE), base, addition, pattern(TrimPatterns.DUNE))),
-			holder("dust_coast", new DustTrimRecipe(info, Ingredient.of(Items.COAST_ARMOR_TRIM_SMITHING_TEMPLATE), base, addition, pattern(TrimPatterns.COAST))));
-		Map<Item, Identifier> map = TemplatePatterns.build(recipes);
-		assertEquals(Identifier.withDefaultNamespace("coast"), map.get(Items.COAST_ARMOR_TRIM_SMITHING_TEMPLATE));
-		assertEquals(Identifier.withDefaultNamespace("dune"), map.get(Items.DUNE_ARMOR_TRIM_SMITHING_TEMPLATE));
+			holder("vanilla_coast", new SmithingTrimRecipe(Ingredient.of(Items.COAST_ARMOR_TRIM_SMITHING_TEMPLATE), base, addition)),
+			holder("dust_dune", new DustTrimRecipe(Ingredient.of(Items.DUNE_ARMOR_TRIM_SMITHING_TEMPLATE), base, addition, dune)),
+			holder("dust_coast", new DustTrimRecipe(Ingredient.of(Items.COAST_ARMOR_TRIM_SMITHING_TEMPLATE), base, addition, coast)));
+		Map<Item, ResourceLocation> map = TemplatePatterns.build(recipes, new RegistryAccess.ImmutableRegistryAccess(List.of(patterns)));
+		assertEquals(ResourceLocation.withDefaultNamespace("coast"), map.get(Items.COAST_ARMOR_TRIM_SMITHING_TEMPLATE));
+		assertEquals(ResourceLocation.withDefaultNamespace("dune"), map.get(Items.DUNE_ARMOR_TRIM_SMITHING_TEMPLATE));
 		assertEquals(2, map.size());
 		assertEquals(2, TemplatePatterns.total(map));
 		assertFalse(map.containsKey(Items.IRON_CHESTPLATE));

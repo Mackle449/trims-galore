@@ -38,19 +38,15 @@
 	},
 	"accessWidener": "trimsgalore.accesswidener",
 	"mixins": [
-		"trimsgalore.mixins.json",
-		{
-			"config": "trimsgalore.client.mixins.json",
-			"environment": "client"
-		}
+		"trimsgalore.mixins.json"
 	],
 	"depends": {
 		"fabricloader": ">=0.20.1",
-		"minecraft": "~26.3",
-		"java": ">=25",
+		"minecraft": "~1.21.1",
+		"java": ">=21",
 		"fabric-api": "*"
 	},
 	"suggests": {
-		"lambdynlights": ">=4.13.0"
+		"lambdynlights": ">=4.8.12"
 	}
 }

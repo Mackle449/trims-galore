@@ -16,14 +16,13 @@ import java.util.zip.DataFormatException;
 import java.util.zip.Deflater;
 import java.util.zip.Inflater;
 import net.minecraft.ChatFormatting;
-import net.minecraft.core.component.DataComponentGetter;
+import net.minecraft.core.component.DataComponentHolder;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.item.component.TooltipProvider;
 
 /**
  * A player-drawn trim (value of {@code trimsgalore:design}): an optional name and two 64x32 cell layers, layer 1 the
@@ -39,7 +38,7 @@ import net.minecraft.world.item.component.TooltipProvider;
  * <p><b>{@link #validate()} is the single check</b>: the codecs, the (later) write packet and share-code import all
  * go through it, so a design that exists in memory or on the wire has passed it.
  */
-public record TrimDesign(Optional<String> name, Cells layer1, Cells layer2) implements TooltipProvider {
+public record TrimDesign(Optional<String> name, Cells layer1, Cells layer2) implements ComponentTooltip {
 	/** Longest allowed name, in chars. */
 	public static final int MAX_NAME_LENGTH = 32;
 	/** Raw payload size: two packed layers. */
@@ -262,7 +261,7 @@ public record TrimDesign(Optional<String> name, Cells layer1, Cells layer2) impl
 	}
 
 	@Override
-	public void addToTooltip(Item.TooltipContext context, Consumer<Component> consumer, TooltipFlag flag, DataComponentGetter components) {
+	public void addToTooltip(Item.TooltipContext context, Consumer<Component> consumer, TooltipFlag flag, DataComponentHolder components) {
 		name.ifPresent(n -> consumer.accept(Component.translatable(NAME_TOOLTIP_KEY, n).withStyle(ChatFormatting.GRAY)));
 		Component pieces = piecesText();
 		if (pieces != null) {

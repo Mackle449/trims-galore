@@ -18,23 +18,23 @@ configurations {
 }
 
 repositories {
-	exclusiveContent {
-		forRepository {
-			maven {
-				name = 'BlameJared'
-				url = 'https://maven.blamejared.com'
-			}
-		}
-		filter {
-			includeGroup 'mezz.jei'
-			includeGroup 'net.mezzdev.config'
-		}
-	}
 	maven {
 		name = 'NeoForged'
 		url = 'https://maven.neoforged.net/releases'
 	}
 }
+
+// NOT PORTED TO 1.21.1 YET. Each line names the slice that removes it (docs/plans/backport-1.21.1.md, section 8).
+tasks.named('compileJava', JavaCompile) {
+	exclude { !it.directory && it.file.path.replace('\\', '/').contains('/trimsgalore/client/') && it.name != 'PixelImage.java' } // B2-B7
+	exclude '**/platform/Client*.java' // B2
+	exclude '**/mixin/PlayerDataStorageMixin.java' // B1b (save carry-over hook)
+	exclude '**/trimsgalore/neoforge/**', '**/platform/neoforge/**' // B1b (loader entry points and services)
+}
+tasks.matching { it.name == 'compileGametestJava' }.configureEach {
+	exclude '**/*.java' // B1b (GameTests)
+}
+// Dev flags -PsceneShots and -Pshaders: B2. -Pcompat, -Pjei, -Prei, -Pjade, -Pldl and the mod repositories: B7.
 
 // Smoke GameTests: on the runs' classpath, never in the jar.
 sourceSets {
@@ -74,124 +74,11 @@ neoForge {
 	}
 }
 
-// Dev only (-PsceneShots=<dir>): runClient builds the A3b match scene, saves its shots to <dir> and quits (DevSceneCapture).
-def sceneShots = providers.gradleProperty("sceneShots")
-if (sceneShots.present) {
-	neoForge.runs.matching { it.name == 'client' }.configureEach {
-		systemProperty 'trimsgalore.sceneShots', rootProject.file(sceneShots.get()).absolutePath
-		programArguments.addAll '--width', '1280', '--height', '720'
-	}
-}
-
-// Dev only (-Pshaders): the dev client also loads Sodium + Iris (never in the jar) and gets Complementary Reimagined in
-// neoforge/run/shaderpacks/ (gitignored; the pack is never committed). DevSceneCapture installs and enables it.
-def shaders = providers.gradleProperty("shaders").present
-def shaderpack = file("run/shaderpacks/ComplementaryReimagined_r5.10.zip")
-
-// Dev only (-Pcompat): the dev client/server also loads popular mods next to ours (never in the jar, never required).
-// Combines with -Pshaders and -PsceneShots. Versions pinned from Modrinth 2026-12-22 (26.3 builds); results in docs/plans/compat.md.
-def compat = providers.gradleProperty("compat").present
-// Dev only (-Pldl): the dev client also loads LambDynamicLights (never in the jar; we only ship data for it).
-def ldl = providers.gradleProperty("ldl").present
-
-repositories {
-	exclusiveContent {
-		forRepository {
-			maven {
-				name = "Modrinth"
-				url = "https://api.modrinth.com/maven"
-			}
-		}
-		filter { includeGroup "maven.modrinth" }
-	}
-}
-
-tasks.register("downloadShaderpack") {
-	description = "Downloads Complementary Reimagined into neoforge/run/shaderpacks/."
-	def target = shaderpack
-	def source = "https://cdn.modrinth.com/data/HVnmMxH1/versions/RKfUB9VC/ComplementaryReimagined_r5.10.zip"
-	def sha1 = "ce5f303920c12f858c6b4c27a521fe7a1ba70aea"
-	outputs.file(target)
-	doLast {
-		byte[] bytes = new URI(source).toURL().bytes
-		def got = java.security.MessageDigest.getInstance("SHA-1").digest(bytes).encodeHex().toString()
-		if (got != sha1) {
-			throw new GradleException("Shader pack checksum mismatch: " + got)
-		}
-		target.parentFile.mkdirs()
-		target.bytes = bytes
-	}
-}
-
-if (shaders) {
-	tasks.matching { it.name == "runClient" }.configureEach {
-		dependsOn "downloadShaderpack"
-	}
-	neoForge.runs.matching { it.name == 'client' }.configureEach {
-		systemProperty 'trimsgalore.shaderpack', shaderpack.absolutePath
-	}
-}
-
-// NFRT's asset download defaults to a Java 21 toolchain; JDK 25 is the only one this project needs.
-tasks.withType(net.neoforged.nfrtgradle.NeoFormRuntimeTask).configureEach {
-	javaExecutable = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(25) }
-		.map { it.executablePath.asFile.absolutePath }
-}
-
-// Dev only (-Pjei): the dev client also loads JEI (never in the jar).
-def jei = providers.gradleProperty("jei").present
-// Dev only (-Prei): the same for REI and the two mods it needs.
-def rei = providers.gradleProperty("rei").present
-
 dependencies {
-	compileOnly "mezz.jei:jei-26.3-common-api:${jei_version}"
-	compileOnly "mezz.jei:jei-26.3-neoforge-api:${jei_version}"
-	if (jei) {
-		runtimeOnly "mezz.jei:jei-26.3-neoforge:${jei_version}"
-	}
-
-	compileOnly "maven.modrinth:nfn13YXA:${rei_neoforge}"
-	compileOnly "maven.modrinth:9s6osm5g:${cloth_config_neoforge}"
-	compileOnly "maven.modrinth:lhGA9TYQ:${architectury_neoforge}"
-	if (rei) {
-		runtimeOnly "maven.modrinth:nfn13YXA:${rei_neoforge}"
-		runtimeOnly "maven.modrinth:9s6osm5g:${cloth_config_neoforge}"
-		runtimeOnly "maven.modrinth:lhGA9TYQ:${architectury_neoforge}"
-	}
-
+	// @Nullable as on 26.3, where Minecraft ships it; annotations only.
+	compileOnly "org.jspecify:jspecify:1.0.0"
 	commonJava project(path: ':common', configuration: 'commonJava')
 	commonResources project(path: ':common', configuration: 'commonResources')
-
-	if (compat) {
-		// Version ids: elytra-trims 4.9.8, ETF 7.2.11, EMF 3.3.17, immediatelyfast 1.17.2+26.3, entityculling 1.12.3,
-		// armor-trim-item-fix 2.1.6, trim-patcher 2.1-mc26.3, geckolib 5.5.7, ferrite-core 9.0.0,
-		// show-me-your-skin-neoforge-port 2.1.0+26.3, immersive-armors 1.8.3+26.3. More Armor Trims, Glowing Trims: no NeoForge 26.3 build.
-		runtimeOnly "maven.modrinth:elytra-trims:vm53lYhv"
-		runtimeOnly "maven.modrinth:entitytexturefeatures:yyIRk23q"
-		runtimeOnly "maven.modrinth:entity-model-features:NBPxAebQ"
-		runtimeOnly "maven.modrinth:immediatelyfast:IatdXLZk"
-		runtimeOnly "maven.modrinth:entityculling:uGQoxx7y"
-		runtimeOnly "maven.modrinth:armor-trim-item-fix:Mlpyq22g"
-		runtimeOnly "maven.modrinth:trim-patcher:bQHUxbO4"
-		runtimeOnly "maven.modrinth:geckolib:2s1O42FX"
-		runtimeOnly "maven.modrinth:ferrite-core:LtVvw4uS"
-		runtimeOnly "maven.modrinth:show-me-your-skin-neoforge-port:H4EIhCsN"
-		runtimeOnly "maven.modrinth:immersive-armors:4Ws89tS3"
-	}
-
-	compileOnly "maven.modrinth:jade:${project.jade_neoforge_version}"
-	if (providers.gradleProperty("jade").present) {
-		runtimeOnly "maven.modrinth:jade:${project.jade_neoforge_version}"
-	}
-
-	if (shaders) {
-		runtimeOnly "maven.modrinth:sodium:2R9btaY6" // mc26.3-0.9.3-neoforge, what this Iris requires
-		runtimeOnly "maven.modrinth:iris:FXnlSFOS" // 1.12.3+26.3-neoforge
-	}
-
-	if (ldl) {
-		runtimeOnly "maven.modrinth:lambdynamiclights:psn1Sf1S" // 4.13.1+26.3, one jar for Fabric and NeoForge
-	}
 }
 
 processResources {
@@ -218,14 +105,14 @@ tasks.matching { it.name == 'sourcesJar' }.configureEach {
 }
 
 tasks.withType(JavaCompile).configureEach {
-	it.options.release = 25
+	it.options.release = 21
 }
 
 java {
 	withSourcesJar()
 
-	sourceCompatibility = JavaVersion.VERSION_25
-	targetCompatibility = JavaVersion.VERSION_25
+	sourceCompatibility = JavaVersion.VERSION_21
+	targetCompatibility = JavaVersion.VERSION_21
 }
 
 jar {

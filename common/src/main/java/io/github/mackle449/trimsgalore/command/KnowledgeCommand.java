@@ -13,7 +13,7 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.item.equipment.trim.TrimPattern;
+import net.minecraft.world.item.armortrim.TrimPattern;
 
 /** {@code /trimsgalore knowledge get|set <n>|record <pattern>|reset [player]} (op level 2), for testing the gate. */
 final class KnowledgeCommand {
@@ -23,7 +23,7 @@ final class KnowledgeCommand {
 	static void register(CommandDispatcher<CommandSourceStack> dispatcher, CommandBuildContext context) {
 		dispatcher.register(Commands.literal("trimsgalore")
 			.then(Commands.literal("knowledge")
-				.requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+				.requires(source -> source.hasPermission(Commands.LEVEL_GAMEMASTERS))
 				.then(Commands.literal("get").executes(c -> get(c.getSource())))
 				.then(Commands.literal("set").then(Commands.argument("n", IntegerArgumentType.integer(0))
 					.executes(c -> set(c.getSource(), IntegerArgumentType.getInteger(c, "n")))))
@@ -51,8 +51,8 @@ final class KnowledgeCommand {
 
 	private static int record(CommandSourceStack source, Holder.Reference<TrimPattern> pattern) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
 		ServerPlayer player = source.getPlayerOrException();
-		boolean added = Knowledge.record(player, pattern.key().identifier());
-		source.sendSuccess(() -> Component.literal(added ? "Recorded " + pattern.key().identifier() : "Already recorded"), false);
+		boolean added = Knowledge.record(player, pattern.key().location());
+		source.sendSuccess(() -> Component.literal(added ? "Recorded " + pattern.key().location() : "Already recorded"), false);
 		return added ? 1 : 0;
 	}
 

@@ -1,7 +1,7 @@
 package io.github.mackle449.trimsgalore.platform;
 
 import java.util.function.Supplier;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.resources.ResourceKey;
 
 /** A registered object, read with {@link #get()} at use time, never in a static initializer. */
@@ -17,7 +17,7 @@ public interface Registered<T> extends Supplier<T> {
 	ResourceKey<? super T> key();
 
 	/** The id of this entry. */
-	default Identifier id() {
-		return key().identifier();
+	default ResourceLocation id() {
+		return key().location();
 	}
 }

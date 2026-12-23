@@ -9,7 +9,7 @@ import java.io.Reader;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimplePreparableReloadListener;
@@ -27,11 +27,11 @@ import net.minecraft.util.profiling.ProfilerFiller;
  * @param features  block or feature id (e.g. {@code trimsgalore:trimming_station}) -> level
  */
 public record KnowledgeLevels(Optional<Integer> styles,
-		Optional<Integer> glow, Optional<Integer> special, Map<Identifier, Integer> features) {
+		Optional<Integer> glow, Optional<Integer> special, Map<ResourceLocation, Integer> features) {
 	/** The name the special level had before the rename; still accepted when reading. */
 	public static final String LEGACY_UNCOLORED = "uncolored";
 	private static final Codec<Integer> LEVEL = Codec.intRange(0, 1000);
-	private static final Codec<Map<Identifier, Integer>> LEVELS = Codec.unboundedMap(Identifier.CODEC, LEVEL);
+	private static final Codec<Map<ResourceLocation, Integer>> LEVELS = Codec.unboundedMap(ResourceLocation.CODEC, LEVEL);
 
 	public static final Codec<KnowledgeLevels> CODEC = RecordCodecBuilder.create(i -> i.group(
 		LEVEL.optionalFieldOf("styles").forGetter(KnowledgeLevels::styles),
@@ -44,7 +44,7 @@ public record KnowledgeLevels(Optional<Integer> styles,
 
 	public static final KnowledgeLevels EMPTY = new KnowledgeLevels(Optional.empty(), Optional.empty(), Optional.empty(), Map.of());
 
-	private static final Identifier FILE = TrimsGalore.id("trimsgalore/knowledge_levels.json");
+	private static final ResourceLocation FILE = TrimsGalore.id("trimsgalore/knowledge_levels.json");
 	private static volatile KnowledgeLevels current = EMPTY;
 
 	/** The levels the connected server last sent (client side; what the journal screen shows). */
@@ -75,7 +75,7 @@ public record KnowledgeLevels(Optional<Integer> styles,
 		return special.orElse(0);
 	}
 
-	public int feature(Identifier id) {
+	public int feature(ResourceLocation id) {
 		return features.getOrDefault(id, 0);
 	}
 
@@ -86,8 +86,8 @@ public record KnowledgeLevels(Optional<Integer> styles,
 			merge(features, higher.features));
 	}
 
-	private static Map<Identifier, Integer> merge(Map<Identifier, Integer> low, Map<Identifier, Integer> high) {
-		Map<Identifier, Integer> out = new HashMap<>(low);
+	private static Map<ResourceLocation, Integer> merge(Map<ResourceLocation, Integer> low, Map<ResourceLocation, Integer> high) {
+		Map<ResourceLocation, Integer> out = new HashMap<>(low);
 		out.putAll(high);
 		return Map.copyOf(out);
 	}

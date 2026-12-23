@@ -7,7 +7,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.mackle449.trimsgalore.TrimsGalore;
 import java.util.Arrays;
 import java.util.List;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.ExtraCodecs;
 import net.minecraft.util.StringRepresentable;
 
@@ -35,7 +35,7 @@ public sealed interface StyleEffect {
 	 */
 	sealed interface Animated extends StyleEffect {
 		/** The animated texture id ({@code assets/<ns>/textures/<path>.png} plus its {@code .mcmeta}). */
-		Identifier texture();
+		ResourceLocation texture();
 
 		/** Time multiplier (1 = the texture's own pace). */
 		float speed();
@@ -368,15 +368,15 @@ public sealed interface StyleEffect {
 
 		/** The lava texture: {@code flow} = {@code minecraft:block/lava_flow}, {@code still} = {@code lava_still}. */
 		public enum Source implements StringRepresentable {
-			FLOW("flow", Identifier.withDefaultNamespace("block/lava_flow")),
-			STILL("still", Identifier.withDefaultNamespace("block/lava_still"));
+			FLOW("flow", ResourceLocation.withDefaultNamespace("block/lava_flow")),
+			STILL("still", ResourceLocation.withDefaultNamespace("block/lava_still"));
 
 			public static final Codec<Source> CODEC = StringRepresentable.fromEnum(Source::values);
 
 			private final String name;
-			private final Identifier texture;
+			private final ResourceLocation texture;
 
-			Source(String name, Identifier texture) {
+			Source(String name, ResourceLocation texture) {
 				this.name = name;
 				this.texture = texture;
 			}
@@ -387,7 +387,7 @@ public sealed interface StyleEffect {
 			}
 
 			/** The animated texture id ({@code assets/<ns>/textures/<path>.png} plus its {@code .mcmeta}). */
-			public Identifier texture() {
+			public ResourceLocation texture() {
 				return texture;
 			}
 		}
@@ -429,7 +429,7 @@ public sealed interface StyleEffect {
 		}
 
 		@Override
-		public Identifier texture() {
+		public ResourceLocation texture() {
 			return source.texture();
 		}
 
@@ -452,7 +452,7 @@ public sealed interface StyleEffect {
 	 * light 11, shading over the whole palette (lightest 0, darkest 7). Special = a preset palette taken from the
 	 * texture's own colors by brightness. Like {@link Magmatic} it is palette shades only.
 	 */
-	record AnimatedTexture(Identifier source, float speed, int light, int lightestShade, int darkestShade, boolean smoothing)
+	record AnimatedTexture(ResourceLocation source, float speed, int light, int lightestShade, int darkestShade, boolean smoothing)
 		implements Animated {
 		public static final int DEFAULT_LIGHT = 15;
 		/** Standard shades: the whole palette (brightest swirl 0, darkest 7), cross-fading on. */
@@ -460,7 +460,7 @@ public sealed interface StyleEffect {
 		public static final int DEFAULT_DARKEST_SHADE = 7;
 
 		public static final MapCodec<AnimatedTexture> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
-			Identifier.CODEC.fieldOf("source").forGetter(AnimatedTexture::source),
+			ResourceLocation.CODEC.fieldOf("source").forGetter(AnimatedTexture::source),
 			Codec.FLOAT.validate(v -> Magmatic.validSpeed(v)
 				? DataResult.success(v)
 				: DataResult.error(() -> "speed must be in (0, " + Magmatic.MAX_SPEED + "], got " + v))
@@ -480,12 +480,12 @@ public sealed interface StyleEffect {
 		}
 
 		/** The standard shades (0 and 7) with cross-fading on. */
-		public AnimatedTexture(Identifier source, float speed, int light) {
+		public AnimatedTexture(ResourceLocation source, float speed, int light) {
 			this(source, speed, light, DEFAULT_LIGHTEST_SHADE, DEFAULT_DARKEST_SHADE, true);
 		}
 
 		@Override
-		public Identifier texture() {
+		public ResourceLocation texture() {
 			return source;
 		}
 
@@ -671,7 +671,7 @@ public sealed interface StyleEffect {
 	 * the palette's shades; the trim's own shades are ignored. Light specks glow full-bright and nearby sounds set off
 	 * client-side blooms (looks only). Special = a preset palette of the texture's own 8 colors.
 	 */
-	record Echoing(Identifier source, float bloomSpeed, int bloomLife, float breathingSpeed, int bloomShade, int idlePulseTicks,
+	record Echoing(ResourceLocation source, float bloomSpeed, int bloomLife, float breathingSpeed, int bloomShade, int idlePulseTicks,
 		int triggers) implements StyleEffect {
 		/** Trigger bits of {@link #triggers}: the wearer's/heard footsteps, other sounds, the wearer's attacks, the wearer getting hurt. */
 		public static final int FOOTSTEPS = 1, SOUNDS = 2, ATTACKS = 4, HURT = 8, ALL_TRIGGERS = 15;
@@ -684,14 +684,14 @@ public sealed interface StyleEffect {
 		public static final int DEFAULT_IDLE_PULSE_TICKS = 80;
 		public static final int MAX_IDLE_PULSE_TICKS = 1200;
 
-		public static final Identifier DEFAULT_SOURCE = Identifier.withDefaultNamespace("block/sculk");
+		public static final ResourceLocation DEFAULT_SOURCE = ResourceLocation.withDefaultNamespace("block/sculk");
 		/** Bloom ring speed in texels per tick (standard, user 2026-11-20: 0.75). */
 		public static final float DEFAULT_BLOOM_SPEED = 0.75f;
 		/** Life in ticks of a strength-1 bloom (standard, user 2026-11-20: 110). */
 		public static final int DEFAULT_BLOOM_LIFE = 110;
 
 		public static final MapCodec<Echoing> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
-			Identifier.CODEC.optionalFieldOf("source", DEFAULT_SOURCE).forGetter(Echoing::source),
+			ResourceLocation.CODEC.optionalFieldOf("source", DEFAULT_SOURCE).forGetter(Echoing::source),
 			ExtraCodecs.POSITIVE_FLOAT.optionalFieldOf("bloom_speed", DEFAULT_BLOOM_SPEED).forGetter(Echoing::bloomSpeed),
 			ExtraCodecs.POSITIVE_INT.optionalFieldOf("bloom_life", DEFAULT_BLOOM_LIFE).forGetter(Echoing::bloomLife)
 		).apply(i, Echoing::new));
@@ -707,12 +707,12 @@ public sealed interface StyleEffect {
 		}
 
 		/** The given texture and bloom settings with standard breathing, bloom color, idle echo and every trigger on. */
-		public Echoing(Identifier source, float bloomSpeed, int bloomLife) {
+		public Echoing(ResourceLocation source, float bloomSpeed, int bloomLife) {
 			this(source, bloomSpeed, bloomLife, DEFAULT_BREATHING_SPEED, LIGHTEST_BLOOM, DEFAULT_IDLE_PULSE_TICKS, ALL_TRIGGERS);
 		}
 
 		/** The given texture with the standard bloom speed and life. */
-		public Echoing(Identifier source) {
+		public Echoing(ResourceLocation source) {
 			this(source, DEFAULT_BLOOM_SPEED, DEFAULT_BLOOM_LIFE);
 		}
 
@@ -857,7 +857,7 @@ public sealed interface StyleEffect {
 		ECHOING("echoing", Echoing.CODEC),
 		SLIME("slime", Slime.CODEC);
 
-		private final Identifier id;
+		private final ResourceLocation id;
 		private final MapCodec<? extends StyleEffect> codec;
 
 		Kind(String path, MapCodec<? extends StyleEffect> codec) {
@@ -865,7 +865,7 @@ public sealed interface StyleEffect {
 			this.codec = codec;
 		}
 
-		public Identifier id() {
+		public ResourceLocation id() {
 			return id;
 		}
 
@@ -873,7 +873,7 @@ public sealed interface StyleEffect {
 			return codec;
 		}
 
-		static DataResult<Kind> byId(Identifier id) {
+		static DataResult<Kind> byId(ResourceLocation id) {
 			return Arrays.stream(values()).filter(k -> k.id.equals(id)).findFirst()
 				.map(DataResult::success)
 				.orElseGet(() -> DataResult.error(() -> "Unknown style effect type " + id));
@@ -881,7 +881,7 @@ public sealed interface StyleEffect {
 	}
 
 	/** Dispatches on {@code "type"} (e.g. {@code "trimsgalore:pulsing"}). */
-	Codec<StyleEffect> CODEC = Identifier.CODEC.comapFlatMap(Kind::byId, Kind::id)
+	Codec<StyleEffect> CODEC = ResourceLocation.CODEC.comapFlatMap(Kind::byId, Kind::id)
 		.<StyleEffect>dispatch("type", StyleEffect::kind, Kind::codec);
 
 	private static void require(boolean ok, String message) {

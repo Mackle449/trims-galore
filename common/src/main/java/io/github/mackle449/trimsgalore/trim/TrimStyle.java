@@ -10,13 +10,13 @@ import java.util.Map;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
-import net.minecraft.core.registries.codec.RegistryFixedCodec;
+import net.minecraft.resources.RegistryFixedCodec;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.crafting.Ingredient;
 
@@ -67,10 +67,10 @@ public record TrimStyle(Ingredient additive, StyleEffect effect, Component descr
 	 * The removed Glowing style's id. Old items and saves may still name it; it now reads as "glow on, no style"
 	 * (migration in {@link #LENIENT} and {@link TrimStyleComponent#CODEC}; see architecture.md).
 	 */
-	public static final Identifier LEGACY_GLOWING_ID = TrimsGalore.id("glowing");
+	public static final ResourceLocation LEGACY_GLOWING_ID = TrimsGalore.id("glowing");
 
 	/** Decodes only {@link #LEGACY_GLOWING_ID} (to unit); encodes it back. */
-	public static final Codec<Unit> LEGACY_GLOWING = Identifier.CODEC
+	public static final Codec<Unit> LEGACY_GLOWING = ResourceLocation.CODEC
 		.validate(id -> id.equals(LEGACY_GLOWING_ID) ? DataResult.success(id) : DataResult.error(() -> "not the legacy glowing style"))
 		.xmap(id -> Unit.INSTANCE, unit -> LEGACY_GLOWING_ID);
 
@@ -100,8 +100,8 @@ public record TrimStyle(Ingredient additive, StyleEffect effect, Component descr
 	 */
 	public static String specialMaterialKey(java.util.Optional<net.minecraft.core.Holder<TrimStyle>> style) {
 		return style.flatMap(net.minecraft.core.Holder::unwrapKey)
-			.filter(k -> k.identifier().getNamespace().equals(io.github.mackle449.trimsgalore.TrimsGalore.MOD_ID))
-			.map(k -> SPECIAL_MATERIAL_KEY + "." + k.identifier().getPath())
+			.filter(k -> k.location().getNamespace().equals(io.github.mackle449.trimsgalore.TrimsGalore.MOD_ID))
+			.map(k -> SPECIAL_MATERIAL_KEY + "." + k.location().getPath())
 			.filter(net.minecraft.locale.Language.getInstance()::has)
 			.orElse(SPECIAL_MATERIAL_KEY);
 	}

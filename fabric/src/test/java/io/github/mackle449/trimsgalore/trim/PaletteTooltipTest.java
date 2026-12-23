@@ -7,7 +7,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.HolderLookup;
-import net.minecraft.core.component.DataComponentGetter;
+import net.minecraft.core.component.DataComponentHolder;
+import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.TextColor;
 import net.minecraft.world.item.Item;
@@ -15,12 +16,7 @@ import net.minecraft.world.item.TooltipFlag;
 import org.junit.jupiter.api.Test;
 
 class PaletteTooltipTest {
-	private static final DataComponentGetter NONE = new DataComponentGetter() {
-		@Override
-		public <T> T get(net.minecraft.core.component.DataComponentType<? extends T> type) {
-			return null;
-		}
-	};
+	private static final DataComponentHolder NONE = () -> DataComponentMap.EMPTY;
 
 	private static final TrimPalette PALETTE = TrimPalette.of(0xFF102030, 0xFF203040, 0xFF304050, 0xFF405060,
 		0xFF506070, 0xFF607080, 0xFF708090, 0xFF8090A0);

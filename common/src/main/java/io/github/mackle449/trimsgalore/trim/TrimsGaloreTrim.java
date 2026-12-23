@@ -11,26 +11,25 @@ import java.util.function.Consumer;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
-import net.minecraft.core.component.DataComponentGetter;
+import net.minecraft.core.component.DataComponentHolder;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.util.Util;
+import net.minecraft.Util;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.item.component.TooltipProvider;
-import net.minecraft.world.item.equipment.trim.TrimMaterial;
+import net.minecraft.world.item.armortrim.TrimMaterial;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.resources.Identifier;
-import net.minecraft.world.item.equipment.trim.TrimPattern;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.armortrim.TrimPattern;
 
 /** Value of the {@code trimsgalore:trim} component. {@code style} is serialized as a plain style id, as it always was. */
 public record TrimsGaloreTrim(PatternSource pattern, PaletteSource palette, Optional<Holder<TrimStyle>> style, boolean glow,
-		Optional<StyleParams> styleParams) implements TooltipProvider {
+		Optional<StyleParams> styleParams) implements ComponentTooltip {
 	/**
 	 * {@code glow} is optional (missing = false); the removed Glowing style's id reads as glow true with no style.
 	 * {@code style_params} is optional (missing = the style's defaults) and is clamped to the style's declared ranges
@@ -96,7 +95,7 @@ public record TrimsGaloreTrim(PatternSource pattern, PaletteSource palette, Opti
 	public static final String CUSTOM_KEY = "item.trimsgalore.trim.custom";
 
 	private static final Component UPGRADE_TITLE = Component.translatable(
-		Util.makeDescriptionId("item", Identifier.withDefaultNamespace("smithing_template.upgrade"))).withStyle(ChatFormatting.GRAY);
+		Util.makeDescriptionId("item", ResourceLocation.withDefaultNamespace("smithing_template.upgrade"))).withStyle(ChatFormatting.GRAY);
 
 	/**
 	 * Vanilla-style lines: the "Armor Trim:" header, the pattern, then the material. Blend lists the composition
@@ -104,7 +103,7 @@ public record TrimsGaloreTrim(PatternSource pattern, PaletteSource palette, Opti
 	 * Colors is "Custom" plus its swatches; None (special) is "Material: Magma".
 	 */
 	@Override
-	public void addToTooltip(Item.TooltipContext context, Consumer<Component> consumer, TooltipFlag flag, DataComponentGetter components) {
+	public void addToTooltip(Item.TooltipContext context, Consumer<Component> consumer, TooltipFlag flag, DataComponentHolder components) {
 		Optional<? extends HolderLookup.RegistryLookup<TrimMaterial>> registry = context.registries().lookup(Registries.TRIM_MATERIAL);
 		consumer.accept(UPGRADE_TITLE);
 		switch (palette) {
@@ -120,7 +119,7 @@ public record TrimsGaloreTrim(PatternSource pattern, PaletteSource palette, Opti
 			}
 			case PaletteSource.Ref ref -> {
 				Optional<Holder<TrimMaterial>> material = registry.flatMap(r -> r.listElements()
-					.filter(h -> h.value().paletteId().equals(ref.paletteId()))
+					.filter(h -> PaletteIds.of(h).equals(ref.paletteId()))
 					.findFirst().map(h -> (Holder<TrimMaterial>) h));
 				consumer.accept(patternLine(material));
 				material.ifPresent(h -> consumer.accept(CommonComponents.space().append(h.value().description())));

@@ -1,5 +1,6 @@
 package io.github.mackle449.trimsgalore.mortar;
 
+import net.minecraft.world.item.armortrim.TrimMaterials;
 import io.github.mackle449.trimsgalore.item.TrimsGaloreItems;
 import io.github.mackle449.trimsgalore.knowledge.KnowledgeLevels;
 import io.github.mackle449.trimsgalore.trim.DustComposition;
@@ -14,12 +15,11 @@ import java.util.Map;
 import java.util.Optional;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.equipment.trim.TrimMaterial;
+import net.minecraft.world.item.armortrim.TrimMaterial;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -200,7 +200,7 @@ public final class MortarRules {
 		if (stack.is(Items.GLOW_INK_SAC)) {
 			return new Part.GlowInk();
 		}
-		Holder<TrimMaterial> material = stack.get(DataComponents.PROVIDES_TRIM_MATERIAL);
+		Holder<TrimMaterial> material = registries == null ? null : TrimMaterials.getFromIngredient(registries, stack).orElse(null);
 		if (material != null) {
 			Optional<ResourceKey<TrimMaterial>> key = material.unwrapKey();
 			return key.<Part>map(Part.Material::new).orElseGet(() -> new Part.Other(stack.getHoverName()));

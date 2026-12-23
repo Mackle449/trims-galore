@@ -70,7 +70,7 @@ class AdvancementDataTest {
 			assertTrue(!comps.has("trimsgalore:dust"), adv + ": special dust has no composition");
 		} else {
 			var composition = io.github.mackle449.trimsgalore.trim.DustComposition.CODEC.parse(com.mojang.serialization.JsonOps.INSTANCE, comps.get("trimsgalore:dust")).getOrThrow();
-			assertEquals(io.github.mackle449.trimsgalore.trim.DustComposition.of(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.TRIM_MATERIAL, net.minecraft.resources.Identifier.parse("minecraft:" + material))), composition, adv);
+			assertEquals(io.github.mackle449.trimsgalore.trim.DustComposition.of(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.TRIM_MATERIAL, net.minecraft.resources.ResourceLocation.parse("minecraft:" + material))), composition, adv);
 		}
 		if (style == null) {
 			assertTrue(!comps.has("trimsgalore:style"), adv + ": no style");

@@ -1,5 +1,6 @@
 package io.github.mackle449.trimsgalore.mortar;
 
+import net.minecraft.world.phys.Vec3;
 import io.github.mackle449.trimsgalore.pricing.Pigment;
 import io.github.mackle449.trimsgalore.pricing.PigmentTable;
 import io.github.mackle449.trimsgalore.trim.DustComposition;
@@ -11,12 +12,11 @@ import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ItemParticleOption;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.ItemStackTemplate;
-import net.minecraft.world.item.equipment.trim.TrimMaterial;
+import net.minecraft.world.item.armortrim.TrimMaterial;
 
 /**
  * The particles one grind step throws for one bowl item (user 2026-11-24): trim materials keep their item particle
@@ -51,7 +51,7 @@ public final class MortarParticles {
 				return dust;
 			}
 		}
-		return new ItemParticleOption(ParticleTypes.ITEM, ItemStackTemplate.fromNonEmptyStack(stack));
+		return new ItemParticleOption(ParticleTypes.ITEM, stack.copy());
 	}
 
 	private static ParticleOptions dust(ItemStack stack, RandomSource random) {
@@ -62,7 +62,7 @@ public final class MortarParticles {
 			return from == 0 || to == 0 ? null : transition(from, to);
 		}
 		var style = stack.get(io.github.mackle449.trimsgalore.trim.TrimsGaloreComponents.STYLE.get());
-		Optional<Identifier> id = style == null ? Optional.empty() : style.style().flatMap(h -> h.unwrapKey().map(ResourceKey::identifier));
+		Optional<ResourceLocation> id = style == null ? Optional.empty() : style.style().flatMap(h -> h.unwrapKey().map(ResourceKey::location));
 		int[] pair = id.map(i -> SPECIAL.get(i.getPath())).orElse(new int[] {FALLBACK & 0xFFFFFF, 0xFFFFFF});
 		if (pair == null) {
 			pair = new int[] {FALLBACK & 0xFFFFFF, 0xFFFFFF};
@@ -71,7 +71,7 @@ public final class MortarParticles {
 	}
 
 	private static ParticleOptions transition(int from, int to) {
-		return new DustColorTransitionOptions(from & 0xFFFFFF, to & 0xFFFFFF, SCALE);
+		return new DustColorTransitionOptions(Vec3.fromRGB24(from & 0xFFFFFF).toVector3f(), Vec3.fromRGB24(to & 0xFFFFFF).toVector3f(), SCALE);
 	}
 
 	/** A random shade (RGB) of a material picked by weight; 0 if no pigment is loaded for it. */
@@ -85,7 +85,7 @@ public final class MortarParticles {
 				break;
 			}
 		}
-		Pigment pigment = picked == null ? null : PigmentTable.current().pigments().get(picked.identifier());
+		Pigment pigment = picked == null ? null : PigmentTable.current().pigments().get(picked.location());
 		if (pigment == null) {
 			return 0;
 		}

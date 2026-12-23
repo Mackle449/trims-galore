@@ -8,23 +8,23 @@ import java.util.LinkedHashSet;
 import java.util.Set;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 
 /** The trim patterns a player has recorded (their ids); the size is their knowledge level. Immutable. */
-public record KnowledgeData(Set<Identifier> patterns) {
+public record KnowledgeData(Set<ResourceLocation> patterns) {
 	public KnowledgeData {
 		patterns = Collections.unmodifiableSet(new LinkedHashSet<>(patterns));
 	}
 
 	public static final KnowledgeData EMPTY = new KnowledgeData(Set.of());
 
-	public static final Codec<KnowledgeData> CODEC = Identifier.CODEC.listOf().xmap(KnowledgeData::of, data -> new ArrayList<>(data.patterns()));
+	public static final Codec<KnowledgeData> CODEC = ResourceLocation.CODEC.listOf().xmap(KnowledgeData::of, data -> new ArrayList<>(data.patterns()));
 
-	public static final StreamCodec<ByteBuf, KnowledgeData> STREAM_CODEC = Identifier.STREAM_CODEC
+	public static final StreamCodec<ByteBuf, KnowledgeData> STREAM_CODEC = ResourceLocation.STREAM_CODEC
 		.apply(ByteBufCodecs.list())
 		.map(KnowledgeData::of, data -> new ArrayList<>(data.patterns()));
 
-	private static KnowledgeData of(java.util.Collection<Identifier> ids) {
+	private static KnowledgeData of(java.util.Collection<ResourceLocation> ids) {
 		return new KnowledgeData(Collections.unmodifiableSet(new LinkedHashSet<>(ids)));
 	}
 
@@ -32,13 +32,13 @@ public record KnowledgeData(Set<Identifier> patterns) {
 		return patterns.size();
 	}
 
-	public boolean has(Identifier pattern) {
+	public boolean has(ResourceLocation pattern) {
 		return patterns.contains(pattern);
 	}
 
 	/** This plus {@code pattern}. */
-	public KnowledgeData with(Identifier pattern) {
-		Set<Identifier> next = new LinkedHashSet<>(patterns);
+	public KnowledgeData with(ResourceLocation pattern) {
+		Set<ResourceLocation> next = new LinkedHashSet<>(patterns);
 		next.add(pattern);
 		return of(next);
 	}

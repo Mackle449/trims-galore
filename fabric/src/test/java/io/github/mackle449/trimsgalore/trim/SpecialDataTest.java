@@ -36,7 +36,7 @@ class SpecialDataTest {
 	void legacyUncoloredStyleFlagReadsAsSpecialAndIsWrittenAsSpecial() {
 		net.minecraft.SharedConstants.tryDetectVersion();
 		net.minecraft.server.Bootstrap.bootStrap();
-		String body = "{\"additive\":\"minecraft:magma_cream\",\"effect\":{\"type\":\"trimsgalore:magmatic\"},\"description\":\"x\",\"%s\":true}";
+		String body = "{\"additive\":{\"item\":\"minecraft:magma_cream\"},\"effect\":{\"type\":\"trimsgalore:magmatic\"},\"description\":\"x\",\"%s\":true}";
 		TrimStyle old = TrimStyle.DIRECT_CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString(String.format(body, "uncolored"))).getOrThrow();
 		assertTrue(old.special());
 		JsonElement json = TrimStyle.DIRECT_CODEC.encodeStart(JsonOps.INSTANCE, old).getOrThrow();

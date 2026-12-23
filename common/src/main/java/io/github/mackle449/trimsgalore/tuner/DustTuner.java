@@ -60,13 +60,13 @@ public final class DustTuner {
 		long now = player.level().getGameTime();
 		Long last = LAST_ACTION.get(player.getUUID());
 		if (last != null && now - last >= 0 && now - last < COOLDOWN_TICKS) {
-			player.sendOverlayMessage(Result.fail("cooldown").message());
+			player.displayClientMessage(Result.fail("cooldown").message(), true);
 			return;
 		}
 		LAST_ACTION.put(player.getUUID(), now);
 		Result result = action.apply(menu);
 		if (!result.ok() && !"knowledge".equals(result.key())) { // KnowledgeGate.allow already told the player what level is needed
-			player.sendOverlayMessage(result.message());
+			player.displayClientMessage(result.message(), true);
 		}
 		menu.broadcastChanges();
 	}
@@ -93,7 +93,7 @@ public final class DustTuner {
 	/** Craft {@code count} tuned dusts of the design into the output slot, paying the server's own bill. */
 	public static Result craft(ServerPlayer player, DustTunerMenu menu, List<Integer> shades, TunerSettings sent, int count) {
 		TunerSettings settings = withAllowedGlow(sent.sanitized(), false);
-		DustTuning tuning = DustTuning.current().withPerCraft(player.level().getGameRules().get(EasierRecipes.RULE.get()));
+		DustTuning tuning = DustTuning.current().withPerCraft(player.level().getGameRules().getBoolean(EasierRecipes.RULE));
 		PigmentTable table = PigmentTable.current();
 		Optional<DustDesign> design = design(shades, settings);
 		if (design.isEmpty()) {
@@ -115,7 +115,7 @@ public final class DustTuner {
 			return Result.fail("knowledge");
 		}
 		if (!player.hasInfiniteMaterials() // creative: free, nothing needed in the slots
-			&& !TunerBill.consume(menu.ingredients(), TunerBill.craft(bill, tuning, settings.style()))) {
+			&& !TunerBill.consume(menu.ingredients(), TunerBill.craft(bill, tuning, settings.style(), player.registryAccess()))) {
 			return Result.fail("missing");
 		}
 		menu.setSlotItem(DustTunerMenu.OUTPUT_SLOT, output.isEmpty() ? result : output.copyWithCount(output.getCount() + count));
@@ -132,7 +132,7 @@ public final class DustTuner {
 	/** Rewrite the dust in the dust slot with the design, paying only for what the design adds. */
 	public static Result modify(ServerPlayer player, DustTunerMenu menu, List<Integer> shades, TunerSettings sent) {
 		TunerSettings settings = sent.sanitized();
-		DustTuning tuning = DustTuning.current().withPerCraft(player.level().getGameRules().get(EasierRecipes.RULE.get()));
+		DustTuning tuning = DustTuning.current().withPerCraft(player.level().getGameRules().getBoolean(EasierRecipes.RULE));
 		PigmentTable table = PigmentTable.current();
 		ItemStack dust = menu.getSlotItem(DustTunerMenu.DUST_SLOT);
 		if (!DustTunerMenu.isDust(dust)) {
@@ -156,7 +156,7 @@ public final class DustTuner {
 		if (!KnowledgeGate.allow(player, KnowledgeGate.dustLevel(result))) {
 			return Result.fail("knowledge");
 		}
-		List<TunerBill.Row> rows = TunerBill.modify(dust, bill, settings, table, tuning);
+		List<TunerBill.Row> rows = TunerBill.modify(dust, bill, settings, table, tuning, player.registryAccess());
 		if (!player.hasInfiniteMaterials() && !TunerBill.consume(menu.ingredients(), rows)) { // creative: free
 			return Result.fail("missing");
 		}

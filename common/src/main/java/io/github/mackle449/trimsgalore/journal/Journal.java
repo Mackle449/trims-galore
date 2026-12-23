@@ -1,5 +1,6 @@
 package io.github.mackle449.trimsgalore.journal;
 
+import io.github.mackle449.trimsgalore.trim.PaletteIds;
 import io.github.mackle449.trimsgalore.TrimsGalore;
 import io.github.mackle449.trimsgalore.item.TrimsGaloreItems;
 import io.github.mackle449.trimsgalore.platform.PlayerData;
@@ -18,14 +19,14 @@ import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.equipment.trim.ArmorTrim;
-import net.minecraft.world.item.equipment.trim.TrimMaterial;
+import net.minecraft.world.item.armortrim.ArmorTrim;
+import net.minecraft.world.item.armortrim.TrimMaterial;
 
 /**
  * The player's saved dusts (user, 2026-11-18: at most {@link JournalData#MAX_ENTRIES}). Same persistence as
@@ -98,7 +99,7 @@ public final class Journal {
 		Component message = result == Result.SAVED
 			? Component.translatable("trimsgalore.journal.saved", read.get().name(), data.size() + 1, JournalData.MAX_ENTRIES)
 			: Component.translatable("trimsgalore.journal." + result.key, JournalData.MAX_ENTRIES);
-		player.sendOverlayMessage(message);
+		player.displayClientMessage(message, true);
 		return result;
 	}
 
@@ -124,7 +125,7 @@ public final class Journal {
 		Component message = result == Result.SAVED
 			? Component.translatable("trimsgalore.journal.design_saved", named.name().orElse(""), data.designs().size() + 1, JournalData.MAX_DESIGNS)
 			: Component.translatable("trimsgalore.journal.design_" + result.key, JournalData.MAX_DESIGNS);
-		player.sendOverlayMessage(message);
+		player.displayClientMessage(message, true);
 		return result;
 	}
 
@@ -196,7 +197,7 @@ public final class Journal {
 
 	private static Optional<JournalEntry> fromDust(ItemStack stack, String name) {
 		TrimStyleComponent style = stack.get(TrimsGaloreComponents.STYLE.get());
-		Optional<Identifier> styleId = style == null ? Optional.empty() : style.style().flatMap(Journal::styleId);
+		Optional<ResourceLocation> styleId = style == null ? Optional.empty() : style.style().flatMap(Journal::styleId);
 		boolean glow = style != null && style.glow();
 		DustComposition composition = stack.get(TrimsGaloreComponents.DUST.get());
 		if (composition != null) {
@@ -215,18 +216,18 @@ public final class Journal {
 		return styleId.map(id -> make(name, new PaletteSource.None(), styleId, glow));
 	}
 
-	private static JournalEntry make(String name, PaletteSource palette, Optional<Identifier> style, boolean glow) {
+	private static JournalEntry make(String name, PaletteSource palette, Optional<ResourceLocation> style, boolean glow) {
 		return new JournalEntry(name, palette, style, glow, List.of(), Optional.empty());
 	}
 
-	private static Optional<Identifier> styleId(Holder<TrimStyle> style) {
-		return style.unwrapKey().map(ResourceKey::identifier);
+	private static Optional<ResourceLocation> styleId(Holder<TrimStyle> style) {
+		return style.unwrapKey().map(ResourceKey::location);
 	}
 
 	/** The material whose palette id is {@code paletteId} (a vanilla-style trim names its palette, not its material). */
-	private static Optional<ResourceKey<TrimMaterial>> material(RegistryAccess registries, Identifier paletteId) {
+	private static Optional<ResourceKey<TrimMaterial>> material(RegistryAccess registries, ResourceLocation paletteId) {
 		return registries.lookupOrThrow(Registries.TRIM_MATERIAL).listElements()
-			.filter(h -> h.value().paletteId().equals(paletteId))
+			.filter(h -> PaletteIds.of(h).equals(paletteId))
 			.findFirst().flatMap(h -> h.unwrapKey());
 	}
 }

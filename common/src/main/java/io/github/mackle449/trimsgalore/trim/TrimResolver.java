@@ -4,7 +4,7 @@ import io.github.mackle449.trimsgalore.config.TrimsGaloreConfig;
 import java.util.Optional;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.equipment.trim.ArmorTrim;
+import net.minecraft.world.item.armortrim.ArmorTrim;
 
 public final class TrimResolver {
 	private TrimResolver() {
@@ -21,7 +21,7 @@ public final class TrimResolver {
 		if (vanilla != null) {
 			return Optional.of(new ResolvedTrim(
 				new PatternSource.Vanilla(vanilla.pattern()),
-				new PaletteSource.Ref(vanilla.material().value().paletteId()),
+				new PaletteSource.Ref(PaletteIds.of(vanilla.material())),
 				Optional.empty()));
 		}
 		return Optional.empty();

@@ -26,7 +26,7 @@ import java.util.Set;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.Holder;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.Bootstrap;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Ingredient;
@@ -43,7 +43,7 @@ class DustPricingTest {
 		SharedConstants.tryDetectVersion();
 		Bootstrap.bootStrap();
 		List<Pigment> pigments = new ArrayList<>();
-		for (Identifier material : PigmentGeneratorTest.ALL) {
+		for (ResourceLocation material : PigmentGeneratorTest.ALL) {
 			try (InputStream in = DustPricingTest.class.getResourceAsStream(
 					PigmentGeneratorTest.resourceDir(material) + material.getPath() + ".json")) {
 				pigments.add(Pigment.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseReader(new InputStreamReader(in))).getOrThrow());
@@ -53,8 +53,8 @@ class DustPricingTest {
 		style = Holder.direct(new TrimStyle(Ingredient.of(Items.SLIME_BALL), new StyleEffect.Slime(), Component.literal("Slime")));
 	}
 
-	private static Identifier id(String path) {
-		return Identifier.withDefaultNamespace(path);
+	private static ResourceLocation id(String path) {
+		return ResourceLocation.withDefaultNamespace(path);
 	}
 
 	private static DustDesign design(List<Integer> shades) {
@@ -70,7 +70,7 @@ class DustPricingTest {
 		return Arrays.stream(PigmentGeneratorTest.vanillaPalette(material)).boxed().toList();
 	}
 
-	private static List<Integer> palette(Identifier material) throws IOException {
+	private static List<Integer> palette(ResourceLocation material) throws IOException {
 		return Arrays.stream(PigmentGeneratorTest.palette(material)).boxed().toList();
 	}
 
@@ -86,7 +86,7 @@ class DustPricingTest {
 
 	private static Pigment pigment(String material, int argb) {
 		double[] lab = Oklab.fromArgb(argb);
-		return new Pigment(Identifier.parse(material), Collections.nCopies(8, new Pigment.Lab(lab[0], lab[1], lab[2])));
+		return new Pigment(ResourceLocation.parse(material), Collections.nCopies(8, new Pigment.Lab(lab[0], lab[1], lab[2])));
 	}
 
 	@Test
@@ -110,13 +110,13 @@ class DustPricingTest {
 		assertEquals(0, bill.additive());
 		assertEquals(0, bill.glowInk());
 		assertEquals(1, bill.base());
-		assertEquals(Identifier.parse("trimsgalore:stylish_gem"), DustTuning.DEFAULT.baseItem());
+		assertEquals(ResourceLocation.parse("trimsgalore:stylish_gem"), DustTuning.DEFAULT.baseItem());
 		bill.picks().forEach(p -> assertEquals(Map.of(id("gold"), 1.0), p));
 	}
 
 	@Test
 	void everyPaletteCostsOnlyItself() throws IOException {
-		for (Identifier material : PigmentGeneratorTest.ALL) {
+		for (ResourceLocation material : PigmentGeneratorTest.ALL) {
 			DustBill bill = price(design(palette(material)), 1);
 			assertEquals(Map.of(material, 1), bill.materials(), material.toString());
 		}
@@ -140,10 +140,10 @@ class DustPricingTest {
 		double[] b = Oklab.fromArgb(blue);
 		int target = Oklab.toArgb(r[0] + 0.3 * (b[0] - r[0]), r[1] + 0.3 * (b[1] - r[1]), r[2] + 0.3 * (b[2] - r[2]));
 		DustBill bill = DustPricing.price(design(flat(target)), 3, two, DustTuning.DEFAULT);
-		assertEquals(Map.of(Identifier.parse("minecraft:red"), 3, Identifier.parse("minecraft:blue"), 3), bill.materials());
-		for (Map<Identifier, Double> pick : bill.picks()) {
+		assertEquals(Map.of(ResourceLocation.parse("minecraft:red"), 3, ResourceLocation.parse("minecraft:blue"), 3), bill.materials());
+		for (Map<ResourceLocation, Double> pick : bill.picks()) {
 			assertEquals(1.0, pick.values().stream().mapToDouble(Double::doubleValue).sum(), 1e-9);
-			assertEquals(0.7, pick.get(Identifier.parse("minecraft:red")), 0.02);
+			assertEquals(0.7, pick.get(ResourceLocation.parse("minecraft:red")), 0.02);
 		}
 	}
 
@@ -153,7 +153,7 @@ class DustPricingTest {
 		Holder<TrimStyle> style = Holder.direct(new TrimStyle(Ingredient.of(Items.MAGMA_CREAM), new StyleEffect.Slime(), Component.literal("S"), false));
 		DustDesign design = new DustDesign(flat(0xFFC02020), Optional.of(style), false);
 		DustBill bill = DustPricing.price(design, 8, one, DustTuning.DEFAULT.withPerCraft(true));
-		assertEquals(Map.of(Identifier.parse("minecraft:red"), 1), bill.materials());
+		assertEquals(Map.of(ResourceLocation.parse("minecraft:red"), 1), bill.materials());
 		assertEquals(1, bill.additive());
 	}
 
@@ -165,7 +165,7 @@ class DustPricingTest {
 			double t = 0.9 * i / 8;
 			shades.add(new Pigment.Lab(lab[0], lab[1] + (toA - lab[1]) * t, lab[2] + (toB - lab[2]) * t));
 		}
-		return new Pigment(Identifier.parse(material), shades);
+		return new Pigment(ResourceLocation.parse(material), shades);
 	}
 
 	@Test
@@ -203,10 +203,10 @@ class DustPricingTest {
 		return out;
 	}
 
-	private static List<Identifier> idsOf(JsonArray array) {
-		List<Identifier> out = new ArrayList<>();
+	private static List<ResourceLocation> idsOf(JsonArray array) {
+		List<ResourceLocation> out = new ArrayList<>();
 		for (JsonElement e : array) {
-			out.add(Identifier.parse(e.getAsString()));
+			out.add(ResourceLocation.parse(e.getAsString()));
 		}
 		return out;
 	}
@@ -225,10 +225,10 @@ class DustPricingTest {
 			JsonArray picks = c.getAsJsonArray("picks");
 			for (int s = 0; s < 8; s++) {
 				JsonObject want = picks.get(s).getAsJsonObject();
-				Map<Identifier, Double> got = bill.picks().get(s);
+				Map<ResourceLocation, Double> got = bill.picks().get(s);
 				assertEquals(want.size(), got.size(), name + " shade " + s);
 				for (Map.Entry<String, JsonElement> e : want.entrySet()) {
-					assertEquals(e.getValue().getAsDouble(), got.get(Identifier.parse(e.getKey())), 1e-6, name + " shade " + s + " " + e.getKey());
+					assertEquals(e.getValue().getAsDouble(), got.get(ResourceLocation.parse(e.getKey())), 1e-6, name + " shade " + s + " " + e.getKey());
 				}
 			}
 			count++;
@@ -322,7 +322,7 @@ class DustPricingTest {
 
 	@Test
 	void everyNumberComesFromTheTuning() throws IOException {
-		DustTuning tuned = new DustTuning(2, 0.01, 3, 4, 3, id("ink_sac"), 5, Identifier.parse("minecraft:gem"), 7, 1);
+		DustTuning tuned = new DustTuning(2, 0.01, 3, 4, 3, id("ink_sac"), 5, ResourceLocation.parse("minecraft:gem"), 7, 1);
 		DustDesign d = new DustDesign(palette("gold"), Optional.of(style), true);
 		DustBill bill = DustPricing.price(d, 4, vanilla, tuned);
 		assertEquals(Map.of(id("gold"), 2 * 4), bill.materials());

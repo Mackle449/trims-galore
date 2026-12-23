@@ -27,7 +27,7 @@ import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.resources.RegistryOps;
 import net.minecraft.server.Bootstrap;
 import net.minecraft.world.item.Items;
@@ -37,7 +37,7 @@ import org.junit.jupiter.api.Test;
 
 /** {@code style_params}: the ranges a style declares, the optional trim field, and clamping on decode. */
 class StyleParamsTest {
-	private static final Identifier SLIME_ID = TrimsGalore.id("slime");
+	private static final ResourceLocation SLIME_ID = TrimsGalore.id("slime");
 	private static final List<String> STYLES = List.of("pulsing", "twinkling", "slime", "magmatic", "gateway", "voided", "echoing");
 
 	private static RegistryAccess access;
@@ -52,7 +52,7 @@ class StyleParamsTest {
 		Registry.register(registry, SLIME_ID, style);
 		registry.freeze();
 		access = new RegistryAccess.ImmutableRegistryAccess(List.of(registry));
-		slime = registry.get(SLIME_ID).orElseThrow();
+		slime = registry.getHolder(SLIME_ID).orElseThrow();
 	}
 
 	private static JsonObject shippedStyle(String name) throws IOException {

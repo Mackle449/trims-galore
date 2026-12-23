@@ -7,7 +7,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 
 /**
  * The Dust Tuner's price: pure and deterministic (same design, count, pigments and tuning = same bill), so the
@@ -58,9 +58,9 @@ public final class DustPricing {
 		List<Cand> picks = pickMixes(perShade, points.materials.size());
 
 		boolean[] used = new boolean[points.materials.size()];
-		List<Map<Identifier, Double>> fractions = new ArrayList<>();
+		List<Map<ResourceLocation, Double>> fractions = new ArrayList<>();
 		for (Cand pick : picks) {
-			Map<Identifier, Double> fraction = new TreeMap<>();
+			Map<ResourceLocation, Double> fraction = new TreeMap<>();
 			for (int k = 0; k < pick.pts.length; k++) {
 				fraction.merge(points.materials.get(points.material[pick.pts[k]]), pick.w[k], Double::sum);
 			}
@@ -69,7 +69,7 @@ public final class DustPricing {
 				used[m] = true;
 			}
 		}
-		Map<Identifier, Integer> items = new TreeMap<>();
+		Map<ResourceLocation, Integer> items = new TreeMap<>();
 		for (int m = 0; m < used.length; m++) {
 			if (used[m]) {
 				items.put(points.materials.get(m), tuning.materialItems(count));
@@ -84,7 +84,7 @@ public final class DustPricing {
 
 	/** The table's points, material id then shade; {@code material[i]} indexes {@code materials}. */
 	private static final class Points {
-		final List<Identifier> materials = new ArrayList<>();
+		final List<ResourceLocation> materials = new ArrayList<>();
 		final double[] l;
 		final double[] a;
 		final double[] b;

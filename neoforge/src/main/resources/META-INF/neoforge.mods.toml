@@ -25,13 +25,13 @@ file = "META-INF/accesstransformer.cfg"
 [[dependencies.trimsgalore]]
 modId = "neoforge"
 type = "required"
-versionRange = "[26.3.0.119,)"
+versionRange = "[21.1.268,)"
 ordering = "NONE"
 side = "BOTH"
 
 [[dependencies.trimsgalore]]
 modId = "minecraft"
 type = "required"
-versionRange = "[26.3,26.4)"
+versionRange = "[1.21.1,1.21.2)"
 ordering = "NONE"
 side = "BOTH"

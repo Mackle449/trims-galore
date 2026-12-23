@@ -96,15 +96,15 @@ class SaveCarryOverTest {
 	@Test
 	void foreignIdsAreNeverTouched() {
 		CompoundTag tag = player(FABRIC);
-		CompoundTag fabric = tag.getCompound(FABRIC.key()).orElseThrow();
+		CompoundTag fabric = tag.getCompound(FABRIC.key());
 		fabric.putInt("othermod:thing", 7);
 		CompoundTag own = new CompoundTag();
 		own.putInt("othermod:own", 1);
 		tag.put(NEOFORGE.key(), own);
 		SaveCarryOver.migrate(tag, NEOFORGE);
-		assertEquals(7, tag.getCompound(FABRIC.key()).orElseThrow().getInt("othermod:thing").orElseThrow());
-		assertEquals(1, tag.getCompound(NEOFORGE.key()).orElseThrow().getInt("othermod:own").orElseThrow());
-		assertFalse(tag.getCompound(FABRIC.key()).orElseThrow().contains(JOURNAL));
+		assertEquals(7, tag.getCompound(FABRIC.key()).getInt("othermod:thing"));
+		assertEquals(1, tag.getCompound(NEOFORGE.key()).getInt("othermod:own"));
+		assertFalse(tag.getCompound(FABRIC.key()).contains(JOURNAL));
 	}
 
 	@Test
@@ -117,11 +117,11 @@ class SaveCarryOverTest {
 	@Test
 	void malformedWrappedEntryIsLeftAsIs() {
 		CompoundTag tag = player(NEOFORGE);
-		CompoundTag neo = tag.getCompound(NEOFORGE.key()).orElseThrow();
+		CompoundTag neo = tag.getCompound(NEOFORGE.key());
 		neo.put(JOURNAL, StringTag.valueOf("junk"));
 		SaveCarryOver.migrate(tag, FABRIC);
-		assertEquals(StringTag.valueOf("junk"), tag.getCompound(NEOFORGE.key()).orElseThrow().get(JOURNAL));
-		assertEquals(knowledge(), tag.getCompound(FABRIC.key()).orElseThrow().get(KNOWLEDGE));
+		assertEquals(StringTag.valueOf("junk"), tag.getCompound(NEOFORGE.key()).get(JOURNAL));
+		assertEquals(knowledge(), tag.getCompound(FABRIC.key()).get(KNOWLEDGE));
 		tag.put(FABRIC.key(), StringTag.valueOf("junk"));
 		SaveCarryOver.migrate(tag, FABRIC);
 		assertEquals(StringTag.valueOf("junk"), tag.get(FABRIC.key()));

@@ -1,5 +1,7 @@
 package io.github.mackle449.trimsgalore.recipe;
 
+import net.minecraft.world.item.crafting.CraftingBookCategory;
+import net.minecraft.core.HolderLookup;
 import com.mojang.serialization.MapCodec;
 import io.github.mackle449.trimsgalore.item.TrimsGaloreItems;
 import io.github.mackle449.trimsgalore.trim.TrimsGaloreComponents;
@@ -25,10 +27,14 @@ import net.minecraft.world.level.Level;
 public class CopyTemplateRecipe extends CustomRecipe {
 	// One instance: StreamCodec.unit refuses any other when recipes are synced (NeoForge with JEI).
 	private static final CopyTemplateRecipe INSTANCE = new CopyTemplateRecipe();
+	private CopyTemplateRecipe() {
+		super(CraftingBookCategory.MISC);
+	}
+
 	public static final MapCodec<CopyTemplateRecipe> MAP_CODEC = MapCodec.unit(INSTANCE);
 	public static final StreamCodec<RegistryFriendlyByteBuf, CopyTemplateRecipe> STREAM_CODEC =
 		StreamCodec.unit(INSTANCE);
-	public static final RecipeSerializer<CopyTemplateRecipe> SERIALIZER = new RecipeSerializer<>(MAP_CODEC, STREAM_CODEC);
+	public static final RecipeSerializer<CopyTemplateRecipe> SERIALIZER = new TrimsGaloreRecipes.Serializer<>(MAP_CODEC, STREAM_CODEC);
 
 	public static final int TEMPLATE_SLOT = 1;
 	public static final int OBSIDIAN_SLOT = 4;
@@ -58,12 +64,17 @@ public class CopyTemplateRecipe extends CustomRecipe {
 	}
 
 	@Override
-	public ItemStack assemble(CraftingInput input) {
+	public ItemStack assemble(CraftingInput input, HolderLookup.Provider registries) {
 		return input.getItem(TEMPLATE_SLOT).copyWithCount(2);
 	}
 
 	@Override
-	public RecipeSerializer<CopyTemplateRecipe> getSerializer() {
+	public boolean canCraftInDimensions(int width, int height) {
+		return width >= 3 && height >= 3;
+	}
+
+	@Override
+	public RecipeSerializer<?> getSerializer() {
 		return SERIALIZER;
 	}
 }

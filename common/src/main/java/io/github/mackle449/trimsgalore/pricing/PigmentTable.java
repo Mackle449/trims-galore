@@ -9,7 +9,7 @@ import java.util.Collections;
 import java.util.Map;
 import java.util.TreeMap;
 import net.minecraft.resources.FileToIdConverter;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimplePreparableReloadListener;
@@ -20,7 +20,7 @@ import net.minecraft.util.profiling.ProfilerFiller;
  * Every loaded {@link Pigment} by material id, in id order (so pricing is deterministic). A file's {@code material}
  * must equal its path ({@code data/<ns>/trimsgalore/pigment/<path>.json}); a pack's file replaces a lower pack's.
  */
-public record PigmentTable(Map<Identifier, Pigment> pigments) {
+public record PigmentTable(Map<ResourceLocation, Pigment> pigments) {
 	public static final PigmentTable EMPTY = new PigmentTable(Map.of());
 
 	private static final FileToIdConverter FILES = FileToIdConverter.json("trimsgalore/pigment");
@@ -31,7 +31,7 @@ public record PigmentTable(Map<Identifier, Pigment> pigments) {
 	}
 
 	public static PigmentTable of(Collection<Pigment> pigments) {
-		Map<Identifier, Pigment> map = new TreeMap<>();
+		Map<ResourceLocation, Pigment> map = new TreeMap<>();
 		for (Pigment p : pigments) {
 			map.put(p.material(), p);
 		}
@@ -64,7 +64,7 @@ public record PigmentTable(Map<Identifier, Pigment> pigments) {
 	 * True for the materials the Dust Tuner prices and bills (user, 2026-12-22): vanilla's plus our coal. Modded
 	 * pigments still color mortar dust but never enter pricing, so prices are the same in every world.
 	 */
-	public static boolean isPricingMaterial(Identifier material) {
+	public static boolean isPricingMaterial(ResourceLocation material) {
 		return material.getNamespace().equals("minecraft") || material.equals(TrimsGalore.id("coal"));
 	}
 
@@ -81,9 +81,9 @@ public record PigmentTable(Map<Identifier, Pigment> pigments) {
 	private static final class Loader extends SimplePreparableReloadListener<PigmentTable> {
 		@Override
 		protected PigmentTable prepare(ResourceManager manager, ProfilerFiller profiler) {
-			Map<Identifier, Pigment> out = new TreeMap<>();
-			for (Map.Entry<Identifier, Resource> e : FILES.listMatchingResources(manager).entrySet()) {
-				Identifier id = FILES.fileToId(e.getKey());
+			Map<ResourceLocation, Pigment> out = new TreeMap<>();
+			for (Map.Entry<ResourceLocation, Resource> e : FILES.listMatchingResources(manager).entrySet()) {
+				ResourceLocation id = FILES.fileToId(e.getKey());
 				try (Reader reader = e.getValue().openAsReader()) {
 					Pigment pigment = Pigment.CODEC.parse(JsonOps.INSTANCE, GsonHelper.parse(reader)).getOrThrow();
 					if (!pigment.material().equals(id)) {
@@ -100,7 +100,7 @@ public record PigmentTable(Map<Identifier, Pigment> pigments) {
 		@Override
 		protected void apply(PigmentTable table, ResourceManager manager, ProfilerFiller profiler) {
 			// Keep the extracted fallbacks (JSON wins) so ticks before the post-reload merge still see them.
-			Map<Identifier, Pigment> all = new TreeMap<>(table.pigments());
+			Map<ResourceLocation, Pigment> all = new TreeMap<>(table.pigments());
 			for (Pigment p : ModdedPigments.extracted()) {
 				all.putIfAbsent(p.material(), p);
 			}

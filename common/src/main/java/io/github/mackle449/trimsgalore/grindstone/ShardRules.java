@@ -12,7 +12,7 @@ import io.github.mackle449.trimsgalore.trim.TrimsGaloreTrim;
 import java.io.Reader;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimplePreparableReloadListener;
@@ -39,7 +39,7 @@ public record ShardRules(int base, int design, int template) {
 		COUNT.optionalFieldOf("template", 1).forGetter(ShardRules::template)
 	).apply(i, ShardRules::new));
 
-	private static final Identifier FILE = TrimsGalore.id("trimsgalore/shards.json");
+	private static final ResourceLocation FILE = TrimsGalore.id("trimsgalore/shards.json");
 	private static volatile ShardRules current = new ShardRules(1, 1, 1);
 
 	/** The rules the connected server last sent (client side; the defaults until then). */

@@ -22,8 +22,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
 
 /**
  * The mortar's bowl: up to {@link MortarRules#CAPACITY} single items, in insertion order, and the grind progress
@@ -95,7 +93,7 @@ public class MortarBlockEntity extends BlockEntity {
 		HolderLookup.Provider registries = level == null ? null : level.registryAccess();
 		List<MortarRules.Part> parts = contents().stream().map(s -> MortarRules.part(s, registries)).toList();
 		return MortarRules.grind(parts, KnowledgeLevels.current(), Knowledge.effectiveLevel(player),
-			level instanceof ServerLevel server && server.getGameRules().get(EasierRecipes.RULE.get()) ? MortarRules.CAPACITY : 1,
+			level instanceof ServerLevel server && server.getGameRules().getBoolean(EasierRecipes.RULE) ? MortarRules.CAPACITY : 1,
 			TrimsGaloreConfig.allowGlow());
 	}
 
@@ -144,18 +142,18 @@ public class MortarBlockEntity extends BlockEntity {
 	}
 
 	@Override
-	protected void loadAdditional(ValueInput input) {
-		super.loadAdditional(input);
+	protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+		super.loadAdditional(tag, registries);
 		items.clear();
-		net.minecraft.world.ContainerHelper.loadAllItems(input, items);
-		progress = input.getIntOr(PROGRESS, 0);
+		net.minecraft.world.ContainerHelper.loadAllItems(tag, items, registries);
+		progress = tag.getInt(PROGRESS);
 	}
 
 	@Override
-	protected void saveAdditional(ValueOutput output) {
-		super.saveAdditional(output);
-		net.minecraft.world.ContainerHelper.saveAllItems(output, items, true);
-		output.putInt(PROGRESS, progress);
+	protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+		super.saveAdditional(tag, registries);
+		net.minecraft.world.ContainerHelper.saveAllItems(tag, items, true, registries);
+		tag.putInt(PROGRESS, progress);
 	}
 
 	@Override
@@ -168,10 +166,10 @@ public class MortarBlockEntity extends BlockEntity {
 		return saveCustomOnly(registries);
 	}
 
-	@Override
-	public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+	/** The block was removed. */
+	void dropContents() {
 		if (level != null) {
-			Containers.dropContents(level, pos, items);
+			Containers.dropContents(level, worldPosition, items);
 		}
 	}
 }

@@ -74,7 +74,7 @@ public final class DesignWriter {
 			menu.pos().ifPresent(pos -> TrimsGaloreSounds.playAt(player.level(), pos, TrimsGaloreSounds.STATION_WRITE.get()));
 		} else if (LOGGED.add(player.getUUID() + "/" + result)) {
 			TrimsGalore.LOGGER.warn("Rejected trimming station write from {}: {} (further rejections of this kind are not logged)",
-				player.getGameProfile().name(), result);
+				player.getGameProfile().getName(), result);
 		}
 		return result;
 	}

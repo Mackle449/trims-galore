@@ -1,10 +1,9 @@
 package io.github.mackle449.trimsgalore.platform;
 
 import java.util.function.Consumer;
-import java.util.function.Supplier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.level.gamerules.GameRule;
+import net.minecraft.world.level.GameRules;
 
 /** Loader hooks for server events. */
 public interface ServerEventHooks {
@@ -23,9 +22,6 @@ public interface ServerEventHooks {
 	/** Runs the handler after data packs finish reloading, whether or not the reload succeeded. */
 	void onDataPackReloadEnd(Consumer<MinecraftServer> handler);
 
-	/**
-	 * Runs the handler when the game rule's value changes. Pass the {@code Registered}; implementations call
-	 * {@code get()} when allowed.
-	 */
-	void onGameRuleChange(Supplier<GameRule<Boolean>> rule, Consumer<MinecraftServer> handler);
+	/** Runs the handler when the game rule's value changes. */
+	void onGameRuleChange(GameRules.Key<GameRules.BooleanValue> rule, Consumer<MinecraftServer> handler);
 }

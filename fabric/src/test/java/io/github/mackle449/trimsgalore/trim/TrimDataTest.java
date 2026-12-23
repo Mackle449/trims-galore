@@ -13,13 +13,13 @@ import java.util.List;
 import java.util.stream.IntStream;
 import io.netty.handler.codec.DecoderException;
 import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.Test;
 
 class TrimDataTest {
 	private static final TrimPalette PALETTE = TrimPalette.of(0xFF000001, 0xFF000002, 0xFF000003, 0xFF000004,
 		0xFF000005, 0xFF000006, 0xFF000007, 0x80000008);
-	private static final PaletteSource.Ref REF = new PaletteSource.Ref(Identifier.parse("minecraft:trim/gold"));
+	private static final PaletteSource.Ref REF = new PaletteSource.Ref(ResourceLocation.parse("minecraft:trim/gold"));
 
 	private static List<Integer> n(int count) {
 		return IntStream.range(0, count).boxed().toList();

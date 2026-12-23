@@ -69,7 +69,7 @@ class CommonModuleRulesTest {
 				continue;
 			}
 			String[] t = line.trim().split("\\s+");
-			at.add(t[1] + " " + t[2]);
+			at.add(t[1] + (t.length > 2 ? " " + t[2] : "")); // a class entry has no member
 		}
 		Set<String> aw = new TreeSet<>();
 		for (String line : Files.readAllLines(Path.of("src/main/resources/trimsgalore.accesswidener"))) {
@@ -77,7 +77,7 @@ class CommonModuleRulesTest {
 				continue;
 			}
 			String[] t = line.trim().split("\\s+");
-			aw.add(t[2].replace('/', '.') + " " + t[3]);
+			aw.add(t[2].replace('/', '.') + (t.length > 3 ? " " + t[3] : ""));
 		}
 		assertEquals(aw, at, "access transformer and access widener differ");
 	}

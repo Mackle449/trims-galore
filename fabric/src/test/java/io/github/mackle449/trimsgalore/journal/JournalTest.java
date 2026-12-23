@@ -21,9 +21,9 @@ import java.util.List;
 import java.util.Optional;
 import net.minecraft.SharedConstants;
 import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.Bootstrap;
-import net.minecraft.world.item.equipment.trim.TrimMaterials;
+import net.minecraft.world.item.armortrim.TrimMaterials;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -36,7 +36,7 @@ class JournalTest {
 	}
 
 	private static JournalEntry blend(String name, int goldWeight) {
-		var weights = new java.util.HashMap<net.minecraft.resources.ResourceKey<net.minecraft.world.item.equipment.trim.TrimMaterial>, Integer>();
+		var weights = new java.util.HashMap<net.minecraft.resources.ResourceKey<net.minecraft.world.item.armortrim.TrimMaterial>, Integer>();
 		weights.put(TrimMaterials.GOLD, goldWeight);
 		if (goldWeight < DustComposition.TOTAL) {
 			weights.put(TrimMaterials.IRON, DustComposition.TOTAL - goldWeight);
@@ -52,8 +52,8 @@ class JournalTest {
 
 	private static JournalEntry mortar(String name) {
 		return new JournalEntry(name, new PaletteSource.Blend(DustComposition.of(TrimMaterials.GOLD)), Optional.of(TrimsGalore.id("slime")), false,
-			List.of(Identifier.withDefaultNamespace("gold_ingot"), Identifier.withDefaultNamespace("gold_ingot")),
-			Optional.of(Identifier.withDefaultNamespace("slime_ball")));
+			List.of(ResourceLocation.withDefaultNamespace("gold_ingot"), ResourceLocation.withDefaultNamespace("gold_ingot")),
+			Optional.of(ResourceLocation.withDefaultNamespace("slime_ball")));
 	}
 
 	private static ByteBuf buf() {
@@ -101,13 +101,13 @@ class JournalTest {
 		assertTrue(JournalEntry.check(blend("tab\there", 840)).isError(), "control character");
 		assertTrue(JournalEntry.check(blend("x".repeat(33), 840)).isError(), "33 characters");
 		assertFalse(JournalEntry.check(blend("x".repeat(32), 840)).isError(), "32 characters");
-		JournalEntry ref = new JournalEntry("Ref", new PaletteSource.Ref(Identifier.withDefaultNamespace("trim/gold")), Optional.empty(), false, List.of(), Optional.empty());
+		JournalEntry ref = new JournalEntry("Ref", new PaletteSource.Ref(ResourceLocation.withDefaultNamespace("trim/gold")), Optional.empty(), false, List.of(), Optional.empty());
 		assertTrue(JournalEntry.check(ref).isError(), "palette reference");
 		JournalEntry noStyle = new JournalEntry("None", new PaletteSource.None(), Optional.empty(), false, List.of(), Optional.empty());
 		assertTrue(JournalEntry.check(noStyle).isError(), "special without a style");
-		List<Identifier> nine = new ArrayList<>();
+		List<ResourceLocation> nine = new ArrayList<>();
 		for (int i = 0; i < 9; i++) {
-			nine.add(Identifier.withDefaultNamespace("gold_ingot"));
+			nine.add(ResourceLocation.withDefaultNamespace("gold_ingot"));
 		}
 		JournalEntry many = new JournalEntry("Many", new PaletteSource.Blend(DustComposition.of(TrimMaterials.GOLD)), Optional.empty(), false, nine, Optional.empty());
 		assertTrue(JournalEntry.check(many).isError(), "9 parts");

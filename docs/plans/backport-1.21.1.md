@@ -240,6 +240,19 @@ exclusions, so every PR builds. S, M, L compare the slices with each other.
 - **Longest chain**: B1a, B1b, B2, B3, B6a, B6b, B8. **Gate for B2 to B6**: 26.3's scene shots on both loaders, side by
   side.
 
+### Not ported yet (excluded from the build)
+
+The lists are in each project's `build.gradle`. Each slice removes its own lines.
+
+| Slice | Excluded or switched off | Restore with it |
+|---|---|---|
+| B1b | `fabric/`, `neoforge/` entry points and `platform/*` services, `ConfigFlagCondition`, `PlayerDataStorageMixin`, all server GameTests, `ServicesTest` | `fabricApi.configureTests`; hook `Entity.load` (note 2); call `TrimTooltips.append` from the tooltip events; `booleanGameRule` / `onGameRuleChange`; data conversion (section 2, incl. `coal.json`, trim style `additive`) |
+| B2 | `client/**` (except `PixelImage`), `platform/Client*`, client JUnit (incl. `ClientServicesTest`) | `fabric.mod.json`'s client mixin config; dev flags `-PsceneShots`, `-Pshaders` |
+| B3-B6 | the rest of `client/**` and its JUnit, as each slice ports it | client AT/AW entries; drop resin from `PreviewMaterials`, `SpecialPresets`, `DustTunerScreen`; drop copper armor from `ArmorSets`, `JournalScreen`; `TunerBill.craft/modify/materialItem` now take registries |
+| B7 | `compat/**` | compat dependencies, repositories and `-P` flags |
+
+JUnit after B1a: 172 pass, 350 excluded (522 on the base).
+
 ## 9. Decisions for the user
 
 1. **EMI pages.** It has no 26.3 build but does have one here, so a native plugin would be extra to parity.

@@ -16,36 +16,35 @@ import java.util.SortedMap;
 import java.util.TreeMap;
 import java.util.function.Consumer;
 import net.minecraft.core.HolderLookup;
-import net.minecraft.core.component.DataComponentGetter;
+import net.minecraft.core.component.DataComponentHolder;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.item.component.TooltipProvider;
-import net.minecraft.world.item.equipment.trim.TrimMaterial;
+import net.minecraft.world.item.armortrim.TrimMaterial;
 
 /**
  * What a trimming dust is made of: trim material keys with whole-number weights summing to {@link #TOTAL}.
  * Keyed by {@link ResourceKey} (not Holder) so the codecs stay registry-free; the client resolves colors later.
  * Compares by value so equal compositions stack.
  */
-public final class DustComposition implements TooltipProvider {
+public final class DustComposition implements ComponentTooltip {
 	/** LCM of 1..8, so blends of 1-8 equal parts are exact. */
 	public static final int TOTAL = 840;
 	public static final int MAX_MATERIALS = 16;
 
-	private record Entry(Identifier material, int weight) {
+	private record Entry(ResourceLocation material, int weight) {
 		static final Codec<Entry> CODEC = RecordCodecBuilder.create(i -> i.group(
-			Identifier.CODEC.fieldOf("material").forGetter(Entry::material),
+			ResourceLocation.CODEC.fieldOf("material").forGetter(Entry::material),
 			Codec.INT.fieldOf("weight").forGetter(Entry::weight)
 		).apply(i, Entry::new));
 	}
 
-	private static final Comparator<ResourceKey<TrimMaterial>> KEY_ORDER = Comparator.comparing(ResourceKey::identifier);
+	private static final Comparator<ResourceKey<TrimMaterial>> KEY_ORDER = Comparator.comparing(ResourceKey::location);
 
 	/** {@code [{"material":"minecraft:gold","weight":840}]}; rejects bad counts, weights, duplicates and sums. */
 	public static final Codec<DustComposition> CODEC =
@@ -55,7 +54,7 @@ public final class DustComposition implements TooltipProvider {
 		(buf, c) -> {
 			ByteBufCodecs.VAR_INT.encode(buf, c.weights.size());
 			for (Map.Entry<ResourceKey<TrimMaterial>, Integer> e : c.weights.entrySet()) {
-				Identifier.STREAM_CODEC.encode(buf, e.getKey().identifier());
+				ResourceLocation.STREAM_CODEC.encode(buf, e.getKey().location());
 				ByteBufCodecs.VAR_INT.encode(buf, e.getValue());
 			}
 		},
@@ -66,7 +65,7 @@ public final class DustComposition implements TooltipProvider {
 			}
 			List<Entry> entries = new ArrayList<>(size);
 			for (int i = 0; i < size; i++) {
-				entries.add(new Entry(Identifier.STREAM_CODEC.decode(buf), ByteBufCodecs.VAR_INT.decode(buf)));
+				entries.add(new Entry(ResourceLocation.STREAM_CODEC.decode(buf), ByteBufCodecs.VAR_INT.decode(buf)));
 			}
 			return fromEntries(entries).getOrThrow(DecoderException::new);
 		});
@@ -109,7 +108,7 @@ public final class DustComposition implements TooltipProvider {
 	}
 
 	private List<Entry> entries() {
-		return weights.entrySet().stream().map(e -> new Entry(e.getKey().identifier(), e.getValue())).toList();
+		return weights.entrySet().stream().map(e -> new Entry(e.getKey().location(), e.getValue())).toList();
 	}
 
 	/** A single material at full weight. */
@@ -185,7 +184,7 @@ public final class DustComposition implements TooltipProvider {
 
 	/** Lists materials by description with percentages, largest first; keys missing from the registry are skipped. */
 	@Override
-	public void addToTooltip(Item.TooltipContext context, Consumer<Component> consumer, TooltipFlag flag, DataComponentGetter components) {
+	public void addToTooltip(Item.TooltipContext context, Consumer<Component> consumer, TooltipFlag flag, DataComponentHolder components) {
 		Optional<? extends HolderLookup.RegistryLookup<TrimMaterial>> registry = context.registries().lookup(Registries.TRIM_MATERIAL);
 		if (registry.isEmpty()) {
 			return;

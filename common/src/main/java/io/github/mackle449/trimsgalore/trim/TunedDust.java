@@ -5,14 +5,13 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.Optional;
 import java.util.function.Consumer;
 import net.minecraft.ChatFormatting;
-import net.minecraft.core.component.DataComponentGetter;
+import net.minecraft.core.component.DataComponentHolder;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.item.component.TooltipProvider;
 
 /**
  * Value of {@code trimsgalore:tuned} on dust made at the Dust Tuner: its own 8 colors and the style's advanced
@@ -24,7 +23,7 @@ import net.minecraft.world.item.component.TooltipProvider;
  * @param palette the dust's colors (opaque; the design's own shades)
  * @param params  the style's advanced settings; empty = the style's standard look
  */
-public record TunedDust(Optional<TrimPalette> palette, Optional<StyleParams> params) implements TooltipProvider {
+public record TunedDust(Optional<TrimPalette> palette, Optional<StyleParams> params) implements ComponentTooltip {
 	public static final String TOOLTIP_KEY = "item.trimsgalore.trimming_dust.tuned";
 
 	public static final Codec<TunedDust> CODEC = RecordCodecBuilder.create(i -> i.group(
@@ -58,7 +57,7 @@ public record TunedDust(Optional<TrimPalette> palette, Optional<StyleParams> par
 	}
 
 	@Override
-	public void addToTooltip(Item.TooltipContext context, Consumer<Component> consumer, TooltipFlag flag, DataComponentGetter components) {
+	public void addToTooltip(Item.TooltipContext context, Consumer<Component> consumer, TooltipFlag flag, DataComponentHolder components) {
 		consumer.accept(Component.translatable(TOOLTIP_KEY).withStyle(ChatFormatting.GRAY));
 		palette.ifPresent(p -> p.addToTooltip(consumer, flag));
 	}

@@ -6,7 +6,6 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.mackle449.trimsgalore.trim.TrimPalette;
-import net.minecraft.client.resources.palette.Palette;
 import org.junit.jupiter.api.Test;
 
 class PixelImageTest {
@@ -75,7 +74,7 @@ class PixelImageTest {
 	@Test
 	void paletteBecomesTrimPaletteWithExactColors() {
 		int[] colors = {0xFF000001, 0xFF000002, 0xFF000003, 0xFF000004, 0xFF000005, 0xFF000006, 0xFF000007, 0xFF000008};
-		assertEquals(TrimPalette.of(colors), PixelImage.toTrimPalette(Palette.of(colors)));
-		assertThrows(IllegalArgumentException.class, () -> PixelImage.toTrimPalette(Palette.of(1, 2, 3)));
+		assertEquals(TrimPalette.of(colors), PixelImage.toTrimPalette(colors));
+		assertThrows(IllegalArgumentException.class, () -> PixelImage.toTrimPalette(new int[] {1, 2, 3}));
 	}
 }
