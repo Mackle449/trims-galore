@@ -45,7 +45,7 @@ class AdvancementDataTest {
 				assertTrue(parent.startsWith("trimsgalore:") && ids.contains(parent.substring("trimsgalore:".length())), id + ": missing parent " + parent);
 			} else {
 				roots++;
-				assertEquals("minecraft:block/deepslate", adv.getAsJsonObject("display").get("background").getAsString());
+				assertEquals("minecraft:textures/block/deepslate.png", adv.getAsJsonObject("display").get("background").getAsString());
 			}
 			JsonObject display = adv.getAsJsonObject("display");
 			for (String field : new String[] {"title", "description"}) {
@@ -131,8 +131,8 @@ class AdvancementDataTest {
 	void stylishGemIsTwoDiamondsAndTwoShardsAndMortarStoneTakesFourBlocks() throws IOException {
 		JsonObject gem = read(RESOURCES.resolve("data/trimsgalore/recipe/stylish_gem.json"));
 		assertEquals(List.of(" D ", "S S", " D "), gem.getAsJsonArray("pattern").asList().stream().map(e -> e.getAsString()).toList());
-		assertEquals("minecraft:diamond", gem.getAsJsonObject("key").get("D").getAsString());
-		assertEquals("trimsgalore:trim_shards", gem.getAsJsonObject("key").get("S").getAsString());
+		assertEquals("minecraft:diamond", gem.getAsJsonObject("key").getAsJsonObject("D").get("item").getAsString());
+		assertEquals("trimsgalore:trim_shards", gem.getAsJsonObject("key").getAsJsonObject("S").get("item").getAsString());
 		Set<String> stone = new HashSet<>();
 		read(RESOURCES.resolve("data/trimsgalore/tags/item/mortar_stone.json")).getAsJsonArray("values").forEach(e -> stone.add(e.getAsString()));
 		assertEquals(Set.of("minecraft:deepslate", "minecraft:cobbled_deepslate", "minecraft:cobblestone", "minecraft:blackstone"), stone);

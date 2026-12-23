@@ -1,5 +1,7 @@
 {
-	"additive": "minecraft:nether_star",
+	"additive": {
+		"item": "minecraft:nether_star"
+	},
 	"special": true,
 	"effect": {
 		"type": "trimsgalore:animated_texture",

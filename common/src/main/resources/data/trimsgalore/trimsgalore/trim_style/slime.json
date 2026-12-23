@@ -1,5 +1,7 @@
 {
-	"additive": "minecraft:slime_ball",
+	"additive": {
+		"item": "minecraft:slime_ball"
+	},
 	"special": true,
 	"effect": {
 		"type": "trimsgalore:slime",

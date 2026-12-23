@@ -1,5 +1,7 @@
 {
-	"additive": "minecraft:magma_cream",
+	"additive": {
+		"item": "minecraft:magma_cream"
+	},
 	"special": true,
 	"effect": {
 		"type": "trimsgalore:magmatic"

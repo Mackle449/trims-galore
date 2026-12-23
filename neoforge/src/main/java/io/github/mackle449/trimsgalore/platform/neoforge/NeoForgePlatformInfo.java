@@ -1,6 +1,7 @@
 package io.github.mackle449.trimsgalore.platform.neoforge;
 
 import io.github.mackle449.trimsgalore.platform.PlatformInfo;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Optional;
 import net.neoforged.fml.ModList;
@@ -23,7 +24,7 @@ public final class NeoForgePlatformInfo implements PlatformInfo {
 
 	@Override
 	public boolean isDevelopmentEnvironment() {
-		return !FMLEnvironment.isProduction();
+		return !FMLEnvironment.production;
 	}
 
 	@Override
@@ -32,10 +33,10 @@ public final class NeoForgePlatformInfo implements PlatformInfo {
 			if (info.getMods().stream().anyMatch(m -> m.getModId().equals("minecraft") || m.getModId().equals("neoforge"))) {
 				continue;
 			}
-			var contents = info.getFile().getContents();
-			if (contents.findFile(path).isPresent()) {
+			Path file = info.getFile().findResource(path.split("/"));
+			if (Files.isRegularFile(file)) {
 				try {
-					return Optional.of(contents.readFile(path));
+					return Optional.of(Files.readAllBytes(file));
 				} catch (java.io.IOException e) {
 					return Optional.empty();
 				}

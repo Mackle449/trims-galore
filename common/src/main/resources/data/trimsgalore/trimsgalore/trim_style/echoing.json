@@ -1,5 +1,7 @@
 {
-	"additive": "minecraft:echo_shard",
+	"additive": {
+		"item": "minecraft:echo_shard"
+	},
 	"special": true,
 	"effect": {
 		"type": "trimsgalore:echoing",

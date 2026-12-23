@@ -1,5 +1,7 @@
 {
-	"additive": "minecraft:blaze_powder",
+	"additive": {
+		"item": "minecraft:blaze_powder"
+	},
 	"special": true,
 	"effect": {
 		"type": "trimsgalore:pulsing"

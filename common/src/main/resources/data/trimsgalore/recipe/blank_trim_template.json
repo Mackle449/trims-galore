@@ -1,9 +1,15 @@
 {
 	"fabric:load_conditions": [
-		{ "condition": "trimsgalore:config_flag", "value": false }
+		{
+			"condition": "trimsgalore:config_flag",
+			"value": false
+		}
 	],
 	"neoforge:conditions": [
-		{ "type": "trimsgalore:config_flag", "value": false }
+		{
+			"type": "trimsgalore:config_flag",
+			"value": false
+		}
 	],
 	"type": "minecraft:crafting_shaped",
 	"category": "misc",
@@ -13,8 +19,12 @@
 		" C "
 	],
 	"key": {
-		"C": "minecraft:crying_obsidian",
-		"T": "#trimsgalore:trim_templates"
+		"C": {
+			"item": "minecraft:crying_obsidian"
+		},
+		"T": {
+			"tag": "trimsgalore:trim_templates"
+		}
 	},
 	"result": {
 		"id": "trimsgalore:blank_trim_template"

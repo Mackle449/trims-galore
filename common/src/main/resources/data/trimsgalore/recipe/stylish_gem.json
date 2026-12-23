@@ -7,8 +7,12 @@
 		" D "
 	],
 	"key": {
-		"D": "minecraft:diamond",
-		"S": "trimsgalore:trim_shards"
+		"D": {
+			"item": "minecraft:diamond"
+		},
+		"S": {
+			"item": "trimsgalore:trim_shards"
+		}
 	},
 	"result": {
 		"id": "trimsgalore:stylish_gem"

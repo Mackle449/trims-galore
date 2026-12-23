@@ -1,7 +1,0 @@
-{
-	"type": "minecraft:smithing_trim",
-	"addition": "#minecraft:trim_materials",
-	"base": "#minecraft:trimmable_armor",
-	"pattern": "trimsgalore-gametest:test_pattern",
-	"template": "trimsgalore-gametest:test_template_explicit"
-}

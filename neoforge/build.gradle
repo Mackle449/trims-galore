@@ -28,19 +28,17 @@ repositories {
 tasks.named('compileJava', JavaCompile) {
 	exclude { !it.directory && it.file.path.replace('\\', '/').contains('/trimsgalore/client/') && it.name != 'PixelImage.java' } // B2-B7
 	exclude '**/platform/Client*.java' // B2
-	exclude '**/mixin/PlayerDataStorageMixin.java' // B1b (save carry-over hook)
-	exclude '**/trimsgalore/neoforge/**', '**/platform/neoforge/**' // B1b (loader entry points and services)
-}
-tasks.matching { it.name == 'compileGametestJava' }.configureEach {
-	exclude '**/*.java' // B1b (GameTests)
+	exclude '**/neoforge/TrimsGaloreNeoForgeClient.java', '**/platform/neoforge/NeoForgeClient*.java', '**/neoforge/mixin/client/**' // B2
 }
 // Dev flags -PsceneShots and -Pshaders: B2. -Pcompat, -Pjei, -Prei, -Pjade, -Pldl and the mod repositories: B7.
 
-// Smoke GameTests: on the runs' classpath, never in the jar.
+// GameTests (shared with Fabric, plus a few NeoForge-only ones): on the runs' classpath, never in the jar.
 sourceSets {
 	gametest {
 		compileClasspath += sourceSets.main.compileClasspath + sourceSets.main.output
 		runtimeClasspath += sourceSets.main.runtimeClasspath + sourceSets.main.output
+		java.srcDir rootProject.file('common/src/gametest/java')
+		resources.srcDir rootProject.file('common/src/gametest/resources')
 	}
 }
 
@@ -51,6 +49,9 @@ neoForge {
 	mods {
 		"trimsgalore" {
 			sourceSet sourceSets.main
+		}
+		// Its own mod, as on Fabric: inside ours, a test data file at one of our paths (a tag) would replace ours.
+		"trimsgalore_gametest" {
 			sourceSet sourceSets.gametest
 		}
 	}
@@ -59,19 +60,27 @@ neoForge {
 		client {
 			client()
 			programArguments.addAll '--username', 'Dev'
+			loadedMods = [neoForge.mods.trimsgalore]
 		}
 		server {
 			server()
 			programArgument '--nogui'
+			loadedMods = [neoForge.mods.trimsgalore]
 		}
+		// Only this run loads the test mod (its data conflicts with ours on purpose), as on Fabric.
 		gameTestServer {
 			type = "gameTestServer"
 			systemProperty 'neoforge.enabledGameTestNamespaces', 'trimsgalore'
-		}
-		configureEach {
+			gameDirectory = layout.buildDirectory.dir('run/gameTest')
 			sourceSet = sourceSets.gametest
 		}
 	}
+}
+
+apply from: rootProject.file('gradle/gametest-count.gradle')
+expectGameTests('runGameTestServer', file('build/run/gameTest'), [rootProject.file('common/src/gametest/java'), file('src/gametest/java')])
+tasks.named('check') {
+	dependsOn 'runGameTestServer'
 }
 
 dependencies {

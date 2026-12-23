@@ -8,7 +8,7 @@ import io.github.mackle449.trimsgalore.platform.SaveCarryOver;
 import io.github.mackle449.trimsgalore.platform.Services;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.registries.NeoForgeRegistries;
@@ -18,10 +18,10 @@ public final class NeoForgePlayerDataHooks implements PlayerDataHooks {
 	}
 
 	@Override
-	public <T> PlayerData<T> create(Identifier id, Codec<T> codec, StreamCodec<? super RegistryFriendlyByteBuf, T> streamCodec, T empty) {
+	public <T> PlayerData<T> create(ResourceLocation id, Codec<T> codec, StreamCodec<? super RegistryFriendlyByteBuf, T> streamCodec, T empty) {
 		Registered<AttachmentType<T>> type = Services.REGISTRATION.register(NeoForgeRegistries.Keys.ATTACHMENT_TYPES, id,
 			() -> AttachmentType.builder(() -> empty)
-				.serialize(codec.fieldOf("v"))
+				.serialize(codec)
 				.copyOnDeath()
 				.sync((holder, to) -> holder == to, streamCodec)
 				.build());

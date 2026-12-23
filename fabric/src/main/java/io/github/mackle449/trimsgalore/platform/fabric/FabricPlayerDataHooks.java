@@ -9,7 +9,7 @@ import net.fabricmc.fabric.api.attachment.v1.AttachmentSyncPredicate;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
 
 public final class FabricPlayerDataHooks implements PlayerDataHooks {
@@ -17,7 +17,7 @@ public final class FabricPlayerDataHooks implements PlayerDataHooks {
 	}
 
 	@Override
-	public <T> PlayerData<T> create(Identifier id, Codec<T> codec, StreamCodec<? super RegistryFriendlyByteBuf, T> streamCodec, T empty) {
+	public <T> PlayerData<T> create(ResourceLocation id, Codec<T> codec, StreamCodec<? super RegistryFriendlyByteBuf, T> streamCodec, T empty) {
 		AttachmentType<T> type = AttachmentRegistry.create(id, builder -> builder
 			.persistent(codec)
 			.copyOnDeath()

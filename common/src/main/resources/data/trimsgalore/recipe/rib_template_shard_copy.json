@@ -7,9 +7,15 @@
 		"S S"
 	],
 	"key": {
-		"T": "minecraft:rib_armor_trim_smithing_template",
-		"B": "minecraft:netherrack",
-		"S": "trimsgalore:trim_shards"
+		"T": {
+			"item": "minecraft:rib_armor_trim_smithing_template"
+		},
+		"B": {
+			"item": "minecraft:netherrack"
+		},
+		"S": {
+			"item": "trimsgalore:trim_shards"
+		}
 	},
 	"result": {
 		"id": "minecraft:rib_armor_trim_smithing_template",

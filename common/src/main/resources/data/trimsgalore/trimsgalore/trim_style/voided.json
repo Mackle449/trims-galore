@@ -1,5 +1,7 @@
 {
-	"additive": "minecraft:dragon_breath",
+	"additive": {
+		"item": "minecraft:dragon_breath"
+	},
 	"special": true,
 	"effect": {
 		"type": "trimsgalore:end_portal",

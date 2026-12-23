@@ -246,12 +246,11 @@ The lists are in each project's `build.gradle`. Each slice removes its own lines
 
 | Slice | Excluded or switched off | Restore with it |
 |---|---|---|
-| B1b | `fabric/`, `neoforge/` entry points and `platform/*` services, `ConfigFlagCondition`, `PlayerDataStorageMixin`, all server GameTests, `ServicesTest` | `fabricApi.configureTests`; hook `Entity.load` (note 2); call `TrimTooltips.append` from the tooltip events; `booleanGameRule` / `onGameRuleChange`; data conversion (section 2, incl. `coal.json`, trim style `additive`) |
-| B2 | `client/**` (except `PixelImage`), `platform/Client*`, client JUnit (incl. `ClientServicesTest`) | `fabric.mod.json`'s client mixin config; dev flags `-PsceneShots`, `-Pshaders` |
+| B2 | `client/**` (except `PixelImage`), `platform/Client*`, the loaders' client entry points and `platform/*Client*`, NeoForge client mixins, client JUnit (incl. `ClientServicesTest`), client GameTests (no module on 1.21.1) | `fabric.mod.json`'s client mixin config; dev flags `-PsceneShots`, `-Pshaders`; `NeoForgeClientNetworkHooks` puts its handlers into `NeoForgeNetworkHooks.CLIENT_HANDLERS` (the payload type is already registered); Fabric tooltips start working (`FabricTooltips.register()` is already called: the event is client-only) |
 | B3-B6 | the rest of `client/**` and its JUnit, as each slice ports it | client AT/AW entries; drop resin from `PreviewMaterials`, `SpecialPresets`, `DustTunerScreen`; drop copper armor from `ArmorSets`, `JournalScreen`; `TunerBill.craft/modify/materialItem` now take registries |
 | B7 | `compat/**` | compat dependencies, repositories and `-P` flags |
 
-JUnit after B1a: 172 pass, 350 excluded (522 on the base).
+After B1b: JUnit 174 pass (522 on the base; the rest is client code). GameTests: Fabric 195 shared, NeoForge 197 (195 + 2). Data is converted by `tools/convert-data-1.21.1.mjs <dir>...` (rerunnable after a merge from the base).
 
 ## 9. Decisions for the user
 

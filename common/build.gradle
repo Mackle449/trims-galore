@@ -13,7 +13,6 @@ neoForge {
 sourceSets.main.java {
 	exclude { !it.directory && it.file.path.replace('\\', '/').contains('/trimsgalore/client/') && it.name != 'PixelImage.java' } // B2-B7
 	exclude '**/platform/Client*.java' // B2
-	exclude '**/mixin/PlayerDataStorageMixin.java' // B1b (save carry-over hook)
 }
 
 repositories {

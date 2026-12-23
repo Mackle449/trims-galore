@@ -7,9 +7,15 @@
 		"KKK"
 	],
 	"key": {
-		"F": "minecraft:flint",
-		"B": "minecraft:bowl",
-		"K": "#trimsgalore:mortar_stone"
+		"F": {
+			"item": "minecraft:flint"
+		},
+		"B": {
+			"item": "minecraft:bowl"
+		},
+		"K": {
+			"tag": "trimsgalore:mortar_stone"
+		}
 	},
 	"result": {
 		"id": "trimsgalore:mortar_and_pestle"

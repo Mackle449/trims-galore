@@ -1,5 +1,7 @@
 {
-	"additive": "minecraft:glowstone_dust",
+	"additive": {
+		"item": "minecraft:glowstone_dust"
+	},
 	"special": true,
 	"effect": {
 		"type": "trimsgalore:twinkling"

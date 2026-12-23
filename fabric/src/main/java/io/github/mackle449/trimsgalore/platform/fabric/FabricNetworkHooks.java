@@ -16,14 +16,14 @@ public final class FabricNetworkHooks implements NetworkHooks {
 	@Override
 	public <T extends CustomPacketPayload> void registerServerbound(CustomPacketPayload.Type<T> type,
 			StreamCodec<? super RegistryFriendlyByteBuf, T> codec, BiConsumer<T, ServerPlayer> handler) {
-		PayloadTypeRegistry.serverboundPlay().register(type, codec);
+		PayloadTypeRegistry.playC2S().register(type, codec);
 		ServerPlayNetworking.registerGlobalReceiver(type, (payload, context) -> handler.accept(payload, context.player()));
 	}
 
 	@Override
 	public <T extends CustomPacketPayload> void registerClientbound(CustomPacketPayload.Type<T> type,
 			StreamCodec<? super RegistryFriendlyByteBuf, T> codec) {
-		PayloadTypeRegistry.clientboundPlay().register(type, codec);
+		PayloadTypeRegistry.playS2C().register(type, codec);
 	}
 
 	@Override
