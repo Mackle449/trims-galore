@@ -90,7 +90,12 @@ public record PigmentTable(Map<Identifier, Pigment> pigments) {
 
 		@Override
 		protected void apply(PigmentTable table, ResourceManager manager, ProfilerFiller profiler) {
-			current = table;
+			// Keep the extracted fallbacks (JSON wins) so ticks before the post-reload merge still see them.
+			Map<Identifier, Pigment> all = new TreeMap<>(table.pigments());
+			for (Pigment p : ModdedPigments.extracted()) {
+				all.putIfAbsent(p.material(), p);
+			}
+			current = new PigmentTable(all);
 		}
 	}
 }

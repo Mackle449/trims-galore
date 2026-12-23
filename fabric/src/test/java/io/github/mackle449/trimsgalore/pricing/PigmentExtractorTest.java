@@ -83,4 +83,14 @@ class PigmentExtractorTest {
 		assertEquals(new Pigment.Lab(0.64054, -0.01906, -0.06316), a.get(3));
 		assertEquals(new Pigment.Lab(0.84703, -0.22389, 0.1667), a.get(7));
 	}
+
+	@Test
+	void malformedModelJsonGivesNoPigment() {
+		java.util.Map<String, String> files = java.util.Map.of(
+			"assets/m/items/x.json", "{\"model\":{\"type\":\"minecraft:model\",\"model\":\"m:item/x\"}}",
+			"assets/m/models/item/x.json", "{\"parent\":null,\"textures\":{\"layer0\":{\"a\":1}}}");
+		var item = net.minecraft.resources.Identifier.fromNamespaceAndPath("m", "x");
+		assertTrue(ModdedPigments.texture(item, path -> java.util.Optional.ofNullable(files.get(path)).map(String::getBytes)).isEmpty());
+		assertTrue(ModdedPigments.texture(item, path -> java.util.Optional.of("{\"model\":{\"type\":5,\"model\":[]}}".getBytes())).isEmpty());
+	}
 }

@@ -3,6 +3,7 @@ package io.github.mackle449.trimsgalore.pricing;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.google.gson.JsonPrimitive;
 import io.github.mackle449.trimsgalore.TrimsGalore;
 import io.github.mackle449.trimsgalore.platform.Services;
 import io.github.mackle449.trimsgalore.tuner.TunerBill;
@@ -16,6 +17,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Function;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
@@ -34,7 +36,14 @@ public final class ModdedPigments {
 	private static final Map<Key, Optional<Pigment>> CACHE = new ConcurrentHashMap<>();
 	private static final Set<Identifier> LOGGED = ConcurrentHashMap.newKeySet();
 
+	private static volatile List<Pigment> extracted = List.of();
+
 	private ModdedPigments() {
+	}
+
+	/** The pigments the last {@link #merge} extracted, so a reload can keep them until the next merge. */
+	static List<Pigment> extracted() {
+		return extracted;
 	}
 
 	/** Adds the fallback pigment of every modded trim material that has no JSON pigment to {@link PigmentTable#current()}. */
@@ -44,9 +53,16 @@ public final class ModdedPigments {
 		server.registryAccess().lookupOrThrow(Registries.TRIM_MATERIAL).listElementIds().forEach(key -> {
 			Identifier material = key.identifier();
 			if (!material.getNamespace().equals("minecraft") && !current.pigments().containsKey(material)) {
-				pigment(material).ifPresent(extra::add);
+				try {
+					pigment(material).ifPresent(extra::add);
+				} catch (RuntimeException | LinkageError e) { // one bad mod (or a server without java.desktop) skips only its material
+					if (LOGGED.add(material)) {
+						TrimsGalore.LOGGER.warn("Could not take a pigment for trim material {}: {}", material, e.toString());
+					}
+				}
 			}
 		});
+		extracted = extra;
 		if (!extra.isEmpty()) {
 			List<Pigment> all = new ArrayList<>(current.pigments().values());
 			all.addAll(extra);
@@ -55,7 +71,7 @@ public final class ModdedPigments {
 	}
 
 	private static Optional<Pigment> pigment(Identifier material) {
-		Optional<byte[]> png = TunerBill.materialItem(material).flatMap(item -> texture(BuiltInRegistries.ITEM.getKey(item)));
+		Optional<byte[]> png = TunerBill.materialItem(material).flatMap(item -> texture(BuiltInRegistries.ITEM.getKey(item), Services.PLATFORM::readModResource));
 		if (png.isEmpty()) {
 			if (LOGGED.add(material)) {
 				TrimsGalore.LOGGER.info("No texture to take a pigment for trim material {} from; it stays out of dust", material);
@@ -67,27 +83,29 @@ public final class ModdedPigments {
 	}
 
 	/** The PNG of the item's model {@code layer0}: item definition, model parent chain, texture. */
-	static Optional<byte[]> texture(Identifier item) {
-		JsonObject definition = json("assets/" + item.getNamespace() + "/items/" + item.getPath() + ".json");
-		if (definition == null || !definition.has("model") || !definition.get("model").isJsonObject()) {
-			return Optional.empty();
-		}
-		JsonObject model = definition.getAsJsonObject("model");
-		if (!model.has("type") || !model.get("type").getAsString().equals("minecraft:model") || !model.has("model")) {
+	static Optional<byte[]> texture(Identifier item, Function<String, Optional<byte[]>> reader) {
+		JsonObject definition = json(reader, "assets/" + item.getNamespace() + "/items/" + item.getPath() + ".json");
+		JsonObject model = definition != null && definition.get("model") instanceof JsonObject m ? m : null;
+		if (model == null || !"minecraft:model".equals(string(model.get("type")))) {
 			return Optional.empty(); // select / condition / composite: unresolvable
 		}
 		Map<String, String> textures = new LinkedHashMap<>();
 		Set<Identifier> seen = new HashSet<>();
-		Identifier next = Identifier.tryParse(model.get("model").getAsString());
+		Identifier next = id(model.get("model"));
 		for (int depth = 0; next != null && depth < MAX_PARENTS && seen.add(next); depth++) {
-			JsonObject json = json("assets/" + next.getNamespace() + "/models/" + next.getPath() + ".json");
+			JsonObject json = json(reader, "assets/" + next.getNamespace() + "/models/" + next.getPath() + ".json");
 			if (json == null) {
 				break; // a vanilla parent (or none): nothing more to read from a mod jar
 			}
-			if (json.has("textures") && json.get("textures").isJsonObject()) {
-				json.getAsJsonObject("textures").entrySet().forEach(e -> textures.putIfAbsent(e.getKey(), e.getValue().getAsString()));
+			if (json.get("textures") instanceof JsonObject t) {
+				t.entrySet().forEach(e -> {
+					String value = string(e.getValue());
+					if (value != null) {
+						textures.putIfAbsent(e.getKey(), value);
+					}
+				});
 			}
-			next = json.has("parent") ? Identifier.tryParse(json.get("parent").getAsString()) : null;
+			next = id(json.get("parent"));
 		}
 		String ref = textures.get("layer0");
 		for (int i = 0; ref != null && ref.startsWith("#") && i < MAX_PARENTS; i++) {
@@ -95,12 +113,22 @@ public final class ModdedPigments {
 		}
 		Identifier texture = ref == null || ref.startsWith("#") ? null : Identifier.tryParse(ref);
 		return texture == null ? Optional.empty()
-			: Services.PLATFORM.readModResource("assets/" + texture.getNamespace() + "/textures/" + texture.getPath() + ".png");
+			: reader.apply("assets/" + texture.getNamespace() + "/textures/" + texture.getPath() + ".png");
 	}
 
-	private static JsonObject json(String path) {
+	/** The string of a JSON string primitive; null for anything else (absent, null, number, object). */
+	private static String string(JsonElement e) {
+		return e instanceof JsonPrimitive p && p.isString() ? p.getAsString() : null;
+	}
+
+	private static Identifier id(JsonElement e) {
+		String s = string(e);
+		return s == null ? null : Identifier.tryParse(s);
+	}
+
+	private static JsonObject json(Function<String, Optional<byte[]>> reader, String path) {
 		try {
-			Optional<byte[]> bytes = Services.PLATFORM.readModResource(path);
+			Optional<byte[]> bytes = reader.apply(path);
 			if (bytes.isEmpty()) {
 				return null;
 			}
