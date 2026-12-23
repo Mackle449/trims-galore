@@ -67,6 +67,13 @@ import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import com.mojang.blaze3d.platform.NativeImage;
+import io.github.mackle449.trimsgalore.client.render.voided.VoidedColors;
+import net.minecraft.client.renderer.blockentity.AbstractEndPortalRenderer;
+import net.minecraft.util.ARGB;
+import java.util.Locale;
+import java.util.Arrays;
+import java.io.InputStream;
+import java.io.IOException;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
@@ -142,6 +149,10 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 	private static final int ADV_X = 8;
 	private static final int ADV_Y = 22;
 	private static final int ADV_W = 292;
+	/** Background swatch cells (ShadePair's position and cell size). */
+	private static final int SWATCH_X = 92;
+	private static final int SWATCH_W = 8;
+	private static final int SWATCH_H = 11;
 	private static final int ADV_H = 188;
 	/** The picker popup's size: the 3D well's width, four rows of slots and a footer button (placed by the viewer, {@code ViewerLayout.pickerBox}). */
 	private static final int PICKER_W = 148;
@@ -220,10 +231,12 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 	private List<Item> sentLayout;
 
 	// pointer state
-	private int dragTarget = -1; // 0 sv, 1 hue, 2 timeline, 3 slider row
+	private int dragTarget = -1; // 0 sv, 1 hue, 2 timeline, 3 slider row, 4 background swatches
 	private double[] dragRef;
 	private boolean dragIsPoint;
 	private int dragRow = -1;
+	/** The end sky piece the background swatches draw, read from resources once per screen. */
+	private int[] skyCell;
 	private int lastSwatch = -1;
 	private long lastSwatchTime;
 	private double advScroll;
@@ -1282,6 +1295,24 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 				g.fill(bx + b * 8 + 3, y + 5, bx + b * 8 + 5, y + 8, 0xFFFFFFFF);
 				g.text(font, a + "/" + b, bx + 68, y + 3, TEXT, false);
 			}
+			case TunerControls.Swatches s -> {
+				g.text(font, label(s.label()), x, y + 3, TEXT, false);
+				String chosen = values().get(s.param()) instanceof Value.Text t ? t.value() : "";
+				for (int i = 0; i < s.words().size(); i++) {
+					String word = s.words().get(i);
+					int cx = x + SWATCH_X + i * SWATCH_W;
+					int shade = StyleEffect.EndPortal.Background.valueOf(word.toUpperCase(Locale.ROOT)).shadeIndex();
+					if (shade >= 0) {
+						g.fill(cx, y + 1, cx + SWATCH_W, y + 1 + SWATCH_H, palette.color(shade));
+					} else {
+						drawSkyCell(g, cx, y + 1, "sky".equals(word));
+					}
+					if (word.equals(chosen)) {
+						g.fill(cx + 2, y + 4, cx + 6, y + 9, 0xFF000000);
+						g.fill(cx + 3, y + 5, cx + 5, y + 8, 0xFFFFFFFF);
+					}
+				}
+			}
 			case TunerControls.Toggles t -> {
 				g.text(font, label(t.label()), x, y, TEXT, false);
 				for (int i = 0; i < t.switches().size(); i++) {
@@ -1588,6 +1619,14 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 			sliderAt(event.x());
 			return true;
 		}
+		if (dragTarget == 4 && dragRow >= 0) {
+			List<Row> rows = advRows();
+			if (dragRow < rows.size() && rows.get(dragRow).kind() instanceof TunerControls.Swatches s) {
+				int i = Math.clamp((int) Math.floor((event.x() - leftPos - ADV_X - SWATCH_X) / SWATCH_W), 0, s.words().size() - 1);
+				pickSwatch(s, i);
+			}
+			return true;
+		}
 		return super.mouseDragged(event, dx, dy);
 	}
 
@@ -1597,7 +1636,7 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 			return true;
 		}
 		if (dragTarget >= 0) {
-			if (dragTarget >= 2) {
+			if (dragTarget == 2 || dragTarget == 3) {
 				UiSounds.click(); // sliders and timeline click once, on release (like vanilla); the picker ticks while dragged
 			}
 			dragTarget = -1;
@@ -1734,6 +1773,15 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 				}
 				return true;
 			}
+			case TunerControls.Swatches s -> {
+				int i = (int) ((lx - SWATCH_X) / SWATCH_W);
+				if (lx >= SWATCH_X && i < s.words().size()) {
+					dragTarget = 4;
+					dragRow = advRows().indexOf(row);
+					pickSwatch(s, i);
+				}
+				return true;
+			}
 			case TunerControls.Toggles t -> {
 				int col = lx >= 94 ? 1 : 0;
 				int line = ly >= 16 ? 1 : 0;
@@ -1748,6 +1796,39 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 			default -> {
 				return false;
 			}
+		}
+	}
+
+	private void pickSwatch(TunerControls.Swatches s, int i) {
+		Value next = new Value.Text(s.words().get(i));
+		if (!next.equals(values().get(s.param()))) {
+			values().put(s.param(), next);
+			UiSounds.click();
+		}
+	}
+
+	/** One background cell: the top-left texels of vanilla's end sky ({@code gray}: as the {@code sky} background draws it). */
+	private void drawSkyCell(GuiGraphicsExtractor g, int x, int y, boolean gray) {
+		if (skyCell == null) {
+			skyCell = new int[SWATCH_W * SWATCH_H];
+			try (InputStream in = minecraft.getResourceManager().open(AbstractEndPortalRenderer.END_SKY_LOCATION);
+				NativeImage image = NativeImage.read(in)) {
+				for (int i = 0; i < skyCell.length; i++) {
+					skyCell[i] = image.getPixel(i % SWATCH_W, i / SWATCH_W) | 0xFF000000;
+				}
+			} catch (IOException e) {
+				Arrays.fill(skyCell, 0xFF000000); // a pack without the texture: black cells
+			}
+		}
+		for (int i = 0; i < skyCell.length; i++) {
+			int argb = skyCell[i];
+			if (gray) {
+				int v = (int) Math.round(VoidedColors.skyGray(ARGB.red(argb), ARGB.green(argb), ARGB.blue(argb)));
+				argb = ARGB.color(255, v, v, v);
+			}
+			int px = x + i % SWATCH_W;
+			int py = y + i / SWATCH_W;
+			g.fill(px, py, px + 1, py + 1, argb);
 		}
 	}
 

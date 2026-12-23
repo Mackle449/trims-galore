@@ -1,6 +1,7 @@
 package io.github.mackle449.trimsgalore.client.render.voided;
 
 import io.github.mackle449.trimsgalore.trim.StyleEffect.EndPortal.Background;
+import io.github.mackle449.trimsgalore.trim.StyleEffect.EndPortal.StarBlend;
 import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -88,6 +89,42 @@ public final class VoidedShaderPatch {
 		""".formatted(COLORS_SAMPLER, VoidedColors.TEXELS + 2, VoidedColors.LUMA[0], VoidedColors.LUMA[1], VoidedColors.LUMA[2],
 			Background.END_SKY.ordinal());
 
+	/** The start color: the strip's flat palette shade on a shade background (chosen by ordinal; black is valid), else the sky. */
+	private static final String START_FUNCTION = """
+
+		vec3 trimsgalore_start(vec3 sky) {
+		    if (int(texelFetch(%1$s, ivec2(%2$d, 0), 0).b * 255.0 + 0.5) >= %4$d) {
+		        return texelFetch(%1$s, ivec2(%3$d, 0), 0).rgb;
+		    }
+		    return sky;
+		}
+		""".formatted(COLORS_SAMPLER, VoidedColors.TEXELS + 2, VoidedColors.SHADE_TEXEL, Background.SHADE_0.ordinal());
+
+	/** One star layer over what is behind it ({@link VoidedColors#blend}): star blend and strength from texel 36. */
+	private static final String BLEND_FUNCTION = """
+
+		vec3 trimsgalore_blend(vec3 color, vec3 star, vec3 layer) {
+		    vec3 t = texelFetch(%1$s, ivec2(%2$d, 0), 0).rgb;
+		    int blend = int(t.r * 255.0 + 0.5);
+		    float k = (t.g * 65280.0 + t.b * 255.0) / 65535.0;
+		    if (blend == %3$d) {
+		        return color + k * star * layer;
+		    }
+		    float a = k * dot(star, vec3(%5$s, %6$s, %7$s));
+		    if (blend == %4$d) {
+		        return color * (1.0 - a);
+		    }
+		    return color * (1.0 - a) + layer * a;
+		}
+		""".formatted(COLORS_SAMPLER, VoidedColors.BLEND_TEXEL, StarBlend.LIGHTEN.ordinal(), StarBlend.DARKEN.ordinal(),
+			VoidedColors.LUMA[0], VoidedColors.LUMA[1], VoidedColors.LUMA[2]);
+
+	/** Vanilla's start color statement and its star accumulation statement. */
+	private static final Pattern START_STATEMENT = Pattern.compile(
+		"(vec3\\s+color\\s*=\\s*)(textureProj\\s*\\(\\s*Sampler0\\b[^;]*?\\bCOLORS\\s*\\[\\s*0\\s*\\])\\s*;");
+	private static final Pattern STAR_STATEMENT = Pattern.compile(
+		"color\\s*\\+=\\s*(textureProj\\s*\\(\\s*Sampler1\\b[^;]*?\\.\\s*rgb)\\s*\\*\\s*(COLORS\\s*\\[\\s*i\\s*\\])\\s*;");
+
 	private static final Pattern STAR_LOOP = Pattern.compile("for\\s*\\(\\s*int\\s+i\\s*=\\s*0\\s*;\\s*i\\s*<\\s*PORTAL_LAYERS\\s*;\\s*i\\s*\\+\\+\\s*\\)\\s*\\{");
 	private static final Pattern SKY_SAMPLE = Pattern.compile("textureProj\\s*\\(\\s*Sampler0\\s*,\\s*texProj0\\s*\\)");
 	private static final Pattern STAR_SAMPLE = Pattern.compile("texProj0(\\s*\\*\\s*end_portal_layer)");
@@ -108,6 +145,12 @@ public final class VoidedShaderPatch {
 		if (!COLORS_USE.matcher(out).find()) {
 			return Optional.empty();
 		}
+		// The start color and each star layer go through our functions (background shade, star blend).
+		if (!START_STATEMENT.matcher(out).find() || !STAR_STATEMENT.matcher(out).find()) {
+			return Optional.empty();
+		}
+		out = START_STATEMENT.matcher(out).replaceAll("$1trimsgalore_start($2);");
+		out = STAR_STATEMENT.matcher(out).replaceAll("color = trimsgalore_blend(color, $1, $2);");
 		// Star speed scales the shader's game time plus the pause offset (texels of the strip, see VoidedColors.STRIP_TEXELS).
 		if (!GAME_TIME.matcher(out).find()) {
 			return Optional.empty();
@@ -129,7 +172,7 @@ public final class VoidedShaderPatch {
 		out = out.replaceAll("trimsgalore_layerColor\\(([^\\]]*)\\]", "trimsgalore_layerColor(int($1))");
 		Matcher sampler = LAST_SAMPLER.matcher(out);
 		sampler.find();
-		return Optional.of(out.substring(0, sampler.end()) + "\n" + LOOKUP + TIME_FUNCTION + SPEED_FUNCTION + SETTINGS_FUNCTIONS + SKY_FUNCTION + out.substring(sampler.end()));
+		return Optional.of(out.substring(0, sampler.end()) + "\n" + LOOKUP + TIME_FUNCTION + SPEED_FUNCTION + SETTINGS_FUNCTIONS + SKY_FUNCTION + START_FUNCTION + BLEND_FUNCTION + out.substring(sampler.end()));
 	}
 
 	/**
