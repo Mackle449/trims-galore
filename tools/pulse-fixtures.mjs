@@ -1,10 +1,14 @@
 // Prints the workbench's Pulsing color-stop timeline (advPal) for a few settings, as pinned by
 // PulseTimelineTest. The functions are taken verbatim from the workbench file given as the argument:
-//   node tools/pulse-fixtures.mjs <path to workbench-vNNN.html>
+//   node tools/pulse-fixtures.mjs <path to workbench-vNNN.html> [--no-resin]
+// --no-resin: 1.21.1 has no resin material, so its ramp is no template there (the committed fixtures use this).
 // Only P (palettes), M (material order) and the color/timeline functions are evaluated; nothing touches a DOM.
 import fs from "node:fs";
 
-const html = fs.readFileSync(process.argv[2], "utf8");
+let html = fs.readFileSync(process.argv[2], "utf8");
+if (process.argv[3] === "--no-resin") {
+  html = html.replace(/^const M=.*$/m, l => l.replace('"resin",', "")).replace(/^const P=\{.*$/m, l => l.replace(/resin:\[[^\]]*\],/, ""));
+}
 
 function grabLine(prefix) {
   const i = html.indexOf(prefix);

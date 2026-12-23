@@ -5,8 +5,8 @@ import static org.junit.jupiter.api.Assertions.*;
 import io.github.mackle449.trimsgalore.client.render.StyleRenderer;
 import io.github.mackle449.trimsgalore.trim.StyleEffect;
 import io.github.mackle449.trimsgalore.trim.TrimPalette;
-import net.minecraft.resources.Identifier;
-import net.minecraft.util.LightCoordsUtil;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.client.renderer.LightTexture;
 import org.junit.jupiter.api.Test;
 
 /** Gateway (animated_texture): portal luminance -> palette shade in OKLab over the whole palette (0 to 7), no hot spot. */
@@ -75,30 +75,30 @@ class GatewayShadingTest {
 
 	@Test
 	void gatewayEffectGlowsAtBlockLightEleven() {
-		StyleEffect.AnimatedTexture gateway = new StyleEffect.AnimatedTexture(Identifier.withDefaultNamespace("block/nether_portal"), 1f, 11);
+		StyleEffect.AnimatedTexture gateway = new StyleEffect.AnimatedTexture(ResourceLocation.withDefaultNamespace("block/nether_portal"), 1f, 11);
 		assertTrue(gateway.supportsSpecial());
 		StyleRenderer.Look look = StyleRenderer.designedLook(gateway);
 		assertTrue(look.animated());
 		assertEquals(11, look.lightEmission());
 		// Armor: block light is a floor at 11, sky light is not touched, in dark and lit areas alike.
-		int dark = LightCoordsUtil.pack(0, 3);
-		assertEquals(LightCoordsUtil.pack(11, 3), look.light(dark));
-		int lit = LightCoordsUtil.pack(13, 14);
+		int dark = LightTexture.pack(0, 3);
+		assertEquals(LightTexture.pack(11, 3), look.light(dark));
+		int lit = LightTexture.pack(13, 14);
 		assertEquals(lit, look.light(lit));
-		assertEquals(LightCoordsUtil.pack(11, 15), look.light(LightCoordsUtil.pack(5, 15)));
+		assertEquals(LightTexture.pack(11, 15), look.light(LightTexture.pack(5, 15)));
 		// Magmatic stays full-bright.
-		assertEquals(LightCoordsUtil.FULL_BRIGHT, StyleRenderer.look(new StyleEffect.Magmatic()).light(dark));
+		assertEquals(LightTexture.FULL_BRIGHT, StyleRenderer.look(new StyleEffect.Magmatic()).light(dark));
 	}
 
 	@Test
 	void glowRaisesGatewayFromBlockLight11To15() {
-		StyleEffect.AnimatedTexture gateway = new StyleEffect.AnimatedTexture(Identifier.withDefaultNamespace("block/nether_portal"), 1f, 11);
+		StyleEffect.AnimatedTexture gateway = new StyleEffect.AnimatedTexture(ResourceLocation.withDefaultNamespace("block/nether_portal"), 1f, 11);
 		StyleRenderer.Look glowing = StyleRenderer.designedLook(gateway).glowing();
 		assertTrue(glowing.animated()); // still animated
 		assertEquals(15, glowing.lightEmission());
-		int dark = LightCoordsUtil.pack(0, 3);
-		assertEquals(LightCoordsUtil.FULL_BRIGHT, glowing.light(dark));
-		assertEquals(15, LightCoordsUtil.block(glowing.light(dark)));
-		assertEquals(LightCoordsUtil.FULL_BRIGHT, glowing.light(LightCoordsUtil.pack(11, 3)));
+		int dark = LightTexture.pack(0, 3);
+		assertEquals(LightTexture.FULL_BRIGHT, glowing.light(dark));
+		assertEquals(15, LightTexture.block(glowing.light(dark)));
+		assertEquals(LightTexture.FULL_BRIGHT, glowing.light(LightTexture.pack(11, 3)));
 	}
 }

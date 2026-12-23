@@ -117,7 +117,7 @@ class PulseTimelineTest {
 	}
 
 	private static TrimPalette palette(String material) throws IOException {
-		try (InputStream in = PulseTimelineTest.class.getResourceAsStream("/assets/minecraft/textures/palettes/trim/" + material + ".png")) {
+		try (InputStream in = PulseTimelineTest.class.getResourceAsStream("/assets/minecraft/textures/trims/color_palettes/" + material + ".png")) {
 			BufferedImage image = ImageIO.read(in);
 			int[] colors = new int[8];
 			for (int i = 0; i < 8; i++) {

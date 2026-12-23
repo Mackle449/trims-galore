@@ -11,13 +11,13 @@ import io.github.mackle449.trimsgalore.trim.TrimsGaloreComponents;
 import io.github.mackle449.trimsgalore.trim.TunedDust;
 import java.util.Optional;
 import net.minecraft.core.Holder;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 
 /** The dust icon's palette/look logic, used by the item model wrapper and the texture cache. */
 public final class DustIcons {
 	/** The vanilla texture reskinned (resolved as {@code textures/item/redstone.png}); never copied into this repo. */
-	public static final Identifier SOURCE_TEXTURE = Identifier.withDefaultNamespace("item/redstone");
+	public static final ResourceLocation SOURCE_TEXTURE = ResourceLocation.withDefaultNamespace("item/redstone");
 
 	/**
 	 * The icon palette for a dust stack (no armor overrides): its tuned colors, its blend, or for special dust (a style,

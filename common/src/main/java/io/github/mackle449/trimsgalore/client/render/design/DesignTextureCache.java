@@ -8,7 +8,7 @@ import io.github.mackle449.trimsgalore.trim.TrimDesign;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 
 /**
  * The generated base textures of drawn designs: {@link DesignShader} output per (cells of one layer, layer), held as
@@ -27,11 +27,11 @@ public final class DesignTextureCache {
 	private record BaseKey(Cells cells, int layer) {
 	}
 
-	private record Base(Identifier id, int[] pixels) {
+	private record Base(ResourceLocation id, int[] pixels) {
 	}
 
 	private final LruCache<BaseKey, Base> bases;
-	private final Map<Identifier, int[]> byId = new HashMap<>();
+	private final Map<ResourceLocation, int[]> byId = new HashMap<>();
 	private int nextId;
 
 	public DesignTextureCache(long maxBytes) {
@@ -43,7 +43,7 @@ public final class DesignTextureCache {
 	}
 
 	/** The base texture id for one layer of a design part (generating the shaded pixels on first use). */
-	public Identifier base(TrimDesign design, int layer) {
+	public ResourceLocation base(TrimDesign design, int layer) {
 		return base(design.layer(layer), layer);
 	}
 
@@ -51,7 +51,7 @@ public final class DesignTextureCache {
 	 * The base for one layer's cells: exactly the design's drawn cells, whatever armor wears it (like a vanilla
 	 * pattern texture, which is never clipped to the armor's own texture).
 	 */
-	public Identifier base(Cells cells, int layer) {
+	public ResourceLocation base(Cells cells, int layer) {
 		Base base = bases.getOrCreate(new BaseKey(cells, layer),
 			k -> new Base(TrimsGalore.id("design/" + nextId++), DesignShader.shade(cells, layer)));
 		byId.put(base.id(), base.pixels());
@@ -59,7 +59,7 @@ public final class DesignTextureCache {
 	}
 
 	/** The pixels (64x32 ARGB) of a generated base id; empty for any other id or one evicted or cleared since. */
-	public Optional<int[]> pixels(Identifier id) {
+	public Optional<int[]> pixels(ResourceLocation id) {
 		return Optional.ofNullable(byId.get(id));
 	}
 

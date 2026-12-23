@@ -6,7 +6,6 @@ import java.util.function.Consumer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelExtractionEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
 import net.minecraft.client.Minecraft;
@@ -51,11 +50,6 @@ public final class FabricClientEventHooks implements ClientEventHooks {
 
 	@Override
 	public void afterScreenExtract(Screen screen, ScreenExtract callback) {
-		ScreenEvents.afterExtract(screen).register(callback::extract);
-	}
-
-	@Override
-	public void onLevelExtractionEnd(Runnable listener) {
-		LevelExtractionEvents.END_EXTRACTION.register(context -> listener.run());
+		ScreenEvents.afterRender(screen).register(callback::extract);
 	}
 }

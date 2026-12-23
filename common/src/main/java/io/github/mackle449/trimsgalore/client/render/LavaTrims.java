@@ -9,7 +9,7 @@ import io.github.mackle449.trimsgalore.trim.TrimPalette;
 import io.github.mackle449.trimsgalore.trim.TrimStyle;
 import java.util.Optional;
 import net.minecraft.core.Holder;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 
 /**
  * Glue for the {@code magmatic} and {@code gateway} styles ({@link StyleEffect.Animated}): picks the lava frame to show now and the cache key of the recolored trim
@@ -41,7 +41,7 @@ public final class LavaTrims {
 	 * {@code palette} over {@code range} at the current frame; empty if the texture can't be loaded (callers then draw
 	 * the ordinary trim).
 	 */
-	public static Optional<CustomTrimTextureCache.LavaKey> key(Identifier base, TrimPalette palette, LavaShading.Range range,
+	public static Optional<CustomTrimTextureCache.LavaKey> key(ResourceLocation base, TrimPalette palette, LavaShading.Range range,
 		StyleEffect.Animated effect) {
 		return LavaAnimations.get(effect.texture()).map(animation ->
 			new CustomTrimTextureCache.LavaKey(base, palette, range, animation, frame(animation, effect, StyleRenderer.clientTime()),

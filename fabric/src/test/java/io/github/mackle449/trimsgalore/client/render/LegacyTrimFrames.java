@@ -17,9 +17,8 @@ import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
-import net.minecraft.client.resources.metadata.texture.PaletteMetadataSection;
-import net.minecraft.client.resources.palette.Palette;
-import net.minecraft.resources.Identifier;
+import javax.imageio.ImageIO;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
 
@@ -39,29 +38,43 @@ final class LegacyTrimFrames {
 		this.resources = resources;
 	}
 
-	private static Identifier file(Identifier baseTexture) {
+	private static ResourceLocation file(ResourceLocation baseTexture) {
 		return baseTexture.withPath(p -> "textures/" + p + ".png");
 	}
 
 	private static Pixels read(NativeImage image) {
 		int[] argb = new int[image.getWidth() * image.getHeight()];
 		for (int i = 0; i < argb.length; i++) {
-			argb[i] = image.getPixel(i % image.getWidth(), i / image.getWidth());
+			argb[i] = PixelImage.abgrToArgb(image.getPixelRGBA(i % image.getWidth(), i / image.getWidth()));
 		}
 		return new Pixels(image.getWidth(), image.getHeight(), argb);
 	}
 
-	private static Optional<NativeImage> generatedBase(Identifier baseTexture) {
+	/** The gray key palette every 1.21.1 trim texture is drawn in (the atlas's {@code palette_key}), ARGB. */
+	private int[] basePalette() throws IOException {
+		try (InputStream in = resources.getResourceOrThrow(
+			ResourceLocation.withDefaultNamespace("textures/trims/color_palettes/trim_palette.png")).open()) {
+			var image = ImageIO.read(in);
+			return image.getRGB(0, 0, image.getWidth(), image.getHeight(), null, 0, image.getWidth());
+		}
+	}
+
+	private Pixels mapped(NativeImage base, TrimPalette palette) throws IOException {
+		Pixels p = read(base);
+		return new Pixels(p.width(), p.height(), TrimPixelMapper.mapPixels(p.argb(), TrimPixelMapper.mapping(basePalette(), palette)));
+	}
+
+	private static Optional<NativeImage> generatedBase(ResourceLocation baseTexture) {
 		return DesignTextureCache.shared().pixels(baseTexture).map(pixels -> {
 			NativeImage image = new NativeImage(Cells.WIDTH, Cells.HEIGHT, false);
 			for (int i = 0; i < pixels.length; i++) {
-				image.setPixel(i % Cells.WIDTH, i / Cells.WIDTH, pixels[i]);
+				image.setPixelRGBA(i % Cells.WIDTH, i / Cells.WIDTH, PixelImage.abgrToArgb(pixels[i]));
 			}
 			return image;
 		});
 	}
 
-	private NativeImage openBase(Identifier baseTexture) throws IOException {
+	private NativeImage openBase(ResourceLocation baseTexture) throws IOException {
 		Optional<NativeImage> generated = generatedBase(baseTexture);
 		if (generated.isPresent()) {
 			return generated.get();
@@ -72,7 +85,7 @@ final class LegacyTrimFrames {
 	}
 
 	/** The base's size and per-pixel alpha. */
-	Pixels alpha(Identifier baseTexture) throws IOException {
+	Pixels alpha(ResourceLocation baseTexture) throws IOException {
 		try (NativeImage image = openBase(baseTexture)) {
 			Pixels p = read(image);
 			for (int i = 0; i < p.argb().length; i++) {
@@ -83,33 +96,24 @@ final class LegacyTrimFrames {
 	}
 
 	/** The old {@code paletted()}: a trim (or dust icon) recolored with a palette. */
-	Pixels paletted(Identifier baseTexture, TrimPalette palette, boolean dustIcon) throws IOException {
+	Pixels paletted(ResourceLocation baseTexture, TrimPalette palette, boolean dustIcon) throws IOException {
 		Optional<NativeImage> generated = generatedBase(baseTexture);
 		if (generated.isPresent()) {
 			try (NativeImage base = generated.get()) {
-				Palette basePalette = Palette.load(resources.getResourceOrThrow(Palette.ID_CONVERTER.idToFile(ArmorTrimTextures.BASE_PALETTE)));
-				try (NativeImage out = base.mappedCopy(TrimPixelMapper.mapping(basePalette, palette))) {
-					return read(out);
-				}
+				return mapped(base, palette);
 			}
 		}
 		Resource resource = resources.getResourceOrThrow(file(baseTexture));
 		try (InputStream in = resource.open(); NativeImage base = NativeImage.read(in)) {
 			if (dustIcon) {
-				return new Pixels(base.getWidth(), base.getHeight(), DustIconMapper.remap(base.getPixels(), palette));
+				return new Pixels(base.getWidth(), base.getHeight(), DustIconMapper.remap(read(base).argb(), palette));
 			}
-			Identifier basePaletteId = resource.metadata().getSection(PaletteMetadataSection.TYPE)
-				.map(PaletteMetadataSection::basePalette)
-				.orElse(ArmorTrimTextures.BASE_PALETTE);
-			Palette basePalette = Palette.load(resources.getResourceOrThrow(Palette.ID_CONVERTER.idToFile(basePaletteId)));
-			try (NativeImage out = base.mappedCopy(TrimPixelMapper.mapping(basePalette, palette))) {
-				return read(out);
-			}
+			return mapped(base, palette);
 		}
 	}
 
 	/** The old {@code overlayPixels}: one twinkling frame. */
-	Pixels overlay(Identifier baseTexture, OverlayMask mask, long frame) throws IOException {
+	Pixels overlay(ResourceLocation baseTexture, OverlayMask mask, long frame) throws IOException {
 		Pixels base = alpha(baseTexture);
 		int[] alpha = new int[base.argb().length];
 		mask.fill(frame, base.width(), base.height(), base.argb(), alpha);
@@ -117,7 +121,7 @@ final class LegacyTrimFrames {
 		java.util.Arrays.fill(rgb, 0xFFFFFF);
 		if (mask.needsShadeIndices()) {
 			int[] marks = new int[TrimPalette.SIZE];
-			boolean dust = Identifier.withDefaultNamespace("item/redstone").equals(baseTexture);
+			boolean dust = ResourceLocation.withDefaultNamespace("item/redstone").equals(baseTexture);
 			for (int i = 0; i < marks.length; i++) {
 				marks[i] = 0xFF000000 | 0xFF0000 | i;
 			}
@@ -140,7 +144,7 @@ final class LegacyTrimFrames {
 	}
 
 	/** The old {@code lavaFrame} with the old per-pixel {@code LavaShading.recolor}. */
-	Pixels lava(Identifier baseTexture, TrimPalette palette, LavaShading.Range range, LavaAnimation animation, int frame)
+	Pixels lava(ResourceLocation baseTexture, TrimPalette palette, LavaShading.Range range, LavaAnimation animation, int frame)
 		throws IOException {
 		Pixels base = alpha(baseTexture);
 		int[] out = new int[base.argb().length];
@@ -155,7 +159,7 @@ final class LegacyTrimFrames {
 	}
 
 	/** The old {@code echoFrame}. */
-	Pixels echo(Identifier baseTexture, TrimPalette palette, EchoingAnimation animation, int frame, boolean glow) throws IOException {
+	Pixels echo(ResourceLocation baseTexture, TrimPalette palette, EchoingAnimation animation, int frame, boolean glow) throws IOException {
 		Pixels base = alpha(baseTexture);
 		EchoingShading.Shades shades = new EchoingShading.Shades(palette);
 		int[] out = glow
@@ -165,7 +169,7 @@ final class LegacyTrimFrames {
 	}
 
 	/** The old {@code echoPassiveFrame}. */
-	Pixels echoPassive(Identifier baseTexture, TrimPalette palette, EchoingAnimation animation, int frame, int group, long tick,
+	Pixels echoPassive(ResourceLocation baseTexture, TrimPalette palette, EchoingAnimation animation, int frame, int group, long tick,
 		EchoBlooms.Timing timing) throws IOException {
 		Pixels base = alpha(baseTexture);
 		int w = base.width();
@@ -176,33 +180,10 @@ final class LegacyTrimFrames {
 	}
 
 	/** The old {@code slimeFrame} with the old per-pixel {@code SlimeShading.paint}. */
-	Pixels slime(Identifier baseTexture, TrimPalette palette, StyleEffect.Slime effect, int step, boolean dustIcon) throws IOException {
-		Identifier basePaletteId = ArmorTrimTextures.BASE_PALETTE;
-		NativeImage base;
-		Optional<NativeImage> generated = generatedBase(baseTexture);
-		if (generated.isPresent()) {
-			base = generated.get();
-		} else {
-			Resource resource = resources.getResourceOrThrow(file(baseTexture));
-			try (InputStream in = resource.open()) {
-				base = NativeImage.read(in);
-			}
-			basePaletteId = resource.metadata().getSection(PaletteMetadataSection.TYPE)
-				.map(PaletteMetadataSection::basePalette).orElse(basePaletteId);
-		}
-		try (base) {
-			int[] argb = base.getPixels();
-			int[] shades;
-			if (dustIcon) {
-				shades = SlimeShading.dustShades(argb);
-			} else {
-				Palette basePalette = Palette.load(resources.getResourceOrThrow(Palette.ID_CONVERTER.idToFile(basePaletteId)));
-				int[] colors = new int[basePalette.size()];
-				for (int i = 0; i < colors.length; i++) {
-					colors[i] = basePalette.get(i);
-				}
-				shades = SlimeShading.trimShades(argb, colors);
-			}
+	Pixels slime(ResourceLocation baseTexture, TrimPalette palette, StyleEffect.Slime effect, int step, boolean dustIcon) throws IOException {
+		try (NativeImage base = openBase(baseTexture)) {
+			int[] argb = read(base).argb();
+			int[] shades = dustIcon ? SlimeShading.dustShades(argb) : SlimeShading.trimShades(argb, basePalette());
 			int width = base.getWidth();
 			double timePhase = step / (double) Math.max(1, effect.periodTicks());
 			int[] out = new int[argb.length];

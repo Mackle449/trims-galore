@@ -2,7 +2,7 @@
 	"required": true,
 	"package": "io.github.mackle449.trimsgalore.client.mixin",
 	"compatibilityLevel": "JAVA_21",
-	"client": ["EquipmentLayerRendererMixin", "LivingEntityDamageEventMixin", "RenderTypeAccessor"],
+	"client": [],
 	"injectors": {
 		"defaultRequire": 1
 	},

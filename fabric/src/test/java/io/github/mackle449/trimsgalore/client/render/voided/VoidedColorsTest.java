@@ -127,17 +127,6 @@ class VoidedColorsTest {
 	}
 
 	@Test
-	void patchedShaderDecodesScaleAndGraysTheSkyUnlessEndSky() {
-		String patched = VoidedShaderPatch.patch(vanillaSource).orElseThrow();
-		assertTrue(patched.contains("return floor(t.r * 65280.0 + t.g * 255.0 + 0.5) / 4096.0;"), patched);
-		assertTrue(patched.contains("trimsgalore_sky(textureProj(Sampler0, trimsgalore_scaled(texProj0))).rgb"), patched);
-		assertTrue(patched.contains("if (int(texelFetch(Sampler2, ivec2(" + (VoidedColors.TEXELS + 2) + ", 0), 0).b * 255.0 + 0.5) == "
-			+ StyleEffect.EndPortal.Background.END_SKY.ordinal() + ")"), patched);
-		assertTrue(patched.contains("return vec4(vec3(dot(sky.rgb, vec3(0.2126, 0.7152, 0.0722))), sky.a);"), patched);
-		assertFalse(patched.contains("trimsgalore_sky(textureProj(Sampler1"), "the star texture is already gray");
-	}
-
-	@Test
 	void starBlendMathAtFullAndHalfStrength() {
 		double[] color = {0.2, 0.4, 0.6}, star = {0.5, 0.5, 0.5}, layer = {1, 0.5, 0};
 		assertArrayEquals(new double[] {0.7, 0.65, 0.6}, VoidedColors.blend(color, star, layer, StarBlend.LIGHTEN, 1), 1e-9);
@@ -176,16 +165,6 @@ class VoidedColorsTest {
 	}
 
 	@Test
-	void patchRoutesTheStartColorAndStarsThroughOurFunctions() {
-		String patched = VoidedShaderPatch.patch(vanillaSource).orElseThrow();
-		assertTrue(patched.contains("color = trimsgalore_blend(color, textureProj(Sampler1, "), patched);
-		assertTrue(patched.contains("vec3 color = trimsgalore_start(trimsgalore_sky("), patched);
-		assertFalse(patched.contains("color +="), patched);
-		assertTrue(VoidedShaderPatch.patch(vanillaSource.replace("color +=", "color -=")).isEmpty(), "no star statement");
-		assertTrue(VoidedShaderPatch.patch(vanillaSource.replace("vec3 color =", "vec3 tint =")).isEmpty(), "no start statement");
-	}
-
-	@Test
 	void encodedColorsDecodeWithin16BitPrecision() {
 		float[] colors = VoidedColors.layerColors(GOLD, vanilla, 2f);
 		float[] decoded = VoidedColors.decode(VoidedColors.encode(colors));
@@ -196,22 +175,6 @@ class VoidedColorsTest {
 		for (int i = 0; i < vanilla.length; i++) {
 			assertEquals(vanilla[i], vanillaDecoded[i], VoidedColors.RANGE / 65535.0 / 2 + 1e-7);
 		}
-	}
-
-	@Test
-	void patchReplacesTheColorsConstantWithTheSampler() {
-		assertEquals(48, vanilla.length);
-		assertTrue(vanilla[0] > 0 && vanilla[0] < 1);
-		String patched = VoidedShaderPatch.patch(vanillaSource).orElseThrow();
-		assertFalse(patched.contains("COLORS"), patched);
-		assertTrue(patched.contains("uniform sampler2D " + VoidedShaderPatch.COLORS_SAMPLER + ";"));
-		assertTrue(patched.contains("trimsgalore_layerColor(int(0))") && patched.contains("trimsgalore_layerColor(int(i))"), patched);
-		// The rest is vanilla's: the parallax layer function and the main loop survive.
-		assertTrue(patched.contains("end_portal_layer") && patched.contains("PORTAL_LAYERS"));
-		// A source without the constant isn't patched (the trim then draws unstyled).
-		assertTrue(VoidedShaderPatch.patch("void main() {}").isEmpty());
-		assertTrue(VoidedShaderPatch.vanillaColors("void main() {}").isEmpty());
-		assertEquals(Arrays.toString(vanilla), Arrays.toString(VoidedShaderPatch.vanillaColors(vanillaSource).orElseThrow()));
 	}
 
 	@Test

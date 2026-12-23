@@ -10,10 +10,8 @@ import java.io.InputStream;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
-import net.minecraft.client.resources.metadata.texture.PaletteMetadataSection;
-import net.minecraft.client.resources.palette.Palette;
-import net.minecraft.client.resources.palette.PaletteMapping;
-import net.minecraft.resources.Identifier;
+import java.util.function.IntUnaryOperator;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
 
@@ -28,8 +26,8 @@ final class TrimBase {
 	final int height;
 	/** Row-major ARGB. */
 	final int[] argb;
-	/** The base palette named by the texture's {@code .mcmeta}; {@code trim_base} without one (designs included). */
-	final Identifier basePalette;
+	/** The base palette the atlas names for the texture ({@link TrimAtlas}); {@code trim_palette} for designs. */
+	final ResourceLocation basePalette;
 	/** True for a drawn design's generated base. */
 	final boolean generated;
 
@@ -43,7 +41,7 @@ final class TrimBase {
 	/** Each texel's own palette shade as twinkling's {@code under} color reads it; filled by the cache. */
 	int[] ownShades;
 
-	private TrimBase(int width, int height, int[] argb, Identifier basePalette, boolean generated) {
+	private TrimBase(int width, int height, int[] argb, ResourceLocation basePalette, boolean generated) {
 		this.width = width;
 		this.height = height;
 		this.argb = argb;
@@ -51,11 +49,11 @@ final class TrimBase {
 		this.generated = generated;
 	}
 
-	static TrimBase load(ResourceManager resources, Identifier baseTexture) throws IOException {
+	static TrimBase load(ResourceManager resources, ResourceLocation baseTexture) throws IOException {
 		Optional<int[]> design = DesignTextureCache.shared().pixels(baseTexture);
 		if (design.isPresent()) {
-			// A design's base is in the plain trim_base grayscale (the vanilla base palette).
-			return new TrimBase(Cells.WIDTH, Cells.HEIGHT, design.get().clone(), ArmorTrimTextures.BASE_PALETTE, true);
+			// A design's base is in the plain trim_palette grayscale (the vanilla base palette).
+			return new TrimBase(Cells.WIDTH, Cells.HEIGHT, design.get().clone(), TrimAtlas.BASE_KEY, true);
 		}
 		Resource resource = resources.getResourceOrThrow(baseTexture.withPath(p -> "textures/" + p + ".png"));
 		try (InputStream in = resource.open(); NativeImage image = NativeImage.read(in)) {
@@ -64,13 +62,10 @@ final class TrimBase {
 			int[] argb = new int[width * height];
 			for (int y = 0; y < height; y++) {
 				for (int x = 0; x < width; x++) {
-					argb[y * width + x] = image.getPixel(x, y);
+					argb[y * width + x] = PixelImage.abgrToArgb(image.getPixelRGBA(x, y));
 				}
 			}
-			Identifier basePalette = resource.metadata().getSection(PaletteMetadataSection.TYPE)
-				.map(PaletteMetadataSection::basePalette)
-				.orElse(ArmorTrimTextures.BASE_PALETTE);
-			return new TrimBase(width, height, argb, basePalette, false);
+			return new TrimBase(width, height, argb, TrimAtlas.paletteKey(resources, baseTexture), false);
 		}
 	}
 
@@ -86,11 +81,11 @@ final class TrimBase {
 	}
 
 	/** Vanilla's palette mapping of every texel: applied once per distinct color, as it only reads the color. */
-	int[] remap(Palette from, TrimPalette to) {
+	int[] remap(int[] from, TrimPalette to) {
 		if (colors == null) {
 			indexColors();
 		}
-		PaletteMapping mapping = TrimPixelMapper.mapping(from, to);
+		IntUnaryOperator mapping = TrimPixelMapper.mapping(from, to);
 		int[] mapped = TrimPixelMapper.mapPixels(colors, mapping);
 		int[] out = new int[argb.length];
 		for (int i = 0; i < out.length; i++) {
@@ -116,13 +111,9 @@ final class TrimBase {
 	}
 
 	/** Slime's own shades of a trim texture drawn in {@code palette}, which must be this base's {@link #basePalette}. */
-	int[] trimShades(Palette palette) {
+	int[] trimShades(int[] palette) {
 		if (trimShades == null) {
-			int[] shades = new int[palette.size()];
-			for (int i = 0; i < shades.length; i++) {
-				shades[i] = palette.get(i);
-			}
-			trimShades = SlimeShading.trimShades(argb, shades);
+			trimShades = SlimeShading.trimShades(argb, palette);
 		}
 		return trimShades;
 	}

@@ -24,13 +24,11 @@ repositories {
 	}
 }
 
-// NOT PORTED TO 1.21.1 YET. Each line names the slice that removes it (docs/plans/backport-1.21.1.md, section 8).
+apply from: rootProject.file('gradle/not-ported.gradle')
 tasks.named('compileJava', JavaCompile) {
-	exclude { !it.directory && it.file.path.replace('\\', '/').contains('/trimsgalore/client/') && it.name != 'PixelImage.java' } // B2-B7
-	exclude '**/platform/Client*.java' // B2
-	exclude '**/neoforge/TrimsGaloreNeoForgeClient.java', '**/platform/neoforge/NeoForgeClient*.java', '**/neoforge/mixin/client/**' // B2
+	exclude notPorted
 }
-// Dev flags -PsceneShots and -Pshaders: B2. -Pcompat, -Pjei, -Prei, -Pjade, -Pldl and the mod repositories: B7.
+// -Pcompat, -Pjei, -Prei, -Pjade, -Pldl and the mod repositories: B7.
 
 // GameTests (shared with Fabric, plus a few NeoForge-only ones): on the runs' classpath, never in the jar.
 sourceSets {
@@ -74,6 +72,16 @@ neoForge {
 			gameDirectory = layout.buildDirectory.dir('run/gameTest')
 			sourceSet = sourceSets.gametest
 		}
+	}
+}
+
+// Dev only (-PsceneShots=<dir>): runClient builds the match scene, saves its shots to <dir> and quits (DevSceneCapture).
+def sceneShots = providers.gradleProperty("sceneShots")
+if (sceneShots.present) {
+	neoForge.runs.matching { it.name == 'client' }.configureEach {
+		systemProperty 'trimsgalore.sceneShots', rootProject.file(sceneShots.get()).absolutePath
+		programArguments.addAll '--width', '1280', '--height', '720'
+		jvmArguments.add '-Xmx3G'
 	}
 }
 

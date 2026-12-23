@@ -10,7 +10,7 @@ import io.github.mackle449.trimsgalore.trim.TrimPalette;
 import io.github.mackle449.trimsgalore.trim.TrimStyle;
 import java.util.Optional;
 import net.minecraft.core.Holder;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 
 /**
  * Glue for the Slime style ({@link StyleEffect.Slime}): the cache key of the recolored trim texture now. Like magmatic
@@ -36,7 +36,7 @@ public final class SlimeTrims {
 	 * palette read as colors (a special trim's preset palette); a special trim ({@code source} None on an
 	 * special style) draws with the preset's Slime settings ({@code SpecialPresets.slime}, then its params).
 	 */
-	public static Optional<CustomTrimTextureCache.SlimeKey> key(Identifier base, PaletteSource source, Optional<Holder<TrimStyle>> style,
+	public static Optional<CustomTrimTextureCache.SlimeKey> key(ResourceLocation base, PaletteSource source, Optional<Holder<TrimStyle>> style,
 		Optional<StyleParams> params, Optional<TrimPalette> colors, CustomTrimTextureCache.Kind kind) {
 		return slime(source, style, params).flatMap(effect -> colors.map(palette -> {
 			int step = SlimeShading.step(StyleRenderer.clientTime(), effect.periodTicks());

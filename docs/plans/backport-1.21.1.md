@@ -242,15 +242,23 @@ exclusions, so every PR builds. S, M, L compare the slices with each other.
 
 ### Not ported yet (excluded from the build)
 
-The lists are in each project's `build.gradle`. Each slice removes its own lines.
+The list is `gradle/not-ported.gradle`. Each slice removes its own lines.
 
 | Slice | Excluded or switched off | Restore with it |
 |---|---|---|
-| B2 | `client/**` (except `PixelImage`), `platform/Client*`, the loaders' client entry points and `platform/*Client*`, NeoForge client mixins, client JUnit (incl. `ClientServicesTest`), client GameTests (no module on 1.21.1) | `fabric.mod.json`'s client mixin config; dev flags `-PsceneShots`, `-Pshaders`; `NeoForgeClientNetworkHooks` puts its handlers into `NeoForgeNetworkHooks.CLIENT_HANDLERS` (the payload type is already registered); Fabric tooltips start working (`FabricTooltips.register()` is already called: the event is client-only) |
-| B3-B6 | the rest of `client/**` and its JUnit, as each slice ports it | client AT/AW entries; drop resin from `PreviewMaterials`, `SpecialPresets`, `DustTunerScreen`; drop copper armor from `ArmorSets`, `JournalScreen`; `TunerBill.craft/modify/materialItem` now take registries |
-| B7 | `compat/**` | compat dependencies, repositories and `-P` flags |
+| B3 | `client/mortar`, `client/model`, `ItemTrim*`, `ItemModelBakeMixin`; their JUnit and `ItemTrimVariantTest` | `ClientRenderHooks.registerExtraBlockModel`, item model wrappers, mortar renderer; the mortar item is only its bowl (merged model); coal's item-icon atlas source; dust icons stay plain redstone |
+| B4a | config and tuner screens, shared widgets (list in the gradle file), `ScaledGuiItems`; their JUnit | tuner menu screen, NeoForge mods-screen config button (`IConfigScreenFactory`), `GuiMemory` hooks, config shot; drop resin from `PreviewMaterials`, `DustTunerScreen`; copper armor from `ArmorSets`; `TunerBill.craft/modify/materialItem` take registries |
+| B4b | `client/station`, `client/journal`, `client/grindstone`; their JUnit | station menu screen, `TrimmingJournalItem.clientOpener`, grindstone hint overlay; drop copper armor from `JournalScreen` |
+| B5 | `client/mixin`, Echoing classes, `ShaderGlow`, `IrisCompat`; `EchoBloom*Test`, `ShaderGlow*Test` | Twinkling, Echoing and glow on worn armor (`TrimOverlays` overlay pass, `WornTrims` passes `glow=false`), `EchoingSounds`, damage mixin + `RenderTypeAccessor` back into `trimsgalore.client.mixins.json`, `-Pshaders` and shader shots |
+| B6 | Voided renderer classes; their JUnit and `VoidedShaderPatchTest` (1.21.1's end portal shader needs its own patch) | Voided on worn armor (plain trim until then), special Voided preset (plain gray), `ClientEventHooks.onLevelExtractionEnd` |
+| B7 | `compat/**`; its JUnit | compat dependencies, repositories and `-P` flags |
 
-After B1b: JUnit 174 pass (522 on the base; the rest is client code). GameTests: Fabric 195 shared, NeoForge 197 (195 + 2). Data is converted by `tools/convert-data-1.21.1.mjs <dir>...` (rerunnable after a merge from the base).
+Client GameTests have no module on 1.21.1.
+
+After B2: JUnit 370 pass (522 on the base; the rest is B3 to B7 code). GameTests: Fabric 195 shared, NeoForge 197
+(195 + 2). Data is converted by `tools/convert-data-1.21.1.mjs <dir>...` (rerunnable after a merge from the base).
+Without a resin material, generated Pulsing ramps that copied resin's shape on 26.3 (orange, gold) differ slightly
+here; `workbench_timeline.json` is regenerated with `tools/pulse-fixtures.mjs <workbench> --no-resin`.
 
 ## 9. Decisions for the user
 

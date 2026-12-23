@@ -17,7 +17,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import javax.imageio.ImageIO;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -161,14 +161,14 @@ class SpecialPresetsTest {
 		StyleEffect.Slime slime = (StyleEffect.Slime) SpecialPresets.settings(new StyleEffect.Slime(80, 16f, 0.5f));
 		assertEquals(new StyleEffect.Slime(80, 16f, 0f, StyleEffect.Slime.Shape.SAW, 1f), slime);
 		StyleEffect.Magmatic magmatic = new StyleEffect.Magmatic();
-		StyleEffect.AnimatedTexture gateway = new StyleEffect.AnimatedTexture(Identifier.withDefaultNamespace("block/nether_portal"), 1f, 11);
+		StyleEffect.AnimatedTexture gateway = new StyleEffect.AnimatedTexture(ResourceLocation.withDefaultNamespace("block/nether_portal"), 1f, 11);
 		assertEquals(magmatic, SpecialPresets.settings(magmatic));
 		assertEquals(LavaShading.Range.FULL, LavaShading.Range.of((StyleEffect.Magmatic) SpecialPresets.presetSettings(magmatic)),
 			"special Magmatic spans 0 to 7");
 		assertEquals(LavaShading.Range.MAGMATIC, LavaShading.Range.of(magmatic));
 		assertEquals(LavaShading.Range.FULL, LavaShading.Range.of((StyleEffect.AnimatedTexture) SpecialPresets.presetSettings(gateway)),
 			"special Gateway keeps 0..7");
-		StyleEffect.AnimatedTexture standard = new StyleEffect.AnimatedTexture(Identifier.withDefaultNamespace("block/nether_portal"), 1f, 11, 1, 6, true);
+		StyleEffect.AnimatedTexture standard = new StyleEffect.AnimatedTexture(ResourceLocation.withDefaultNamespace("block/nether_portal"), 1f, 11, 1, 6, true);
 		StyleEffect.AnimatedTexture special = (StyleEffect.AnimatedTexture) SpecialPresets.presetSettings(standard);
 		assertEquals(0, special.lightestShade());
 		assertEquals(7, special.darkestShade());
@@ -204,8 +204,8 @@ class SpecialPresetsTest {
 	static List<TrimPalette> vanillaMaterials() throws IOException {
 		List<TrimPalette> out = new ArrayList<>();
 		for (String m : SpecialPresets.MATERIALS) {
-			Identifier id = SpecialPresets.materialPalette(m);
-			BufferedImage image = image("/assets/" + id.getNamespace() + "/textures/palettes/" + id.getPath() + ".png");
+			ResourceLocation id = SpecialPresets.materialPalette(m);
+			BufferedImage image = image("/assets/" + id.getNamespace() + "/textures/trims/color_palettes/" + m + ".png");
 			int[] colors = new int[8];
 			for (int i = 0; i < 8; i++) {
 				colors[i] = image.getRGB(i, 0) | 0xFF000000;

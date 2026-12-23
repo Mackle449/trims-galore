@@ -7,14 +7,14 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.mackle449.trimsgalore.trim.StyleEffect;
 import io.github.mackle449.trimsgalore.trim.TrimPalette;
-import net.minecraft.util.LightCoordsUtil;
+import net.minecraft.client.renderer.LightTexture;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
 class StyleRendererTest {
 	private static final float EPS = 1e-5f;
 	private static final StyleEffect.Pulsing PULSE = new StyleEffect.Pulsing(40, 7f);
-	private static final int SOME_LIGHT = LightCoordsUtil.pack(3, 5);
+	private static final int SOME_LIGHT = LightTexture.pack(3, 5);
 	private static final TrimPalette GOLD = TrimPalette.of(
 		0xFFFFF9C4, 0xFFFFE066, 0xFFFFC107, 0xFFE0A100, 0xFFB57F00, 0xFF8A5F00, 0xFF5C3F00, 0xFF2E1F00);
 
@@ -90,10 +90,10 @@ class StyleRendererTest {
 
 	@Test
 	void raiseLightRaisesBlockAndSkyAndKeepsColorChannelsOut() {
-		assertEquals(LightCoordsUtil.FULL_BRIGHT, StyleRenderer.raiseLight(0, 1f));
-		assertEquals(LightCoordsUtil.FULL_BRIGHT, StyleRenderer.raiseLight(SOME_LIGHT, 1f));
+		assertEquals(LightTexture.FULL_BRIGHT, StyleRenderer.raiseLight(0, 1f));
+		assertEquals(LightTexture.FULL_BRIGHT, StyleRenderer.raiseLight(SOME_LIGHT, 1f));
 		assertEquals(SOME_LIGHT, StyleRenderer.raiseLight(SOME_LIGHT, 0f));
-		assertEquals(LightCoordsUtil.pack(9, 10), StyleRenderer.raiseLight(SOME_LIGHT, 0.5f)); // 3 + 6, 5 + 5
+		assertEquals(LightTexture.pack(9, 10), StyleRenderer.raiseLight(SOME_LIGHT, 0.5f)); // 3 + 6, 5 + 5
 	}
 
 	// ---- looks ----
@@ -101,7 +101,7 @@ class StyleRendererTest {
 	@Test
 	void looksKeepLightForGlowAndNeverTouchLightForPulsing() {
 		StyleRenderer.Look glowing = StyleRenderer.look(Optional.empty(), true); // glow without a style
-		assertEquals(LightCoordsUtil.FULL_BRIGHT, glowing.light(SOME_LIGHT));
+		assertEquals(LightTexture.FULL_BRIGHT, glowing.light(SOME_LIGHT));
 		assertEquals(15, glowing.lightEmission());
 		StyleRenderer.Look pulsing = StyleRenderer.look(PULSE);
 		assertEquals(new StyleRenderer.Look(-1, 0f, true), pulsing); // animated, no light or color change
@@ -111,8 +111,6 @@ class StyleRendererTest {
 		assertTrue(lava.animated());
 		assertEquals(15, lava.lightEmission());
 		assertEquals(SOME_LIGHT, StyleRenderer.Look.NONE.light(SOME_LIGHT));
-		assertEquals(ItemTrimQuads.Variant.PLAIN, ItemTrimQuads.Variant.of(StyleRenderer.Look.NONE));
-		assertEquals(new ItemTrimQuads.Variant(false, 15), ItemTrimQuads.Variant.of(glowing));
 	}
 
 	@Test
@@ -123,7 +121,7 @@ class StyleRendererTest {
 			StyleRenderer.Look plain = StyleRenderer.designedLook(effect);
 			StyleRenderer.Look lit = plain.glowing();
 			assertEquals(plain.animated(), lit.animated(), effect.kind().toString());
-			assertEquals(LightCoordsUtil.FULL_BRIGHT, lit.light(SOME_LIGHT), effect.kind().toString());
+			assertEquals(LightTexture.FULL_BRIGHT, lit.light(SOME_LIGHT), effect.kind().toString());
 			assertEquals(15, lit.lightEmission(), effect.kind().toString());
 		}
 		// Magmatic is already full-bright: glow changes nothing.

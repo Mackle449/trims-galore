@@ -2,7 +2,7 @@ package io.github.mackle449.trimsgalore.client.config;
 
 import com.mojang.brigadier.context.CommandContext;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
-import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
 import net.minecraft.network.chat.Component;
 
@@ -16,10 +16,10 @@ public final class ClientEffectsCommand {
 
 	public static void register() {
 		ClientCommandRegistrationCallback.EVENT.register((dispatcher, buildContext) -> dispatcher.register(
-			ClientCommands.literal("trimsgalore_client").then(ClientCommands.literal("effects")
+			ClientCommandManager.literal("trimsgalore_client").then(ClientCommandManager.literal("effects")
 				.executes(ClientEffectsCommand::report)
-				.then(ClientCommands.literal("on").executes(c -> set(c, true)))
-				.then(ClientCommands.literal("off").executes(c -> set(c, false))))));
+				.then(ClientCommandManager.literal("on").executes(c -> set(c, true)))
+				.then(ClientCommandManager.literal("off").executes(c -> set(c, false))))));
 	}
 
 	private static int report(CommandContext<FabricClientCommandSource> context) {

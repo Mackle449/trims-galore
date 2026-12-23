@@ -9,7 +9,7 @@ import io.github.mackle449.trimsgalore.client.render.design.DesignTextureCache;
 import io.github.mackle449.trimsgalore.client.render.overlay.TwinklingMask;
 import io.github.mackle449.trimsgalore.client.render.overlay.TwinklingParams;
 import io.github.mackle449.trimsgalore.trim.Cells;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
 import org.junit.jupiter.api.Test;
 
@@ -20,7 +20,7 @@ class CustomTrimTextureCacheTest {
 	private static final ResourceManager NO_RESOURCES = ResourceManager.Empty.INSTANCE;
 
 	/** A generated (design) base: needs no resources. */
-	private static Identifier base() {
+	private static ResourceLocation base() {
 		Cells cells = Cells.empty();
 		for (int x = 0; x < Cells.WIDTH; x++) {
 			for (int y = 0; y < 8; y++) {
@@ -30,7 +30,7 @@ class CustomTrimTextureCacheTest {
 		return DesignTextureCache.shared().base(cells, 0);
 	}
 
-	private static CustomTrimTextureCache.OverlayKey twinkle(Identifier base, int sparkleTicks, long step) {
+	private static CustomTrimTextureCache.OverlayKey twinkle(ResourceLocation base, int sparkleTicks, long step) {
 		return new CustomTrimTextureCache.OverlayKey(base, new TwinklingMask(TwinklingParams.of(8, sparkleTicks)), step);
 	}
 
@@ -38,8 +38,8 @@ class CustomTrimTextureCacheTest {
 	void twinklingStepsShareOneTextureAndLookLikeFreshBuilds() {
 		FakeTextureStore store = new FakeTextureStore();
 		CustomTrimTextureCache cache = new CustomTrimTextureCache(store, CustomTrimTextureCache.DEFAULT_MAX_BYTES, () -> 0);
-		Identifier base = base();
-		Identifier texture = cache.getOrBuild(NO_RESOURCES, twinkle(base, 8, 0)).orElseThrow().textureLocation();
+		ResourceLocation base = base();
+		ResourceLocation texture = cache.getOrBuild(NO_RESOURCES, twinkle(base, 8, 0)).orElseThrow().textureLocation();
 		for (int step = 1; step < 1200; step++) { // 600 ticks, each step asked for by two wearers
 			for (int wearer = 0; wearer < 2; wearer++) {
 				assertEquals(texture, cache.getOrBuild(NO_RESOURCES, twinkle(base, 8, step)).orElseThrow().textureLocation());
@@ -57,7 +57,7 @@ class CustomTrimTextureCacheTest {
 		for (long step : new long[] {1199, 3, 700}) {
 			cache.getOrBuild(NO_RESOURCES, twinkle(base, 8, step));
 			FakeTextureStore fresh = new FakeTextureStore();
-			Identifier built = new CustomTrimTextureCache(fresh, FRAME_BYTES, () -> 0)
+			ResourceLocation built = new CustomTrimTextureCache(fresh, FRAME_BYTES, () -> 0)
 				.getOrBuild(NO_RESOURCES, twinkle(base, 8, step)).orElseThrow().textureLocation();
 			assertArrayEquals(fresh.live.get(built), store.live.get(texture), "step " + step);
 		}
@@ -70,10 +70,10 @@ class CustomTrimTextureCacheTest {
 	void releaseWaitsForTheEndOfTheFrameAndTheIdWithIt() {
 		FakeTextureStore store = new FakeTextureStore();
 		CustomTrimTextureCache cache = new CustomTrimTextureCache(store, FRAME_BYTES, () -> 0); // room for one texture
-		Identifier base = base();
-		Identifier first = cache.getOrBuild(NO_RESOURCES, twinkle(base, 8, 0)).orElseThrow().textureLocation();
-		Identifier second = cache.getOrBuild(NO_RESOURCES, twinkle(base, 9, 0)).orElseThrow().textureLocation(); // evicts first
-		Identifier third = cache.getOrBuild(NO_RESOURCES, twinkle(base, 10, 0)).orElseThrow().textureLocation();
+		ResourceLocation base = base();
+		ResourceLocation first = cache.getOrBuild(NO_RESOURCES, twinkle(base, 8, 0)).orElseThrow().textureLocation();
+		ResourceLocation second = cache.getOrBuild(NO_RESOURCES, twinkle(base, 9, 0)).orElseThrow().textureLocation(); // evicts first
+		ResourceLocation third = cache.getOrBuild(NO_RESOURCES, twinkle(base, 10, 0)).orElseThrow().textureLocation();
 		assertEquals(0, store.releases, "nothing closes inside the frame");
 		assertTrue(store.live.containsKey(first), "an evicted texture can still be drawn this frame");
 		assertNotEquals(first, second);
@@ -96,7 +96,7 @@ class CustomTrimTextureCacheTest {
 		FakeTextureStore store = new FakeTextureStore();
 		long[] now = {0};
 		CustomTrimTextureCache cache = new CustomTrimTextureCache(store, FRAME_BYTES * 4, () -> now[0]);
-		Identifier base = base();
+		ResourceLocation base = base();
 		store.failing = true;
 		assertTrue(cache.getOrBuild(NO_RESOURCES, twinkle(base, 8, 0)).isEmpty());
 		assertEquals(0, cache.liveTextureIds(), "a failed build keeps no id");
@@ -113,7 +113,7 @@ class CustomTrimTextureCacheTest {
 		FakeTextureStore store = new FakeTextureStore();
 		long[] now = {0};
 		CustomTrimTextureCache cache = new CustomTrimTextureCache(store, FRAME_BYTES * 4, () -> now[0]);
-		Identifier gone = Identifier.fromNamespaceAndPath("trimsgalore", "design/not_generated");
+		ResourceLocation gone = ResourceLocation.fromNamespaceAndPath("trimsgalore", "design/not_generated");
 		assertTrue(cache.trimAlpha(NO_RESOURCES, gone).isEmpty());
 		assertTrue(cache.getOrBuild(NO_RESOURCES, twinkle(gone, 8, 0)).isEmpty());
 		now[0] = LruCache.RETRY_NANOS;

@@ -38,7 +38,15 @@
 	},
 	"accessWidener": "trimsgalore.accesswidener",
 	"mixins": [
-		"trimsgalore.mixins.json"
+		"trimsgalore.mixins.json",
+		{
+			"config": "trimsgalore.client.mixins.json",
+			"environment": "client"
+		},
+		{
+			"config": "trimsgalore.fabric.client.mixins.json",
+			"environment": "client"
+		}
 	],
 	"depends": {
 		"fabricloader": ">=0.20.1",

@@ -13,7 +13,6 @@ import io.github.mackle449.trimsgalore.client.render.overlay.OverlayMask;
 import io.github.mackle449.trimsgalore.client.render.overlay.TwinklingMask;
 import io.github.mackle449.trimsgalore.client.render.overlay.TwinklingParams;
 import io.github.mackle449.trimsgalore.client.render.voided.VoidedColors;
-import io.github.mackle449.trimsgalore.client.render.voided.VoidedShaderPatch;
 import io.github.mackle449.trimsgalore.trim.StyleEffect;
 import io.github.mackle449.trimsgalore.trim.StyleParams;
 import io.github.mackle449.trimsgalore.trim.StyleParams.Value;
@@ -27,7 +26,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -35,7 +34,7 @@ import org.junit.jupiter.api.Test;
  * (or the effective setting), every default leaves it exactly as it was, and each changes the cache key.
  */
 class TunerStep2bTest {
-	private static final Identifier BASE = Identifier.withDefaultNamespace("trims/entity/humanoid/coast");
+	private static final ResourceLocation BASE = ResourceLocation.withDefaultNamespace("trims/models/armor/coast");
 	private static final TrimPalette PAL = TrimPalette.of(new int[] {
 		0xFFF0E0D0, 0xFFD0C0B0, 0xFFB0A090, 0xFF908070, 0xFF706050, 0xFF504030, 0xFF302010, 0xFF100000});
 
@@ -364,23 +363,6 @@ class TunerStep2bTest {
 		for (int i = 0; i < colors.length; i++) {
 			assertEquals(Math.min(colors[i], VoidedColors.RANGE), decoded[i], VoidedColors.RANGE / 65535.0 / 2 + 1e-7);
 		}
-	}
-
-	@Test
-	void voidedShadersReadTheStripForSpeedAndAnchor() throws IOException {
-		String fragment = read("/assets/minecraft/shaders/core/rendertype_end_portal.fsh");
-		String patched = VoidedShaderPatch.patch(fragment).orElseThrow();
-		assertTrue(patched.contains("(trimsgalore_gameTime() * trimsgalore_starSpeed())"), "star speed scales the shader's game time");
-		assertFalse(patched.contains("GameTime *"), patched);
-		assertTrue(patched.contains("return fract(GameTime + "), "the pause offset is added to vanilla's game time");
-		assertTrue(patched.contains("float trimsgalore_starSpeed()"));
-		assertTrue(patched.contains("textureProj(Sampler0, trimsgalore_scaled(texProj0))"), "the sky is scaled too");
-		assertTrue(patched.contains("trimsgalore_scaled(texProj0) * end_portal_layer(float(i + 1))"), "so is every star layer");
-		assertTrue(patched.contains("if (i + 1 < trimsgalore_layerRange().x || i + 1 > trimsgalore_layerRange().y)"), "the range skips layers");
-		String vertex = VoidedShaderPatch.patchVertex(read("/assets/minecraft/shaders/core/rendertype_end_portal.vsh")).orElseThrow();
-		assertTrue(vertex.contains("in vec2 UV0;") && vertex.contains("texProj0 = vec4(UV0, 0.0, 1.0);"), vertex);
-		assertTrue(vertex.contains("projection_from_position(gl_Position)"), "the screen position stays the default");
-		assertTrue(VoidedShaderPatch.patchVertex("void main() {}").isEmpty());
 	}
 
 	private static String read(String resource) throws IOException {

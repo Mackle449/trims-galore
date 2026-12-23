@@ -9,11 +9,8 @@ neoForge {
 	accessTransformers.from(file('src/main/resources/META-INF/accesstransformer.cfg').absolutePath)
 }
 
-// NOT PORTED TO 1.21.1 YET. Each line names the slice that removes it (docs/plans/backport-1.21.1.md, section 8).
-sourceSets.main.java {
-	exclude { !it.directory && it.file.path.replace('\\', '/').contains('/trimsgalore/client/') && it.name != 'PixelImage.java' } // B2-B7
-	exclude '**/platform/Client*.java' // B2
-}
+apply from: rootProject.file('gradle/not-ported.gradle')
+sourceSets.main.java.exclude notPorted
 
 repositories {
 	exclusiveContent {

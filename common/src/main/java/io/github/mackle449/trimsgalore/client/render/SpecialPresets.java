@@ -2,7 +2,6 @@ package io.github.mackle449.trimsgalore.client.render;
 
 import io.github.mackle449.trimsgalore.client.render.lava.LavaAnimation;
 import io.github.mackle449.trimsgalore.client.render.voided.VoidedColors;
-import io.github.mackle449.trimsgalore.client.render.voided.VoidedRenderer;
 import io.github.mackle449.trimsgalore.trim.PaletteSource;
 import io.github.mackle449.trimsgalore.trim.StyleEffect;
 import io.github.mackle449.trimsgalore.trim.TrimPalette;
@@ -11,7 +10,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.Holder;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 
 /**
  * Special (stylish gem) trims are tuner presets (user, 2026-11-13; workbench {@code uncPreset}): a palette that reproduces
@@ -47,11 +46,11 @@ public final class SpecialPresets {
 	public static final float VOIDED_BRIGHTNESS = 1f;
 	/** Vanilla trim materials in the workbench's order ({@code M}); generated pulse ramps copy their shapes (lapis excepted). */
 	public static final List<String> MATERIALS =
-		List.of("quartz", "iron", "netherite", "redstone", "copper", "gold", "emerald", "diamond", "lapis", "amethyst", "resin", "coal");
+		List.of("quartz", "iron", "netherite", "redstone", "copper", "gold", "emerald", "diamond", "lapis", "amethyst", "coal");
 
 	/** A {@link #MATERIALS} entry's palette id (coal is ours: {@code trimsgalore:trim/coal}). */
-	public static Identifier materialPalette(String material) {
-		return "coal".equals(material) ? io.github.mackle449.trimsgalore.TrimsGalore.id("trim/coal") : Identifier.withDefaultNamespace("trim/" + material);
+	public static ResourceLocation materialPalette(String material) {
+		return "coal".equals(material) ? io.github.mackle449.trimsgalore.TrimsGalore.id("trim/coal") : ResourceLocation.withDefaultNamespace("trim/" + material);
 	}
 
 	/** Special Pulsing's stops and curve (every special Pulsing effect shares them). */
@@ -59,9 +58,6 @@ public final class SpecialPresets {
 	private static final List<StyleEffect.Pulsing.Point> SPECIAL_CURVE = specialCurve();
 
 	private static RainbowPulse rainbowPulse;
-	/** The Voided preset palette of the vanilla layer colors it was last made from. */
-	private static float[] voidedFrom;
-	private static TrimPalette voided;
 
 	private SpecialPresets() {
 	}
@@ -105,17 +101,10 @@ public final class SpecialPresets {
 			case StyleEffect.Animated animated -> LavaAnimations.get(animated.texture()).filter(LavaAnimation::hasColors)
 				.map(LavaAnimation::texturePalette);
 			case StyleEffect.Echoing echoing -> LavaAnimations.echoing(echoing.source()).map(a -> a.palette());
-			case StyleEffect.EndPortal endPortal -> VoidedRenderer.vanillaColors().map(SpecialPresets::memoizedVoided);
+			// shortcut: special Voided draws plain gray until B6 ports VoidedRenderer.vanillaColors().map(SpecialPresets::memoizedVoided).
+			case StyleEffect.EndPortal endPortal -> Optional.empty();
 			case StyleEffect.Twinkling twinkling -> Optional.of(OPAL);
 		};
-	}
-
-	private static synchronized TrimPalette memoizedVoided(float[] vanilla) {
-		if (vanilla != voidedFrom) {
-			voided = voidedPalette(vanilla);
-			voidedFrom = vanilla;
-		}
-		return voided;
 	}
 
 	/**
@@ -273,8 +262,6 @@ public final class SpecialPresets {
 	public static void reload() {
 		synchronized (SpecialPresets.class) {
 			rainbowPulse = null;
-			voidedFrom = null;
-			voided = null;
 		}
 		// Outside the lock: both memos have their own, and computing a pulse palette takes this one inside theirs.
 		PulsePalettes.clear();

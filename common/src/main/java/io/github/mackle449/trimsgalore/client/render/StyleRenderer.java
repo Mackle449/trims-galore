@@ -12,9 +12,9 @@ import io.github.mackle449.trimsgalore.trim.TrimStyle;
 import java.util.Optional;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.Holder;
-import net.minecraft.resources.Identifier;
-import net.minecraft.util.ARGB;
-import net.minecraft.util.LightCoordsUtil;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.FastColor;
+import net.minecraft.client.renderer.LightTexture;
 
 /**
  * How a trim style changes the trim layer, without shaders. Glow (a flag on the trim, not a style) only touches the layer's light ({@link Look#glowing});
@@ -30,7 +30,7 @@ import net.minecraft.util.LightCoordsUtil;
  */
 public final class StyleRenderer {
 	/** Full block and sky light: what trims with glow on draw with. */
-	public static final int FULL_BRIGHT = LightCoordsUtil.FULL_BRIGHT;
+	public static final int FULL_BRIGHT = LightTexture.FULL_BRIGHT;
 	/** The highest light level (and quad light emission). */
 	public static final int MAX_LIGHT = 15;
 
@@ -71,7 +71,7 @@ public final class StyleRenderer {
 		 */
 		public int light(int packedLight) {
 			if (blockFloor >= 0) {
-				return LightCoordsUtil.pack(Math.max(LightCoordsUtil.block(packedLight), blockFloor), LightCoordsUtil.sky(packedLight));
+				return LightTexture.pack(Math.max(LightTexture.block(packedLight), blockFloor), LightTexture.sky(packedLight));
 			}
 			return raiseLight(packedLight, glow);
 		}
@@ -152,16 +152,16 @@ public final class StyleRenderer {
 		double[] lb = oklab(b);
 		double[] rgb = BlendPaletteResolver.oklabToLinear(
 			la[0] + (lb[0] - la[0]) * t, la[1] + (lb[1] - la[1]) * t, la[2] + (lb[2] - la[2]) * t);
-		int alpha = Math.round(ARGB.alpha(a) + (ARGB.alpha(b) - ARGB.alpha(a)) * t);
-		return ARGB.color(alpha, BlendPaletteResolver.linearToSrgb(rgb[0]), BlendPaletteResolver.linearToSrgb(rgb[1]),
+		int alpha = Math.round(FastColor.ARGB32.alpha(a) + (FastColor.ARGB32.alpha(b) - FastColor.ARGB32.alpha(a)) * t);
+		return FastColor.ARGB32.color(alpha, BlendPaletteResolver.linearToSrgb(rgb[0]), BlendPaletteResolver.linearToSrgb(rgb[1]),
 			BlendPaletteResolver.linearToSrgb(rgb[2]));
 	}
 
 	private static double[] oklab(int argb) {
 		return BlendPaletteResolver.linearToOklab(
-			BlendPaletteResolver.srgbToLinear(ARGB.red(argb)),
-			BlendPaletteResolver.srgbToLinear(ARGB.green(argb)),
-			BlendPaletteResolver.srgbToLinear(ARGB.blue(argb)));
+			BlendPaletteResolver.srgbToLinear(FastColor.ARGB32.red(argb)),
+			BlendPaletteResolver.srgbToLinear(FastColor.ARGB32.green(argb)),
+			BlendPaletteResolver.srgbToLinear(FastColor.ARGB32.blue(argb)));
 	}
 
 	/**
@@ -208,7 +208,7 @@ public final class StyleRenderer {
 	 * texture per stream, repainted per step) if its effective effect pulses ({@link #pulsedPalette}), else the plain
 	 * palette key. {@code palette} is the trim's palette read as colors.
 	 */
-	public static CustomTrimTextureCache.TextureKey paletteKey(Identifier base, Optional<Holder<TrimStyle>> style,
+	public static CustomTrimTextureCache.TextureKey paletteKey(ResourceLocation base, Optional<Holder<TrimStyle>> style,
 		Optional<StyleParams> params, PaletteSource source, TrimPalette palette, CustomTrimTextureCache.Kind kind) {
 		return StyleSettings.effect(source, style, params).orElse(null) instanceof StyleEffect.Pulsing pulsing
 			? new CustomTrimTextureCache.PulseKey(base, palette, pulsing, kind, pulse(pulsing, palette))
@@ -230,9 +230,9 @@ public final class StyleRenderer {
 		if (glow <= 0f) {
 			return packedLight;
 		}
-		return LightCoordsUtil.pack(
-			raiseComponent(LightCoordsUtil.block(packedLight), glow),
-			raiseComponent(LightCoordsUtil.sky(packedLight), glow));
+		return LightTexture.pack(
+			raiseComponent(LightTexture.block(packedLight), glow),
+			raiseComponent(LightTexture.sky(packedLight), glow));
 	}
 
 	/**
@@ -314,8 +314,8 @@ public final class StyleRenderer {
 			PAUSABLE.reset();
 			return 0;
 		}
-		double gameTime = minecraft.level.getGameTime() + (double) minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(false);
-		return PAUSABLE.time(gameTime, minecraft.isPaused(), net.minecraft.util.Util.getNanos());
+		double gameTime = minecraft.level.getGameTime() + (double) minecraft.getTimer().getGameTimeDeltaPartialTick(false);
+		return PAUSABLE.time(gameTime, minecraft.isPaused(), net.minecraft.Util.getNanos());
 	}
 
 	/**
@@ -412,7 +412,7 @@ public final class StyleRenderer {
 	/** A sparkle color moved halfway to white: {@code L' = L + (1 - L) * 0.5}, a and b unchanged, linear channels clamped. */
 	public static int liftSparkle(int argb) {
 		double[] lab = SpecialPresets.oklab(argb);
-		return ARGB.opaque(SpecialPresets.fromOklab(lab[0] + (1 - lab[0]) * SPARKLE_LIFT, lab[1], lab[2]));
+		return FastColor.ARGB32.opaque(SpecialPresets.fromOklab(lab[0] + (1 - lab[0]) * SPARKLE_LIFT, lab[1], lab[2]));
 	}
 
 	/**
@@ -428,7 +428,7 @@ public final class StyleRenderer {
 				case WHITE, RANDOM, UNDER -> 0xFFFFFFFF;
 			};
 		}
-		return ARGB.opaque(palette.color(0));
+		return FastColor.ARGB32.opaque(palette.color(0));
 	}
 
 	/** The palette color with the highest OKLab lightness (the first of the 8 on ties). */
@@ -447,8 +447,8 @@ public final class StyleRenderer {
 
 	private static double lightness(int argb) {
 		return BlendPaletteResolver.linearToOklab(
-			BlendPaletteResolver.srgbToLinear(ARGB.red(argb)),
-			BlendPaletteResolver.srgbToLinear(ARGB.green(argb)),
-			BlendPaletteResolver.srgbToLinear(ARGB.blue(argb)))[0];
+			BlendPaletteResolver.srgbToLinear(FastColor.ARGB32.red(argb)),
+			BlendPaletteResolver.srgbToLinear(FastColor.ARGB32.green(argb)),
+			BlendPaletteResolver.srgbToLinear(FastColor.ARGB32.blue(argb)))[0];
 	}
 }

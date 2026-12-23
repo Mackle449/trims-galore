@@ -55,18 +55,23 @@ sourceSets.gametest {
 apply from: rootProject.file('gradle/gametest-count.gradle')
 expectGameTests('runGameTest', file('build/run/gameTest'), [rootProject.file('common/src/gametest/java'), file('src/gametest/java')])
 
-// NOT PORTED TO 1.21.1 YET. Each line names the slice that removes it (docs/plans/backport-1.21.1.md, section 8).
-// Also missing until then: client GameTests (no module on 1.21.1), and fabric.mod.json's client mixin config (B2).
+apply from: rootProject.file('gradle/not-ported.gradle')
 tasks.named('compileJava', JavaCompile) {
-	exclude { !it.directory && it.file.path.replace('\\', '/').contains('/trimsgalore/client/') && it.name != 'PixelImage.java' } // B2-B7
-	exclude '**/platform/Client*.java' // B2
-	exclude '**/fabric/TrimsGaloreFabricClient.java', '**/platform/fabric/FabricClient*.java' // B2
-	exclude '**/compat/**' // B7
+	exclude notPorted
 }
-// Dev flags -PsceneShots and -Pshaders: B2. -Pcompat, -Pjei, -Prei, -Pjade, -Pwthit, -Pmodmenu, -Pldl and the mod repositories: B7.
+// -Pcompat, -Pjei, -Prei, -Pjade, -Pwthit, -Pmodmenu, -Pldl and the mod repositories: B7.
 tasks.named('compileTestJava', JavaCompile) {
-	exclude { !it.directory && it.file.path.replace('\\', '/').contains('/trimsgalore/client/') && it.name != 'PixelImageTest.java' } // B2-B7
-	exclude '**/platform/ClientServicesTest.java' // B2
+	exclude notPortedTests
+}
+
+// Dev only (-PsceneShots=<dir>): runClient builds the match scene, saves its shots to <dir> and quits (DevSceneCapture).
+def sceneShots = providers.gradleProperty("sceneShots")
+if (sceneShots.present) {
+	loom.runs.matching { it.name == "client" }.configureEach {
+		vmArg "-Dtrimsgalore.sceneShots=${rootProject.file(sceneShots.get()).absolutePath}"
+		programArgs "--width", "1280", "--height", "720"
+		vmArg "-Xmx3G"
+	}
 }
 
 dependencies {

@@ -16,7 +16,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.Test;
 
 /** Releases wait for the end of the tick, failures are remembered per base, and the memos answer what they stand for. */
@@ -57,7 +57,7 @@ class TextureLifecycleTest {
 		long[] now = {0};
 		CustomTrimTextureCache cache = new CustomTrimTextureCache(new FakeTextureStore(), CustomTrimTextureCache.DEFAULT_MAX_BYTES,
 			() -> now[0]);
-		Identifier gone = Identifier.fromNamespaceAndPath("trimsgalore", "design/not_generated");
+		ResourceLocation gone = ResourceLocation.fromNamespaceAndPath("trimsgalore", "design/not_generated");
 		TrimStyleScenarios scenariosSource = new TrimStyleScenarios();
 		for (int step = 0; step < 400; step++) {
 			now[0] = step * LruCache.RETRY_NANOS / 20; // 20 retry periods
@@ -133,7 +133,7 @@ class TextureLifecycleTest {
 
 	@Test
 	void pulsingTrimsAskForOneStreamAndOthersForThePlainKey() {
-		Identifier base = Identifier.withDefaultNamespace("trims/entity/humanoid/sentry");
+		ResourceLocation base = ResourceLocation.withDefaultNamespace("trims/models/armor/sentry");
 		PaletteSource colors = new PaletteSource.Colors(SpecialPresets.OPAL);
 		try {
 			StyleRenderer.overrideClock(3.0);

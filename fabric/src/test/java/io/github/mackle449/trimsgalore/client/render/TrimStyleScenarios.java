@@ -17,7 +17,7 @@ import io.github.mackle449.trimsgalore.trim.TrimPalette;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 
 /**
  * Every animated style (standard, variants, special preset) over a worn sheet, a leggings sheet, an item icon, the dust
@@ -26,7 +26,7 @@ import net.minecraft.resources.Identifier;
  */
 final class TrimStyleScenarios {
 	/** One base texture; {@code dust}: the trimming-dust icon (shades ranked by luminance). */
-	record Base(String name, Identifier id, boolean dust) {
+	record Base(String name, ResourceLocation id, boolean dust) {
 		Kind kind() {
 			return dust ? Kind.DUST_ICON : Kind.TRIM;
 		}
@@ -77,10 +77,10 @@ final class TrimStyleScenarios {
 			}
 		}
 		return List.of(
-			new Base("sentry humanoid", Identifier.withDefaultNamespace("trims/entity/humanoid/sentry"), false),
-			new Base("sentry leggings", Identifier.withDefaultNamespace("trims/entity/humanoid_leggings/sentry"), false),
-			new Base("chestplate icon", Identifier.withDefaultNamespace("trims/items/chestplate_trim"), false),
-			new Base("dust icon", Identifier.withDefaultNamespace("item/redstone"), true),
+			new Base("sentry humanoid", ResourceLocation.withDefaultNamespace("trims/models/armor/sentry"), false),
+			new Base("sentry leggings", ResourceLocation.withDefaultNamespace("trims/models/armor/sentry_leggings"), false),
+			new Base("chestplate icon", ResourceLocation.withDefaultNamespace("trims/items/chestplate_trim"), false),
+			new Base("dust icon", ResourceLocation.withDefaultNamespace("item/redstone"), true),
 			new Base("design", DesignTextureCache.shared().base(cells, 1), false));
 	}
 
@@ -93,7 +93,7 @@ final class TrimStyleScenarios {
 	}
 
 	private void add(List<Scenario> out, Base base, LegacyTrimFrames legacy) {
-		Identifier id = base.id();
+		ResourceLocation id = base.id();
 		// Static trims, through the same cache.
 		for (TrimPalette palette : new TrimPalette[] {gold, GLASS}) {
 			out.add(new Scenario("static " + (palette == gold ? "gold" : "glass"), base,
