@@ -19,12 +19,22 @@ repositories {
 		}
 		filter { includeGroup 'org.spongepowered' }
 	}
+	exclusiveContent {
+		forRepository {
+			maven {
+				name = 'Modrinth'
+				url = 'https://api.modrinth.com/maven'
+			}
+		}
+		filter { includeGroup 'maven.modrinth' }
+	}
 }
 
 dependencies {
 	// Compile only: each loader provides Mixin at runtime.
 	compileOnly "org.spongepowered:mixin:${mixin_version}"
 	compileOnly "io.github.llamalad7:mixinextras-common:${mixinextras_version}"
+	compileOnly "maven.modrinth:jade:${jade_fabric_version}" // API only; the same on both loaders
 }
 
 java {

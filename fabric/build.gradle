@@ -167,6 +167,17 @@ dependencies {
 		runtimeOnly "dev.lambdaurora.lambdynamiclights:lambdynamiclights-runtime:${project.ldl_version}"
 	}
 
+	// Optional tooltip mods, never in the jar.
+	compileOnly "maven.modrinth:jade:${project.jade_fabric_version}"
+	compileOnly "maven.modrinth:wthit:${project.wthit_fabric_version}"
+	if (providers.gradleProperty("jade").present) {
+		runtimeOnly "maven.modrinth:jade:${project.jade_fabric_version}"
+	}
+	if (providers.gradleProperty("wthit").present) {
+		runtimeOnly "maven.modrinth:wthit:${project.wthit_fabric_version}"
+		runtimeOnly "maven.modrinth:badpackets:${project.badpackets_fabric_version}"
+	}
+
 	minecraft "com.mojang:minecraft:${project.minecraft_version}"
 	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
 	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"

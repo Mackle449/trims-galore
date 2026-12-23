@@ -1,0 +1,9 @@
+{
+	"trimsgalore:mortar": {
+		"entrypoints": {
+			"client": "io.github.mackle449.trimsgalore.client.compat.wthit.MortarWthitPlugin"
+		},
+		"side": "client",
+		"required": []
+	}
+}

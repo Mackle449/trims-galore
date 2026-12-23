@@ -22,6 +22,9 @@
 		],
 		"client": [
 			"io.github.mackle449.trimsgalore.fabric.TrimsGaloreFabricClient"
+		],
+		"jade": [
+			"io.github.mackle449.trimsgalore.client.compat.jade.MortarJadePlugin"
 		]
 	},
 	"accessWidener": "trimsgalore.accesswidener",
