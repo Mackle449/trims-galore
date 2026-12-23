@@ -25,6 +25,9 @@
 		],
 		"jade": [
 			"io.github.mackle449.trimsgalore.client.compat.jade.MortarJadePlugin"
+		],
+		"jei_mod_plugin": [
+			"io.github.mackle449.trimsgalore.client.compat.jei.TrimsGaloreJeiPlugin"
 		]
 	},
 	"accessWidener": "trimsgalore.accesswidener",

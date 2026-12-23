@@ -11,7 +11,9 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
 import net.minecraft.client.Minecraft;
@@ -29,7 +31,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Dev only, when system property {@code trimsgalore.sceneShots} names a folder: opens (or creates: flat, seed 0, creative)
+ * Dev only, when system property {@code trimsgalore.sceneShots} names a folder: creates afresh (flat, seed 0, creative; an old one is deleted)
  * the world {@code a3b-scene}, runs {@code /trimsgalore dev_scene}, saves {@code world.png}, {@code dusts.png},
  * {@code station.png}, {@code tuner.png} and, after any night shots, {@code config.png} (the config screen) and {@code mortar.png}
  * there from fixed poses, then quits. The same on every loader, so their shots
@@ -48,9 +50,12 @@ public final class DevSceneCapture {
 	private record Step(int delay, Consumer<Minecraft> action) {
 	}
 
+	/** Extra shots after the scene's, by file name: each action opens a screen. Filled by optional integrations (JEI). */
+	public static final Map<String, Consumer<Minecraft>> EXTRA_SHOTS = new LinkedHashMap<>();
+
 	private final Path dir;
 	private final boolean shaders;
-	private final List<Step> steps;
+	private final List<Step> steps = new ArrayList<>();
 	private String failure;
 	private final AtomicInteger writing = new AtomicInteger();
 	private boolean worldRequested;
@@ -61,7 +66,6 @@ public final class DevSceneCapture {
 	private DevSceneCapture(Path dir, Path pack) {
 		this.dir = dir;
 		this.shaders = pack != null;
-		List<Step> steps = new ArrayList<>();
 		if (shaders) {
 			steps.add(new Step(20, mc -> installPack(mc, pack)));
 			steps.add(new Step(200, this::checkPack));
@@ -107,7 +111,6 @@ public final class DevSceneCapture {
 				fillMortar(mc);
 			}),
 			new Step(SETTLE, mc -> shot(mc, "mortar.png"))));
-		this.steps = List.copyOf(steps);
 	}
 
 	/** Registers the capture when {@code trimsgalore.sceneShots} is set. */
@@ -128,6 +131,13 @@ public final class DevSceneCapture {
 				openWorld(mc);
 			}
 			return;
+		}
+		if (step == steps.size() && !EXTRA_SHOTS.isEmpty()) {
+			EXTRA_SHOTS.forEach((name, open) -> {
+				steps.add(new Step(5, open));
+				steps.add(new Step(SETTLE, client -> shot(client, name)));
+			});
+			EXTRA_SHOTS.clear();
 		}
 		if (step == steps.size()) {
 			if (writing.get() == 0) {
@@ -181,9 +191,13 @@ public final class DevSceneCapture {
 	}
 
 	private static void openWorld(Minecraft mc) {
+		// Reopening last run's world seems to hang the client, so every run starts from a fresh one.
 		if (mc.getLevelSource().levelExists(WORLD)) {
-			mc.createWorldOpenFlows().openWorld(WORLD, () -> mc.gui.setScreen(new TitleScreen()));
-			return;
+			try (var access = mc.getLevelSource().createAccess(WORLD)) {
+				access.deleteLevel();
+			} catch (IOException e) {
+				throw new java.io.UncheckedIOException("Could not delete the old " + WORLD + " world", e);
+			}
 		}
 		// Flat and seeded, so every loader's scene has the same surroundings.
 		mc.createWorldOpenFlows().createFreshLevel(WORLD,

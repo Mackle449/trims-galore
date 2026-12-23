@@ -18,6 +18,18 @@ configurations {
 }
 
 repositories {
+	exclusiveContent {
+		forRepository {
+			maven {
+				name = 'BlameJared'
+				url = 'https://maven.blamejared.com'
+			}
+		}
+		filter {
+			includeGroup 'mezz.jei'
+			includeGroup 'net.mezzdev.config'
+		}
+	}
 	maven {
 		name = 'NeoForged'
 		url = 'https://maven.neoforged.net/releases'
@@ -126,7 +138,16 @@ tasks.withType(net.neoforged.nfrtgradle.NeoFormRuntimeTask).configureEach {
 		.map { it.executablePath.asFile.absolutePath }
 }
 
+// Dev only (-Pjei): the dev client also loads JEI (never in the jar).
+def jei = providers.gradleProperty("jei").present
+
 dependencies {
+	compileOnly "mezz.jei:jei-26.3-common-api:${jei_version}"
+	compileOnly "mezz.jei:jei-26.3-neoforge-api:${jei_version}"
+	if (jei) {
+		runtimeOnly "mezz.jei:jei-26.3-neoforge:${jei_version}"
+	}
+
 	commonJava project(path: ':common', configuration: 'commonJava')
 	commonResources project(path: ':common', configuration: 'commonResources')
 

@@ -61,9 +61,14 @@ public record ShardRules(int base, int design, int template) {
 	public int amount(ItemStack stack) {
 		TrimsGaloreTrim ours = stack.get(TrimsGaloreComponents.TRIM.get());
 		if (ours == null) {
-			return stack.has(DataComponents.TRIM) ? base : 0;
+			return stack.has(DataComponents.TRIM) ? trimAmount(false) : 0;
 		}
-		return base + (ours.pattern() instanceof PatternSource.Design ? design : 0);
+		return trimAmount(ours.pattern() instanceof PatternSource.Design);
+	}
+
+	/** Shards for one ground trim; a custom station design adds {@code design}. */
+	public int trimAmount(boolean customDesign) {
+		return base + (customDesign ? design : 0);
 	}
 
 	/**
