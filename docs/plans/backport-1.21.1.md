@@ -209,7 +209,7 @@ All shading and timing code is untouched.
 
 | Missing | Where we use it | Do |
 |---|---|---|
-| Resin (`minecraft:resin` material, `resin_brick`) | `pigment/resin.json`, `PreviewMaterials`, `SpecialPresets`, `DustTunerScreen` | drop the pigment file and the three list entries |
+| Resin (`minecraft:resin` material, `resin_brick`) | `pigment/resin.json`, `PreviewMaterials`, `RainbowPulse`, `DustTunerScreen` | drop the pigment file and the three list entries |
 | Copper armor (4 items) | `loot_table/chests/trimmed_armor.json`, `ArmorSets`, `JournalScreen` | drop them; an unknown item makes the whole table fail to load. Copper *material* exists |
 
 Present: all 18 patterns, the 10 other materials, every other item and block we name. Pale oak is absent and unused.
@@ -265,9 +265,9 @@ exclusions, so every PR builds. S, M, L compare the slices with each other.
 | **B1a** Build + shared code | toolchain, 3 projects, Java 21, renames; everything outside `client/` compiles; JUnit for it | - | L |
 | **B1b** Server on both loaders | server services, recipes, loot, data conversion, grindstone, save carry-over, shared GameTests. **Both loaders first start headless** | B1a | L |
 | **B2** Client + worn trims | client entry points and services, texture cache (ABGR), palette lookup, worn mixin, texture-swap styles, scene capture, the `-Pshaders` dev run (6). **Both loaders first start in game** | B1b | M |
-| **B3** Item icons, dust, mortar | 3.2, 3.3, mortar renderer, item models | B2 | M |
+| **B3** Item icons, dust, mortar | 3.2, 3.3, mortar renderer, item models; a gem dust is an ordinary tuned dust there (no special path, no preset lookup) | B2 | M |
 | **B4a** Tuner + config screens | shared widgets, `ScaledGuiItems`, `PreviewViewer`/`PreviewStand` | B2 | L |
-| **B4b** Station + journal | both screens, outline, design editor | B4a | L |
+| **B4b** Station + journal | both screens, outline, design editor; the journal's **Copy code / Paste code** buttons (#213; `DustCodes`, `ShareCode` and the server side are already ported) | B4a | L |
 | **B5** Overlays and glow | Twinkling, Echoing, glow, glow under packs | B2; icon part B3 | M |
 | **B6a** Voided, no pack | 3.6 | B3 | M |
 | **B6b** Voided under packs | 3.7 | B6a, B5 | M |
@@ -285,9 +285,9 @@ The list is `gradle/not-ported.gradle`. Each slice removes its own lines.
 | Slice | Excluded or switched off | Restore with it |
 |---|---|---|
 | B3 | `client/mortar`, `client/model`, `ItemTrim*`, `ItemModelBakeMixin`; their JUnit and `ItemTrimVariantTest` | `ClientRenderHooks.registerExtraBlockModel`, item model wrappers, mortar renderer; the mortar item is only its bowl (merged model); coal's item-icon atlas source; dust icons stay plain redstone |
-| B4b | `client/station`, `client/journal`, `client/grindstone`; their JUnit | station menu screen, `TrimmingJournalItem.clientOpener`, grindstone hint overlay; drop copper armor from `JournalScreen` |
+| B4b | `client/station`, `client/journal`, `client/grindstone`; their JUnit | station menu screen, `TrimmingJournalItem.clientOpener`, the journal's Copy code / Paste code buttons, grindstone hint overlay; drop copper armor from `JournalScreen` |
 | B5 | `client/mixin`, Echoing classes, `ShaderGlow`, `IrisCompat`; `EchoBloom*Test`, `ShaderGlow*Test` | Twinkling, Echoing and glow on worn armor (`TrimOverlays` overlay pass, `WornTrims` passes `glow=false`), `EchoingSounds`, damage mixin + `RenderTypeAccessor` back into `trimsgalore.client.mixins.json`, `-Pshaders` and shader shots |
-| B6 | Voided renderer classes; their JUnit and `VoidedShaderPatchTest` (1.21.1's end portal shader needs its own patch) | Voided on worn armor (plain trim until then), special Voided preset (plain gray), `ClientEventHooks.onLevelExtractionEnd` |
+| B6 | Voided renderer classes; their JUnit and `VoidedShaderPatchTest` (1.21.1's end portal shader needs its own patch) | Voided on worn armor (plain trim until then, gem Voided dust included), `ClientEventHooks.onLevelExtractionEnd` |
 | B7 | `compat/**`; its JUnit | compat dependencies, repositories and `-P` flags |
 
 Client GameTests have no module on 1.21.1.
@@ -298,6 +298,11 @@ Without a resin material, generated Pulsing ramps that copied resin's shape on 2
 here; `workbench_timeline.json` is regenerated with `tools/pulse-fixtures.mjs <workbench> --no-resin`.
 
 After B4a (tuner and config screens): JUnit 431. Its icons of dust stay plain redstone, and of armor untrimmed, until B3.
+
+After the share codes (#213) and "no special dust" (#215) merge: JUnit 423, GameTests Fabric 200, NeoForge 202, the
+same tests gone and added as on 26.3, less two: no release ever ran on 1.21.1, so no old gem dust exists here and the
+`ItemStack` mixin for it (`LegacyGemDustStackMixin`) and its two GameTests are left out. `LegacyGemDust` stays for the
+shared codecs. Excluded files already hold the merged 26.3 text, so B3, B4b, B5, B6 and B7 port that.
 
 ## 9. Decisions for the user
 

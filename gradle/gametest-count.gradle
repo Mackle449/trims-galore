@@ -9,7 +9,7 @@ ext.expectGameTests = { String runTask, File runDir, List<File> sources ->
 			log.delete() // never read an earlier run's log
 		}
 		doLast {
-			int expected = files.sum { tree -> tree.files.sum(0) { it.readLines().count { line -> line.trim() == '@SharedTest' } } }
+			int expected = files.sum { tree -> tree.files.sum(0) { it.readLines().count { line -> line.trim() ==~ /@SharedTest(\(maxTicks = \d+\))?( \/\/.*)?/ } } }
 			def done = log.exists() ? (log.getText('UTF-8') =~ /(\d+) GAME TESTS COMPLETE/) : null
 			int ran = done ? done[0][1] as int : 0
 			if (expected == 0 || ran < expected) {

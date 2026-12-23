@@ -27,7 +27,7 @@ final class TestFunctions {
 			}
 			for (Method test : tests) {
 				String name = (type.getSimpleName() + "." + test.getName()).toLowerCase(Locale.ROOT);
-				functions.add(new TestFunction("defaultBatch", name, STRUCTURE, 100, 0L, true, helper -> run(type, test, helper)));
+				functions.add(new TestFunction("defaultBatch", name, STRUCTURE, test.getAnnotation(SharedTest.class).maxTicks(), 0L, true, helper -> run(type, test, helper)));
 			}
 		}
 		return functions;
