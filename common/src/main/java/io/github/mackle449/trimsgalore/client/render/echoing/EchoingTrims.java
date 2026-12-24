@@ -16,10 +16,8 @@ import io.github.mackle449.trimsgalore.trim.TrimPalette;
 import io.github.mackle449.trimsgalore.trim.TrimResolver;
 import io.github.mackle449.trimsgalore.trim.TrimStyle;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -27,17 +25,15 @@ import java.util.Optional;
 import java.util.OptionalInt;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.Model;
-import net.minecraft.client.renderer.OrderedSubmitNodeCollector;
-import net.minecraft.client.renderer.entity.state.AvatarRenderState;
-import net.minecraft.client.renderer.entity.state.EntityRenderState;
+import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.Holder;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ArmorMaterial;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.phys.AABB;
 
 /**
  * Glue for the Echoing style ({@link StyleEffect.Echoing}): cache keys for the lit base frame (the trim texture
@@ -47,26 +43,16 @@ import net.minecraft.world.phys.AABB;
  * echoes draws its group's shared frame ({@link CustomTrimTextureCache.EchoPassiveKey}). Armor, icons and the dust icon share
  * {@link StyleRenderer#clientTime}.
  *
- * <p>How the wearer reaches the armor render, with no new mixin: the armor's render state is the entity's
- * ({@code EquipmentLayerRenderer.renderLayers} hands it to the trim submit). Players and mannequins carry their entity
- * id ({@link AvatarRenderState#id}); for other entities (armor stands, mobs) the nearest living entity of the same type
- * at the render state's position is used. Fabric's render-state data API exists in this Fabric API but has no
- * extraction event to fill it, so it would need a mixin. Render thread only.
+ * <p>The wearer is the entity the armor layer draws. One that is not in the level (a GUI preview's stand) has no
+ * blooms. Render thread only.
  */
 public final class EchoingTrims {
 	private static final EchoBlooms BLOOMS = new EchoBlooms();
 	private static final EchoBloomTextures BLOOM_TEXTURES = new EchoBloomTextures();
-	/** How far a non-player render state may sit from its entity's current position (blocks). */
-	private static final double MATCH_DISTANCE = 1.0;
-
 	private static final List<LivingEntity> WEARERS = new ArrayList<>();
 	private static final Set<Integer> WEARER_IDS = new HashSet<>();
 	private static final Map<WearerTiming, List<EchoBlooms.Bloom>> bloomsByEntity = new HashMap<>();
 	private static double bloomsTime = Double.NaN;
-
-	/** The entity found for each non-player render state at {@link #stateIdsTime}. */
-	private static final Map<Object, OptionalInt> STATE_IDS = new IdentityHashMap<>();
-	private static double stateIdsTime = Double.NaN;
 
 	private EchoingTrims() {
 	}
@@ -97,12 +83,12 @@ public final class EchoingTrims {
 	}
 
 	/** The Echoing frame key of {@code base} now: lit base ({@code glow} false) or speck overlay. */
-	public static CustomTrimTextureCache.EchoKey key(Identifier base, TrimPalette palette, EchoingAnimation animation, boolean glow) {
+	public static CustomTrimTextureCache.EchoKey key(ResourceLocation base, TrimPalette palette, EchoingAnimation animation, boolean glow) {
 		return key(base, palette, animation, StyleEffect.Echoing.DEFAULT_BREATHING_SPEED, glow);
 	}
 
 	/** As above at a trim's own breathing speed (the frame, which the key carries, is where the speed shows). */
-	public static CustomTrimTextureCache.EchoKey key(Identifier base, TrimPalette palette, EchoingAnimation animation, double speed,
+	public static CustomTrimTextureCache.EchoKey key(ResourceLocation base, TrimPalette palette, EchoingAnimation animation, double speed,
 		boolean glow) {
 		return new CustomTrimTextureCache.EchoKey(base, palette, animation, animation.frameAt(StyleRenderer.clientTime(), speed), glow,
 			speed);
@@ -112,41 +98,41 @@ public final class EchoingTrims {
 	 * The key of an Echoing trim's frame over {@code base}, or empty if the trim is not Echoing or can't draw.
 	 * {@code colors} is the palette read as colors.
 	 */
-	public static Optional<CustomTrimTextureCache.EchoKey> key(Identifier base, Optional<Holder<TrimStyle>> style,
+	public static Optional<CustomTrimTextureCache.EchoKey> key(ResourceLocation base, Optional<Holder<TrimStyle>> style,
 		Optional<TrimPalette> colors, boolean glow) {
 		return key(base, style, Optional.empty(), colors, glow);
 	}
 
 	/** As above for a trim with params (its breathing speed). */
-	public static Optional<CustomTrimTextureCache.EchoKey> key(Identifier base, Optional<Holder<TrimStyle>> style,
+	public static Optional<CustomTrimTextureCache.EchoKey> key(ResourceLocation base, Optional<Holder<TrimStyle>> style,
 		Optional<StyleParams> params, Optional<TrimPalette> colors, boolean glow) {
 		return StyleSettings.effect(style, params).filter(StyleEffect.Echoing.class::isInstance).map(StyleEffect.Echoing.class::cast)
 			.flatMap(effect -> animation(effect).flatMap(animation -> colors.map(p -> key(base, p, animation, effect.breathingSpeed(), glow))));
 	}
 
 	/** The lit base key of a worn Echoing trim (what the armor texture wrap swaps in). */
-	public static Optional<CustomTrimTextureCache.EchoKey> wornBaseKey(ResolvedTrim trim, Identifier base, Optional<Identifier> equipmentAssetId) {
+	public static Optional<CustomTrimTextureCache.EchoKey> wornBaseKey(ResolvedTrim trim, ResourceLocation base,
+		Optional<Holder<ArmorMaterial>> armor) {
 		if (!isEchoing(trim.style())) {
 			return Optional.empty();
 		}
-		return key(base, trim.style(), trim.params(), TrimOverlays.palette(trim, equipmentAssetId), false);
+		return key(base, trim.style(), trim.params(), TrimOverlays.palette(trim, armor), false);
 	}
 
 	/**
-	 * Submits the full-bright overlay of a worn Echoing trim layer (specks plus the wearer's or its group's blooms),
-	 * right after the trim's own submit; under a shader pack also the emissive pass over the blooms alone
+	 * Draws the full-bright overlay of a worn Echoing trim layer (specks plus the wearer's or its group's blooms),
+	 * right after the trim; under a shader pack also the emissive pass over the blooms alone
 	 * ({@link ShaderGlow}). False if the trim is not Echoing; true if it is (even when nothing could draw).
 	 */
-	@SuppressWarnings({"unchecked", "rawtypes"})
-	public static boolean submitWorn(OrderedSubmitNodeCollector collector, Model model, Object state, PoseStack poseStack,
-		ResolvedTrim trim, Identifier baseTexture, Optional<Identifier> equipmentAssetId, int outlineColor) {
+	public static boolean submitWorn(MultiBufferSource buffers, Model model, LivingEntity wearer, PoseStack poseStack,
+		ResolvedTrim trim, ResourceLocation baseTexture, Optional<Holder<ArmorMaterial>> armor) {
 		Optional<StyleEffect.Echoing> effect = echoing(trim);
 		if (effect.isEmpty()) {
 			return false;
 		}
 		EchoBlooms.Timing timing = EchoBlooms.Timing.of(effect.get());
 		Optional<EchoingAnimation> animation = animation(effect.get());
-		Optional<TrimPalette> palette = animation.flatMap(a -> TrimOverlays.palette(trim, equipmentAssetId));
+		Optional<TrimPalette> palette = animation.flatMap(a -> TrimOverlays.palette(trim, armor));
 		if (palette.isEmpty()) {
 			return true;
 		}
@@ -160,7 +146,7 @@ public final class EchoingTrims {
 		boolean bloomPass = pass.part() == ShaderGlow.Part.BLOOMS;
 		Optional<CustomTrimTextureCache.Entry> glow = Optional.empty();
 		// Blooms off: no blooms or passive echoes, only the static speck frame below.
-		OptionalInt entity = !TrimsGaloreClientConfig.options().echoingBlooms() ? OptionalInt.empty() : entityId(state, t);
+		OptionalInt entity = !TrimsGaloreClientConfig.options().echoingBlooms() ? OptionalInt.empty() : entityId(wearer);
 		if (entity.isPresent()) {
 			int id = entity.getAsInt();
 			if (BLOOMS.triggered(id, t, timing)) {
@@ -194,52 +180,15 @@ public final class EchoingTrims {
 			entry = CustomTrimTextures.cache().getOrBuild(minecraft.getResourceManager(),
 				new CustomTrimTextureCache.EchoKey(baseTexture, palette.get(), animation.get(), frame, true, breathing));
 		}
-		entry.ifPresent(e -> collector.submitModel(model, state, poseStack, TrimOverlays.wornRenderType(e.textureLocation()),
-			StyleRenderer.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0xFFFFFFFF, e, outlineColor));
-		glow.ifPresent(g -> ShaderGlow.submit(pass, collector, model, state, poseStack, g.textureLocation(), g, 0xFFFFFF));
+		entry.ifPresent(e -> model.renderToBuffer(poseStack, buffers.getBuffer(TrimOverlays.wornRenderType(e.textureLocation())),
+			StyleRenderer.FULL_BRIGHT, OverlayTexture.NO_OVERLAY));
+		glow.ifPresent(g -> ShaderGlow.submit(pass, buffers, model, poseStack, g.textureLocation(), 0xFFFFFF));
 		return true;
 	}
 
-	/**
-	 * The entity a render state was extracted from: a player's or mannequin's id, else the nearest living entity of the
-	 * state's type within {@link #MATCH_DISTANCE} of its position: one of the tick's {@link #wearers} if one is there
-	 * (no level query), else any (a wearer that appeared since the tick). Memoized per state for one moment.
-	 */
-	public static OptionalInt entityId(Object state, double t) {
-		if (state instanceof AvatarRenderState avatar) {
-			return OptionalInt.of(avatar.id);
-		}
-		if (t != stateIdsTime) {
-			STATE_IDS.clear();
-			stateIdsTime = t;
-		}
-		return STATE_IDS.computeIfAbsent(state, EchoingTrims::findEntity);
-	}
-
-	private static OptionalInt findEntity(Object state) {
-		Minecraft minecraft = Minecraft.getInstance();
-		if (!(state instanceof EntityRenderState render) || minecraft.level == null) {
-			return OptionalInt.empty();
-		}
-		AABB box = new AABB(render.x, render.y, render.z, render.x, render.y, render.z).inflate(MATCH_DISTANCE);
-		LivingEntity best = null;
-		double bestDistance = Double.MAX_VALUE;
-		for (LivingEntity wearer : WEARERS) {
-			if (wearer.getType() == render.entityType && !wearer.isRemoved() && wearer.level() == minecraft.level
-				&& wearer.getBoundingBox().intersects(box)) {
-				double distance = wearer.distanceToSqr(render.x, render.y, render.z);
-				if (distance < bestDistance) {
-					best = wearer;
-					bestDistance = distance;
-				}
-			}
-		}
-		if (best != null) {
-			return OptionalInt.of(best.getId());
-		}
-		return minecraft.level.getEntitiesOfClass(LivingEntity.class, box, e -> e.getType() == render.entityType).stream()
-			.min(Comparator.comparingDouble(e -> e.distanceToSqr(render.x, render.y, render.z)))
-			.map(e -> OptionalInt.of(e.getId())).orElse(OptionalInt.empty());
+	/** The wearer's id, if it is an entity of its level. */
+	private static OptionalInt entityId(LivingEntity wearer) {
+		return wearer.level().getEntity(wearer.getId()) == wearer ? OptionalInt.of(wearer.getId()) : OptionalInt.empty();
 	}
 
 	/** The armor slots {@link #wears} checks (shared: it runs for every rendered entity each tick). */
@@ -316,7 +265,6 @@ public final class EchoingTrims {
 		WEARERS.clear();
 		WEARER_IDS.clear();
 		bloomsByEntity.clear();
-		STATE_IDS.clear();
 	}
 
 	/** End of a client tick, between frames: closes the per-wearer textures dropped since the last one. */

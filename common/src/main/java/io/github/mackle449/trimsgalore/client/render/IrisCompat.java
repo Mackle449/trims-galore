@@ -1,18 +1,17 @@
 package io.github.mackle449.trimsgalore.client.render;
 
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import io.github.mackle449.trimsgalore.TrimsGalore;
 import io.github.mackle449.trimsgalore.platform.Services;
 import java.lang.reflect.Method;
-import net.minecraft.util.Util;
+import net.minecraft.Util;
+import net.minecraft.client.renderer.RenderType;
 
 /**
  * The only door to Iris, without depending on it: its public v0 API ({@code IrisApi.getInstance()}) is looked up by
  * reflection once. Everything answers "no Iris" when Iris is absent or the API can't be reached.
  *
- * <p>Who asks: Voided draws a flat portal mesh in the world under a shader pack (Iris replaces mod core shaders
- * there), and the lit parts of worn trims add an emissive pass ({@link ShaderGlow}); both hand their pipeline to the
- * pack here.
+ * <p>Who asks: the lit parts of worn trims add an emissive pass ({@link ShaderGlow}); Voided will route by it (B6).
+ * 1.21.1's Iris has no {@code assignPipeline}: it swaps vanilla's shader getters for the pack's programs by itself.
  *
  * <p>{@link #shaderPackInUse} is cached for {@link #RECHECK_NANOS} (about a frame): renderers ask per piece and per
  * item every frame, and a reflective call each time added up with several Voided wearers in view. A pack change reloads
@@ -81,6 +80,24 @@ public final class IrisCompat {
 		return cached;
 	}
 
+	/**
+	 * Iris batches entity draws and reorders them by type. It keeps vanilla's trim sheet after the armor under it by
+	 * marking it a decal; our per-texture trim types need the same mark, or a trim is drawn first and painted over.
+	 * Call once per type. Returns {@code type}.
+	 */
+	public static RenderType asDecal(RenderType type) {
+		if (Services.PLATFORM.isModLoaded("iris")) {
+			try {
+				Class<?> holder = Class.forName("net.irisshaders.batchedentityrendering.impl.BlendingStateHolder");
+				Class<?> kind = Class.forName("net.irisshaders.batchedentityrendering.impl.TransparencyType");
+				holder.getMethod("setTransparencyType", kind).invoke(type, kind.getField("OPAQUE_DECAL").get(null));
+			} catch (ReflectiveOperationException | RuntimeException e) {
+				TrimsGalore.LOGGER.warn("Could not mark a trim render type for Iris; shaders may hide some trims", e);
+			}
+		}
+		return type;
+	}
+
 	/** Whether Iris is drawing its shadow map now (never cached: it flips within a frame). */
 	public static boolean renderingShadowPass() {
 		resolve();
@@ -92,58 +109,5 @@ public final class IrisCompat {
 		} catch (ReflectiveOperationException | RuntimeException e) {
 			return false;
 		}
-	}
-
-	/**
-	 * Tells Iris to draw {@code pipeline} with the pack's emissive entity program ({@code gbuffers_spidereyes}), and with
-	 * its entity program in the shadow pass ({@code assignPipeline} / {@code assignPipelineShadow}). Iris refuses a second
-	 * assignment, so call once per pipeline. False (logged) if Iris is absent or refuses.
-	 */
-	public static boolean assignEmissiveEntities(RenderPipeline pipeline) {
-		resolve();
-		if (inUse == null) {
-			return false;
-		}
-		try {
-			assign("assignPipeline", "net.irisshaders.iris.api.v0.IrisProgram", "EMISSIVE_ENTITIES", pipeline);
-			assign("assignPipelineShadow", "net.irisshaders.iris.api.v0.IrisShadowProgram", "SHADOW_ENTITIES", pipeline);
-			return true;
-		} catch (ReflectiveOperationException | RuntimeException e) {
-			TrimsGalore.LOGGER.warn("Iris would not take {}; what it draws is left out under shader packs", pipeline, e);
-			return false;
-		}
-	}
-
-	/**
-	 * Tells Iris to draw {@code pipeline} with the pack's {@code program} (an {@code IrisProgram} name), outside the
-	 * shadow pass; once per pipeline. False (logged) if Iris is absent or refuses.
-	 */
-	public static boolean assignMain(RenderPipeline pipeline, String program) {
-		resolve();
-		if (inUse == null) {
-			return false;
-		}
-		try {
-			assign("assignPipeline", "net.irisshaders.iris.api.v0.IrisProgram", program, pipeline);
-			return true;
-		} catch (ReflectiveOperationException | RuntimeException e) {
-			TrimsGalore.LOGGER.warn("Iris would not take {}; what it draws is left out under shader packs", pipeline, e);
-			return false;
-		}
-	}
-
-	private static void assign(String method, String programType, String program, RenderPipeline pipeline)
-		throws ReflectiveOperationException {
-		Class<?> programs = Class.forName(programType);
-		Object value = null;
-		for (Object constant : programs.getEnumConstants()) {
-			if (((Enum<?>) constant).name().equals(program)) {
-				value = constant;
-			}
-		}
-		if (value == null) {
-			throw new NoSuchFieldException(programType + "." + program);
-		}
-		type.getMethod(method, RenderPipeline.class, programs).invoke(api, pipeline, value);
 	}
 }

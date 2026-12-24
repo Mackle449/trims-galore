@@ -1,6 +1,7 @@
 package io.github.mackle449.trimsgalore.client.render;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.gson.JsonObject;
@@ -87,7 +88,9 @@ class GemDustPinTest {
 
 	@Test
 	void gemPulsingFollowsTheWorkbenchTimeline() throws IOException {
-		PulseTimelineTest.checkFixture(new RainbowPulse(RainbowPulse.MATERIALS, GemLooks.vanillaMaterials()), "special_pulsing",
+		// 26.3's colors: its ramp set includes resin's shape, which is never a listed material here.
+		assertFalse(RainbowPulse.MATERIALS.contains("resin"));
+		PulseTimelineTest.checkFixture(GemLooks.pulse(), "special_pulsing",
 			GemLooks.palette("pulsing"), GemLooks.apply("pulsing", new StyleEffect.Pulsing(40, 7f)));
 	}
 

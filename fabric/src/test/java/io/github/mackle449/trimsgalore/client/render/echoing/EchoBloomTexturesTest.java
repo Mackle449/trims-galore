@@ -11,22 +11,22 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.Test;
 
 /** A blooming wearer's own texture: created once, repainted in place, closed only at the end of a tick. */
 class EchoBloomTexturesTest {
 	private static final class Store implements CustomTrimTextureCache.TextureStore {
-		final Map<Identifier, int[]> live = new HashMap<>();
+		final Map<ResourceLocation, int[]> live = new HashMap<>();
 		int creates;
 		int releases;
 
 		@Override
-		public void create(Identifier id, NativeImage image) {
+		public void create(ResourceLocation id, NativeImage image) {
 			try (image) {
 				int[] pixels = new int[image.getWidth() * image.getHeight()];
 				for (int i = 0; i < pixels.length; i++) {
-					pixels[i] = image.getPixel(i % image.getWidth(), i / image.getWidth());
+					pixels[i] = io.github.mackle449.trimsgalore.client.render.PixelImage.abgrToArgb(image.getPixelRGBA(i % image.getWidth(), i / image.getWidth()));
 				}
 				assertEquals(null, live.put(id, pixels));
 				creates++;
@@ -34,12 +34,12 @@ class EchoBloomTexturesTest {
 		}
 
 		@Override
-		public void update(Identifier id, int[] pixels) {
+		public void update(ResourceLocation id, int[] pixels) {
 			live.put(id, pixels.clone());
 		}
 
 		@Override
-		public void release(Identifier id) {
+		public void release(ResourceLocation id) {
 			assertEquals(true, live.remove(id) != null);
 			releases++;
 		}
@@ -57,16 +57,16 @@ class EchoBloomTexturesTest {
 		int[] trim = new int[64 * 32];
 		Arrays.fill(trim, 255);
 		CustomTrimTextureCache.AlphaMask alpha = new CustomTrimTextureCache.AlphaMask(64, 32, trim);
-		Identifier base = Identifier.withDefaultNamespace("trims/entity/humanoid/sentry");
+		ResourceLocation base = ResourceLocation.withDefaultNamespace("trims/models/armor/sentry");
 		Store store = new Store();
 		EchoBloomTextures textures = new EchoBloomTextures();
 		List<EchoBlooms.Bloom> blooms = List.of(new EchoBlooms.Bloom(0, 1, false));
 		EchoBlooms.Timing timing = EchoBlooms.Timing.DEFAULT;
-		Identifier id = null;
+		ResourceLocation id = null;
 		for (int i = 0; i < 200; i++) {
 			double t = i * 0.25;
 			int frame = animation.frameAt(t, 2);
-			Identifier now = textures.texture(store, 7, base, GemLooks.palette("twinkling"), animation, alpha, frame, t, blooms, timing)
+			ResourceLocation now = textures.texture(store, 7, base, GemLooks.palette("twinkling"), animation, alpha, frame, t, blooms, timing)
 				.textureLocation();
 			if (id != null) {
 				assertEquals(id, now);
@@ -79,7 +79,7 @@ class EchoBloomTexturesTest {
 		textures.prune(50, entity -> false);
 		assertEquals(0, textures.size());
 		assertEquals(0, store.releases, "pruning closes nothing");
-		Identifier next = textures.texture(store, 7, base, GemLooks.palette("twinkling"), animation, alpha, 0, 50, blooms, timing).textureLocation();
+		ResourceLocation next = textures.texture(store, 7, base, GemLooks.palette("twinkling"), animation, alpha, 0, 50, blooms, timing).textureLocation();
 		assertNotEquals(id, next, "a dropped id is not reused before the tick ends");
 		textures.clear();
 		assertEquals(0, store.releases, "a reload closes nothing either");

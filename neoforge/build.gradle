@@ -22,6 +22,67 @@ repositories {
 		name = 'NeoForged'
 		url = 'https://maven.neoforged.net/releases'
 	}
+	exclusiveContent {
+		forRepository {
+			maven {
+				name = "Modrinth"
+				url = "https://api.modrinth.com/maven"
+			}
+		}
+		filter { includeGroup "maven.modrinth" }
+	}
+}
+
+// Dev only (-Pshaders): the dev client also loads Sodium + Iris (never in the jar) and gets Complementary Reimagined in
+// neoforge/run/shaderpacks/ (gitignored; the pack is never committed). DevSceneCapture installs and enables it.
+def shaders = providers.gradleProperty("shaders").present
+def shaderpack = file("run/shaderpacks/ComplementaryReimagined_r5.10.zip")
+configurations {
+	shaderMods {
+		transitive = false
+	}
+}
+if (shaders) {
+	dependencies {
+		shaderMods "maven.modrinth:sodium:npJ9iftz" // mc1.21.1-0.8.15-neoforge
+		shaderMods "maven.modrinth:iris:KduFYu4t" // 1.8.14-beta.1+1.21.1-neoforge
+	}
+}
+// Sodium and Iris carry nested jars, which the dev classpath doesn't unpack: they go in the run's mods folder like a
+// player's, and leave it again on a run without -Pshaders.
+tasks.register("syncShaderMods", Sync) {
+	from configurations.shaderMods
+	into file("run/mods")
+	preserve {
+		include "**"
+		exclude "sodium-*.jar", "iris-*.jar"
+	}
+}
+tasks.matching { it.name == "runClient" }.configureEach {
+	dependsOn "syncShaderMods"
+}
+
+tasks.register("downloadShaderpack") {
+	description = "Downloads Complementary Reimagined into neoforge/run/shaderpacks/."
+	def target = shaderpack
+	def source = "https://cdn.modrinth.com/data/HVnmMxH1/versions/RKfUB9VC/ComplementaryReimagined_r5.10.zip"
+	def sha1 = "ce5f303920c12f858c6b4c27a521fe7a1ba70aea"
+	outputs.file(target)
+	doLast {
+		byte[] bytes = new URI(source).toURL().bytes
+		def got = java.security.MessageDigest.getInstance("SHA-1").digest(bytes).encodeHex().toString()
+		if (got != sha1) {
+			throw new GradleException("Shader pack checksum mismatch: " + got)
+		}
+		target.parentFile.mkdirs()
+		target.bytes = bytes
+	}
+}
+
+if (shaders) {
+	tasks.matching { it.name == "runClient" }.configureEach {
+		dependsOn "downloadShaderpack"
+	}
 }
 
 apply from: rootProject.file('gradle/not-ported.gradle')
@@ -72,6 +133,12 @@ neoForge {
 			gameDirectory = layout.buildDirectory.dir('run/gameTest')
 			sourceSet = sourceSets.gametest
 		}
+	}
+}
+
+if (shaders) {
+	neoForge.runs.matching { it.name == 'client' }.configureEach {
+		systemProperty 'trimsgalore.shaderpack', shaderpack.absolutePath
 	}
 }
 

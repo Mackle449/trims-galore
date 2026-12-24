@@ -10,7 +10,7 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.function.IntPredicate;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 
 /**
  * Per-wearer Echoing overlay textures (specks plus that wearer's blooms), one per (entity, trim base texture,
@@ -26,19 +26,19 @@ final class EchoBloomTextures {
 	/** Repaints per tick at most. */
 	private static final int PAINTS_PER_TICK = 4;
 
-	private record Key(int entity, Identifier base, TrimPalette palette, EchoingAnimation animation, EchoBlooms.Timing timing,
+	private record Key(int entity, ResourceLocation base, TrimPalette palette, EchoingAnimation animation, EchoBlooms.Timing timing,
 		boolean glowOnly) {
 	}
 
 	private static final class Slot {
-		private final Identifier id;
+		private final ResourceLocation id;
 		private final int poolId;
 		private long paintedStep = Long.MIN_VALUE;
 		private int paintedFrame = -1;
 		private List<EchoBlooms.Bloom> paintedBlooms = List.of();
 		private double lastUsed;
 
-		private Slot(Identifier id, int poolId) {
+		private Slot(ResourceLocation id, int poolId) {
 			this.id = id;
 			this.poolId = poolId;
 		}
@@ -52,14 +52,14 @@ final class EchoBloomTextures {
 	 * The wearer's overlay texture for this frame, painted from {@code blooms} at time {@code t}: specks plus blooms over
 	 * {@code alpha}'s trim pixels. The returned entry has identity UVs.
 	 */
-	CustomTrimTextureCache.Entry texture(CustomTrimTextureCache.TextureStore textures, int entity, Identifier base,
+	CustomTrimTextureCache.Entry texture(CustomTrimTextureCache.TextureStore textures, int entity, ResourceLocation base,
 		TrimPalette palette, EchoingAnimation animation, CustomTrimTextureCache.AlphaMask alpha, int frame, double t,
 		List<EchoBlooms.Bloom> blooms, EchoBlooms.Timing timing) {
 		return texture(textures, entity, base, palette, animation, alpha, frame, t, blooms, timing, false);
 	}
 
 	/** As above; {@code glowOnly} paints the blooms alone ({@link EchoingShading#paintBloomGlow}) into their own texture. */
-	CustomTrimTextureCache.Entry texture(CustomTrimTextureCache.TextureStore textures, int entity, Identifier base,
+	CustomTrimTextureCache.Entry texture(CustomTrimTextureCache.TextureStore textures, int entity, ResourceLocation base,
 		TrimPalette palette, EchoingAnimation animation, CustomTrimTextureCache.AlphaMask alpha, int frame, double t,
 		List<EchoBlooms.Bloom> blooms, EchoBlooms.Timing timing, boolean glowOnly) {
 		// The timing is part of the key: two pieces with different bloom speed or life never share a slot.
@@ -91,7 +91,7 @@ final class EchoBloomTextures {
 
 	private Slot create(CustomTrimTextureCache.TextureStore textures, int width, int height, int[] pixels) {
 		int poolId = ids.acquire();
-		Identifier id = TrimsGalore.id("echo_bloom/" + poolId);
+		ResourceLocation id = TrimsGalore.id("echo_bloom/" + poolId);
 		try {
 			textures.create(id, CustomTrimTextureCache.image(width, height, pixels));
 		} catch (RuntimeException e) {

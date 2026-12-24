@@ -1,15 +1,10 @@
 package io.github.mackle449.trimsgalore.client.render;
 
 import io.github.mackle449.trimsgalore.client.config.TrimsGaloreClientConfig;
-import com.mojang.blaze3d.ProjectionType;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.renderpearl.api.pipeline.BlendFunction;
-import com.mojang.renderpearl.api.pipeline.ColorTargetState;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
-import com.mojang.renderpearl.api.pipeline.ShaderType;
-import io.github.mackle449.trimsgalore.TrimsGalore;
-import io.github.mackle449.trimsgalore.client.mixin.RenderTypeAccessor;
+import com.mojang.blaze3d.vertex.VertexSorting;
 import io.github.mackle449.trimsgalore.trim.ResolvedTrim;
 import io.github.mackle449.trimsgalore.trim.StyleEffect;
 import java.util.HashMap;
@@ -17,15 +12,13 @@ import java.util.Map;
 import java.util.Optional;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.Model;
-import net.minecraft.client.renderer.OrderedSubmitNodeCollector;
-import net.minecraft.client.renderer.RenderPipelines;
-import net.minecraft.client.renderer.rendertype.LayeringTransform;
-import net.minecraft.client.renderer.rendertype.RenderSetup;
-import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.client.renderer.texture.UvMapping;
-import net.minecraft.resources.Identifier;
-import net.minecraft.util.ARGB;
+import net.minecraft.core.Holder;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.FastColor;
+import net.minecraft.world.item.ArmorMaterial;
 
 /**
  * Glow under a shader pack. Packs light entities themselves, so a full-bright lightmap barely blooms (Complementary
@@ -36,11 +29,10 @@ import net.minecraft.util.ARGB;
  * ({@link CustomTrimTextureCache.LavaGlowKey}); Twinkling its sparkle frame; Echoing its spreading blooms. A trim takes
  * one of these, never glow's pass and a style's. Voided blooms through its own route.
  *
- * <p>Vanilla's own {@code eyes} type can't do this: it blends translucently, and Complementary writes the eyes program
- * unlit and darkened, so it would replace the trim with a dimmer one. Hence our pipeline: vanilla's eyes pipeline with
- * additive blending (source scaled by alpha, so texture alpha masks and fades the pass and the vertex alpha, the
- * strength, sets how much is added; Iris blends that program the same way), handed to Iris
- * ({@link IrisCompat#assignEmissiveEntities}).
+ * <p>Vanilla's own {@code eyes} type adds color whatever the texture's alpha, so it can't be masked or faded. Hence our
+ * type: {@code eyes} (its shader, which Iris swaps for the pack's spider-eyes program without being asked) with the blend
+ * swapped for alpha-scaled additive, so texture alpha masks and fades the pass and the vertex alpha, the strength, sets
+ * how much is added.
  *
  * <p>Without a pack in use nothing here draws or builds a texture: additive blending would change the vanilla look.
  * Render thread only.
@@ -103,8 +95,7 @@ public final class ShaderGlow {
 	}
 
 	/**
-	 * The pass to draw for this worn trim now: {@link Pass#NONE} without a pack, in a GUI preview or the shadow pass, or
-	 * if Iris refused the pipeline. Ask before building a mask, so nothing is built that won't draw.
+	 * The pass to draw for this worn trim now: {@link Pass#NONE} without a pack, in a GUI preview or the shadow pass. Ask before building a mask, so nothing is built that won't draw.
 	 */
 	public static Pass passNow(ResolvedTrim trim) {
 		IrisCompat.State iris = IrisCompat.state();
@@ -112,44 +103,52 @@ public final class ShaderGlow {
 			return Pass.NONE;
 		}
 		Pass pass = pass(StyleSettings.effect(trim), trim.glow());
-		boolean gui = RenderSystem.getProjectionType() == ProjectionType.ORTHOGRAPHIC;
+		boolean gui = RenderSystem.getVertexSorting() == VertexSorting.ORTHOGRAPHIC_Z;
 		if (!draws(iris, pass.part() != Part.NONE, gui, IrisCompat.renderingShadowPass())) {
 			return Pass.NONE;
 		}
 		Float override = strengthOverride;
 		float strength = override == null ? pass.strength() : pass.strength() * override / strength();
-		return strength > 0f && Pipeline.ASSIGNED ? new Pass(pass.part(), Math.min(strength, 1f)) : Pass.NONE;
+		return strength > 0f ? new Pass(pass.part(), Math.min(strength, 1f)) : Pass.NONE;
 	}
 
 	/**
-	 * Submits the passes that draw from the trim's own texture or a mask of it (glow, Gateway, Magmatic), after the trim's
-	 * own submit and with the same model, state and pose; {@code texture} and {@code uvMapping} are the trim layer's.
-	 * Twinkling and Echoing submit theirs beside their overlay. Does nothing unless {@link #passNow} says so.
+	 * Draws the passes that draw from the trim's own texture or a mask of it (glow, Gateway, Magmatic), after the trim
+	 * and with the same model and pose; {@code texture} is the trim layer's. Twinkling and Echoing draw theirs beside
+	 * their overlay. Does nothing unless {@link #passNow} says so.
 	 */
-	public static void submitTrim(OrderedSubmitNodeCollector collector, Model<?> model, Object state, PoseStack poseStack,
-		ResolvedTrim trim, Identifier texture, UvMapping uvMapping, Identifier baseTexture, Optional<Identifier> equipmentAssetId) {
+	public static void submitTrim(MultiBufferSource buffers, Model model, PoseStack poseStack, ResolvedTrim trim,
+		ResourceLocation texture, ResourceLocation baseTexture, Optional<Holder<ArmorMaterial>> armor) {
 		Pass pass = passNow(trim);
 		if (pass.part() == Part.TRIM) {
-			submit(pass, collector, model, state, poseStack, texture, uvMapping, 0xFFFFFF);
+			submit(pass, buffers, model, poseStack, texture, 0xFFFFFF);
 		} else if (pass.part() == Part.HOT_SPOTS) {
-			LavaTrims.animated(trim.style(), trim.params()).flatMap(effect -> TrimOverlays.palette(trim, equipmentAssetId)
+			LavaTrims.animated(trim.style(), trim.params()).flatMap(effect -> TrimOverlays.palette(trim, armor)
 				.flatMap(palette -> LavaTrims.key(baseTexture, palette, LavaTrims.range(effect), effect)))
 				.flatMap(key -> CustomTrimTextures.cache().getOrBuild(Minecraft.getInstance().getResourceManager(),
 					new CustomTrimTextureCache.LavaGlowKey(key)))
-				.ifPresent(mask -> submit(pass, collector, model, state, poseStack, mask.textureLocation(), mask, 0xFFFFFF));
+				.ifPresent(mask -> submit(pass, buffers, model, poseStack, mask.textureLocation(), 0xFFFFFF));
 		}
 	}
 
-	/** Submits {@code pass} (one {@link #passNow} returned) over {@code texture}, tinted {@code rgb}. */
-	@SuppressWarnings({"unchecked", "rawtypes"})
-	public static void submit(Pass pass, OrderedSubmitNodeCollector collector, Model model, Object state, PoseStack poseStack,
-		Identifier texture, UvMapping uvMapping, int rgb) {
+	/** Draws {@code pass} (one {@link #passNow} returned) over {@code texture}, tinted {@code rgb}. */
+	public static void submit(Pass pass, MultiBufferSource buffers, Model model, PoseStack poseStack, ResourceLocation texture,
+		int rgb) {
 		if (pass.part() == Part.NONE) {
 			return;
 		}
 		submitted[pass.part().ordinal()]++;
-		collector.submitModel(model, state, poseStack, Pipeline.type(texture), StyleRenderer.FULL_BRIGHT,
-			OverlayTexture.NO_OVERLAY, ARGB.color(Math.round(pass.strength() * 255), rgb), uvMapping, 0);
+		model.renderToBuffer(poseStack, buffers.getBuffer(type(texture)), StyleRenderer.FULL_BRIGHT, OverlayTexture.NO_OVERLAY,
+			FastColor.ARGB32.color(Math.round(pass.strength() * 255), rgb));
+	}
+
+	/** One type per texture: our bounded pools of runtime textures. */
+	private static final Map<ResourceLocation, RenderType> TYPES = new HashMap<>();
+
+	/** Strength 2 (armor, trim and overlays use 1), so the pass never loses the depth test to what it brightens. */
+	private static RenderType type(ResourceLocation texture) {
+		return TYPES.computeIfAbsent(texture, id -> TrimOverlays.layered("trimsgalore_shader_glow", RenderType.eyes(id), 2,
+			() -> RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE)));
 	}
 
 	/**
@@ -171,42 +170,5 @@ public final class ShaderGlow {
 	/** Test-only: how many passes covering {@code part} have been submitted. */
 	public static long submitted(Part part) {
 		return submitted[part.ordinal()];
-	}
-
-	/** Built and assigned on first use, so only a game with a shader pack in use ever creates it. */
-	private static final class Pipeline {
-		private static final RenderPipeline PIPELINE = additive(RenderPipelines.EYES);
-		private static final boolean ASSIGNED = IrisCompat.assignEmissiveEntities(PIPELINE);
-		/** One type per texture: vanilla's atlas and our bounded pools of runtime textures. */
-		private static final Map<Identifier, RenderType> TYPES = new HashMap<>();
-		/** Strength 2 (armor, trim and overlays use 1), so the pass never loses the depth test to what it brightens. */
-		private static final LayeringTransform LAYERING = new LayeringTransform("trimsgalore_shader_glow_layering",
-			matrix -> RenderSystem.getProjectionType().applyLayeringTransform(matrix, 2f));
-
-		static RenderType type(Identifier texture) {
-			return TYPES.computeIfAbsent(texture, id -> RenderTypeAccessor.trimsgalore$create("trimsgalore_shader_glow",
-				RenderSetup.builder(PIPELINE)
-					.withTexture("Sampler0", id)
-					.setLayeringTransform(LAYERING)
-					.sortOnUpload()
-					.createRenderSetup()));
-		}
-
-		/** {@code eyes} with its translucent blend swapped for alpha-scaled additive. */
-		private static RenderPipeline additive(RenderPipeline eyes) {
-			RenderPipeline.Builder builder = RenderPipeline.builder()
-				.withLocation(TrimsGalore.id("pipeline/shader_glow"))
-				.withVertexShader(eyes.getShaders().get(ShaderType.VERTEX))
-				.withFragmentShader(eyes.getShaders().get(ShaderType.FRAGMENT))
-				.withVertexBinding(0, eyes.getVertexFormatBinding(0))
-				.withPrimitiveTopology(eyes.getPrimitiveTopology())
-				.withPolygonMode(eyes.getPolygonMode())
-				.withCull(eyes.isCull())
-				.withDepthStencilState(eyes.getDepthStencilState())
-				.withColorTargetState(new ColorTargetState(BlendFunction.LIGHTNING));
-			eyes.getBindGroupLayouts().forEach(builder::withBindGroupLayout);
-			eyes.getShaderDefines().flags().forEach(builder::withShaderDefine);
-			return builder.build();
-		}
 	}
 }

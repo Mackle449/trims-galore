@@ -6,6 +6,7 @@ import io.github.mackle449.trimsgalore.client.mortar.MortarRenderer;
 import io.github.mackle449.trimsgalore.client.station.TrimmingStationScreen;
 import io.github.mackle449.trimsgalore.client.render.CustomTrimTextures;
 import io.github.mackle449.trimsgalore.client.render.ItemTrimLayers;
+import io.github.mackle449.trimsgalore.client.render.echoing.EchoingSounds;
 import io.github.mackle449.trimsgalore.config.ConfigSyncPayload;
 import io.github.mackle449.trimsgalore.config.TrimsGaloreConfig;
 import io.github.mackle449.trimsgalore.grindstone.ShardRules;
@@ -30,9 +31,10 @@ public final class TrimsGaloreClient {
 		ClientServices.EVENTS.onClientTickEnd(client -> CustomTrimTextures.releaseRetired());
 		// Item icons of our trims keep their untrimmed base; the item renderer mixin draws our layer over it.
 		ClientServices.EVENTS.onClientStarted(client -> ItemTrimLayers.register());
+		EchoingSounds.register();
 		MortarRenderer.init();
 		ClientServices.RENDER.registerBlockEntityRenderer(Mortars.BLOCK_ENTITY, MortarRenderer::new);
-		// Not ported yet (docs/plans/backport-1.21.1.md, section 8): Echoing (B5), Voided (B6).
+		// Not ported yet (docs/plans/backport-1.21.1.md, section 8): Voided (B6).
 		ClientServices.RENDER.registerMenuScreen(TrimmingStations.MENU, TrimmingStationScreen::new);
 		io.github.mackle449.trimsgalore.client.tuner.TunerClient.register();
 		io.github.mackle449.trimsgalore.client.grindstone.GrindstoneHint.register();

@@ -1,17 +1,8 @@
 // NOT PORTED TO 1.21.1 YET (docs/plans/backport-1.21.1.md, section 8). Each slice removes its own lines.
-// Also missing: client GameTests (no module on 1.21.1) and -Pshaders (B5).
+// Also missing: client GameTests (no module on 1.21.1).
 // Left out for good: 26.3's LegacyGemDustStackMixin (no 1.21.1 release, so no old gem dust exists).
 def client = '**/trimsgalore/client/'
 ext.notPorted = [
-	// B5: overlays, Echoing, glow
-	client + 'mixin/EquipmentLayerRendererMixin.java',
-	client + 'mixin/LivingEntityDamageEventMixin.java',
-	client + 'mixin/RenderTypeAccessor.java',
-	client + 'render/echoing/EchoBloomTextures.java',
-	client + 'render/echoing/EchoingSounds.java',
-	client + 'render/echoing/EchoingTrims.java',
-	client + 'render/ShaderGlow.java',
-	client + 'render/IrisCompat.java',
 	// B6: Voided
 	client + 'render/voided/VoidedRoute.java',
 	client + 'render/voided/VoidedColorMemo.java',
@@ -28,8 +19,6 @@ ext.notPorted = [
 // The JUnit of the code above (same slices).
 ext.notPortedTests = [
 	client + 'compat/**', // B7
-	client + 'render/echoing/EchoBloom*Test.java', // B5 (EchoBloomsTest also covers EchoingSounds)
-	client + 'render/ShaderGlow*Test.java', // B5
 	client + 'render/voided/TrimTexelMeshTest.java', // B6
 	client + 'render/voided/VoidedGuiViewTest.java', // B6
 	client + 'render/voided/VoidedPerfTest.java', // B6

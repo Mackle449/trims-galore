@@ -74,6 +74,114 @@ if (sceneShots.present) {
 	}
 }
 
+// Dev only (-Pshaders): the dev client also loads Sodium + Iris (never in the jar) and gets Complementary Reimagined in
+// fabric/run/shaderpacks/ (gitignored; the pack is never committed). DevSceneCapture installs and enables it.
+def shaders = providers.gradleProperty("shaders").present
+def shaderpack = file("run/shaderpacks/ComplementaryReimagined_r5.10.zip")
+
+repositories {
+	exclusiveContent {
+		forRepository {
+			maven {
+				name = "Modrinth"
+				url = "https://api.modrinth.com/maven"
+			}
+		}
+		filter { includeGroup "maven.modrinth" }
+	}
+}
+
+tasks.register("downloadShaderpack") {
+	description = "Downloads Complementary Reimagined into fabric/run/shaderpacks/."
+	def target = shaderpack
+	def source = "https://cdn.modrinth.com/data/HVnmMxH1/versions/RKfUB9VC/ComplementaryReimagined_r5.10.zip"
+	def sha1 = "ce5f303920c12f858c6b4c27a521fe7a1ba70aea"
+	outputs.file(target)
+	doLast {
+		byte[] bytes = new URI(source).toURL().bytes
+		def got = java.security.MessageDigest.getInstance("SHA-1").digest(bytes).encodeHex().toString()
+		if (got != sha1) {
+			throw new GradleException("Shader pack checksum mismatch: " + got)
+		}
+		target.parentFile.mkdirs()
+		target.bytes = bytes
+	}
+}
+
+// The Loader's dev remapper crashes on Iris mixin selectors that have an owner but no descriptor ("Lowner;method"):
+// this drops the owner in a local dev copy. Players are not affected.
+def dropSelectorOwners = { File source, File target ->
+	def selector = ~/^Lnet\/minecraft\/[\w\/$]+;(method_\d+)$/
+	def sizes = [3: 5, 4: 5, 5: 9, 6: 9, 7: 3, 8: 3, 9: 5, 10: 5, 11: 5, 12: 5, 15: 4, 16: 3, 17: 5, 18: 5, 19: 3, 20: 3]
+	def rewrite = { byte[] bytes ->
+		def input = new DataInputStream(new ByteArrayInputStream(bytes))
+		def buffer = new ByteArrayOutputStream()
+		def output = new DataOutputStream(buffer)
+		output.write(input.readNBytes(8))
+		int count = input.readUnsignedShort()
+		output.writeShort(count)
+		for (int i = 1; i < count; i++) {
+			int tag = input.readUnsignedByte()
+			output.writeByte(tag)
+			if (tag == 1) {
+				def text = input.readUTF()
+				def match = selector.matcher(text)
+				output.writeUTF(match.matches() ? match.group(1) : text)
+			} else {
+				output.write(input.readNBytes(sizes[tag] - 1))
+				if (tag == 5 || tag == 6) {
+					i++
+				}
+			}
+		}
+		output.write(input.readAllBytes())
+		buffer.toByteArray()
+	}
+	target.parentFile.mkdirs()
+	new java.util.zip.ZipFile(source).withCloseable { zip ->
+		new java.util.zip.ZipOutputStream(target.newOutputStream()).withCloseable { out ->
+			zip.entries().each { entry ->
+				def bytes = zip.getInputStream(entry).readAllBytes()
+				if (entry.name.endsWith(".class") && entry.name.contains("/mixin/")) {
+					bytes = rewrite(bytes)
+				}
+				out.putNextEntry(new java.util.zip.ZipEntry(entry.name))
+				out.write(bytes)
+			}
+		}
+	}
+}
+
+if (shaders) {
+	tasks.matching { it.name == "runClient" }.configureEach {
+		dependsOn "downloadShaderpack"
+	}
+	loom.runs.matching { it.name == "client" }.configureEach {
+		vmArg "-Dtrimsgalore.shaderpack=${shaderpack.absolutePath}"
+	}
+	configurations {
+		irisOriginal {
+			transitive = false
+		}
+	}
+	dependencies {
+		irisOriginal "maven.modrinth:iris:bAo1Qhte" // 1.8.14-beta.1+1.21.1-fabric
+	}
+	def iris = configurations.irisOriginal.singleFile
+	def irisDev = file("build/shaders/iris-dev.jar")
+	if (!irisDev.exists()) {
+		dropSelectorOwners(iris, irisDev)
+	}
+	dependencies {
+		modRuntimeOnly "maven.modrinth:sodium:P6SEPTir" // mc1.21.1-0.8.15-fabric
+		modRuntimeOnly files(irisDev)
+		// Loom drops Iris's nested jars.
+		runtimeOnly zipTree(iris).matching {
+			include "META-INF/jars/antlr4-runtime-*.jar", "META-INF/jars/glsl-transformer-*.jar", "META-INF/jars/jcpp-*.jar"
+		}
+	}
+}
+
 dependencies {
 	// @Nullable as on 26.3, where Minecraft ships it; annotations only.
 	compileOnly "org.jspecify:jspecify:1.0.0"

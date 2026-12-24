@@ -2,6 +2,7 @@ package io.github.mackle449.trimsgalore.neoforge.mixin.client;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.llamalad7.mixinextras.sugar.Local;
 import com.llamalad7.mixinextras.sugar.Share;
 import com.llamalad7.mixinextras.sugar.ref.LocalRef;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -12,6 +13,7 @@ import net.minecraft.client.renderer.entity.layers.HumanoidArmorLayer;
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ArmorMaterial;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.armortrim.ArmorTrim;
@@ -49,12 +51,13 @@ public class HumanoidArmorLayerMixin {
 			+ "Lnet/minecraft/world/item/armortrim/ArmorTrim;Lnet/minecraft/client/model/Model;Z)V"))
 	private void trimsgalore$drawTrim(HumanoidArmorLayer<?, ?, ?> layer, Holder<ArmorMaterial> armor, PoseStack poseStack,
 		MultiBufferSource buffers, int packedLight, ArmorTrim vanilla, Model model, boolean leggings,
-		Operation<Void> original, @Share("trimsgalore$resolved") LocalRef<ResolvedTrim> resolved) {
+		Operation<Void> original, @Share("trimsgalore$resolved") LocalRef<ResolvedTrim> resolved,
+		@Local(argsOnly = true) LivingEntity wearer) {
 		ResolvedTrim trim = resolved.get();
 		if (trim == null) {
 			original.call(layer, armor, poseStack, buffers, packedLight, vanilla, model, leggings);
 			return;
 		}
-		WornTrims.draw(trim, armor, poseStack, buffers, packedLight, model, leggings);
+		WornTrims.draw(trim, armor, poseStack, buffers, packedLight, model, leggings, wearer);
 	}
 }
