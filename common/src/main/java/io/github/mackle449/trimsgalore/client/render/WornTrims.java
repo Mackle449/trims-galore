@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import io.github.mackle449.trimsgalore.TrimsGalore;
 import io.github.mackle449.trimsgalore.client.render.echoing.EchoingTrims;
 import io.github.mackle449.trimsgalore.client.render.slime.SlimeTrims;
+import io.github.mackle449.trimsgalore.client.render.voided.VoidedRenderer;
 import io.github.mackle449.trimsgalore.trim.PatternSource;
 import io.github.mackle449.trimsgalore.trim.ResolvedTrim;
 import io.github.mackle449.trimsgalore.trim.TrimPalette;
@@ -33,7 +34,7 @@ import net.minecraft.world.item.armortrim.TrimPattern;
  * A {@code trimsgalore:trim} on worn armor, where vanilla would draw its own trim. The two loaders' armor layer mixins
  * call this (their signatures differ). A trim with glow on draws full-bright over its style's own look; its style's
  * overlay pass (twinkling, echoing) follows the trim, and under a shader pack so does the emissive pass
- * ({@link ShaderGlow}). Voided (B6) draws as the plain trim for now. Render thread only.
+ * ({@link ShaderGlow}). Voided draws its own mesh instead ({@link VoidedRenderer}). Render thread only.
  */
 public final class WornTrims {
 	/** Stands in for {@code minecraft:trim} so the layer reaches its trim call, which the mixin replaces; never drawn. */
@@ -56,6 +57,14 @@ public final class WornTrims {
 	/** Draws the trim layer of one armor piece. */
 	public static void draw(ResolvedTrim trim, Holder<ArmorMaterial> armor, PoseStack poseStack, MultiBufferSource buffers,
 		int packedLight, Model model, boolean leggings, LivingEntity wearer) {
+		// Voided: the trim's texels become an end-portal mesh drawn instead of the trim layer (falls back if unavailable).
+		if (VoidedRenderer.isVoided(trim.style())) {
+			Optional<TrimPalette> palette = TrimOverlays.palette(trim, Optional.of(armor));
+			if (palette.isPresent() && VoidedRenderer.submitWorn(buffers, model, poseStack, palette.get(),
+				VoidedRenderer.settings(trim.style(), trim.params()), ArmorTrimTextures.baseTexture(trim, leggings))) {
+				return;
+			}
+		}
 		ResourceLocation texture = texture(trim, armor, leggings);
 		if (texture == null) {
 			return;

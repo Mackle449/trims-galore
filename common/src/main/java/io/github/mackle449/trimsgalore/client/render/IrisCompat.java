@@ -10,7 +10,7 @@ import net.minecraft.client.renderer.RenderType;
  * The only door to Iris, without depending on it: its public v0 API ({@code IrisApi.getInstance()}) is looked up by
  * reflection once. Everything answers "no Iris" when Iris is absent or the API can't be reached.
  *
- * <p>Who asks: the lit parts of worn trims add an emissive pass ({@link ShaderGlow}); Voided will route by it (B6).
+ * <p>Who asks: the lit parts of worn trims add an emissive pass ({@link ShaderGlow}); Voided draws unstyled under a pack (B6b routes it).
  * 1.21.1's Iris has no {@code assignPipeline}: it swaps vanilla's shader getters for the pack's programs by itself.
  *
  * <p>{@link #shaderPackInUse} is cached for {@link #RECHECK_NANOS} (about a frame): renderers ask per piece and per

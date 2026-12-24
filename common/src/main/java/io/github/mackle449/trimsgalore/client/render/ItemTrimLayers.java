@@ -6,10 +6,12 @@ import io.github.mackle449.trimsgalore.client.config.TrimsGaloreClientConfig;
 import io.github.mackle449.trimsgalore.client.mortar.FloorCrop;
 import io.github.mackle449.trimsgalore.client.render.echoing.EchoingTrims;
 import io.github.mackle449.trimsgalore.client.render.slime.SlimeTrims;
+import io.github.mackle449.trimsgalore.client.render.voided.VoidedRenderer;
 import io.github.mackle449.trimsgalore.item.TrimsGaloreItems;
 import io.github.mackle449.trimsgalore.trim.PaletteSource;
 import io.github.mackle449.trimsgalore.trim.PatternSource;
 import io.github.mackle449.trimsgalore.trim.ResolvedTrim;
+import io.github.mackle449.trimsgalore.trim.StyleEffect;
 import io.github.mackle449.trimsgalore.trim.StyleParams;
 import io.github.mackle449.trimsgalore.trim.TrimPalette;
 import io.github.mackle449.trimsgalore.trim.TrimResolver;
@@ -34,6 +36,7 @@ import net.minecraft.util.FastColor;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.ArmorMaterial;
+import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
@@ -41,7 +44,7 @@ import net.minecraft.world.item.Items;
  * The item-icon path, both loaders: decides whether a stack needs our layer and draws it from the item renderer mixin.
  * A trimmed armor item gets our trim layer over its base model; the dust draws our recolored redstone instead of its
  * own. A style's overlay (twinkling sparkles, Echoing specks) is a second layer over either, and glow floors the light.
- * Voided (B6) draws as the plain trim colors for now. Render thread only.
+ * Voided draws its own mesh instead of the layer ({@link VoidedRenderer}). Render thread only.
  */
 public final class ItemTrimLayers {
 	private static final ResourceLocation TRIM_TYPE = ResourceLocation.withDefaultNamespace("trim_type");
@@ -52,6 +55,10 @@ public final class ItemTrimLayers {
 
 	/** One icon's layer: the texture to draw, the style look it takes and the overlay over it, if any. */
 	private record Layer(CustomTrimTextureCache.TextureKey key, StyleRenderer.Look look, Optional<Overlay> overlay) {
+	}
+
+	/** A Voided layer in place of {@code base}'s: its opaque texels show the end portal sky in palette shades. */
+	private record Voided(ResourceLocation base, TrimPalette colors, StyleEffect.EndPortal settings) {
 	}
 
 	/** A style's second layer: {@code key}'s frame, tinted {@code color}, shaped like {@code base}'s trim pixels. */
@@ -120,9 +127,20 @@ public final class ItemTrimLayers {
 	 * Draws the stack's layer, if any, with the pose the item's own quads were drawn with. Silently does nothing if the
 	 * texture can't be built: the item then shows untrimmed rather than broken.
 	 */
-	public static void draw(ItemStack stack, PoseStack pose, MultiBufferSource buffers, int light, int overlay, BakedModel model) {
+	public static void draw(ItemStack stack, ItemDisplayContext context, PoseStack pose, MultiBufferSource buffers, int light,
+		int overlay, BakedModel model) {
 		if (model.isCustomRenderer()) {
 			return;
+		}
+		Optional<Voided> voided = voided(stack);
+		if (voided.isPresent()) {
+			flush(buffers, ItemBlockRenderTypes.getRenderType(stack, true));
+			// The base's glint too, or a GUI icon's glint lands on the coplanar stars.
+			flush(buffers, RenderType.glint());
+			Voided v = voided.get();
+			if (VoidedRenderer.appendItemLayer(pose, buffers, v.base(), v.colors(), v.settings(), context)) {
+				return;
+			}
 		}
 		Optional<Layer> layer = layer(stack);
 		Optional<ResourceLocation> texture = layer.flatMap(l -> texture(l.key()));
@@ -203,6 +221,24 @@ public final class ItemTrimLayers {
 
 	private static Optional<Layer> layer(ItemStack stack) {
 		return stack.is(TrimsGaloreItems.TRIMMING_DUST.get()) ? dustLayer(stack) : armorLayer(stack);
+	}
+
+	/** The stack's Voided layer, if its icon is ours to draw and Voided is on. */
+	private static Optional<Voided> voided(ItemStack stack) {
+		if (stack.is(TrimsGaloreItems.TRIMMING_DUST.get())) {
+			Optional<Holder<TrimStyle>> style = DustIcons.style(stack);
+			if (!VoidedRenderer.isVoided(style)) {
+				return Optional.empty();
+			}
+			return DustIcons.iconPalette(stack).map(colors -> new Voided(DustIcons.SOURCE_TEXTURE, colors,
+				VoidedRenderer.settings(style, DustIcons.params(stack))));
+		}
+		if (!(stack.getItem() instanceof ArmorItem armor) || !TrimsGaloreClientConfig.options().trimItemIcons()) {
+			return Optional.empty();
+		}
+		Optional<ResolvedTrim> resolved = TrimResolver.resolve(stack).filter(t -> VoidedRenderer.isVoided(t.style()));
+		return resolved.flatMap(trim -> customPalette(stack, resolved).flatMap(colors -> baseTexture(armor.getEquipmentSlot())
+			.map(base -> new Voided(base, colors, VoidedRenderer.settings(trim.style(), trim.params())))));
 	}
 
 	/** The dust's recolored redstone (tuned dust: its own palette; plain dust: the grayscale ramp). */

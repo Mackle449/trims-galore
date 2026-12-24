@@ -1,6 +1,7 @@
 package io.github.mackle449.trimsgalore.client.render;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import io.github.mackle449.trimsgalore.client.render.echoing.EchoingTrims;
 import io.github.mackle449.trimsgalore.client.render.overlay.OverlayMask;
@@ -57,8 +58,13 @@ public final class TrimOverlays {
 	 * piece of state but these two is {@code base}'s own.
 	 */
 	static RenderType layered(String name, RenderType base, int strength, Runnable state) {
+		return layered(name, base.format(), base, true, strength, state);
+	}
+
+	/** As above with its own vertex {@code format} and sorting (Voided's type over the end portal's). */
+	public static RenderType layered(String name, VertexFormat format, RenderType base, boolean sort, int strength, Runnable state) {
 		float scale = 1f - strength / 4096f;
-		return new RenderType(name, base.format(), base.mode(), base.bufferSize(), false, true, () -> {
+		return new RenderType(name, format, base.mode(), base.bufferSize(), false, sort, () -> {
 			base.setupRenderState();
 			RenderSystem.getModelViewStack().pushMatrix();
 			RenderSystem.getModelViewStack().scale(scale, scale, scale);

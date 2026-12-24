@@ -125,11 +125,11 @@ public final class VoidedShaderPatch {
 	private static final Pattern STAR_STATEMENT = Pattern.compile(
 		"color\\s*\\+=\\s*(textureProj\\s*\\(\\s*Sampler1\\b[^;]*?\\.\\s*rgb)\\s*\\*\\s*(COLORS\\s*\\[\\s*i\\s*\\])\\s*;");
 
-	private static final Pattern STAR_LOOP = Pattern.compile("for\\s*\\(\\s*int\\s+i\\s*=\\s*0\\s*;\\s*i\\s*<\\s*PORTAL_LAYERS\\s*;\\s*i\\s*\\+\\+\\s*\\)\\s*\\{");
+	private static final Pattern STAR_LOOP = Pattern.compile("for\\s*\\(\\s*int\\s+i\\s*=\\s*0\\s*;\\s*i\\s*<\\s*EndPortalLayers\\s*;\\s*i\\s*\\+\\+\\s*\\)\\s*\\{");
 	private static final Pattern SKY_SAMPLE = Pattern.compile("textureProj\\s*\\(\\s*Sampler0\\s*,\\s*texProj0\\s*\\)");
 	private static final Pattern STAR_SAMPLE = Pattern.compile("texProj0(\\s*\\*\\s*end_portal_layer)");
 
-	private static final Pattern POSITION_IN = Pattern.compile("layout\\s*\\(\\s*location\\s*=\\s*0\\s*\\)\\s*in\\s+vec3\\s+Position\\s*;");
+	private static final Pattern POSITION_IN = Pattern.compile("in\\s+vec3\\s+Position\\s*;");
 	private static final Pattern TEX_PROJ = Pattern.compile("texProj0\\s*=\\s*projection_from_position\\s*\\(\\s*gl_Position\\s*\\)\\s*;");
 
 	private VoidedShaderPatch() {
@@ -141,7 +141,10 @@ public final class VoidedShaderPatch {
 		if (!constant.find() || !LAST_SAMPLER.matcher(vanilla).find()) {
 			return Optional.empty();
 		}
-		String out = vanilla.substring(0, constant.start()) + vanilla.substring(constant.end());
+		// 1.21.1 declares "uniform float GameTime;" between Sampler1 and COLORS: only the code after COLORS is patched, and our
+		// functions go where COLORS was, so they see the declaration and it is not rewritten.
+		String head = vanilla.substring(0, constant.start());
+		String out = vanilla.substring(constant.end());
 		if (!COLORS_USE.matcher(out).find()) {
 			return Optional.empty();
 		}
@@ -170,9 +173,7 @@ public final class VoidedShaderPatch {
 		out = COLORS_USE.matcher(out).replaceAll("trimsgalore_layerColor(");
 		// COLORS[x] -> trimsgalore_layerColor(x]: close the call where the subscript closed.
 		out = out.replaceAll("trimsgalore_layerColor\\(([^\\]]*)\\]", "trimsgalore_layerColor(int($1))");
-		Matcher sampler = LAST_SAMPLER.matcher(out);
-		sampler.find();
-		return Optional.of(out.substring(0, sampler.end()) + "\n" + LOOKUP + TIME_FUNCTION + SPEED_FUNCTION + SETTINGS_FUNCTIONS + SKY_FUNCTION + START_FUNCTION + BLEND_FUNCTION + out.substring(sampler.end()));
+		return Optional.of(head + LOOKUP + TIME_FUNCTION + SPEED_FUNCTION + SETTINGS_FUNCTIONS + SKY_FUNCTION + START_FUNCTION + BLEND_FUNCTION + out);
 	}
 
 	/**
@@ -186,7 +187,7 @@ public final class VoidedShaderPatch {
 			return Optional.empty();
 		}
 		String out = vanilla.substring(0, position.end())
-			+ "\nlayout(location = 1) in vec2 UV0;\nuniform sampler2D " + COLORS_SAMPLER + ";" + vanilla.substring(position.end());
+			+ "\nin vec2 UV0;\nuniform sampler2D " + COLORS_SAMPLER + ";" + vanilla.substring(position.end());
 		Matcher proj = TEX_PROJ.matcher(out);
 		proj.find();
 		String anchored = proj.group() + "\n    if (texelFetch(" + COLORS_SAMPLER + ", ivec2(" + VoidedColors.TEXELS

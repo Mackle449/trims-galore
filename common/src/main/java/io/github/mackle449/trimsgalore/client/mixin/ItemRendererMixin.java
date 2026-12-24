@@ -33,6 +33,6 @@ abstract class ItemRendererMixin {
 	@Inject(method = "render", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/vertex/PoseStack;popPose()V"))
 	private void trimsgalore$drawLayer(ItemStack stack, ItemDisplayContext context, boolean leftHand, PoseStack pose,
 			MultiBufferSource buffers, int light, int overlay, BakedModel model, CallbackInfo ci) {
-		ItemTrimLayers.draw(stack, pose, buffers, light, overlay, model);
+		ItemTrimLayers.draw(stack, context, pose, buffers, light, overlay, model);
 	}
 }

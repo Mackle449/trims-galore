@@ -14,7 +14,7 @@ import java.util.Arrays;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/** The shader patch, split from {@link VoidedColorsTest} and {@code TunerStep2bTest} until Voided is ported (B6). */
+/** The shader patch against 1.21.1's end portal shader, split from {@link VoidedColorsTest} and {@code TunerStep2bTest}. */
 class VoidedShaderPatchTest {
 	private static final TrimPalette GOLD = TrimPalette.of(
 		0xFFFFFD90, 0xFFECD93F, 0xFFDEB12D, 0xFFB16712, 0xFFA0450A, 0xFF803503, 0xFF712D00, 0xFF572300);
@@ -65,7 +65,7 @@ class VoidedShaderPatchTest {
 		assertTrue(patched.contains("uniform sampler2D " + VoidedShaderPatch.COLORS_SAMPLER + ";"));
 		assertTrue(patched.contains("trimsgalore_layerColor(int(0))") && patched.contains("trimsgalore_layerColor(int(i))"), patched);
 		// The rest is vanilla's: the parallax layer function and the main loop survive.
-		assertTrue(patched.contains("end_portal_layer") && patched.contains("PORTAL_LAYERS"));
+		assertTrue(patched.contains("end_portal_layer") && patched.contains("i < EndPortalLayers"));
 		// A source without the constant isn't patched (the trim then draws unstyled).
 		assertTrue(VoidedShaderPatch.patch("void main() {}").isEmpty());
 		assertTrue(VoidedShaderPatch.vanillaColors("void main() {}").isEmpty());

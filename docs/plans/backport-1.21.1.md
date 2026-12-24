@@ -284,10 +284,16 @@ The list is `gradle/not-ported.gradle`. Each slice removes its own lines.
 
 | Slice | Excluded or switched off | Restore with it |
 |---|---|---|
-| B6 | Voided renderer classes; their JUnit and `VoidedShaderPatchTest` (1.21.1's end portal shader needs its own patch) | Voided on worn armor (plain trim until then, gem Voided dust included), `ClientEventHooks.onLevelExtractionEnd` |
+| B6b | `VoidedProjected`, `VoidedStarTargets`, `VoidedRoute`; `VoidedProjectedTest` | Voided under shader packs (the plain trim until then, GUIs included), `ClientEventHooks.onLevelExtractionEnd` |
 | B7 | `compat/**`; its JUnit | compat dependencies, repositories and `-P` flags |
 
 Client GameTests have no module on 1.21.1.
+
+After B6a (Voided without a shader pack): JUnit 504; GameTests unchanged; shots in `docs/images/port-b6a/`. Vanilla's
+end portal shader is read and patched at runtime (`VoidedPipeline`), rebuilt when the game reloads it. In a GUI preview
+the worn mesh takes the armor's one step of view-offset layering: that step also moves the armor sideways a fraction of a
+pixel, and without it the armor covered Voided on whole faces (the inventory's player). 8 Voided wearers cost about
+0.2-0.4 ms a frame over plain trims (26.3: about 0.3). Armor that is not a `HumanoidModel` draws the plain trim.
 
 After B5 (Twinkling, Echoing, glow): JUnit 466; GameTests unchanged; shots in `docs/images/port-b5/`. The worn overlays
 and the shader-pack pass are render types over vanilla's (`TrimOverlays.layered`), so no access entry or invoker mixin.

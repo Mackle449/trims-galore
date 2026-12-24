@@ -34,7 +34,6 @@ public final class TrimsGaloreClient {
 		EchoingSounds.register();
 		MortarRenderer.init();
 		ClientServices.RENDER.registerBlockEntityRenderer(Mortars.BLOCK_ENTITY, MortarRenderer::new);
-		// Not ported yet (docs/plans/backport-1.21.1.md, section 8): Voided (B6).
 		ClientServices.RENDER.registerMenuScreen(TrimmingStations.MENU, TrimmingStationScreen::new);
 		io.github.mackle449.trimsgalore.client.tuner.TunerClient.register();
 		io.github.mackle449.trimsgalore.client.grindstone.GrindstoneHint.register();
