@@ -174,6 +174,13 @@ neoForge {
 			programArgument '--nogui'
 			loadedMods = [neoForge.mods.trimsgalore]
 		}
+		// The check world's headless server (playtest/checks/checks.gradle).
+		checksWorld {
+			server()
+			gameDirectory = layout.buildDirectory.dir('checks-world/run')
+			programArgument '--nogui'
+			loadedMods = [neoForge.mods.trimsgalore]
+		}
 		// Only this run loads the test mod (its data conflicts with ours on purpose), as on Fabric.
 		gameTestServer {
 			type = "gameTestServer"
@@ -286,3 +293,5 @@ jar {
 		rename { "${it}_$projectName"}
 	}
 }
+
+apply from: rootProject.file('playtest/checks/checks.gradle')
