@@ -51,7 +51,7 @@ public class TrimsGaloreReiPlugin implements REIClientPlugin {
 	@Override
 	public void registerDisplays(DisplayRegistry registry) {
 		for (String name : ViewerRecipes.INFO_ITEMS) {
-			Item item = BuiltInRegistries.ITEM.getValue(TrimsGalore.id(name));
+			Item item = BuiltInRegistries.ITEM.get(TrimsGalore.id(name));
 			registry.add(DefaultInformationDisplay.createFromEntries(EntryIngredients.ofItemStacks(ViewerRecipes.infoStacks(item)),
 				item.getName(item.getDefaultInstance())).line(Component.translatable("jei.trimsgalore.info." + name)));
 		}
@@ -73,14 +73,14 @@ public class TrimsGaloreReiPlugin implements REIClientPlugin {
 			mc -> open(mc, ViewSearchBuilder.builder().addUsagesFor(EntryStacks.of(Items.BLAZE_POWDER))
 				.setPreferredOpenedCategory(id(Category.MORTAR))));
 		DevSceneCapture.EXTRA_SHOTS.put("rei_list.png", mc -> {
-			mc.gui.setScreen(new InventoryScreen(mc.player));
+			mc.setScreen(new InventoryScreen(mc.player));
 			REIRuntime.getInstance().getSearchTextField().setText("@trimsgalore");
 		});
 	}
 
 	/** REI opens its view over a container screen. */
 	private static void open(Minecraft mc, ViewSearchBuilder view) {
-		mc.gui.setScreen(new InventoryScreen(mc.player));
+		mc.setScreen(new InventoryScreen(mc.player));
 		view.open();
 	}
 }

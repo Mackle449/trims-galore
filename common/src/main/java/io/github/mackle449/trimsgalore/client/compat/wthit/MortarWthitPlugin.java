@@ -10,7 +10,7 @@ import mcp.mobius.waila.api.IWailaClientPlugin;
 import mcp.mobius.waila.api.component.ItemListComponent;
 import net.minecraft.network.chat.Component;
 
-/** WTHIT's entry ({@code waila_plugins.json}), Fabric only; the same lines as the Jade tooltip. */
+/** WTHIT's entry ({@code waila_plugins.json}), both loaders; the same lines as the Jade tooltip. */
 public final class MortarWthitPlugin implements IWailaClientPlugin, IBlockComponentProvider {
 	@Override
 	public void register(IClientRegistrar registrar) {

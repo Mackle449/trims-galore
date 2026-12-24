@@ -238,6 +238,13 @@ owner but no descriptor, so the build patches a local copy of the jar (`dropSele
 Loom also drops Iris's nested jars (antlr4-runtime, glsl-transformer, jcpp): they are added as `runtimeOnly`. NeoForge:
 the build syncs both jars into `run/mods`; on the classpath Sodium's nested jar is not unpacked. Players are not affected.
 
+**B7 (done).** EMI's plugin is `client/compat/emi` (Fabric `emi` entrypoint, `@EmiEntrypoint` on NeoForge). EMI copies JEI's
+info pages, so the JEI plugin adds none when EMI is installed. The committed 26.3 REI shots in `docs/images/viewer-pages`
+predate #215 (gem recipes still in them), so their Mortar tab has 11 pages where 1.21.1 has 6. Shots in `docs/images/port-b7/`.
+EMI bakes its item list into vanilla's render types, which drops the dust icon: an item color provider (Fabric) and a
+wrapped dust model (NeoForge) keep the dust unbatched (not a mixin: EMI warns about mixins into it). Checked in game:
+LambDynamicLights lights the ground around a glow-trimmed stand (NeoForge).
+
 ## 7. Tests
 
 | Suite | Carries over | How it runs |
@@ -280,11 +287,8 @@ exclusions, so every PR builds. S, M, L compare the slices with each other.
 
 ### Not ported yet (excluded from the build)
 
-The list is `gradle/not-ported.gradle`. Each slice removes its own lines.
-
-| Slice | Excluded or switched off | Restore with it |
-|---|---|---|
-| B7 | `compat/**`; its JUnit | compat dependencies, repositories and `-P` flags |
+Nothing: B7 and B6b removed the last lines, and B8 deleted `gradle/not-ported.gradle`. Left out for good: 26.3's
+`LegacyGemDustStackMixin` (no 1.21.1 release, so no old gem dust exists).
 
 Client GameTests have no module on 1.21.1.
 

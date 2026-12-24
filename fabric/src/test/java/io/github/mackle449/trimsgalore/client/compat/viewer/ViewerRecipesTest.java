@@ -23,7 +23,7 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.MappedRegistry;
 import net.minecraft.core.Registry;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.Bootstrap;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.Items;
@@ -52,7 +52,7 @@ class ViewerRecipesTest {
 	}
 
 	private static PigmentTable pigments() {
-		return PigmentTable.of(Stream.of("gold", "iron").map(id -> new Pigment(Identifier.withDefaultNamespace(id),
+		return PigmentTable.of(Stream.of("gold", "iron").map(id -> new Pigment(ResourceLocation.withDefaultNamespace(id),
 			Collections.nCopies(8, new Pigment.Lab(0.5f, 0, 0)))).toList());
 	}
 

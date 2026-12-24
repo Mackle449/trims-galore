@@ -24,7 +24,7 @@ public final class DustKind {
 			return "tuned";
 		}
 		if (style != null && style.style().isPresent()) {
-			String id = style.style().get().unwrapKey().map(key -> key.identifier().toString()).orElse("");
+			String id = style.style().get().unwrapKey().map(key -> key.location().toString()).orElse("");
 			return "style:" + id;
 		}
 		if (style != null && style.glow()) {
@@ -33,6 +33,6 @@ public final class DustKind {
 		if (composition == null) {
 			return "none";
 		}
-		return composition.weights().size() == 1 ? "material:" + composition.weights().firstKey().identifier() : "mix";
+		return composition.weights().size() == 1 ? "material:" + composition.weights().firstKey().location() : "mix";
 	}
 }

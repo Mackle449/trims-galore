@@ -4,13 +4,13 @@ import io.github.mackle449.trimsgalore.TrimsGalore;
 import io.github.mackle449.trimsgalore.mortar.MortarBlockEntity;
 import java.util.List;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import snownee.jade.api.BlockAccessor;
 import snownee.jade.api.IBlockComponentProvider;
 import snownee.jade.api.ITooltip;
 import snownee.jade.api.config.IPluginConfig;
-import snownee.jade.api.ui.JadeUI;
+import snownee.jade.api.ui.IElementHelper;
 
 /** The mortar's contents as an item row, then how far the grind is. Nothing when the bowl is empty. */
 final class MortarJadeProvider implements IBlockComponentProvider {
@@ -20,15 +20,15 @@ final class MortarJadeProvider implements IBlockComponentProvider {
 			return;
 		}
 		List<ItemStack> items = mortar.contents();
-		tooltip.add(JadeUI.item(items.get(0)));
+		tooltip.add(IElementHelper.get().item(items.get(0)));
 		for (ItemStack stack : items.subList(1, items.size())) {
-			tooltip.append(JadeUI.item(stack));
+			tooltip.append(IElementHelper.get().item(stack));
 		}
 		tooltip.add(Component.translatable("jade.trimsgalore.mortar.grinding", mortar.progress(), mortar.steps()));
 	}
 
 	@Override
-	public Identifier getUid() {
+	public ResourceLocation getUid() {
 		return TrimsGalore.id("mortar");
 	}
 }

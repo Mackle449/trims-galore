@@ -185,7 +185,9 @@ public final class DustComposition implements ComponentTooltip {
 	/** Lists materials by description with percentages, largest first; keys missing from the registry are skipped. */
 	@Override
 	public void addToTooltip(Item.TooltipContext context, Consumer<Component> consumer, TooltipFlag flag, DataComponentHolder components) {
-		Optional<? extends HolderLookup.RegistryLookup<TrimMaterial>> registry = context.registries().lookup(Registries.TRIM_MATERIAL);
+		// No registries when a recipe viewer builds tooltips off the main thread (REI).
+		Optional<? extends HolderLookup.RegistryLookup<TrimMaterial>> registry = Optional.ofNullable(context.registries())
+			.flatMap(provider -> provider.lookup(Registries.TRIM_MATERIAL));
 		if (registry.isEmpty()) {
 			return;
 		}
