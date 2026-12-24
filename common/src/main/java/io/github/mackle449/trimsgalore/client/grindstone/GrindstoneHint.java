@@ -88,11 +88,11 @@ public final class GrindstoneHint {
 					for (int i = 0; i < lines.size(); i++) {
 						Line line = lines.get(i);
 						float scale = Math.min(1f, WIDTH / (float) font.width(line.text()));
-						g.pose().pushMatrix();
-						g.pose().translate(left, top + i * 9);
-						g.pose().scale(scale, scale);
-						g.text(font, line.text(), 0, 0, line.color(), false);
-						g.pose().popMatrix();
+					g.pose().pushPose();
+						g.pose().translate(left, top + i * 9, 0);
+						g.pose().scale(scale, scale, 1);
+						g.drawString(font, line.text(), 0, 0, line.color(), false);
+						g.pose().popPose();
 					}
 				});
 			}

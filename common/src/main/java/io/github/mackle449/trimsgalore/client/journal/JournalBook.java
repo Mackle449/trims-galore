@@ -11,7 +11,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Consumer;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 
 /**
  * The journal's guide as data ({@code assets/trimsgalore/journal/book.json}): categories -> entries -> pages. Parsed
@@ -19,7 +19,7 @@ import net.minecraft.resources.Identifier;
  * pure data (no registries): stacks, recipes and text are resolved by the screen.
  */
 public final class JournalBook {
-	public static final Identifier FILE = TrimsGalore.id("journal/book.json");
+	public static final ResourceLocation FILE = TrimsGalore.id("journal/book.json");
 
 	/**
 	 * A knowledge level: a number, or a name read from the synced {@link KnowledgeLevels} ({@code styles},
@@ -41,7 +41,7 @@ public final class JournalBook {
 			}
 			int colon = ref.indexOf(':');
 			String kind = ref.substring(0, colon);
-			Identifier id = idOf(ref.substring(colon + 1));
+			ResourceLocation id = idOf(ref.substring(colon + 1));
 			return kind.equals("feature") ? levels.feature(id) : 0;
 		}
 	}
@@ -52,16 +52,16 @@ public final class JournalBook {
 		return Math.min(Math.max(18, Math.min(known, 27)), Math.max(cap, 0));
 	}
 
-	private static Identifier idOf(String s) {
-		return s.indexOf(':') >= 0 ? Identifier.parse(s) : TrimsGalore.id(s);
+	private static ResourceLocation idOf(String s) {
+		return s.indexOf(':') >= 0 ? ResourceLocation.parse(s) : TrimsGalore.id(s);
 	}
 
 	/** An icon or picture item; {@code fallback} is used if {@code item} is not registered (an unreleased block). */
-	public record Icon(Identifier item, Optional<Identifier> fallback) {
+	public record Icon(ResourceLocation item, Optional<ResourceLocation> fallback) {
 	}
 
 	/** A picture: an item, or a dust / sample armor piece of materials (weights) or an 8-color palette, with a style. */
-	public record Pic(Kind kind, Optional<Identifier> item, Map<String, Integer> materials, List<Integer> palette, Optional<String> style,
+	public record Pic(Kind kind, Optional<ResourceLocation> item, Map<String, Integer> materials, List<Integer> palette, Optional<String> style,
 			boolean glow) {
 		public enum Kind {
 			ITEM, DUST, ARMOR
@@ -200,11 +200,11 @@ public final class JournalBook {
 
 	private static Pic pic(JsonObject o) {
 		Pic.Kind kind = Pic.Kind.valueOf(string(o, "kind").toUpperCase(java.util.Locale.ROOT));
-		Optional<Identifier> item = optString(o, "item").map(JournalBook::id);
+		Optional<ResourceLocation> item = optString(o, "item").map(JournalBook::id);
 		Map<String, Integer> materials = new LinkedHashMap<>();
 		if (o.has("materials")) {
 			for (Map.Entry<String, JsonElement> m : o.getAsJsonObject("materials").entrySet()) {
-				if (Identifier.tryParse(m.getKey().contains(":") ? m.getKey() : "minecraft:" + m.getKey()) == null) {
+				if (ResourceLocation.tryParse(m.getKey().contains(":") ? m.getKey() : "minecraft:" + m.getKey()) == null) {
 					throw new IllegalArgumentException("bad material " + m.getKey());
 				}
 				int w = m.getValue().getAsInt();
@@ -255,7 +255,7 @@ public final class JournalBook {
 			if (!kind.equals("style") && !kind.equals("feature") && !kind.equals("recipe")) {
 				throw new IllegalArgumentException("bad level " + ref);
 			}
-			if (Identifier.tryParse(ref.substring(ref.indexOf(':') + 1).contains(":") ? ref.substring(ref.indexOf(':') + 1) : "trimsgalore:" + ref.substring(ref.indexOf(':') + 1)) == null) {
+			if (ResourceLocation.tryParse(ref.substring(ref.indexOf(':') + 1).contains(":") ? ref.substring(ref.indexOf(':') + 1) : "trimsgalore:" + ref.substring(ref.indexOf(':') + 1)) == null) {
 				throw new IllegalArgumentException("bad level " + ref);
 			}
 		}
@@ -281,8 +281,8 @@ public final class JournalBook {
 		return o.getAsJsonArray(key);
 	}
 
-	private static Identifier id(String s) {
-		Identifier id = Identifier.tryParse(s);
+	private static ResourceLocation id(String s) {
+		ResourceLocation id = ResourceLocation.tryParse(s);
 		if (id == null) {
 			throw new IllegalArgumentException("bad id " + s);
 		}

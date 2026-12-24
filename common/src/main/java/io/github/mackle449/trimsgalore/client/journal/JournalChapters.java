@@ -21,16 +21,16 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.equipment.trim.TrimMaterial;
-import net.minecraft.world.item.equipment.trim.TrimMaterials;
-import net.minecraft.world.item.equipment.trim.TrimPattern;
-import net.minecraft.world.item.equipment.trim.TrimPatterns;
+import net.minecraft.world.item.armortrim.TrimMaterial;
+import net.minecraft.world.item.armortrim.TrimMaterials;
+import net.minecraft.world.item.armortrim.TrimPattern;
+import net.minecraft.world.item.armortrim.TrimPatterns;
 
 /**
  * The journal's guide: chapters (each unlocked at a knowledge level read from the synced {@link KnowledgeLevels}, never
@@ -122,7 +122,7 @@ final class JournalChapters {
 	private JournalChapters() {
 	}
 
-	static Identifier style(String path) {
+	static ResourceLocation style(String path) {
 		return TrimsGalore.id(path);
 	}
 
@@ -136,7 +136,7 @@ final class JournalChapters {
 		List<DustComposition> inputs = new ArrayList<>();
 		parts.forEach((name, count) -> {
 			for (int i = 0; i < count; i++) {
-				inputs.add(DustComposition.of(ResourceKey.create(Registries.TRIM_MATERIAL, Identifier.parse(name.contains(":") ? name : "minecraft:" + name))));
+				inputs.add(DustComposition.of(ResourceKey.create(Registries.TRIM_MATERIAL, ResourceLocation.parse(name.contains(":") ? name : "minecraft:" + name))));
 			}
 		});
 		return new Maker(registries, KnowledgeLevels.EMPTY).dust(DustComposition.blend(inputs), style, glow);
@@ -213,7 +213,7 @@ final class JournalChapters {
 
 		Slot tag(String namespacePath, Item... fallback) {
 			List<ItemStack> options = new ArrayList<>();
-			Identifier id = Identifier.parse(namespacePath);
+			ResourceLocation id = ResourceLocation.parse(namespacePath);
 			BuiltInRegistries.ITEM.getTagOrEmpty(TagKey.create(Registries.ITEM, id)).forEach(h -> options.add(new ItemStack(h)));
 			if (options.isEmpty()) {
 				for (Item item : fallback) {
@@ -291,7 +291,7 @@ final class JournalChapters {
 
 		Recipe styled(String style, ResourceKey<TrimMaterial> material) {
 			Slot additive = styleHolder(registries, style(style))
-				.map(h -> new Slot(h.value().additive().items().map(ItemStack::new).toList())).orElse(Slot.EMPTY);
+				.map(h -> new Slot(List.of(h.value().additive().getItems()))).orElse(Slot.EMPTY);
 			Component name = styleHolder(registries, style(style)).map(h -> h.value().description()).orElse(Component.literal(style));
 			return new Recipe(Component.translatable(PREFIX + "style", name), Kind.MORTAR,
 				List.of(item(dust(material, null, false)), additive),
@@ -315,7 +315,7 @@ final class JournalChapters {
 		/** Four stylish gems around a smithing table with a comparator below; the block is unreleased, so its slot may be empty. */
 		Recipe tuner() {
 			Slot g = item(TrimsGaloreItems.STYLISH_GEM.get());
-			ItemStack out = new ItemStack(BuiltInRegistries.ITEM.getValue(TrimsGalore.id("dust_tuner")));
+			ItemStack out = new ItemStack(BuiltInRegistries.ITEM.get(TrimsGalore.id("dust_tuner")));
 			return new Recipe(title("tuner"), Kind.CRAFT, grid(g, Slot.EMPTY, g, Slot.EMPTY, item(Items.SMITHING_TABLE), Slot.EMPTY, g, item(Items.COMPARATOR), g),
 				out, 0, Optional.empty());
 		}
@@ -324,7 +324,7 @@ final class JournalChapters {
 			Slot s = item(TrimsGaloreItems.TRIM_SHARDS.get());
 			Slot t = anyTemplate();
 			return new Recipe(title("station"), Kind.CRAFT, grid(s, t, s, t, item(Items.SMITHING_TABLE), t, s, t, s),
-				new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(TrimsGalore.id("trimming_station"))),
+				new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(TrimsGalore.id("trimming_station"))),
 				0, Optional.empty());
 		}
 
@@ -346,8 +346,8 @@ final class JournalChapters {
 			List<ItemStack> templates = new ArrayList<>();
 			List<ItemStack> blocks = new ArrayList<>();
 			for (Map.Entry<String, String> e : SHARD_COPY_BLOCKS.entrySet()) {
-				Item template = BuiltInRegistries.ITEM.getValue(Identifier.withDefaultNamespace(e.getKey() + "_armor_trim_smithing_template"));
-				Item block = BuiltInRegistries.ITEM.getValue(Identifier.withDefaultNamespace(e.getValue()));
+				Item template = BuiltInRegistries.ITEM.get(ResourceLocation.withDefaultNamespace(e.getKey() + "_armor_trim_smithing_template"));
+				Item block = BuiltInRegistries.ITEM.get(ResourceLocation.withDefaultNamespace(e.getValue()));
 				if (template != Items.AIR && block != Items.AIR) {
 					templates.add(new ItemStack(template));
 					blocks.add(new ItemStack(block));
@@ -373,7 +373,7 @@ final class JournalChapters {
 	}
 
 	/** The style with registry id {@code id} from the given registries (the client's, so packs' styles work too). */
-	static Optional<Holder<TrimStyle>> styleHolder(HolderLookup.Provider registries, Identifier id) {
+	static Optional<Holder<TrimStyle>> styleHolder(HolderLookup.Provider registries, ResourceLocation id) {
 		return registries.lookupOrThrow(TrimStyle.KEY).get(ResourceKey.create(TrimStyle.KEY, id)).map(h -> (Holder<TrimStyle>) h);
 	}
 }

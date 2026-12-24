@@ -1,17 +1,21 @@
 package io.github.mackle449.trimsgalore.client;
 
 import io.github.mackle449.trimsgalore.TrimsGalore;
+import io.github.mackle449.trimsgalore.client.journal.JournalScreen;
 import io.github.mackle449.trimsgalore.client.mortar.MortarRenderer;
+import io.github.mackle449.trimsgalore.client.station.TrimmingStationScreen;
 import io.github.mackle449.trimsgalore.client.render.CustomTrimTextures;
 import io.github.mackle449.trimsgalore.client.render.ItemTrimLayers;
 import io.github.mackle449.trimsgalore.config.ConfigSyncPayload;
 import io.github.mackle449.trimsgalore.config.TrimsGaloreConfig;
 import io.github.mackle449.trimsgalore.grindstone.ShardRules;
 import io.github.mackle449.trimsgalore.grindstone.ShardRulesPayload;
+import io.github.mackle449.trimsgalore.item.TrimmingJournalItem;
 import io.github.mackle449.trimsgalore.knowledge.KnowledgeLevels;
 import io.github.mackle449.trimsgalore.knowledge.KnowledgeLevelsPayload;
 import io.github.mackle449.trimsgalore.mortar.Mortars;
 import io.github.mackle449.trimsgalore.platform.ClientServices;
+import io.github.mackle449.trimsgalore.station.TrimmingStations;
 
 public final class TrimsGaloreClient {
 	private TrimsGaloreClient() {
@@ -28,9 +32,12 @@ public final class TrimsGaloreClient {
 		ClientServices.EVENTS.onClientStarted(client -> ItemTrimLayers.register());
 		MortarRenderer.init();
 		ClientServices.RENDER.registerBlockEntityRenderer(Mortars.BLOCK_ENTITY, MortarRenderer::new);
-		// Not ported yet (docs/plans/backport-1.21.1.md, section 8): grindstone hint, station and journal screens (B4b),
-		// Echoing (B5), Voided (B6).
+		// Not ported yet (docs/plans/backport-1.21.1.md, section 8): Echoing (B5), Voided (B6).
+		ClientServices.RENDER.registerMenuScreen(TrimmingStations.MENU, TrimmingStationScreen::new);
 		io.github.mackle449.trimsgalore.client.tuner.TunerClient.register();
+		io.github.mackle449.trimsgalore.client.grindstone.GrindstoneHint.register();
+		// The journal is only a view of player data: using the item opens the screen, no menu. Levels come from the server.
+		TrimmingJournalItem.clientOpener = JournalScreen::open;
 		ClientServices.NETWORK.registerReceiver(KnowledgeLevelsPayload.TYPE, payload -> KnowledgeLevels.setSynced(payload.levels()));
 		ClientServices.NETWORK.registerReceiver(ShardRulesPayload.TYPE, payload -> ShardRules.setSynced(payload.rules()));
 		ClientServices.NETWORK.registerReceiver(ConfigSyncPayload.TYPE,

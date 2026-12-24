@@ -284,7 +284,6 @@ The list is `gradle/not-ported.gradle`. Each slice removes its own lines.
 
 | Slice | Excluded or switched off | Restore with it |
 |---|---|---|
-| B4b | `client/station`, `client/journal`, `client/grindstone`; their JUnit | station menu screen, `TrimmingJournalItem.clientOpener`, the journal's Copy code / Paste code buttons, grindstone hint overlay; drop copper armor from `JournalScreen` |
 | B5 | `client/mixin` (all but `ItemRendererMixin`), Echoing classes, `ShaderGlow`, `IrisCompat`; `EchoBloom*Test`, `ShaderGlow*Test` | Twinkling, Echoing and glow on worn armor (`TrimOverlays` overlay pass, `WornTrims` passes `glow=false`), `EchoingSounds`, damage mixin + `RenderTypeAccessor` back into `trimsgalore.client.mixins.json`, `-Pshaders` and shader shots |
 | B6 | Voided renderer classes; their JUnit and `VoidedShaderPatchTest` (1.21.1's end portal shader needs its own patch) | Voided on worn armor (plain trim until then, gem Voided dust included), `ClientEventHooks.onLevelExtractionEnd` |
 | B7 | `compat/**`; its JUnit | compat dependencies, repositories and `-P` flags |
@@ -307,6 +306,9 @@ After the share codes (#213) and "no special dust" (#215) merge: JUnit 423, Game
 same tests gone and added as on 26.3, less two: no release ever ran on 1.21.1, so no old gem dust exists here and the
 `ItemStack` mixin for it (`LegacyGemDustStackMixin`) and its two GameTests are left out. `LegacyGemDust` stays for the
 shared codecs. Excluded files already hold the merged 26.3 text, so B3, B4b, B5, B6 and B7 port that.
+
+After B4b (station, journal, grindstone hint): JUnit 463. No copper armor on the journal's home page. TexelFaces reads cube faces
+through three new access entries (`ModelPart$Cube.polygons`, `$Polygon`, `$Vertex`); B6's Voided mesh can use them.
 
 ## 9. Decisions for the user
 

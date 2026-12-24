@@ -3,25 +3,23 @@ package io.github.mackle449.trimsgalore.client.station;
 import com.mojang.blaze3d.platform.NativeImage;
 import io.github.mackle449.trimsgalore.TrimsGalore;
 import io.github.mackle449.trimsgalore.client.render.ArmorTrimTextures;
+import io.github.mackle449.trimsgalore.client.render.PixelImage;
+import io.github.mackle449.trimsgalore.client.render.TrimAtlas;
 import io.github.mackle449.trimsgalore.trim.Cells;
 import io.github.mackle449.trimsgalore.trim.PieceRegions;
 import io.github.mackle449.trimsgalore.trim.TrimDesign;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.Optional;
-import net.minecraft.client.resources.metadata.texture.PaletteMetadataSection;
-import net.minecraft.client.resources.model.EquipmentClientInfo;
-import net.minecraft.client.resources.palette.Palette;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
-import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.item.equipment.trim.TrimPattern;
+import net.minecraft.world.item.armortrim.TrimPattern;
 
 /**
  * A registered trim pattern (vanilla or datapack) read back as a design: each opaque pixel of its humanoid and
- * leggings textures becomes the pinned shade whose palette key color it has (the texture's own
- * {@code palette.base_palette}, vanilla's {@code trim_base}), so the design draws like the pattern in any palette.
+ * leggings textures becomes the pinned shade whose palette key color it has (the palette the armor
+ * trim atlas names for the texture, vanilla's {@code trim_palette}), so the design draws like the pattern in any palette.
  * The textures are read from the client's resources at runtime, never copied.
  */
 public final class VanillaDesigns {
@@ -89,30 +87,24 @@ public final class VanillaDesigns {
 
 	/** The design of {@code pattern}, named after it; empty if its textures give nothing to draw. */
 	public static Optional<TrimDesign> load(ResourceManager resources, TrimPattern pattern) {
-		Cells layer1 = layer(resources, pattern.assetId(), EquipmentClientInfo.LayerType.HUMANOID, 1);
-		Cells layer2 = layer(resources, pattern.assetId(), EquipmentClientInfo.LayerType.HUMANOID_LEGGINGS, 2);
+		Cells layer1 = layer(resources, pattern.assetId(), false, 1);
+		Cells layer2 = layer(resources, pattern.assetId(), true, 2);
 		return new TrimDesign(TrimDesign.cleanName(pattern.description().getString()), layer1, layer2).validate().result();
 	}
 
-	private static Cells layer(ResourceManager resources, Identifier assetId, EquipmentClientInfo.LayerType type, int layer) {
-		Identifier file = ArmorTrimTextures.baseTexture(assetId, type.trimAssetPrefix()).withPath(p -> "textures/" + p + ".png");
+	private static Cells layer(ResourceManager resources, ResourceLocation assetId, boolean leggings, int layer) {
+		ResourceLocation texture = ArmorTrimTextures.baseTexture(assetId, leggings);
+		ResourceLocation file = TrimAtlas.png(texture);
 		try {
 			Resource resource = resources.getResourceOrThrow(file);
-			Identifier keyId = resource.metadata().getSection(PaletteMetadataSection.TYPE)
-				.map(PaletteMetadataSection::basePalette)
-				.orElse(ArmorTrimTextures.BASE_PALETTE);
-			Palette palette = Palette.load(resources.getResourceOrThrow(Palette.ID_CONVERTER.idToFile(keyId)));
-			int[] keys = new int[palette.size()];
-			for (int i = 0; i < keys.length; i++) {
-				keys[i] = palette.get(i);
-			}
+			int[] keys = TrimAtlas.load(resources.getResourceOrThrow(TrimAtlas.png(TrimAtlas.paletteKey(resources, texture))));
 			try (InputStream in = resource.open(); NativeImage image = NativeImage.read(in)) {
 				int w = image.getWidth();
 				int h = image.getHeight();
 				int[] argb = new int[w * h];
 				for (int y = 0; y < h; y++) {
 					for (int x = 0; x < w; x++) {
-						argb[y * w + x] = image.getPixel(x, y);
+						argb[y * w + x] = PixelImage.abgrToArgb(image.getPixelRGBA(x, y));
 					}
 				}
 				return convert(w, h, argb, keys, layer);
@@ -121,10 +113,5 @@ public final class VanillaDesigns {
 			TrimsGalore.LOGGER.warn("Cannot read trim texture {} into the trimming station", file, e);
 			return Cells.empty();
 		}
-	}
-
-	/** The template item of a pattern by vanilla's naming ({@code <pattern>_armor_trim_smithing_template}), if any. */
-	public static Identifier templateItemId(Identifier patternId) {
-		return patternId.withPath(p -> p + "_armor_trim_smithing_template");
 	}
 }

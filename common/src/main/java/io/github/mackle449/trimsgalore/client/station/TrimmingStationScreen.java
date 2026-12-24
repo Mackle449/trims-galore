@@ -4,6 +4,7 @@ import io.github.mackle449.trimsgalore.platform.ClientServices;
 import com.mojang.blaze3d.platform.InputConstants;
 import io.github.mackle449.trimsgalore.client.GuiMemory;
 import io.github.mackle449.trimsgalore.client.ArmorSets;
+import io.github.mackle449.trimsgalore.client.GuiLayers;
 import io.github.mackle449.trimsgalore.client.IconPicker;
 import io.github.mackle449.trimsgalore.client.DesignPage;
 import io.github.mackle449.trimsgalore.client.JournalDusts;
@@ -13,6 +14,7 @@ import io.github.mackle449.trimsgalore.client.PreviewViewer;
 import io.github.mackle449.trimsgalore.client.UiSounds;
 import io.github.mackle449.trimsgalore.client.render.BlendPaletteResolver;
 import io.github.mackle449.trimsgalore.client.render.design.DesignShader;
+import io.github.mackle449.trimsgalore.trim.PaletteIds;
 import io.github.mackle449.trimsgalore.client.tuner.TunerClient;
 import io.github.mackle449.trimsgalore.knowledge.Knowledge;
 import io.github.mackle449.trimsgalore.knowledge.KnowledgeLevels;
@@ -42,20 +44,18 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
-import net.minecraft.client.input.KeyEvent;
-import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.screens.inventory.tooltip.DefaultTooltipPositioner;
 import net.minecraft.core.Holder;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Inventory;
@@ -63,9 +63,9 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.equipment.trim.TrimMaterial;
-import net.minecraft.world.item.equipment.trim.TrimMaterials;
-import net.minecraft.world.item.equipment.trim.TrimPattern;
+import net.minecraft.world.item.armortrim.TrimMaterial;
+import net.minecraft.world.item.armortrim.TrimMaterials;
+import net.minecraft.world.item.armortrim.TrimPattern;
 
 /**
  * The trimming station's flat editor. All editing state lives in {@link DesignEditor}; this class lays the current
@@ -219,7 +219,9 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 	private double lastMouseY;
 
 	public TrimmingStationScreen(TrimmingStationMenu menu, Inventory inventory, Component title) {
-		super(menu, inventory, title, WIDTH, HEIGHT);
+		super(menu, inventory, title);
+		imageWidth = WIDTH;
+		imageHeight = HEIGHT;
 		titleLabelX = 8;
 		titleLabelY = 6;
 		inventoryLabelX = TrimmingStationMenu.INVENTORY_X;
@@ -249,7 +251,7 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 			}).bounds(leftPos + 8 + i * 46, topPos + 20, 44, 14).build());
 		}
 		nameBox = addRenderableWidget(new EditBox(font, leftPos + 120, topPos + 4, 92, 14, Component.translatable("screen.trimsgalore.station.name")));
-		nameBox.setHint(Component.translatable("screen.trimsgalore.station.name"));
+		nameBox.setHint(Component.translatable("screen.trimsgalore.station.name").withStyle(ChatFormatting.DARK_GRAY)); // 1.21.1 does not grey hints itself
 		nameBox.setMaxLength(TrimDesign.MAX_NAME_LENGTH);
 		nameBox.setValue(editor.name().orElse(""));
 		nameBox.setResponder(editor::setName);
@@ -439,7 +441,7 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 		return minecraft.level.registryAccess();
 	}
 
-	private Optional<Holder<TrimStyle>> styleHolder(Identifier id) {
+	private Optional<Holder<TrimStyle>> styleHolder(ResourceLocation id) {
 		return registries().lookupOrThrow(TrimStyle.KEY).get(ResourceKey.create(TrimStyle.KEY, id)).map(h -> (Holder<TrimStyle>) h);
 	}
 
@@ -456,7 +458,7 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 			}
 			if (base == null) {
 				base = registries().lookupOrThrow(Registries.TRIM_MATERIAL).get(material)
-					.map(h -> new Look(new PaletteSource.Ref(h.value().paletteId()), Optional.empty(), false, Optional.empty())).orElse(null);
+					.map(h -> new Look(new PaletteSource.Ref(PaletteIds.of(h)), Optional.empty(), false, Optional.empty())).orElse(null);
 			}
 			look = base;
 		}
@@ -492,7 +494,7 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 		List<IconPicker.Entry> materials = new ArrayList<>();
 		for (ResourceKey<TrimMaterial> key : PreviewMaterials.ALL) {
 			materials.add(new IconPicker.Entry(new ItemStack(PreviewMaterials.icon(key)),
-				Component.translatable(key.identifier().toLanguageKey("trim_material")), () -> chooseMaterial(key)));
+				Component.translatable(key.location().toLanguageKey("trim_material")), () -> chooseMaterial(key)));
 		}
 		tabs.add(new IconPicker.Tab(Component.translatable("screen.trimsgalore.station.tab.materials"), materials));
 		tabs.add(new IconPicker.Tab(Component.translatable("screen.trimsgalore.station.tab.journal"), journalDusts()));
@@ -550,7 +552,7 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 	}
 
 	private void restorePreview(GuiMemory.Preview m) {
-		material = PreviewMaterials.ALL.stream().filter(k -> k.identifier().equals(m.material())).findFirst().orElse(TrimMaterials.GOLD);
+		material = PreviewMaterials.ALL.stream().filter(k -> k.location().equals(m.material())).findFirst().orElse(TrimMaterials.GOLD);
 		dust = m.dust();
 		dustName = Component.literal(m.dustName());
 		materialTab = m.tab();
@@ -560,25 +562,25 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 	}
 
 	private GuiMemory.Preview previewMemory() {
-		return new GuiMemory.Preview(material.identifier(), dust, dustName.getString(), materialTab, armor());
+		return new GuiMemory.Preview(material.location(), dust, dustName.getString(), materialTab, armor());
 	}
 
-	/** The armor's texture for a design layer (1 = outer armor, 2 = leggings) and a file name ({@code turtle_scute}). */
-	private static Identifier armorSheet(String name, int layer) {
-		String folder = layer == 2 ? "humanoid_leggings/" : "humanoid/";
-		return Identifier.withDefaultNamespace("textures/entity/equipment/" + folder + name + ".png");
+	/** The armor's texture for a design layer (1 = outer armor, 2 = leggings) and a file suffix ({@code _overlay}). */
+	private static ResourceLocation armorSheet(String name, int layer, String suffix) {
+		return ResourceLocation.withDefaultNamespace("textures/models/armor/" + name + "_layer_" + layer + suffix + ".png");
 	}
 
 	/** Draws region {@code r} of the current armor sheet at screen ({@code x}, {@code y}), {@code scale} px per texel. */
-	private void drawArmor(GuiGraphicsExtractor g, Region r, int x, int y, int scale) {
+	private void drawArmor(GuiGraphics g, Region r, int x, int y, int scale) {
 		String armor = armor();
 		boolean leather = "leather".equals(armor);
-		String name = "turtle".equals(armor) ? "turtle_scute" : armor;
-		g.blit(RenderPipelines.GUI_TEXTURED, armorSheet(name, r.layer()), x, y, r.x(), r.y(), r.w() * scale, r.h() * scale,
-			r.w(), r.h(), SHEET_W, SHEET_H, leather ? LEATHER_TINT : 0xFFFFFFFF);
 		if (leather) {
-			g.blit(RenderPipelines.GUI_TEXTURED, armorSheet("leather_overlay", r.layer()), x, y, r.x(), r.y(), r.w() * scale, r.h() * scale,
-				r.w(), r.h(), SHEET_W, SHEET_H);
+			g.setColor(((LEATHER_TINT >> 16) & 0xFF) / 255.0f, ((LEATHER_TINT >> 8) & 0xFF) / 255.0f, (LEATHER_TINT & 0xFF) / 255.0f, 1.0f);
+		}
+		g.blit(armorSheet(armor, r.layer(), ""), x, y, r.w() * scale, r.h() * scale, r.x(), r.y(), r.w(), r.h(), SHEET_W, SHEET_H);
+		if (leather) {
+			g.setColor(1.0f, 1.0f, 1.0f, 1.0f);
+			g.blit(armorSheet(armor, r.layer(), "_overlay"), x, y, r.w() * scale, r.h() * scale, r.x(), r.y(), r.w(), r.h(), SHEET_W, SHEET_H);
 		}
 	}
 
@@ -676,15 +678,14 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 			} else {
 				Holder.Reference<TrimPattern> pattern = patterns.get(index);
 				popupButtons[i].setMessage(pattern.value().description());
-				popupButtons[i].setIcon(BuiltInRegistries.ITEM.getOptional(VanillaDesigns.templateItemId(pattern.key().identifier()))
-					.map(ItemStack::new).orElse(ItemStack.EMPTY));
+				popupButtons[i].setIcon(new ItemStack(pattern.value().templateItem()));
 			}
 		}
 	}
 
 	/** The button's label: the chosen material or dust. */
 	private Component previewName() {
-		return dust.isEmpty() ? Component.translatable(material.identifier().toLanguageKey("trim_material")) : dustName;
+		return dust.isEmpty() ? Component.translatable(material.location().toLanguageKey("trim_material")) : dustName;
 	}
 
 	/** Loads the design of a written template that has just appeared in the input. */
@@ -749,28 +750,27 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 	// ---- input ------------------------------------------------------------------------------------------
 
 	@Override
-	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-		int button = event.button();
-		if (picker.mouseClicked(font, event.x(), event.y(), button == InputConstants.MOUSE_BUTTON_LEFT)) {
+	public boolean mouseClicked(double mx, double my, int button) {
+		if (picker.mouseClicked(font, mx, my, button == InputConstants.MOUSE_BUTTON_LEFT)) {
 			return true;
 		}
-		if (viewer.mouseClicked(event, doubleClick)) {
+		if (viewer.mouseClicked(mx, my, button)) {
 			if (viewer.dragging()) {
 				setFocused(null);
 			}
 			return true;
 		}
-		if (button == InputConstants.MOUSE_BUTTON_LEFT || button == InputConstants.MOUSE_BUTTON_RIGHT) { // 26.3: LEFT=1, RIGHT=3
-			if (cellAt(event.x(), event.y()) != null) {
+		if (button == InputConstants.MOUSE_BUTTON_LEFT || button == InputConstants.MOUSE_BUTTON_RIGHT) {
+			if (cellAt(mx, my) != null) {
 				dragButton = button;
-				lastMouseX = event.x();
-				lastMouseY = event.y();
+				lastMouseX = mx;
+				lastMouseY = my;
 				editor.beginStroke();
-				paintBetween(event.x(), event.y(), event.x(), event.y());
+				paintBetween(mx, my, mx, my);
 				setFocused(null);
 				return true;
 			}
-			int swatch = swatchAt(event.x(), event.y());
+			int swatch = swatchAt(mx, my);
 			if (swatch >= 0 && button == InputConstants.MOUSE_BUTTON_LEFT) {
 				UiSounds.click();
 				editor.setShade(swatch);
@@ -778,25 +778,25 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 				return true;
 			}
 		}
-		return super.mouseClicked(event, doubleClick);
+		return super.mouseClicked(mx, my, button);
 	}
 
 	@Override
-	public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
+	public boolean mouseDragged(double mx, double my, int button, double dx, double dy) {
 		if (viewer.mouseDragged(dx, dy)) {
 			return true;
 		}
 		if (dragButton >= 0) {
-			paintBetween(lastMouseX, lastMouseY, event.x(), event.y());
-			lastMouseX = event.x();
-			lastMouseY = event.y();
+			paintBetween(lastMouseX, lastMouseY, mx, my);
+			lastMouseX = mx;
+			lastMouseY = my;
 			return true;
 		}
-		return super.mouseDragged(event, dx, dy);
+		return super.mouseDragged(mx, my, button, dx, dy);
 	}
 
 	@Override
-	public boolean mouseReleased(MouseButtonEvent event) {
+	public boolean mouseReleased(double mx, double my, int button) {
 		if (viewer.mouseReleased()) {
 			return true;
 		}
@@ -805,13 +805,13 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 			dragButton = -1;
 			return true;
 		}
-		return super.mouseReleased(event);
+		return super.mouseReleased(mx, my, button);
 	}
 
 	/** The panel counts as inside the GUI, so a click there never drops the carried stack. */
 	@Override
-	protected boolean hasClickedOutside(double mx, double my, int xo, int yo) {
-		return super.hasClickedOutside(mx, my, xo, yo) && !viewer.inPanel(mx, my);
+	protected boolean hasClickedOutside(double mx, double my, int xo, int yo, int button) {
+		return super.hasClickedOutside(mx, my, xo, yo, button) && !viewer.inPanel(mx, my);
 	}
 
 	/** Paints every cell along the segment (a fast drag would otherwise skip cells). */
@@ -842,30 +842,30 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 	}
 
 	@Override
-	public boolean keyPressed(KeyEvent event) {
-		if (event.isEscape()) {
+	public boolean keyPressed(int key, int scanCode, int modifiers) {
+		if (key == InputConstants.KEY_ESCAPE) {
 			if (picker.escape()) {
 				return true;
 			}
 			minecraft.player.closeContainer();
 			return true;
 		}
-		if (!nameBox.isFocused() && event.hasControlDown()) {
-			if (event.key() == InputConstants.KEY_Z) {
-				if (event.hasShiftDown()) {
+		if (!nameBox.isFocused() && hasControlDown()) {
+			if (key == InputConstants.KEY_Z) {
+				if (hasShiftDown()) {
 					editor.redo();
 				} else {
 					editor.undo();
 				}
 				return true;
 			}
-			if (event.key() == InputConstants.KEY_Y) {
+			if (key == InputConstants.KEY_Y) {
 				editor.redo();
 				return true;
 			}
 		}
 		// Typing in the name box must not trigger inventory keys.
-		return nameBox.keyPressed(event) || nameBox.canConsumeInput() || super.keyPressed(event);
+		return nameBox.keyPressed(key, scanCode, modifiers) || nameBox.canConsumeInput() || super.keyPressed(key, scanCode, modifiers);
 	}
 
 	@Override
@@ -879,8 +879,7 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 	// ---- drawing ----------------------------------------------------------------------------------------
 
 	@Override
-	public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
-		super.extractBackground(g, mouseX, mouseY, partialTick);
+	protected void renderBg(GuiGraphics g, float partialTick, int mouseX, int mouseY) {
 		syncWidgets();
 		drawPanel(g);
 		drawNet(g, mouseX, mouseY);
@@ -890,26 +889,37 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 		if (popupOpen) {
 			drawPopup(g); // after the swatches it covers; its buttons are widgets, which draw after the background
 		}
-		g.textWithWordWrap(font, Component.translatable("screen.trimsgalore.station.status." + status().key),
-			leftPos + PREVIEW_X, topPos + 136, PREVIEW_W, TEXT_GRAY, false);
-		g.textWithWordWrap(font, Component.translatable("screen.trimsgalore.station.help"),
-			leftPos + PREVIEW_X, topPos + HELP_Y, PREVIEW_W, TEXT_GRAY, false);
+		g.drawWordWrap(font, Component.translatable("screen.trimsgalore.station.status." + status().key),
+			leftPos + PREVIEW_X, topPos + 136, PREVIEW_W, TEXT_GRAY);
+		g.drawWordWrap(font, Component.translatable("screen.trimsgalore.station.help"),
+			leftPos + PREVIEW_X, topPos + HELP_Y, PREVIEW_W, TEXT_GRAY);
 		if (viewer.open() && !viewer.overlays()) {
 			drawView(g, mouseX, mouseY, partialTick);
 		}
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
-		super.extractRenderState(g, mouseX, mouseY, partialTick);
+	public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+		super.render(g, mouseX, mouseY, partialTick);
 		if (viewer.overlays()) {
+			GuiLayers.above(g); // over the slot items
 			drawView(g, mouseX, mouseY, partialTick); // after the GUI it lies over
 		}
-		picker.extract(g, font, mouseX, mouseY);
+		if (picker.isOpen()) {
+			GuiLayers.above(g);
+			picker.extract(g, font, mouseX, mouseY);
+		}
+		if (picker.isOpen() && menu.getCarried().isEmpty() && hoveredSlot != null && hoveredSlot.hasItem()) {
+			// A slot under the open picker keeps its tooltip (as on 26.3): set it over the picker's.
+			setTooltipForNextRenderPass(getTooltipFromContainerItem(hoveredSlot.getItem()).stream().map(Component::getVisualOrderText).toList(),
+				DefaultTooltipPositioner.INSTANCE, true);
+		} else {
+			renderTooltip(g, mouseX, mouseY);
+		}
 	}
 
 	/** The shared 3D panel, with the station's texel outline over the stand. */
-	private void drawView(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+	private void drawView(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
 		viewer.dress(List.of(editor.version(), lookVersion, armorIndex, editor.piece()), this::standPieces);
 		hoverCell = cellAt(mouseX, mouseY);
 		viewer.draw(g, mouseX, mouseY, partialTick, editor.piece(), outline);
@@ -939,19 +949,19 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 		return pieces;
 	}
 
-	private void drawPanel(GuiGraphicsExtractor g) {
+	private void drawPanel(GuiGraphics g) {
 		g.fill(leftPos, topPos, leftPos + imageWidth, topPos + imageHeight, PANEL_LIGHT);
 		g.fill(leftPos + 1, topPos + 1, leftPos + imageWidth, topPos + imageHeight, PANEL_DARK);
 		g.fill(leftPos + 1, topPos + 1, leftPos + imageWidth - 1, topPos + imageHeight - 1, PANEL);
 	}
 
-	private void drawWell(GuiGraphicsExtractor g, int x, int y, int w, int h) {
+	private void drawWell(GuiGraphics g, int x, int y, int w, int h) {
 		g.fill(leftPos + x - 1, topPos + y - 1, leftPos + x + w + 1, topPos + y + h + 1, PANEL_DARK);
 		g.fill(leftPos + x, topPos + y, leftPos + x + w + 1, topPos + y + h + 1, PANEL_LIGHT);
 		g.fill(leftPos + x, topPos + y, leftPos + x + w, topPos + y + h, PreviewViewer.WELL);
 	}
 
-	private void drawNet(GuiGraphicsExtractor g, int mouseX, int mouseY) {
+	private void drawNet(GuiGraphics g, int mouseX, int mouseY) {
 		drawWell(g, NET_X, NET_Y, NET_W, NET_H);
 		int[] b = bounds();
 		for (Region r : editor.regions()) {
@@ -982,24 +992,24 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 					}
 				}
 			}
-			g.outline(rx - 1, ry - 1, r.w() * NET_SCALE + 2, r.h() * NET_SCALE + 2, 0xFF8A8A96);
+			g.renderOutline(rx - 1, ry - 1, r.w() * NET_SCALE + 2, r.h() * NET_SCALE + 2, 0xFF8A8A96);
 		}
 		int[] hover = cellAt(mouseX, mouseY);
 		if (hover != null) {
 			int px = leftPos + netPos(NET_X, NET_W, b[2], NET_SCALE, hover[1], b[0]);
 			int py = topPos + netPos(NET_Y, NET_H, b[3], NET_SCALE, hover[2], b[1]);
-			g.outline(px, py, NET_SCALE, NET_SCALE, 0xFFFFFFFF);
+			g.renderOutline(px, py, NET_SCALE, NET_SCALE, 0xFFFFFFFF);
 		}
 	}
 
-	private void drawPopup(GuiGraphicsExtractor g) {
+	private void drawPopup(GuiGraphics g) {
 		drawWell(g, popupX - leftPos, popupY - topPos, POPUP_W, POPUP_H);
 		Component header = designPage == DesignPage.JOURNAL
 			? Component.translatable("screen.trimsgalore.station.saved_designs", saved().size(), JournalData.MAX_DESIGNS)
 			: Component.translatable("screen.trimsgalore.station.load_vanilla");
-		g.text(font, header, popupX + 4, popupY + 3, 0xFFFFFFFF, false);
+		g.drawString(font, header, popupX + 4, popupY + 3, 0xFFFFFFFF, false);
 		if (entryCount() == 0) {
-			g.text(font, Component.translatable("screen.trimsgalore.picker.empty"), popupX + 6, popupY + POPUP_LIST_DY + 4, 0xFFFFFFFF, false);
+			g.drawString(font, Component.translatable("screen.trimsgalore.picker.empty"), popupX + 6, popupY + POPUP_LIST_DY + 4, 0xFFFFFFFF, false);
 		}
 		int rows = (entryCount() + 1) / 2;
 		if (rows > POPUP_ROWS) { // the scrollbar exists only when the list overflows
@@ -1014,7 +1024,7 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 		}
 	}
 
-	private void drawSwatches(GuiGraphicsExtractor g) {
+	private void drawSwatches(GuiGraphics g) {
 		for (int i = 0; i < 8; i++) {
 			int sx = leftPos + SWATCH_X + i * SWATCH_STEP;
 			int sy = topPos + SWATCH_Y;
@@ -1032,7 +1042,7 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 		return 0xFF000000 | (r << 16) | (gr << 8) | b;
 	}
 
-	private void drawPreview(GuiGraphicsExtractor g) {
+	private void drawPreview(GuiGraphics g) {
 		drawWell(g, PREVIEW_X, PREVIEW_Y, PREVIEW_W, PREVIEW_H);
 		int[] b = bounds();
 		for (Region r : editor.regions()) {
@@ -1056,12 +1066,12 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 		}
 	}
 
-	private void drawSlots(GuiGraphicsExtractor g) {
+	private void drawSlots(GuiGraphics g) {
 		for (Slot slot : menu.slots) {
 			g.fill(leftPos + slot.x - 1, topPos + slot.y - 1, leftPos + slot.x + 17, topPos + slot.y + 17, PANEL_DARK);
 			g.fill(leftPos + slot.x, topPos + slot.y, leftPos + slot.x + 17, topPos + slot.y + 17, PANEL_LIGHT);
 			g.fill(leftPos + slot.x, topPos + slot.y, leftPos + slot.x + 16, topPos + slot.y + 16, 0xFF8B8B8B);
 		}
-		g.text(font, ">", leftPos + 246, topPos + TrimmingStationMenu.INPUT_Y + 4, TEXT_DARK, false);
+		g.drawString(font, ">", leftPos + 246, topPos + TrimmingStationMenu.INPUT_Y + 4, TEXT_DARK, false);
 	}
 }

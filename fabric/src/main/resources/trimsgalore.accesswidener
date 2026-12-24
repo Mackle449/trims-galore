@@ -11,3 +11,8 @@ accessible class net/minecraft/world/level/block/entity/BlockEntityType$BlockEnt
 
 # ItemTrimLayers replaces the trim_type item predicate (its registration is private).
 accessible method net/minecraft/client/renderer/item/ItemProperties registerGeneric (Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/client/renderer/item/ClampedItemPropertyFunction;)Lnet/minecraft/client/renderer/item/ClampedItemPropertyFunction;
+
+# TexelFaces reads a model cube's faces (private field, package classes).
+accessible field net/minecraft/client/model/geom/ModelPart$Cube polygons [Lnet/minecraft/client/model/geom/ModelPart$Polygon;
+accessible class net/minecraft/client/model/geom/ModelPart$Polygon
+accessible class net/minecraft/client/model/geom/ModelPart$Vertex

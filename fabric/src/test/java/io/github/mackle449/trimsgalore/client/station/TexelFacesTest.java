@@ -4,20 +4,29 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import io.github.mackle449.trimsgalore.client.PreviewViewer;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
+import net.minecraft.client.model.ArmorStandArmorModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.builders.CubeDeformation;
-import net.minecraft.client.model.object.armorstand.ArmorStandArmorModel;
-import net.minecraft.client.renderer.entity.ArmorModelSet;
+import net.minecraft.world.entity.EquipmentSlot;
 import org.joml.Vector3f;
 import org.junit.jupiter.api.Test;
 
 /** The station 3D view's texel-to-face mapping on the real armor stand armor model (64x32 sheets). */
 class TexelFacesTest {
-	private static final ArmorModelSet<ModelPart> MODELS =
-		ArmorStandArmorModel.createArmorLayerSet(new CubeDeformation(0.5f), new CubeDeformation(1.0f)).map(l -> l.bakeRoot());
+	private static final PreviewViewer.ArmorModels MODELS = new PreviewViewer.ArmorModels(model(0.5f), model(1.0f));
+
+	private static ArmorStandArmorModel model(float grow) {
+		return new ArmorStandArmorModel(ArmorStandArmorModel.createBodyLayer(new CubeDeformation(grow)).bakeRoot());
+	}
+
+	/** The piece's parts as the outline sees them (the models are shared: use it before the next call). */
+	private static ModelPart piece(EquipmentSlot slot) {
+		return StationOutline.root(MODELS.get(slot));
+	}
 
 	private static List<TexelFaces.Hit> find(ModelPart root, int x, int y) {
 		return TexelFaces.find(root, new PoseStack(), 64, 32, x, y);
@@ -26,7 +35,7 @@ class TexelFacesTest {
 	@Test
 	void chestFrontTexelIsOneFace() {
 		// body box at (16, 16), 8x12x4: front face = (20, 20) 8x12
-		List<TexelFaces.Hit> hits = find(MODELS.chest(), 23, 25);
+		List<TexelFaces.Hit> hits = find(piece(EquipmentSlot.CHEST), 23, 25);
 		assertEquals(1, hits.size());
 		TexelFaces.Hit hit = hits.getFirst();
 		assertEquals("/body", hit.part());
@@ -39,7 +48,7 @@ class TexelFacesTest {
 	@Test
 	void armTexelIsOnBothArmsMirrored() {
 		// arm box at (40, 16), 4x12x4: front face = (44, 20) 4x12; column 44 is the outer edge on both arms
-		List<TexelFaces.Hit> hits = find(MODELS.chest(), 44, 25);
+		List<TexelFaces.Hit> hits = find(piece(EquipmentSlot.CHEST), 44, 25);
 		assertEquals(Set.of("/right_arm", "/left_arm"), hits.stream().map(TexelFaces.Hit::part).collect(Collectors.toSet()));
 		assertEquals(2, hits.size());
 		Vector3f right = hits.stream().filter(h -> h.part().equals("/right_arm")).findFirst().orElseThrow().center();
@@ -53,7 +62,7 @@ class TexelFacesTest {
 
 	@Test
 	void texelCornersFollowTheSheet() {
-		TexelFaces.Hit hit = find(MODELS.chest(), 20, 20).getFirst(); // top-left texel of the body front
+		TexelFaces.Hit hit = find(piece(EquipmentSlot.CHEST), 20, 20).getFirst(); // top-left texel of the body front
 		Vector3f[] c = hit.corners();
 		// x+1 moves along the face's width, y+1 down it (model y grows downward); 10 px over 8 texels, 14 over 12
 		assertEquals(10.0f / 8 / 16, Math.abs(c[1].x() - c[0].x()), 1e-5f);
@@ -63,15 +72,15 @@ class TexelFacesTest {
 	@Test
 	void bootsTexelIsOnBothLegsAndLeggingsUseTheirOwnSheet() {
 		// leg box at (0, 16), 4x12x4: front = (4, 20)
-		assertEquals(2, find(MODELS.feet(), 5, 30).size());
-		assertEquals(2, find(MODELS.legs(), 5, 30).size());
-		assertEquals(1, find(MODELS.legs(), 23, 25).size()); // leggings body
-		assertTrue(find(MODELS.feet(), 23, 25).isEmpty()); // boots have no body
+		assertEquals(2, find(piece(EquipmentSlot.FEET), 5, 30).size());
+		assertEquals(2, find(piece(EquipmentSlot.LEGS), 5, 30).size());
+		assertEquals(1, find(piece(EquipmentSlot.LEGS), 23, 25).size()); // leggings body
+		assertTrue(find(piece(EquipmentSlot.FEET), 23, 25).isEmpty()); // boots have no body
 	}
 
 	@Test
 	void unusedTexelHasNoFace() {
-		assertTrue(find(MODELS.head(), 0, 0).isEmpty()); // head box top starts at u 8
-		assertTrue(find(MODELS.chest(), 0, 0).isEmpty());
+		assertTrue(find(piece(EquipmentSlot.HEAD), 0, 0).isEmpty()); // head box top starts at u 8
+		assertTrue(find(piece(EquipmentSlot.CHEST), 0, 0).isEmpty());
 	}
 }

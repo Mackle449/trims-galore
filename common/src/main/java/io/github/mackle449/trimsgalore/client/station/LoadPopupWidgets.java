@@ -2,15 +2,13 @@ package io.github.mackle449.trimsgalore.client.station;
 
 import java.util.function.BooleanSupplier;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.ActiveTextCollector;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractButton;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
-import net.minecraft.client.input.InputWithModifiers;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 
 /** The two widgets of the station's load popup. */
@@ -33,13 +31,16 @@ final class LoadPopupWidgets {
 		}
 
 		@Override
-		protected void extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
-			extractDefaultSprite(g);
+		protected void renderWidget(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+			super.renderWidget(g, mouseX, mouseY, partialTick); // the sprite and the scrolling name
 			if (!icon.isEmpty()) {
-				g.item(icon, getX() - ICON_SPACE, getY() + (getHeight() - 16) / 2);
+				g.renderItem(icon, getX() - ICON_SPACE, getY() + (getHeight() - 16) / 2);
 			}
-			ActiveTextCollector text = g.textRendererForWidget(this, GuiGraphicsExtractor.HoveredTextEffects.NONE);
-			text.acceptScrollingWithDefaultCenter(getMessage(), getX() + 3, getX() + getWidth() - 3, getY(), getY() + getHeight());
+		}
+
+		@Override
+		public void renderString(GuiGraphics g, Font font, int color) {
+			renderScrollingString(g, font, 3, color);
 		}
 	}
 
@@ -62,19 +63,19 @@ final class LoadPopupWidgets {
 		}
 
 		@Override
-		public void onPress(InputWithModifiers input) {
+		public void onPress() {
 			toggle.run();
 		}
 
 		@Override
-		protected void extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+		protected void renderWidget(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
 			String sprite = "widget/checkbox" + (selected.getAsBoolean() ? "_selected" : "") + (isHoveredOrFocused() ? "_highlighted" : "");
-			g.blitSprite(RenderPipelines.GUI_TEXTURED, Identifier.withDefaultNamespace(sprite), getX(), getY(), BOX, BOX);
-			g.text(Minecraft.getInstance().font, getMessage(), getX() + BOX + GAP, getY() + 2, 0xFFFFFFFF, false);
+			g.blitSprite(ResourceLocation.withDefaultNamespace(sprite), getX(), getY(), BOX, BOX);
+			g.drawString(Minecraft.getInstance().font, getMessage(), getX() + BOX + GAP, getY() + 2, 0xFFFFFFFF, false);
 		}
 
 		@Override
-		public void updateWidgetNarration(NarrationElementOutput output) {
+		protected void updateWidgetNarration(NarrationElementOutput output) {
 			defaultButtonNarrationText(output);
 		}
 	}
