@@ -122,37 +122,133 @@ public final class IrisCompat {
 	 * (and ignores {@code endBatch}), and an entity's one group also records layer -> the next item's base, a cycle it may
 	 * break the wrong way; either draws a layer before its own base, which then paints over it. Gives this item a group
 	 * of its own with {@code base} first, so what is requested next draws after it; run the result when done. Does
-	 * nothing without Iris.
+	 * nothing without Iris, or once Iris's internals have turned out to differ.
 	 */
 	public static Runnable inOrder(MultiBufferSource buffers, RenderType base) {
-		if (Services.PLATFORM.isModLoaded("iris")) {
-			try {
-				Class<?> groupable = Class.forName("net.irisshaders.batchedentityrendering.impl.Groupable");
-				if (groupable.isInstance(buffers)) {
-					Method begin = groupable.getMethod("startGroup");
-					Method end = groupable.getMethod("endGroup");
-					boolean outer = !(boolean) groupable.getMethod("maybeStartGroup").invoke(buffers);
-					if (outer) {
-						end.invoke(buffers);
-						begin.invoke(buffers);
-					}
-					buffers.getBuffer(base);
-					return () -> {
-						try {
-							end.invoke(buffers);
-							if (outer) {
-								begin.invoke(buffers);
-							}
-						} catch (ReflectiveOperationException e) {
-							throw new IllegalStateException("Could not end an Iris render group", e);
-						}
-					};
-				}
-			} catch (ReflectiveOperationException e) {
-				TrimsGalore.LOGGER.warn("Could not group an item's draws for Iris; shaders may hide some held trims", e);
+		if (!groupsResolved) {
+			groupsResolved = true;
+			if (Services.PLATFORM.isModLoaded("iris")) {
+				groups = Groups.find("net.irisshaders.batchedentityrendering.impl.Groupable");
 			}
 		}
-		return () -> { };
+		return groups == null ? NOTHING : groups.open(buffers, () -> buffers.getBuffer(base));
+	}
+
+	private static final Runnable NOTHING = () -> { };
+	private static Groups groups;
+	private static boolean groupsResolved;
+
+	/** Iris's {@code Groupable}, looked up once. A failure anywhere is logged once and turns grouping off. */
+	static final class Groups {
+		private final Class<?> type;
+		private final Method start;
+		private final Method end;
+		private final Method maybeStart;
+		private boolean off;
+
+		private Groups(Class<?> type) throws NoSuchMethodException {
+			this.type = type;
+			start = type.getMethod("startGroup");
+			end = type.getMethod("endGroup");
+			maybeStart = type.getMethod("maybeStartGroup");
+		}
+
+		/** Null (with one warning) if {@code name} or one of its methods is not there. */
+		static Groups find(String name) {
+			try {
+				return new Groups(Class.forName(name));
+			} catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+				warn(e);
+				return null;
+			}
+		}
+
+		/** Starts {@code buffers}' own group and runs {@code first} in it; run the result to end it. */
+		Runnable open(Object buffers, Runnable first) {
+			if (off || !type.isInstance(buffers)) {
+				return NOTHING;
+			}
+			boolean outer;
+			try {
+				outer = !(boolean) maybeStart.invoke(buffers);
+				if (outer) {
+					end.invoke(buffers);
+					start.invoke(buffers);
+				}
+			} catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+				fail(e);
+				return NOTHING;
+			}
+			first.run();
+			return () -> {
+				try {
+					end.invoke(buffers);
+					if (outer) {
+						start.invoke(buffers);
+					}
+				} catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+					fail(e);
+				}
+			};
+		}
+
+		boolean off() {
+			return off;
+		}
+
+		private void fail(Throwable e) {
+			off = true;
+			warn(e);
+		}
+
+		private static void warn(Throwable e) {
+			TrimsGalore.LOGGER.warn("Could not group an item's draws for Iris; shaders may hide some held trims", e);
+		}
+	}
+
+	private static Method setItemId;
+	private static Method restoreItemId;
+	private static boolean itemIdResolved;
+
+	/**
+	 * Iris tells a pack what it draws by item id, and gives a worn trim its own inside vanilla's {@code renderTrim}, which
+	 * we replace: our trim would keep the armor's id and be shaded as it (glossy diamond). Gives what is drawn next the
+	 * unmapped-trim id our trims get on 26.3; run the result when done. Does nothing without Iris.
+	 */
+	public static Runnable asTrim() {
+		if (!itemIdResolved) {
+			itemIdResolved = true;
+			if (Services.PLATFORM.isModLoaded("iris")) {
+				try {
+					Class<?> state = Class.forName("net.irisshaders.iris.helpers.EntityState");
+					restoreItemId = state.getMethod("restoreItemId");
+					setItemId = state.getMethod("interposeItemId", int.class);
+				} catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+					itemIdFailed(e);
+				}
+			}
+		}
+		if (setItemId == null) {
+			return NOTHING;
+		}
+		try {
+			setItemId.invoke(null, -1);
+		} catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+			itemIdFailed(e);
+			return NOTHING;
+		}
+		return () -> {
+			try {
+				restoreItemId.invoke(null);
+			} catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+				itemIdFailed(e);
+			}
+		};
+	}
+
+	private static void itemIdFailed(Throwable e) {
+		setItemId = null;
+		TrimsGalore.LOGGER.warn("Could not tell Iris a trim is being drawn; shaders may shade trims like the armor", e);
 	}
 
 	/** Whether Iris is drawing its shadow map now (never cached: it flips within a frame). */

@@ -60,18 +60,56 @@ if (shaders) {
 		shaderMods "maven.modrinth:iris:KduFYu4t" // 1.8.14-beta.1+1.21.1-neoforge
 	}
 }
-// Sodium and Iris carry nested jars, which the dev classpath doesn't unpack: they go in the run's mods folder like a
-// player's, and leave it again on a run without -Pshaders.
-tasks.register("syncShaderMods", Sync) {
+// Dev only (-Pcompat): popular mods beside ours, synced into run/mods as a player would have them. Results in
+// docs/plans/backport-1.21.1.md.
+configurations {
+	compatMods {
+		transitive = false
+	}
+}
+// Modrinth 1.21.1 builds, pinned by version id 2026-12-24.
+def compatList = [
+	'more-armor-trims:FsfzvaYp', // 1.5.4.1
+	'elytra-trims:mJHFiDwZ', // 3.10.1; crashes together with show-me-your-skin below (theirs): drop one to play
+	'kotlin-for-forge:9ZlVvei8', // Elytra Trims requires it
+	'entitytexturefeatures:B3V6gc0V', // 7.2.11
+	'entity-model-features:u8G9bycc', // 3.3.17
+	'immediatelyfast:EJzmEPZV', // 1.6.15
+	'entityculling:pp9lpd91', // 1.12.3
+	'armor-trim-item-fix:58QHLI6Z', // 1.2.0
+	'geckolib:k7D9pAsm', // 4.9.6
+	'ferrite-core:x7kQWVju', // 7.0.3
+	'show-me-your-skin-neoforge-port:vpIJdc0v', // 2.1.0
+	'immersive-armors:LSCebAiM', // 1.7.7: an armor mod with its own materials
+	'modernfix:ujMe59ec', // 5.29.1
+	'trims-expanded:jHFN6uyo', // 1.4.1
+	'animal-armor-trims:6xMuW50v', // 2.3.1
+	'monolib:YIL3k0PZ', // Animal Armor Trims requires it
+]
+if (providers.gradleProperty("compat").present) {
+	dependencies {
+		compatList.each { compatMods "maven.modrinth:${it}" }
+	}
+}
+// Jars with nested jars (Sodium, Iris) don't unpack on the dev classpath: every extra mod goes in the run's mods folder
+// like a player's, and leaves it again on a run that doesn't ask for it.
+tasks.register("syncDevMods", Sync) {
 	from configurations.shaderMods
+	from configurations.compatMods
 	into file("run/mods")
+	// Gradle skips a Sync with nothing to copy, which would leave an earlier run's jars: this one file is always there.
+	from(rootProject.file("LICENSE")) {
+		rename { "dev-mods.txt" }
+	}
+	// Only the jars this task puts there are ever removed.
 	preserve {
 		include "**"
 		exclude "sodium-*.jar", "iris-*.jar"
+		compatList.each { exclude it.replace(':', '-') + ".jar" }
 	}
 }
 tasks.matching { it.name == "runClient" }.configureEach {
-	dependsOn "syncShaderMods"
+	dependsOn "syncDevMods"
 }
 
 tasks.register("downloadShaderpack") {

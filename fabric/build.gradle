@@ -56,7 +56,7 @@ apply from: rootProject.file('gradle/gametest-count.gradle')
 expectGameTests('runGameTest', file('build/run/gameTest'), [rootProject.file('common/src/gametest/java'), file('src/gametest/java')])
 
 // Dev only: -Pjei, -Prei, -Pemi, -Pjade, -Pwthit, -Pmodmenu, -Pldl make runClient also load that mod. Every one is
-// optional and never in the jar. The -Pcompat mod pass is B8's.
+// optional and never in the jar. -Pcompat loads popular mods beside ours (results in docs/plans/backport-1.21.1.md).
 def dev = { String name -> providers.gradleProperty(name).present }
 
 repositories {
@@ -79,6 +79,56 @@ repositories {
 			filter { groups.each { includeGroup it } }
 		}
 	}
+}
+
+// Dev only (-Pcompat): the jars go in the run's mods folder like a player's (Loom would drop their nested jars from a
+// dependency; the Loader remaps them), and leave it again on a run without the flag. Only these jars are ever removed.
+// Modrinth 1.21.1 builds, pinned by version id 2026-12-24.
+def compatList = [
+	'more-armor-trims:hcF8rn0D', // 1.5.4
+	'elytra-trims:VVAaILiF', // 3.10.1
+	'fabric-language-kotlin:5gm6MHc3', // Elytra Trims requires it
+	'entitytexturefeatures:O5yHc5yn', // 7.2.11
+	'entity-model-features:VE3yM5zj', // 3.3.17
+	'immediatelyfast:aLnBqxFW', // 1.6.15
+	'entityculling:THpz6wLh', // 1.12.3
+	'armor-trim-item-fix:RCcy5FJb', // 1.2.0
+	'geckolib:RqHzSFlo', // 4.9.6
+	'ferrite-core:sOzRw3CG', // 7.0.3
+	'glowing-trims-mod:7ubXHbhg', // 1.1.1
+	'show-me-your-skin:qnCeuBkc', // 1.11.3
+	'cicada:ulZDYpW0', // Show Me Your Skin requires it
+	'immersive-armors:nfeGhfpi', // 1.7.7: an armor mod with its own materials
+	'modernfix:NnNX8LBn', // 5.25.1
+	'trims-expanded:jHFN6uyo', // 1.4.1
+	'animal-armor-trims:RdXJjTn0', // 2.3.1
+	'monolib:NnoCFK33', // Animal Armor Trims requires it
+	'cit-resewn:JUnP9V1A', // 1.2.2
+]
+configurations {
+	compatMods {
+		transitive = false
+	}
+}
+if (dev('compat')) {
+	dependencies {
+		compatList.each { compatMods "maven.modrinth:${it}" }
+	}
+}
+tasks.register("syncCompatMods", Sync) {
+	from configurations.compatMods
+	into file("run/mods")
+	// Gradle skips a Sync with nothing to copy, which would leave an earlier run's jars: this one file is always there.
+	from(rootProject.file("LICENSE")) {
+		rename { "dev-mods.txt" }
+	}
+	preserve {
+		include "**"
+		compatList.each { exclude it.replace(':', '-') + ".jar" }
+	}
+}
+tasks.matching { it.name == "runClient" }.configureEach {
+	dependsOn "syncCompatMods"
 }
 
 // Dev only (-PsceneShots=<dir>): runClient builds the match scene, saves its shots to <dir> and quits (DevSceneCapture).

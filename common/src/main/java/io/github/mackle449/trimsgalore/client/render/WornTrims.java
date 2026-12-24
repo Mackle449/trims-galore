@@ -57,6 +57,16 @@ public final class WornTrims {
 	/** Draws the trim layer of one armor piece. */
 	public static void draw(ResolvedTrim trim, Holder<ArmorMaterial> armor, PoseStack poseStack, MultiBufferSource buffers,
 		int packedLight, Model model, boolean leggings, LivingEntity wearer) {
+		Runnable done = IrisCompat.asTrim();
+		try {
+			layers(trim, armor, poseStack, buffers, packedLight, model, leggings, wearer);
+		} finally {
+			done.run();
+		}
+	}
+
+	private static void layers(ResolvedTrim trim, Holder<ArmorMaterial> armor, PoseStack poseStack, MultiBufferSource buffers,
+		int packedLight, Model model, boolean leggings, LivingEntity wearer) {
 		// Voided: the trim's texels become an end-portal mesh drawn instead of the trim layer (falls back if unavailable).
 		if (VoidedRenderer.isVoided(trim.style())) {
 			Optional<TrimPalette> palette = TrimOverlays.palette(trim, Optional.of(armor));

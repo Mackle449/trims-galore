@@ -14,7 +14,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.model.ArmorStandArmorModel;
 import net.minecraft.client.model.geom.ModelLayers;
-import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.decoration.ArmorStand;
@@ -436,8 +436,7 @@ public final class PreviewViewer {
 		Vector3f min = new Vector3f(Float.MAX_VALUE);
 		Vector3f max = new Vector3f(-Float.MAX_VALUE);
 		for (EquipmentSlot slot : piece == null ? PreviewStand.PIECES : new EquipmentSlot[] {piece}) {
-			// 1.21.1 models can't report their extents: draw each into a consumer that only records them.
-			set.get(slot).renderToBuffer(pose, new Extents(min, max), 0, OverlayTexture.NO_OVERLAY);
+			widen(pose, set.get(slot), min, max);
 		}
 		if (min.x > max.x) {
 			focus.set(0.0f, 1.0f, 0.0f);
@@ -460,38 +459,25 @@ public final class PreviewViewer {
 		baseSize = Math.min(w * FILL / (2.0f * Math.max(ex, 1.0e-3f)), h * FILL / (2.0f * Math.max(ey, 1.0e-3f)));
 	}
 
-	/** A vertex consumer that only widens {@code min}/{@code max} to the vertices it is given. */
-	private record Extents(Vector3f min, Vector3f max) implements VertexConsumer {
-		@Override
-		public VertexConsumer addVertex(float x, float y, float z) {
-			min.set(Math.min(min.x, x), Math.min(min.y, y), Math.min(min.z, z));
-			max.set(Math.max(max.x, x), Math.max(max.y, y), Math.max(max.z, z));
-			return this;
-		}
-
-		@Override
-		public VertexConsumer setColor(int red, int green, int blue, int alpha) {
-			return this;
-		}
-
-		@Override
-		public VertexConsumer setUv(float u, float v) {
-			return this;
-		}
-
-		@Override
-		public VertexConsumer setUv1(int u, int v) {
-			return this;
-		}
-
-		@Override
-		public VertexConsumer setUv2(int u, int v) {
-			return this;
-		}
-
-		@Override
-		public VertexConsumer setNormal(float x, float y, float z) {
-			return this;
+	/**
+	 * Widens {@code min}/{@code max} to the model's visible cubes; 1.21.1 models can't report their extents. Read off
+	 * the cubes, not drawn into a recording {@code VertexConsumer}: Sodium warns about one it has no fast path for.
+	 */
+	private static void widen(PoseStack pose, ArmorStandArmorModel model, Vector3f min, Vector3f max) {
+		for (ModelPart part : new ModelPart[] {model.head, model.hat, model.body, model.rightArm, model.leftArm,
+			model.rightLeg, model.leftLeg}) {
+			if (!part.visible || part.skipDraw) {
+				continue;
+			}
+			part.visit(pose, (at, path, index, cube) -> {
+				for (ModelPart.Polygon polygon : cube.polygons) {
+					for (ModelPart.Vertex v : polygon.vertices) {
+						Vector3f p = at.pose().transformPosition(v.pos.x() / 16f, v.pos.y() / 16f, v.pos.z() / 16f, new Vector3f());
+						min.min(p);
+						max.max(p);
+					}
+				}
+			});
 		}
 	}
 }

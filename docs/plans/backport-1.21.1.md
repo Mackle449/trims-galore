@@ -205,6 +205,10 @@ All shading and timing code is untouched.
 - `ScaledGuiItems` shrinks to a pose scale: items draw at screen resolution here. Voided's atlas special case goes too.
 - GUI layering is by depth (items at z 150): push popups forward. **Match**: same layout; check framing by eye.
 
+- **Trim item id** (B8): Iris gives a worn trim its own item id inside `renderTrim`, which our wrap skips, so under a
+  pack our trims kept the armor's id and were shaded as it (diamond gloss, pale side faces; the "paler glow by day").
+  `IrisCompat.asTrim` sets the unmapped id (-1), which is what 26.3's trims get.
+
 ## 4. Content that doesn't exist on 1.21.1
 
 | Missing | Where we use it | Do |
@@ -244,6 +248,21 @@ predate #215 (gem recipes still in them), so their Mortar tab has 11 pages where
 EMI bakes its item list into vanilla's render types, which drops the dust icon: an item color provider (Fabric) and a
 wrapped dust model (NeoForge) keep the dust unbatched (not a mixin: EMI warns about mixins into it). Checked in game:
 LambDynamicLights lights the ground around a glow-trimmed stand (NeoForge).
+
+### Armor and content mods (B8, `-Pcompat`, both loaders; shots `docs/images/port-b8/armor-mods.jpg`)
+
+| Mod | Loaders | Result |
+|---|---|---|
+| More Armor Trims | both | works: its patterns take our dust, worn and as icons. Its patterns fill the journal's 27 knowledge squares, whose third row touches the line under it (same layout code as 26.3) |
+| Armor Trim Item Fix | both | works: our dust trim stays on the icons |
+| Trims Expanded | both | works: its materials blend into our dust |
+| Immersive Armors | both | its renderer draws no worn trim, vanilla's or ours; our icons show a trim layer where vanilla's show none |
+| Animal Armor Trims | both | **gap**: horse armor shows vanilla trims, not our dust (our hook is the humanoid armor layer). No 26.3 build, so not parity work |
+| Elytra Trims | both | works on Fabric (elytra icon trim). **NeoForge: crashes together with the Show Me Your Skin! port** (it looks up the Fabric mod's `nl.enjarai...ModConfig`; no frame of ours in the trace). Either alone loads |
+| Show Me Your Skin! | both | loads; hiding armor was not exercised |
+| ETF + EMF, ImmediatelyFast, Entity Culling, ModernFix, GeckoLib, FerriteCore | both | load, scene unchanged |
+| Glowing Trims Mod, CIT Resewn | Fabric | load, scene unchanged (not tried under a shader pack) |
+| Trimica, Trim Patcher, Too Many Trims | - | no 1.21.1 build on Modrinth |
 
 ## 7. Tests
 
