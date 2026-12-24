@@ -8,7 +8,9 @@
 		"PlayerDataStorageMixin",
 		"GrindstoneResultSlotMixin",
 		"SmithingTrimRecipeMixin",
-		"LegacyGemDustStackMixin"
+		"LegacyGemDustStackMixin",
+		"BlockEntitySchemaMixin",
+		"GameRuleRegistryFixMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

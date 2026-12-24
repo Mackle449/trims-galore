@@ -77,6 +77,22 @@ class SaveCarryOverTest {
 	}
 
 	@Test
+	void neoForge1211BareValuesLoadOnBothLoaders() {
+		// 1.21.1 NeoForge kept the bare value (as Fabric does) under its own key
+		CompoundTag bare = new CompoundTag();
+		bare.put(NEOFORGE.key(), attachments(FABRIC, journal(), knowledge()));
+
+		CompoundTag neo = bare.copy();
+		SaveCarryOver.migrate(neo, NEOFORGE);
+		assertEquals(attachments(NEOFORGE, journal(), knowledge()), neo.get(NEOFORGE.key()));
+
+		CompoundTag fabric = bare.copy();
+		SaveCarryOver.migrate(fabric, FABRIC);
+		assertEquals(attachments(FABRIC, journal(), knowledge()), fabric.get(FABRIC.key()));
+		assertFalse(fabric.contains(NEOFORGE.key()));
+	}
+
+	@Test
 	void neitherLayoutChangesNothing() {
 		CompoundTag tag = new CompoundTag();
 		tag.putInt("XpLevel", 4);

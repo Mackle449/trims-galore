@@ -30,7 +30,8 @@
 			"io.github.mackle449.trimsgalore.gametest.DynamicLightGameTests",
 			"io.github.mackle449.trimsgalore.gametest.SaveCarryOverGameTests",
 			"io.github.mackle449.trimsgalore.gametest.DustAnyPatternGameTests",
-			"io.github.mackle449.trimsgalore.gametest.ModdedPigmentGameTests"
+			"io.github.mackle449.trimsgalore.gametest.ModdedPigmentGameTests",
+			"io.github.mackle449.trimsgalore.gametest.OldSaveGameTests"
 		],
 		"fabric-client-gametest": [
 			"io.github.mackle449.trimsgalore.gametest.ClientGameTestSuite::TRIM_PIXEL_IDENTITY",
