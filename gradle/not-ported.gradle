@@ -22,12 +22,9 @@ ext.notPorted = [
 	client + 'render/voided/VoidedStarTargets.java',
 	client + 'render/voided/LeasePool.java',
 	client + 'render/voided/TrimTexelMesh.java',
-	// B7: compat
-	'**/compat/**',
 ]
 // The JUnit of the code above (same slices).
 ext.notPortedTests = [
-	client + 'compat/**', // B7
 	client + 'render/echoing/EchoBloom*Test.java', // B5 (EchoBloomsTest also covers EchoingSounds)
 	client + 'render/ShaderGlow*Test.java', // B5
 	client + 'render/voided/TrimTexelMeshTest.java', // B6

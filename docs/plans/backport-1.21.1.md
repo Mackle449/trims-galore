@@ -238,6 +238,13 @@ owner but no descriptor, so patch a local copy of the jar (`fixiris.py`, kept wi
 nested jars (antlr4-runtime, glsl-transformer, jcpp): add them as `runtimeOnly`. NeoForge: put both jars in `run/mods`; on
 the classpath Sodium's nested jar is not unpacked. Players are not affected.
 
+**B7 (done).** EMI's plugin is `client/compat/emi` (Fabric `emi` entrypoint, `@EmiEntrypoint` on NeoForge). EMI copies JEI's
+info pages, so the JEI plugin adds none when EMI is installed. The committed 26.3 REI shots in `docs/images/viewer-pages`
+predate #215 (gem recipes still in them), so their Mortar tab has 11 pages where 1.21.1 has 6. Shots in `docs/images/port-b7/`.
+EMI bakes its item list into vanilla's render types, which drops the dust icon: an item color provider (Fabric) and a
+wrapped dust model (NeoForge) keep the dust unbatched (not a mixin: EMI warns about mixins into it). Checked in game:
+LambDynamicLights lights the ground around a glow-trimmed stand (NeoForge).
+
 ## 7. Tests
 
 | Suite | Carries over | How it runs |

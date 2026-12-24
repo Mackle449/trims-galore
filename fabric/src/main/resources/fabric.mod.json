@@ -32,6 +32,9 @@
 		"rei_common": [
 			"io.github.mackle449.trimsgalore.client.compat.rei.TrimsGaloreReiCommonPlugin"
 		],
+		"emi": [
+			"io.github.mackle449.trimsgalore.client.compat.emi.TrimsGaloreEmiPlugin"
+		],
 		"rei_client": [
 			"io.github.mackle449.trimsgalore.client.compat.rei.TrimsGaloreReiPlugin"
 		]

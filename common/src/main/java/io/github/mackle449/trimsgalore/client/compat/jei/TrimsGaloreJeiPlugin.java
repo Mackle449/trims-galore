@@ -7,6 +7,7 @@ import io.github.mackle449.trimsgalore.client.compat.viewer.ViewerRecipes;
 import io.github.mackle449.trimsgalore.client.compat.viewer.ViewerRecipes.Category;
 import io.github.mackle449.trimsgalore.client.compat.viewer.ViewerRecipes.Shown;
 import io.github.mackle449.trimsgalore.item.TrimsGaloreItems;
+import io.github.mackle449.trimsgalore.platform.Services;
 import io.github.mackle449.trimsgalore.trim.TrimsGaloreComponents;
 import java.util.EnumMap;
 import java.util.List;
@@ -17,7 +18,9 @@ import mezz.jei.api.JeiPlugin;
 import mezz.jei.api.constants.RecipeTypes;
 import mezz.jei.api.constants.VanillaTypes;
 import mezz.jei.api.recipe.RecipeIngredientRole;
-import mezz.jei.api.recipe.types.IRecipeType;
+import mezz.jei.api.recipe.RecipeType;
+import mezz.jei.api.ingredients.subtypes.ISubtypeInterpreter;
+import mezz.jei.api.ingredients.subtypes.UidContext;
 import mezz.jei.api.registration.IExtraIngredientRegistration;
 import mezz.jei.api.registration.IRecipeCatalystRegistration;
 import mezz.jei.api.registration.IRecipeCategoryRegistration;
@@ -27,7 +30,7 @@ import mezz.jei.api.runtime.IJeiRuntime;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -38,11 +41,11 @@ import net.minecraft.world.item.Items;
  */
 @JeiPlugin
 public final class TrimsGaloreJeiPlugin implements IModPlugin {
-	private static final Map<Category, IRecipeType<Shown>> TYPES = new EnumMap<>(Category.class);
+	private static final Map<Category, RecipeType<Shown>> TYPES = new EnumMap<>(Category.class);
 
 	static {
 		for (Category category : Category.values()) {
-			TYPES.put(category, IRecipeType.create(TrimsGalore.MOD_ID, category.path(), Shown.class));
+			TYPES.put(category, RecipeType.create(TrimsGalore.MOD_ID, category.path(), Shown.class));
 		}
 	}
 
@@ -50,13 +53,23 @@ public final class TrimsGaloreJeiPlugin implements IModPlugin {
 	private List<Shown> mortarRecipes = List.of();
 
 	@Override
-	public Identifier getPluginUid() {
+	public ResourceLocation getPluginUid() {
 		return TrimsGalore.id("jei");
 	}
 
 	@Override
 	public void registerItemSubtypes(ISubtypeRegistration registration) {
-		registration.registerSubtypeInterpreter(TrimsGaloreItems.TRIMMING_DUST.get(), (stack, context) -> DustKind.of(stack));
+		registration.registerSubtypeInterpreter(TrimsGaloreItems.TRIMMING_DUST.get(), new ISubtypeInterpreter<ItemStack>() {
+			@Override
+			public Object getSubtypeData(ItemStack stack, UidContext context) {
+				return DustKind.of(stack);
+			}
+
+			@Override
+			public String getLegacyStringSubtypeInfo(ItemStack stack, UidContext context) {
+				return DustKind.of(stack);
+			}
+		});
 	}
 
 	@Override
@@ -74,13 +87,14 @@ public final class TrimsGaloreJeiPlugin implements IModPlugin {
 
 	@Override
 	public void registerRecipeCatalysts(IRecipeCatalystRegistration registration) {
-		TYPES.forEach((category, type) -> registration.addCraftingStation(type, category.station()));
+		TYPES.forEach((category, type) -> registration.addRecipeCatalysts(type, category.station()));
 	}
 
 	@Override
 	public void registerRecipes(IRecipeRegistration registration) {
-		for (String item : ViewerRecipes.INFO_ITEMS) {
-			registration.addItemStackInfo(ViewerRecipes.infoStacks(BuiltInRegistries.ITEM.getValue(TrimsGalore.id(item))),
+		// EMI copies JEI's info pages, which would double the ones our EMI plugin adds.
+		for (String item : Services.PLATFORM.isModLoaded("emi") ? List.<String>of() : ViewerRecipes.INFO_ITEMS) {
+			registration.addItemStackInfo(ViewerRecipes.infoStacks(BuiltInRegistries.ITEM.get(TrimsGalore.id(item))),
 				Component.translatable("jei.trimsgalore.info." + item));
 		}
 		var recipes = ViewerRecipes.recipes(RandomSource.create());
@@ -94,11 +108,11 @@ public final class TrimsGaloreJeiPlugin implements IModPlugin {
 		if (System.getProperty("trimsgalore.sceneShots") == null) {
 			return;
 		}
-		for (IRecipeType<?> type : Stream.concat(TYPES.values().stream(), Stream.of(RecipeTypes.INFORMATION)).toList()) {
+		for (RecipeType<?> type : Stream.concat(TYPES.values().stream(), Stream.of(RecipeTypes.INFORMATION)).toList()) {
 			DevSceneCapture.EXTRA_SHOTS.put("jei_" + type.getUid().getPath() + ".png",
 				mc -> runtime.getRecipesGui().showTypes(List.of(type)));
 		}
-		IRecipeType<Shown> mortar = TYPES.get(Category.MORTAR);
+		RecipeType<Shown> mortar = TYPES.get(Category.MORTAR);
 		// JEI's pages don't turn on a screen scroll, so each shot shows its own page's worth.
 		for (int from = 0; from < mortarRecipes.size(); from += 5) {
 			List<Shown> page = mortarRecipes.subList(from, Math.min(from + 5, mortarRecipes.size()));
@@ -116,7 +130,7 @@ public final class TrimsGaloreJeiPlugin implements IModPlugin {
 		var gem = runtime.getJeiHelpers().getFocusFactory()
 			.createFocus(RecipeIngredientRole.INPUT, VanillaTypes.ITEM_STACK, new ItemStack(TrimsGaloreItems.STYLISH_GEM.get()));
 		DevSceneCapture.EXTRA_SHOTS.put("jei_gem.png", mc -> {
-			mc.gui.setScreen(new InventoryScreen(mc.player));
+			mc.setScreen(new InventoryScreen(mc.player));
 			runtime.getRecipesGui().show(List.of(gem));
 		});
 		ViewerRecipes.exampleDusts(RandomSource.create()).stream().filter(stack -> stack.has(TrimsGaloreComponents.TUNED.get()))
@@ -124,7 +138,7 @@ public final class TrimsGaloreJeiPlugin implements IModPlugin {
 				.show(List.of(runtime.getJeiHelpers().getFocusFactory()
 					.createFocus(RecipeIngredientRole.OUTPUT, VanillaTypes.ITEM_STACK, tuned)))));
 		DevSceneCapture.EXTRA_SHOTS.put("jei_list.png", mc -> {
-			mc.gui.setScreen(new InventoryScreen(mc.player));
+			mc.setScreen(new InventoryScreen(mc.player));
 			runtime.getIngredientFilter().setFilterText("@trimsgalore");
 		});
 	}
