@@ -7,12 +7,14 @@ import io.github.mackle449.trimsgalore.knowledge.Knowledge;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.advancements.Advancement;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.functions.CommandFunction;
 import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.RegistryOps;
@@ -157,6 +159,55 @@ public class PlaytestPacksGameTests {
 		}
 		helper.assertTrue(level.getBlockState(origin.offset(0, -1, 10)).is(Blocks.SMOOTH_BASALT), "floor missing");
 		helper.assertTrue(level.getBlockState(origin.offset(0, 6, 10)).isAir(), "roof or clutter above the lab");
+	}
+
+	/** The check world's pack is generated (playtest/checks) into the running loader's build/checks-pack. */
+	private static Path checkFunctions() {
+		Path dir = Path.of("").toAbsolutePath();
+		while (dir != null && !Files.isDirectory(dir.resolve("checks-pack"))) {
+			dir = dir.getParent();
+		}
+		if (dir == null) {
+			throw new IllegalStateException("build/checks-pack not found: the checksPack task writes it");
+		}
+		return dir.resolve("checks-pack/trims_galore_checks/data/checks/function");
+	}
+
+	/** Runs one of the check pack's functions where {@code player} stands, so its {@code @p} is that player. */
+	static void runCheck(GameTestHelper helper, String name, ServerPlayer player) throws IOException {
+		MinecraftServer server = helper.getLevel().getServer();
+		var source = server.createCommandSourceStack().withLevel(helper.getLevel()).withPosition(player.position());
+		var function = CommandFunction.fromLines(Identifier.fromNamespaceAndPath("checks", name), server.getFunctions().getDispatcher(),
+			source, Files.readAllLines(checkFunctions().resolve(name + ".mcfunction")));
+		server.getFunctions().execute(function, source);
+	}
+
+	@GameTest
+	public void checkWorldFunctionsAllParse(GameTestHelper helper) throws IOException {
+		Path functions = checkFunctions();
+		var dispatcher = helper.getLevel().getServer().getFunctions().getDispatcher();
+		var source = source(helper, helper.absolutePos(BlockPos.ZERO));
+		CompoundTag macroArguments = new CompoundTag();
+		macroArguments.putString("list", "");
+		macroArguments.putString("next", "");
+		List<String> broken = new ArrayList<>();
+		List<Path> files;
+		try (var walk = Files.walk(functions)) {
+			files = walk.filter(Files::isRegularFile).toList();
+		}
+		for (Path file : files) {
+			String name = functions.relativize(file).toString().replace('\\', '/').replace(".mcfunction", "");
+			try {
+				// Instantiating also parses the macro lines.
+				CommandFunction.fromLines(Identifier.fromNamespaceAndPath("checks", name), dispatcher, source, Files.readAllLines(file))
+					.instantiate(macroArguments, dispatcher);
+			} catch (Exception e) {
+				broken.add(name + ": " + e.getMessage());
+			}
+		}
+		helper.assertTrue(files.size() > 100, "only " + files.size() + " check functions");
+		helper.assertTrue(broken.isEmpty(), broken.size() + " functions do not parse: " + broken.stream().limit(3).toList());
+		helper.succeed();
 	}
 
 	@GameTest

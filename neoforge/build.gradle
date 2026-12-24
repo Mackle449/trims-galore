@@ -64,12 +64,19 @@ neoForge {
 			server()
 			programArgument '--nogui'
 		}
+		// The check world's headless server (playtest/checks/checks.gradle).
+		checksWorld {
+			server()
+			gameDirectory = layout.buildDirectory.dir('checks-world/run')
+			programArgument '--nogui'
+		}
 		gameTestServer {
 			type = "gameTestServer"
 			systemProperty 'neoforge.enabledGameTestNamespaces', 'trimsgalore'
 		}
 		configureEach {
-			sourceSet = sourceSets.gametest
+			// The check world runs our mod alone; every other run also gets the smoke tests.
+			sourceSet = name == 'checksWorld' ? sourceSets.main : sourceSets.gametest
 		}
 	}
 }
@@ -236,3 +243,5 @@ jar {
 		rename { "${it}_$projectName"}
 	}
 }
+
+apply from: rootProject.file('playtest/checks/checks.gradle')

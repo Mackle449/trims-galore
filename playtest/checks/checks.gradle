@@ -1,0 +1,106 @@
+// The check world (generate.groovy). Applied by each loader's build.gradle:
+//   checksPack                  writes the datapack for this version into build/checks-pack/ (GameTests parse it)
+//   checksWorld                 boots a headless server, builds the world, zips it into build/checks-world/
+//   runChecksWorld -PchecksConsole   boots the built world again with your own stdin as its console, to test it
+def repo = rootProject.projectDir
+def mc = minecraft_version
+def packDir = layout.buildDirectory.dir('checks-pack').get().asFile
+def runDir = layout.buildDirectory.dir('checks-world/run').get().asFile
+def worldName = "Trims Galore checks ${mc}"
+def worldDir = new File(runDir, worldName)
+def zip = layout.buildDirectory.file("checks-world/trims-galore-checks-${mc}.zip").get().asFile
+def own = providers.gradleProperty('checksConsole').present
+
+tasks.register('checksPack') {
+	def script = new File(repo, 'playtest/checks/generate.groovy')
+	inputs.file(script)
+	inputs.dir(new File(repo, 'common/src/main/resources/data/trimsgalore/trimsgalore/trim_style'))
+	inputs.property('mc', mc)
+	outputs.dir(packDir)
+	doLast {
+		new GroovyShell(new Binding(root: repo, out: packDir, mc: mc)).evaluate(script)
+	}
+}
+
+tasks.matching { it.name in ['runGameTest', 'runGameTestServer'] }.configureEach {
+	dependsOn 'checksPack'
+}
+
+tasks.matching { it.name == 'runChecksWorld' }.configureEach {
+	dependsOn 'checksPack'
+	timeout = java.time.Duration.ofMinutes(10)
+	if (own) {
+		standardInput = System.in
+	}
+	doFirst {
+		if (!own) {
+			runDir.deleteDir()
+			def datapacks = new File(worldDir, 'datapacks')
+			// The check pack, plus the two playtest packs whose rooms it reuses.
+			[new File(packDir, 'trims_galore_checks'), new File(repo, 'playtest/datapacks/trims_galore_workshop'),
+				new File(repo, 'playtest/datapacks/trims_galore_shader_lab')].each { pack ->
+				pack.eachFileRecurse(groovy.io.FileType.FILES) { from ->
+					def to = new File(datapacks, "${pack.name}/${pack.toPath().relativize(from.toPath())}")
+					to.parentFile.mkdirs()
+					to.bytes = from.bytes
+				}
+			}
+			new File(runDir, 'eula.txt').text = 'eula=true\n'
+			new File(runDir, 'server.properties').text = ["level-name=${worldName}", 'level-type=minecraft\\:flat', 'generate-structures=false', 'gamemode=creative',
+				'difficulty=easy', 'spawn-protection=0', 'enable-command-block=true', 'online-mode=false', 'server-port=0',
+				'view-distance=8', 'simulation-distance=6', 'level-seed=0'].join('\n') + '\n'
+			// The server cannot load far chunks in its first tick, and `stop` must wait for the build: type both at the
+			// console when the log says it is time.
+			def console = new PipedInputStream()
+			def keyboard = new PipedOutputStream(console)
+			def log = new File(runDir, 'logs/latest.log')
+			Thread.startDaemon {
+				def typeAfter = { String marker, String line ->
+					while (!(log.exists() && log.getText('UTF-8').contains(marker))) Thread.sleep(500)
+					Thread.sleep(2000)
+					keyboard.write((line + '\n').bytes)
+					keyboard.flush()
+				}
+				typeAfter('Done (', 'function checks:build')
+				typeAfter('Running function checks:build', 'stop')
+				keyboard.close()
+			}
+			standardInput = console
+		}
+	}
+}
+
+tasks.register('checksWorld') {
+	group = 'distribution'
+	description = 'Builds the ready-made check world with a headless server and zips it.'
+	dependsOn 'runChecksWorld'
+	doLast {
+		def log = new File(runDir, 'logs/latest.log').getText('UTF-8')
+		if (!log.contains('Checks world built.')) {
+			throw new GradleException("checksWorld: the build function did not finish (see ${runDir}/logs/latest.log)")
+		}
+		// A server makes worlds with cheats off, and the check world needs /function: turn them on in level.dat.
+		def levelDat = new File(worldDir, 'level.dat')
+		def bytes = new java.util.zip.GZIPInputStream(new ByteArrayInputStream(levelDat.bytes)).bytes
+		def tag = 'allowCommands'.bytes
+		int at = (0..<(bytes.length - tag.length)).find { i -> (0..<tag.length).every { bytes[i + it] == tag[it] } } ?: -1
+		if (at < 0) {
+			throw new GradleException('checksWorld: no allowCommands tag in level.dat')
+		}
+		bytes[at + tag.length] = 1
+		def packed = new ByteArrayOutputStream()
+		new java.util.zip.GZIPOutputStream(packed).withCloseable { it.write(bytes) }
+		levelDat.bytes = packed.toByteArray()
+		new java.util.zip.ZipOutputStream(zip.newOutputStream()).withCloseable { out ->
+			worldDir.eachFileRecurse(groovy.io.FileType.FILES) { file ->
+				if (!(file.name in ['session.lock', 'level.dat_old'])) {
+					def path = worldDir.toPath().relativize(file.toPath()).toString().replace('\\', '/')
+					out.putNextEntry(new java.util.zip.ZipEntry("${worldName}/${path}"))
+					out.write(file.bytes)
+					out.closeEntry()
+				}
+			}
+		}
+		println "checksWorld: ${zip}"
+	}
+}

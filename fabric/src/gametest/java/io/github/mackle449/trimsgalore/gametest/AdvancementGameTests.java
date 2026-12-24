@@ -14,6 +14,7 @@ import io.github.mackle449.trimsgalore.mortar.Mortars;
 import io.github.mackle449.trimsgalore.trim.DustComposition;
 import io.github.mackle449.trimsgalore.trim.TrimStyle;
 import io.github.mackle449.trimsgalore.trim.TrimsGaloreComponents;
+import java.io.IOException;
 import java.util.Optional;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.advancements.AdvancementHolder;
@@ -121,6 +122,29 @@ public class AdvancementGameTests {
 
 	private static ItemStack gem() {
 		return new ItemStack(TrimsGaloreItems.STYLISH_GEM.get());
+	}
+
+	/** Each gem check's blue button hands out what the mortar needs, and takes the advancement back for a second try. */
+	@GameTest
+	public void checkWorldGemButtonsSupplyTheirAdvancement(GameTestHelper helper) throws IOException {
+		ServerPlayer player = player(helper, 18);
+		BlockPos at = helper.absolutePos(POS);
+		player.teleportTo(at.getX() + 0.5, at.getY() + 1, at.getZ() + 0.5);
+		for (String style : STYLES) {
+			player.getInventory().clearContent();
+			PlaytestPacksGameTests.runCheck(helper, "setup/gem_" + style, player);
+			ItemStack[] given = player.getInventory().getNonEquipmentItems().stream().filter(s -> !s.isEmpty()).toArray(ItemStack[]::new);
+			helper.assertTrue(given.length == 2, style + ": the button gave " + given.length + " stacks");
+			grind(helper, player, given);
+			helper.assertTrue(done(helper, player, "gem_" + style), "no advancement gem_" + style);
+			PlaytestPacksGameTests.runCheck(helper, "setup/gem_" + style, player);
+			helper.assertTrue(!done(helper, player, "gem_" + style), "gem_" + style + " not revoked");
+		}
+		// The shader lab's armor-anchor button: the setting must survive onto the worn piece.
+		PlaytestPacksGameTests.runCheck(helper, "setup/shader_anchor", player);
+		var trim = player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST).get(TrimsGaloreComponents.TRIM.get());
+		helper.assertTrue(trim != null && trim.styleParams().map(p -> p.values().toString().contains("armor")).orElse(false), "anchor: " + trim);
+		helper.succeed();
 	}
 
 	@GameTest
