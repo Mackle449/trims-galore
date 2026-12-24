@@ -1262,7 +1262,12 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 			case String s when s.equals("snap") -> drawButton(g, x, y, 60, SNAP_H,
 				Component.translatable(snapOn ? "screen.trimsgalore.tuner.snap_on" : "screen.trimsgalore.tuner.snap_off"), true,
 				hover && mouseX < x + 60);
-			case String s when s.equals("timeline") -> drawTimeline(g, x, y);
+			case String s when s.equals("timeline") -> {
+				drawTimeline(g, x, y);
+				if (hover && dragTarget < 0 && !picker.isOpen() && !viewer.inPanel(mouseX, mouseY)) {
+					timelineTooltip(mouseX - x, mouseY - y);
+				}
+			}
 			case String s when s.equals("stops") -> {
 				g.drawString(font, Component.translatable("screen.trimsgalore.tuner.stop_shade"), x, y + 3, TEXT, false);
 				List<Value.Pair> stops = pairs("stops");
@@ -1455,6 +1460,19 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 		sorted.sort(Comparator.comparingDouble(p -> p[0]));
 		values().put(param, new Value.Pairs(sorted.stream()
 			.map(p -> p.length > 3 ? new Value.Pair(p[0], p[1], p[2], p[3]) : new Value.Pair(p[0], p[1])).toList()));
+	}
+
+	/** Over a color stop or a curve point: how to remove it (what {@link #timelineClick}'s double click does there). */
+	private void timelineTooltip(double x, double y) {
+		int xw = TL_W - 2 * TL_X0;
+		List<double[]> curve = curvePoints();
+		if (y < TL_STRIP) {
+			if (hitStop(stopPoints(), x, xw) >= 0) {
+				tooltip(List.of(Component.translatable("screen.trimsgalore.tuner.stop.tooltip")));
+			}
+		} else if (curve.size() > 1 && hitPoint(curve, x, y, xw) >= 0) {
+			tooltip(List.of(Component.translatable("screen.trimsgalore.tuner.point.tooltip")));
+		}
 	}
 
 	private void drawTimeline(GuiGraphics g, int x, int y) {
