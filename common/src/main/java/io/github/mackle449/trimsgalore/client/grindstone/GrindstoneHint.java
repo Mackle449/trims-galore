@@ -19,18 +19,18 @@ import net.minecraft.world.item.ItemStack;
  * Warns on the grindstone screen what grinding a lone trimmed piece costs. An enchanted piece: only that its
  * enchantments are removed (that grind keeps the trim). Otherwise: the shards it gives (the server's
  * {@link ShardRules}, synced on join and reload) and a lost custom design. Drawn after the screen extracts its render
- * state (no mixin); the lines sit in the free area right of the input slots, above the inventory. Looks only: no
+ * state (no mixin); the lines sit in the free area right of the stone, under the arrow. Looks only: no
  * packets, no state.
  */
 public final class GrindstoneHint {
 	private static final int DARK_GRAY = 0xFF404040;
 	private static final int RED = 0xFFA00000;
-	/** Vanilla's grindstone panel is 176x166; the free strip right of the inputs starts here (panel-relative). */
+	/** Vanilla's grindstone panel is 176x166; the free area right of the stone's leg, under the arrow, starts here (panel-relative). */
 	private static final int PANEL_W = 176;
 	private static final int PANEL_H = 166;
-	private static final int X = 62;
-	private static final int Y = 57;
-	private static final int WIDTH = 108;
+	private static final int X = 88;
+	private static final int Y = 54;
+	private static final int WIDTH = 80;
 
 	private GrindstoneHint() {
 	}
@@ -49,7 +49,7 @@ public final class GrindstoneHint {
 		if (!template.isEmpty()) {
 			int shards = ShardRules.synced().templateAmount(template);
 			if (shards > 0) {
-				lines.add(new Line(Component.translatable("screen.trimsgalore.grindstone.template_shards", shards), DARK_GRAY));
+				lines.add(shardsLine(shards));
 				lines.add(new Line(Component.translatable("screen.trimsgalore.grindstone.template_destroyed"), RED));
 				if (template.has(TrimsGaloreComponents.DESIGN.get())) {
 					lines.add(new Line(Component.translatable("screen.trimsgalore.grindstone.design_lost"), RED));
@@ -67,13 +67,17 @@ public final class GrindstoneHint {
 		}
 		int shards = ShardRules.synced().amount(piece);
 		if (shards > 0) {
-			lines.add(new Line(Component.translatable("screen.trimsgalore.grindstone.shards", shards), DARK_GRAY));
+			lines.add(shardsLine(shards));
 		}
 		TrimsGaloreTrim ours = piece.get(TrimsGaloreComponents.TRIM.get());
 		if (ours != null && ours.pattern() instanceof PatternSource.Design) {
 			lines.add(new Line(Component.translatable("screen.trimsgalore.grindstone.design_lost"), RED));
 		}
 		return lines;
+	}
+
+	private static Line shardsLine(int shards) {
+		return new Line(Component.translatable(shards == 1 ? "screen.trimsgalore.grindstone.shard" : "screen.trimsgalore.grindstone.shards", shards), DARK_GRAY);
 	}
 
 	public static void register() {
@@ -85,9 +89,10 @@ public final class GrindstoneHint {
 					int left = (s.width - PANEL_W) / 2 + X;
 					int top = (s.height - PANEL_H) / 2 + Y;
 					var font = Minecraft.getInstance().font;
+					// One scale for all lines, so a long translation never mixes text sizes.
+					float scale = Math.min(1f, WIDTH / (float) lines.stream().mapToInt(line -> font.width(line.text())).max().orElse(WIDTH));
 					for (int i = 0; i < lines.size(); i++) {
 						Line line = lines.get(i);
-						float scale = Math.min(1f, WIDTH / (float) font.width(line.text()));
 						g.pose().pushMatrix();
 						g.pose().translate(left, top + i * 9);
 						g.pose().scale(scale, scale);
