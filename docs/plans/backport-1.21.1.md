@@ -284,10 +284,20 @@ The list is `gradle/not-ported.gradle`. Each slice removes its own lines.
 
 | Slice | Excluded or switched off | Restore with it |
 |---|---|---|
-| B6b | `VoidedProjected`, `VoidedStarTargets`, `VoidedRoute`; `VoidedProjectedTest` | Voided under shader packs (the plain trim until then, GUIs included), `ClientEventHooks.onLevelExtractionEnd` |
 | B7 | `compat/**`; its JUnit | compat dependencies, repositories and `-P` flags |
 
 Client GameTests have no module on 1.21.1.
+
+After B6b (Voided under shader packs): shots in `docs/images/port-b6b/`. `onLevelExtractionEnd` is the start of
+`GameRenderer.render` (Fabric `GameRendererMixin`, NeoForge `RenderFrameEvent.Pre`). The three passes are render types
+over vanilla's shaders (`TrimOverlays.layered`); the two underlays are marked opaque for Iris's batching
+(`IrisCompat.asOpaque`), else a type built with the constructor counts as transparent. The offscreen stars are drawn at
+that hook with a second `ShaderInstance`; a look samples black until then, so no target is created mid-world. 1.21.1's
+end portal shader has no fog to patch out.
+
+Iris keeps the order of draws only inside a render group. Its hand pass has none, and an entity's one group turns two
+trimmed items into a cycle (base, layer, base), so an item layer could be painted over by its base. `IrisCompat.inOrder`
+gives each item's layers a group of their own (26.3 orders its item submits itself).
 
 After B6a (Voided without a shader pack): JUnit 504; GameTests unchanged; shots in `docs/images/port-b6a/`. Vanilla's
 end portal shader is read and patched at runtime (`VoidedPipeline`), rebuilt when the game reloads it. In a GUI preview

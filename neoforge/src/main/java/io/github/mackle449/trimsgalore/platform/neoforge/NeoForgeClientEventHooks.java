@@ -13,6 +13,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.RenderFrameEvent;
 import net.neoforged.neoforge.client.event.ScreenEvent;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.common.NeoForge;
@@ -69,5 +70,10 @@ public final class NeoForgeClientEventHooks implements ClientEventHooks {
 	@Override
 	public void afterScreenExtract(Screen screen, ScreenExtract callback) {
 		screenExtracts.computeIfAbsent(screen, s -> new ArrayList<>()).add(callback);
+	}
+
+	@Override
+	public void onLevelExtractionEnd(Runnable listener) {
+		NeoForge.EVENT_BUS.addListener((RenderFrameEvent.Pre event) -> listener.run());
 	}
 }

@@ -3,15 +3,10 @@
 // Left out for good: 26.3's LegacyGemDustStackMixin (no 1.21.1 release, so no old gem dust exists).
 def client = '**/trimsgalore/client/'
 ext.notPorted = [
-	// B6b: Voided under shader packs
-	client + 'render/voided/VoidedRoute.java',
-	client + 'render/voided/VoidedProjected.java',
-	client + 'render/voided/VoidedStarTargets.java',
 	// B7: compat
 	'**/compat/**',
 ]
 // The JUnit of the code above (same slices).
 ext.notPortedTests = [
 	client + 'compat/**', // B7
-	client + 'render/voided/VoidedProjectedTest.java', // B6b
 ]

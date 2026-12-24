@@ -17,6 +17,8 @@ import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.BiConsumer;
+import java.util.function.Consumer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.Model;
@@ -33,8 +35,9 @@ import org.joml.Vector3f;
  * in place of the trim layer. Worn armor walks the armor model's visible parts (already posed); item icons, held,
  * dropped and framed items and the dust icon draw the item slab mesh from the item renderer. Meshes are cached per base
  * texture (worn: per cube of the model too; cubes are stable within a baked model), bounded, and cleared on resource
- * reload; a drawn design's generated base is just another base texture. Under a shader pack nothing here draws (B6b):
- * the caller draws the ordinary trim. Render thread only.
+ * reload; a drawn design's generated base is just another base texture. Under a shader pack, world draws take the
+ * projected route instead ({@link VoidedRoute}); if that can't draw (or Iris's API can't be asked), the caller draws the
+ * ordinary trim. Render thread only.
  */
 public final class VoidedRenderer {
 	/** Base textures with cached meshes (vanilla patterns x 2 layers fit; designs come and go). */
@@ -78,7 +81,7 @@ public final class VoidedRenderer {
 
 	/** As {@link #colors(TrimPalette, StyleEffect.EndPortal)}; {@code uvAnchor}: the shader reads the mesh's UV for the stars. */
 	private static Optional<float[]> colors(TrimPalette palette, StyleEffect.EndPortal settings, boolean uvAnchor) {
-		if (IrisCompat.shaderPackInUse() || !VoidedPipeline.ensureCompiled()) {
+		if (IrisCompat.unreachable() || !VoidedPipeline.ensureCompiled()) {
 			return Optional.empty();
 		}
 		return VoidedPipeline.vanillaColors().map(vanilla -> COLORS.get(palette, vanilla, settings, uvAnchor));
@@ -88,6 +91,26 @@ public final class VoidedRenderer {
 		WORN_MESHES.clear();
 		ITEM_MESHES.clear();
 		COLORS.clear();
+		VoidedProjected.reload();
+	}
+
+	/**
+	 * Draws the shader pack route's stars for the looks drawn last frame ({@link VoidedStarTargets}); called before the
+	 * world is drawn, in which Iris would not run our shader.
+	 */
+	public static void drawPackStars() {
+		VoidedStarTargets.drawPending();
+	}
+
+	/** How a draw happening now reaches the screen; {@code gui} = a GUI draw. */
+	private static VoidedRoute route(boolean gui) {
+		IrisCompat.State iris = IrisCompat.state();
+		return VoidedRoute.choose(iris, gui, iris == IrisCompat.State.PACK && IrisCompat.renderingShadowPass());
+	}
+
+	/** False only under a shader pack when the world route can't draw: the trim then draws unstyled everywhere. */
+	private static boolean routable() {
+		return !IrisCompat.shaderPackInUse() || VoidedProjected.available();
 	}
 
 	private static Optional<TrimTexelMesh.Mask> mask(ResourceLocation baseTexture) {
@@ -118,30 +141,48 @@ public final class VoidedRenderer {
 		// A screen-anchored preview feeds the stars a virtual camera's screen coordinate through the anchor attribute.
 		boolean guiScreen = gui && !armorAnchor;
 		Optional<float[]> colors = colors(palette, settings, armorAnchor || guiScreen);
-		if (colors.isEmpty()) {
+		if (colors.isEmpty() || !routable()) {
 			return false;
 		}
 		Map<ModelPart.Cube, float[]> meshes = WORN_MESHES.getOrCreate(baseTexture, id -> new IdentityHashMap<>());
 		if (meshes.isEmpty() && mask(baseTexture).isEmpty()) {
 			return false;
 		}
+		// Asked once per piece, not per cube.
+		VoidedRoute route = route(gui);
+		if (route == VoidedRoute.NONE) {
+			return true;
+		}
+		boolean projected = route == VoidedRoute.PROJECTED;
 		// The preview's scale is the entity pose's, before any part.
 		GuiView view = gui ? GuiView.of(poseStack.last(), guiScreen) : null;
-		VertexConsumer consumer = buffers.getBuffer(VoidedPipeline.worn(colors.get(), gui));
-		ModelPart.Visitor visitor = (pose, path, index, cube) -> {
-			float[] mesh = meshes.computeIfAbsent(cube,
-				c -> mask(baseTexture).map(m -> TrimTexelMesh.build(faces(c), m, 0f)).orElse(new float[0]));
-			if (view == null) {
+		// The mesh of every visible cube, posed. 1.21.1's armor models have no root part: walk the parts renderToBuffer
+		// draws, a baby's scaled as it scales them.
+		Consumer<BiConsumer<PoseStack.Pose, float[]>> pieces = emitter -> {
+			ModelPart.Visitor visitor = (pose, path, index, cube) -> emitter.accept(pose, meshes.computeIfAbsent(cube,
+				c -> mask(baseTexture).map(m -> TrimTexelMesh.build(faces(c), m, 0f)).orElse(new float[0])));
+			walk(poseStack, visitor, humanoid.young, 0.75f, 1f, humanoid.head);
+			// The hat is one of a baby's body parts in vanilla.
+			walk(poseStack, visitor, humanoid.young, 0.5f, 1.5f, humanoid.body, humanoid.rightArm, humanoid.leftArm,
+				humanoid.rightLeg, humanoid.leftLeg, humanoid.hat);
+		};
+		if (projected) {
+			for (VoidedProjected.Underlay under : VoidedProjected.Underlay.values()) {
+				VertexConsumer consumer = buffers.getBuffer(VoidedProjected.underlayType(under, true));
+				pieces.accept((pose, mesh) -> VoidedProjected.emitUnderlay(pose, consumer, mesh, 1f / 16f));
+			}
+		}
+		VertexConsumer consumer = buffers.getBuffer(
+			projected ? VoidedProjected.colorType(colors.get(), true) : VoidedPipeline.worn(colors.get(), gui));
+		pieces.accept((pose, mesh) -> {
+			if (projected) {
+				VoidedProjected.emit(pose, consumer, mesh, 1f / 16f, 1f / 16f, colors.get());
+			} else if (view == null) {
 				emit(pose, consumer, mesh, 1f / 16f, armorAnchor ? 1f / 16f : 0f);
 			} else {
 				emitGui(pose, consumer, mesh, armorAnchor ? 1f / 16f : 0f, view);
 			}
-		};
-		// 1.21.1's armor models have no root part: walk the parts renderToBuffer draws, a baby's scaled as it scales them.
-		walk(poseStack, visitor, humanoid.young, 0.75f, 1f, humanoid.head);
-		// The hat is one of a baby's body parts in vanilla.
-		walk(poseStack, visitor, humanoid.young, 0.5f, 1.5f, humanoid.body, humanoid.rightArm, humanoid.leftArm,
-			humanoid.rightLeg, humanoid.leftLeg, humanoid.hat);
+		});
 		return true;
 	}
 
@@ -249,14 +290,27 @@ public final class VoidedRenderer {
 		// (ScaledGuiItems) and slots share one grain, as on 26.3.
 		boolean guiScreen = gui && !armorAnchor;
 		Optional<float[]> colors = colors(palette, settings, armorAnchor || guiScreen);
-		if (colors.isEmpty()) {
+		if (colors.isEmpty() || !routable()) {
 			return false;
 		}
 		float[] mesh = ITEM_MESHES.getOrCreate(baseTexture, id -> mask(id).map(m -> TrimTexelMesh.itemSlab(m, ITEM_Z_BACK, ITEM_Z_FRONT)).orElse(null));
 		if (mesh == null) {
 			return false;
 		}
-		VertexConsumer consumer = buffers.getBuffer(VoidedPipeline.item(colors.get(), gui || orthographic()));
+		boolean flat = gui || orthographic();
+		VoidedRoute route = route(flat);
+		if (route == VoidedRoute.NONE) {
+			return true;
+		}
+		if (route == VoidedRoute.PROJECTED) {
+			for (VoidedProjected.Underlay under : VoidedProjected.Underlay.values()) {
+				VoidedProjected.emitUnderlay(poseStack.last(), buffers.getBuffer(VoidedProjected.underlayType(under, false)), mesh, 1f);
+			}
+			VoidedProjected.emit(poseStack.last(), buffers.getBuffer(VoidedProjected.colorType(colors.get(), false)), mesh, 1f, 1f,
+				colors.get());
+			return true;
+		}
+		VertexConsumer consumer = buffers.getBuffer(VoidedPipeline.item(colors.get(), flat));
 		if (guiScreen) {
 			emitGuiItem(poseStack.last(), consumer, mesh);
 		} else {

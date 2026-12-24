@@ -147,7 +147,9 @@ public final class ItemTrimLayers {
 		if (texture.isEmpty()) {
 			return;
 		}
-		flush(buffers, ItemBlockRenderTypes.getRenderType(stack, true));
+		RenderType baseType = ItemBlockRenderTypes.getRenderType(stack, true);
+		flush(buffers, baseType);
+		Runnable end = IrisCompat.inOrder(buffers, baseType);
 		ItemTrimQuads.Variant variant = ItemTrimQuads.Variant.of(layer.get().look());
 		int lit = emissive(light, variant.lightEmission());
 		int color = variant.tinted() ? layer.get().look().color() : -1;
@@ -158,6 +160,7 @@ public final class ItemTrimLayers {
 		put(buffers.getBuffer(RenderType.entityTranslucentCull(texture.get())), pose,
 			quads(texture.get(), ItemTrimQuads.unitSprite(), model), color, lit, overlay);
 		layer.get().overlay().ifPresent(o -> drawOverlay(o, pose, buffers, light, overlay, model));
+		end.run();
 	}
 
 	/** The overlay over the layer just drawn, on the trim's own shape: its frames are mostly clear. */

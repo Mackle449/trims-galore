@@ -62,7 +62,7 @@ public final class TrimOverlays {
 	}
 
 	/** As above with its own vertex {@code format} and sorting (Voided's type over the end portal's). */
-	public static RenderType layered(String name, VertexFormat format, RenderType base, boolean sort, int strength, Runnable state) {
+	public static RenderType layered(String name, VertexFormat format, RenderType base, boolean sort, float strength, Runnable state) {
 		float scale = 1f - strength / 4096f;
 		return new RenderType(name, format, base.mode(), base.bufferSize(), false, sort, () -> {
 			base.setupRenderState();

@@ -117,9 +117,8 @@ class VoidedProjectedTest {
 		assertTrue(offscreen.contains("void trimsgalore_portal()"), offscreen);
 		assertTrue(offscreen.contains("fragColor = trimsgalore_packColor(fragColor.rgb);"), offscreen);
 		assertTrue(offscreen.contains("uniform sampler2D " + VoidedShaderPatch.PACK_LUT_SAMPLER + ";"));
-		// Fog off: the macro comes after fog.glsl's include (its definition stays intact) and before the call.
-		int macro = offscreen.indexOf("#define apply_fog(");
-		assertTrue(macro > offscreen.indexOf("#include <minecraft:fog.glsl>") && macro < offscreen.indexOf("fragColor = apply_fog("), offscreen);
+		// 1.21.1's end portal shader has no fog, so none is turned off; if it ever gains some, this pass must drop it.
+		assertTrue(!offscreen.contains("fog"), offscreen);
 		// Everything else is the patched shader: strip colors, scale, range, sky.
 		assertTrue(offscreen.contains("trimsgalore_layerColor(int(i))") && offscreen.contains("trimsgalore_scaled(texProj0)"));
 		assertTrue(VoidedShaderPatch.patchOffscreen("void f() {}").isEmpty());

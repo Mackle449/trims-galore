@@ -1,6 +1,8 @@
 package io.github.mackle449.trimsgalore.platform.fabric;
 
 import io.github.mackle449.trimsgalore.platform.ClientEventHooks;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
@@ -15,6 +17,18 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 
 public final class FabricClientEventHooks implements ClientEventHooks {
+	private static final List<Runnable> FRAME_STARTS = new ArrayList<>();
+
+	/** The start of a frame, from {@code GameRendererMixin}. */
+	public static void frameStart() {
+		FRAME_STARTS.forEach(Runnable::run);
+	}
+
+	@Override
+	public void onLevelExtractionEnd(Runnable listener) {
+		FRAME_STARTS.add(listener);
+	}
+
 	@Override
 	public void onClientStarted(Consumer<Minecraft> listener) {
 		ClientLifecycleEvents.CLIENT_STARTED.register(listener::accept);

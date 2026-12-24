@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.VertexFormat;
 import io.github.mackle449.trimsgalore.TrimsGalore;
 import io.github.mackle449.trimsgalore.client.render.PixelImage;
 import io.github.mackle449.trimsgalore.client.render.StyleRenderer;
@@ -30,8 +31,9 @@ import net.minecraft.server.packs.resources.ResourceManager;
  * Voided's shader without committing Mojang's: vanilla's {@code rendertype_end_portal} sources are read from the
  * client's resources, patched ({@link VoidedShaderPatch}) and built into our own {@link ShaderInstance}, whose resource
  * provider answers our three files and passes the rest on. No mixin and no loader event: a shader reload gives vanilla a
- * new end portal shader, which {@link #ensureCompiled} notices and rebuilds. Under a shader pack Voided draws unstyled
- * (B6b). Render thread only.
+ * new end portal shader, which {@link #ensureCompiled} notices and rebuilds. Under a shader pack this draws GUI icons and
+ * previews only; in the world {@link VoidedProjected} does ({@link VoidedRoute}), sampling stars that {@link #stars} drew
+ * offscreen with the same patched fragment ({@link VoidedStarTargets}). Render thread only.
  */
 public final class VoidedPipeline {
 	/** Vanilla's shader (vertex, fragment), read at runtime. */
@@ -45,6 +47,14 @@ public final class VoidedPipeline {
 		{"name":"ProjMat","type":"matrix4x4","count":16,"values":[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]},
 		{"name":"GameTime","type":"float","count":1,"values":[0]},
 		{"name":"EndPortalLayers","type":"int","count":1,"values":[15]}]}""".formatted(NAME, VoidedShaderPatch.COLORS_SAMPLER);
+
+	/** The offscreen star pass's shader name, and its JSON: sky, stars, color strip and the shader pack's inverse. */
+	private static final String STARS_NAME = "trimsgalore_voided_stars";
+	private static final String STARS_JSON = """
+		{"vertex":"%1$s","fragment":"%1$s","samplers":[{"name":"Sampler0"},{"name":"Sampler1"},{"name":"%2$s"},{"name":"%3$s"}],
+		"uniforms":[{"name":"GameTime","type":"float","count":1,"values":[0]},
+		{"name":"EndPortalLayers","type":"int","count":1,"values":[15]}]}"""
+		.formatted(STARS_NAME, VoidedShaderPatch.COLORS_SAMPLER, VoidedShaderPatch.PACK_LUT_SAMPLER);
 
 	/** Color strips kept before an idle one is reused... */
 	private static final int SOFT_COLOR_TEXTURES = 64;
@@ -66,6 +76,12 @@ public final class VoidedPipeline {
 	private static ShaderInstance builtFor;
 	/** Null until built, and while it can't be. */
 	private static ShaderInstance shader;
+	/** The patched fragment {@link #shader} was built from, and vanilla's resource its files come from. */
+	private static String fragment;
+	private static Resource vanillaFragment;
+	/** The offscreen star pass's shader, built on first shader pack use after each reload; null if that failed. */
+	private static ShaderInstance stars;
+	private static boolean starsBuilt;
 	private static float[] vanillaColors;
 	/** Strip ids by encoded colors; recycled, so render types stay bounded. */
 	private static final LeasePool<ColorsKey> STRIP_IDS = new LeasePool<>(SOFT_COLOR_TEXTURES, MAX_COLOR_TEXTURES, IDLE_TICKS);
@@ -118,6 +134,11 @@ public final class VoidedPipeline {
 				shader.close();
 			}
 			shader = build();
+			if (stars != null) {
+				stars.close();
+				stars = null;
+			}
+			starsBuilt = false;
 		}
 		return shader != null;
 	}
@@ -125,36 +146,67 @@ public final class VoidedPipeline {
 	private static ShaderInstance build() {
 		ResourceManager game = Minecraft.getInstance().getResourceManager();
 		try {
-			Resource vanillaFragment = game.getResourceOrThrow(ResourceLocation.withDefaultNamespace(VANILLA + ".fsh"));
-			String fragment = read(vanillaFragment);
-			Optional<String> patched = VoidedShaderPatch.patch(fragment);
+			vanillaFragment = game.getResourceOrThrow(ResourceLocation.withDefaultNamespace(VANILLA + ".fsh"));
+			String vanilla = read(vanillaFragment);
+			Optional<String> patched = VoidedShaderPatch.patch(vanilla);
 			Optional<String> vertex = VoidedShaderPatch.patchVertex(
 				read(game.getResourceOrThrow(ResourceLocation.withDefaultNamespace(VANILLA + ".vsh"))));
-			Optional<float[]> colors = VoidedShaderPatch.vanillaColors(fragment);
+			Optional<float[]> colors = VoidedShaderPatch.vanillaColors(vanilla);
 			if (patched.isEmpty() || vertex.isEmpty() || colors.isEmpty()) {
 				TrimsGalore.LOGGER.error("Voided: vanilla's end portal shader has an unexpected shape; Voided trims draw unstyled");
 				return null;
 			}
 			vanillaColors = colors.get();
-			Map<String, String> ours = Map.of(".json", JSON, ".vsh", vertex.get(), ".fsh", patched.get());
-			String prefix = "shaders/core/" + NAME;
-			ShaderInstance built = new ShaderInstance(id -> {
-				String text = id.getPath().startsWith(prefix) ? ours.get(id.getPath().substring(prefix.length())) : null;
-				// The program asks its resource for a pack, so ours come from vanilla's.
-				return text == null ? game.getResource(id) : Optional.of(new Resource(vanillaFragment.source(),
-					() -> new ByteArrayInputStream(text.getBytes(StandardCharsets.UTF_8))));
-			}, NAME, DefaultVertexFormat.POSITION_TEX);
-			// A link failure only warns in the constructor. 35714 = GL_LINK_STATUS.
-			if (GlStateManager.glGetProgrami(built.getId(), 35714) == 0) {
-				built.close();
-				TrimsGalore.LOGGER.error("Voided: the patched end portal shader failed to link; Voided trims draw unstyled");
-				return null;
-			}
-			return built;
+			fragment = patched.get();
+			return compile(NAME, JSON, vertex.get(), fragment, DefaultVertexFormat.POSITION_TEX);
 		} catch (IOException | RuntimeException e) {
 			TrimsGalore.LOGGER.error("Voided: cannot build the end portal shader; Voided trims draw unstyled", e);
 			return null;
 		}
+	}
+
+	/** Our shader {@code name} from these three sources; null (logged) if it doesn't link. */
+	private static ShaderInstance compile(String name, String json, String vertex, String patchedFragment, VertexFormat format)
+		throws IOException {
+		ResourceManager game = Minecraft.getInstance().getResourceManager();
+		Resource source = vanillaFragment;
+		Map<String, String> ours = Map.of(".json", json, ".vsh", vertex, ".fsh", patchedFragment);
+		String prefix = "shaders/core/" + name;
+		ShaderInstance built = new ShaderInstance(id -> {
+			String text = id.getPath().startsWith(prefix) ? ours.get(id.getPath().substring(prefix.length())) : null;
+			// The program asks its resource for a pack, so ours come from vanilla's.
+			return text == null ? game.getResource(id) : Optional.of(new Resource(source.source(),
+				() -> new ByteArrayInputStream(text.getBytes(StandardCharsets.UTF_8))));
+		}, name, format);
+		// A link failure only warns in the constructor. 35714 = GL_LINK_STATUS.
+		if (GlStateManager.glGetProgrami(built.getId(), 35714) == 0) {
+			built.close();
+			TrimsGalore.LOGGER.error("Voided: the patched end portal shader {} failed to link; Voided trims draw unstyled", name);
+			return null;
+		}
+		return built;
+	}
+
+	/** The offscreen star pass's shader ({@link VoidedStarTargets}); empty (logged once per reload) if it can't be built. */
+	static Optional<ShaderInstance> stars() {
+		if (!ensureCompiled()) {
+			return Optional.empty();
+		}
+		if (!starsBuilt) {
+			starsBuilt = true;
+			try {
+				Optional<String> offscreen = VoidedShaderPatch.patchOffscreen(fragment);
+				if (offscreen.isEmpty()) {
+					TrimsGalore.LOGGER.error("Voided: vanilla's end portal shader has an unexpected shape; Voided trims draw unstyled under shader packs");
+				} else {
+					stars = compile(STARS_NAME, STARS_JSON, VoidedShaderPatch.offscreenVertex(), offscreen.get(),
+						DefaultVertexFormat.POSITION);
+				}
+			} catch (IOException | RuntimeException e) {
+				TrimsGalore.LOGGER.error("Voided: cannot build the offscreen star shader; Voided trims draw unstyled under shader packs", e);
+			}
+		}
+		return Optional.ofNullable(stars);
 	}
 
 	private static String read(Resource resource) throws IOException {
@@ -186,6 +238,11 @@ public final class VoidedPipeline {
 				RenderSystem.setShader(() -> shader);
 				RenderSystem.setShaderTexture(2, key.colors());
 			}));
+	}
+
+	/** The color strip texture for {@code colors}, leased for this frame. */
+	static ResourceLocation strip(float[] colors) {
+		return colorTexture(colors);
 	}
 
 	private static ResourceLocation colorTexture(float[] colors) {
@@ -227,6 +284,7 @@ public final class VoidedPipeline {
 	/** End of a client tick: ages the color strips ({@link LeasePool}). */
 	public static void endTick() {
 		STRIP_IDS.tick();
+		VoidedProjected.endTick();
 	}
 
 	/**

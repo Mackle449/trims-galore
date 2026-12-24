@@ -36,4 +36,10 @@ public interface ClientEventHooks {
 
 	/** Runs {@code callback} after {@code screen} extracts, each time it does. */
 	void afterScreenExtract(Screen screen, ScreenExtract callback);
+
+	/**
+	 * Runs before the world is drawn, once per frame, with Iris not yet swapping shaders. 1.21.1 has no level extraction
+	 * (the 26.3 point this is named after): it is the start of {@code GameRenderer.render}.
+	 */
+	void onLevelExtractionEnd(Runnable listener);
 }

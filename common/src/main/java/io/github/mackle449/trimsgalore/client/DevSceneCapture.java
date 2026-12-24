@@ -374,6 +374,9 @@ public final class DevSceneCapture {
 	}
 
 	private void tick(Minecraft mc) {
+		// The window-active flag starts true and NeoForge's early window misses a focus loss: a background world would grab the mouse.
+		mc.setWindowActive(false);
+		mc.options.pauseOnLostFocus = false; // an inactive window must not stop at the pause menu
 		if (mc.player == null || mc.level == null) {
 			// The first screen once loading ends: the title, or on a first launch the accessibility onboarding.
 			if (!worldRequested && mc.screen != null && mc.getOverlay() == null) {
@@ -420,7 +423,6 @@ public final class DevSceneCapture {
 	}
 
 	private void buildScene(Minecraft mc) {
-		mc.options.pauseOnLostFocus = false; // a capture left unfocused must not stop at the pause menu
 		mc.options.fov().set(70);
 		mc.options.guiScale().set(2);
 		mc.resizeDisplay();

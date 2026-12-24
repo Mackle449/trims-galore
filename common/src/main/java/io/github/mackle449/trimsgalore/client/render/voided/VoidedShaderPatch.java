@@ -200,10 +200,9 @@ public final class VoidedShaderPatch {
 	private static final Pattern MAIN = Pattern.compile("void\\s+main\\s*\\(\\s*\\)");
 
 	/**
-	 * The offscreen star pass's fragment ({@link VoidedStarTargets}) from {@link #patch}'s output: no fog (a function-like
-	 * macro ahead of {@code main} makes {@code apply_fog} return its color; the pack fogs the drawn void itself), and
-	 * {@code main} wrapped so its color goes through the shader pack's inverse ({@link VoidedPackColor#glsl}). Empty
-	 * unless there is exactly one {@code main}.
+	 * The offscreen star pass's fragment ({@link VoidedStarTargets}) from {@link #patch}'s output: {@code main} wrapped so
+	 * its color goes through the shader pack's inverse ({@link VoidedPackColor#glsl}); 1.21.1's end portal has no fog to
+	 * turn off. Empty unless there is exactly one {@code main}.
 	 */
 	public static Optional<String> patchOffscreen(String patched) {
 		Matcher main = MAIN.matcher(patched);
@@ -216,37 +215,34 @@ public final class VoidedShaderPatch {
 		}
 		return Optional.of(patched.substring(0, start)
 			+ "uniform sampler2D " + PACK_LUT_SAMPLER + ";\n" + VoidedPackColor.glsl(PACK_LUT_SAMPLER)
-			+ "\n#define apply_fog(color, spherical, cylindrical, environmentalStart, environmentalEnd, renderStart, renderEnd, fogColor) (color)\n\n"
+			+ "\n"
 			+ "void trimsgalore_portal()" + patched.substring(end)
 			+ "\nvoid main() {\n    trimsgalore_portal();\n    fragColor = trimsgalore_packColor(fragColor.rgb);\n}\n");
 	}
 
 	/**
-	 * The offscreen star pass's vertex shader (ours, no vanilla source): one triangle over the target, star coordinate =
+	 * The offscreen star pass's vertex shader (ours, no vanilla source): a unit quad over the target, star coordinate =
 	 * the target's uv (0-1, what vanilla's {@code projection_from_position} gives at that screen point), or with the armor
 	 * anchor (strip texel 32, green) the anchored domain {@link VoidedProjection#ANCHOR_MIN} + uv *
-	 * {@link VoidedProjection#ANCHOR_SPAN}. No fog distances (the fragment ignores them).
+	 * {@link VoidedProjection#ANCHOR_SPAN}.
 	 */
 	public static String offscreenVertex() {
 		return """
-			#version 330
-			#extension GL_ARB_separate_shader_objects : require
+			#version 150
+
+			in vec3 Position;
 
 			uniform sampler2D %1$s;
 
-			layout(location = 0) out vec4 texProj0;
-			layout(location = 1) out float sphericalVertexDistance;
-			layout(location = 2) out float cylindricalVertexDistance;
+			out vec4 texProj0;
 
 			void main() {
-			    vec2 uv = vec2((gl_VertexIndex << 1) & 2, gl_VertexIndex & 2);
+			    vec2 uv = Position.xy;
 			    gl_Position = vec4(uv * 2.0 - 1.0, 0.0, 1.0);
 			    texProj0 = vec4(uv, 0.0, 1.0);
 			    if (texelFetch(%1$s, ivec2(%2$d, 0), 0).g > 0.5) {
 			        texProj0.xy = %3$s + uv * %4$s;
 			    }
-			    sphericalVertexDistance = 0.0;
-			    cylindricalVertexDistance = 0.0;
 			}
 			""".formatted(COLORS_SAMPLER, VoidedColors.TEXELS, glslFloat(VoidedProjection.ANCHOR_MIN), glslFloat(VoidedProjection.ANCHOR_SPAN));
 	}
