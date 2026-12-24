@@ -45,11 +45,16 @@ public final class ItemTrimQuads {
 	}
 
 	private final Map<ResourceLocation, Map<Key, List<BakedQuad>>> byTexture = new HashMap<>();
+	/** Overlay quads by texture id: they take the base trim's shape, whatever the frame. */
+	private final Map<ResourceLocation, List<BakedQuad>> overlays = new HashMap<>();
 	private final CustomTrimTextureCache cache;
 
 	public ItemTrimQuads(CustomTrimTextureCache cache) {
 		this.cache = cache;
-		cache.addReleaseListener(byTexture::remove);
+		cache.addReleaseListener(id -> {
+			byTexture.remove(id);
+			overlays.remove(id);
+		});
 	}
 
 	/**
@@ -60,6 +65,20 @@ public final class ItemTrimQuads {
 		TrimShape shape = cache.shape(textureId).orElseGet(() -> shapeOf(pixels.get()));
 		return byTexture.computeIfAbsent(textureId, id -> new HashMap<>(4))
 			.computeIfAbsent(new Key(shape, sprite), key -> bake(shape, sprite));
+	}
+
+	/**
+	 * Quads for a live overlay frame texture, shaped like the trim it covers ({@code geometry}: the base trim's alpha,
+	 * 0 = no quad), cached like trim quads until the cache releases the texture id.
+	 */
+	public List<BakedQuad> getOverlay(ResourceLocation textureId, CustomTrimTextureCache.AlphaMask geometry) {
+		return overlays.computeIfAbsent(textureId, id -> {
+			int[] argb = new int[geometry.alpha().length];
+			for (int i = 0; i < argb.length; i++) {
+				argb[i] = geometry.alpha()[i] << 24;
+			}
+			return bake(TrimShape.of(geometry.width(), geometry.height(), argb), unitSprite());
+		});
 	}
 
 	private static TrimShape shapeOf(NativeImage image) {

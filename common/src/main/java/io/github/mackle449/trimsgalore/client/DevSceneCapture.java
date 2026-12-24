@@ -3,12 +3,14 @@ package io.github.mackle449.trimsgalore.client;
 import com.mojang.blaze3d.platform.NativeImage;
 import io.github.mackle449.trimsgalore.TrimsGalore;
 import io.github.mackle449.trimsgalore.client.config.ConfigScreen;
+import io.github.mackle449.trimsgalore.client.render.IrisCompat;
 import io.github.mackle449.trimsgalore.client.tuner.DustTunerScreen;
 import io.github.mackle449.trimsgalore.command.DevSceneCommand;
 import io.github.mackle449.trimsgalore.platform.ClientServices;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -38,8 +40,13 @@ import net.minecraft.world.phys.Vec3;
  * the world {@code a3b-scene}, runs {@code /trimsgalore dev_scene}, saves {@code world.png}, {@code dusts.png},
  * {@code station.png}, the tuner's ({@code tuner.png}, {@code tuner_dust.png}, {@code tuner_load.png},
  * {@code tuner_advanced.png}, {@code tuner_3d.png}), {@code config.png} and {@code mortar.png} there from fixed poses,
- * then quits. The same on every loader and version, so their shots compare side by side. Not ported yet: shader pack
- * shots (B5); until B4b the station shot only shows that opening it does not crash.
+ * then quits. The same on every loader and version, so their shots compare side by side. Until B4b the station shot only
+ * shows that opening it does not crash.
+ *
+ * <p>When {@code trimsgalore.shaderpack} also names a zip (dev {@code -Pshaders}), the run first installs it into
+ * {@code shaderpacks/} and turns it on through Iris's API (by reflection; the check that it loaded writes
+ * {@code FAILED.txt} and quits if not), the scene adds {@code dev_scene shaders}' stands, and the tuner shots are
+ * followed by {@code night_world.png}, {@code night_extra.png} and {@code night_voided_close.png} at midnight.
  */
 public final class DevSceneCapture {
 	private static final String WORLD = "a3b-scene";
@@ -55,14 +62,21 @@ public final class DevSceneCapture {
 	public static final Map<String, Consumer<Minecraft>> EXTRA_SHOTS = new LinkedHashMap<>();
 
 	private final Path dir;
+	private final boolean shaders;
 	private final List<Step> steps = new ArrayList<>();
+	private String failure;
 	private boolean worldRequested;
 	private BlockPos origin;
 	private int step;
 	private int wait;
 
-	private DevSceneCapture(Path dir) {
+	private DevSceneCapture(Path dir, Path pack) {
 		this.dir = dir;
+		this.shaders = pack != null;
+		if (shaders) {
+			steps.add(new Step(20, mc -> installPack(mc, pack)));
+			steps.add(new Step(200, this::checkPack));
+		}
 		// Spawn chunks render first.
 		steps.add(new Step(100, this::buildScene));
 		steps.addAll(List.of(
@@ -90,7 +104,23 @@ public final class DevSceneCapture {
 			}),
 			new Step(SETTLE, mc -> shot(mc, "tuner_advanced.png")),
 			new Step(5, DevSceneCapture::toggle3d),
-			new Step(SETTLE, mc -> shot(mc, "tuner_3d.png")),
+			new Step(SETTLE, mc -> shot(mc, "tuner_3d.png"))));
+		if (shaders) {
+			steps.addAll(List.of(
+				new Step(5, mc -> mc.player.closeContainer()),
+				// 40 ticks (assumed) for the pack's temporal filters after the time jump.
+				new Step(5, mc -> {
+					pose(mc, "spectator", 8.5, 0, DevSceneCommand.STANDS_Z + 10.5, 180, 5);
+					mc.player.connection.sendCommand("time set 18000");
+				}),
+				new Step(40, mc -> { }),
+				new Step(SETTLE, mc -> shot(mc, "night_world.png")),
+				new Step(5, mc -> pose(mc, "spectator", 20.5, 0, DevSceneCommand.STANDS_Z + 8.5, 180, 5)),
+				new Step(SETTLE, mc -> shot(mc, "night_extra.png")),
+				new Step(5, mc -> pose(mc, "spectator", 16.5, 0, DevSceneCommand.STANDS_Z + 2.5, 180, 10)),
+				new Step(SETTLE, mc -> shot(mc, "night_voided_close.png"))));
+		}
+		steps.addAll(List.of(
 			new Step(5, mc -> mc.player.closeContainer()),
 			new Step(5, mc -> mc.setScreen(new ConfigScreen(new TitleScreen()))),
 			new Step(SETTLE, mc -> shot(mc, "config.png"))));
@@ -161,7 +191,8 @@ public final class DevSceneCapture {
 	public static void registerIfRequested() {
 		String value = System.getProperty("trimsgalore.sceneShots");
 		if (value != null && !value.isBlank()) {
-			DevSceneCapture capture = new DevSceneCapture(Path.of(value));
+			String pack = System.getProperty("trimsgalore.shaderpack");
+			DevSceneCapture capture = new DevSceneCapture(Path.of(value), pack == null || pack.isBlank() ? null : Path.of(pack));
 			ClientServices.EVENTS.onClientTickEnd(capture::tick);
 		}
 	}
@@ -218,7 +249,43 @@ public final class DevSceneCapture {
 		mc.resizeDisplay();
 		mc.options.hideGui = true;
 		origin = mc.player.blockPosition();
-		mc.player.connection.sendCommand("trimsgalore dev_scene");
+		mc.player.connection.sendCommand(shaders ? "trimsgalore dev_scene shaders" : "trimsgalore dev_scene");
+	}
+
+	/** Copies the pack into {@code shaderpacks/} and enables it through Iris. */
+	private void installPack(Minecraft mc, Path source) {
+		try {
+			Path target = mc.gameDirectory.toPath().resolve("shaderpacks").resolve(source.getFileName());
+			Files.createDirectories(target.getParent());
+			Files.copy(source, target, StandardCopyOption.REPLACE_EXISTING);
+			Object config = Class.forName("net.irisshaders.iris.Iris").getMethod("getIrisConfig").invoke(null);
+			config.getClass().getMethod("setShaderPackName", String.class).invoke(config, target.getFileName().toString());
+			Class<?> api = Class.forName("net.irisshaders.iris.api.v0.IrisApi");
+			Object apiConfig = api.getMethod("getConfig").invoke(api.getMethod("getInstance").invoke(null));
+			Class.forName("net.irisshaders.iris.api.v0.IrisApiConfig")
+				.getMethod("setShadersEnabledAndApply", boolean.class).invoke(apiConfig, true);
+		} catch (IOException | ReflectiveOperationException | RuntimeException e) {
+			failure = "Could not install the shader pack " + source + ": " + e;
+			TrimsGalore.LOGGER.error(failure, e);
+		}
+	}
+
+	/** Quits with {@code FAILED.txt} unless Iris is drawing with a pack. */
+	private void checkPack(Minecraft mc) {
+		if (failure == null && IrisCompat.state() != IrisCompat.State.PACK) {
+			failure = "Iris state is " + IrisCompat.state() + ", not PACK, 200 ticks after enabling the pack";
+		}
+		if (failure != null) {
+			TrimsGalore.LOGGER.error("Scene capture failed: {}", failure);
+			try {
+				Files.createDirectories(dir);
+				Files.writeString(dir.resolve("FAILED.txt"), failure);
+			} catch (IOException e) {
+				TrimsGalore.LOGGER.error("Could not write FAILED.txt", e);
+			}
+			step = steps.size() + 1;
+			mc.stop();
+		}
 	}
 
 	/** Moves the player to {@code (x, y, z)} from the origin, looking along {@code yaw}/{@code pitch}. */

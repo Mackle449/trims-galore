@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import io.github.mackle449.trimsgalore.client.config.TrimsGaloreClientConfig;
 import io.github.mackle449.trimsgalore.client.mortar.FloorCrop;
+import io.github.mackle449.trimsgalore.client.render.echoing.EchoingTrims;
 import io.github.mackle449.trimsgalore.client.render.slime.SlimeTrims;
 import io.github.mackle449.trimsgalore.item.TrimsGaloreItems;
 import io.github.mackle449.trimsgalore.trim.PaletteSource;
@@ -39,7 +40,8 @@ import net.minecraft.world.item.Items;
 /**
  * The item-icon path, both loaders: decides whether a stack needs our layer and draws it from the item renderer mixin.
  * A trimmed armor item gets our trim layer over its base model; the dust draws our recolored redstone instead of its
- * own. Twinkling, Echoing and glow (B5) and Voided (B6) draw as the plain trim colors for now. Render thread only.
+ * own. A style's overlay (twinkling sparkles, Echoing specks) is a second layer over either, and glow floors the light.
+ * Voided (B6) draws as the plain trim colors for now. Render thread only.
  */
 public final class ItemTrimLayers {
 	private static final ResourceLocation TRIM_TYPE = ResourceLocation.withDefaultNamespace("trim_type");
@@ -48,8 +50,12 @@ public final class ItemTrimLayers {
 	private ItemTrimLayers() {
 	}
 
-	/** One icon's layer: the texture to draw and the style look it takes. */
-	private record Layer(CustomTrimTextureCache.TextureKey key, StyleRenderer.Look look) {
+	/** One icon's layer: the texture to draw, the style look it takes and the overlay over it, if any. */
+	private record Layer(CustomTrimTextureCache.TextureKey key, StyleRenderer.Look look, Optional<Overlay> overlay) {
+	}
+
+	/** A style's second layer: {@code key}'s frame, tinted {@code color}, shaped like {@code base}'s trim pixels. */
+	private record Overlay(ResourceLocation base, CustomTrimTextureCache.TextureKey key, int color, boolean fullBright) {
 	}
 
 	/**
@@ -125,16 +131,33 @@ public final class ItemTrimLayers {
 		}
 		flush(buffers, ItemBlockRenderTypes.getRenderType(stack, true));
 		ItemTrimQuads.Variant variant = ItemTrimQuads.Variant.of(layer.get().look());
-		if (variant.lightEmission() > 0) {
-			light = LightTexture.pack(Math.max(LightTexture.block(light), variant.lightEmission()), LightTexture.sky(light));
-		}
+		int lit = emissive(light, variant.lightEmission());
 		int color = variant.tinted() ? layer.get().look().color() : -1;
 		// The glint samples by UV, so it takes the base sprite's atlas UVs; over our 0 to 1 UVs its pattern is far too fine.
 		if (stack.hasFoil()) {
-			put(buffers.getBuffer(RenderType.glint()), pose, quads(texture.get(), model.getParticleIcon(), model), -1, light, overlay);
+			put(buffers.getBuffer(RenderType.glint()), pose, quads(texture.get(), model.getParticleIcon(), model), -1, lit, overlay);
 		}
 		put(buffers.getBuffer(RenderType.entityTranslucentCull(texture.get())), pose,
-			quads(texture.get(), ItemTrimQuads.unitSprite(), model), color, light, overlay);
+			quads(texture.get(), ItemTrimQuads.unitSprite(), model), color, lit, overlay);
+		layer.get().overlay().ifPresent(o -> drawOverlay(o, pose, buffers, light, overlay, model));
+	}
+
+	/** The overlay over the layer just drawn, on the trim's own shape: its frames are mostly clear. */
+	private static void drawOverlay(Overlay o, PoseStack pose, MultiBufferSource buffers, int light, int overlay, BakedModel model) {
+		Optional<CustomTrimTextureCache.AlphaMask> geometry =
+			CustomTrimTextures.cache().trimAlpha(Minecraft.getInstance().getResourceManager(), o.base());
+		Optional<ResourceLocation> texture = texture(o.key());
+		if (geometry.isEmpty() || texture.isEmpty()) {
+			return;
+		}
+		put(buffers.getBuffer(RenderType.entityTranslucentCull(texture.get())), pose,
+			cropped(bakery().getOverlay(texture.get(), geometry.get()), model), o.color(),
+			emissive(light, o.fullBright() ? StyleRenderer.MAX_LIGHT : 0), overlay);
+	}
+
+	/** {@code light} with its block light floored at {@code emission}. */
+	private static int emissive(int light, int emission) {
+		return emission > 0 ? LightTexture.pack(Math.max(LightTexture.block(light), emission), LightTexture.sky(light)) : light;
 	}
 
 	/**
@@ -150,13 +173,20 @@ public final class ItemTrimLayers {
 	}
 
 	private static List<BakedQuad> quads(ResourceLocation texture, TextureAtlasSprite sprite, BakedModel model) {
+		return cropped(bakery().get(texture, sprite,
+			() -> ((DynamicTexture) Minecraft.getInstance().getTextureManager().getTexture(texture)).getPixels()), model);
+	}
+
+	private static ItemTrimQuads bakery() {
 		if (quads == null) {
 			quads = new ItemTrimQuads(CustomTrimTextures.cache());
 		}
-		List<BakedQuad> baked = quads.get(texture, sprite,
-			() -> ((DynamicTexture) Minecraft.getInstance().getTextureManager().getTexture(texture)).getPixels());
-		// An item sunk into the mortar's floor: our layer is cut where its own quads are.
-		return model instanceof FloorCrop.Cropped cropped ? FloorCrop.crop(baked, cropped.sink()) : baked;
+		return quads;
+	}
+
+	/** An item sunk into the mortar's floor: our layers are cut where its own quads are. */
+	private static List<BakedQuad> cropped(List<BakedQuad> quads, BakedModel model) {
+		return model instanceof FloorCrop.Cropped crop ? FloorCrop.crop(quads, crop.sink()) : quads;
 	}
 
 	private static void put(VertexConsumer consumer, PoseStack pose, List<BakedQuad> quads, int color, int light, int overlay) {
@@ -181,7 +211,8 @@ public final class ItemTrimLayers {
 		Optional<StyleParams> params = DustIcons.params(stack);
 		return DustIcons.iconPalette(stack).map(colors -> new Layer(
 			key(DustIcons.SOURCE_TEXTURE, style, params, colors, CustomTrimTextureCache.Kind.DUST_ICON),
-			StyleRenderer.look(style, params, false))); // glow joins in B5
+			DustIcons.iconLook(stack),
+			overlay(DustIcons.SOURCE_TEXTURE, style, params, colors)));
 	}
 
 	private static Optional<Layer> armorLayer(ItemStack stack) {
@@ -197,20 +228,32 @@ public final class ItemTrimLayers {
 		ResolvedTrim trim = resolved.orElseThrow();
 		return Optional.of(new Layer(
 			key(base.get(), trim.style(), trim.params(), palette.get(), CustomTrimTextureCache.Kind.TRIM),
-			StyleRenderer.look(trim.style(), trim.params(), false))); // glow joins in B5
+			StyleRenderer.look(trim.style(), trim.params(), trim.glow()),
+			overlay(base.get(), trim.style(), trim.params(), palette.get())));
 	}
 
 	/**
-	 * The texture key of {@code base} now: Slime's scrolling gradient, else this frame's magmatic or gateway recolor,
-	 * else the (pulsed) palette.
+	 * The texture key of {@code base} now: Echoing's lit sculk frame, Slime's scrolling gradient, else this frame's
+	 * magmatic or gateway recolor, else the (pulsed) palette.
 	 */
 	private static CustomTrimTextureCache.TextureKey key(ResourceLocation base, Optional<Holder<TrimStyle>> style,
 		Optional<StyleParams> params, TrimPalette palette, CustomTrimTextureCache.Kind kind) {
-		return SlimeTrims.key(base, style, params, Optional.of(palette), kind)
+		return EchoingTrims.key(base, style, params, Optional.of(palette), false)
 			.<CustomTrimTextureCache.TextureKey>map(k -> k)
+			.or(() -> SlimeTrims.key(base, style, params, Optional.of(palette), kind).map(k -> k))
 			.or(() -> LavaTrims.animated(style, params)
 				.flatMap(effect -> LavaTrims.key(base, palette, LavaTrims.range(effect), effect))
 				.map(k -> k))
 			.orElseGet(() -> StyleRenderer.paletteKey(base, style, params, palette, kind));
+	}
+
+	/** Echoing's full-bright speck frame (full color), else the style's mask frame (twinkling), tinted; else none. */
+	private static Optional<Overlay> overlay(ResourceLocation base, Optional<Holder<TrimStyle>> style,
+		Optional<StyleParams> params, TrimPalette palette) {
+		return EchoingTrims.key(base, style, params, Optional.of(palette), true)
+			.map(echo -> new Overlay(base, echo, 0xFFFFFFFF, true))
+			.or(() -> StyleRenderer.overlay(style, params, Optional.of(palette)).map(mask -> new Overlay(base,
+				new CustomTrimTextureCache.OverlayKey(base, mask, TrimOverlays.frameNow(mask)),
+				TrimOverlays.color(mask, style, params, palette), mask.fullBright())));
 	}
 }

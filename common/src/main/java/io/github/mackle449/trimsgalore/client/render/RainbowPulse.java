@@ -3,9 +3,12 @@ package io.github.mackle449.trimsgalore.client.render;
 import io.github.mackle449.trimsgalore.TrimsGalore;
 import io.github.mackle449.trimsgalore.trim.StyleEffect;
 import io.github.mackle449.trimsgalore.trim.TrimPalette;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.function.Function;
 import net.minecraft.resources.ResourceLocation;
 
 /**
@@ -36,6 +39,13 @@ public final class RainbowPulse {
 		return "coal".equals(material) ? TrimsGalore.id("trim/coal") : ResourceLocation.withDefaultNamespace("trim/" + material);
 	}
 
+	/**
+	 * Resin's palette as numbers: 26.3 has the material, 1.21.1 has not, and generated orange and gold ramps copy its
+	 * shape. A ramp shape only, never a material: resin is in no material list.
+	 */
+	private static final TrimPalette RESIN_SHAPE = TrimPalette.of(
+		0xFFFFC354, 0xFFF69F3B, 0xFFF0852A, 0xFFEC7214, 0xFFDB5F10, 0xFFC7490A, 0xFFA53B11, 0xFF802A1A);
+
 	private static RainbowPulse shared;
 
 	/**
@@ -44,19 +54,29 @@ public final class RainbowPulse {
 	 */
 	public static synchronized RainbowPulse shared() {
 		if (shared == null) {
-			List<String> names = new java.util.ArrayList<>();
-			List<TrimPalette> materials = new java.util.ArrayList<>();
-			for (String material : MATERIALS) {
-				java.util.Optional<TrimPalette> palette = BlendPaletteResolver.palette(materialPalette(material));
-				if (palette.isPresent() && !EXCLUDED_TEMPLATE.equals(material)) {
-					names.add(material);
-					materials.add(palette.get());
-				}
-			}
-			shared = materials.isEmpty() ? new RainbowPulse(List.of("gray"), List.of(ArmorTrimTextures.GRAY_PALETTE))
-				: new RainbowPulse(names, materials);
+			shared = of(material -> BlendPaletteResolver.palette(materialPalette(material)));
 		}
 		return shared;
+	}
+
+	/** The timeline over the material palettes {@code game} has, plus {@link #RESIN_SHAPE} where 26.3 lists resin. Pure. */
+	static RainbowPulse of(Function<String, Optional<TrimPalette>> game) {
+		List<String> names = new ArrayList<>();
+		List<TrimPalette> materials = new ArrayList<>();
+		for (String material : MATERIALS) {
+			if ("coal".equals(material) && !materials.isEmpty()) {
+				// Before coal, as 26.3 lists it: the first of two equally near templates wins.
+				names.add("resin");
+				materials.add(RESIN_SHAPE);
+			}
+			Optional<TrimPalette> palette = game.apply(material);
+			if (palette.isPresent() && !EXCLUDED_TEMPLATE.equals(material)) {
+				names.add(material);
+				materials.add(palette.get());
+			}
+		}
+		return materials.isEmpty() ? new RainbowPulse(List.of("gray"), List.of(ArmorTrimTextures.GRAY_PALETTE))
+			: new RainbowPulse(names, materials);
 	}
 
 	/** Called on resource reload: drops the shared timeline and everything computed from it or from the old packs. */

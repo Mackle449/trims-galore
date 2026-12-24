@@ -233,10 +233,10 @@ patterns.
 | LambDynamicLights 4.8.12 | both | same data format (`match`, `luminance`); our predicate type is registered as an `ItemSubPredicate`. In game: **UNCHECKED** |
 | Iris 1.8.14-beta.1 + Sodium 0.8.15 | both | 3.7. The dev scene's Iris config calls work unchanged, and the NeoForge jar loads on 1.21.1 (both seen). Dev runs need help, see below |
 
-**Iris in dev runs (`-Pshaders`, B2).** Fabric: the Loader's dev remapper crashes on two Iris mixin selectors that have an
-owner but no descriptor, so patch a local copy of the jar (`fixiris.py`, kept with the spike). Loom also drops Iris's
-nested jars (antlr4-runtime, glsl-transformer, jcpp): add them as `runtimeOnly`. NeoForge: put both jars in `run/mods`; on
-the classpath Sodium's nested jar is not unpacked. Players are not affected.
+**Iris in dev runs (`-Pshaders`, B5).** Fabric: the Loader's dev remapper crashes on two Iris mixin selectors that have an
+owner but no descriptor, so the build patches a local copy of the jar (`dropSelectorOwners` in `fabric/build.gradle`).
+Loom also drops Iris's nested jars (antlr4-runtime, glsl-transformer, jcpp): they are added as `runtimeOnly`. NeoForge:
+the build syncs both jars into `run/mods`; on the classpath Sodium's nested jar is not unpacked. Players are not affected.
 
 ## 7. Tests
 
@@ -285,11 +285,17 @@ The list is `gradle/not-ported.gradle`. Each slice removes its own lines.
 | Slice | Excluded or switched off | Restore with it |
 |---|---|---|
 | B4b | `client/station`, `client/journal`, `client/grindstone`; their JUnit | station menu screen, `TrimmingJournalItem.clientOpener`, the journal's Copy code / Paste code buttons, grindstone hint overlay; drop copper armor from `JournalScreen` |
-| B5 | `client/mixin` (all but `ItemRendererMixin`), Echoing classes, `ShaderGlow`, `IrisCompat`; `EchoBloom*Test`, `ShaderGlow*Test` | Twinkling, Echoing and glow on worn armor (`TrimOverlays` overlay pass, `WornTrims` passes `glow=false`), `EchoingSounds`, damage mixin + `RenderTypeAccessor` back into `trimsgalore.client.mixins.json`, `-Pshaders` and shader shots |
 | B6 | Voided renderer classes; their JUnit and `VoidedShaderPatchTest` (1.21.1's end portal shader needs its own patch) | Voided on worn armor (plain trim until then, gem Voided dust included), `ClientEventHooks.onLevelExtractionEnd` |
 | B7 | `compat/**`; its JUnit | compat dependencies, repositories and `-P` flags |
 
 Client GameTests have no module on 1.21.1.
+
+After B5 (Twinkling, Echoing, glow): JUnit 466; GameTests unchanged; shots in `docs/images/port-b5/`. The worn overlays
+and the shader-pack pass are render types over vanilla's (`TrimOverlays.layered`), so no access entry or invoker mixin.
+`RainbowPulse` carries resin's ramp shape as numbers, so Pulsing draws 26.3's colors and the workbench fixture is
+26.3's again (this supersedes the resin note below).
+Iris batches entity draws and reorders them by render type, and only vanilla's trim sheet is kept after the armor. Our
+per-texture trim types are marked the same way (`IrisCompat.asDecal`), or a pack paints some trims over (leggings did).
 
 After B3 (item icons, dust icon, mortar): JUnit 440, GameTests Fabric 200, NeoForge 202; shots in
 `docs/images/port-b3/`. One common mixin (`ItemRendererMixin`, spec 3.2) replaces the item model wrappers on both

@@ -9,7 +9,7 @@ import io.github.mackle449.trimsgalore.client.render.lava.LavaAnimation;
 import io.github.mackle449.trimsgalore.client.render.lava.LavaShading;
 import io.github.mackle449.trimsgalore.trim.TrimPalette;
 import java.io.IOException;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.Test;
 
 /** Which pixels the Magmatic and Echoing masks of the shader-pack pass select (Twinkling's is its overlay frame). */
@@ -42,7 +42,7 @@ class ShaderGlowMaskTest {
 		FakeTextureStore store = new FakeTextureStore();
 		CustomTrimTextureCache cache = new CustomTrimTextureCache(store, CustomTrimTextureCache.DEFAULT_MAX_BYTES, () -> 0);
 		VanillaResources resources = new VanillaResources();
-		Identifier base = Identifier.withDefaultNamespace("trims/entity/humanoid/sentry");
+		ResourceLocation base = ResourceLocation.withDefaultNamespace("trims/models/armor/sentry");
 		for (int frame = 0; frame < animation.frameCount(); frame++) {
 			cache.getOrBuild(resources, new CustomTrimTextureCache.LavaGlowKey(new CustomTrimTextureCache.LavaKey(base, PALETTE,
 				LavaShading.Range.MAGMATIC, animation, frame))).orElseThrow();

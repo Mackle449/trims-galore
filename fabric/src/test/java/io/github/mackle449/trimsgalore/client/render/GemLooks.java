@@ -13,6 +13,7 @@ import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import javax.imageio.ImageIO;
 import net.minecraft.resources.ResourceLocation;
 
@@ -41,6 +42,12 @@ public final class GemLooks {
 	@SuppressWarnings("unchecked")
 	public static <E extends StyleEffect> E apply(String name, E standard) {
 		return (E) StyleSettings.apply(standard, params(name));
+	}
+
+	/** The pulse timeline as the game builds it from those palettes ({@link RainbowPulse#shared}). */
+	public static RainbowPulse pulse() throws IOException {
+		List<TrimPalette> materials = vanillaMaterials();
+		return RainbowPulse.of(m -> Optional.of(materials.get(RainbowPulse.MATERIALS.indexOf(m))));
 	}
 
 	/** The vanilla material palettes in the workbench's order (the game's own copies). */

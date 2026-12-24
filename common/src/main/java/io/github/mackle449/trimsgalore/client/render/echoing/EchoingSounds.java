@@ -120,7 +120,7 @@ public final class EchoingSounds implements SoundEventListener {
 			return;
 		}
 		Vec3 at = new Vec3(sx, sy, sz);
-		boolean footstep = isFootstep(sound.getIdentifier().getPath());
+		boolean footstep = isFootstep(sound.getLocation().getPath());
 		Optional<LivingEntity> source = footstep
 			? level.getEntitiesOfClass(LivingEntity.class, new AABB(at, at).inflate(STEP_SOURCE_BLOCKS)).stream()
 				.filter(e -> e.position().distanceTo(at) <= STEP_SOURCE_BLOCKS)

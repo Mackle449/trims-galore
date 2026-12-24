@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import io.github.mackle449.trimsgalore.TrimsGalore;
 import io.github.mackle449.trimsgalore.client.mortar.FloorCrop;
 import java.io.IOException;
 import java.io.InputStreamReader;
@@ -34,6 +35,18 @@ class ItemTrimQuadsTest {
 		assertEquals(1, sunk.size());
 		assertRange(sunk.get(0), 1, 0.25f, 1);
 		assertRange(sunk.get(0), 5, 0, 0.75f);
+	}
+
+	/** An overlay frame is mostly clear, so its quads take the trim's shape, not the frame's own. */
+	@Test
+	void overlayQuadsFollowTheTrimUnderThem() {
+		var cache = new CustomTrimTextureCache(new FakeTextureStore(), CustomTrimTextureCache.DEFAULT_MAX_BYTES, () -> 0);
+		var trim = new CustomTrimTextureCache.AlphaMask(2, 1, new int[] {255, 0});
+		ItemTrimQuads quads = new ItemTrimQuads(cache);
+		List<BakedQuad> overlay = quads.getOverlay(TrimsGalore.id("overlay"), trim);
+		// Front and back span the texture (clear texels are discarded); the east edge sits where the trim texel ends.
+		BakedQuad east = overlay.stream().filter(q -> q.getDirection() == Direction.EAST).findFirst().orElseThrow();
+		assertRange(east, 0, 0.5f, 0.5f);
 	}
 
 	private static void assertRange(BakedQuad quad, int offset, float min, float max) {

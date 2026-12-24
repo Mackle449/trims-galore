@@ -63,7 +63,7 @@ final class TrimStyleScenarios {
 		still = VanillaResources.lava("block/lava_still", 2);
 		portal = VanillaResources.lava("block/nether_portal", 1);
 		sculk = VanillaResources.sculk();
-		rainbow = new RainbowPulse(RainbowPulse.MATERIALS, GemLooks.vanillaMaterials());
+		rainbow = GemLooks.pulse();
 		gold = VanillaResources.palette("trim/gold");
 	}
 

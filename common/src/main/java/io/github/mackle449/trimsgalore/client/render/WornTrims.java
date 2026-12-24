@@ -2,6 +2,7 @@ package io.github.mackle449.trimsgalore.client.render;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import io.github.mackle449.trimsgalore.TrimsGalore;
+import io.github.mackle449.trimsgalore.client.render.echoing.EchoingTrims;
 import io.github.mackle449.trimsgalore.client.render.slime.SlimeTrims;
 import io.github.mackle449.trimsgalore.trim.PatternSource;
 import io.github.mackle449.trimsgalore.trim.ResolvedTrim;
@@ -20,6 +21,7 @@ import net.minecraft.core.Holder;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ArmorMaterial;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -29,8 +31,9 @@ import net.minecraft.world.item.armortrim.TrimPattern;
 
 /**
  * A {@code trimsgalore:trim} on worn armor, where vanilla would draw its own trim. The two loaders' armor layer mixins
- * call this (their signatures differ). Twinkling, Echoing and glow (B5) and Voided (B6) draw as the plain trim for now.
- * Render thread only.
+ * call this (their signatures differ). A trim with glow on draws full-bright over its style's own look; its style's
+ * overlay pass (twinkling, echoing) follows the trim, and under a shader pack so does the emissive pass
+ * ({@link ShaderGlow}). Voided (B6) draws as the plain trim for now. Render thread only.
  */
 public final class WornTrims {
 	/** Stands in for {@code minecraft:trim} so the layer reaches its trim call, which the mixin replaces; never drawn. */
@@ -38,8 +41,9 @@ public final class WornTrims {
 		Holder.direct(new TrimMaterial("custom", Items.AIR.builtInRegistryHolder(), 0f, Map.of(), Component.empty())),
 		Holder.direct(new TrimPattern(TrimsGalore.id("design"), Items.AIR.builtInRegistryHolder(), Component.empty(), false)));
 
-	/** Vanilla's decal render type is not memoized; one per texture id (a bounded set: {@link IdPool} and patterns). */
+	/** One type per texture id (a bounded set: {@link IdPool} and patterns), each marked for Iris once. */
 	private static final Map<ResourceLocation, RenderType> DECALS = new HashMap<>();
+	private static final Map<ResourceLocation, RenderType> CUTOUTS = new HashMap<>();
 
 	private WornTrims() {
 	}
@@ -51,19 +55,25 @@ public final class WornTrims {
 
 	/** Draws the trim layer of one armor piece. */
 	public static void draw(ResolvedTrim trim, Holder<ArmorMaterial> armor, PoseStack poseStack, MultiBufferSource buffers,
-		int packedLight, Model model, boolean leggings) {
+		int packedLight, Model model, boolean leggings, LivingEntity wearer) {
 		ResourceLocation texture = texture(trim, armor, leggings);
 		if (texture == null) {
 			return;
 		}
 		boolean decal = trim.pattern() instanceof PatternSource.Vanilla vanilla && vanilla.pattern().value().decal();
-		RenderType type = decal ? DECALS.computeIfAbsent(texture, RenderType::createArmorDecalCutoutNoCull)
-			: RenderType.armorCutoutNoCull(texture);
-		// The style's own light (magmatic, gateway); glow joins in B5.
-		if (trim.style().isPresent()) {
-			packedLight = StyleRenderer.look(trim.style(), trim.params(), false).light(packedLight);
+		RenderType type = (decal ? DECALS : CUTOUTS).computeIfAbsent(texture, id -> IrisCompat.asDecal(
+			decal ? RenderType.createArmorDecalCutoutNoCull(id) : RenderType.armorCutoutNoCull(id)));
+		if (trim.style().isPresent() || trim.glow()) {
+			packedLight = StyleRenderer.look(trim.style(), trim.params(), trim.glow()).light(packedLight);
 		}
 		model.renderToBuffer(poseStack, buffers.getBuffer(type), packedLight, OverlayTexture.NO_OVERLAY);
+		ResourceLocation base = ArmorTrimTextures.baseTexture(trim, leggings);
+		// Under a shader pack the lightmap alone barely blooms: glowing, gateway and magmatic trims add an emissive pass
+		// (no pack: nothing; twinkling and echoing add theirs with their overlay).
+		ShaderGlow.submitTrim(buffers, model, poseStack, trim, texture, base, Optional.of(armor));
+		if (trim.style().isPresent()) {
+			TrimOverlays.submitWorn(buffers, model, wearer, poseStack, trim, base, Optional.of(armor));
+		}
 	}
 
 	/** The texture to draw the trim with now; null = nothing can be drawn (a design whose texture can't be built). */
@@ -75,10 +85,14 @@ public final class WornTrims {
 		// Styles and designs read every palette kind as colors.
 		Optional<TrimPalette> colors = trim.style().isPresent() || trim.pattern() instanceof PatternSource.Design
 			? TrimOverlays.palette(trim, on) : Optional.empty();
-		// Slime: the trim texture recolored by the scrolling gradient.
-		Optional<CustomTrimTextureCache.Entry> styled = SlimeTrims
-			.key(base, trim.style(), trim.params(), colors, CustomTrimTextureCache.Kind.TRIM)
+		// Echoing: the lit sculk frame (ranks onto the palette).
+		Optional<CustomTrimTextureCache.Entry> styled = EchoingTrims.wornBaseKey(trim, base, on)
 			.flatMap(key -> cache.getOrBuild(resources, key));
+		// Slime: the trim texture recolored by the scrolling gradient.
+		if (styled.isEmpty()) {
+			styled = SlimeTrims.key(base, trim.style(), trim.params(), colors, CustomTrimTextureCache.Kind.TRIM)
+				.flatMap(key -> cache.getOrBuild(resources, key));
+		}
 		// Magmatic / gateway: the trim texture is this frame's recolor (palette-specific); else as below.
 		if (styled.isEmpty()) {
 			styled = LavaTrims.animated(trim.style(), trim.params()).flatMap(effect -> colors

@@ -1,6 +1,7 @@
 package io.github.mackle449.trimsgalore.client.render;
 
 import io.github.mackle449.trimsgalore.client.render.design.DesignTextureCache;
+import io.github.mackle449.trimsgalore.client.render.echoing.EchoingTrims;
 import net.minecraft.client.Minecraft;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
@@ -19,11 +20,15 @@ public final class CustomTrimTextures {
 		return instance;
 	}
 
-	/** End of a client tick, between frames: closes the trim textures retired since the last one. */
+	/**
+	 * End of a client tick, between frames: closes the trim textures retired since the last one (the cache's and
+	 * Echoing's per-wearer ones).
+	 */
 	public static synchronized void releaseRetired() {
 		if (instance != null) {
 			instance.releaseRetired();
 		}
+		EchoingTrims.releaseRetired(Minecraft.getInstance());
 	}
 
 	/**
@@ -41,6 +46,7 @@ public final class CustomTrimTextures {
 			BlendPaletteResolver.clear();
 			LavaAnimations.reload();
 			RainbowPulse.reload();
+			EchoingTrims.reset(Minecraft.getInstance());
 		};
 	}
 }
