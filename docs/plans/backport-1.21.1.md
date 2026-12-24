@@ -254,9 +254,9 @@ LambDynamicLights lights the ground around a glow-trimmed stand (NeoForge).
 | Mod | Loaders | Result |
 |---|---|---|
 | More Armor Trims | both | works: its patterns take our dust, worn and as icons. Its patterns fill the journal's 27 knowledge squares, whose third row touches the line under it (same layout code as 26.3) |
-| Armor Trim Item Fix | both | works: our dust trim stays on the icons |
+| Armor Trim Item Fix | both | works: our dust trim stays on the icons. Vanilla trims beside **Trims Expanded**: both replace vanilla's armor item models and the upper pack wins, so Fabric shows the generic trim icon (`diamond_chestplate.json`: vanilla, armortrimitemfix, mr_trims_expanded), NeoForge the per-pattern one. Theirs: we ship no vanilla item model and leave vanilla trims' icons to vanilla |
 | Trims Expanded | both | works: its materials blend into our dust |
-| Immersive Armors | both | its renderer draws no worn trim, vanilla's or ours; our icons show a trim layer where vanilla's show none |
+| Immersive Armors | both | NeoForge: its armor shows worn trims, vanilla's and ours (styles and glow too). Fabric: it draws no worn trim on its armor, vanilla's or ours. Our icons show a trim layer where vanilla's show none |
 | Animal Armor Trims | both | **gap**: horse armor shows vanilla trims, not our dust (our hook is the humanoid armor layer). No 26.3 build, so not parity work |
 | Elytra Trims | both | works on Fabric (elytra icon trim). **NeoForge: crashes together with the Show Me Your Skin! port** (it looks up the Fabric mod's `nl.enjarai...ModConfig`; no frame of ours in the trace). Either alone loads |
 | Show Me Your Skin! | both | loads; hiding armor was not exercised |

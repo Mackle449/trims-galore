@@ -161,14 +161,29 @@ public class PlaytestPacksGameTests {
 	}
 
 	/** The check world's pack is generated (playtest/checks) into the running loader's build/checks-pack. */
-	@SharedTest
-	public void checkWorldFunctionsAllParse(GameTestHelper helper) throws IOException {
+	private static Path checkFunctions() {
 		Path dir = Path.of("").toAbsolutePath();
 		while (dir != null && !Files.isDirectory(dir.resolve("checks-pack"))) {
 			dir = dir.getParent();
 		}
-		helper.assertTrue(dir != null, "build/checks-pack not found: the checksPack task writes it");
-		Path functions = dir.resolve("checks-pack/trims_galore_checks/data/checks/function");
+		if (dir == null) {
+			throw new IllegalStateException("build/checks-pack not found: the checksPack task writes it");
+		}
+		return dir.resolve("checks-pack/trims_galore_checks/data/checks/function");
+	}
+
+	/** Runs one of the check pack's functions where {@code player} stands, so its {@code @p} is that player. */
+	static void runCheck(GameTestHelper helper, String name, ServerPlayer player) throws IOException {
+		MinecraftServer server = helper.getLevel().getServer();
+		var source = server.createCommandSourceStack().withLevel(helper.getLevel()).withPosition(player.position());
+		var function = CommandFunction.fromLines(ResourceLocation.fromNamespaceAndPath("checks", name), server.getFunctions().getDispatcher(),
+			source, Files.readAllLines(checkFunctions().resolve(name + ".mcfunction")));
+		server.getFunctions().execute(function, source);
+	}
+
+	@SharedTest
+	public void checkWorldFunctionsAllParse(GameTestHelper helper) throws IOException {
+		Path functions = checkFunctions();
 		var dispatcher = helper.getLevel().getServer().getFunctions().getDispatcher();
 		var source = source(helper, helper.absolutePos(BlockPos.ZERO));
 		CompoundTag macroArguments = new CompoundTag();

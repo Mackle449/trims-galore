@@ -26,9 +26,18 @@ Three datapacks for playtesters; they are **not** inside the mod jar. Pack forma
 Tested by `PlaytestPacksGameTests` (loads the packs' functions and the advancement with the game's own parsers).
 
 ## Check world (every by-hand check)
-`./gradlew :fabric:checksWorld` (or `:neoforge:checksWorld`) builds a ready world with a headless server and zips it to
-`<loader>/build/checks-world/trims-galore-checks-<version>.zip`. Building it accepts the Minecraft EULA for that
-throwaway server. Unzip into `saves/` and open it with the mod installed.
+Build it, then unzip it into that loader's `run/saves/` (building it accepts the Minecraft EULA for a throwaway server):
+
+    ./gradlew :fabric:checksWorld      # zip in fabric/build/checks-world/  -> fabric/run/saves/
+    ./gradlew :neoforge:checksWorld    # zip in neoforge/build/checks-world/ -> neoforge/run/saves/
+
+Start the checks (`:neoforge:` works the same), then Singleplayer > "Trims Galore checks <version>":
+
+    ./gradlew :fabric:runClient              # plain
+    ./gradlew :fabric:runClient -Pshaders    # shader pack run: in game press O, pick Complementary (K: off and on)
+
+Other mods, added to either command: `-Pjei`, `-Prei`, `-Pemi` (`-Pjei -Pemi` for "none twice"), `-Pjade` or `-Pwthit`
+(one at a time), `-Pldl` (LambDynamicLights), `-Pmodmenu` (Fabric only; NeoForge has its own Mods list).
 
 - Hub: the results board, the checks that are not world things, and a button that lists the failed ones
   (same as `/function checks:failed`; click the line to copy it).

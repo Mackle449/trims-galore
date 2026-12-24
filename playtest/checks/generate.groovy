@@ -77,6 +77,7 @@ def equipment(Map e) {
 def trim(Map o = [:]) {
 	def t = [pattern: 'minecraft:coast', palette: [type: 'ref', id: "minecraft:trim/${o.material ?: 'gold'}".toString()], glow: o.glow ?: false]
 	if (o.style) t.style = "trimsgalore:${o.style}".toString()
+	if (o.params) t.style_params = o.params
 	return ['trimsgalore:trim': t]
 }
 
@@ -94,9 +95,20 @@ def dust(List<String> materials, Map o = [:]) {
 	return item('trimsgalore:trimming_dust', o.count ?: 16, c)
 }
 
+/** A style's data file, as the mod ships it. */
+def styleData(String style) {
+	new JsonSlurper().parse(new File(root, "common/src/main/resources/data/trimsgalore/trimsgalore/trim_style/${style}.json"))
+}
+
+/** The item the mortar takes for a style: 1.21.1 writes {"item": id}, 26.3 the id itself. */
+def additiveOf(String style) {
+	def additive = styleData(style).additive
+	additive instanceof Map ? additive.item : additive
+}
+
 /** A tuned dust with the colors and settings the mortar's gem recipe writes for this style, read from the mod's data. */
 def gemDust(String style, int count = 16) {
-	def data = new JsonSlurper().parse(new File(root, "common/src/main/resources/data/trimsgalore/trimsgalore/trim_style/${style}.json"))
+	def data = styleData(style)
 	item('trimsgalore:trimming_dust', count, ['trimsgalore:style': "trimsgalore:${style}".toString(), 'trimsgalore:tuned': data.gem_dust,
 		'minecraft:item_name': itemName([translate: 'item.trimsgalore.tuned_dust'])])
 }
@@ -213,13 +225,18 @@ def check(String id, List name, List todo, List see, List setup = null) {
 def rooms = []
 
 rooms << [id: 'mortar', title: 'Mortar', side: -1, mode: 'survival', checks: [
-	check('mortar_fill', ['Grind'], ['Put items in,', 'then grind'], ['Pestle turns,', 'dust pops out']),
+	check('mortar_fill', ['Grind'], ['Put items in,', 'then grind'], ['Items sink,', 'specks, sound']),
 	check('mortar_spam', ['Spam click'], ['Spam-click', 'while filling'], ['It grinds, no', 'item is added']),
 	check('mortar_sneak', ['Take out'], ['Fill, then', 'sneak-click'], ['Last item', 'comes back']),
 	check('mortar_break', ['Break full'], ['Fill it, then', 'break it'], ['Everything', 'drops']),
 	check('mortar_gem', ['Gem grind'], ['Grind a gem', '+ Oozing dust'], ['Dust with all', 'new colors'],
 		[give(item('trimsgalore:stylish_gem', 8)), give(dust(['gold'], [style: 'slime', count: 8]))]),
-], fill: { r ->
+] + STYLES.collect { style ->
+	// Revoked first, so the advancement pops up again on a second try.
+	check("gem_${style}", [STYLE_NAMES[style], 'advancement'], ['Blue: grind', 'both items'], ['A dust and an', 'advancement'],
+		["advancement revoke @p only trimsgalore:gem_${style}".toString(), give(item(additiveOf(style))),
+			give(item('trimsgalore:stylish_gem'))])
+}, fill: { r ->
 	[3, 7].each { u -> set(r.out, r.x(u), Y, r.z(4), 'trimsgalore:mortar_and_pestle') }
 	chest(r.out, r.x(11), r.z(4), r.back, materials())
 	label(r.out, r.x(11) + 0.5d, Y + 1.3d, r.z(4) + 0.5d, 'Materials', r.tag)
@@ -265,7 +282,7 @@ def styleChecks = []
 [pulsing: [['Slow steady', 'pulse of light']], twinkling: [['Little glints', 'that sparkle']], magmatic: [['Flowing lava', 'in the trim']],
 	gateway: [['Moving portal', 'in the trim']], voided: [['Stars drift in', 'a black void']], echoing: [['Trim breathes,', 'specks glow']],
 	slime: [['Colors ooze', 'downward']]].each { style, see ->
-	styleChecks << check("style_${style}", [STYLE_NAMES[style]], ["Watch ${STYLE_NAMES[style]}".toString(), 'worn and held'], see[0],
+	styleChecks << check("style_${style}", [STYLE_NAMES[style]], ['Watch it worn,', 'held, dropped'], see[0],
 		wear('netherite', trim(material: STYLE_MATERIALS[style], style: style)) + [give(dust([STYLE_MATERIALS[style]], [style: style]))])
 }
 rooms << [id: 'styles', title: 'Style hall', side: -1, mode: 'creative', depth: 13, checks: styleChecks + [
@@ -304,7 +321,7 @@ rooms << [id: 'tuner', title: 'Dust Tuner', side: 1, mode: 'survival', checks: [
 	check('tuner_modify', ['Modify'], ['Put dust back,', 'change, Modify'], ['Only new items', 'are used up']),
 	check('tuner_reopen', ['Reopen'], ['Close tuner,', 'open it again'], ['Same design', 'still there']),
 	check('tuner_3d', ['3D view'], ['3D On: drag,', 'scroll, Walk'], ['Turns, zooms,', 'walks, Reset']),
-	check('tuner_gem', ['Gem dust'], ['Load the gem', 'dust in chest'], ['Its colors and', 'settings show']),
+	check('tuner_gem', ['Gem dust'], ['Load Twinkling', 'from the chest'], ['Its colors and', 'sparkles show']),
 	check('tuner_voidback', ['Voided', 'background'], ['Voided: change', 'background'], ['Preview follows', 'each choice']),
 ], fill: { r ->
 	set(r.out, r.x(6), Y, r.z(4), 'trimsgalore:dust_tuner')
@@ -320,7 +337,7 @@ rooms << [id: 'station', title: 'Station and journal', side: -1, mode: 'survival
 	check('station_draw', ['Draw'], ['Draw and erase', 'on the net'], ['Model shows', 'it live']),
 	check('station_undo', ['Undo'], ['Ctrl+Z, Ctrl+Y,', 'Ctrl+Shift+Z'], ['Strokes undo', 'and redo']),
 	check('station_keys', ['Keys'], ['Esc on popup.', 'Type e in name'], ['Popup shuts,', 'screen stays']),
-	check('station_3d', ['3D and tips'], ['3D: drag, walk.', 'Hover slots'], ['Model moves,', 'names show']),
+	check('station_3d', ['3D and tips'], ['3D: drag, walk.', 'Open picker'], ['Model moves,', 'tips show']),
 	check('station_write', ['Write'], ['Write on a', 'blank template'], ['New one in', 'your offhand']),
 	check('station_voided', ['Voided', 'preview'], ['Preview Voided', 'here and in book'], ['Stars show in', 'both previews']),
 	check('journal_save', ['Save'], ['Save a dust', 'and a design'], ['Both listed in', 'the journal']),
@@ -431,14 +448,19 @@ def workshop = [id: 'workshop', title: 'Workshop (all items)', side: 1, mode: 'c
 
 def labChecks = [
 	check('shader_glow', ['Night glow'], ['Pack on, press', 'Midnight'], ['Glow, lava and', 'portal shine']),
-	check('shader_voided', ['Voided', 'shaders'], ['Pack on: see', 'Voided, day+night'], ['Stars, not flat', 'colors']),
-	check('shader_toggle', ['Toggle'], ['Turn the pack', 'off and on'], ['Trims draw', 'both ways']),
+	check('shader_voided', ['Voided', 'shaders'], ['Pack on: walk', 'round Voided'], ['Stars stay put,', 'no flicker']),
+	check('shader_toggle', ['Toggle'], ['Voided on: pack', 'off, on, F3+T'], ['It comes back,', 'never black'],
+		wear('netherite', trim(style: 'voided'))),
 	check('shader_third', ['Third person'], ['Wear one, F5,', 'walk around'], ['No piece loses', 'its trim'],
 		wear('netherite', trim(style: 'magmatic', glow: true))),
-	check('shader_items', ['Items'], ['Hold 2, drop,', 'frame one'], ['Trim stays on', 'the items'],
-		[give(item('netherite_chestplate', 2, trim(style: 'gateway'))), give(item('item_frame', 4))]),
+	check('shader_items', ['Items'], ['Hold, drop,', 'frame, rejoin'], ['Both keep trim,', 'glint is right'],
+		[give(item('netherite_chestplate', 1, trim(style: 'gateway'))),
+			give(item('netherite_chestplate', 1, ['minecraft:enchantments': ['minecraft:protection': 4]] + trim(style: 'magmatic'))),
+			give(item('item_frame', 4))]),
 	check('shader_light', ['Moving light'], ['With LambDyn:', 'walk at night'], ['Glow armor', 'lights ground'],
 		wear('netherite', trim(glow: true))),
+	check('shader_anchor', ['Voided on', 'armor'], ['Blue, F5,', 'walk about'], ['Stars ride', 'on the armor'],
+		wear('netherite', trim(style: 'voided', params: [anchor: 'armor']))),
 ]
 
 // ---- the checks that are not world things: on the hub's walls. ----
@@ -457,7 +479,7 @@ def hubChecks = [
 	check('share_code', ['Share code'], ['Blue: copy a', "${ver.other} code".toString(), ], ['Journal Paste', 'gives the dust'],
 		["tellraw @p ${JsonOutput.toJson([text: "[Click to copy the ${ver.other} code]".toString(), color: 'yellow', underlined: true, (ver.click): [action: 'copy_to_clipboard', value: otherCode]])}".toString()]),
 	check('modpack', ['Modpack'], ['Play in your', 'usual pack'], ['No crash, trims', 'look right']),
-	check('upgrade', ['Upgrade'], ['Open a 1.21.1', 'world on 26.3'], ['All our things', 'are still there']),
+	check('upgrade', ['Upgrade'], ['Open a 1.21.1', 'world on 26.3'], ['Journal, names,', 'rules are kept']),
 ]
 
 // ---- layout ----
@@ -567,12 +589,12 @@ ordered.each { r ->
 // ---- hub ----
 List hub = []
 int hx1 = -30, hx2 = -2
-shell(hub, hx1, hx2, -11, 11, Y + 6)
-fill(hub, hx1 - 1, Y, -11, hx2 + 1, Y + 5, -10, 'minecraft:smooth_quartz')
-fill(hub, hx1 - 1, Y, 10, hx2 + 1, Y + 5, 11, 'minecraft:smooth_quartz')
-fill(hub, hx2 + 1, Y, -9, hx2 + 1, Y + 5, 9, 'minecraft:smooth_quartz')
+shell(hub, hx1, hx2, -11, 11, Y + 7)
+fill(hub, hx1 - 1, Y, -11, hx2 + 1, Y + 6, -10, 'minecraft:smooth_quartz')
+fill(hub, hx1 - 1, Y, 10, hx2 + 1, Y + 6, 11, 'minecraft:smooth_quartz')
+fill(hub, hx2 + 1, Y, -9, hx2 + 1, Y + 6, 9, 'minecraft:smooth_quartz')
 fill(hub, hx2 + 1, Y, -2, hx2 + 1, Y + 3, 2, 'minecraft:air')
-lights(hub, hx1, hx2, -9, 9, Y + 6)
+lights(hub, hx1, hx2, -9, 9, Y + 7)
 hubChecks.eachWithIndex { c, i ->
 	boolean north = i < 7
 	c.x = north ? -28 + 4 * i : -4 - 4 * (i - 7)
@@ -582,14 +604,14 @@ hubChecks.eachWithIndex { c, i ->
 	station(hub, c)
 }
 // The results board on the west wall: one block and sign per check, left to right, top to bottom.
-assert checks.size() <= 90
+assert checks.size() <= 108
 checks.eachWithIndex { c, i ->
 	int col = i % 18, row = i.intdiv(18)
-	c.board = "${hx1 - 1} ${Y + 4 - row} ${8 - col}".toString()
-	set(hub, hx1 - 1, Y + 4 - row, 8 - col, 'minecraft:white_concrete')
-	sign(hub, hx1, Y + 4 - row, 8 - col, 'east', ["${c.n}".toString()] + c.name)
+	c.board = "${hx1 - 1} ${Y + 5 - row} ${8 - col}".toString()
+	set(hub, hx1 - 1, Y + 5 - row, 8 - col, 'minecraft:white_concrete')
+	sign(hub, hx1, Y + 5 - row, 8 - col, 'east', ["${c.n}".toString()] + c.name)
 }
-label(hub, hx1 + 0.8d, Y + 5.4d, 0.5d, 'Results: green = pass, red = fail', 'corridor')
+label(hub, hx1 + 0.8d, Y + 6.4d, 0.5d, 'Results: green = pass, red = fail', 'corridor')
 label(hub, -12.5d, Y + 3.2d, -8.5d, 'Checks outside this world', 'corridor')
 label(hub, -12.5d, Y + 3.2d, 9.5d, 'Checks outside this world', 'corridor')
 // The failed list, on a pedestal.
@@ -623,9 +645,9 @@ List lab = ["execute positioned ${labX} ${Y} ${labZ} run function playtest:shade
 // The lab's build clears a margin around its floor: floor it again.
 fill(lab, labX - 16, Y - 1, labZ - 1, labX + 16, Y - 1, labZ + 24, 'minecraft:smooth_basalt replace minecraft:air')
 fill(lab, labX - 16, Y - 1, labZ + 21, labX + 16, Y - 1, labZ + 24, 'minecraft:smooth_basalt')
-fill(lab, labX - 13, Y, labZ + 23, labX + 13, Y + 3, labZ + 24, 'minecraft:black_concrete')
+fill(lab, labX - 14, Y, labZ + 23, labX + 14, Y + 3, labZ + 24, 'minecraft:black_concrete')
 labChecks.eachWithIndex { c, i ->
-	c.x = labX + 10 - 4 * i
+	c.x = labX + 11 - 4 * i
 	c.z = labZ + 23
 	c.look = 1
 	c.hub = false
