@@ -142,6 +142,7 @@ public final class DevSceneCapture {
 	}
 
 	private void tick(Minecraft mc) {
+		neverGrabMouse(mc);
 		if (mc.player == null || mc.level == null) {
 			// The first screen once loading ends: the title, or on a first launch the accessibility onboarding.
 			if (!worldRequested && mc.gui.screen() != null && mc.gui.overlay() == null) {
@@ -170,6 +171,18 @@ public final class DevSceneCapture {
 		}
 		wait = 0;
 		steps.get(step++).action().accept(mc);
+	}
+
+	/** An automated client must not lock the user's mouse: the focus flag starts true and NeoForge's early window misses losing it. */
+	private static void neverGrabMouse(Minecraft mc) {
+		mc.options.pauseOnLostFocus = false; // never focused, so it must not stop at the pause menu
+		try {
+			var field = com.mojang.blaze3d.platform.Window.class.getDeclaredField("focused");
+			field.setAccessible(true);
+			field.setBoolean(mc.getWindow(), false);
+		} catch (ReflectiveOperationException e) {
+			TrimsGalore.LOGGER.error("Scene capture: cannot mark the window unfocused", e);
+		}
 	}
 
 	/** Copies the pack into {@code shaderpacks/} and enables it, as {@code ShaderGlowClientGameTest.installPack/setShaders}. */
@@ -224,7 +237,6 @@ public final class DevSceneCapture {
 	}
 
 	private void buildScene(Minecraft mc) {
-		mc.options.pauseOnLostFocus = false; // a capture left unfocused must not stop at the pause menu
 		mc.options.fov().set(70);
 		mc.options.guiScale().set(2);
 		mc.resizeGui();
