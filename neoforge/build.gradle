@@ -94,8 +94,7 @@ def armorList = [
 	'lionfish-api:fTRMVgyZ', // Cataclysm requires it
 	'curios:8lywiRts', // Cataclysm requires it
 	'deeperdarker:TuD0Zvi3', // 1.4.1
-	'aether:K5X5qMwG', // 1.5.10
-	'owo-lib:wbdHEItB', // The Aether requires it
+	'the-undergarden:kMASQao1', // 0.9.7. Not The Aether: its Accessories library cannot start in a dev client
 ]
 if (providers.gradleProperty("armors").present) {
 	dependencies {

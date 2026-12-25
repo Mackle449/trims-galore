@@ -489,10 +489,10 @@ def fullSet = { String base -> ['helmet', 'chestplate', 'leggings', 'boots'].col
 def MODDED = [
 	['bone', 'divine', 'heavy', 'prismarine', 'robe', 'slime', 'steampunk', 'warrior', 'wither', 'wooden']
 		.collectEntries { [(it.capitalize()): fullSet("immersive_armors:${it}")] },
-	['zanite', 'gravitite', 'neptune', 'phoenix', 'obsidian', 'valkyrie'].collectEntries { [(it.capitalize()): fullSet("aether:${it}")] } +
+	['cloggrum', 'froststeel', 'utherium'].collectEntries { [(it.capitalize()): fullSet("undergarden:${it}")] } +
 		['ignitium', 'cursium'].collectEntries { [(it.capitalize()): fullSet("cataclysm:${it}")] } +
 		['resonarium', 'warden'].collectEntries { [(it.capitalize()): fullSet("deeperdarker:${it}")] } +
-		[Cardboard: fullSet('create:cardboard')] +
+		[Ancient: ['undergarden:ancient_helmet', 'undergarden:ancient_chestplate', 'undergarden:ancient_leggings', null], Cardboard: fullSet('create:cardboard')] +
 		['copper', 'netherite'].collectEntries { [("${it.capitalize()} diving".toString()):
 			["create:${it}_diving_helmet", "create:${it}_backtank", null, "create:${it}_diving_boots"]] },
 ]
@@ -503,7 +503,7 @@ if (quick) {
 		check('q_modded', ['Modded', 'armor'], ['Look at the', 'two back rows'], ['Trims show and', 'styles move'], ['function checks:modded']),
 		check('q_modded_own', ['Trim your', 'own modded'], ['Blue, smith it,', 'wear it, F5'], ['Trim on you,', 'icon and hand'],
 			[give(item('coast_armor_trim_smithing_template')), give(dust(['gold'], [style: 'magmatic', count: 4]))] +
-				['deeperdarker:warden_helmet', 'aether:zanite_chestplate', 'cataclysm:ignitium_leggings', 'immersive_armors:heavy_boots'].collect {
+				['deeperdarker:warden_helmet', 'undergarden:froststeel_chestplate', 'cataclysm:ignitium_leggings', 'immersive_armors:heavy_boots'].collect {
 					"execute at @p run summon minecraft:item ~ ~ ~ {Item:{id:\"${it}\",count:1}}".toString() }),
 		check('q_styles', ['Styles'], ['Look at the', 'front row'], ['All 7 move,', 'none missing']),
 		check('q_items', ['Held, bag,', 'dropped'], ['Blue: hold it,', 'open bag, drop'], ['Trim shows in', 'all three'],
