@@ -1,5 +1,6 @@
 package io.github.mackle449.trimsgalore.client;
 
+import io.github.mackle449.trimsgalore.trim.TrimResolver;
 import io.github.mackle449.trimsgalore.trim.TrimsGaloreComponents;
 import io.github.mackle449.trimsgalore.trim.TrimsGaloreTrim;
 import net.minecraft.client.Minecraft;
@@ -30,6 +31,7 @@ public final class PreviewStand {
 	public static ItemStack trimmed(Item item, TrimsGaloreTrim trim) {
 		ItemStack stack = new ItemStack(item);
 		stack.set(TrimsGaloreComponents.TRIM.get(), trim.sanitized());
+		TrimResolver.markPreview(stack);
 		return stack;
 	}
 

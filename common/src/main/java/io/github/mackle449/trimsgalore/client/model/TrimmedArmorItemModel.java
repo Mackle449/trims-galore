@@ -5,6 +5,7 @@ import io.github.mackle449.trimsgalore.client.render.ItemTrimLayers;
 import io.github.mackle449.trimsgalore.trim.ResolvedTrim;
 import io.github.mackle449.trimsgalore.trim.TrimPalette;
 import io.github.mackle449.trimsgalore.trim.TrimResolver;
+import io.github.mackle449.trimsgalore.trim.TrimsGaloreComponents;
 import java.util.Optional;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.item.ItemModel;
@@ -43,17 +44,18 @@ public final class TrimmedArmorItemModel extends DelegatingItemModel {
 		// Resolved once per update: GUI items update every frame.
 		Optional<ResolvedTrim> trim = TrimResolver.resolve(stack);
 		Optional<TrimPalette> palette = ItemTrimLayers.customPalette(stack, trim);
-		if (palette.isEmpty() || !TrimsGaloreClientConfig.options().trimItemIcons()) {
-			wrapped.update(state, stack, resolver, displayContext, level, owner, seed);
-			return;
-		}
-		// Ours wins over minecraft:trim; strip the vanilla trim so its baked layer doesn't draw under ours.
+		boolean custom = palette.isPresent() && TrimsGaloreClientConfig.options().trimItemIcons();
+		boolean hidden = trim.isEmpty() && stack.has(TrimsGaloreComponents.TRIM.get()); // a drawing switched off
+		// Ours wins over minecraft:trim; strip the vanilla trim so its baked layer doesn't draw under ours (or instead).
 		ItemStack base = stack;
-		if (stack.has(DataComponents.TRIM)) {
+		if ((custom || hidden) && stack.has(DataComponents.TRIM)) {
 			base = stack.copy();
 			base.remove(DataComponents.TRIM);
 		}
 		wrapped.update(state, base, resolver, displayContext, level, owner, seed);
+		if (!custom) {
+			return;
+		}
 		// A trim style (pulsing palette shift, glow) changes only this trim layer, never the armor base.
 		ItemTrimLayers.appendLayer(state, stack, trim, palette.get(), ItemTrimLayers.trimLook(trim), baseProperties, baseTransform,
 			displayContext);

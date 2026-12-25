@@ -354,7 +354,10 @@ public final class ViewerRecipes {
 		ItemStack blank = new ItemStack(TrimsGaloreItems.BLANK_TRIM_TEMPLATE.get());
 		ItemStack written = new ItemStack(TrimsGaloreItems.WRITTEN_TRIM_TEMPLATE.get());
 		design.ifPresent(d -> written.set(TrimsGaloreComponents.DESIGN.get(), d));
-		out.get(Category.TRIMMING_STATION).add(shown(written, blank));
+		boolean drawn = TrimsGaloreConfig.syncedAllowDrawnTrims(); // off: no writing, applying or written-copy pages
+		if (drawn) {
+			out.get(Category.TRIMMING_STATION).add(shown(written, blank));
+		}
 
 		List<ItemStack> designed = List.of();
 		if (design.isPresent() && !armors.isEmpty()) {
@@ -367,11 +370,14 @@ public final class ViewerRecipes {
 			int n = Math.max(armors.size(), materials.size());
 			List<ItemStack> bases = cycle(armors, n);
 			List<ItemStack> additions = cycle(materials, n);
-			out.get(Category.DESIGN_TRIMMING).add(shown(IntStream.range(0, n).mapToObj(i -> new Row(List.of(written, bases.get(i), additions.get(i)),
-				recipe.assemble(new SmithingRecipeInput(written, bases.get(i), additions.get(i))))).toList()));
+			if (drawn) {
+				out.get(Category.DESIGN_TRIMMING).add(shown(IntStream.range(0, n).mapToObj(i -> new Row(List.of(written, bases.get(i), additions.get(i)),
+					recipe.assemble(new SmithingRecipeInput(written, bases.get(i), additions.get(i))))).toList()));
+				out.get(Category.TEMPLATE_COPY).add(copy(written));
+			}
 			ItemStack gold = new ItemStack(Items.GOLD_INGOT);
 			designed = armors.stream().map(armor -> recipe.assemble(new SmithingRecipeInput(written, armor, gold))).toList();
-			out.get(Category.TEMPLATE_COPY).addAll(List.of(copy(written), copy(blank)));
+			out.get(Category.TEMPLATE_COPY).add(copy(blank));
 		}
 
 		Holder<TrimMaterial> gold = new ItemStack(Items.GOLD_INGOT).get(DataComponents.PROVIDES_TRIM_MATERIAL);

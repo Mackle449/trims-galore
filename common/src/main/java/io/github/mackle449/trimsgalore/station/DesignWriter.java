@@ -2,6 +2,7 @@ package io.github.mackle449.trimsgalore.station;
 
 import io.github.mackle449.trimsgalore.TrimsGalore;
 import io.github.mackle449.trimsgalore.TrimsGaloreSounds;
+import io.github.mackle449.trimsgalore.config.TrimsGaloreConfig;
 import io.github.mackle449.trimsgalore.item.TrimsGaloreItems;
 import io.github.mackle449.trimsgalore.trim.TrimDesign;
 import io.github.mackle449.trimsgalore.trim.TrimsGaloreComponents;
@@ -37,7 +38,9 @@ public final class DesignWriter {
 		OUTPUT_FULL,
 		COOLDOWN,
 		/** The design failed {@link TrimDesign#validate()}. */
-		INVALID
+		INVALID,
+		/** The server option {@code allowDrawnTrims} is off. */
+		DISABLED
 	}
 
 	private static final Map<UUID, Integer> LAST_WRITE = new HashMap<>();
@@ -80,6 +83,9 @@ public final class DesignWriter {
 	}
 
 	private static Result check(ServerPlayer player, TrimDesign design, int tick) {
+		if (!TrimsGaloreConfig.allowDrawnTrims()) {
+			return Result.DISABLED;
+		}
 		// An open menu is a valid one: the server closes menus whose block is gone or out of reach every tick.
 		if (!(player.containerMenu instanceof TrimmingStationMenu menu)) {
 			return Result.NOT_OPEN;

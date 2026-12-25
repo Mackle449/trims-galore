@@ -45,6 +45,8 @@ and the Dust Tuner at 10.
 | Game rule | `trimsgalore:easier_recipes` | off | Cheaper dust in the mortar and the tuner |
 | `config/trimsgalore.json` | `requireKnowledge` | `true` | `false` unlocks everything from the start |
 | `config/trimsgalore.json` | `useObsidianInsteadOfCryingObsidian` | `false` | Cheaper blank templates and copies |
+| `config/trimsgalore.json` | `allowDrawnTrims` | `true` | `false` turns off drawings for everyone; drawn trims look plain until it is back on |
+| `config/trimsgalore-client.json` | `showDrawnTrims` | `true` | `false` hides drawn trims on your screen |
 | `config/trimsgalore-client.json` | `reduceTrimEffects` | `false` | Stops trim animations; also `/trimsgalore_client effects on\|off` |
 
 Restart the game after editing `trimsgalore.json`.
