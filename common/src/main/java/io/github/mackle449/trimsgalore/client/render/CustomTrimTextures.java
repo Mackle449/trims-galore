@@ -1,6 +1,8 @@
 package io.github.mackle449.trimsgalore.client.render;
 
 import io.github.mackle449.trimsgalore.client.render.echoing.EchoingTrims;
+import io.github.mackle449.trimsgalore.client.render.voided.VoidedPipeline;
+import io.github.mackle449.trimsgalore.client.render.voided.VoidedRenderer;
 import io.github.mackle449.trimsgalore.client.render.design.DesignTextureCache;
 import net.minecraft.client.Minecraft;
 import net.minecraft.server.packs.resources.ResourceManager;
@@ -29,7 +31,7 @@ public final class CustomTrimTextures {
 			instance.releaseRetired();
 		}
 		EchoingTrims.releaseRetired(Minecraft.getInstance());
-		LaterLooks.releaseRetired();
+		VoidedPipeline.endTick();
 	}
 
 	/**
@@ -47,7 +49,7 @@ public final class CustomTrimTextures {
 			BlendPaletteResolver.clear();
 			LavaAnimations.reload();
 			RainbowPulse.reload();
-			LaterLooks.reload();
+			VoidedRenderer.clearCaches();
 			EchoingTrims.reset(Minecraft.getInstance());
 		};
 	}

@@ -132,7 +132,7 @@ final class VoidedProjected {
 	static void emitUnderlay(PoseStack.Pose pose, VertexConsumer consumer, float[] mesh, float scale) {
 		Matrix4f matrix = pose.pose();
 		for (int i = 0; i < mesh.length; i += 3) {
-			consumer.addVertex(matrix, mesh[i] * scale, mesh[i + 1] * scale, mesh[i + 2] * scale).setUv(0.5f, 0.5f);
+			consumer.vertex(matrix, mesh[i] * scale, mesh[i + 1] * scale, mesh[i + 2] * scale).uv(0.5f, 0.5f).endVertex();
 		}
 	}
 
@@ -150,8 +150,8 @@ final class VoidedProjected {
 		// The pass's own: the world's with the frame's real FOV, or the hand's.
 		Matrix4f projection = RenderSystem.getProjectionMatrix();
 		Matrix4f matrix = pose.pose();
-		// While vertices are built the model view stack holds the camera's rotation, in the world and for the hand.
-		Matrix4f toView = new Matrix4f(RenderSystem.getModelViewStack()).mul(matrix);
+		// Model view and pose give view space together (1.20.1 has the camera's rotation in the pose).
+		Matrix4f toView = new Matrix4f(RenderSystem.getModelViewStack().last().pose()).mul(matrix);
 		Vector3f view = new Vector3f();
 		float[] uv = new float[2];
 		for (int i = 0; i < mesh.length; i += 3) {
@@ -162,12 +162,13 @@ final class VoidedProjected {
 				toView.transformPosition(x, y, z, view);
 				VoidedProjection.screenUv(projection, view.x, view.y, view.z, uv);
 			}
-			consumer.addVertex(matrix, x, y, z)
-				.setColor(-1)
-				.setUv(uv[0], uv[1])
-				.setOverlay(OverlayTexture.NO_OVERLAY)
-				.setLight(StyleRenderer.FULL_BRIGHT)
-				.setNormal(pose, 0f, 1f, 0f);
+			consumer.vertex(matrix, x, y, z)
+				.color(-1)
+				.uv(uv[0], uv[1])
+				.overlayCoords(OverlayTexture.NO_OVERLAY)
+				.uv2(StyleRenderer.FULL_BRIGHT)
+				.normal(pose.normal(), 0f, 1f, 0f)
+				.endVertex();
 		}
 	}
 

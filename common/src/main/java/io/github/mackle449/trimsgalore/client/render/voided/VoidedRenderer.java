@@ -236,8 +236,9 @@ public final class VoidedRenderer {
 			float x = mesh[i] * uvScale;
 			float y = mesh[i + 1] * uvScale;
 			float z = mesh[i + 2] * uvScale;
-			consumer.addVertex(matrix, mesh[i] * scale, mesh[i + 1] * scale, mesh[i + 2] * scale)
-				.setUv(x + z, y + 0.5f * (x - z));
+			consumer.vertex(matrix, mesh[i] * scale, mesh[i + 1] * scale, mesh[i + 2] * scale)
+				.uv(x + z, y + 0.5f * (x - z))
+				.endVertex();
 		}
 	}
 
@@ -265,13 +266,13 @@ public final class VoidedRenderer {
 		float[] screen = new float[2];
 		for (int i = 0; i < mesh.length; i += 3) {
 			matrix.transformPosition(mesh[i] / 16f, mesh[i + 1] / 16f, mesh[i + 2] / 16f, p);
-			VertexConsumer vertex = consumer.addVertex(p.x, p.y, p.z + view.lift());
+			VertexConsumer vertex = consumer.vertex(p.x, p.y, p.z + view.lift());
 			if (view.screenUv()) {
 				VoidedGuiView.screenUv(p.x, p.y, view.pxPerBlock(), view.fovDegrees(), view.aspect(), screen);
-				vertex.setUv(screen[0], screen[1]);
+				vertex.uv(screen[0], screen[1]).endVertex();
 			} else {
 				float x = mesh[i] * uvScale, y = mesh[i + 1] * uvScale, z = mesh[i + 2] * uvScale;
-				vertex.setUv(x + z, y + 0.5f * (x - z));
+				vertex.uv(x + z, y + 0.5f * (x - z)).endVertex();
 			}
 		}
 	}
@@ -327,10 +328,10 @@ public final class VoidedRenderer {
 		float guiScale = (float) Minecraft.getInstance().getWindow().getGuiScale();
 		for (int i = 0; i < mesh.length; i += 3) {
 			matrix.transformPosition(mesh[i], mesh[i + 1], mesh[i + 2], p);
-			VertexConsumer vertex = consumer.addVertex(p.x, p.y, p.z);
+			VertexConsumer vertex = consumer.vertex(p.x, p.y, p.z);
 			// In screen pixels, relative to the icon's origin, so a moving icon keeps its stars.
 			VoidedGuiView.itemUv((p.x - matrix.m30()) * guiScale, (p.y - matrix.m31()) * guiScale, screen);
-			vertex.setUv(screen[0], screen[1]);
+			vertex.uv(screen[0], screen[1]).endVertex();
 		}
 	}
 }

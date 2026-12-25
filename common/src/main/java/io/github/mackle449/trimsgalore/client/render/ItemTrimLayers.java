@@ -6,10 +6,12 @@ import io.github.mackle449.trimsgalore.client.config.TrimsGaloreClientConfig;
 import io.github.mackle449.trimsgalore.client.mortar.FloorCrop;
 import io.github.mackle449.trimsgalore.client.render.echoing.EchoingTrims;
 import io.github.mackle449.trimsgalore.client.render.slime.SlimeTrims;
+import io.github.mackle449.trimsgalore.client.render.voided.VoidedRenderer;
 import io.github.mackle449.trimsgalore.item.TrimsGaloreItems;
 import io.github.mackle449.trimsgalore.trim.PaletteSource;
 import io.github.mackle449.trimsgalore.trim.PatternSource;
 import io.github.mackle449.trimsgalore.trim.ResolvedTrim;
+import io.github.mackle449.trimsgalore.trim.StyleEffect;
 import io.github.mackle449.trimsgalore.trim.StyleParams;
 import io.github.mackle449.trimsgalore.trim.TrimPalette;
 import io.github.mackle449.trimsgalore.trim.TrimResolver;
@@ -47,7 +49,7 @@ import net.minecraft.world.item.Items;
  * The item-icon path, both loaders: decides whether a stack needs our layer and draws it from the item renderer mixin.
  * A trimmed armor item gets our trim layer over its base model; the dust draws our recolored redstone instead of its
  * own. A style's overlay (twinkling sparkles, Echoing specks) is a second layer over either, and glow floors the light.
- * Voided draws its own mesh instead of the layer. Not ported to 1.20.1 yet: Voided ({@link LaterLooks}). Render thread only.
+ * Voided draws its own mesh instead of the layer ({@link VoidedRenderer}). Render thread only.
  */
 public final class ItemTrimLayers {
 	private static final ResourceLocation TRIM_TYPE = new ResourceLocation("trim_type");
@@ -58,6 +60,10 @@ public final class ItemTrimLayers {
 
 	/** One icon's layer: the texture to draw, the style look it takes and the overlay over it, if any. */
 	private record Layer(CustomTrimTextureCache.TextureKey key, StyleRenderer.Look look, Optional<Overlay> overlay) {
+	}
+
+	/** A Voided layer in place of {@code base}'s: its opaque texels show the end portal sky in palette shades. */
+	private record Voided(ResourceLocation base, TrimPalette colors, StyleEffect.EndPortal settings) {
 	}
 
 	/** A style's second layer: {@code key}'s frame, tinted {@code color}, shaped like {@code base}'s trim pixels. */
@@ -157,8 +163,15 @@ public final class ItemTrimLayers {
 		if (model.isCustomRenderer()) {
 			return;
 		}
-		if (LaterLooks.appendVoidedItem(stack, context, pose, buffers)) {
-			return;
+		Optional<Voided> voided = voided(stack);
+		if (voided.isPresent()) {
+			flush(buffers, ItemBlockRenderTypes.getRenderType(stack, true));
+			// The base's glint too, or a GUI icon's glint lands on the coplanar stars.
+			flush(buffers, RenderType.glintDirect());
+			Voided v = voided.get();
+			if (VoidedRenderer.appendItemLayer(pose, buffers, v.base(), v.colors(), v.settings(), context)) {
+				return;
+			}
 		}
 		Optional<Layer> layer = layer(stack);
 		Optional<ResourceLocation> texture = layer.flatMap(l -> texture(l.key()));
@@ -241,13 +254,25 @@ public final class ItemTrimLayers {
 			.map(CustomTrimTextureCache.Entry::textureLocation);
 	}
 
-	private static Optional<Layer> layer(ItemStack stack) {
-		boolean dust = stack.is(TrimsGaloreItems.TRIMMING_DUST.get());
-		if (!dust && !(stack.getItem() instanceof ArmorItem && TrimsGaloreClientConfig.options().trimItemIcons())) {
+	/** The stack's data, if its icon is ours to draw: the dust, or armor while trim icons are on. */
+	private static Optional<Source> source(ItemStack stack) {
+		if (!stack.is(TrimsGaloreItems.TRIMMING_DUST.get())
+			&& !(stack.getItem() instanceof ArmorItem && TrimsGaloreClientConfig.options().trimItemIcons())) {
 			return Optional.empty();
 		}
+		return read(stack).source();
+	}
+
+	/** The stack's Voided layer, if its icon is ours to draw and Voided is on. */
+	private static Optional<Voided> voided(ItemStack stack) {
+		return source(stack).filter(s -> VoidedRenderer.isVoided(s.style()))
+			.map(s -> new Voided(s.base(), s.palette(), VoidedRenderer.settings(s.style(), s.params())));
+	}
+
+	private static Optional<Layer> layer(ItemStack stack) {
+		boolean dust = stack.is(TrimsGaloreItems.TRIMMING_DUST.get());
 		CustomTrimTextureCache.Kind kind = dust ? CustomTrimTextureCache.Kind.DUST_ICON : CustomTrimTextureCache.Kind.TRIM;
-		return read(stack).source().map(s -> new Layer(
+		return source(stack).map(s -> new Layer(
 			key(s.base(), s.style(), s.params(), s.palette(), kind),
 			StyleRenderer.look(s.style(), s.params(), s.glow()),
 			overlay(s.base(), s.style(), s.params(), s.palette())));

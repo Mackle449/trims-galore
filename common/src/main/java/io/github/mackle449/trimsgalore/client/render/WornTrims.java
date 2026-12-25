@@ -3,6 +3,7 @@ package io.github.mackle449.trimsgalore.client.render;
 import com.mojang.blaze3d.vertex.PoseStack;
 import io.github.mackle449.trimsgalore.client.render.echoing.EchoingTrims;
 import io.github.mackle449.trimsgalore.client.render.slime.SlimeTrims;
+import io.github.mackle449.trimsgalore.client.render.voided.VoidedRenderer;
 import io.github.mackle449.trimsgalore.trim.PatternSource;
 import io.github.mackle449.trimsgalore.trim.ResolvedTrim;
 import io.github.mackle449.trimsgalore.trim.TrimPalette;
@@ -101,10 +102,10 @@ public final class WornTrims {
 	private static void layers(ResolvedTrim trim, ArmorMaterial armor, PoseStack poseStack, MultiBufferSource buffers,
 		int packedLight, Model model, boolean leggings, LivingEntity wearer) {
 		// Voided: the trim's texels become an end-portal mesh drawn instead of the trim layer (falls back if unavailable).
-		if (LaterLooks.isVoided(trim.style())) {
+		if (VoidedRenderer.isVoided(trim.style())) {
 			Optional<TrimPalette> palette = TrimOverlays.palette(trim, Optional.of(armor));
-			if (palette.isPresent() && LaterLooks.submitVoided(buffers, model, poseStack, palette.get(),
-				ArmorTrimTextures.baseTexture(trim, leggings))) {
+			if (palette.isPresent() && VoidedRenderer.submitWorn(buffers, model, poseStack, palette.get(),
+				VoidedRenderer.settings(trim.style(), trim.params()), ArmorTrimTextures.baseTexture(trim, leggings))) {
 				return;
 			}
 		}
