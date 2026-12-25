@@ -3,13 +3,13 @@
 def mod = '**/trimsgalore/'
 def client = mod + 'client/'
 ext.notPorted = [
-	// C2, later commit of this slice: scene capture
-	client + 'DevSceneCapture.java',
-	// C3: item icons, dust, mortar
+	// C3: item icons, dust, mortar. Restore in TrimsGaloreClient: onClientStarted(ItemTrimLayers.register), MortarRenderer.init
+	// and its block entity renderer; in TrimsGaloreFabricClient: the dust's item color provider.
 	client + 'mortar/**',
 	client + 'model/**',
 	client + 'render/ItemTrim*.java',
-	// C4a: config and tuner screens, shared widgets
+	// C4a: config and tuner screens, shared widgets. Restore in TrimsGaloreClient: TunerClient.register (and give it back the
+	// PricingDataPayload receiver), GuiMemory.clear on disconnect and join; in TrimsGaloreForgeClient: the config screen.
 	client + 'config/ConfigScreen.java',
 	client + 'tuner/**',
 	client + 'ArmorSets.java',
@@ -24,17 +24,18 @@ ext.notPorted = [
 	client + 'UiSounds.java',
 	client + 'ViewerLayout.java',
 	client + 'render/ScaledGuiItems.java',
-	// C4b: station, journal, grindstone hint
+	// C4b: station, journal, grindstone hint. Restore in TrimsGaloreClient: the station's menu screen, GrindstoneHint.register,
+	// TrimmingJournalItem.clientOpener.
 	client + 'station/**',
 	client + 'journal/**',
 	client + 'grindstone/**',
-	// C5: overlays, Echoing, glow
+	// C5: overlays, Echoing, glow. Restore in TrimsGaloreClient: EchoingSounds.register; delete its LaterLooks stand-ins.
 	client + 'mixin/**',
 	client + 'render/echoing/EchoBloomTextures.java',
 	client + 'render/echoing/EchoingSounds.java',
 	client + 'render/echoing/EchoingTrims.java',
 	client + 'render/ShaderGlow.java',
-	// C6a: Voided (its plain color math, which the style tests read, is already in)
+	// C6a: Voided (its plain color math, which the style tests read, is already in). Delete its LaterLooks stand-ins.
 	client + 'render/voided/LeasePool.java',
 	client + 'render/voided/TrimTexelMesh.java',
 	client + 'render/voided/VoidedColorMemo.java',
@@ -44,9 +45,9 @@ ext.notPorted = [
 	client + 'render/voided/VoidedRenderer.java',
 	client + 'render/voided/VoidedRoute.java',
 	client + 'render/voided/VoidedStarTargets.java',
-	// C6b: under shader packs
+	// C6b: under shader packs. Restore in TrimsGaloreClient: onLevelExtractionEnd(VoidedRenderer::drawPackStars).
 	mod + 'fabric/mixin/client/GameRendererMixin.java', // only Voided's offscreen stars use its hook
-	// C7: compat
+	// C7: compat (EMI in TrimsGaloreForgeClient; DevSceneCapture.EXTRA_SHOTS and mortarPages, which the viewer plugins call)
 	mod + '**/compat/**',
 	mod + 'gametest/PlaytestPacksGameTests.java', // the playtest packs are 1.21.1 data
 ]
@@ -54,7 +55,6 @@ ext.notPorted = [
 ext.notPortedTests = [
 	client + 'mortar/**', // C3
 	client + 'render/ItemTrim*Test.java', // C3
-	client + 'config/**', // C4a
 	client + 'tuner/**', // C4a
 	client + 'GuiMemoryTest.java', // C4a
 	client + 'PickerLogicTest.java', // C4a

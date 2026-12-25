@@ -75,10 +75,11 @@ public record StackData<T>(String key, Codec<T> codec) {      // TrimsGaloreComp
 | Hit, dust trim, 2 materials | 700-1,100 | over |
 | Hit, dust trim, 16 materials | 1,800-3,600 | over |
 | Miss (first decode), largest design trim, 500 of them | 145,000-370,000 | - |
+| Memo hit (C2, the worn renderer's per-tick memo), same three stacks | 9-25 | far under |
 
-A hit walks the whole sub-tag twice (hash, then equals), so compounds in lists cost most. **Proposed for C2** (not
-done): the worn renderer keeps the resolved trim per entity slot, keyed on the tag instance, for one client tick, so
-`get` runs at most 20 times a second per piece instead of every frame; a change then shows at most 50 ms late.
+A hit walks the whole sub-tag twice (hash, then equals), so compounds in lists cost most. **C2:** the worn renderer
+(`WornTrims.read`) keeps the last read per wearer and armor slot, keyed on the tag instance, for one client tick, so
+`get` runs at most 20 times a second per piece instead of every frame; a change in place shows at most 50 ms late.
 
 | Other data | Forge | Fabric |
 |---|---|---|
@@ -228,7 +229,7 @@ S, M, L compare slices with each other. Unported files are excluded in Gradle an
 | **C1a** Build + data | branch, `settings`/`build.gradle`, `forge/`, AT/AW; `trim/`, `style/`, `design` codecs, `StackData` + cache, Java 17, DFU helpers; JUnit for them | - | L |
 | **C1b** Game logic | all of `common` outside `client/`: `recipe/`, `loot/`, `advancement/`, `grindstone/`, `mortar/`, `station/`, `item/`, `command/`, payloads and hook interfaces, mixins, data conversion (LDL file included) | C1a | L |
 | **C1c** Loader services | `fabric/` + `forge/`: hook implementations, player data, config condition, entrypoints; shared GameTests. **Both loaders first start headless**, so the mixins first run here | C1b | L |
-| **C2** Client + worn | client entrypoints/services, texture cache, palette lookup, both armor mixins, texture-swap styles, scene capture, `-Pshaders` run. **Both loaders first start in game** | C1c | M |
+| **C2** Client + worn | client entrypoints/services, texture cache, palette lookup, both armor mixins, texture-swap styles, scene capture. **Both loaders first start in game** | C1c | M |
 | **C3** Icons, dust, mortar | `client/render` item classes, `client/mortar`, item models | C2 | M |
 | **C4a** Tuner + config | shared widgets on 1.20.1 GUI, `client/tuner`, `client/config`, previews | C2 | L |
 | **C4b** Station + journal | `client/station`, `client/journal`, design editor, share codes buttons, grindstone hint | C4a | L |
@@ -238,19 +239,27 @@ S, M, L compare slices with each other. Unported files are excluded in Gradle an
 | **C7** Compat + playtest | `client/compat`, Forge config button, LDL light check in game, checks row, mod pass | C3, C4a | M |
 | **C8** Release `+1.20.1` | scene comparison on both loaders, `workflow.md` rows | all | S |
 
-**Still excluded after C1c** (`gradle/not-ported.gradle`):
+**Still excluded after C2** (`gradle/not-ported.gradle`):
 
 | Slice | Excluded |
 |---|---|
-| C2 | `client/` except what C3-C7 name, `platform/Client*`; per loader the `*Client` entry points, `*Client*Hooks`, the client mixins (`HumanoidArmorLayerMixin`, `GameRendererMixin`) and `FabricTooltips`; `ClientServicesTest` |
 | C3 | `client/mortar/`, `client/model/`, `client/render/ItemTrim*` |
 | C4a | `client/tuner/`, `client/config/ConfigScreen`, shared client widgets, `ShareCodeTest` |
 | C4b | `client/station/`, `client/journal/`, `client/grindstone/` |
-| C5 | `client/mixin/`, Echoing and glow render classes |
-| C6a / C6b | `client/render/voided/` / `client/render/IrisCompat` |
+| C5 | `client/mixin/`, Echoing's client classes (`EchoingTrims`, blooms' textures, sounds), `ShaderGlow` |
+| C6a | `client/render/voided/`, but not its color math (`VoidedColors`, `VoidedPackColor`, `VoidedProjection`, `VoidedShaderPatch`), which the style tests read |
+| C6b | `fabric/mixin/client/GameRendererMixin` (only Voided's offscreen stars use its hook) |
 | C7 | `compat/`, `PlaytestPacksGameTests` (its packs are 1.21.1 data); also the `playtest/checks` row and the dev `-P` mod flags, dropped from the build files |
 
-Emptied until their slice: the client mixin configs' lists (C5 common client, C2 Fabric client).
+**C2's worn shots** (`dev_scene worn`, sheets in `docs/images/port-c2/`; 1.21.1, 1.20.1 Fabric and 1.20.1 Forge, same
+blocks, poses and style clock): on every wearer at most 0.11% of the trim's pixels differ by more than 8 of 255 between
+any two (the zombie, whose bare armor differs by as much). Outside the wearers Forge alone differs, in 0.1-0.5% of the
+frame: one-pixel seams between ground blocks. A new living entity faces 0-6 degrees off at random: shot scenes set it.
+
+Until their slice: the common client mixin config's list is empty (C5); no menu has a screen, so vanilla logs "Failed to
+create screen for menu type" and opens nothing (C4a, C4b); the journal item's client action does nothing (C4b); and
+`client/render/LaterLooks` stands in for the calls worn trims make into Voided (C6a), Echoing, the overlays and the
+shader-pack glow (C5), which draw as the plain trim.
 
 - **In parallel:** after C2: S1, C3, C4a, C5 (worn part). After C3: C6a. After C4a: C4b, C7.
 - **Longest chain:** C1a, C1b, C1c, C2, C3, C6a, C6b, C8. No spike is needed before C1a.
