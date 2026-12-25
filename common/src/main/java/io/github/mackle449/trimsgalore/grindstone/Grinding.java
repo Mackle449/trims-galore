@@ -5,14 +5,13 @@ import io.github.mackle449.trimsgalore.config.TrimsGaloreConfig;
 import io.github.mackle449.trimsgalore.item.TrimsGaloreItems;
 import io.github.mackle449.trimsgalore.trim.TrimsGaloreComponents;
 import java.util.function.BooleanSupplier;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.tags.EnchantmentTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.armortrim.ArmorTrim;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 
 /**
@@ -56,14 +55,17 @@ public final class Grinding {
 		return first.is(TEMPLATES) && second.is(TEMPLATES);
 	}
 
+	static boolean vanillaTrimmed(ItemStack stack) {
+		return stack.getTag() != null && stack.getTag().contains(ArmorTrim.TAG_TRIM_ID);
+	}
+
 	private static boolean trimmed(ItemStack stack) {
-		return stack.has(DataComponents.TRIM) || stack.has(TrimsGaloreComponents.TRIM.get());
+		return vanillaTrimmed(stack) || TrimsGaloreComponents.TRIM.has(stack);
 	}
 
 	/** Whether vanilla's one-item grind would take an enchantment off {@code stack}: it keeps curses. */
 	public static boolean hasRemovableEnchantment(ItemStack stack) {
-		return EnchantmentHelper.getEnchantmentsForCrafting(stack).keySet().stream()
-			.anyMatch(e -> !e.is(EnchantmentTags.CURSE));
+		return EnchantmentHelper.getEnchantments(stack).keySet().stream().anyMatch(e -> !e.isCurse());
 	}
 
 	/** The lone trimmed piece in these inputs, enchanted or not, else empty. */
@@ -102,8 +104,8 @@ public final class Grinding {
 			return vanilla;
 		}
 		ItemStack out = vanilla.isEmpty() ? piece.copy() : vanilla; // vanilla's is already a copy
-		out.remove(DataComponents.TRIM);
-		out.remove(TrimsGaloreComponents.TRIM.get());
+		out.removeTagKey(ArmorTrim.TAG_TRIM_ID);
+		TrimsGaloreComponents.TRIM.remove(out);
 		return out;
 	}
 

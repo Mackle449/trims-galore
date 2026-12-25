@@ -3,6 +3,7 @@ package io.github.mackle449.trimsgalore.grindstone;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.JsonOps;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import io.github.mackle449.trimsgalore.Codecs;
 import io.github.mackle449.trimsgalore.TrimsGalore;
 import io.github.mackle449.trimsgalore.item.TrimsGaloreItems;
 import io.github.mackle449.trimsgalore.platform.Services;
@@ -10,9 +11,8 @@ import io.github.mackle449.trimsgalore.trim.PatternSource;
 import io.github.mackle449.trimsgalore.trim.TrimsGaloreComponents;
 import io.github.mackle449.trimsgalore.trim.TrimsGaloreTrim;
 import java.io.Reader;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimplePreparableReloadListener;
@@ -34,9 +34,9 @@ public record ShardRules(int base, int design, int template) {
 	private static final Codec<Integer> COUNT = Codec.intRange(0, 64);
 
 	public static final Codec<ShardRules> CODEC = RecordCodecBuilder.create(i -> i.group(
-		COUNT.optionalFieldOf("base", 1).forGetter(ShardRules::base),
-		COUNT.optionalFieldOf("design", 1).forGetter(ShardRules::design),
-		COUNT.optionalFieldOf("template", 1).forGetter(ShardRules::template)
+		Codecs.strictOptionalField("base", COUNT, 1).forGetter(ShardRules::base),
+		Codecs.strictOptionalField("design", COUNT, 1).forGetter(ShardRules::design),
+		Codecs.strictOptionalField("template", COUNT, 1).forGetter(ShardRules::template)
 	).apply(i, ShardRules::new));
 
 	private static final ResourceLocation FILE = TrimsGalore.id("trimsgalore/shards.json");
@@ -59,9 +59,9 @@ public record ShardRules(int base, int design, int template) {
 
 	/** Shards for grinding the trim off {@code stack}; 0 if it has no trim. A custom design adds {@code design}; a vanilla trim is just {@code base}. */
 	public int amount(ItemStack stack) {
-		TrimsGaloreTrim ours = stack.get(TrimsGaloreComponents.TRIM.get());
+		TrimsGaloreTrim ours = TrimsGaloreComponents.TRIM.get(stack);
 		if (ours == null) {
-			return stack.has(DataComponents.TRIM) ? trimAmount(false) : 0;
+			return Grinding.vanillaTrimmed(stack) ? trimAmount(false) : 0;
 		}
 		return trimAmount(ours.pattern() instanceof PatternSource.Design);
 	}
@@ -79,7 +79,7 @@ public record ShardRules(int base, int design, int template) {
 		if (!stack.is(Grinding.TEMPLATES)) {
 			return 0;
 		}
-		boolean written = stack.is(TrimsGaloreItems.WRITTEN_TRIM_TEMPLATE.get()) && stack.has(TrimsGaloreComponents.DESIGN.get());
+		boolean written = stack.is(TrimsGaloreItems.WRITTEN_TRIM_TEMPLATE.get()) && TrimsGaloreComponents.DESIGN.has(stack);
 		long total = (long) stack.getCount() * (template + (written ? design : 0));
 		return total > 64 ? 0 : (int) total;
 	}
@@ -92,7 +92,7 @@ public record ShardRules(int base, int design, int template) {
 	/** Registers the datapack reload listener that fills {@link #current()}. */
 	public static void register() {
 		Services.DATA.registerServerReloadListener(TrimsGalore.id("shards"), new Loader());
-		Services.NETWORK.registerClientbound(ShardRulesPayload.TYPE, ShardRulesPayload.STREAM_CODEC);
+		Services.NETWORK.registerClientbound(ShardRulesPayload.TYPE);
 		Services.SERVER_EVENTS.onPlayerJoin(player -> Services.NETWORK.send(player, new ShardRulesPayload(current)));
 		Services.SERVER_EVENTS.onDataPackReloadEnd(server -> {
 			for (ServerPlayer player : server.getPlayerList().getPlayers()) {
@@ -108,7 +108,8 @@ public record ShardRules(int base, int design, int template) {
 			Resource top = manager.getResource(FILE).orElse(null);
 			if (top != null) {
 				try (Reader reader = top.openAsReader()) {
-					rules = CODEC.parse(JsonOps.INSTANCE, GsonHelper.parse(reader)).getOrThrow();
+					rules = CODEC.parse(JsonOps.INSTANCE, GsonHelper.parse(reader)).getOrThrow(false, error -> {
+					});
 				} catch (Exception e) {
 					TrimsGalore.LOGGER.error("Bad {} in pack {}: {}", FILE, top.sourcePackId(), e.toString());
 				}

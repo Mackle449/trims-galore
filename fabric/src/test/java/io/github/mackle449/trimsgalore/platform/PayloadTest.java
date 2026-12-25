@@ -28,6 +28,8 @@ import io.github.mackle449.trimsgalore.pricing.DustTuning;
 import io.github.mackle449.trimsgalore.knowledge.KnowledgeLevelsPayload;
 import io.github.mackle449.trimsgalore.knowledge.KnowledgeLevels;
 import io.github.mackle449.trimsgalore.TrimsGalore;
+import io.github.mackle449.trimsgalore.grindstone.ShardRules;
+import io.github.mackle449.trimsgalore.grindstone.ShardRulesPayload;
 import io.github.mackle449.trimsgalore.config.ConfigSyncPayload;
 import io.github.mackle449.trimsgalore.journal.DeleteJournalDesignPayload;
 import io.github.mackle449.trimsgalore.journal.DeleteJournalEntryPayload;
@@ -180,6 +182,7 @@ class PayloadTest {
 	@Test
 	void serverData() {
 		Pigment gold = new Pigment(new ResourceLocation("gold"), Collections.nCopies(Pigment.SHADES, new Pigment.Lab(0.8, 0.01, 0.1)));
+		same(ShardRulesPayload.TYPE, new ShardRulesPayload(new ShardRules(2, 3, 64)));
 		same(PricingDataPayload.TYPE, new PricingDataPayload(List.of(gold), DustTuning.DEFAULT, true));
 		same(KnowledgeLevelsPayload.TYPE,
 			new KnowledgeLevelsPayload(new KnowledgeLevels(Optional.of(6), Optional.empty(), Map.of(TrimsGalore.id("dust_tuner"), 3))));

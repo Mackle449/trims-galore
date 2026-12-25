@@ -1,16 +1,14 @@
 package io.github.mackle449.trimsgalore.grindstone;
 
 import io.github.mackle449.trimsgalore.TrimsGalore;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import io.github.mackle449.trimsgalore.platform.Payload;
+import net.minecraft.nbt.NbtOps;
 
 /** Server to client: the current {@link ShardRules} (sent on join and after each reload) so the grindstone hint matches the server's math. */
-public record ShardRulesPayload(ShardRules rules) implements CustomPacketPayload {
-	public static final Type<ShardRulesPayload> TYPE = new Type<>(TrimsGalore.id("shard_rules"));
-	public static final StreamCodec<RegistryFriendlyByteBuf, ShardRulesPayload> STREAM_CODEC = StreamCodec.composite(
-		ByteBufCodecs.fromCodec(ShardRules.CODEC), ShardRulesPayload::rules, ShardRulesPayload::new);
+public record ShardRulesPayload(ShardRules rules) implements Payload {
+	public static final Type<ShardRulesPayload> TYPE = new Type<>(TrimsGalore.id("shard_rules"),
+		buf -> new ShardRulesPayload(Payload.readCodec(buf, NbtOps.INSTANCE, ShardRules.CODEC)),
+		(buf, p) -> Payload.writeCodec(buf, NbtOps.INSTANCE, ShardRules.CODEC, p.rules()));
 
 	@Override
 	public Type<ShardRulesPayload> type() {

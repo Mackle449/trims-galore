@@ -5,10 +5,7 @@ def client = mod + 'client/'
 def platform = mod + 'platform/'
 ext.notPorted = [
 	// C1b: game logic
-	mod + 'grindstone/**',
-	mod + 'loot/**',
 	mod + 'mixin/**',
-	mod + 'grindstone/ShardRulesPayload.java',
 	// C1c: loader implementations, entry points, GameTests (ConfigFlagCondition is Fabric's condition class)
 	mod + 'config/ConfigFlagCondition.java',
 	mod + 'fabric/**',

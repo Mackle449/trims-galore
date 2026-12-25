@@ -1,14 +1,13 @@
 package io.github.mackle449.trimsgalore.loot;
 
-import com.mojang.serialization.JsonOps;
 import io.github.mackle449.trimsgalore.TrimsGalore;
 import io.github.mackle449.trimsgalore.platform.Services;
 import java.util.Set;
-import java.util.function.Consumer;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.resources.RegistryOps;
-import net.minecraft.util.GsonHelper;
 import net.minecraft.world.level.storage.loot.LootPool;
+import net.minecraft.world.level.storage.loot.entries.EmptyLootItem;
+import net.minecraft.world.level.storage.loot.entries.LootTableReference;
+import net.minecraft.world.level.storage.loot.providers.number.ConstantValue;
 
 /**
  * Trimmed gear in vanilla chests (no mixin; the loader's loot-table event,
@@ -18,23 +17,20 @@ import net.minecraft.world.level.storage.loot.LootPool;
  * <li>user, 2026-11-23: ~15% 1-3 trim shards ({@code trimsgalore:chests/trim_shards}) in the same chests;</li>
  * <li>user, 2026-11-23: ~3% one stylish gem ({@code trimsgalore:chests/stylish_gem}) in the rare chests {@link #RARE_CHESTS}.</li>
  * </ul>
- * Each pool is decoded from JSON so the nested reference stays a lazy table key. Tables another mod replaced
+ * Each pool names its nested table, so the reference stays a lazy table key. Tables another mod replaced
  * are skipped by the loader hook; vanilla's feature packs are kept (see {@code FabricDataHooks}).
  */
 public final class TrimmedLoot {
-	/** One roll of {@code table} against nothing: {@code weight} of {@code weight + empty}. */
-	private static String pool(String table, int weight, int empty) {
-		return "{\"rolls\": 1, \"entries\": ["
-			+ "{\"type\": \"minecraft:loot_table\", \"value\": \"" + table + "\", \"weight\": " + weight + "},"
-			+ "{\"type\": \"minecraft:empty\", \"weight\": " + empty + "}]}";
+	/**
+	 * One roll of {@code table} against nothing: {@code weight} of {@code weight + empty}. Built, not decoded from
+	 * JSON: Forge refuses to read a pool outside a loot table load.
+	 */
+	private static LootPool pool(String table, int weight, int empty) {
+		return LootPool.lootPool().setRolls(ConstantValue.exactly(1))
+			.add(LootTableReference.lootTableReference(TrimsGalore.id(table)).setWeight(weight))
+			.add(EmptyLootItem.emptyItem().setWeight(empty))
+			.build();
 	}
-
-	/** 20%: weight 1 against 4. */
-	private static final String ARMOR_POOL = pool("trimsgalore:chests/trimmed_armor", 1, 4);
-	/** 15%: weight 3 against 17. */
-	private static final String SHARDS_POOL = pool("trimsgalore:chests/trim_shards", 3, 17);
-	/** 3%: weight 3 against 97. */
-	private static final String GEM_POOL = pool("trimsgalore:chests/stylish_gem", 3, 97);
 
 	public static final Set<ResourceLocation> CHESTS = Set.of(
 		vanilla("chests/village/village_armorer"), vanilla("chests/village/village_butcher"),
@@ -58,26 +54,19 @@ public final class TrimmedLoot {
 	}
 
 	private static ResourceLocation vanilla(String path) {
-		return ResourceLocation.withDefaultNamespace(path);
+		return new ResourceLocation(path);
 	}
 
 	public static void register() {
 		RandomTrimFunction.register();
-		Services.DATA.modifyLootTables((key, addPool, registries) -> {
-			var ops = RegistryOps.create(JsonOps.INSTANCE, registries);
-			if (CHESTS.contains(key.location())) {
-				add(addPool, ops, ARMOR_POOL);
-				add(addPool, ops, SHARDS_POOL);
+		Services.DATA.modifyLootTables((table, addPool) -> {
+			if (CHESTS.contains(table)) {
+				addPool.accept(pool("chests/trimmed_armor", 1, 4)); // 20%
+				addPool.accept(pool("chests/trim_shards", 3, 17)); // 15%
 			}
-			if (RARE_CHESTS.contains(key.location())) {
-				add(addPool, ops, GEM_POOL);
+			if (RARE_CHESTS.contains(table)) {
+				addPool.accept(pool("chests/stylish_gem", 3, 97)); // 3%
 			}
 		});
-	}
-
-	private static void add(Consumer<LootPool> addPool, RegistryOps<com.google.gson.JsonElement> ops, String pool) {
-		LootPool.CODEC.parse(ops, GsonHelper.parse(pool))
-			.resultOrPartial(error -> TrimsGalore.LOGGER.error("Trimmed loot pool: {}", error))
-			.ifPresent(addPool);
 	}
 }

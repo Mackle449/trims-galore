@@ -1,17 +1,18 @@
 package io.github.mackle449.trimsgalore.loot;
 
-import net.minecraft.world.level.storage.loot.functions.LootItemFunctionType;
-import io.github.mackle449.trimsgalore.platform.Services;
-import com.mojang.serialization.MapCodec;
-import com.mojang.serialization.codecs.RecordCodecBuilder;
+import com.google.gson.JsonDeserializationContext;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonSerializationContext;
+import com.mojang.serialization.JsonOps;
 import io.github.mackle449.trimsgalore.TrimsGalore;
+import io.github.mackle449.trimsgalore.platform.Services;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Stream;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
-import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.TagKey;
@@ -21,6 +22,7 @@ import net.minecraft.world.item.armortrim.TrimMaterial;
 import net.minecraft.world.item.armortrim.TrimPattern;
 import net.minecraft.world.level.storage.loot.LootContext;
 import net.minecraft.world.level.storage.loot.functions.LootItemConditionalFunction;
+import net.minecraft.world.level.storage.loot.functions.LootItemFunctionType;
 import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
 
 /**
@@ -32,17 +34,12 @@ import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
  * leaves the stack untrimmed.
  */
 public class RandomTrimFunction extends LootItemConditionalFunction {
-	public static final MapCodec<RandomTrimFunction> MAP_CODEC = RecordCodecBuilder.mapCodec(i -> commonFields(i).and(i.group(
-		TagKey.hashedCodec(Registries.TRIM_PATTERN).optionalFieldOf("patterns").forGetter(f -> f.patterns),
-		TagKey.hashedCodec(Registries.TRIM_MATERIAL).optionalFieldOf("materials").forGetter(f -> f.materials)
-	)).apply(i, RandomTrimFunction::new));
-
-	private static final LootItemFunctionType<RandomTrimFunction> TYPE = new LootItemFunctionType<>(MAP_CODEC);
+	public static final LootItemFunctionType TYPE = new LootItemFunctionType(new Serializer());
 
 	private final Optional<TagKey<TrimPattern>> patterns;
 	private final Optional<TagKey<TrimMaterial>> materials;
 
-	private RandomTrimFunction(List<LootItemCondition> conditions, Optional<TagKey<TrimPattern>> patterns,
+	private RandomTrimFunction(LootItemCondition[] conditions, Optional<TagKey<TrimPattern>> patterns,
 		Optional<TagKey<TrimMaterial>> materials) {
 		super(conditions);
 		this.patterns = patterns;
@@ -54,7 +51,7 @@ public class RandomTrimFunction extends LootItemConditionalFunction {
 	}
 
 	@Override
-	public LootItemFunctionType<RandomTrimFunction> getType() {
+	public LootItemFunctionType getType() {
 		return TYPE;
 	}
 
@@ -67,8 +64,9 @@ public class RandomTrimFunction extends LootItemConditionalFunction {
 			return stack;
 		}
 		var random = context.getRandom();
-		stack.set(DataComponents.TRIM, new ArmorTrim(materialChoices.get(random.nextInt(materialChoices.size())),
-			patternChoices.get(random.nextInt(patternChoices.size()))));
+		ArmorTrim.setTrim(context.getLevel().registryAccess(), stack, // takes only trimmable armor, as vanilla's trims do
+			new ArmorTrim(materialChoices.get(random.nextInt(materialChoices.size())),
+				patternChoices.get(random.nextInt(patternChoices.size()))));
 		return stack;
 	}
 
@@ -78,5 +76,27 @@ public class RandomTrimFunction extends LootItemConditionalFunction {
 			: registry.listElements().map(h -> (Holder<T>) h)
 				.filter(h -> h.unwrapKey().map(k -> k.location().getNamespace().equals("minecraft")).orElse(false));
 		return stream.sorted(Comparator.comparing(h -> h.unwrapKey().map(ResourceKey::location).map(Object::toString).orElse(""))).toList();
+	}
+
+	/** Reads and writes the function's JSON: the fields of 1.21.1's codec. */
+	public static class Serializer extends LootItemConditionalFunction.Serializer<RandomTrimFunction> {
+		@Override
+		public void serialize(JsonObject json, RandomTrimFunction function, JsonSerializationContext context) {
+			super.serialize(json, function, context);
+			function.patterns.ifPresent(tag -> json.addProperty("patterns", "#" + tag.location()));
+			function.materials.ifPresent(tag -> json.addProperty("materials", "#" + tag.location()));
+		}
+
+		@Override
+		public RandomTrimFunction deserialize(JsonObject json, JsonDeserializationContext context, LootItemCondition[] conditions) {
+			return new RandomTrimFunction(conditions, tag(json, "patterns", Registries.TRIM_PATTERN),
+				tag(json, "materials", Registries.TRIM_MATERIAL));
+		}
+
+		private static <T> Optional<TagKey<T>> tag(JsonObject json, String name, ResourceKey<Registry<T>> registry) {
+			return json.has(name) ? Optional.of(TagKey.hashedCodec(registry).parse(JsonOps.INSTANCE, json.get(name))
+				.getOrThrow(false, error -> {
+				})) : Optional.empty();
+		}
 	}
 }
