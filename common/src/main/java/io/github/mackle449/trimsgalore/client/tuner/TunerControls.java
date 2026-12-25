@@ -120,65 +120,59 @@ public final class TunerControls {
 	/** The rows for {@code effect}'s style; only params {@code specs} declares appear, unknown declared params last. */
 	public static List<Ctl> of(StyleEffect effect, Map<String, StyleParamSpec> specs) {
 		List<Ctl> rows = new ArrayList<>();
-		switch (effect) {
-			case StyleEffect.Pulsing p -> {
-				rows.add(new Cycle("mode", "palette", List.of(word("slide"), word("fade"))));
-				rows.add(new Cycle("past_darkest", "past_darkest", List.of(word("hold"), word("loop"))));
-				rows.add(new Slider("period_ticks", "loop", 10, 1200, 1, 1));
-				rows.add(new Cycle("smooth", "brightness_curve", List.of(num(1, "smooth"), num(0, "linear"))));
-				rows.add(new Cycle("color_fade", "color_fade", List.of(word("smooth"), word("linear"), word("step"))));
-			}
-			case StyleEffect.Twinkling t -> {
-				rows.add(new Slider("sparkles_per_tick", "rate", 1, 32, 0.01, 1));
-				rows.add(new Slider("sparkle_ticks", "sparkle_ticks", 2, 40, 1, 1));
-				rows.add(new Cycle("shape", "sparkle_shape", List.of(word("smooth"), word("blink"))));
-				rows.add(new Cycle("size", "sparkle_size", List.of(word("pixel"), word("halo"), word("cross"), word("bloom"))));
-				rows.add(new Cycle("color", "sparkle_color", List.of(word("lightest"), word("under"), word("palette"), word("random"), word("white"))));
-				rows.add(new ShadeRow("color_shade", "color_shade", "color", "palette"));
-				rows.add(new Slider("peak", "peak", 0.3, 1, 0.05, 1));
-				rows.add(new Cycle("glow", "sparkles_glow", List.of(num(1, "on"), num(0, "off"))));
-			}
-			case StyleEffect.Slime s -> {
-				rows.add(new Slider("period_ticks", "wave_period", 20, 400, 2, 1));
-				rows.add(new Cycle("direction", "direction", List.of(word("down"), word("up"))));
-				rows.add(new Slider("band_px", "band", 4, 64, 1, 1));
-				rows.add(new Cycle("shape", "wave_shape", List.of(word("tri"), word("sine"), word("saw"))));
-				rows.add(new Slider("mix", "mix", 0, 1, 0.05, 1));
-				rows.add(new Slider("trim_brightness", "trim_brightness", 0, 1, 0.05, 1));
-			}
-			case StyleEffect.Magmatic m -> {
-				rows.add(new Cycle("source", "lava", List.of(word("flow"), word("still"))));
-				rows.add(new Slider("speed", "speed", 0.25, 4, 0.25, 1));
-				rows.add(shadeRange("lightest_shade", "darkest_shade"));
-			}
-			case StyleEffect.AnimatedTexture a -> {
-				rows.add(new Slider("speed", "speed", 0.25, 4, 0.25, 1));
-				rows.add(shadeRange("lightest_shade", "darkest_shade"));
-				rows.add(new Slider("light", "light_level", 0, 15, 1, 1));
-				rows.add(new Cycle("smoothing", "smoothing", List.of(num(1, "on"), num(0, "off"))));
-			}
-			case StyleEffect.EndPortal v -> {
-				rows.add(new Slider("brightness", "brightness", 0.5, 8, 0.05, 1));
-				rows.add(new Slider("star_speed", "star_speed", 0.25, 8, 0.25, 1));
-				rows.add(shadeRange("nearest_shade", "farthest_shade"));
-				rows.add(new Slider("layer_min", "layer_min", 1, 15, 1, 1));
-				rows.add(new Slider("layer_max", "layer_max", 1, 15, 1, 1));
-				rows.add(new Slider("star_scale", "star_scale", 0.25, 8, 0.05, 1));
-				rows.add(new Cycle("anchor", "anchor", List.of(word("screen"), word("armor"))));
-				rows.add(new Cycle("star_blend", "star_blend", List.of(word("lighten"), word("darken"), word("mix"))));
-				rows.add(new Slider("blend_strength", "blend_strength", 0, 1, 0.05, 1));
-				rows.add(new Swatches("background", "background", Arrays.stream(StyleEffect.EndPortal.Background.values())
-					.map(StyleEffect.EndPortal.Background::getSerializedName).toList()));
-			}
-			case StyleEffect.Echoing e -> {
-				rows.add(new Slider("breathing_speed", "breathing_speed", 0.25, 4, 0.25, 1));
-				rows.add(new Slider("bloom_speed", "bloom_speed", 0.2, 2, 0.05, 1));
-				rows.add(new Slider("bloom_life", "bloom_life", 30, 300, 10, 1));
-				rows.add(new Cycle("bloom_color", "bloom_color", List.of(word("lightest"), word("palette"))));
-				rows.add(new ShadeRow("bloom_shade", "bloom_shade", "bloom_color", "palette"));
-				rows.add(new Slider("idle_pulse_ticks", "idle_pulse", 0, 20, 1, 20));
-				rows.add(new Toggles("blooms_on", List.of("bloom_footsteps", "bloom_sounds", "bloom_attacks", "bloom_hurt")));
-			}
+		if (effect instanceof StyleEffect.Pulsing) {
+			rows.add(new Cycle("mode", "palette", List.of(word("slide"), word("fade"))));
+			rows.add(new Cycle("past_darkest", "past_darkest", List.of(word("hold"), word("loop"))));
+			rows.add(new Slider("period_ticks", "loop", 10, 1200, 1, 1));
+			rows.add(new Cycle("smooth", "brightness_curve", List.of(num(1, "smooth"), num(0, "linear"))));
+			rows.add(new Cycle("color_fade", "color_fade", List.of(word("smooth"), word("linear"), word("step"))));
+		} else if (effect instanceof StyleEffect.Twinkling) {
+			rows.add(new Slider("sparkles_per_tick", "rate", 1, 32, 0.01, 1));
+			rows.add(new Slider("sparkle_ticks", "sparkle_ticks", 2, 40, 1, 1));
+			rows.add(new Cycle("shape", "sparkle_shape", List.of(word("smooth"), word("blink"))));
+			rows.add(new Cycle("size", "sparkle_size", List.of(word("pixel"), word("halo"), word("cross"), word("bloom"))));
+			rows.add(new Cycle("color", "sparkle_color", List.of(word("lightest"), word("under"), word("palette"), word("random"), word("white"))));
+			rows.add(new ShadeRow("color_shade", "color_shade", "color", "palette"));
+			rows.add(new Slider("peak", "peak", 0.3, 1, 0.05, 1));
+			rows.add(new Cycle("glow", "sparkles_glow", List.of(num(1, "on"), num(0, "off"))));
+		} else if (effect instanceof StyleEffect.Slime) {
+			rows.add(new Slider("period_ticks", "wave_period", 20, 400, 2, 1));
+			rows.add(new Cycle("direction", "direction", List.of(word("down"), word("up"))));
+			rows.add(new Slider("band_px", "band", 4, 64, 1, 1));
+			rows.add(new Cycle("shape", "wave_shape", List.of(word("tri"), word("sine"), word("saw"))));
+			rows.add(new Slider("mix", "mix", 0, 1, 0.05, 1));
+			rows.add(new Slider("trim_brightness", "trim_brightness", 0, 1, 0.05, 1));
+		} else if (effect instanceof StyleEffect.Magmatic) {
+			rows.add(new Cycle("source", "lava", List.of(word("flow"), word("still"))));
+			rows.add(new Slider("speed", "speed", 0.25, 4, 0.25, 1));
+			rows.add(shadeRange("lightest_shade", "darkest_shade"));
+		} else if (effect instanceof StyleEffect.AnimatedTexture) {
+			rows.add(new Slider("speed", "speed", 0.25, 4, 0.25, 1));
+			rows.add(shadeRange("lightest_shade", "darkest_shade"));
+			rows.add(new Slider("light", "light_level", 0, 15, 1, 1));
+			rows.add(new Cycle("smoothing", "smoothing", List.of(num(1, "on"), num(0, "off"))));
+		} else if (effect instanceof StyleEffect.EndPortal) {
+			rows.add(new Slider("brightness", "brightness", 0.5, 8, 0.05, 1));
+			rows.add(new Slider("star_speed", "star_speed", 0.25, 8, 0.25, 1));
+			rows.add(shadeRange("nearest_shade", "farthest_shade"));
+			rows.add(new Slider("layer_min", "layer_min", 1, 15, 1, 1));
+			rows.add(new Slider("layer_max", "layer_max", 1, 15, 1, 1));
+			rows.add(new Slider("star_scale", "star_scale", 0.25, 8, 0.05, 1));
+			rows.add(new Cycle("anchor", "anchor", List.of(word("screen"), word("armor"))));
+			rows.add(new Cycle("star_blend", "star_blend", List.of(word("lighten"), word("darken"), word("mix"))));
+			rows.add(new Slider("blend_strength", "blend_strength", 0, 1, 0.05, 1));
+			rows.add(new Swatches("background", "background", Arrays.stream(StyleEffect.EndPortal.Background.values())
+				.map(StyleEffect.EndPortal.Background::getSerializedName).toList()));
+		} else if (effect instanceof StyleEffect.Echoing) {
+			rows.add(new Slider("breathing_speed", "breathing_speed", 0.25, 4, 0.25, 1));
+			rows.add(new Slider("bloom_speed", "bloom_speed", 0.2, 2, 0.05, 1));
+			rows.add(new Slider("bloom_life", "bloom_life", 30, 300, 10, 1));
+			rows.add(new Cycle("bloom_color", "bloom_color", List.of(word("lightest"), word("palette"))));
+			rows.add(new ShadeRow("bloom_shade", "bloom_shade", "bloom_color", "palette"));
+			rows.add(new Slider("idle_pulse_ticks", "idle_pulse", 0, 20, 1, 20));
+			rows.add(new Toggles("blooms_on", List.of("bloom_footsteps", "bloom_sounds", "bloom_attacks", "bloom_hurt")));
+		} else {
+			throw new IllegalStateException("No controls for " + effect);
 		}
 		// keep only declared params, clamp slider ranges into the spec, then add any declared param left over
 		List<Ctl> out = new ArrayList<>();

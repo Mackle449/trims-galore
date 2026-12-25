@@ -16,6 +16,7 @@ import net.minecraft.client.model.ArmorStandArmorModel;
 import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.item.ItemStack;
@@ -302,7 +303,7 @@ public final class PreviewViewer {
 		}
 		yaw += (float) dx * DRAG_SPEED;
 		yaw = ((yaw % 360.0f) + 540.0f) % 360.0f - 180.0f;
-		pitch = Math.clamp(pitch + (float) dy * DRAG_SPEED, -MAX_PITCH, MAX_PITCH);
+		pitch = Mth.clamp(pitch + (float) dy * DRAG_SPEED, -MAX_PITCH, MAX_PITCH);
 		return true;
 	}
 
@@ -317,7 +318,7 @@ public final class PreviewViewer {
 		if (!open || !ViewerLayout.inView(mx, my, panelX, panelW, top)) {
 			return false;
 		}
-		zoom = Math.clamp(zoom * (float) Math.pow(WHEEL_STEP, notches), MIN_ZOOM, MAX_ZOOM);
+		zoom = Mth.clamp(zoom * (float) Math.pow(WHEEL_STEP, notches), MIN_ZOOM, MAX_ZOOM);
 		return true;
 	}
 

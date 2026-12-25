@@ -40,7 +40,7 @@ class ShareCodeTest {
 	private static final TrimPalette SUNSET = TrimPalette.of(0xFFFFF3B0, 0xFFFFD166, 0xFFF4A259, 0xFFE76F51, 0xFFC44536, 0xFF8E2C48, 0xFF5B1F4F, 0xFF32133F);
 
 	private static ResourceLocation mc(String path) {
-		return ResourceLocation.withDefaultNamespace(path);
+		return new ResourceLocation(path);
 	}
 
 	private static ResourceLocation tg(String path) {
@@ -55,7 +55,7 @@ class ShareCodeTest {
 			weights.put(ResourceKey.create(Registries.TRIM_MATERIAL, materials[i]),
 				i == materials.length - 1 ? DustComposition.TOTAL - part * i : part);
 		}
-		return new PaletteSource.Blend(DustComposition.create(weights).getOrThrow());
+		return new PaletteSource.Blend(DustComposition.create(weights).result().orElseThrow());
 	}
 
 	private static JournalEntry entry(String name, PaletteSource palette, ResourceLocation style, boolean glow, Map<String, Value> params) {
@@ -108,12 +108,36 @@ class ShareCodeTest {
 		return entry("W".repeat(32), new PaletteSource.Colors(SUNSET), tg("pulsing"), true, pulsing(stops, curve));
 	}
 
+	/** One tuned dust per built-in style, each with every param its Advanced page shows. */
+	private static List<JournalEntry> everyStyle() {
+		return List.of(
+			style("pulsing", pulsing(List.of(new Value.Pair(0, 1, -2, 3), new Value.Pair(0.5, 6, 0, 0)),
+				List.of(new Value.Pair(0, 0), new Value.Pair(0.25, -1)))),
+			style("twinkling", Map.of("sparkles_per_tick", num(7.5), "sparkle_ticks", num(9), "shape", word("blink"), "size", word("cross"),
+				"color", word("palette"), "color_shade", num(2), "peak", num(0.85), "glow", num(0))),
+			style("magmatic", Map.of("source", word("still"), "speed", num(1.75), "lightest_shade", num(1), "darkest_shade", num(6))),
+			style("gateway", Map.of("speed", num(2.5), "lightest_shade", num(7), "darkest_shade", num(2), "light", num(9), "smoothing", num(0))),
+			style("voided", Map.ofEntries(Map.entry("brightness", num(3.25)), Map.entry("star_speed", num(2)), Map.entry("nearest_shade", num(0)),
+				Map.entry("farthest_shade", num(5)), Map.entry("layer_min", num(3)), Map.entry("layer_max", num(12)), Map.entry("star_scale", num(1.5)),
+				Map.entry("anchor", word("armor")), Map.entry("star_blend", word("darken")), Map.entry("blend_strength", num(0.65)),
+				Map.entry("background", word("sky")))),
+			style("echoing", Map.of("breathing_speed", num(1.5), "bloom_speed", num(0.85), "bloom_life", num(120), "bloom_color", word("palette"),
+				"bloom_shade", num(3), "idle_pulse_ticks", num(100), "bloom_footsteps", num(0), "bloom_sounds", num(1), "bloom_attacks", num(0),
+				"bloom_hurt", num(1))),
+			style("slime", Map.of("period_ticks", num(120), "direction", word("up"), "band_px", num(24), "shape", word("saw"), "mix", num(0.4),
+				"trim_brightness", num(0.7))));
+	}
+
+	private static JournalEntry style(String id, Map<String, Value> params) {
+		return entry("Dust " + id, new PaletteSource.Colors(SUNSET), tg(id), false, params);
+	}
+
 	private static List<JournalEntry> everyKind() {
 		List<Value.Pair> odd = List.of(new Value.Pair(1.0 / 3, 2), new Value.Pair(-0.0, 7, 0, -3), new Value.Pair(101.0 / 576, -23.0 / 45),
 			new Value.Pair(Double.MAX_VALUE, Double.MIN_VALUE), new Value.Pair(-1e18, 0.1 + 0.2));
 		ResourceLocation[] sixteen = new ResourceLocation[16];
 		for (int i = 0; i < sixteen.length; i++) {
-			sixteen[i] = ResourceLocation.fromNamespaceAndPath("some_mod", "material_" + i);
+			sixteen[i] = new ResourceLocation("some_mod", "material_" + i);
 		}
 		return List.of(plain(), mixed(), tuned(), fade(), longest(),
 			entry("Sixteen", blend(sixteen), null, false, Map.of()),
@@ -121,7 +145,7 @@ class ShareCodeTest {
 			entry("See-through", new PaletteSource.Colors(TrimPalette.of(1, 2, 3, 4, 5, 6, 7, 8)), null, true, Map.of()),
 			entry("Gem, tuned \u00e9\ud83d\ude00", new PaletteSource.Colors(GOLD), tg("twinkling"), true,
 				Map.of("sparkles_per_tick", num(10.666666666666666), "shape", word("blink"), "unknown_param", num(-7))),
-			entry("Odd numbers", new PaletteSource.Colors(GOLD), ResourceLocation.fromNamespaceAndPath("pack", "my_style"), false,
+			entry("Odd numbers", new PaletteSource.Colors(GOLD), new ResourceLocation("pack", "my_style"), false,
 				Map.of("curve", new Value.Pairs(odd), "speed", num(Double.NaN), "mix", num(0.3))),
 			new JournalEntry("Mortar made", blend(mc("gold")), Optional.of(tg("slime")), false,
 				List.of(mc("gold_ingot"), mc("gold_ingot")), Optional.of(mc("slime_ball"))));
@@ -168,6 +192,28 @@ class ShareCodeTest {
 		List<JournalEntry> dusts = List.of(plain(), mixed(), tuned(), fade(), everyKind().get(8));
 		for (int i = 0; i < codes.size(); i++) {
 			assertEquals(dusts.get(i), ok(codes.get(i)).entry(), codes.get(i));
+		}
+	}
+
+	/**
+	 * {@link #everyStyle} as the 1.21.1 line encodes it. Both directions: a code made there reads as the same dust here,
+	 * and this version writes the very same text, so 1.21.1 reads it back the same way.
+	 */
+	@Test
+	void everyStylesCodeIsTheSameOn1211() {
+		List<String> codes = List.of(
+			"tgd1:ePnnjVYmU-UBeVkB6vL+nzf8v5j2ZVHk8+zAI65mfToe0fL-RsL2jOxQBQzsXIggZWSDBDQrOOiYmJgYgIDJiIGRBRTAjCwgNTzI4c7IAoo-HuSgZ2BoYIUaA9TLCo4JJiYWkEEMzAxsjFwMPCBTATRJMbU",
+			"tgd1:ePnnjVYmU-UDeVkB7oX+nzf8v5j2ZVHk8+zAI65mfToe0fL-RsL2jJxwJQwcrOBgZWSHxhc3UvpmYGBhATmXAcgApXUGplWMrOAEz8gKjnEWUMJnZAXHNy9KLmFgEBLEyEcMjNMYAWafONM",
+			"tgd1:ePnnjVYmU-UFeVkB5pX+nzf8v5j2ZVHk8+zAI65mfToe0fL-RsL2jBwwFQwsvChpgoGBhw81yTAwMLFBkgUjKzhRsIJTCgPTPSYARcsngg",
+			"tgd1:ePnnjVYmU-UBeVkB6qP+nzf8v5j2ZVHk8+zAI65mfToe0fL-RsL2jOxQBQysvCgpgoGBhRUcXQwMQnyoKYeBgY8TnmAYGBhYwemFgdEIAPCmJ38",
+			"tgd1:ePnnjVYmU-UGeVkB4q++nzf8v5j2ZVHk8+zAI65mfToe0fL-RsL2jGwQeQZuNkiKY2QFRzEXIuUxMgPjmg811TEwNTFyIdIaA1MXKx9qKmdg4OKEJ2YGBglOeBJnYGDjRckeDEC1iOTNyAZJSlyI3MHAKMeFyDUMDCwA2s9KdA",
+			"tgd1:ePnnjVYmU-UBeVkB6sf+nzf8v5j2ZVHk8+zAI65mfToe0fL-RsL2jOxQBQxcvCiZhYGBgRspGzCyQ6OQHy23AdVxITIWAwMTFyJzMTB8YORGylYMDGw8yLkTqJobKQMyMK1i5E9CzesMjHIC6PmdgeEEIwAaR01K",
+			"tgd1:ePnnjVYmU-UCeVkB7Iz+nzf8v5j2ZVHk8+zAI65mfToe0fL-RsL2jKxgaQY2dmhyYWAw4IQnGUam0gJmYLphYOTgQQ5UBoYPQI2gpM7IDIwXfrSUx8DIBwA+Sisf");
+		List<JournalEntry> dusts = everyStyle();
+		assertEquals(dusts.size(), codes.size());
+		for (int i = 0; i < codes.size(); i++) {
+			assertEquals(dusts.get(i), ok(codes.get(i)).entry(), codes.get(i));
+			assertEquals(codes.get(i), ShareCode.encode(dusts.get(i), GOLD), dusts.get(i).name());
 		}
 	}
 
@@ -255,7 +301,7 @@ class ShareCodeTest {
 		assertEquals(entry("D", dust.palette(), null, true, Map.of()), noStyle.entry(), "no style, no params, glow kept");
 		assertTrue(!noStyle.unknownMaterial() && noStyle.unknownStyle());
 
-		JournalEntry made = everyKind().getLast();
+		JournalEntry made = everyKind().get(everyKind().size() - 1);
 		assertEquals(made, adapt(made, List.of()).entry());
 		ShareCode.Adapted noItem = adapt(made, List.of(mc("slime_ball")));
 		assertTrue(noItem.entry().parts().isEmpty() && noItem.entry().additive().isEmpty(), "a recipe with a missing item is dropped");

@@ -15,11 +15,13 @@ import net.minecraft.resources.ResourceLocation;
  */
 public record DustLoadPlan(Optional<PaletteSource> palette, Optional<ResourceLocation> style, boolean glow, Optional<StyleParams> params) {
 	public static DustLoadPlan of(PaletteSource source, Optional<ResourceLocation> style, boolean glow, Optional<StyleParams> params) {
-		return switch (source) {
-			case PaletteSource.Colors c -> new DustLoadPlan(Optional.of(c), style, glow, params);
-			case PaletteSource.Blend b -> new DustLoadPlan(Optional.of(b), style, glow, Optional.empty());
-			case PaletteSource.Ref r -> new DustLoadPlan(Optional.empty(), style, glow, params); // never in a journal entry
-		};
+		if (source instanceof PaletteSource.Colors c) {
+			return new DustLoadPlan(Optional.of(c), style, glow, params);
+		}
+		if (source instanceof PaletteSource.Blend b) {
+			return new DustLoadPlan(Optional.of(b), style, glow, Optional.empty());
+		}
+		return new DustLoadPlan(Optional.empty(), style, glow, params); // a Ref is never in a journal entry
 	}
 
 	/** A journal entry loads its palette, style, glow and the Advanced params it kept (tuned dust). */

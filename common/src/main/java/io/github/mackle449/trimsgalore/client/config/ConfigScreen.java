@@ -113,6 +113,7 @@ public class ConfigScreen extends Screen {
 
 	@Override
 	public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+		renderBackground(g);
 		super.render(g, mouseX, mouseY, partialTick);
 		g.drawCenteredString(font, title, width / 2, 10, 0xFFFFFFFF);
 		g.drawCenteredString(font, Component.translatable("config.trimsgalore.server"), left + columnWidth / 2, TOP - 12, 0xFFFFFFFF);

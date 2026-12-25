@@ -25,10 +25,12 @@ public final class TunerClient {
 
 	/** The colors a palette source shows (client: palettes are resource-pack PNGs); empty if unreadable. */
 	public static Optional<TrimPalette> colors(PaletteSource source) {
-		return switch (source) {
-			case PaletteSource.Colors c -> Optional.of(c.palette());
-			case PaletteSource.Blend b -> BlendPaletteResolver.resolve(b.composition(), Optional.empty());
-			case PaletteSource.Ref r -> BlendPaletteResolver.palette(r.paletteId());
-		};
+		if (source instanceof PaletteSource.Colors c) {
+			return Optional.of(c.palette());
+		}
+		if (source instanceof PaletteSource.Blend b) {
+			return BlendPaletteResolver.resolve(b.composition(), Optional.empty());
+		}
+		return BlendPaletteResolver.palette(((PaletteSource.Ref) source).paletteId());
 	}
 }

@@ -1,5 +1,6 @@
 package io.github.mackle449.trimsgalore.client.tuner;
 
+import net.minecraft.util.Mth;
 import io.github.mackle449.trimsgalore.trim.Oklab;
 import java.util.ArrayDeque;
 import java.util.Deque;
@@ -52,7 +53,7 @@ public final class TunerPalette {
 	}
 
 	public void select(int i) {
-		selected = Math.clamp(i, 0, SIZE - 1);
+		selected = Mth.clamp(i, 0, SIZE - 1);
 	}
 
 	public Set<Integer> pins() {
@@ -87,7 +88,7 @@ public final class TunerPalette {
 		historyTime = coalesce ? nowMs : 0;
 		history.push(colors.clone());
 		if (history.size() > HISTORY) {
-			history.removeLast();
+			history.remove(history.size() - 1);
 		}
 		future.clear();
 	}
@@ -115,7 +116,7 @@ public final class TunerPalette {
 	/** Restores a {@link #memory()} (a copy: later edits don't touch the stored one). */
 	public void restore(Memory m) {
 		colors = opaque(m.colors());
-		selected = Math.clamp(m.selected(), 0, SIZE - 1);
+		selected = Mth.clamp(m.selected(), 0, SIZE - 1);
 		pins.clear();
 		pins.addAll(m.pins());
 		history.clear();

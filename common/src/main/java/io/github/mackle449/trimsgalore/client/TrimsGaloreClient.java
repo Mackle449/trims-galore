@@ -2,6 +2,7 @@ package io.github.mackle449.trimsgalore.client;
 
 import io.github.mackle449.trimsgalore.TrimsGalore;
 import io.github.mackle449.trimsgalore.client.mortar.MortarRenderer;
+import io.github.mackle449.trimsgalore.client.tuner.TunerClient;
 import io.github.mackle449.trimsgalore.client.render.CustomTrimTextures;
 import io.github.mackle449.trimsgalore.client.render.ItemTrimLayers;
 import io.github.mackle449.trimsgalore.client.render.WornTrims;
@@ -15,9 +16,6 @@ import io.github.mackle449.trimsgalore.mortar.Mortars;
 import io.github.mackle449.trimsgalore.platform.ClientServices;
 import io.github.mackle449.trimsgalore.platform.PlayerDataPayload;
 import io.github.mackle449.trimsgalore.platform.SyncedPlayerData;
-import io.github.mackle449.trimsgalore.pricing.DustTuning;
-import io.github.mackle449.trimsgalore.pricing.PigmentTable;
-import io.github.mackle449.trimsgalore.pricing.PricingDataPayload;
 import io.github.mackle449.trimsgalore.trim.RegistryView;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientPacketListener;
@@ -50,11 +48,7 @@ public final class TrimsGaloreClient {
 		ClientServices.NETWORK.registerReceiver(ConfigSyncPayload.TYPE,
 			payload -> TrimsGaloreConfig.setSynced(payload.useObsidian(), payload.requireKnowledge(),
 				payload.allowGlow(), payload.grindstoneStripsTrims(), payload.allowDrawnTrims()));
-		// C4a moves this back into TunerClient.register(): the server sends the prices on every join.
-		ClientServices.NETWORK.registerReceiver(PricingDataPayload.TYPE, payload -> {
-			PigmentTable.setSynced(PigmentTable.of(payload.pigments()));
-			DustTuning.setSynced(payload.tuning().withPerCraft(payload.easierRecipes()));
-		});
+		TunerClient.register();
 		ClientServices.NETWORK.registerReceiver(PlayerDataPayload.TYPE, SyncedPlayerData::accept);
 		// Fabric may call this on the network thread.
 		ClientServices.EVENTS.onDisconnect(client -> client.execute(() -> {
@@ -63,6 +57,10 @@ public final class TrimsGaloreClient {
 			WornTrims.forget();
 			RegistryView.clientLeft();
 		}));
+		// GUI memory is per session: forget it when the player leaves the world.
+		ClientServices.EVENTS.onDisconnect(client -> client.execute(GuiMemory::clear));
+		// A screen open at disconnect can re-fill the holder in removed() after the clear above, so clear on join too.
+		ClientServices.EVENTS.onJoin(client -> GuiMemory.clear());
 		DevSceneCapture.registerIfRequested();
 		TrimsGalore.LOGGER.info("Trims Galore client initialized");
 	}

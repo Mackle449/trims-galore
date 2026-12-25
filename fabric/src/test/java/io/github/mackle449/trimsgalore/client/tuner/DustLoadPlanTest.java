@@ -18,12 +18,12 @@ import org.junit.jupiter.api.Test;
 
 /** What loading a saved dust into the tuner changes, per dust kind. */
 class DustLoadPlanTest {
-	private static final Optional<ResourceLocation> STYLE = Optional.of(ResourceLocation.parse("trimsgalore:pulsing"));
+	private static final Optional<ResourceLocation> STYLE = Optional.of(new ResourceLocation("trimsgalore:pulsing"));
 	private static final Optional<StyleParams> PARAMS =
 		Optional.of(new StyleParams(Map.of("speed", new StyleParams.Value.Num(2))));
 
 	private static PaletteSource.Blend blend() {
-		return new PaletteSource.Blend(DustComposition.of(ResourceKey.create(Registries.TRIM_MATERIAL, ResourceLocation.parse("minecraft:gold"))));
+		return new PaletteSource.Blend(DustComposition.of(ResourceKey.create(Registries.TRIM_MATERIAL, new ResourceLocation("minecraft:gold"))));
 	}
 
 	@Test

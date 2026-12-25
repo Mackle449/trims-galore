@@ -4,6 +4,7 @@ import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.Mth;
 
 /** Vanilla UI sounds for the mod's custom-drawn widgets (vanilla widgets play their own). */
 public final class UiSounds {
@@ -30,7 +31,7 @@ public final class UiSounds {
 
 	/** Top of a widget is the high note (1.6), bottom the low one (0.8). */
 	static float tickPitch(double y01) {
-		return (float) (0.8 + 0.8 * (1 - Math.clamp(y01, 0, 1)));
+		return (float) (0.8 + 0.8 * (1 - Mth.clamp(y01, 0, 1)));
 	}
 
 	static boolean tickDue(long now, long last) {

@@ -70,7 +70,7 @@ class GuiMemoryTest {
 	@Test
 	void holderIsClearedAndCopiesItsMaps() {
 		TreeMap<String, io.github.mackle449.trimsgalore.trim.StyleParams.Value> v = new TreeMap<>();
-		var id = net.minecraft.resources.ResourceLocation.withDefaultNamespace("x");
+		var id = new net.minecraft.resources.ResourceLocation("x");
 		java.util.HashMap<net.minecraft.resources.ResourceLocation, TreeMap<String, io.github.mackle449.trimsgalore.trim.StyleParams.Value>> adv = new java.util.HashMap<>();
 		adv.put(id, v);
 		GuiMemory.rememberTuner(new GuiMemory.Tuner(new TunerPalette(ramp(0x102030)).memory(), Optional.of(id), true, 3, adv, Set.of(id)));

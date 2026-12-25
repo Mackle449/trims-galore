@@ -25,7 +25,7 @@ class ShadeRangeTest {
 	private static Map<String, StyleParamSpec> shipped(String style) throws IOException {
 		try (InputStream in = ShadeRangeTest.class.getResourceAsStream("/data/trimsgalore/trimsgalore/trim_style/" + style + ".json")) {
 			return StyleParamSpec.MAP.parse(JsonOps.INSTANCE, JsonParser.parseReader(new InputStreamReader(in)).getAsJsonObject().get("params"))
-				.getOrThrow();
+				.result().orElseThrow();
 		}
 	}
 
@@ -33,16 +33,16 @@ class ShadeRangeTest {
 	void eachStyleHasOneShadeRangePicker() throws IOException {
 		Map<String, StyleEffect> styles = Map.of(
 			"magmatic", new StyleEffect.Magmatic(),
-			"gateway", new StyleEffect.AnimatedTexture(ResourceLocation.withDefaultNamespace("block/nether_portal"), 1f, 11),
+			"gateway", new StyleEffect.AnimatedTexture(new ResourceLocation("block/nether_portal"), 1f, 11),
 			"voided", new StyleEffect.EndPortal());
 		for (Map.Entry<String, StyleEffect> style : styles.entrySet()) {
 			List<TunerControls.Ctl> rows = TunerControls.of(style.getValue(), shipped(style.getKey()));
 			List<TunerControls.ShadePair> pairs = rows.stream().filter(TunerControls.ShadePair.class::isInstance)
 				.map(TunerControls.ShadePair.class::cast).toList();
 			assertEquals(1, pairs.size(), style.getKey());
-			assertEquals("shade_range", pairs.getFirst().label(), style.getKey());
+			assertEquals("shade_range", pairs.get(0).label(), style.getKey());
 			// no second control edits either shade
-			for (String param : pairs.getFirst().params()) {
+			for (String param : pairs.get(0).params()) {
 				assertEquals(1, rows.stream().filter(r -> r.params().contains(param)).count(), style.getKey() + " " + param);
 			}
 		}
@@ -53,8 +53,8 @@ class ShadeRangeTest {
 		Map<String, StyleParamSpec> specs = shipped("magmatic");
 		for (int[] pair : new int[][] {{7, 1}, {7, 0}, {6, 7}, {1, 0}}) {
 			StyleEffect.Magmatic inverted = new StyleEffect.Magmatic(StyleEffect.Magmatic.Source.FLOW, 1f, pair[0], pair[1]);
-			JsonElement json = StyleEffect.Magmatic.CODEC.codec().encodeStart(JsonOps.INSTANCE, inverted).getOrThrow();
-			assertEquals(inverted, StyleEffect.Magmatic.CODEC.codec().parse(JsonOps.INSTANCE, json).getOrThrow());
+			JsonElement json = StyleEffect.Magmatic.CODEC.codec().encodeStart(JsonOps.INSTANCE, inverted).result().orElseThrow();
+			assertEquals(inverted, StyleEffect.Magmatic.CODEC.codec().parse(JsonOps.INSTANCE, json).result().orElseThrow());
 
 			Map<String, Value> params = Map.of("lightest_shade", new Value.Num(pair[0]), "darkest_shade", new Value.Num(pair[1]));
 			StyleEffect.Magmatic applied = (StyleEffect.Magmatic) StyleSettings.apply(new StyleEffect.Magmatic(),

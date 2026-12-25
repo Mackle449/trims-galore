@@ -2,6 +2,9 @@ package io.github.mackle449.trimsgalore.client;
 
 import com.mojang.blaze3d.platform.NativeImage;
 import io.github.mackle449.trimsgalore.TrimsGalore;
+import io.github.mackle449.trimsgalore.client.config.ConfigScreen;
+import io.github.mackle449.trimsgalore.client.tuner.DustTunerScreen;
+import io.github.mackle449.trimsgalore.item.TrimsGaloreItems;
 import io.github.mackle449.trimsgalore.client.render.StyleRenderer;
 import io.github.mackle449.trimsgalore.command.DevSceneCommand;
 import io.github.mackle449.trimsgalore.platform.ClientServices;
@@ -29,6 +32,10 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Zombie;
+import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
@@ -49,8 +56,9 @@ import org.lwjgl.glfw.GLFW;
  * the glint moving ({@code extras_glint}, which depends on the wall clock). Then {@code dev_scene items}: the inventory
  * ({@code icons}, {@code icons_later}, {@code icons_glint}, {@code icons_hidden}), first person ({@code hand},
  * {@code hand_dust}), {@code frames}, {@code dropped} and the mortars ({@code mortar}, {@code mortar_grind}; the
- * latter's particles are random). The same on every loader and version, so their shots compare pixel by pixel. The shots
- * of the screens come back with their slices.
+ * latter's particles are random). Then the Dust Tuner and config screens ({@code tuner*.png}, {@code config.png}, and
+ * {@code small_*} in the smallest window). The same on every loader and version, so their shots compare pixel by pixel.
+ * The station's and journal's shots come back with their slice.
  */
 public final class DevSceneCapture {
 	private static final String WORLD = "a3b-scene";
@@ -58,6 +66,10 @@ public final class DevSceneCapture {
 	private static final int SETTLE = 60;
 	/** The pinned style clock, in ticks: every shot, and the second styles shot. */
 	private static final double CLOCK = 10, LATER = 47;
+	private static final String MIXED_DUST = "trimsgalore:trimming_dust{\"trimsgalore:dust\":["
+		+ "{material:\"minecraft:gold\",weight:420},{material:\"minecraft:diamond\",weight:420}]}";
+	private static final String[] STYLES = {"pulsing", "twinkling", "magmatic", "gateway", "voided", "echoing", "slime"};
+	private static final double[] OFF_SCREEN = {-100, -100};
 
 	private record Step(int delay, Consumer<Minecraft> action) {
 	}
@@ -68,6 +80,8 @@ public final class DevSceneCapture {
 	private BlockPos origin;
 	private int step;
 	private int wait;
+	/** Where the mouse is held, in GUI pixels. */
+	private double[] cursor = OFF_SCREEN;
 
 	private DevSceneCapture(Path dir) {
 		this.dir = dir;
@@ -85,6 +99,7 @@ public final class DevSceneCapture {
 		steps.add(new Step(5, mc -> mc.options.glintSpeed().set(0.5)));
 		shots("extras", "extras_glint", CLOCK, false);
 		itemShots();
+		screenShots();
 	}
 
 	/** Item icons, held, framed and dropped items and the mortar (see {@code dev_scene items}). */
@@ -155,6 +170,174 @@ public final class DevSceneCapture {
 		steps.add(new Step(3, mc -> shot(mc, "mortar_grind.png")));
 	}
 
+	/**
+	 * The Dust Tuner and config screens (see {@code dev_scene}), at GUI scale 2 and again in the smallest window the GUI
+	 * has (320 x 240 GUI pixels). Also clicks a slot where it should be drawn, with the 3D panel open and closed and after
+	 * a resize: a miss fails the run.
+	 */
+	private void screenShots() {
+		window(1280, 720);
+		steps.add(new Step(5, mc -> {
+			mc.options.hideGui = true;
+			mc.player.connection.sendCommand("gamemode creative");
+			pose(mc, 0.5, 0.5);
+			mc.player.connection.sendCommand("clear @s");
+			mc.player.connection.sendCommand("trimsgalore dev_scene");
+		}));
+		tunerShots("", false);
+		window(640, 480);
+		tunerShots("small_", true);
+	}
+
+	private void window(int width, int height) {
+		steps.add(new Step(5, mc -> {
+			mc.getWindow().setWindowed(width, height);
+			mc.options.guiScale().set(2);
+		}));
+		steps.add(new Step(20, Minecraft::resizeDisplay));
+	}
+
+	private void tunerShots(String p, boolean small) {
+		String[] items = {MIXED_DUST, "minecraft:gold_ingot 37", "minecraft:diamond 2", "minecraft:iron_chestplate", "minecraft:redstone 5"};
+		steps.add(new Step(5, mc -> {
+			mc.player.connection.sendCommand("gamemode creative");
+			pose(mc, DevSceneCommand.TUNER.getX() + 0.5, 0, DevSceneCommand.TUNER.getZ() + 2.5, 30);
+			mc.player.connection.sendCommand("clear @s");
+			for (int i = 0; i < items.length; i++) {
+				mc.player.connection.sendCommand("item replace entity @s hotbar." + i + " with " + items[i]);
+			}
+			mc.player.connection.sendCommand("gamemode survival");
+			// A fresh tuner each time.
+			GuiMemory.clear();
+		}));
+		steps.add(new Step(20, mc -> use(mc, DevSceneCommand.TUNER)));
+		steps.add(new Step(SETTLE, mc -> shot(mc, p + "tuner.png")));
+		steps.add(new Step(5, mc -> quickMove(mc, TrimsGaloreItems.TRIMMING_DUST.get())));
+		steps.add(new Step(SETTLE, mc -> shot(mc, p + "tuner_dust.png")));
+		steps.add(new Step(5, mc -> quickMove(mc, Items.GOLD_INGOT)));
+		steps.add(new Step(5, mc -> quickMove(mc, Items.DIAMOND)));
+		steps.add(new Step(SETTLE, mc -> shot(mc, p + "tuner_filled.png")));
+		steps.add(new Step(5, mc -> tuner(mc).testSetLoadOpen(true)));
+		steps.add(new Step(20, mc -> shot(mc, p + "tuner_load.png")));
+		steps.add(new Step(5, mc -> tuner(mc).testSetLoadOpen(false)));
+		for (String style : STYLES) {
+			steps.add(new Step(5, mc -> {
+				tuner(mc).testSelectStyle(style);
+				tuner(mc).testOpenAdvanced();
+			}));
+			steps.add(new Step(20, mc -> shot(mc, p + "tuner_adv_" + style + ".png")));
+		}
+		steps.add(new Step(5, mc -> {
+			mc.screen.keyPressed(GLFW.GLFW_KEY_ESCAPE, 0, 0); // back to the main page
+			tuner(mc).testSelectStyle("pulsing");
+		}));
+		slotUnderMouse(false);
+		steps.add(new Step(10, DevSceneCapture::toggle3d));
+		steps.add(new Step(SETTLE, mc -> shot(mc, p + "tuner_3d.png")));
+		slotUnderMouse(true);
+		steps.add(new Step(10, mc -> cursor = slotCenter(mc, slotOf(mc, Items.IRON_CHESTPLATE), true)));
+		steps.add(new Step(10, mc -> shot(mc, p + "tuner_3d_hover.png")));
+		// The pattern picker (the well's right corner button) over the panel, then an entry's tooltip over the picker.
+		steps.add(new Step(5, mc -> {
+			cursor = OFF_SCREEN;
+			int[] gui = gui(mc, true);
+			int panelW = ViewerLayout.panelWidth(mc.getWindow().getGuiScaledWidth(), 314);
+			int panelX = ViewerLayout.panelX(mc.getWindow().getGuiScaledWidth(), gui[0], 314);
+			int[] box = ViewerLayout.cornerBox(panelW, true);
+			mc.screen.mouseClicked(panelX + box[0] + 9, gui[1] + box[1] + 9, 0);
+		}));
+		steps.add(new Step(20, mc -> shot(mc, p + "tuner_picker.png")));
+		steps.add(new Step(5, mc -> mc.screen.keyPressed(GLFW.GLFW_KEY_ESCAPE, 0, 0)));
+		if (small) {
+			// A resize with the panel open: to the big window and back.
+			window(1280, 720);
+			slotUnderMouse(true);
+			window(640, 480);
+			slotUnderMouse(true);
+		}
+		steps.add(new Step(10, DevSceneCapture::toggle3dOff));
+		slotUnderMouse(false);
+		steps.add(new Step(5, mc -> mc.player.closeContainer()));
+		steps.add(new Step(5, mc -> mc.setScreen(new ConfigScreen(new TitleScreen()))));
+		steps.add(new Step(SETTLE, mc -> shot(mc, p + "config.png")));
+		steps.add(new Step(5, mc -> mc.setScreen(null)));
+	}
+
+	private static DustTunerScreen tuner(Minecraft mc) {
+		return (DustTunerScreen) mc.screen;
+	}
+
+	private static Slot slotOf(Minecraft mc, Item item) {
+		for (Slot slot : tuner(mc).getMenu().slots) {
+			if (slot.getItem().is(item)) {
+				return slot;
+			}
+		}
+		throw new IllegalStateException("Scene capture: no " + item + " in the tuner's slots");
+	}
+
+	private static void quickMove(Minecraft mc, Item item) {
+		mc.gameMode.handleInventoryMouseClick(tuner(mc).getMenu().containerId, slotOf(mc, item).index, 0, ClickType.QUICK_MOVE, mc.player);
+	}
+
+	/** The tuner's 314 x 240 GUI's top left, as {@link ViewerLayout} places it. */
+	private static int[] gui(Minecraft mc, boolean open) {
+		int width = mc.getWindow().getGuiScaledWidth();
+		return new int[] {ViewerLayout.guiLeft(width, 314, (width - 314) / 2, open), (mc.getWindow().getGuiScaledHeight() - 240) / 2};
+	}
+
+	private static double[] slotCenter(Minecraft mc, Slot slot, boolean open) {
+		int[] gui = gui(mc, open);
+		return new double[] {gui[0] + slot.x + 8, gui[1] + slot.y + 8};
+	}
+
+	/** Picks the chestplate up by clicking where its slot should be drawn, then puts it back. */
+	private void slotUnderMouse(boolean open) {
+		steps.add(new Step(10, mc -> {
+			double[] at = slotCenter(mc, slotOf(mc, Items.IRON_CHESTPLATE), open);
+			mc.screen.mouseClicked(at[0], at[1], 0);
+			mc.screen.mouseReleased(at[0], at[1], 0);
+			if (!tuner(mc).getMenu().getCarried().is(Items.IRON_CHESTPLATE)) {
+				fail(mc, "slot not under the mouse, 3D " + open + ", GUI width " + mc.getWindow().getGuiScaledWidth());
+				return;
+			}
+			cursor = at;
+		}));
+		// Over 250 ms later, so it is no double click.
+		steps.add(new Step(10, mc -> {
+			mc.screen.mouseClicked(cursor[0], cursor[1], 0);
+			mc.screen.mouseReleased(cursor[0], cursor[1], 0);
+			cursor = OFF_SCREEN;
+			if (!tuner(mc).getMenu().getCarried().isEmpty()) {
+				fail(mc, "could not put the chestplate back, 3D " + open);
+				return;
+			}
+			TrimsGalore.LOGGER.info("Scene capture: slot under the mouse, 3D {}, GUI width {}", open, mc.getWindow().getGuiScaledWidth());
+		}));
+	}
+
+	/** Clicks the tuner's 3D toggle (top right of the GUI), with the panel closed. */
+	private static void toggle3d(Minecraft mc) {
+		clickToggle(mc, gui(mc, false));
+	}
+
+	/** The same toggle with the panel open. Over the GUI the panel hides it: the panel's own Close button then. */
+	private static void toggle3dOff(Minecraft mc) {
+		int[] gui = gui(mc, true);
+		int width = mc.getWindow().getGuiScaledWidth();
+		int panelX = ViewerLayout.panelX(width, gui[0], 314);
+		if (ViewerLayout.overlays(panelX, gui[0], 314)) {
+			int[] row = ViewerLayout.buttonRow(ViewerLayout.panelWidth(width, 314), true);
+			mc.screen.mouseClicked(panelX + row[4] + 2, gui[1] + ViewerLayout.RESET_Y + 6, 0);
+		} else {
+			clickToggle(mc, gui);
+		}
+	}
+
+	private static void clickToggle(Minecraft mc, int[] gui) {
+		mc.screen.mouseClicked(gui[0] + ViewerLayout.toggleX(314) + 10, gui[1] + ViewerLayout.TOGGLE_Y + 6, 0);
+	}
+
 	/** Uses the block at {@code offset} from the origin with the held item. */
 	private void use(Minecraft mc, BlockPos offset) {
 		BlockPos pos = origin.offset(offset);
@@ -212,7 +395,7 @@ public final class DevSceneCapture {
 
 	private void tick(Minecraft mc) {
 		neverGrabMouse(mc);
-		parkCursor(mc);
+		parkCursor(mc, cursor);
 		if (mc.screen instanceof PauseScreen) {
 			TrimsGalore.LOGGER.warn("Scene capture: closing a pause screen (it stops the world, so no tick would pass)");
 			mc.setScreen(null);
@@ -255,13 +438,15 @@ public final class DevSceneCapture {
 		mc.setWindowActive(false);
 	}
 
-	/** The real cursor may rest over the window: kept off it, so no shot gets a hover highlight or tooltip. */
-	private static void parkCursor(Minecraft mc) {
+	/** The real cursor may rest over the window: held off it (or where a shot wants a hover), so no shot gets a stray tooltip. */
+	private static void parkCursor(Minecraft mc, double[] at) {
+		double scale = (double) mc.getWindow().getScreenWidth() / mc.getWindow().getGuiScaledWidth();
 		try {
-			for (String name : new String[] {"xpos", "ypos"}) {
-				var field = net.minecraft.client.MouseHandler.class.getDeclaredField(name);
+			String[] names = {"xpos", "ypos"};
+			for (int i = 0; i < 2; i++) {
+				var field = net.minecraft.client.MouseHandler.class.getDeclaredField(names[i]);
 				field.setAccessible(true);
-				field.setDouble(mc.mouseHandler, -100);
+				field.setDouble(mc.mouseHandler, at[i] < 0 ? at[i] : at[i] * scale);
 			}
 		} catch (ReflectiveOperationException e) {
 			TrimsGalore.LOGGER.error("Scene capture: cannot park the cursor", e);

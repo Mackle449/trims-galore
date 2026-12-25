@@ -19,3 +19,6 @@ accessible class net/minecraft/client/model/geom/ModelPart$Vertex
 
 # TrimsGaloreTriggers registers its criteria (private on 1.20.1).
 accessible method net/minecraft/advancements/CriteriaTriggers register (Lnet/minecraft/advancements/CriterionTrigger;)Lnet/minecraft/advancements/CriterionTrigger;
+
+# DustTunerScreen draws its ingredient slots itself (private, so no override without this).
+extendable method net/minecraft/client/gui/screens/inventory/AbstractContainerScreen renderSlot (Lnet/minecraft/client/gui/GuiGraphics;Lnet/minecraft/world/inventory/Slot;)V

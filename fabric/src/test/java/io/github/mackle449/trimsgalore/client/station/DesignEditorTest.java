@@ -200,11 +200,11 @@ class DesignEditorTest {
 	@Test
 	void designReflectsTheDrawingAndNameAndLoadReplacesIt() {
 		DesignEditor e = new DesignEditor();
-		assertTrue(e.design().validate().isError(), "an empty drawing is not a valid design");
+		assertTrue(e.design().validate().error().isPresent(), "an empty drawing is not a valid design");
 		e.paint(1, HEAD_X, HEAD_Y, false);
 		e.setName("  Star ");
 		TrimDesign design = e.design();
-		assertTrue(design.validate().isSuccess());
+		assertTrue(design.validate().result().isPresent());
 		assertEquals(Optional.of("Star"), design.name());
 		assertEquals(Cells.DRAWN, design.layer1().get(HEAD_X, HEAD_Y));
 
@@ -212,7 +212,7 @@ class DesignEditorTest {
 		assertEquals(Optional.empty(), e.name());
 		e.setName("x".repeat(TrimDesign.MAX_NAME_LENGTH + 20));
 		assertEquals(TrimDesign.MAX_NAME_LENGTH, e.name().orElseThrow().length());
-		assertTrue(e.design().validate().isSuccess(), "an over-long name is cut, so the design stays valid");
+		assertTrue(e.design().validate().result().isPresent(), "an over-long name is cut, so the design stays valid");
 
 		DesignEditor other = new DesignEditor();
 		other.load(design);

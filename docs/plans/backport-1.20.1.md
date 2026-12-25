@@ -243,7 +243,6 @@ S, M, L compare slices with each other. Unported files are excluded in Gradle an
 
 | Slice | Excluded |
 |---|---|
-| C4a | `client/tuner/`, `client/config/ConfigScreen`, shared client widgets, `ShareCodeTest` |
 | C4b | `client/station/`, `client/journal/`, `client/grindstone/` |
 | C5 | `client/mixin/LivingEntityDamageEventMixin`, Echoing's client classes (`EchoingTrims`, blooms' textures, sounds), `ShaderGlow` |
 | C6a | `client/render/voided/`, but not its color math (`VoidedColors`, `VoidedPackColor`, `VoidedProjection`, `VoidedShaderPatch`), which the style tests read |
@@ -256,7 +255,7 @@ any two (the zombie, whose bare armor differs by as much). Outside the wearers F
 frame: one-pixel seams between ground blocks. A new living entity faces 0-6 degrees off at random: shot scenes set it.
 
 Until their slice: the common client mixin config lists only `ItemRendererMixin` (the damage mixin is C5); no menu has a screen, so vanilla logs "Failed to
-create screen for menu type" and opens nothing (C4a, C4b); the journal item's client action does nothing (C4b); and
+create screen for menu type" and opens nothing (C4b; the tuner has its screen); the journal item's client action does nothing (C4b); and
 `client/render/LaterLooks` stands in for the calls worn trims make into Voided (C6a), Echoing, the overlays and the
 shader-pack glow (C5), which draw as the plain trim.
 
@@ -271,6 +270,19 @@ of 255 against 1.21.1, Fabric / Forge: icons 1.6 / 1.7% (only the unported style
 placed by the sprite's atlas position, so it also differs between the two 1.20.1 loaders; every other icon slot is
 identical); frames 0.4 / 0.9%; mortar 0.1 / 0.5%; dropped 0.8 / 0.9%; first person 7.9 / 8.1% (HUD vignette still
 fading in, the unported twinkle in the offhand) and 2.2 / 2.4% (the twinkle); grinding 1.6 / 1.6% (random particles).
+
+**C4a** (Dust Tuner, config screen, shared widgets). Same screens and classes as 1.21.1; Forge's Mods list opens the
+config. 1.20.1 has no GUI sprites: `client/GuiSheets` draws slot, button, slider, handle and checkbox from vanilla's
+sheets; `renderSlot` is opened by AT/AW. `station/WalkCycle` and `station/DesignEditor` came along (pure; the 3D viewer
+and `GuiMemory` use them), so C4b's exclusion names its other classes. Share codes are identical between the versions
+(`ShareCodeTest`, one code per style). Vanilla widgets that differ by version: buttons, cycle buttons, sliders,
+checkboxes, the text field, and the background (1.21.1 blurs the world, 1.20.1 dims it).
+
+**C4a's shots** (`dev_scene items`, sheets in `docs/images/port-c4a/`; same three builds, GUI scale 2 at 640x360 and
+320x240), pixels over 8 of 255 against 1.21.1 inside the GUI and 3D panel: outside vanilla widgets 0.00% on every tuner
+shot and both loaders, except the pattern picker (4.4% small, 0.14% large: 1.21.1 also lists flow and bolt); inside the
+widgets' rectangles 0.9-4.4% (their art; 8.9% where the picker covers them). Config: vanilla widgets over vanilla's
+background; title and header text pixels identical.
 
 - **In parallel:** after C2: S1, C3, C4a, C5 (worn part). After C3: C6a. After C4a: C4b, C7.
 - **Longest chain:** C1a, C1b, C1c, C2, C3, C6a, C6b, C8. No spike is needed before C1a.

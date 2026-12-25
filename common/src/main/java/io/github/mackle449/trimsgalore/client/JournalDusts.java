@@ -27,10 +27,10 @@ public final class JournalDusts {
 		}
 		ItemStack stack = new ItemStack(TrimsGaloreItems.TRIMMING_DUST.get());
 		if (entry.palette() instanceof PaletteSource.Blend blend) {
-			stack.set(TrimsGaloreComponents.DUST.get(), blend.composition());
+			TrimsGaloreComponents.DUST.set(stack, blend.composition());
 		}
 		if (style.isPresent() || entry.glow()) {
-			stack.set(TrimsGaloreComponents.STYLE.get(), new TrimStyleComponent(style, entry.glow()));
+			TrimsGaloreComponents.STYLE.set(stack, new TrimStyleComponent(style, entry.glow()));
 		}
 		return stack;
 	}

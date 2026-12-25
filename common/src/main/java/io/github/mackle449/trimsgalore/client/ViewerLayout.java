@@ -1,5 +1,7 @@
 package io.github.mackle449.trimsgalore.client;
 
+import net.minecraft.util.Mth;
+
 /**
  * Where the shared 3D panel ({@link PreviewViewer}) goes, and its parts' sizes (panel-relative): pure numbers, so
  * both screens place it identically and a test can pin them.
@@ -46,7 +48,7 @@ public final class ViewerLayout {
 
 	/** The panel's width: the room beside the GUI, between {@link #MIN_W} and {@link #PANEL_W}. */
 	public static int panelWidth(int screenWidth, int imageWidth) {
-		return Math.clamp(screenWidth - imageWidth - GAP, MIN_W, PANEL_W);
+		return Mth.clamp(screenWidth - imageWidth - GAP, MIN_W, PANEL_W);
 	}
 
 	/** True when even the narrowest panel does not fit beside the GUI. */

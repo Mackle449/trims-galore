@@ -1,5 +1,6 @@
 package io.github.mackle449.trimsgalore.client.station;
 
+import net.minecraft.util.Mth;
 import io.github.mackle449.trimsgalore.trim.Cells;
 import io.github.mackle449.trimsgalore.trim.PieceRegions;
 import io.github.mackle449.trimsgalore.trim.PieceRegions.Region;
@@ -82,7 +83,7 @@ public final class DesignEditor {
 
 	/** The pinned shade painted in advanced mode, 0-7 (out of range values are clamped). */
 	public void setShade(int shade) {
-		this.shade = Math.clamp(shade, 0, 7);
+		this.shade = Mth.clamp(shade, 0, 7);
 	}
 
 	/** The cell value a draw stroke writes with the current tool. */

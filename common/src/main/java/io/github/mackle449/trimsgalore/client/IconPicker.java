@@ -7,7 +7,6 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.tooltip.DefaultTooltipPositioner;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 
 /**
@@ -31,13 +30,10 @@ public final class IconPicker {
 	public record Tab(Component title, List<Entry> entries) {
 	}
 
-	private static final ResourceLocation SLOT_SPRITE = ResourceLocation.withDefaultNamespace("container/slot");
 	private static final int TAB_H = 14;
 	private static final int TAB_PAD = PickerGrid.TAB_PAD;
 	private static final int FOOTER_H = 16;
 	private static final int FOOTER_BUTTON_H = 14;
-	private static final ResourceLocation BUTTON = ResourceLocation.withDefaultNamespace("widget/button");
-	private static final ResourceLocation BUTTON_HOVER = ResourceLocation.withDefaultNamespace("widget/button_highlighted");
 
 	private boolean open;
 	private int x;
@@ -212,7 +208,7 @@ public final class IconPicker {
 		}
 		if (footer != null) {
 			boolean over = onFooter(mouseX, mouseY);
-			g.blitSprite(over ? BUTTON_HOVER : BUTTON, x + PickerGrid.PAD, footerY(), fw - 2 * PickerGrid.PAD, FOOTER_BUTTON_H);
+			GuiSheets.button(g, x + PickerGrid.PAD, footerY(), fw - 2 * PickerGrid.PAD, FOOTER_BUTTON_H, true, over);
 			g.drawString(font, footer.label(), x + (fw - font.width(footer.label())) / 2, footerY() + 3, 0xFFFFFFFF, true);
 		}
 		List<Entry> entries = entries();
@@ -231,7 +227,7 @@ public final class IconPicker {
 				}
 				int sx = gridX() + col * PickerGrid.CELL;
 				int sy = gridY() + row * PickerGrid.CELL;
-				g.blitSprite(SLOT_SPRITE, sx, sy, PickerGrid.CELL, PickerGrid.CELL);
+				GuiSheets.slot(g, sx, sy);
 				g.renderItem(entries.get(index).icon(), sx + 1, sy + 1);
 				if (index == hovered) {
 					g.fill(RenderType.guiOverlay(), sx + 1, sy + 1, sx + 17, sy + 17, 0x80FFFFFF); // over the item

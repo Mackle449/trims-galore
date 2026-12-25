@@ -9,6 +9,7 @@ import io.github.mackle449.trimsgalore.client.DustCodes;
 import io.github.mackle449.trimsgalore.client.DesignPage;
 import io.github.mackle449.trimsgalore.client.IconPicker;
 import io.github.mackle449.trimsgalore.client.GuiLayers;
+import io.github.mackle449.trimsgalore.client.GuiSheets;
 import io.github.mackle449.trimsgalore.client.GuiMemory;
 import io.github.mackle449.trimsgalore.client.UiSounds;
 import io.github.mackle449.trimsgalore.trim.TrimDesign;
@@ -68,6 +69,7 @@ import net.minecraft.client.renderer.blockentity.TheEndPortalRenderer;
 import net.minecraft.client.gui.screens.inventory.tooltip.DefaultTooltipPositioner;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.util.FastColor;
+import net.minecraft.util.Mth;
 import net.minecraft.Util;
 import io.github.mackle449.trimsgalore.client.render.PixelImage;
 import java.util.Locale;
@@ -109,19 +111,6 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 
 	private static final int TEXT = 0xFF404040;
 	private static final int TEXT_GRAY = 0xFF606060;
-	private static final ResourceLocation SLOT_SPRITE = ResourceLocation.withDefaultNamespace("container/slot");
-	private static final ResourceLocation BUTTON = ResourceLocation.withDefaultNamespace("widget/button");
-	private static final ResourceLocation BUTTON_HOVER = ResourceLocation.withDefaultNamespace("widget/button_highlighted");
-	private static final ResourceLocation BUTTON_OFF = ResourceLocation.withDefaultNamespace("widget/button_disabled");
-	private static final ResourceLocation SLIDER = ResourceLocation.withDefaultNamespace("widget/slider");
-	private static final ResourceLocation SLIDER_HOVER = ResourceLocation.withDefaultNamespace("widget/slider_highlighted");
-	private static final ResourceLocation HANDLE = ResourceLocation.withDefaultNamespace("widget/slider_handle");
-	private static final ResourceLocation HANDLE_HOVER = ResourceLocation.withDefaultNamespace("widget/slider_handle_highlighted");
-	private static final ResourceLocation CHECKBOX = ResourceLocation.withDefaultNamespace("widget/checkbox");
-	private static final ResourceLocation CHECKBOX_HOVER = ResourceLocation.withDefaultNamespace("widget/checkbox_highlighted");
-	private static final ResourceLocation CHECKBOX_ON = ResourceLocation.withDefaultNamespace("widget/checkbox_selected");
-	private static final ResourceLocation CHECKBOX_ON_HOVER = ResourceLocation.withDefaultNamespace("widget/checkbox_selected_highlighted");
-
 	// design page (workbench v189 positions)
 	private static final int SW_X = 8;
 	private static final int SW_Y = 20;
@@ -271,7 +260,7 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 	}
 
 	private static Optional<int[]> materialPalette(String material) {
-		ResourceLocation id = "coal".equals(material) ? TrimsGalore.id("trim/coal") : ResourceLocation.withDefaultNamespace("trim/" + material);
+		ResourceLocation id = "coal".equals(material) ? TrimsGalore.id("trim/coal") : new ResourceLocation("trim/" + material);
 		return BlendPaletteResolver.palette(id).map(p -> p.colors().stream().mapToInt(Integer::intValue).toArray());
 	}
 
@@ -381,7 +370,7 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 			.sorted(Comparator.comparing(h -> h.key().location().toString()))
 			.forEach(patterns::add);
 		for (int i = 0; i < patterns.size(); i++) {
-			if (patterns.get(i).is(ResourceLocation.withDefaultNamespace("sentry"))) {
+			if (patterns.get(i).is(new ResourceLocation("sentry"))) {
 				patternIndex = i;
 			}
 		}
@@ -546,11 +535,9 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 	private void loadJournal(JournalEntry entry) {
 		DustLoadPlan plan = DustLoadPlan.of(entry);
 		plan.palette().ifPresent(source -> {
-			Optional<TrimPalette> colors = switch (source) {
-				case PaletteSource.Colors c -> Optional.of(c.palette());
-				case PaletteSource.Blend b -> BlendPaletteResolver.resolve(b.composition(), Optional.empty());
-				default -> Optional.empty();
-			};
+			Optional<TrimPalette> colors = source instanceof PaletteSource.Colors c ? Optional.of(c.palette())
+				: source instanceof PaletteSource.Blend b ? BlendPaletteResolver.resolve(b.composition(), Optional.empty())
+				: Optional.empty();
 			colors.ifPresent(p -> palette.load(p.colors().stream().mapToInt(Integer::intValue).toArray()));
 			hsv = null;
 		});
@@ -621,10 +608,9 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 
 	/** A dust that appeared in the dust slot: its colors (tuned, else its blend) and settings. */
 	private void loadDust(ItemStack dust) {
-		var tuned = dust.get(TrimsGaloreComponents.TUNED.get());
+		var tuned = TrimsGaloreComponents.TUNED.get(dust);
 		Optional<TrimPalette> colors = tuned != null ? tuned.palette()
-			: dust.has(TrimsGaloreComponents.DUST.get()) ? BlendPaletteResolver.resolve(dust.get(TrimsGaloreComponents.DUST.get()), Optional.empty())
-			: Optional.empty();
+			: Optional.ofNullable(TrimsGaloreComponents.DUST.get(dust)).flatMap(mix -> BlendPaletteResolver.resolve(mix, Optional.empty()));
 		colors.ifPresent(p -> palette.set(p.colors().stream().mapToInt(Integer::intValue).toArray()));
 		hsv = null;
 		loadSettings(TunerSettings.of(dust).orElse(TunerSettings.NONE));
@@ -632,10 +618,11 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 
 	@Override
 	protected void containerTick() {
+		hexBox.tick();
 		syncLayout();
 		ItemStack dust = menu.getSlotItem(DustTunerMenu.DUST_SLOT);
 		if (!ItemStack.matches(dust, seenDust)) {
-			boolean sameDust = ItemStack.isSameItemSameComponents(dust, seenDust);
+			boolean sameDust = ItemStack.isSameItemSameTags(dust, seenDust);
 			seenDust = dust.copy();
 			if (!dust.isEmpty() && !sameDust) {
 				loadDust(dust);
@@ -673,7 +660,7 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 			return List.of();
 		}
 		TunerSettings settings = settings();
-		String key = java.util.Arrays.toString(palette.colors()) + settings + dust + dust.getComponents() + System.identityHashCode(table) + DustTuning.synced();
+		String key = java.util.Arrays.toString(palette.colors()) + settings + dust + dust.getTag() + System.identityHashCode(table) + DustTuning.synced();
 		if (!key.equals(modifyKey)) {
 			modifyKey = key;
 			DustBill one = DustPricing.price(design(), 1, table, DustTuning.synced());
@@ -867,7 +854,7 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 			return true;
 		}
 		ItemStack result = DustTuner.tunedDust(shownPalette(), settings(), count);
-		return ItemStack.isSameItemSameComponents(out, result) && out.getCount() + count <= out.getMaxStackSize();
+		return ItemStack.isSameItemSameTags(out, result) && out.getCount() + count <= out.getMaxStackSize();
 	}
 
 	private static Component styleName(Optional<Holder<TrimStyle>> style) {
@@ -934,7 +921,7 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 		}
 		for (Slot slot : menu.slots) {
 			if (slot.isActive()) {
-				g.blitSprite(SLOT_SPRITE, leftPos + slot.x - 1, topPos + slot.y - 1, 18, 18);
+				GuiSheets.slot(g, leftPos + slot.x - 1, topPos + slot.y - 1);
 			}
 		}
 		drawDesign(g, mouseX, mouseY);
@@ -946,6 +933,7 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 
 	@Override
 	public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+		renderBackground(g);
 		super.render(g, mouseX, mouseY, partialTick);
 		if (viewer.overlays()) {
 			GuiLayers.above(g); // over the slot items
@@ -998,7 +986,7 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 	}
 
 	private static Component materialName(String material) {
-		return Component.translatable(("coal".equals(material) ? TrimsGalore.id(material) : ResourceLocation.withDefaultNamespace(material))
+		return Component.translatable(("coal".equals(material) ? TrimsGalore.id(material) : new ResourceLocation(material))
 			.toLanguageKey("trim_material"));
 	}
 
@@ -1045,7 +1033,7 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 
 	/** True for a player with infinite materials: tuner recipes are free (the server skips the bill too). */
 	private boolean creative() {
-		return minecraft != null && minecraft.player != null && minecraft.player.hasInfiniteMaterials();
+		return minecraft != null && minecraft.player != null && minecraft.player.getAbilities().instabuild;
 	}
 
 	private void drawDesign(GuiGraphics g, int mouseX, int mouseY) {
@@ -1167,8 +1155,7 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 		int x = leftPos + GLOW_X;
 		int y = topPos + GLOW_Y;
 		boolean hover = mouseX >= x && mouseY >= y && mouseX < x + 20 && mouseY < y + 20;
-		ResourceLocation sprite = glow ? (hover ? CHECKBOX_ON_HOVER : CHECKBOX_ON) : (hover ? CHECKBOX_HOVER : CHECKBOX);
-		g.blitSprite(sprite, x, y, 20, 20);
+		GuiSheets.checkbox(g, x, y, glow, hover);
 		int need = glowNeeds();
 		g.drawString(font, Component.translatable("screen.trimsgalore.tuner.glow"), x + 24, y + 6, need > 0 ? 0xFF808080 : TEXT, false);
 		if (need > 0) {
@@ -1226,13 +1213,13 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 	}
 
 	private int contentHeight(List<Row> rows) {
-		return rows.isEmpty() ? 0 : rows.getLast().y() + rows.getLast().h();
+		return rows.isEmpty() ? 0 : rows.get(rows.size() - 1).y() + rows.get(rows.size() - 1).h();
 	}
 
 	private void drawAdvanced(GuiGraphics g, int mouseX, int mouseY) {
 		List<Row> rows = advRows();
 		int content = contentHeight(rows);
-		advScroll = Math.clamp(advScroll, 0, Math.max(0, content - ADV_H));
+		advScroll = Mth.clamp(advScroll, 0, Math.max(0, content - ADV_H));
 		int x0 = leftPos + ADV_X;
 		int y0 = topPos + ADV_Y;
 		g.enableScissor(x0, y0, x0 + ADV_W + 6, y0 + ADV_H);
@@ -1258,124 +1245,114 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 	private void drawAdvRow(GuiGraphics g, Row row, int x, int y, int mouseX, int mouseY) {
 		boolean hover = mouseX >= x && mouseX < x + ADV_W && mouseY >= y && mouseY < y + row.h()
 			&& mouseY >= topPos + ADV_Y && mouseY < topPos + ADV_Y + ADV_H;
-		switch (row.kind()) {
-			case String s when s.equals("snap") -> drawButton(g, x, y, 60, SNAP_H,
+		if ("snap".equals(row.kind())) {
+			drawButton(g, x, y, 60, SNAP_H,
 				Component.translatable(snapOn ? "screen.trimsgalore.tuner.snap_on" : "screen.trimsgalore.tuner.snap_off"), true,
 				hover && mouseX < x + 60);
-			case String s when s.equals("timeline") -> {
-				drawTimeline(g, x, y);
-				if (hover && dragTarget < 0 && !picker.isOpen() && !viewer.inPanel(mouseX, mouseY)) {
-					timelineTooltip(mouseX - x, mouseY - y);
+		} else if ("timeline".equals(row.kind())) {
+			drawTimeline(g, x, y);
+			if (hover && dragTarget < 0 && !picker.isOpen() && !viewer.inPanel(mouseX, mouseY)) {
+				timelineTooltip(mouseX - x, mouseY - y);
+			}
+		} else if ("stops".equals(row.kind())) {
+			g.drawString(font, Component.translatable("screen.trimsgalore.tuner.stop_shade"), x, y + 3, TEXT, false);
+			List<Value.Pair> stops = pairs("stops");
+			Value.Pair sel = selectedStop >= 0 && selectedStop < stops.size() ? stops.get(selectedStop) : null;
+			for (int i = 0; i < 8; i++) {
+				int bx = x + i * 18;
+				g.fill(bx, y + 18, bx + 16, y + 34, sel != null && (int) sel.b() == i ? 0xFFFFFFFF : 0xFF555555);
+				g.fill(bx + 1, y + 19, bx + 15, y + 33, sel == null ? dim(palette.color(i)) : palette.color(i));
+			}
+			drawButton(g, x + ADV_W - 40, y, 40, 14, Component.translatable("screen.trimsgalore.tuner.delete_stop"), sel != null,
+				hover && mouseX >= x + ADV_W - 40 && mouseY >= y && mouseY < y + 14);
+			boolean adjustable = sel != null && adjustableStops();
+			for (int k = 0; k < 2; k++) {
+				int ry = y + ADJUST_Y + k * ADJUST_ROW;
+				int v = sel == null ? 0 : (int) (k == 0 ? sel.c() : sel.d());
+				g.drawString(font, Component.translatable(k == 0 ? "screen.trimsgalore.tuner.stop_contrast" : "screen.trimsgalore.tuner.stop_brightness", v),
+					x, ry + 3, adjustable ? TEXT : 0xFF808080, false);
+				for (int sign = 0; sign < 2; sign++) {
+					int bx = x + ADJUST_BTN_X + sign * 18;
+					drawButton(g, bx, ry, 16, 14, Component.literal(sign == 0 ? "-" : "+"), adjustable,
+						hover && mouseX >= bx && mouseX < bx + 16 && mouseY >= ry && mouseY < ry + 14);
 				}
 			}
-			case String s when s.equals("stops") -> {
-				g.drawString(font, Component.translatable("screen.trimsgalore.tuner.stop_shade"), x, y + 3, TEXT, false);
-				List<Value.Pair> stops = pairs("stops");
-				Value.Pair sel = selectedStop >= 0 && selectedStop < stops.size() ? stops.get(selectedStop) : null;
+			if (sel != null) {
+				int[] ramp = RainbowPulse.shared().stopRamp(TrimPalette.of(palette.colors()),
+					new StyleEffect.Pulsing.Stop(sel.a(), (int) sel.b(), (int) sel.c(), (int) sel.d()));
 				for (int i = 0; i < 8; i++) {
-					int bx = x + i * 18;
-					g.fill(bx, y + 18, bx + 16, y + 34, sel != null && (int) sel.b() == i ? 0xFFFFFFFF : 0xFF555555);
-					g.fill(bx + 1, y + 19, bx + 15, y + 33, sel == null ? dim(palette.color(i)) : palette.color(i));
-				}
-				drawButton(g, x + ADV_W - 40, y, 40, 14, Component.translatable("screen.trimsgalore.tuner.delete_stop"), sel != null,
-					hover && mouseX >= x + ADV_W - 40 && mouseY >= y && mouseY < y + 14);
-				boolean adjustable = sel != null && adjustableStops();
-				for (int k = 0; k < 2; k++) {
-					int ry = y + ADJUST_Y + k * ADJUST_ROW;
-					int v = sel == null ? 0 : (int) (k == 0 ? sel.c() : sel.d());
-					g.drawString(font, Component.translatable(k == 0 ? "screen.trimsgalore.tuner.stop_contrast" : "screen.trimsgalore.tuner.stop_brightness", v),
-						x, ry + 3, adjustable ? TEXT : 0xFF808080, false);
-					for (int sign = 0; sign < 2; sign++) {
-						int bx = x + ADJUST_BTN_X + sign * 18;
-						drawButton(g, bx, ry, 16, 14, Component.literal(sign == 0 ? "-" : "+"), adjustable,
-							hover && mouseX >= bx && mouseX < bx + 16 && mouseY >= ry && mouseY < ry + 14);
-					}
-				}
-				if (sel != null) {
-					int[] ramp = RainbowPulse.shared().stopRamp(TrimPalette.of(palette.colors()),
-						new StyleEffect.Pulsing.Stop(sel.a(), (int) sel.b(), (int) sel.c(), (int) sel.d()));
-					for (int i = 0; i < 8; i++) {
-						int sx = x + ADJUST_PREVIEW_X + i * 7;
-						g.fill(sx, y + ADJUST_Y, sx + 7, y + ADJUST_Y + 2 * ADJUST_ROW - 2, adjustable ? ramp[i] : dim(ramp[i]));
-					}
+					int sx = x + ADJUST_PREVIEW_X + i * 7;
+					g.fill(sx, y + ADJUST_Y, sx + 7, y + ADJUST_Y + 2 * ADJUST_ROW - 2, adjustable ? ramp[i] : dim(ramp[i]));
 				}
 			}
-			case TunerControls.Slider s -> {
-				double v = number(s.param()) / s.scale();
-				double f = s.max() > s.min() ? Math.clamp((v - s.min()) / (s.max() - s.min()), 0, 1) : 0;
-				g.blitSprite(hover ? SLIDER_HOVER : SLIDER, x, y, ADV_W, 20);
-				g.blitSprite(hover ? HANDLE_HOVER : HANDLE, x + (int) (f * (ADV_W - 8)), y, 8, 20);
-				fitText(g, Component.translatable("screen.trimsgalore.tuner.value", label(s.label()), format(v)), x, y, ADV_W, 20, 0xFFFFFFFF);
+		} else if (row.kind() instanceof TunerControls.Slider s) {
+			double v = number(s.param()) / s.scale();
+			double f = s.max() > s.min() ? Mth.clamp((v - s.min()) / (s.max() - s.min()), 0, 1) : 0;
+			GuiSheets.slider(g, x, y, ADV_W, 20, hover);
+			GuiSheets.handle(g, x + (int) (f * (ADV_W - 8)), y, hover);
+			fitText(g, Component.translatable("screen.trimsgalore.tuner.value", label(s.label()), format(v)), x, y, ADV_W, 20, 0xFFFFFFFF);
+		} else if (row.kind() instanceof TunerControls.Cycle c) {
+			Value v = values().get(c.param());
+			String word = c.choices().stream().filter(ch -> ch.value().equals(v)).map(TunerControls.Choice::word).findFirst()
+				.orElse(c.choices().get(0).word());
+			drawButton(g, x, y, ADV_W, 20, Component.translatable("screen.trimsgalore.tuner.value", label(c.label()),
+				Component.translatable("screen.trimsgalore.tuner.ctl." + c.label() + "." + word)), true, hover);
+		} else if (row.kind() instanceof TunerControls.ShadeRow r) {
+			g.drawString(font, label(r.label()), x, y + 5, TEXT, false);
+			int shade = (int) number(r.param());
+			for (int i = 0; i < 8; i++) {
+				int bx = x + 92 + i * 12;
+				g.fill(bx, y + 2, bx + 12, y + 14, shade == i ? 0xFFFFFFFF : 0xFF555555);
+				g.fill(bx + 1, y + 3, bx + 11, y + 13, palette.color(i));
 			}
-			case TunerControls.Cycle c -> {
-				Value v = values().get(c.param());
-				String word = c.choices().stream().filter(ch -> ch.value().equals(v)).map(TunerControls.Choice::word).findFirst()
-					.orElse(c.choices().getFirst().word());
-				drawButton(g, x, y, ADV_W, 20, Component.translatable("screen.trimsgalore.tuner.value", label(c.label()),
-					Component.translatable("screen.trimsgalore.tuner.ctl." + c.label() + "." + word)), true, hover);
+		} else if (row.kind() instanceof TunerControls.ShadePair p) {
+			g.drawString(font, label(p.label()), x, y + 3, TEXT, false);
+			int bx = x + 92;
+			int a = (int) number(p.a());
+			int b = (int) number(p.b());
+			for (int i = 0; i < 8; i++) {
+				g.fill(bx + i * 8, y + 1, bx + i * 8 + 8, y + 12, palette.color(i));
 			}
-			case TunerControls.ShadeRow r -> {
-				g.drawString(font, label(r.label()), x, y + 5, TEXT, false);
-				int shade = (int) number(r.param());
-				for (int i = 0; i < 8; i++) {
-					int bx = x + 92 + i * 12;
-					g.fill(bx, y + 2, bx + 12, y + 14, shade == i ? 0xFFFFFFFF : 0xFF555555);
-					g.fill(bx + 1, y + 3, bx + 11, y + 13, palette.color(i));
+			g.renderOutline(bx + a * 8, y + 1, 8, 11, 0xFFFFFFFF);
+			g.fill(bx + b * 8 + 2, y + 4, bx + b * 8 + 6, y + 9, 0xFF000000);
+			g.fill(bx + b * 8 + 3, y + 5, bx + b * 8 + 5, y + 8, 0xFFFFFFFF);
+			g.drawString(font, a + "/" + b, bx + 68, y + 3, TEXT, false);
+		} else if (row.kind() instanceof TunerControls.Swatches s) {
+			g.drawString(font, label(s.label()), x, y + 3, TEXT, false);
+			String chosen = values().get(s.param()) instanceof Value.Text t ? t.value() : "";
+			for (int i = 0; i < s.words().size(); i++) {
+				String word = s.words().get(i);
+				int cx = x + SWATCH_X + i * SWATCH_W;
+				int shade = StyleEffect.EndPortal.Background.valueOf(word.toUpperCase(Locale.ROOT)).shadeIndex();
+				if (shade >= 0) {
+					g.fill(cx, y + 1, cx + SWATCH_W, y + 1 + SWATCH_H, palette.color(shade));
+				} else {
+					drawSkyCell(g, cx, y + 1, "sky".equals(word));
+				}
+				if (word.equals(chosen)) {
+					g.fill(cx + 2, y + 4, cx + 6, y + 9, 0xFF000000);
+					g.fill(cx + 3, y + 5, cx + 5, y + 8, 0xFFFFFFFF);
 				}
 			}
-			case TunerControls.ShadePair p -> {
-				g.drawString(font, label(p.label()), x, y + 3, TEXT, false);
-				int bx = x + 92;
-				int a = (int) number(p.a());
-				int b = (int) number(p.b());
-				for (int i = 0; i < 8; i++) {
-					g.fill(bx + i * 8, y + 1, bx + i * 8 + 8, y + 12, palette.color(i));
-				}
-				g.renderOutline(bx + a * 8, y + 1, 8, 11, 0xFFFFFFFF);
-				g.fill(bx + b * 8 + 2, y + 4, bx + b * 8 + 6, y + 9, 0xFF000000);
-				g.fill(bx + b * 8 + 3, y + 5, bx + b * 8 + 5, y + 8, 0xFFFFFFFF);
-				g.drawString(font, a + "/" + b, bx + 68, y + 3, TEXT, false);
-			}
-			case TunerControls.Swatches s -> {
-				g.drawString(font, label(s.label()), x, y + 3, TEXT, false);
-				String chosen = values().get(s.param()) instanceof Value.Text t ? t.value() : "";
-				for (int i = 0; i < s.words().size(); i++) {
-					String word = s.words().get(i);
-					int cx = x + SWATCH_X + i * SWATCH_W;
-					int shade = StyleEffect.EndPortal.Background.valueOf(word.toUpperCase(Locale.ROOT)).shadeIndex();
-					if (shade >= 0) {
-						g.fill(cx, y + 1, cx + SWATCH_W, y + 1 + SWATCH_H, palette.color(shade));
-					} else {
-						drawSkyCell(g, cx, y + 1, "sky".equals(word));
-					}
-					if (word.equals(chosen)) {
-						g.fill(cx + 2, y + 4, cx + 6, y + 9, 0xFF000000);
-						g.fill(cx + 3, y + 5, cx + 5, y + 8, 0xFFFFFFFF);
-					}
-				}
-			}
-			case TunerControls.Toggles t -> {
-				g.drawString(font, label(t.label()), x, y, TEXT, false);
-				for (int i = 0; i < t.switches().size(); i++) {
-					int tx = x + (i % 2) * 94;
-					int ty = y + 10 + (i / 2) * 6;
-					boolean on = number(t.switches().get(i)) != 0;
-					g.fill(tx, ty, tx + 5, ty + 5, 0xFF373737);
-					g.fill(tx + 1, ty + 1, tx + 4, ty + 4, on ? 0xFFFFFFFF : 0xFF8B8B8B);
-					g.pose().pushPose();
-					g.pose().translate(tx + 8, ty, 0);
-					g.pose().scale(0.6f, 0.6f, 1);
-					g.drawString(font, Component.translatable("screen.trimsgalore.tuner.ctl." + t.switches().get(i)), 0, 0, TEXT, false);
-					g.pose().popPose();
-				}
-			}
-			default -> {
+		} else if (row.kind() instanceof TunerControls.Toggles t) {
+			g.drawString(font, label(t.label()), x, y, TEXT, false);
+			for (int i = 0; i < t.switches().size(); i++) {
+				int tx = x + (i % 2) * 94;
+				int ty = y + 10 + (i / 2) * 6;
+				boolean on = number(t.switches().get(i)) != 0;
+				g.fill(tx, ty, tx + 5, ty + 5, 0xFF373737);
+				g.fill(tx + 1, ty + 1, tx + 4, ty + 4, on ? 0xFFFFFFFF : 0xFF8B8B8B);
+				g.pose().pushPose();
+				g.pose().translate(tx + 8, ty, 0);
+				g.pose().scale(0.6f, 0.6f, 1);
+				g.drawString(font, Component.translatable("screen.trimsgalore.tuner.ctl." + t.switches().get(i)), 0, 0, TEXT, false);
+				g.pose().popPose();
 			}
 		}
 	}
 
 	private void drawButton(GuiGraphics g, int x, int y, int w, int h, Component text, boolean active, boolean hover) {
-		g.blitSprite(!active ? BUTTON_OFF : hover ? BUTTON_HOVER : BUTTON, x, y, w, h);
+		GuiSheets.button(g, x, y, w, h, active, hover);
 		fitText(g, text, x, y, w, h, active ? 0xFFFFFFFF : 0xFFA0A0A0);
 	}
 
@@ -1537,7 +1514,7 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 	}
 
 	private static double uOf(double x) {
-		return Math.min(StyleEffect.Pulsing.MAX_U, Math.clamp((x - TL_X0) / (TL_W - 2 * TL_X0), 0, 1));
+		return Math.min(StyleEffect.Pulsing.MAX_U, Mth.clamp((x - TL_X0) / (TL_W - 2 * TL_X0), 0, 1));
 	}
 
 	private static double vOf(double y) {
@@ -1656,8 +1633,8 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 		if (hsv == null) {
 			hsv = TunerPalette.rgbToHsv(palette.color(palette.selected()));
 		}
-		double fx = Math.clamp((mx - leftPos - (dragTarget == 0 ? SV_X : HUE_X)) / (dragTarget == 0 ? SV_SIZE : 8), 0, 1);
-		double fy = Math.clamp((my - topPos - SV_Y) / SV_SIZE, 0, 1);
+		double fx = Mth.clamp((mx - leftPos - (dragTarget == 0 ? SV_X : HUE_X)) / (dragTarget == 0 ? SV_SIZE : 8), 0, 1);
+		double fy = Mth.clamp((my - topPos - SV_Y) / SV_SIZE, 0, 1);
 		UiSounds.tick((float) fy);
 		if (dragTarget == 0) {
 			hsv = new double[] {hsv[0], fx, 1 - fy};
@@ -1687,7 +1664,7 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 		if (dragTarget == 4 && dragRow >= 0) {
 			List<Row> rows = advRows();
 			if (dragRow < rows.size() && rows.get(dragRow).kind() instanceof TunerControls.Swatches s) {
-				int i = Math.clamp((int) Math.floor((mx - leftPos - ADV_X - SWATCH_X) / SWATCH_W), 0, s.words().size() - 1);
+				int i = Mth.clamp((int) Math.floor((mx - leftPos - ADV_X - SWATCH_X) / SWATCH_W), 0, s.words().size() - 1);
 				pickSwatch(s, i);
 			}
 			return true;
@@ -1713,7 +1690,7 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 	}
 
 	@Override
-	public boolean mouseScrolled(double mx, double my, double scrollX, double scrollY) {
+	public boolean mouseScrolled(double mx, double my, double scrollY) {
 		if (picker.mouseScrolled(mx, my, scrollY)) {
 			return true;
 		}
@@ -1724,7 +1701,7 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 			advScroll -= scrollY * 12;
 			return true;
 		}
-		return super.mouseScrolled(mx, my, scrollX, scrollY);
+		return super.mouseScrolled(mx, my, scrollY);
 	}
 
 	@Override
@@ -1760,107 +1737,96 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 		int y = advRowTop(row);
 		double lx = mx - x;
 		double ly = my - y;
-		switch (row.kind()) {
-			case String s when s.equals("snap") -> {
-				if (lx < 60 && button == InputConstants.MOUSE_BUTTON_LEFT) {
-					snapOn = !snapOn;
-					UiSounds.click();
-				}
-				return true;
-			}
-			case String s when s.equals("timeline") -> {
-				timelineClick(lx, ly, doubleClick);
-				return true;
-			}
-			case String s when s.equals("stops") -> {
-				List<double[]> stops = stopPoints();
-				if (ly < 14 && lx >= ADV_W - 40 && lx < ADV_W && selectedStop >= 0 && selectedStop < stops.size()) {
-					stops.remove(selectedStop);
-					selectedStop = -1;
-					writePairs("stops", stops);
-					UiSounds.click();
-				} else if (ly >= 18 && ly < 34 && lx >= 0 && lx < 8 * 18 && selectedStop >= 0 && selectedStop < stops.size()) {
-					stops.get(selectedStop)[1] = (int) (lx / 18);
-					writePairs("stops", stops);
-					UiSounds.click();
-				} else if (ly >= ADJUST_Y && selectedStop >= 0 && selectedStop < stops.size() && adjustableStops()) {
-					int k = (int) ((ly - ADJUST_Y) / ADJUST_ROW);
-					int sign = (int) ((lx - ADJUST_BTN_X) / 18);
-					if (k < 2 && ly - ADJUST_Y - k * ADJUST_ROW < 14 && lx >= ADJUST_BTN_X && sign < 2 && (lx - ADJUST_BTN_X) - sign * 18 < 16) {
-						double[] stop = stops.get(selectedStop);
-						int step = (sign == 0 ? -1 : 1) * (hasShiftDown() ? 4 : 1);
-						stop[2 + k] = Math.clamp((int) stop[2 + k] + step, -StyleEffect.Pulsing.Stop.MAX_ADJUST, StyleEffect.Pulsing.Stop.MAX_ADJUST);
-						writePairs("stops", stops);
-						UiSounds.click();
-					}
-				}
-				return true;
-			}
-			case TunerControls.Slider s -> {
-				dragTarget = 3;
-				dragRow = advRows().indexOf(row);
-				sliderAt(mx);
-				return true;
-			}
-			case TunerControls.Cycle c -> {
-				Value v = values().get(c.param());
-				int i = 0;
-				for (int k = 0; k < c.choices().size(); k++) {
-					if (c.choices().get(k).value().equals(v)) {
-						i = k;
-					}
-				}
-				boolean wasFade = values().get("mode") instanceof Value.Text t && "fade".equals(t.value());
-				i = Math.floorMod(i + (button == InputConstants.MOUSE_BUTTON_RIGHT ? -1 : 1), c.choices().size());
-				values().put(c.param(), c.choices().get(i).value());
-				if ("mode".equals(c.param()) && !wasFade && new Value.Text("fade").equals(c.choices().get(i).value())) {
-					values().putAll(TunerPresets.fadeLayout()); // slide -> colors: one stop and dip per shade (workbench)
-					selectedStop = -1;
-				}
+		if ("snap".equals(row.kind())) {
+			if (lx < 60 && button == InputConstants.MOUSE_BUTTON_LEFT) {
+				snapOn = !snapOn;
 				UiSounds.click();
-				return true;
 			}
-			case TunerControls.ShadeRow r -> {
-				int i = (int) ((lx - 92) / 12);
-				if (lx >= 92 && i >= 0 && i < 8) {
-					values().put(r.param(), new Value.Num(i));
+			return true;
+		} else if ("timeline".equals(row.kind())) {
+			timelineClick(lx, ly, doubleClick);
+			return true;
+		} else if ("stops".equals(row.kind())) {
+			List<double[]> stops = stopPoints();
+			if (ly < 14 && lx >= ADV_W - 40 && lx < ADV_W && selectedStop >= 0 && selectedStop < stops.size()) {
+				stops.remove(selectedStop);
+				selectedStop = -1;
+				writePairs("stops", stops);
+				UiSounds.click();
+			} else if (ly >= 18 && ly < 34 && lx >= 0 && lx < 8 * 18 && selectedStop >= 0 && selectedStop < stops.size()) {
+				stops.get(selectedStop)[1] = (int) (lx / 18);
+				writePairs("stops", stops);
+				UiSounds.click();
+			} else if (ly >= ADJUST_Y && selectedStop >= 0 && selectedStop < stops.size() && adjustableStops()) {
+				int k = (int) ((ly - ADJUST_Y) / ADJUST_ROW);
+				int sign = (int) ((lx - ADJUST_BTN_X) / 18);
+				if (k < 2 && ly - ADJUST_Y - k * ADJUST_ROW < 14 && lx >= ADJUST_BTN_X && sign < 2 && (lx - ADJUST_BTN_X) - sign * 18 < 16) {
+					double[] stop = stops.get(selectedStop);
+					int step = (sign == 0 ? -1 : 1) * (hasShiftDown() ? 4 : 1);
+					stop[2 + k] = Mth.clamp((int) stop[2 + k] + step, -StyleEffect.Pulsing.Stop.MAX_ADJUST, StyleEffect.Pulsing.Stop.MAX_ADJUST);
+					writePairs("stops", stops);
 					UiSounds.click();
 				}
-				return true;
 			}
-			case TunerControls.ShadePair p -> {
-				int i = (int) ((lx - 92) / 8);
-				if (lx >= 92 && i >= 0 && i < 8) {
-					double a = number(p.a());
-					double b = number(p.b());
-					values().put(Math.abs(a - i) <= Math.abs(b - i) ? p.a() : p.b(), new Value.Num(i));
-					UiSounds.click();
+			return true;
+		} else if (row.kind() instanceof TunerControls.Slider) {
+			dragTarget = 3;
+			dragRow = advRows().indexOf(row);
+			sliderAt(mx);
+			return true;
+		} else if (row.kind() instanceof TunerControls.Cycle c) {
+			Value v = values().get(c.param());
+			int i = 0;
+			for (int k = 0; k < c.choices().size(); k++) {
+				if (c.choices().get(k).value().equals(v)) {
+					i = k;
 				}
-				return true;
 			}
-			case TunerControls.Swatches s -> {
-				int i = (int) ((lx - SWATCH_X) / SWATCH_W);
-				if (lx >= SWATCH_X && i < s.words().size()) {
-					dragTarget = 4;
-					dragRow = advRows().indexOf(row);
-					pickSwatch(s, i);
-				}
-				return true;
+			boolean wasFade = values().get("mode") instanceof Value.Text t && "fade".equals(t.value());
+			i = Math.floorMod(i + (button == InputConstants.MOUSE_BUTTON_RIGHT ? -1 : 1), c.choices().size());
+			values().put(c.param(), c.choices().get(i).value());
+			if ("mode".equals(c.param()) && !wasFade && new Value.Text("fade").equals(c.choices().get(i).value())) {
+				values().putAll(TunerPresets.fadeLayout()); // slide -> colors: one stop and dip per shade (workbench)
+				selectedStop = -1;
 			}
-			case TunerControls.Toggles t -> {
-				int col = lx >= 94 ? 1 : 0;
-				int line = ly >= 16 ? 1 : 0;
-				int i = line * 2 + col;
-				if (ly >= 10 && i < t.switches().size()) {
-					String name = t.switches().get(i);
-					values().put(name, new Value.Num(number(name) != 0 ? 0 : 1));
-					UiSounds.click();
-				}
-				return true;
+			UiSounds.click();
+			return true;
+		} else if (row.kind() instanceof TunerControls.ShadeRow r) {
+			int i = (int) ((lx - 92) / 12);
+			if (lx >= 92 && i >= 0 && i < 8) {
+				values().put(r.param(), new Value.Num(i));
+				UiSounds.click();
 			}
-			default -> {
-				return false;
+			return true;
+		} else if (row.kind() instanceof TunerControls.ShadePair p) {
+			int i = (int) ((lx - 92) / 8);
+			if (lx >= 92 && i >= 0 && i < 8) {
+				double a = number(p.a());
+				double b = number(p.b());
+				values().put(Math.abs(a - i) <= Math.abs(b - i) ? p.a() : p.b(), new Value.Num(i));
+				UiSounds.click();
 			}
+			return true;
+		} else if (row.kind() instanceof TunerControls.Swatches s) {
+			int i = (int) ((lx - SWATCH_X) / SWATCH_W);
+			if (lx >= SWATCH_X && i < s.words().size()) {
+				dragTarget = 4;
+				dragRow = advRows().indexOf(row);
+				pickSwatch(s, i);
+			}
+			return true;
+		} else if (row.kind() instanceof TunerControls.Toggles t) {
+			int col = lx >= 94 ? 1 : 0;
+			int line = ly >= 16 ? 1 : 0;
+			int i = line * 2 + col;
+			if (ly >= 10 && i < t.switches().size()) {
+				String name = t.switches().get(i);
+				values().put(name, new Value.Num(number(name) != 0 ? 0 : 1));
+				UiSounds.click();
+			}
+			return true;
+		} else {
+			return false;
 		}
 	}
 
@@ -1902,10 +1868,10 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 		if (dragRow < 0 || dragRow >= rows.size() || !(rows.get(dragRow).kind() instanceof TunerControls.Slider s)) {
 			return;
 		}
-		double f = Math.clamp((mx - leftPos - ADV_X - 4) / (ADV_W - 8), 0, 1);
+		double f = Mth.clamp((mx - leftPos - ADV_X - 4) / (ADV_W - 8), 0, 1);
 		double v = s.min() + f * (s.max() - s.min());
 		v = s.min() + Math.round((v - s.min()) / s.step()) * s.step();
-		v = Math.clamp(v, s.min(), s.max());
+		v = Mth.clamp(v, s.min(), s.max());
 		values().put(s.param(), new Value.Num(Math.round(v * s.scale() * 1e6) / 1e6));
 	}
 
@@ -1941,7 +1907,7 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 				}
 				int shade = palette.selected();
 				if (!stops.isEmpty()) { // the color showing there (advSeg step)
-					double[] at = stops.getLast();
+					double[] at = stops.get(stops.size() - 1);
 					for (double[] s : stops) {
 						if (s[0] <= u) {
 							at = s;
@@ -1968,7 +1934,7 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 				}
 				curve.add(new double[] {u, vOf(y)});
 				curve.sort(Comparator.comparingDouble(p -> p[0]));
-				i = curve.indexOf(curve.stream().filter(p -> p[0] == u).findFirst().orElse(curve.getFirst()));
+				i = curve.indexOf(curve.stream().filter(p -> p[0] == u).findFirst().orElse(curve.get(0)));
 			}
 			writePairs("curve", curve);
 			dragTarget = 2;
