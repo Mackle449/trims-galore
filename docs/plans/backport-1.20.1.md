@@ -226,8 +226,8 @@ S, M, L compare slices with each other. Unported files are excluded in Gradle an
 |---|---|---|---|
 | **S1** spike (before C6b) | Oculus + Embeddium + Complementary: marks, groups, item id, a pack-route draw of a custom type, a custom `ShaderInstance` in GUI. Throwaway | C2 | S |
 | **C1a** Build + data | branch, `settings`/`build.gradle`, `forge/`, AT/AW; `trim/`, `style/`, `design` codecs, `StackData` + cache, Java 17, DFU helpers; JUnit for them | - | L |
-| **C1b** Game logic | `recipe/`, `loot/`, `advancement/`, `grindstone/`, `mortar/`, `station/`, `item/`, mixins, data conversion | C1a | L |
-| **C1c** Loader services | `platform/`, `network/` payloads, player data, menus, commands, rules, config sync, `fabric/` + `forge/` entrypoints, shared GameTests. **Both loaders first start headless** | C1b | L |
+| **C1b** Game logic | all of `common` outside `client/`: `recipe/`, `loot/`, `advancement/`, `grindstone/`, `mortar/`, `station/`, `item/`, `command/`, payloads and hook interfaces, mixins, data conversion (LDL file included) | C1a | L |
+| **C1c** Loader services | `fabric/` + `forge/`: hook implementations, player data, config condition, entrypoints; shared GameTests. **Both loaders first start headless**, so the mixins first run here | C1b | L |
 | **C2** Client + worn | client entrypoints/services, texture cache, palette lookup, both armor mixins, texture-swap styles, scene capture, `-Pshaders` run. **Both loaders first start in game** | C1c | M |
 | **C3** Icons, dust, mortar | `client/render` item classes, `client/mortar`, item models | C2 | M |
 | **C4a** Tuner + config | shared widgets on 1.20.1 GUI, `client/tuner`, `client/config`, previews | C2 | L |
@@ -235,15 +235,14 @@ S, M, L compare slices with each other. Unported files are excluded in Gradle an
 | **C5** Overlays + glow | Twinkling, Echoing, glow, glow under packs | C2 (icons: C3) | M |
 | **C6a** Voided, no pack | `client/render/voided` | C3 | M |
 | **C6b** Voided under packs | `IrisCompat`, pack passes | C6a, C5, S1 | M |
-| **C7** Compat + playtest | `client/compat`, Forge config button, LDL file, checks row, mod pass | C3, C4a | M |
+| **C7** Compat + playtest | `client/compat`, Forge config button, LDL light check in game, checks row, mod pass | C3, C4a | M |
 | **C8** Release `+1.20.1` | scene comparison on both loaders, `workflow.md` rows | all | S |
 
-**Still excluded after C1a** (`gradle/not-ported.gradle`; GameTests and their count check are off until C1c):
+**Still excluded after C1b** (`gradle/not-ported.gradle`; GameTests and their count check are off until C1c):
 
 | Slice | Excluded |
 |---|---|
-| C1b | `advancement/`, `grindstone/`, `item/`, `knowledge/`, `loot/`, `mixin/`, `mortar/`, `pricing/`, `recipe/`, `station/`, `tuner/`, `journal/Journal`, `journal/ShareCode`, `EasierRecipes`, `TrimsGaloreSounds` |
-| C1c | `command/`, `gametest/`, `fabric/`, `neoforge/`, payloads, `config/ConfigFlagCondition`, `platform/{fabric,neoforge}/` and the server hook interfaces |
+| C1c | `gametest/`, `fabric/`, `neoforge/`, `platform/{fabric,neoforge}/`, `config/ConfigFlagCondition` (Fabric's condition class), `ServicesTest` |
 | C2 | `client/` except what C3-C7 name, `platform/Client*` |
 | C3 | `client/mortar/`, `client/model/`, `client/render/ItemTrim*` |
 | C4a | `client/tuner/`, `client/config/ConfigScreen`, shared client widgets, `ShareCodeTest` |
@@ -252,8 +251,7 @@ S, M, L compare slices with each other. Unported files are excluded in Gradle an
 | C6a / C6b | `client/render/voided/` / `client/render/IrisCompat` |
 | C7 | `compat/`; also the `playtest/checks` row and the dev `-P` mod flags, dropped from the build files |
 
-Emptied until their slice: the three mixin configs' lists (C1b common, C5 common client, C2 Fabric client).
-Trimmed until C1b/C1c restore them: `TrimsGalore.init()` and the fields of `platform/Services`.
+Emptied until their slice: the client mixin configs' lists (C5 common client, C2 Fabric client).
 
 - **In parallel:** after C2: S1, C3, C4a, C5 (worn part). After C3: C6a. After C4a: C4b, C7.
 - **Longest chain:** C1a, C1b, C1c, C2, C3, C6a, C6b, C8. No spike is needed before C1a.
