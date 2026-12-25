@@ -53,7 +53,7 @@ final class LegacyTrimFrames {
 	/** The gray key palette every 1.21.1 trim texture is drawn in (the atlas's {@code palette_key}), ARGB. */
 	private int[] basePalette() throws IOException {
 		try (InputStream in = resources.getResourceOrThrow(
-			ResourceLocation.withDefaultNamespace("textures/trims/color_palettes/trim_palette.png")).open()) {
+			new ResourceLocation("textures/trims/color_palettes/trim_palette.png")).open()) {
 			var image = ImageIO.read(in);
 			return image.getRGB(0, 0, image.getWidth(), image.getHeight(), null, 0, image.getWidth());
 		}
@@ -121,7 +121,7 @@ final class LegacyTrimFrames {
 		java.util.Arrays.fill(rgb, 0xFFFFFF);
 		if (mask.needsShadeIndices()) {
 			int[] marks = new int[TrimPalette.SIZE];
-			boolean dust = ResourceLocation.withDefaultNamespace("item/redstone").equals(baseTexture);
+			boolean dust = new ResourceLocation("item/redstone").equals(baseTexture);
 			for (int i = 0; i < marks.length; i++) {
 				marks[i] = 0xFF000000 | 0xFF0000 | i;
 			}
@@ -137,7 +137,7 @@ final class LegacyTrimFrames {
 		}
 		int[] out = new int[alpha.length];
 		for (int i = 0; i < out.length; i++) {
-			int a = base.argb()[i] == 0 ? 0 : Math.clamp(alpha[i], 0, 255);
+			int a = base.argb()[i] == 0 ? 0 : net.minecraft.util.Mth.clamp(alpha[i], 0, 255);
 			out[i] = (a << 24) | (rgb[i] & 0xFFFFFF);
 		}
 		return new Pixels(base.width(), base.height(), out);

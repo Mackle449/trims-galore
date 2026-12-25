@@ -5,6 +5,7 @@ import io.github.mackle449.trimsgalore.trim.StyleEffect.EndPortal.Background;
 import io.github.mackle449.trimsgalore.trim.StyleEffect.EndPortal.StarBlend;
 import io.github.mackle449.trimsgalore.trim.TrimPalette;
 import net.minecraft.util.FastColor;
+import net.minecraft.util.Mth;
 
 /**
  * Voided's 16 end-portal layer colors from a trim palette (user, 2026-11-10, "option A"; the workbench mockup's
@@ -123,7 +124,7 @@ public final class VoidedColors {
 			int[] hi = new int[3];
 			int[] lo = new int[3];
 			for (int c = 0; c < 3; c++) {
-				int q = (int) Math.round(Math.clamp(colors[i * 3 + c] / RANGE, 0.0, 1.0) * 65535.0);
+				int q = (int) Math.round(Mth.clamp(colors[i * 3 + c] / RANGE, 0.0, 1.0) * 65535.0);
 				hi[c] = q >> 8;
 				lo[c] = q & 0xFF;
 			}
@@ -134,18 +135,18 @@ public final class VoidedColors {
 		boolean armor = colors.length >= WITH_SPEED_ANCHOR && colors[LAYERS * 3 + 1] > 0.5f;
 		boolean full = colors.length >= WITH_SETTINGS;
 		float scale = full ? colors[LAYERS * 3 + 2] : 1f;
-		int min = full ? Math.clamp(Math.round(colors[LAYERS * 3 + 3]), 1, STAR_LAYERS) : 1;
-		int max = full ? Math.clamp(Math.round(colors[LAYERS * 3 + 4]), 1, STAR_LAYERS) : STAR_LAYERS;
-		int q = (int) Math.round(Math.clamp(speed * SPEED_SCALE, 0.0, 65535.0));
+		int min = full ? Mth.clamp(Math.round(colors[LAYERS * 3 + 3]), 1, STAR_LAYERS) : 1;
+		int max = full ? Mth.clamp(Math.round(colors[LAYERS * 3 + 4]), 1, STAR_LAYERS) : STAR_LAYERS;
+		int q = (int) Math.round(Mth.clamp(speed * SPEED_SCALE, 0.0, 65535.0));
 		out[TEXELS] = FastColor.ARGB32.color(255, q >> 8, armor ? 255 : 0, 0);
 		out[TEXELS + 1] = FastColor.ARGB32.color(255, q & 0xFF, min - 1, STAR_LAYERS - max);
-		int s = (int) Math.round(Math.clamp(scale * SCALE_SCALE, 0.0, 65535.0));
-		int background = full ? Math.clamp(Math.round(colors[LAYERS * 3 + 5]), 0, Background.values().length - 1) : 0;
+		int s = (int) Math.round(Mth.clamp(scale * SCALE_SCALE, 0.0, 65535.0));
+		int background = full ? Mth.clamp(Math.round(colors[LAYERS * 3 + 5]), 0, Background.values().length - 1) : 0;
 		out[TEXELS + 2] = FastColor.ARGB32.color(255, s >> 8, s & 0xFF, background);
 		out[TIME_TEXEL] = timeTexel(0);
 		boolean blended = colors.length >= WITH_BLEND;
-		int blend = blended ? Math.clamp(Math.round(colors[WITH_SETTINGS]), 0, StarBlend.values().length - 1) : 0;
-		int k = blended ? (int) Math.round(Math.clamp(colors[WITH_SETTINGS + 1], 0.0, 1.0) * 65535.0) : 65535;
+		int blend = blended ? Mth.clamp(Math.round(colors[WITH_SETTINGS]), 0, StarBlend.values().length - 1) : 0;
+		int k = blended ? (int) Math.round(Mth.clamp(colors[WITH_SETTINGS + 1], 0.0, 1.0) * 65535.0) : 65535;
 		out[BLEND_TEXEL] = FastColor.ARGB32.color(255, blend, k >> 8, k & 0xFF);
 		out[SHADE_TEXEL] = blended
 			? FastColor.ARGB32.color(255, Math.round(colors[WITH_SETTINGS + 2] * 255), Math.round(colors[WITH_SETTINGS + 3] * 255), Math.round(colors[WITH_SETTINGS + 4] * 255))

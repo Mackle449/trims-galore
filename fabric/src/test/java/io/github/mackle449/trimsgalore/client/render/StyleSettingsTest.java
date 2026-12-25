@@ -29,11 +29,11 @@ import org.junit.jupiter.api.Test;
  * preset, then each explicit param); no params = today's look exactly.
  */
 class StyleSettingsTest {
-	private static final ResourceLocation BASE = ResourceLocation.withDefaultNamespace("trims/models/armor/coast");
+	private static final ResourceLocation BASE = new ResourceLocation("trims/models/armor/coast");
 	private static final TrimPalette PALETTE = TrimPalette.of(new int[] {
 		0xFFF0F0F0, 0xFFD0D0D0, 0xFFB0B0B0, 0xFF909090, 0xFF707070, 0xFF505050, 0xFF303030, 0xFF101010});
 	private static final StyleEffect.AnimatedTexture GATEWAY = new StyleEffect.AnimatedTexture(
-		ResourceLocation.withDefaultNamespace("block/nether_portal"), 1f, 11);
+		new ResourceLocation("block/nether_portal"), 1f, 11);
 
 	private static StyleParams params(Object... pairs) {
 		TreeMap<String, Value> out = new TreeMap<>();
@@ -172,7 +172,7 @@ class StyleSettingsTest {
 		StyleEffect.Magmatic m = (StyleEffect.Magmatic) apply(new StyleEffect.Magmatic(), "darkest_shade", 7, "source", "still", "speed", 3.0);
 		assertEquals(LavaShading.Range.FULL, LavaShading.Range.of(m));
 		assertEquals(LavaShading.Range.MAGMATIC, LavaShading.Range.of(new StyleEffect.Magmatic()));
-		assertEquals(ResourceLocation.withDefaultNamespace("block/lava_still"), m.texture());
+		assertEquals(new ResourceLocation("block/lava_still"), m.texture());
 		assertEquals(3f, m.speed());
 		StyleEffect.Magmatic light = (StyleEffect.Magmatic) apply(new StyleEffect.Magmatic(), "lightest_shade", 2);
 		assertEquals(new LavaShading.Range(2f, 5f), LavaShading.Range.of(light));

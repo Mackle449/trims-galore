@@ -1,6 +1,8 @@
 package io.github.mackle449.trimsgalore.client;
 
 import io.github.mackle449.trimsgalore.TrimsGalore;
+import io.github.mackle449.trimsgalore.client.render.CustomTrimTextures;
+import io.github.mackle449.trimsgalore.client.render.WornTrims;
 import io.github.mackle449.trimsgalore.config.ConfigSyncPayload;
 import io.github.mackle449.trimsgalore.config.TrimsGaloreConfig;
 import io.github.mackle449.trimsgalore.grindstone.ShardRules;
@@ -27,6 +29,12 @@ public final class TrimsGaloreClient {
 			ClientPacketListener connection = Minecraft.getInstance().getConnection();
 			return connection == null ? null : connection.registryAccess();
 		});
+		ClientServices.RENDER.registerReloadListener(TrimsGalore.id("custom_trim_textures"), CustomTrimTextures.reloadListener());
+		ClientServices.EVENTS.onClientTickEnd(client -> {
+			// Runtime trim textures retired during a frame close between frames, once nothing submitted can still draw them.
+			CustomTrimTextures.releaseRetired();
+			WornTrims.tick();
+		});
 		ClientServices.NETWORK.registerReceiver(KnowledgeLevelsPayload.TYPE, payload -> KnowledgeLevels.setSynced(payload.levels()));
 		ClientServices.NETWORK.registerReceiver(ShardRulesPayload.TYPE, payload -> ShardRules.setSynced(payload.rules()));
 		ClientServices.NETWORK.registerReceiver(ConfigSyncPayload.TYPE,
@@ -37,6 +45,7 @@ public final class TrimsGaloreClient {
 		ClientServices.EVENTS.onDisconnect(client -> client.execute(() -> {
 			TrimsGaloreConfig.setSynced(false, true, true, true, true);
 			SyncedPlayerData.clear();
+			WornTrims.forget();
 			RegistryView.clientLeft();
 		}));
 		TrimsGalore.LOGGER.info("Trims Galore client initialized");

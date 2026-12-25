@@ -15,14 +15,14 @@ import org.junit.jupiter.api.Test;
 class ArmorTrimTexturesTest {
 	/** A stand-in texture: {@code select} is generic over what the lookups return. */
 	private static ResourceLocation handle(String name) {
-		return ResourceLocation.withDefaultNamespace(name);
+		return new ResourceLocation(name);
 	}
 
 	@Test
 	void baseTextureMatchesVanillaFormula() {
-		ResourceLocation coast = ResourceLocation.withDefaultNamespace("coast");
-		assertEquals(ResourceLocation.withDefaultNamespace("trims/models/armor/coast"), ArmorTrimTextures.baseTexture(coast, false));
-		assertEquals(ResourceLocation.withDefaultNamespace("trims/models/armor/coast_leggings"), ArmorTrimTextures.baseTexture(coast, true));
+		ResourceLocation coast = new ResourceLocation("coast");
+		assertEquals(new ResourceLocation("trims/models/armor/coast"), ArmorTrimTextures.baseTexture(coast, false));
+		assertEquals(new ResourceLocation("trims/models/armor/coast_leggings"), ArmorTrimTextures.baseTexture(coast, true));
 	}
 
 	@Test
@@ -30,7 +30,7 @@ class ArmorTrimTexturesTest {
 		var viaRef = handle("ref");
 		var viaColors = handle("colors");
 		var fallback = handle("fallback");
-		ResourceLocation gold = ResourceLocation.withDefaultNamespace("trim/gold");
+		ResourceLocation gold = new ResourceLocation("trim/gold");
 
 		assertSame(viaRef, ArmorTrimTextures.select(new PaletteSource.Ref(gold),
 			id -> id.equals(gold) ? viaRef : fallback, p -> Optional.of(viaColors), c -> Optional.empty(), () -> fallback));
@@ -51,7 +51,7 @@ class ArmorTrimTexturesTest {
 	void blendResolvesThenUsesColorsLookup() {
 		var viaColors = handle("colors");
 		var fallback = handle("fallback");
-		DustComposition gold = DustComposition.of(ResourceKey.create(Registries.TRIM_MATERIAL, ResourceLocation.fromNamespaceAndPath("test", "gold")));
+		DustComposition gold = DustComposition.of(ResourceKey.create(Registries.TRIM_MATERIAL, new ResourceLocation("test", "gold")));
 		PaletteSource blend = new PaletteSource.Blend(gold);
 
 		assertSame(viaColors, ArmorTrimTextures.select(blend, id -> fallback,

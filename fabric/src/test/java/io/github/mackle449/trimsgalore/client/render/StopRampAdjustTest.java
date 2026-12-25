@@ -48,10 +48,10 @@ class StopRampAdjustTest {
 	@Test
 	void oldStopsDecodeToZeroAndAdjustedStopsRoundTrip() {
 		Pulsing old = (Pulsing) StyleEffect.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString(
-			"{\"type\":\"trimsgalore:pulsing\",\"mode\":\"fade\",\"stops\":[[0.1,2],[0.5,5]]}")).getOrThrow();
+			"{\"type\":\"trimsgalore:pulsing\",\"mode\":\"fade\",\"stops\":[[0.1,2],[0.5,5]]}")).result().orElseThrow();
 		assertEquals(List.of(new Stop(0.1, 2, 0, 0), new Stop(0.5, 5, 0, 0)), old.stops());
 		Pulsing adjusted = new Pulsing(40, 7f, false, true, true, List.of(new Stop(0.1, 2, 6, -1), new Stop(0.5, 5, 0, 0)), List.of(), Pulsing.Interp.STEP);
-		assertEquals(adjusted, StyleEffect.CODEC.parse(JsonOps.INSTANCE, StyleEffect.CODEC.encodeStart(JsonOps.INSTANCE, adjusted).getOrThrow()).getOrThrow());
+		assertEquals(adjusted, StyleEffect.CODEC.parse(JsonOps.INSTANCE, StyleEffect.CODEC.encodeStart(JsonOps.INSTANCE, adjusted).result().orElseThrow()).result().orElseThrow());
 		assertEquals(new Stop(0.2, 1, 20, -20), new Stop(0.2, 1, 99, -99));
 	}
 

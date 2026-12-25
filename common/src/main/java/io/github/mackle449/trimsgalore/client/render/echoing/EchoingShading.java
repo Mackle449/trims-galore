@@ -1,5 +1,6 @@
 package io.github.mackle449.trimsgalore.client.render.echoing;
 
+import net.minecraft.util.Mth;
 import io.github.mackle449.trimsgalore.client.render.BlendPaletteResolver;
 import io.github.mackle449.trimsgalore.client.render.lava.LavaShading;
 import io.github.mackle449.trimsgalore.trim.TrimPalette;
@@ -62,7 +63,7 @@ public final class EchoingShading {
 
 		/** The opaque shade at fractional index {@code v} (clamped to 0..7; integer indices are the palette colors). */
 		public int at(double v) {
-			return lut[(int) Math.round(Math.clamp(v, 0.0, TrimPalette.SIZE - 1.0) * LUT_STEPS)];
+			return lut[(int) Math.round(Mth.clamp(v, 0.0, TrimPalette.SIZE - 1.0) * LUT_STEPS)];
 		}
 
 		/** The near-white bloom tint ({@link #tintHi} of shade 0). */
@@ -86,16 +87,16 @@ public final class EchoingShading {
 
 	/** Speck glow for index {@code v}: {@code clamp01((2 - v) / 1.5)}. */
 	public static double glow(double v) {
-		return Math.clamp((GLOW_INDEX - v) / GLOW_SPAN, 0.0, 1.0);
+		return Mth.clamp((GLOW_INDEX - v) / GLOW_SPAN, 0.0, 1.0);
 	}
 
 	/** {@code argb} in OKLab with lightness at least {@code minLightness}, chroma x {@link #HOT_CHROMA}; opaque sRGB. */
 	public static int tintHi(int argb, double minLightness) {
 		double[] lab = LavaShading.lab(argb);
 		double[] rgb = BlendPaletteResolver.oklabToLinear(Math.max(minLightness, lab[0]), lab[1] * HOT_CHROMA, lab[2] * HOT_CHROMA);
-		return 0xFF000000 | BlendPaletteResolver.linearToSrgb(Math.clamp(rgb[0], 0.0, 1.0)) << 16
-			| BlendPaletteResolver.linearToSrgb(Math.clamp(rgb[1], 0.0, 1.0)) << 8
-			| BlendPaletteResolver.linearToSrgb(Math.clamp(rgb[2], 0.0, 1.0));
+		return 0xFF000000 | BlendPaletteResolver.linearToSrgb(Mth.clamp(rgb[0], 0.0, 1.0)) << 16
+			| BlendPaletteResolver.linearToSrgb(Mth.clamp(rgb[1], 0.0, 1.0)) << 8
+			| BlendPaletteResolver.linearToSrgb(Mth.clamp(rgb[2], 0.0, 1.0));
 	}
 
 	/** The lit base color {@code C} (opaque). */
@@ -125,7 +126,7 @@ public final class EchoingShading {
 	public static int overlay(Shades shades, double v, double b, int bloomShade) {
 		int c = shades.at(v);
 		double g = glow(v);
-		double bloom = Math.clamp(b, 0.0, 1.0);
+		double bloom = Mth.clamp(b, 0.0, 1.0);
 		if (bloom <= 0) {
 			return alpha(g) << 24 | (c & 0xFFFFFF);
 		}
@@ -135,7 +136,7 @@ public final class EchoingShading {
 		double wh = bloom / a;
 		int rgb = 0;
 		for (int shift = 16; shift >= 0; shift -= 8) {
-			rgb |= Math.clamp(Math.round(((c >> shift) & 0xFF) * wc + ((h >> shift) & 0xFF) * wh), 0, 255) << shift;
+			rgb |= Mth.clamp((int) Math.round(((c >> shift) & 0xFF) * wc + ((h >> shift) & 0xFF) * wh), 0, 255) << shift;
 		}
 		return alpha(a) << 24 | rgb;
 	}
@@ -144,7 +145,7 @@ public final class EchoingShading {
 	public static double[] look(Shades shades, double v, double b, double tf) {
 		int c = shades.at(v);
 		double k = tf + (1 - tf) * glow(v);
-		double bloom = Math.clamp(b, 0.0, 1.0);
+		double bloom = Mth.clamp(b, 0.0, 1.0);
 		int h = bloom > 0 ? bloomColor(shades, v, bloom) : 0;
 		double[] out = new double[3];
 		for (int j = 0; j < 3; j++) {
@@ -156,7 +157,7 @@ public final class EchoingShading {
 	}
 
 	private static int alpha(double a) {
-		return Math.clamp(Math.round(a * 255), 0, 255);
+		return Mth.clamp((int) Math.round(a * 255), 0, 255);
 	}
 
 	/**
@@ -172,7 +173,7 @@ public final class EchoingShading {
 				if (trimAlpha[i] == 0) {
 					continue;
 				}
-				double b = Math.clamp(field.at(x, y), 0.0, 1.0);
+				double b = Mth.clamp(field.at(x, y), 0.0, 1.0);
 				int a = alpha(b) * trimAlpha[i] / 255;
 				if (a > 0) {
 					out[i] = a << 24 | (bloomColor(shades, animation.index(frame, x, y), b, bloomShade) & 0xFFFFFF);

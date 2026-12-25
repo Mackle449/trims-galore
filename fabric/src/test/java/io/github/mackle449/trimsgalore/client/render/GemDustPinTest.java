@@ -52,7 +52,7 @@ class GemDustPinTest {
 	private static StyleEffect drawn(String name) {
 		JsonObject json = GemLooks.style(name);
 		json.remove("gem_dust");
-		TrimStyle style = TrimStyle.DIRECT_CODEC.parse(JsonOps.INSTANCE, json).getOrThrow();
+		TrimStyle style = TrimStyle.DIRECT_CODEC.parse(JsonOps.INSTANCE, json).result().orElseThrow();
 		StyleParams params = GemLooks.params(name);
 		assertEquals(style.params().keySet(), params.values().keySet(), name + " declares every param");
 		assertEquals(params, StyleParams.sanitize(Optional.of(params), style.params()).orElseThrow(), name + " already clean");
@@ -79,7 +79,7 @@ class GemDustPinTest {
 		assertEquals(StyleEffect.Twinkling.Color.RANDOM, ((StyleEffect.Twinkling) drawn("twinkling")).color());
 		var magmatic = (StyleEffect.Magmatic) drawn("magmatic");
 		assertEquals(new StyleEffect.Magmatic(StyleEffect.Magmatic.Source.FLOW, 1f, 0, 7), magmatic);
-		assertEquals(new StyleEffect.AnimatedTexture(ResourceLocation.withDefaultNamespace("block/nether_portal"), 1f, 11, 0, 7, true), drawn("gateway"));
+		assertEquals(new StyleEffect.AnimatedTexture(new ResourceLocation("block/nether_portal"), 1f, 11, 0, 7, true), drawn("gateway"));
 		var voided = (StyleEffect.EndPortal) drawn("voided");
 		assertEquals(1f, voided.brightness());
 		assertEquals(StyleEffect.EndPortal.Background.END_SKY, voided.background());

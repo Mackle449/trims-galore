@@ -2,8 +2,6 @@ package io.github.mackle449.trimsgalore.client.render;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.VertexFormat;
-import com.mojang.blaze3d.vertex.PoseStack;
-import io.github.mackle449.trimsgalore.client.render.echoing.EchoingTrims;
 import io.github.mackle449.trimsgalore.client.render.overlay.OverlayMask;
 import io.github.mackle449.trimsgalore.trim.PaletteSource;
 import io.github.mackle449.trimsgalore.trim.PatternSource;
@@ -14,15 +12,9 @@ import io.github.mackle449.trimsgalore.trim.TrimStyle;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.model.Model;
-import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.Holder;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.FastColor;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ArmorMaterial;
 
 /**
@@ -35,6 +27,8 @@ import net.minecraft.world.item.ArmorMaterial;
  * {@link #wornRenderType}: vanilla's {@code entityTranslucent} plus armor's view-offset layering, because the armor and
  * trim render types draw pulled toward the camera and a plain translucent pass loses the depth test against them
  * (nothing shows).
+ *
+ * <p>The worn pass itself ({@code submitWorn}) comes with C5 ({@link LaterLooks}).
  *
  * <p>The frame is {@code mask.frameAt(StyleRenderer.clientTime())}, the same clock pulsing uses, so armor, icons
  * and the dust icon stay in sync. Render thread only.
@@ -66,12 +60,12 @@ public final class TrimOverlays {
 		float scale = 1f - strength / 4096f;
 		return new RenderType(name, format, base.mode(), base.bufferSize(), false, sort, () -> {
 			base.setupRenderState();
-			RenderSystem.getModelViewStack().pushMatrix();
+			RenderSystem.getModelViewStack().pushPose();
 			RenderSystem.getModelViewStack().scale(scale, scale, scale);
 			RenderSystem.applyModelViewMatrix();
 			state.run();
 		}, () -> {
-			RenderSystem.getModelViewStack().popMatrix();
+			RenderSystem.getModelViewStack().popPose();
 			RenderSystem.applyModelViewMatrix();
 			base.clearRenderState();
 		}) {
@@ -94,57 +88,25 @@ public final class TrimOverlays {
 			return 0xFFFFFFFF; // the frame carries its own colors
 		}
 		return StyleSettings.effect(style, params).map(e -> StyleRenderer.overlayTint(e, palette))
-			.orElse(FastColor.ARGB32.opaque(palette.color(0)));
+			.orElse(0xFF000000 | palette.color(0));
 	}
 
 	/**
 	 * The palette a worn trim draws with, read as colors (Ref palettes are read from resources; a design's takes the
 	 * armor's darker variant, {@link BlendPaletteResolver#refPalette}).
 	 */
-	public static Optional<TrimPalette> palette(ResolvedTrim trim, Optional<Holder<ArmorMaterial>> armor) {
-		return switch (trim.palette()) {
-			case PaletteSource.Ref ref -> trim.pattern() instanceof PatternSource.Design
+	public static Optional<TrimPalette> palette(ResolvedTrim trim, Optional<ArmorMaterial> armor) {
+		if (trim.palette() instanceof PaletteSource.Ref ref) {
+			return trim.pattern() instanceof PatternSource.Design
 				? BlendPaletteResolver.refPalette(ref.paletteId(), armor)
 				: BlendPaletteResolver.palette(ref.paletteId());
-			case PaletteSource.Colors colors -> Optional.of(colors.palette());
-			case PaletteSource.Blend blend -> BlendPaletteResolver.resolve(blend.composition(), armor);
-		};
-	}
-
-	/**
-	 * Draws the overlay pass of a worn trim layer, right after the trim and with the same model and pose. Does nothing
-	 * if the trim is unstyled, has no overlay, or a texture can't be built. Under a shader pack, twinkling sparkles then
-	 * draw again in the emissive pass ({@link ShaderGlow}).
-	 */
-	public static void submitWorn(MultiBufferSource buffers, Model model, LivingEntity wearer, PoseStack poseStack,
-		ResolvedTrim trim, ResourceLocation baseTexture, Optional<Holder<ArmorMaterial>> armor) {
-		// Echoing draws full-color speck/bloom frames in this same pass (per wearer while blooming).
-		if (EchoingTrims.submitWorn(buffers, model, wearer, poseStack, trim, baseTexture, armor)) {
-			return;
 		}
-		Optional<TrimPalette> palette = palette(trim, armor);
-		if (palette.isEmpty()) {
-			return;
+		if (trim.palette() instanceof PaletteSource.Colors colors) {
+			return Optional.of(colors.palette());
 		}
-		Optional<OverlayMask> mask = StyleRenderer.overlay(trim.style(), trim.params(), palette);
-		if (mask.isEmpty()) {
-			return;
+		if (trim.palette() instanceof PaletteSource.Blend blend) {
+			return BlendPaletteResolver.resolve(blend.composition(), armor);
 		}
-		Minecraft minecraft = Minecraft.getInstance();
-		CustomTrimTextureCache.OverlayKey key =
-			new CustomTrimTextureCache.OverlayKey(baseTexture, mask.get(), frameNow(mask.get()));
-		Optional<CustomTrimTextureCache.Entry> entry = CustomTrimTextures.cache().getOrBuild(minecraft.getResourceManager(), key);
-		if (entry.isEmpty()) {
-			return;
-		}
-		int tint = color(mask.get(), trim.style(), trim.params(), palette.get());
-		// Worn sparkles are full-bright whatever their glow setting, as on 26.3.
-		model.renderToBuffer(poseStack, buffers.getBuffer(wornRenderType(entry.get().textureLocation())),
-			StyleRenderer.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, tint);
-		// The same frame is the sparkle mask of the shader-pack pass: it adds over the sparkles only.
-		ShaderGlow.Pass pass = ShaderGlow.passNow(trim);
-		if (pass.part() == ShaderGlow.Part.SPARKLES) {
-			ShaderGlow.submit(pass, buffers, model, poseStack, entry.get().textureLocation(), tint);
-		}
+		throw new IllegalStateException("Unknown palette source " + trim.palette());
 	}
 }

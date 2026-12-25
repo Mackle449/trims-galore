@@ -1,5 +1,6 @@
 package io.github.mackle449.trimsgalore.client.render;
 
+import net.minecraft.util.Mth;
 import io.github.mackle449.trimsgalore.trim.ResolvedTrim;
 import io.github.mackle449.trimsgalore.trim.StyleEffect;
 import io.github.mackle449.trimsgalore.trim.StyleParams;
@@ -73,9 +74,9 @@ public final class StyleSettings {
 
 	/** {@code effect} with each explicitly set param replacing its field. */
 	public static StyleEffect apply(StyleEffect effect, StyleParams p) {
-		return switch (effect) {
-			// mode "fade" + stops: the color timeline (step 3); "curve": own brightness points (absent = the cosine).
-			case StyleEffect.Pulsing e -> new StyleEffect.Pulsing(
+		// mode "fade" + stops: the color timeline (step 3); "curve": own brightness points (absent = the cosine).
+		if (effect instanceof StyleEffect.Pulsing e) {
+			return new StyleEffect.Pulsing(
 				atLeast(integer(p, "period_ticks", e.periodTicks()), 1), e.depth(),
 				p.text("past_darkest").map("loop"::equals).orElse(e.loop()),
 				integer(p, "smooth", e.smooth() ? 1 : 0) != 0,
@@ -84,51 +85,64 @@ public final class StyleSettings {
 					.orElse(e.stops()),
 				p.pairs("curve").map(l -> l.stream().map(q -> new StyleEffect.Pulsing.Point(q.a(), q.b())).toList()).orElse(e.curve()),
 				word(p, "color_fade", StyleEffect.Pulsing.Interp.values(), e.colorFade()));
-			case StyleEffect.Twinkling e -> new StyleEffect.Twinkling(
+		}
+		if (effect instanceof StyleEffect.Twinkling e) {
+			return new StyleEffect.Twinkling(
 				(float) clamp(number(p, "sparkles_per_tick", e.sparklesPerTick()), 0.01, StyleEffect.Twinkling.MAX_SPARKLES_PER_TICK),
-				Math.clamp(integer(p, "sparkle_ticks", e.sparkleTicks()), 1, StyleEffect.Twinkling.MAX_SPARKLE_TICKS),
+				Mth.clamp(integer(p, "sparkle_ticks", e.sparkleTicks()), 1, StyleEffect.Twinkling.MAX_SPARKLE_TICKS),
 				(float) clamp(number(p, "peak", e.peak()), 0.01, 1),
 				word(p, "shape", StyleEffect.Twinkling.Shape.values(), e.shape()),
 				word(p, "size", StyleEffect.Twinkling.Size.values(), e.size()),
 				word(p, "color", StyleEffect.Twinkling.Color.values(), e.color()),
 				shade(p, "color_shade", e.colorShade()),
 				integer(p, "glow", e.glow() ? 1 : 0) != 0);
-			case StyleEffect.Magmatic e -> new StyleEffect.Magmatic(
+		}
+		if (effect instanceof StyleEffect.Magmatic e) {
+			return new StyleEffect.Magmatic(
 				word(p, "source", StyleEffect.Magmatic.Source.values(), e.source()),
 				(float) clamp(number(p, "speed", e.speed()), 0.01, StyleEffect.Magmatic.MAX_SPEED),
 				shade(p, "lightest_shade", e.lightestShade()), shade(p, "darkest_shade", e.darkestShade()));
-			case StyleEffect.AnimatedTexture e -> new StyleEffect.AnimatedTexture(e.source(),
+		}
+		if (effect instanceof StyleEffect.AnimatedTexture e) {
+			return new StyleEffect.AnimatedTexture(e.source(),
 				(float) clamp(number(p, "speed", e.speed()), 0.01, StyleEffect.Magmatic.MAX_SPEED),
-				Math.clamp(integer(p, "light", e.light()), 0, 15),
+				Mth.clamp(integer(p, "light", e.light()), 0, 15),
 				shade(p, "lightest_shade", e.lightestShade()), shade(p, "darkest_shade", e.darkestShade()),
 				integer(p, "smoothing", e.smoothing() ? 1 : 0) != 0);
-			case StyleEffect.EndPortal e -> new StyleEffect.EndPortal(
+		}
+		if (effect instanceof StyleEffect.EndPortal e) {
+			return new StyleEffect.EndPortal(
 				(float) clamp(number(p, "brightness", e.brightness()), 0.01, StyleEffect.EndPortal.MAX_BRIGHTNESS),
 				shade(p, "nearest_shade", e.nearestShade()), shade(p, "farthest_shade", e.farthestShade()),
 				(float) clamp(number(p, "star_speed", e.starSpeed()), 0.01, StyleEffect.EndPortal.MAX_STAR_SPEED),
 				(float) clamp(number(p, "star_scale", e.starScale()), StyleEffect.EndPortal.MIN_STAR_SCALE, StyleEffect.EndPortal.MAX_STAR_SCALE),
-				Math.clamp(integer(p, "layer_min", e.layerMin()), 1, StyleEffect.EndPortal.STAR_LAYERS),
-				Math.clamp(integer(p, "layer_max", e.layerMax()), 1, StyleEffect.EndPortal.STAR_LAYERS),
+				Mth.clamp(integer(p, "layer_min", e.layerMin()), 1, StyleEffect.EndPortal.STAR_LAYERS),
+				Mth.clamp(integer(p, "layer_max", e.layerMax()), 1, StyleEffect.EndPortal.STAR_LAYERS),
 				word(p, "anchor", StyleEffect.EndPortal.Anchor.values(), e.anchor()),
 				word(p, "background", StyleEffect.EndPortal.Background.values(), e.background()),
 				word(p, "star_blend", StyleEffect.EndPortal.StarBlend.values(), e.starBlend()),
 				(float) clamp(number(p, "blend_strength", e.blendStrength()), 0, 1));
-			case StyleEffect.Echoing e -> new StyleEffect.Echoing(e.source(),
+		}
+		if (effect instanceof StyleEffect.Echoing e) {
+			return new StyleEffect.Echoing(e.source(),
 				(float) atLeast(number(p, "bloom_speed", e.bloomSpeed()), 0.01),
 				atLeast(integer(p, "bloom_life", e.bloomLife()), 1),
 				(float) clamp(number(p, "breathing_speed", e.breathingSpeed()), 0.01, StyleEffect.Echoing.MAX_BREATHING_SPEED),
 				bloomShade(p, e.bloomShade()),
-				Math.clamp(integer(p, "idle_pulse_ticks", e.idlePulseTicks()), 0, StyleEffect.Echoing.MAX_IDLE_PULSE_TICKS),
+				Mth.clamp(integer(p, "idle_pulse_ticks", e.idlePulseTicks()), 0, StyleEffect.Echoing.MAX_IDLE_PULSE_TICKS),
 				trigger(p, "bloom_footsteps", StyleEffect.Echoing.FOOTSTEPS, e) | trigger(p, "bloom_sounds", StyleEffect.Echoing.SOUNDS, e)
 					| trigger(p, "bloom_attacks", StyleEffect.Echoing.ATTACKS, e) | trigger(p, "bloom_hurt", StyleEffect.Echoing.HURT, e));
-			case StyleEffect.Slime e -> new StyleEffect.Slime(
+		}
+		if (effect instanceof StyleEffect.Slime e) {
+			return new StyleEffect.Slime(
 				atLeast(integer(p, "period_ticks", e.periodTicks()), 1),
 				(float) atLeast(number(p, "band_px", e.bandPx()), 0.01),
 				(float) clamp(number(p, "mix", e.mix()), 0, 1),
 				word(p, "shape", StyleEffect.Slime.Shape.values(), e.shape()),
 				(float) clamp(number(p, "trim_brightness", e.trimBrightness()), 0, 1),
 				word(p, "direction", StyleEffect.Slime.Direction.values(), e.direction()));
-		};
+		}
+		throw new IllegalStateException("Unknown style effect " + effect);
 	}
 
 	private static double number(StyleParams p, String name, double fallback) {
@@ -136,11 +150,11 @@ public final class StyleSettings {
 	}
 
 	private static int integer(StyleParams p, String name, int fallback) {
-		return (int) Math.clamp(Math.round(number(p, name, fallback)), Integer.MIN_VALUE, Integer.MAX_VALUE);
+		return (int) Math.max(Integer.MIN_VALUE, Math.min(Integer.MAX_VALUE, Math.round(number(p, name, fallback))));
 	}
 
 	private static int shade(StyleParams p, String name, int fallback) {
-		return Math.clamp(integer(p, name, fallback), 0, 7);
+		return Mth.clamp(integer(p, name, fallback), 0, 7);
 	}
 
 	/** {@code bloom_color} "palette" = {@code bloom_shade}, "lightest" = the near-white tint; absent keeps the effect's. */
@@ -169,7 +183,7 @@ public final class StyleSettings {
 	}
 
 	private static double clamp(double v, double min, double max) {
-		return Math.clamp(v, min, max);
+		return Mth.clamp(v, min, max);
 	}
 
 	private static <E extends Enum<E> & StringRepresentable> E word(StyleParams p, String name, E[] values, E fallback) {

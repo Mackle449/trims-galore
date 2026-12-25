@@ -1,5 +1,6 @@
 package io.github.mackle449.trimsgalore.client.render;
 
+import net.minecraft.util.Mth;
 import com.mojang.blaze3d.platform.NativeImage;
 import io.github.mackle449.trimsgalore.TrimsGalore;
 import io.github.mackle449.trimsgalore.client.render.echoing.EchoBlooms;
@@ -468,18 +469,34 @@ public final class CustomTrimTextureCache {
 
 	/** The picture of {@code key} over its base (row-major ARGB); null if the base palette can't be read. */
 	private int[] pixels(ResourceManager resources, TrimBase base, TextureKey key) {
-		return switch (key) {
-			case Key k -> paletted(resources, k.baseTexture(), base, k.palette(), k.kind());
-			case PulseKey k -> paletted(resources, k.baseTexture(), base, k.palette(), k.kind());
-			case OverlayKey k -> overlayPixels(resources, base, k);
-			case LavaKey k -> lavaPixels(base, k);
-			case LavaGlowKey k -> LavaShading.hotSpots(lavaPixels(base, k.lava()), base.width, base.height, k.lava().animation(),
-				k.lava().frame());
-			case EchoKey k -> echoPixels(base, k);
-			case EchoPassiveKey k -> echoPassivePixels(base, k);
-			case EchoPassiveGlowKey k -> echoPassiveGlowPixels(base, k.echo());
-			case SlimeKey k -> slimePixels(resources, base, k);
-		};
+		if (key instanceof Key k) {
+			return paletted(resources, k.baseTexture(), base, k.palette(), k.kind());
+		}
+		if (key instanceof PulseKey k) {
+			return paletted(resources, k.baseTexture(), base, k.palette(), k.kind());
+		}
+		if (key instanceof OverlayKey k) {
+			return overlayPixels(resources, base, k);
+		}
+		if (key instanceof LavaKey k) {
+			return lavaPixels(base, k);
+		}
+		if (key instanceof LavaGlowKey k) {
+			return LavaShading.hotSpots(lavaPixels(base, k.lava()), base.width, base.height, k.lava().animation(), k.lava().frame());
+		}
+		if (key instanceof EchoKey k) {
+			return echoPixels(base, k);
+		}
+		if (key instanceof EchoPassiveKey k) {
+			return echoPassivePixels(base, k);
+		}
+		if (key instanceof EchoPassiveGlowKey k) {
+			return echoPassiveGlowPixels(base, k.echo());
+		}
+		if (key instanceof SlimeKey k) {
+			return slimePixels(resources, base, k);
+		}
+		throw new IllegalStateException("Unknown texture key " + key);
 	}
 
 	/** A trim or dust icon: the base recolored with the palette. */
@@ -510,7 +527,7 @@ public final class CustomTrimTextureCache {
 		}
 		int[] out = new int[alpha.length];
 		for (int i = 0; i < out.length; i++) {
-			int a = trim[i] == 0 ? 0 : Math.clamp(alpha[i], 0, 255);
+			int a = trim[i] == 0 ? 0 : Mth.clamp(alpha[i], 0, 255);
 			out[i] = (a << 24) | (rgb[i] & 0xFFFFFF);
 		}
 		return out;

@@ -10,12 +10,12 @@ class TrimAtlasTest {
 
 	@Test
 	void paletteFilesComeFromTheIdElseTheMergedAtlas() {
-		assertEquals(ResourceLocation.withDefaultNamespace("textures/trims/color_palettes/gold_darker.png"),
-			TrimAtlas.paletteFile(resources, ResourceLocation.withDefaultNamespace("trim/gold_darker")));
+		assertEquals(new ResourceLocation("textures/trims/color_palettes/gold_darker.png"),
+			TrimAtlas.paletteFile(resources, new ResourceLocation("trim/gold_darker")));
 		// Coal is a vanilla-namespace material of ours: its palette is only where our atlas permutation says.
-		assertEquals(ResourceLocation.fromNamespaceAndPath("trimsgalore", "textures/trims/color_palettes/coal.png"),
-			TrimAtlas.paletteFile(resources, ResourceLocation.withDefaultNamespace("trim/coal")));
+		assertEquals(new ResourceLocation("trimsgalore", "textures/trims/color_palettes/coal.png"),
+			TrimAtlas.paletteFile(resources, new ResourceLocation("trim/coal")));
 		assertEquals(TrimAtlas.BASE_KEY,
-			TrimAtlas.paletteKey(resources, ResourceLocation.withDefaultNamespace("trims/models/armor/sentry")));
+			TrimAtlas.paletteKey(resources, new ResourceLocation("trims/models/armor/sentry")));
 	}
 }

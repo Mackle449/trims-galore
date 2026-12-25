@@ -1,6 +1,7 @@
 package io.github.mackle449.trimsgalore.client.render.voided;
 
 import java.util.stream.IntStream;
+import net.minecraft.util.Mth;
 
 /**
  * What Complementary Reimagined (r5.10, default settings) does to the color the pack-path Voided pass draws, and the
@@ -94,7 +95,7 @@ final class VoidedPackColor {
 
 	/** {@link #glsl}'s level of a channel, in float arithmetic as the GPU does it (pinned against {@link #levelOf}). */
 	static int glslLevel(float v) {
-		float fine = (float) Math.floor(Math.clamp(v, 0f, 1f) * (float) FINE + 0.5f);
+		float fine = (float) Math.floor(Mth.clamp(v, 0f, 1f) * (float) FINE + 0.5f);
 		return (int) Math.floor((float) Math.sqrt(fine / (float) FINE) * (float) (LEVELS - 1) + 0.5f);
 	}
 
@@ -122,11 +123,11 @@ final class VoidedPackColor {
 		}
 		double gray = luminance(out[0], out[1], out[2]);
 		for (int c = 0; c < 3; c++) {
-			out[c] = Math.clamp(mix(out[c], gray, 0.25 * dark), 0.0, 1.0);
+			out[c] = Mth.clamp(mix(out[c], gray, 0.25 * dark), 0.0, 1.0);
 		}
 		double mean = (out[0] + out[1] + out[2]) / 3;
 		for (int c = 0; c < 3; c++) {
-			out[c] = (Math.clamp(out[c] * 1.07 - mean * 0.07, 0.0, 1.0) + DITHER) * 255;
+			out[c] = (Mth.clamp(out[c] * 1.07 - mean * 0.07, 0.0, 1.0) + DITHER) * 255;
 		}
 		return out;
 	}
@@ -144,12 +145,12 @@ final class VoidedPackColor {
 		}
 		double gray = luminance(out[0], out[1], out[2]);
 		double[] light = new double[3];
-		double y = Math.pow(Math.clamp(gray, 0.0, 1.0), 2.2);
+		double y = Math.pow(Mth.clamp(gray, 0.0, 1.0), 2.2);
 		for (int pass = 0; pass < 12; pass++) {
 			double dark = dark(y), white = white(y);
 			for (int c = 0; c < 3; c++) {
 				double v = (out[c] - 0.25 * dark * gray) / (1 - 0.25 * dark);
-				light[c] = Math.clamp(light((v - white) / (1 - white), 0.75 * dark), FOG[c], BLOOM + FOG[c]);
+				light[c] = Mth.clamp(light((v - white) / (1 - white), 0.75 * dark), FOG[c], BLOOM + FOG[c]);
 			}
 			// Half steps: the dark steps change fast enough near their edge to overshoot.
 			y = (y + luminance(light[0], light[1], light[2])) / 2;
@@ -173,7 +174,7 @@ final class VoidedPackColor {
 		}
 		double a = mix(TONED[low], low / (double) STEPS, lift);
 		double b = mix(TONED[high], high / (double) STEPS, lift);
-		return Math.pow((low + Math.clamp((value - a) / (b - a), 0.0, 1.0)) / STEPS, 2.2);
+		return Math.pow((low + Mth.clamp((value - a) / (b - a), 0.0, 1.0)) / STEPS, 2.2);
 	}
 
 	private static double tone(double light) {
@@ -193,7 +194,7 @@ final class VoidedPackColor {
 	}
 
 	private static double smoothstep(double t) {
-		double x = Math.clamp(t, 0.0, 1.0);
+		double x = Mth.clamp(t, 0.0, 1.0);
 		return x * x * (3 - 2 * x);
 	}
 
@@ -206,7 +207,7 @@ final class VoidedPackColor {
 	}
 
 	private static int level(float v) {
-		return LEVEL[(int) (Math.clamp(v, 0f, 1f) * FINE + 0.5f)];
+		return LEVEL[(int) (Mth.clamp(v, 0f, 1f) * FINE + 0.5f)];
 	}
 
 	/** The wanted value (0-255) of a table level. */

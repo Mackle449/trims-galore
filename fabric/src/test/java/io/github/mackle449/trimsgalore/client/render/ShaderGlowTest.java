@@ -20,7 +20,7 @@ class ShaderGlowTest {
 	}
 
 	private static StyleEffect gateway(int light) {
-		return new StyleEffect.AnimatedTexture(ResourceLocation.withDefaultNamespace("block/nether_portal"), 1f, light);
+		return new StyleEffect.AnimatedTexture(new ResourceLocation("block/nether_portal"), 1f, light);
 	}
 
 	@Test

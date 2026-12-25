@@ -34,7 +34,7 @@ import org.junit.jupiter.api.Test;
  * (or the effective setting), every default leaves it exactly as it was, and each changes the cache key.
  */
 class TunerStep2bTest {
-	private static final ResourceLocation BASE = ResourceLocation.withDefaultNamespace("trims/models/armor/coast");
+	private static final ResourceLocation BASE = new ResourceLocation("trims/models/armor/coast");
 	private static final TrimPalette PAL = TrimPalette.of(new int[] {
 		0xFFF0E0D0, 0xFFD0C0B0, 0xFFB0A090, 0xFF908070, 0xFF706050, 0xFF504030, 0xFF302010, 0xFF100000});
 
@@ -538,7 +538,7 @@ class TunerStep2bTest {
 		for (String name : List.of("pulsing", "twinkling", "voided", "echoing", "slime", "magmatic", "gateway")) {
 			com.google.gson.JsonObject json = com.google.gson.JsonParser.parseString(read("/data/trimsgalore/trimsgalore/trim_style/" + name + ".json"))
 				.getAsJsonObject();
-			var style = io.github.mackle449.trimsgalore.trim.TrimStyle.DIRECT_CODEC.parse(com.mojang.serialization.JsonOps.INSTANCE, json).getOrThrow();
+			var style = io.github.mackle449.trimsgalore.trim.TrimStyle.DIRECT_CODEC.parse(com.mojang.serialization.JsonOps.INSTANCE, json).result().orElseThrow();
 			assertEquals(json.getAsJsonObject("params").size(), style.params().size(), name + ": the declared params are decoded");
 			// Every declared default is the style effect's own value: a trim with all params at their defaults is the standard look.
 			TreeMap<String, Value> defaults = new TreeMap<>();
@@ -548,11 +548,11 @@ class TunerStep2bTest {
 			assertEquals(defaults.size(), StyleParams.sanitize(Optional.of(new StyleParams(defaults)), style.params()).orElseThrow().values().size(), name);
 		}
 		var twinkling = io.github.mackle449.trimsgalore.trim.TrimStyle.DIRECT_CODEC.parse(com.mojang.serialization.JsonOps.INSTANCE,
-			com.google.gson.JsonParser.parseString(read("/data/trimsgalore/trimsgalore/trim_style/twinkling.json"))).getOrThrow();
+			com.google.gson.JsonParser.parseString(read("/data/trimsgalore/trimsgalore/trim_style/twinkling.json"))).result().orElseThrow();
 		assertTrue(twinkling.params().get("color").values().containsAll(List.of("lightest", "palette", "random", "under", "white")));
 		assertEquals(1, twinkling.params().get("glow").defaultNumber(), "glow's default is today's full-bright sparkle");
 		var echoing = io.github.mackle449.trimsgalore.trim.TrimStyle.DIRECT_CODEC.parse(com.mojang.serialization.JsonOps.INSTANCE,
-			com.google.gson.JsonParser.parseString(read("/data/trimsgalore/trimsgalore/trim_style/echoing.json"))).getOrThrow();
+			com.google.gson.JsonParser.parseString(read("/data/trimsgalore/trimsgalore/trim_style/echoing.json"))).result().orElseThrow();
 		assertEquals(80, echoing.params().get("idle_pulse_ticks").defaultNumber(), "today's passive echo period");
 		// Every default the JSON declares is the effect's own value, so a trim with all defaults is the standard look.
 		assertEquals(new StyleEffect.Echoing().breathingSpeed(), (float) echoing.params().get("breathing_speed").defaultNumber());

@@ -1,5 +1,6 @@
 package io.github.mackle449.trimsgalore.client.render;
 
+import net.minecraft.util.Mth;
 import io.github.mackle449.trimsgalore.client.config.TrimsGaloreClientConfig;
 import io.github.mackle449.trimsgalore.client.render.overlay.OverlayMask;
 import io.github.mackle449.trimsgalore.client.render.overlay.TwinklingParams;
@@ -116,7 +117,7 @@ public final class StyleRenderer {
 	 */
 	public static TrimPalette shiftPalette(TrimPalette palette, float s, boolean loop) {
 		if (loop) {
-			float q = Math.round(Math.clamp(s, 0f, (float) TrimPalette.SIZE) * SHIFT_STEPS_PER_INDEX) / (float) SHIFT_STEPS_PER_INDEX;
+			float q = Math.round(Mth.clamp(s, 0f, (float) TrimPalette.SIZE) * SHIFT_STEPS_PER_INDEX) / (float) SHIFT_STEPS_PER_INDEX;
 			if (q == 0f || q == TrimPalette.SIZE) {
 				return palette;
 			}
@@ -128,7 +129,7 @@ public final class StyleRenderer {
 			}
 			return TrimPalette.of(out);
 		}
-		float q = Math.round(Math.clamp(s, 0f, TrimPalette.SIZE - 1f) * SHIFT_STEPS_PER_INDEX) / (float) SHIFT_STEPS_PER_INDEX;
+		float q = Math.round(Mth.clamp(s, 0f, TrimPalette.SIZE - 1f) * SHIFT_STEPS_PER_INDEX) / (float) SHIFT_STEPS_PER_INDEX;
 		if (q == 0f) {
 			return palette;
 		}
@@ -206,7 +207,7 @@ public final class StyleRenderer {
 
 	/** One light component raised toward 15 by {@code glow}: {@code round(c + (15 - c) * glow)}. */
 	public static int raiseComponent(int component, float glow) {
-		return Math.clamp(Math.round(component + (MAX_LIGHT - component) * Math.clamp(glow, 0f, 1f)), component, MAX_LIGHT);
+		return Mth.clamp(Math.round(component + (MAX_LIGHT - component) * Mth.clamp(glow, 0f, 1f)), component, MAX_LIGHT);
 	}
 
 	/** A packed light with block and sky each raised toward 15 by {@code glow}; unchanged at glow 0. */
@@ -233,21 +234,26 @@ public final class StyleRenderer {
 
 	/** The look of {@code effect} assuming its textures load; pulsing is animated but has no light or color change. */
 	public static Look designedLook(StyleEffect effect) {
-		return switch (effect) {
-			case StyleEffect.Pulsing pulsing -> new Look(-1, 0f, true);
-			case StyleEffect.Twinkling twinkling -> Look.NONE; // an overlay pass, see overlay()
-			// Magmatic recolors the trim texture per lava frame (see LavaTrims) and draws it full-bright; it is
-			// animated, so GUI item renders redraw it every frame.
-			case StyleEffect.Magmatic magmatic -> new Look(-1, 1f, true);
-			// animated_texture (gateway): a floor at its own block light (11 = the portal block), sky unchanged.
-			case StyleEffect.AnimatedTexture texture -> new Look(-1, texture.glow(), true, texture.light());
-			// end_portal (voided): drawn by its own shader on a per-texel mesh (see VoidedRenderer), animated.
-			case StyleEffect.EndPortal endPortal -> new Look(-1, 0f, true);
-			// echoing: the lit sculk base takes world light; its specks and blooms are a full-bright overlay (EchoingTrims).
-			case StyleEffect.Echoing echoing -> new Look(-1, 0f, true);
-			// slime: the trim texture is recolored per phase step (see SlimeTrims); world light as usual, animated.
-			case StyleEffect.Slime slime -> new Look(-1, 0f, true);
-		};
+		if (effect instanceof StyleEffect.Twinkling) {
+			return Look.NONE; // an overlay pass, see overlay()
+		}
+		// Magmatic recolors the trim texture per lava frame (see LavaTrims) and draws it full-bright; it is animated,
+		// so GUI item renders redraw it every frame.
+		if (effect instanceof StyleEffect.Magmatic) {
+			return new Look(-1, 1f, true);
+		}
+		// animated_texture (gateway): a floor at its own block light (11 = the portal block), sky unchanged.
+		if (effect instanceof StyleEffect.AnimatedTexture texture) {
+			return new Look(-1, texture.glow(), true, texture.light());
+		}
+		// Pulsing (palette shift only), end_portal (voided: its own shader on a per-texel mesh), echoing (the lit sculk
+		// base takes world light; specks and blooms are a full-bright overlay) and slime (the trim texture recolored per
+		// phase step): world light as usual, animated.
+		if (effect instanceof StyleEffect.Pulsing || effect instanceof StyleEffect.EndPortal
+			|| effect instanceof StyleEffect.Echoing || effect instanceof StyleEffect.Slime) {
+			return new Look(-1, 0f, true);
+		}
+		throw new IllegalStateException("Unknown style effect " + effect);
 	}
 
 	/** The look of an optional style ({@link Look#NONE} if unstyled). */
@@ -298,7 +304,7 @@ public final class StyleRenderer {
 			PAUSABLE.reset();
 			return 0;
 		}
-		double gameTime = minecraft.level.getGameTime() + (double) minecraft.getTimer().getGameTimeDeltaPartialTick(false);
+		double gameTime = minecraft.level.getGameTime() + (double) minecraft.getFrameTime();
 		return PAUSABLE.time(gameTime, minecraft.isPaused(), net.minecraft.Util.getNanos());
 	}
 
@@ -323,16 +329,18 @@ public final class StyleRenderer {
 	 * (they only change the trim layer's {@link Look}).
 	 */
 	public static Optional<OverlayMask> overlay(StyleEffect effect) {
-		return switch (effect) {
-			// Sparkles off: the trim draws as its palette.
-			case StyleEffect.Twinkling twinkling -> !TrimsGaloreClientConfig.options().twinklingSparkles() ? Optional.empty()
+		// Sparkles off: the trim draws as its palette.
+		if (effect instanceof StyleEffect.Twinkling twinkling) {
+			return !TrimsGaloreClientConfig.options().twinklingSparkles() ? Optional.empty()
 				: Optional.of(new TwinklingMask(twinklingParams(twinkling)));
-			case StyleEffect.Animated animated -> Optional.empty();
-			case StyleEffect.Pulsing pulsing -> Optional.empty();
-			case StyleEffect.EndPortal endPortal -> Optional.empty();
-			case StyleEffect.Echoing echoing -> Optional.empty(); // full-color overlay frames, see EchoingTrims
-			case StyleEffect.Slime slime -> Optional.empty(); // a recolored trim texture, no overlay
-		};
+		}
+		// Echoing: full-color overlay frames (EchoingTrims). Slime and the animated textures: a recolored trim texture.
+		if (effect instanceof StyleEffect.Animated || effect instanceof StyleEffect.Pulsing
+			|| effect instanceof StyleEffect.EndPortal || effect instanceof StyleEffect.Echoing
+			|| effect instanceof StyleEffect.Slime) {
+			return Optional.empty();
+		}
+		throw new IllegalStateException("Unknown style effect " + effect);
 	}
 
 	/** The mask numbers of an effective Twinkling effect: rate, length, peak, blink, footprint and glow. */
@@ -385,7 +393,7 @@ public final class StyleRenderer {
 	/** A sparkle color moved halfway to white: {@code L' = L + (1 - L) * 0.5}, a and b unchanged, linear channels clamped. */
 	public static int liftSparkle(int argb) {
 		double[] lab = RainbowPulse.oklab(argb);
-		return FastColor.ARGB32.opaque(RainbowPulse.fromOklab(lab[0] + (1 - lab[0]) * SPARKLE_LIFT, lab[1], lab[2]));
+		return 0xFF000000 | RainbowPulse.fromOklab(lab[0] + (1 - lab[0]) * SPARKLE_LIFT, lab[1], lab[2]);
 	}
 
 	/**
@@ -401,7 +409,7 @@ public final class StyleRenderer {
 				case WHITE, RANDOM, UNDER -> 0xFFFFFFFF;
 			};
 		}
-		return FastColor.ARGB32.opaque(palette.color(0));
+		return 0xFF000000 | palette.color(0);
 	}
 
 	/** The palette color with the highest OKLab lightness (the first of the 8 on ties). */

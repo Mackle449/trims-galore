@@ -42,7 +42,7 @@ class ShaderGlowMaskTest {
 		FakeTextureStore store = new FakeTextureStore();
 		CustomTrimTextureCache cache = new CustomTrimTextureCache(store, CustomTrimTextureCache.DEFAULT_MAX_BYTES, () -> 0);
 		VanillaResources resources = new VanillaResources();
-		ResourceLocation base = ResourceLocation.withDefaultNamespace("trims/models/armor/sentry");
+		ResourceLocation base = new ResourceLocation("trims/models/armor/sentry");
 		for (int frame = 0; frame < animation.frameCount(); frame++) {
 			cache.getOrBuild(resources, new CustomTrimTextureCache.LavaGlowKey(new CustomTrimTextureCache.LavaKey(base, PALETTE,
 				LavaShading.Range.MAGMATIC, animation, frame))).orElseThrow();

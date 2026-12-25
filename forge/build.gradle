@@ -72,6 +72,7 @@ mixin {
 	add sourceSets.main, 'trimsgalore.refmap.json'
 	config 'trimsgalore.mixins.json'
 	config 'trimsgalore.client.mixins.json'
+	config 'trimsgalore.forge.client.mixins.json'
 }
 
 // Dev only (-PsceneShots=<dir>): runClient builds the match scene, saves its shots to <dir> and quits (DevSceneCapture).
@@ -162,6 +163,6 @@ jar {
 		rename { "${it}_$projectName"}
 	}
 	manifest {
-		attributes 'MixinConfigs': 'trimsgalore.mixins.json,trimsgalore.client.mixins.json'
+		attributes 'MixinConfigs': 'trimsgalore.mixins.json,trimsgalore.client.mixins.json,trimsgalore.forge.client.mixins.json'
 	}
 }

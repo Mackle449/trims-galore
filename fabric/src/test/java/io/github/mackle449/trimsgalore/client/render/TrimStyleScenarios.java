@@ -77,10 +77,10 @@ final class TrimStyleScenarios {
 			}
 		}
 		return List.of(
-			new Base("sentry humanoid", ResourceLocation.withDefaultNamespace("trims/models/armor/sentry"), false),
-			new Base("sentry leggings", ResourceLocation.withDefaultNamespace("trims/models/armor/sentry_leggings"), false),
-			new Base("chestplate icon", ResourceLocation.withDefaultNamespace("trims/items/chestplate_trim"), false),
-			new Base("dust icon", ResourceLocation.withDefaultNamespace("item/redstone"), true),
+			new Base("sentry humanoid", new ResourceLocation("trims/models/armor/sentry"), false),
+			new Base("sentry leggings", new ResourceLocation("trims/models/armor/sentry_leggings"), false),
+			new Base("chestplate icon", new ResourceLocation("trims/items/chestplate_trim"), false),
+			new Base("dust icon", new ResourceLocation("item/redstone"), true),
 			new Base("design", DesignTextureCache.shared().base(cells, 1), false));
 	}
 

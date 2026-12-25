@@ -30,11 +30,11 @@ class BlendPaletteResolverTest {
 	}
 
 	private static ResourceKey<TrimMaterial> material(String path) {
-		return ResourceKey.create(Registries.TRIM_MATERIAL, ResourceLocation.fromNamespaceAndPath("test", path));
+		return ResourceKey.create(Registries.TRIM_MATERIAL, new ResourceLocation("test", path));
 	}
 
 	private static ResourceLocation palette(String path) {
-		return ResourceLocation.withDefaultNamespace("trim/" + path);
+		return new ResourceLocation("trim/" + path);
 	}
 
 	private static TrimPalette uniform(int argb) {
@@ -63,8 +63,8 @@ class BlendPaletteResolverTest {
 		palette("gold"), GOLD_COLORS, palette("gold_darker"), GOLD_DARKER, palette("lapis"), LAPIS_COLORS,
 		palette("iron"), IRON_COLORS);
 
-	/** 1.21.1 puts the darker variants on the material ({@code override_armor_materials}), not on the armor. */
-	private static Holder<TrimMaterial> holder(String name, Map<Holder<ArmorMaterial>, String> overrides) {
+	/** The darker variants sit on the material ({@code override_armor_materials}), keyed by vanilla's armor enum. */
+	private static Holder<TrimMaterial> holder(String name, Map<ArmorMaterials, String> overrides) {
 		return Holder.direct(new TrimMaterial(name, null, 0f, overrides, Component.empty()));
 	}
 
@@ -72,18 +72,18 @@ class BlendPaletteResolverTest {
 		GOLD, holder("gold", Map.of(ArmorMaterials.GOLD, "gold_darker")),
 		LAPIS, holder("lapis", Map.of()),
 		IRON, holder("iron", Map.of(ArmorMaterials.IRON, "iron_darker")));
-	private static final Optional<Holder<ArmorMaterial>> GOLD_ARMOR = Optional.of(ArmorMaterials.GOLD);
-	private static final Optional<Holder<ArmorMaterial>> CHAINMAIL = Optional.of(ArmorMaterials.CHAIN);
-	private static final Optional<Holder<ArmorMaterial>> NO_ARMOR = Optional.empty();
+	private static final Optional<ArmorMaterial> GOLD_ARMOR = Optional.of(ArmorMaterials.GOLD);
+	private static final Optional<ArmorMaterial> CHAINMAIL = Optional.of(ArmorMaterials.CHAIN);
+	private static final Optional<ArmorMaterial> NO_ARMOR = Optional.empty();
 
-	private static Optional<TrimPalette> resolve(DustComposition composition, Optional<Holder<ArmorMaterial>> armor) {
+	private static Optional<TrimPalette> resolve(DustComposition composition, Optional<ArmorMaterial> armor) {
 		return BlendPaletteResolver.resolve(composition,
 			key -> Optional.ofNullable(MATERIALS.get(key)).map(m -> BlendPaletteResolver.paletteFor(m, armor)),
 			id -> Optional.ofNullable(COLORS.get(id)));
 	}
 
 	private static DustComposition composition(Map<ResourceKey<TrimMaterial>, Integer> weights) {
-		return DustComposition.create(weights).getOrThrow();
+		return DustComposition.create(weights).result().orElseThrow();
 	}
 
 	// ---- blend math ---------------------------------------------------------------------------------------
@@ -209,7 +209,7 @@ class BlendPaletteResolverTest {
 		assertEquals(palette("unknown"), refPaletteId("unknown", GOLD_ARMOR), "no material has this palette");
 	}
 
-	private static ResourceLocation refPaletteId(String path, Optional<Holder<ArmorMaterial>> armor) {
+	private static ResourceLocation refPaletteId(String path, Optional<ArmorMaterial> armor) {
 		return BlendPaletteResolver.refPaletteId(palette(path), armor, MATERIALS.values());
 	}
 

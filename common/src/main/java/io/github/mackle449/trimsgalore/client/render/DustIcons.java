@@ -16,7 +16,7 @@ import net.minecraft.world.item.ItemStack;
 /** The dust icon's palette/look logic, used by the item model wrapper and the texture cache. */
 public final class DustIcons {
 	/** The vanilla texture reskinned (resolved as {@code textures/item/redstone.png}); never copied into this repo. */
-	public static final ResourceLocation SOURCE_TEXTURE = ResourceLocation.withDefaultNamespace("item/redstone");
+	public static final ResourceLocation SOURCE_TEXTURE = new ResourceLocation("item/redstone");
 
 	/**
 	 * The icon palette for a dust stack (no armor overrides): its tuned colors or its blend; a dust with none of these (plain dust in the
@@ -27,11 +27,11 @@ public final class DustIcons {
 	}
 
 	private static Optional<TrimPalette> ownPalette(ItemStack stack) {
-		TunedDust tuned = stack.get(TrimsGaloreComponents.TUNED.get());
+		TunedDust tuned = TrimsGaloreComponents.TUNED.get(stack);
 		if (tuned != null && tuned.palette().isPresent()) {
 			return tuned.palette();
 		}
-		DustComposition composition = stack.get(TrimsGaloreComponents.DUST.get());
+		DustComposition composition = TrimsGaloreComponents.DUST.get(stack);
 		return composition != null ? BlendPaletteResolver.resolve(composition, Optional.empty()) : Optional.empty();
 	}
 
@@ -45,7 +45,7 @@ public final class DustIcons {
 
 	/** A dust's style params: tuned dust's own (clamped to its style), else none (the style's defaults). */
 	public static Optional<StyleParams> params(ItemStack stack) {
-		TunedDust tuned = stack.get(TrimsGaloreComponents.TUNED.get());
+		TunedDust tuned = TrimsGaloreComponents.TUNED.get(stack);
 		Optional<Holder<TrimStyle>> style = style(stack);
 		if (tuned == null || style.isEmpty() || !style.get().isBound()) {
 			return Optional.empty();
@@ -54,12 +54,12 @@ public final class DustIcons {
 	}
 
 	public static Optional<Holder<TrimStyle>> style(ItemStack stack) {
-		return Optional.ofNullable(stack.get(TrimsGaloreComponents.STYLE.get())).flatMap(TrimStyleComponent::style);
+		return Optional.ofNullable(TrimsGaloreComponents.STYLE.get(stack)).flatMap(TrimStyleComponent::style);
 	}
 
 	/** The dust's style look (the whole icon takes it); {@link StyleRenderer.Look#NONE} if unstyled. */
 	public static StyleRenderer.Look iconLook(ItemStack stack) {
-		TrimStyleComponent style = stack.get(TrimsGaloreComponents.STYLE.get());
+		TrimStyleComponent style = TrimsGaloreComponents.STYLE.get(stack);
 		return style == null ? StyleRenderer.Look.NONE : StyleRenderer.look(style.style(), params(stack), style.glow());
 	}
 

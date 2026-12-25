@@ -1,5 +1,6 @@
 package io.github.mackle449.trimsgalore.client.render;
 
+import net.minecraft.util.Mth;
 import io.github.mackle449.trimsgalore.trim.StyleEffect;
 import io.github.mackle449.trimsgalore.trim.TrimPalette;
 import java.util.LinkedHashMap;
@@ -80,7 +81,7 @@ final class PulsePalettes {
 		long whole = (long) Math.floor(time);
 		float shift = StyleRenderer.shift(effect, whole, (float) (time - whole));
 		float max = effect.loop() ? TrimPalette.SIZE : TrimPalette.SIZE - 1f;
-		Slide key = new Slide(palette, effect.loop(), Math.round(Math.clamp(shift, 0f, max) * StyleRenderer.SHIFT_STEPS_PER_INDEX));
+		Slide key = new Slide(palette, effect.loop(), Math.round(Mth.clamp(shift, 0f, max) * StyleRenderer.SHIFT_STEPS_PER_INDEX));
 		TrimPalette known = MEMO.get(key);
 		if (known == null) {
 			known = StyleRenderer.shiftPalette(palette, shift, effect.loop());

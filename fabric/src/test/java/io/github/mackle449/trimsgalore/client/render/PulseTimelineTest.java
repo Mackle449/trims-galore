@@ -34,7 +34,7 @@ import org.junit.jupiter.api.Test;
  */
 class PulseTimelineTest {
 	private static StyleEffect decode(String json) {
-		return StyleEffect.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString(json)).getOrThrow();
+		return StyleEffect.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString(json)).result().orElseThrow();
 	}
 
 	@Test
@@ -47,8 +47,8 @@ class PulseTimelineTest {
 		assertEquals(List.of(new Stop(0.1, 0), new Stop(0.45, 3)), fade.stops(), "stops sorted by u");
 		assertEquals(List.of(new Point(0, 0), new Point(0.5, -1)), fade.curve());
 		assertEquals(Interp.LINEAR, fade.colorFade());
-		JsonElement encoded = StyleEffect.CODEC.encodeStart(JsonOps.INSTANCE, fade).getOrThrow();
-		assertEquals(fade, StyleEffect.CODEC.parse(JsonOps.INSTANCE, encoded).getOrThrow());
+		JsonElement encoded = StyleEffect.CODEC.encodeStart(JsonOps.INSTANCE, fade).result().orElseThrow();
+		assertEquals(fade, StyleEffect.CODEC.parse(JsonOps.INSTANCE, encoded).result().orElseThrow());
 		// out-of-range values clamp, as params do
 		Pulsing wild = (Pulsing) decode("{\"type\":\"trimsgalore:pulsing\",\"mode\":\"fade\",\"stops\":[[1.5,9]],\"curve\":[[-1,2]]}");
 		assertEquals(List.of(new Stop(Pulsing.MAX_U, 7)), wild.stops());
@@ -64,7 +64,7 @@ class PulseTimelineTest {
 			"curve", StyleParamSpec.pairs(StyleParamSpec.Type.CURVE, 16),
 			"color_fade", StyleParamSpec.choice(List.of("step", "linear", "smooth"), "step"));
 		StyleParams good = StyleParams.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString(
-			"{\"mode\":\"fade\",\"stops\":[[0.8,2],[0.2,11]],\"colorFade\":\"smooth\",\"curve\":[[0.3,-0.4]]}")).getOrThrow();
+			"{\"mode\":\"fade\",\"stops\":[[0.8,2],[0.2,11]],\"colorFade\":\"smooth\",\"curve\":[[0.3,-0.4]]}")).result().orElseThrow();
 		StyleParams clean = StyleParams.sanitize(Optional.of(good), specs).orElseThrow();
 		assertEquals(List.of(new StyleParams.Value.Pair(0.2, 7), new StyleParams.Value.Pair(0.8, 2)), clean.pairs("stops").orElseThrow());
 		Pulsing applied = (Pulsing) StyleSettings.apply(new Pulsing(40, 7f), Optional.of(clean));

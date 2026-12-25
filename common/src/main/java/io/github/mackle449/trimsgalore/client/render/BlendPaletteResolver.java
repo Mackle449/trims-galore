@@ -1,5 +1,6 @@
 package io.github.mackle449.trimsgalore.client.render;
 
+import net.minecraft.world.item.ArmorMaterials;
 import io.github.mackle449.trimsgalore.TrimsGalore;
 import io.github.mackle449.trimsgalore.trim.DustComposition;
 import io.github.mackle449.trimsgalore.trim.Oklab;
@@ -40,7 +41,7 @@ import net.minecraft.world.item.armortrim.TrimMaterial;
 public final class BlendPaletteResolver {
 	private static final int MAX_ENTRIES = 1024;
 
-	private record MemoKey(DustComposition composition, Optional<Holder<ArmorMaterial>> armor) {
+	private record MemoKey(DustComposition composition, Optional<ArmorMaterial> armor) {
 	}
 
 	/** A palette and its share of the blend (any positive scale; normalized by the sum). */
@@ -61,7 +62,7 @@ public final class BlendPaletteResolver {
 	 * The blended palette for {@code composition} on {@code armor} (empty = no overrides). Empty if no material
 	 * resolves (or there is no client world yet): callers fall back.
 	 */
-	public static synchronized Optional<TrimPalette> resolve(DustComposition composition, Optional<Holder<ArmorMaterial>> armor) {
+	public static synchronized Optional<TrimPalette> resolve(DustComposition composition, Optional<ArmorMaterial> armor) {
 		Minecraft minecraft = Minecraft.getInstance();
 		ClientLevel level = minecraft.level;
 		if (level == null) {
@@ -94,7 +95,7 @@ public final class BlendPaletteResolver {
 	 * there (iron on iron), as vanilla draws its patterns. A design draws through our cache, which skips vanilla's
 	 * atlas lookup.
 	 */
-	public static synchronized Optional<TrimPalette> refPalette(ResourceLocation paletteId, Optional<Holder<ArmorMaterial>> armor) {
+	public static synchronized Optional<TrimPalette> refPalette(ResourceLocation paletteId, Optional<ArmorMaterial> armor) {
 		ClientLevel level = Minecraft.getInstance().level;
 		if (level == null || armor.isEmpty()) {
 			return palette(paletteId);
@@ -151,9 +152,10 @@ public final class BlendPaletteResolver {
 	}
 
 	/** The palette id {@code material} uses on {@code armor}: its override for that armor, else its own. */
-	public static ResourceLocation paletteFor(Holder<TrimMaterial> material, Optional<Holder<ArmorMaterial>> armor) {
+	public static ResourceLocation paletteFor(Holder<TrimMaterial> material, Optional<ArmorMaterial> armor) {
 		ResourceLocation own = PaletteIds.of(material);
-		return armor.map(a -> material.value().overrideArmorMaterials().get(a))
+		// 1.20.1 keys the overrides by vanilla's armor enum: a modded armor takes the base palette.
+		return armor.map(a -> a instanceof ArmorMaterials vanilla ? material.value().overrideArmorMaterials().get(vanilla) : null)
 			.map(suffix -> own.withPath("trim/" + suffix))
 			.orElse(own);
 	}
@@ -162,7 +164,7 @@ public final class BlendPaletteResolver {
 	 * {@link #paletteFor} for a trim that only knows its palette id: the material whose own palette is
 	 * {@code paletteId} decides; else {@code paletteId}.
 	 */
-	public static ResourceLocation refPaletteId(ResourceLocation paletteId, Optional<Holder<ArmorMaterial>> armor,
+	public static ResourceLocation refPaletteId(ResourceLocation paletteId, Optional<ArmorMaterial> armor,
 		Iterable<Holder<TrimMaterial>> materials) {
 		for (Holder<TrimMaterial> material : materials) {
 			if (PaletteIds.of(material).equals(paletteId)) {

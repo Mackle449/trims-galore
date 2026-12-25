@@ -1,5 +1,6 @@
 package io.github.mackle449.trimsgalore.client.render.lava;
 
+import net.minecraft.util.Mth;
 import io.github.mackle449.trimsgalore.client.render.BlendPaletteResolver;
 import io.github.mackle449.trimsgalore.trim.StyleEffect;
 import io.github.mackle449.trimsgalore.trim.TrimPalette;
@@ -44,7 +45,7 @@ public final class LavaShading {
 
 	/** The fractional palette index for field value {@code v}: {@code light} at v = 1, {@code dark} at v = 0. */
 	public static double shadeIndex(double v, Range range) {
-		return range.light() + (1 - Math.clamp(v, 0.0, 1.0)) * (range.dark() - range.light());
+		return range.light() + (1 - Mth.clamp(v, 0.0, 1.0)) * (range.dark() - range.light());
 	}
 
 	/**
@@ -52,7 +53,7 @@ public final class LavaShading {
 	 * 0.001 takes the lower shade as is (the workbench {@code shadeAt}).
 	 */
 	public static int shadeAt(TrimPalette palette, double index) {
-		double i = Math.clamp(index, 0.0, TrimPalette.SIZE - 1.0);
+		double i = Mth.clamp(index, 0.0, TrimPalette.SIZE - 1.0);
 		int lo = (int) Math.floor(i);
 		int hi = Math.min(lo + 1, TrimPalette.SIZE - 1);
 		double f = i - lo;
@@ -121,7 +122,7 @@ public final class LavaShading {
 
 	/** How hot field value {@code v} is, 0..1: eased (smoothstep) from {@link #HOT_FROM} to {@link #HOT_FULL}. */
 	public static float hotness(float v) {
-		float t = Math.clamp((v - HOT_FROM) / (HOT_FULL - HOT_FROM), 0f, 1f);
+		float t = Mth.clamp((v - HOT_FROM) / (HOT_FULL - HOT_FROM), 0f, 1f);
 		return t * t * (3f - 2f * t);
 	}
 

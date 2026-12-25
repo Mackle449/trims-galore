@@ -1,5 +1,6 @@
 package io.github.mackle449.trimsgalore.client.render;
 
+import net.minecraft.util.Mth;
 import io.github.mackle449.trimsgalore.TrimsGalore;
 import io.github.mackle449.trimsgalore.trim.StyleEffect;
 import io.github.mackle449.trimsgalore.trim.TrimPalette;
@@ -36,7 +37,7 @@ public final class RainbowPulse {
 
 	/** A {@link #MATERIALS} entry's palette id (coal is ours: {@code trimsgalore:trim/coal}). */
 	public static ResourceLocation materialPalette(String material) {
-		return "coal".equals(material) ? TrimsGalore.id("trim/coal") : ResourceLocation.withDefaultNamespace("trim/" + material);
+		return "coal".equals(material) ? TrimsGalore.id("trim/coal") : new ResourceLocation("trim/" + material);
 	}
 
 	/**
@@ -204,7 +205,7 @@ public final class RainbowPulse {
 		double f = Math.pow(CON_STEP, con);
 		int[] out = new int[ramp.length];
 		for (int i = 0; i < out.length; i++) {
-			double l = Math.clamp(mean + (q[i][0] - mean) * f + BRI_STEP * bri, 0.0, 1.0);
+			double l = Mth.clamp(mean + (q[i][0] - mean) * f + BRI_STEP * bri, 0.0, 1.0);
 			out[i] = fromOklab(l, q[i][1], q[i][2]);
 		}
 		return out;
@@ -283,7 +284,7 @@ public final class RainbowPulse {
 			int[] out = new int[TrimPalette.SIZE];
 			for (int i = 0; i < out.length; i++) {
 				double[] s = best.lch()[i];
-				double ll = Math.clamp(l + s[0] - best.l2(), 0.0, 1.0);
+				double ll = Mth.clamp(l + s[0] - best.l2(), 0.0, 1.0);
 				double cc = best.c2() > 1e-3 ? chroma * s[1] / best.c2() : s[1];
 				double hh = h + (s[2] - best.h2());
 				out[i] = fromOklab(ll, cc * Math.cos(hh), cc * Math.sin(hh));

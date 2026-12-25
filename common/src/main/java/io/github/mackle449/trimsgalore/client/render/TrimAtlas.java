@@ -17,14 +17,14 @@ import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.util.GsonHelper;
 
 /**
- * What 1.21.1 keeps in the merged {@code atlases/armor_trims.json} and 26.3 keeps on each file: a trim texture's base
+ * What 1.20.1 keeps in the merged {@code atlases/armor_trims.json} and 26.3 keeps on each file: a trim texture's base
  * palette ({@code palette_key}) and, for materials whose palette sits elsewhere, the palette file of each
  * {@code permutations} suffix. Read once per resource manager, dropped on reload. Render thread only.
  */
 public final class TrimAtlas {
-	private static final ResourceLocation FILE = ResourceLocation.withDefaultNamespace("atlases/armor_trims.json");
+	private static final ResourceLocation FILE = new ResourceLocation("atlases/armor_trims.json");
 	/** Vanilla's gray key palette, a texture id: what a texture no source lists is drawn in. */
-	public static final ResourceLocation BASE_KEY = ResourceLocation.withDefaultNamespace("trims/color_palettes/trim_palette");
+	public static final ResourceLocation BASE_KEY = new ResourceLocation("trims/color_palettes/trim_palette");
 
 	private record Atlas(Map<ResourceLocation, ResourceLocation> keys, Map<String, ResourceLocation> permutations) {
 	}
@@ -91,12 +91,12 @@ public final class TrimAtlas {
 					if (!GsonHelper.getAsString(source, "type", "").endsWith("paletted_permutations")) {
 						continue;
 					}
-					ResourceLocation key = ResourceLocation.parse(GsonHelper.getAsString(source, "palette_key"));
+					ResourceLocation key = new ResourceLocation(GsonHelper.getAsString(source, "palette_key"));
 					for (JsonElement texture : GsonHelper.getAsJsonArray(source, "textures")) {
-						keys.put(ResourceLocation.parse(texture.getAsString()), key);
+						keys.put(new ResourceLocation(texture.getAsString()), key);
 					}
 					for (Map.Entry<String, JsonElement> entry : GsonHelper.getAsJsonObject(source, "permutations").entrySet()) {
-						permutations.put(entry.getKey(), ResourceLocation.parse(entry.getValue().getAsString()));
+						permutations.put(entry.getKey(), new ResourceLocation(entry.getValue().getAsString()));
 					}
 				}
 			} catch (IOException | RuntimeException e) {

@@ -113,7 +113,7 @@ class CustomTrimTextureCacheTest {
 		FakeTextureStore store = new FakeTextureStore();
 		long[] now = {0};
 		CustomTrimTextureCache cache = new CustomTrimTextureCache(store, FRAME_BYTES * 4, () -> now[0]);
-		ResourceLocation gone = ResourceLocation.fromNamespaceAndPath("trimsgalore", "design/not_generated");
+		ResourceLocation gone = new ResourceLocation("trimsgalore", "design/not_generated");
 		assertTrue(cache.trimAlpha(NO_RESOURCES, gone).isEmpty());
 		assertTrue(cache.getOrBuild(NO_RESOURCES, twinkle(gone, 8, 0)).isEmpty());
 		now[0] = LruCache.RETRY_NANOS;

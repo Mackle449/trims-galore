@@ -1,5 +1,6 @@
 package io.github.mackle449.trimsgalore.client.render.overlay;
 
+import net.minecraft.util.Mth;
 import io.github.mackle449.trimsgalore.trim.TrimPalette;
 
 /**
@@ -188,7 +189,7 @@ public record TwinklingMask(TwinklingParams params, TrimPalette shades, boolean 
 			return;
 		}
 		for (int i = 0; i < width * height; i++) {
-			outRgb[i] = shades.color(Math.clamp(shadeIndex[i], 0, TrimPalette.SIZE - 1)) & 0xFFFFFF;
+			outRgb[i] = shades.color(Mth.clamp(shadeIndex[i], 0, TrimPalette.SIZE - 1)) & 0xFFFFFF;
 		}
 	}
 
@@ -220,7 +221,7 @@ public record TwinklingMask(TwinklingParams params, TrimPalette shades, boolean 
 				for (int k = 0; k < kernel.size(); k++) {
 					best = Math.max(best, kernel.weight(k) * sources[Math.floorMod(y + kernel.dy(k), TILE) * TILE + Math.floorMod(x + kernel.dx(k), TILE)]);
 				}
-				out[y * TILE + x] = (int) Math.clamp(Math.round(Math.min(1.0, HALO_SCALE * best) * 255), 0, 255);
+				out[y * TILE + x] = Mth.clamp((int) Math.round(Math.min(1.0, HALO_SCALE * best) * 255), 0, 255);
 			}
 		}
 		return out;

@@ -1,6 +1,7 @@
 package io.github.mackle449.trimsgalore.trim;
 
 import com.google.gson.JsonParser;
+import io.github.mackle449.trimsgalore.client.render.WornTrims;
 import com.mojang.serialization.JsonOps;
 import com.mojang.serialization.Lifecycle;
 import java.io.IOException;
@@ -21,6 +22,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.Bootstrap;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.armortrim.TrimPattern;
@@ -123,5 +125,17 @@ class StackDataPerfTest {
 		Arrays.sort(batches);
 		System.out.println("StackData hit, " + what + ": " + (batches[9] + batches[10]) / 2 / CALLS + " ns (tag "
 			+ worn.getTag().toString().length() + " chars)");
+		// The worn renderer's per-tick memo over the same stack.
+		Object wearer = new Object();
+		for (int b = 0; b < batches.length; b++) {
+			long start = System.nanoTime();
+			for (int i = 0; i < CALLS; i++) {
+				sink += WornTrims.read(wearer, EquipmentSlot.CHEST, worn).hidden() ? 0 : 1;
+			}
+			batches[b] = System.nanoTime() - start;
+		}
+		Arrays.sort(batches);
+		System.out.println("Memo hit, " + what + ": " + (batches[9] + batches[10]) / 2 / CALLS + " ns");
+		WornTrims.forget();
 	}
 }

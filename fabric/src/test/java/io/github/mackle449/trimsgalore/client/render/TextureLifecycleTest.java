@@ -56,7 +56,7 @@ class TextureLifecycleTest {
 		long[] now = {0};
 		CustomTrimTextureCache cache = new CustomTrimTextureCache(new FakeTextureStore(), CustomTrimTextureCache.DEFAULT_MAX_BYTES,
 			() -> now[0]);
-		ResourceLocation gone = ResourceLocation.fromNamespaceAndPath("trimsgalore", "design/not_generated");
+		ResourceLocation gone = new ResourceLocation("trimsgalore", "design/not_generated");
 		TrimStyleScenarios scenariosSource = new TrimStyleScenarios();
 		for (int step = 0; step < 400; step++) {
 			now[0] = step * LruCache.RETRY_NANOS / 20; // 20 retry periods
@@ -127,7 +127,7 @@ class TextureLifecycleTest {
 
 	@Test
 	void pulsingTrimsAskForOneStreamAndOthersForThePlainKey() {
-		ResourceLocation base = ResourceLocation.withDefaultNamespace("trims/models/armor/sentry");
+		ResourceLocation base = new ResourceLocation("trims/models/armor/sentry");
 		try {
 			StyleRenderer.overrideClock(3.0);
 			var pulsing = Optional.of(TrimStyles.holder(new StyleEffect.Pulsing(40, 7f)));

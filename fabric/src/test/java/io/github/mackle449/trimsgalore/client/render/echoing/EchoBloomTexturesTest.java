@@ -57,7 +57,7 @@ class EchoBloomTexturesTest {
 		int[] trim = new int[64 * 32];
 		Arrays.fill(trim, 255);
 		CustomTrimTextureCache.AlphaMask alpha = new CustomTrimTextureCache.AlphaMask(64, 32, trim);
-		ResourceLocation base = ResourceLocation.withDefaultNamespace("trims/models/armor/sentry");
+		ResourceLocation base = new ResourceLocation("trims/models/armor/sentry");
 		Store store = new Store();
 		EchoBloomTextures textures = new EchoBloomTextures();
 		List<EchoBlooms.Bloom> blooms = List.of(new EchoBlooms.Bloom(0, 1, false));

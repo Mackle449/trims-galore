@@ -1,5 +1,6 @@
 package io.github.mackle449.trimsgalore.client.render.echoing;
 
+import net.minecraft.util.Mth;
 import io.github.mackle449.trimsgalore.client.render.BodyMap;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -267,15 +268,15 @@ public final class EchoBlooms {
 		if (face == Face.TOP) {
 			return new double[] {12, 4};
 		}
-		double by = Math.clamp(BODY_HEIGHT * (1 - dy / height), 0, BODY_HEIGHT);
+		double by = Mth.clamp(BODY_HEIGHT * (1 - dy / height), 0, BODY_HEIGHT);
 		int column = face.ordinal();
 		if (by < 8) {
-			return new double[] {FACE_X[0][column], Math.clamp(8 + by, 8, 16)};
+			return new double[] {FACE_X[0][column], Mth.clamp(8 + by, 8, 16)};
 		}
 		if (by < 20) {
-			return new double[] {FACE_X[1][column], Math.clamp(12 + by, 20, 32)};
+			return new double[] {FACE_X[1][column], Mth.clamp(12 + by, 20, 32)};
 		}
-		return new double[] {FACE_X[2][column], Math.clamp(by, 20, 32)};
+		return new double[] {FACE_X[2][column], Mth.clamp(by, 20, 32)};
 	}
 
 	/** Half widths (across the front) and half depths of the head, body and legs, model pixels. */
@@ -296,9 +297,9 @@ public final class EchoBlooms {
 		double forward = (-dx * Math.sin(yaw) + dz * Math.cos(yaw)) * scale;
 		double right = (-dx * Math.cos(yaw) - dz * Math.sin(yaw)) * scale;
 		if (dy > height) {
-			return new double[] {12 - Math.clamp(right, -4, 4), 4 + Math.clamp(forward, -4, 4)};
+			return new double[] {12 - Mth.clamp(right, -4, 4), 4 + Mth.clamp(forward, -4, 4)};
 		}
-		double by = Math.clamp(BODY_HEIGHT * (1 - dy / height), 0, BODY_HEIGHT);
+		double by = Mth.clamp(BODY_HEIGHT * (1 - dy / height), 0, BODY_HEIGHT);
 		int part = by < 8 ? 0 : by < 20 ? 1 : 2;
 		double across = right;
 		boolean mirrored = false;
@@ -311,8 +312,8 @@ public final class EchoBlooms {
 		double halfD = HALF_DEPTH[part];
 		boolean frontBack = Math.abs(forward) - halfD >= Math.abs(right) - HALF_WIDTH[part];
 		Face face = frontBack ? (forward >= 0 ? Face.FRONT : Face.BACK) : (right >= 0 ? Face.RIGHT : Face.LEFT);
-		double u = Math.clamp(across, -halfW, halfW);
-		double v = Math.clamp(forward, -halfD, halfD);
+		double u = Mth.clamp(across, -halfW, halfW);
+		double v = Mth.clamp(forward, -halfD, halfD);
 		double sign = mirrored ? -1 : 1;
 		double offset = switch (face) {
 			case FRONT -> -u * sign;
@@ -327,9 +328,9 @@ public final class EchoBlooms {
 		}
 		double cx = FACE_X[part][face.ordinal()];
 		double y = switch (part) {
-			case 0 -> Math.clamp(8 + by, 8, 16);
-			case 1 -> Math.clamp(12 + by, 20, 32);
-			default -> Math.clamp(by, 20, 32);
+			case 0 -> Mth.clamp(8 + by, 8, 16);
+			case 1 -> Mth.clamp(12 + by, 20, 32);
+			default -> Mth.clamp(by, 20, 32);
 		};
 		return new double[] {cx + offset, y};
 	}

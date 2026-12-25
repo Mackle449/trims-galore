@@ -74,7 +74,7 @@ class GatewayShadingTest {
 
 	@Test
 	void gatewayEffectGlowsAtBlockLightEleven() {
-		StyleEffect.AnimatedTexture gateway = new StyleEffect.AnimatedTexture(ResourceLocation.withDefaultNamespace("block/nether_portal"), 1f, 11);
+		StyleEffect.AnimatedTexture gateway = new StyleEffect.AnimatedTexture(new ResourceLocation("block/nether_portal"), 1f, 11);
 		StyleRenderer.Look look = StyleRenderer.designedLook(gateway);
 		assertTrue(look.animated());
 		assertEquals(11, look.lightEmission());
@@ -90,7 +90,7 @@ class GatewayShadingTest {
 
 	@Test
 	void glowRaisesGatewayFromBlockLight11To15() {
-		StyleEffect.AnimatedTexture gateway = new StyleEffect.AnimatedTexture(ResourceLocation.withDefaultNamespace("block/nether_portal"), 1f, 11);
+		StyleEffect.AnimatedTexture gateway = new StyleEffect.AnimatedTexture(new ResourceLocation("block/nether_portal"), 1f, 11);
 		StyleRenderer.Look glowing = StyleRenderer.designedLook(gateway).glowing();
 		assertTrue(glowing.animated()); // still animated
 		assertEquals(15, glowing.lightEmission());

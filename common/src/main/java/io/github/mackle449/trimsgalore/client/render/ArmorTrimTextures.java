@@ -15,7 +15,7 @@ import net.minecraft.resources.ResourceLocation;
 /** Texture-id and palette-source logic for worn-armor trims, kept free of mixin code so it is unit-testable. */
 public final class ArmorTrimTextures {
 	/** Vanilla's gray palette as a palette id; used when a custom palette's texture cannot be built. */
-	public static final ResourceLocation BASE_PALETTE = ResourceLocation.withDefaultNamespace("trim/trim_palette");
+	public static final ResourceLocation BASE_PALETTE = new ResourceLocation("trim/trim_palette");
 
 	private ArmorTrimTextures() {
 	}
@@ -34,10 +34,13 @@ public final class ArmorTrimTextures {
 	 * or a design's generated base for this layer (leggings = layer 2, else layer 1).
 	 */
 	public static ResourceLocation baseTexture(ResolvedTrim trim, boolean leggings) {
-		return switch (trim.pattern()) {
-			case PatternSource.Vanilla vanilla -> baseTexture(vanilla.pattern().value().assetId(), leggings);
-			case PatternSource.Design design -> DesignTextureCache.shared().base(design.design(), leggings ? 2 : 1);
-		};
+		if (trim.pattern() instanceof PatternSource.Vanilla vanilla) {
+			return baseTexture(vanilla.pattern().value().assetId(), leggings);
+		}
+		if (trim.pattern() instanceof PatternSource.Design design) {
+			return DesignTextureCache.shared().base(design.design(), leggings ? 2 : 1);
+		}
+		throw new IllegalStateException("Unknown pattern " + trim.pattern());
 	}
 
 	/**
@@ -52,10 +55,15 @@ public final class ArmorTrimTextures {
 		Function<DustComposition, Optional<TrimPalette>> blendResolver,
 		Supplier<T> fallback
 	) {
-		return switch (source) {
-			case PaletteSource.Ref ref -> refLookup.apply(ref.paletteId());
-			case PaletteSource.Colors colors -> colorsLookup.apply(colors.palette()).orElseGet(fallback);
-			case PaletteSource.Blend blend -> blendResolver.apply(blend.composition()).flatMap(colorsLookup).orElseGet(fallback);
-		};
+		if (source instanceof PaletteSource.Ref ref) {
+			return refLookup.apply(ref.paletteId());
+		}
+		if (source instanceof PaletteSource.Colors colors) {
+			return colorsLookup.apply(colors.palette()).orElseGet(fallback);
+		}
+		if (source instanceof PaletteSource.Blend blend) {
+			return blendResolver.apply(blend.composition()).flatMap(colorsLookup).orElseGet(fallback);
+		}
+		throw new IllegalStateException("Unknown palette source " + source);
 	}
 }

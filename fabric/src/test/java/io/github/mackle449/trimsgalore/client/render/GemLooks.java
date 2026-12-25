@@ -31,11 +31,11 @@ public final class GemLooks {
 	}
 
 	public static TrimPalette palette(String name) {
-		return TrimPalette.CODEC.parse(JsonOps.INSTANCE, style(name).getAsJsonObject("gem_dust").get("palette")).getOrThrow();
+		return TrimPalette.CODEC.parse(JsonOps.INSTANCE, style(name).getAsJsonObject("gem_dust").get("palette")).result().orElseThrow();
 	}
 
 	public static StyleParams params(String name) {
-		return StyleParams.CODEC.parse(JsonOps.INSTANCE, style(name).getAsJsonObject("gem_dust").get("params")).getOrThrow();
+		return StyleParams.CODEC.parse(JsonOps.INSTANCE, style(name).getAsJsonObject("gem_dust").get("params")).result().orElseThrow();
 	}
 
 	/** {@code standard} as this style's gem dust draws it. */
