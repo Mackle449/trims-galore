@@ -1,6 +1,7 @@
 # Handoff
 _Updated: 2026-12-24 - at most 45 lines; update in place, don't append._
 ## Goal right now
+Autonomous since 2026-12-24: the remaining ports, 1.20.1 (Forge + Fabric), then 1.21.11, then the client-side version. Stop when: all three are done, or everything left needs the user (releases, by-hand checks). Bedrock and the parked ideas stay untouched.
 Compat (`docs/plans/compat.md` K1-K9), then 1.21.1 NeoForge + Fabric (`multiloader-backports.md` B), then 26.4, then 1.20.1. User 2026-12-22: work
 autonomously; don't ask the user to merge (merging worker PRs is blocked by the permission classifier, so leave PRs
 open and stack). Open PRs: #193 K1 dust on any pattern (merge first), #194 K2 modded pigments, #195 K9a `-Pcompat`
