@@ -293,6 +293,7 @@ widgets on every shot but two kinds: the load list, 2.6% (16 patterns, so every 
 small 3D view, 0.9% (its panel buttons). Grindstone hint 0.00% (the template shot 0.4%, its glint). Journal, all 40
 spreads: 0.00% on 25; the rest are 16 knowledge squares for 18, Twinkling, Echoing and Voided drawn plain until C5 and
 C6a, the enchantment glint, and what cycles with the wall clock (showcase piece, template slots).
+The `journal_designs` sheet's 1.21.1 column comes from a run that loaded Bolt, so its saved design has that name.
 
 - **In parallel:** after C2: S1, C3, C4a, C5 (worn part). After C3: C6a. After C4a: C4b, C7.
 - **Longest chain:** C1a, C1b, C1c, C2, C3, C6a, C6b, C8. No spike is needed before C1a.
