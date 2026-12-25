@@ -135,6 +135,7 @@ public class TwinklingClientGameTest implements FabricClientGameTest {
 			double z = Math.floor(player.getZ()) + 0.5;
 			player.teleportTo(player.level(), x, y, z, Set.of(), 0f, 8f, false);
 			ArmorStand stand = new ArmorStand(player.level(), x, y, z + 3.0);
+			stand.setYRot(0); // 26.4 starts new entities at a random yaw
 			stand.setNoGravity(true);
 			stand.setYRot(180f);
 			player.level().addFreshEntity(stand);
@@ -298,6 +299,7 @@ public class TwinklingClientGameTest implements FabricClientGameTest {
 			player.level().getEntitiesOfClass(ItemFrame.class, player.getBoundingBox().inflate(8)).forEach(ItemFrame::discard);
 			player.level().setBlockAndUpdate(origin.offset(0, 1, 3), Blocks.AIR.defaultBlockState());
 			ArmorStand stand = new ArmorStand(player.level(), origin.getX() + 1.5, origin.getY(), origin.getZ() + 1.5);
+			stand.setYRot(0); // 26.4 starts new entities at a random yaw
 			stand.setNoGravity(true);
 			stand.setYRot(180f);
 			stand.setItemSlot(EquipmentSlot.HEAD, custom.apply("random").apply(new ItemStack(Items.IRON_HELMET)));

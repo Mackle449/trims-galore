@@ -144,6 +144,7 @@ public class MagmaticClientGameTest implements FabricClientGameTest {
 			double z = Math.floor(player.getZ()) + 0.5;
 			player.teleportTo(player.level(), x, y, z, Set.of(), 0f, 8f, false);
 			ArmorStand stand = new ArmorStand(player.level(), x, y, z + 3.0);
+			stand.setYRot(0); // 26.4 starts new entities at a random yaw
 			stand.setNoGravity(true);
 			stand.setYRot(180f);
 			player.level().addFreshEntity(stand);
@@ -255,6 +256,7 @@ public class MagmaticClientGameTest implements FabricClientGameTest {
 			ServerPlayer player = server.getPlayerList().getPlayers().get(0);
 			player.getInventory().clearContent();
 			ArmorStand armorStand = new ArmorStand(player.level(), origin.getX() + 0.5, origin.getY(), origin.getZ() + 3.5);
+			armorStand.setYRot(0); // 26.4 starts new entities at a random yaw
 			armorStand.setNoGravity(true);
 			armorStand.setItemSlot(EquipmentSlot.CHEST, chest.apply(new ItemStack(Items.IRON_CHESTPLATE)));
 			armorStand.setItemSlot(EquipmentSlot.LEGS, chest.apply(new ItemStack(Items.IRON_LEGGINGS)));

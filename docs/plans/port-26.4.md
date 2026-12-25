@@ -20,6 +20,9 @@ betas exist). Each range end was checked by booting the jar on a dedicated serve
   `RegisterEvent`.
 - Commands reject Brigadier's own argument types (runtime only) -> `IntegerArgument`; test function parsing uses
   `ParseBox`.
+- New living entities start at a random yaw over 0-360 degrees (was 0-6.28; compiles either way, found in the shots)
+  -> the dev scene's and client GameTests' armor stands set yaw 0. GUI previews already force their facing; the check
+  worlds set `Rotation`.
 - `renderLayers` returns `int` -> the `EquipmentLayerRendererMixin` descriptor (compiles either way).
 
 ## Checked for changed behaviour
@@ -44,3 +47,4 @@ betas exist). Each range end was checked by booting the jar on a dedicated serve
 - `-Pcompat` mods without a 26.4 build are commented out: armor-trim-item-fix, trim-patcher, immersive-armors
   (NeoForge also show-me-your-skin). The rest are re-pinned, not run.
 - Looks are not yet compared with 26.3.
+- Client GameTests compile but have not run on 26.4.

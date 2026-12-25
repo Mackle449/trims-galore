@@ -200,6 +200,7 @@ public class ShaderGlowClientGameTest implements FabricClientGameTest {
 			}
 			for (int i = 0; i < GROUP_A.size(); i++) {
 				ArmorStand stand = new ArmorStand(player.level(), at.getX() + 0.5 + standX(i), at.getY(), at.getZ() + 3.5);
+				stand.setYRot(0); // 26.4 starts new entities at a random yaw
 				stand.setNoGravity(true);
 				stand.setYRot(180f);
 				stand.addTag("shader_glow_" + i);
