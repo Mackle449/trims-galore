@@ -36,6 +36,11 @@ public final class GuiSheets {
 
 	/** The 20 x 20 checkbox. */
 	public static void checkbox(GuiGraphics g, int x, int y, boolean on, boolean hover) {
-		g.blit(CHECKBOX, x, y, hover ? 20 : 0, on ? 20 : 0, 20, 20, 64, 64);
+		checkbox(g, x, y, 20, on, hover);
+	}
+
+	/** The checkbox scaled to {@code size} x {@code size}. */
+	public static void checkbox(GuiGraphics g, int x, int y, int size, boolean on, boolean hover) {
+		g.blit(CHECKBOX, x, y, size, size, hover ? 20 : 0, on ? 20 : 0, 20, 20, 64, 64);
 	}
 }

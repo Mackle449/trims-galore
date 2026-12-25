@@ -99,41 +99,42 @@ public final class JournalLayout {
 	public static List<Laid> layout(List<Page> pages, Function<String, String> text, Function<String, List<String>> wrap) {
 		List<Laid> out = new ArrayList<>();
 		for (Page page : pages) {
-			switch (page) {
-				case Page.Recipe r -> out.add(new Laid.Recipe(r.recipe()));
-				case Page.Spot s -> out.add(new Laid.Spot(s.pic(), s.caption()));
-				case Page.Text t -> {
-					List<Line> lines = new ArrayList<>();
-					for (String paragraph : text.apply(t.key()).split("\n", -1)) {
-						if (paragraph.isEmpty()) {
-							lines.add(new Line(""));
-						} else {
-							wrap.apply(paragraph).forEach(l -> lines.add(new Line(l)));
-						}
+			if (page instanceof Page.Recipe r) {
+				out.add(new Laid.Recipe(r.recipe()));
+			} else if (page instanceof Page.Spot s) {
+				out.add(new Laid.Spot(s.pic(), s.caption()));
+			} else {
+				Page.Text t = (Page.Text) page; // Page is sealed
+				List<Line> lines = new ArrayList<>();
+				for (String paragraph : text.apply(t.key()).split("\n", -1)) {
+					if (paragraph.isEmpty()) {
+						lines.add(new Line(""));
+					} else {
+						wrap.apply(paragraph).forEach(l -> lines.add(new Line(l)));
 					}
-					int start = out.size();
-					int at = 0;
-					while (at < lines.size()) {
-						int cap = out.isEmpty() ? TITLED_LINES : PLAIN_LINES;
-						List<Line> chunk = new ArrayList<>(lines.subList(at, Math.min(lines.size(), at + cap)));
-						at += chunk.size();
-						while (!chunk.isEmpty() && chunk.get(0).text().isEmpty()) {
-							chunk.remove(0);
-						}
-						if (!chunk.isEmpty()) {
-							out.add(new Laid.Lines(chunk, out.isEmpty() ? TITLED_TOP : PLAIN_TOP, Optional.empty()));
-						}
+				}
+				int start = out.size();
+				int at = 0;
+				while (at < lines.size()) {
+					int cap = out.isEmpty() ? TITLED_LINES : PLAIN_LINES;
+					List<Line> chunk = new ArrayList<>(lines.subList(at, Math.min(lines.size(), at + cap)));
+					at += chunk.size();
+					while (!chunk.isEmpty() && chunk.get(0).text().isEmpty()) {
+						chunk.remove(0);
 					}
-					if (out.size() == start) {
-						out.add(new Laid.Lines(List.of(), out.isEmpty() ? TITLED_TOP : PLAIN_TOP, Optional.empty()));
+					if (!chunk.isEmpty()) {
+						out.add(new Laid.Lines(chunk, out.isEmpty() ? TITLED_TOP : PLAIN_TOP, Optional.empty()));
 					}
-					if (t.pic().isPresent()) {
-						Laid.Lines last = (Laid.Lines) out.get(out.size() - 1);
-						if (BOTTOM - last.used() >= FOLD_MIN) {
-							out.set(out.size() - 1, new Laid.Lines(last.lines(), last.top(), t.pic()));
-						} else {
-							out.add(new Laid.Spot(t.pic().get(), Optional.empty()));
-						}
+				}
+				if (out.size() == start) {
+					out.add(new Laid.Lines(List.of(), out.isEmpty() ? TITLED_TOP : PLAIN_TOP, Optional.empty()));
+				}
+				if (t.pic().isPresent()) {
+					Laid.Lines last = (Laid.Lines) out.get(out.size() - 1);
+					if (BOTTOM - last.used() >= FOLD_MIN) {
+						out.set(out.size() - 1, new Laid.Lines(last.lines(), last.top(), t.pic()));
+					} else {
+						out.add(new Laid.Spot(t.pic().get(), Optional.empty()));
 					}
 				}
 			}

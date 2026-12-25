@@ -34,7 +34,7 @@ import net.minecraft.world.item.armortrim.TrimPatterns;
 
 /**
  * The journal's guide: chapters (each unlocked at a knowledge level read from the synced {@link KnowledgeLevels}, never
- * hardcoded) and their recipe pages. The recipe grids mirror the recipe JSONs under {@code data/trimsgalore/recipe}; mortar pages mirror {@code MortarRules}.
+ * hardcoded) and their recipe pages. The recipe grids mirror the recipe JSONs under {@code data/trimsgalore/recipes}; mortar pages mirror {@code MortarRules}.
  */
 final class JournalChapters {
 	enum Kind {
@@ -80,7 +80,7 @@ final class JournalChapters {
 
 		/** A mortar recipe of dust + additive (drawn with a "+"), not of raw parts. */
 		boolean plus() {
-			return kind == Kind.MORTAR && inputs.getFirst().options().stream().anyMatch(s -> s.is(TrimsGaloreItems.TRIMMING_DUST.get()));
+			return kind == Kind.MORTAR && inputs.get(0).options().stream().anyMatch(s -> s.is(TrimsGaloreItems.TRIMMING_DUST.get()));
 		}
 
 		Slot outputSlot() {
@@ -89,7 +89,7 @@ final class JournalChapters {
 	}
 
 	/**
-	 * Armor trim template -> the block its shard copy recipe takes ({@code data/trimsgalore/recipe/<name>_template_shard_copy.json};
+	 * Armor trim template -> the block its shard copy recipe takes ({@code data/trimsgalore/recipes/<name>_template_shard_copy.json};
 	 * pinned against those files by {@code JournalChaptersTest}). The first alternative where the recipe takes several.
 	 */
 	static final Map<String, String> SHARD_COPY_BLOCKS = shardCopyBlocks();
@@ -112,8 +112,6 @@ final class JournalChapters {
 		m.put("host", "terracotta");
 		m.put("shaper", "terracotta");
 		m.put("wayfinder", "terracotta");
-		m.put("flow", "breeze_rod");
-		m.put("bolt", "copper_block");
 		return java.util.Collections.unmodifiableMap(m);
 	}
 
@@ -136,7 +134,7 @@ final class JournalChapters {
 		List<DustComposition> inputs = new ArrayList<>();
 		parts.forEach((name, count) -> {
 			for (int i = 0; i < count; i++) {
-				inputs.add(DustComposition.of(ResourceKey.create(Registries.TRIM_MATERIAL, ResourceLocation.parse(name.contains(":") ? name : "minecraft:" + name))));
+				inputs.add(DustComposition.of(ResourceKey.create(Registries.TRIM_MATERIAL, new ResourceLocation(name.contains(":") ? name : "minecraft:" + name))));
 			}
 		});
 		return new Maker(registries, KnowledgeLevels.EMPTY).dust(DustComposition.blend(inputs), style, glow);
@@ -151,7 +149,7 @@ final class JournalChapters {
 		ItemStack armor = new ItemStack(Items.IRON_CHESTPLATE);
 		registries.lookupOrThrow(Registries.TRIM_PATTERN).get(TrimPatterns.COAST).ifPresent(pattern -> {
 			Optional<Holder<TrimStyle>> holder = style == null ? Optional.empty() : styleHolder(registries, style(style));
-			armor.set(TrimsGaloreComponents.TRIM.get(), new TrimsGaloreTrim(new PatternSource.Vanilla(pattern),
+			TrimsGaloreComponents.TRIM.set(armor, new TrimsGaloreTrim(new PatternSource.Vanilla(pattern),
 				new PaletteSource.Colors(TrimPalette.of(palette.stream().mapToInt(Integer::intValue).toArray())), holder, glow));
 		});
 		return armor;
@@ -191,10 +189,10 @@ final class JournalChapters {
 
 		ItemStack dust(DustComposition composition, String style, boolean glow) {
 			ItemStack stack = new ItemStack(TrimsGaloreItems.TRIMMING_DUST.get());
-			stack.set(TrimsGaloreComponents.DUST.get(), composition);
+			TrimsGaloreComponents.DUST.set(stack, composition);
 			Optional<Holder<TrimStyle>> holder = style == null ? Optional.empty() : styleHolder(registries, style(style));
 			if (holder.isPresent() || glow) {
-				stack.set(TrimsGaloreComponents.STYLE.get(), new TrimStyleComponent(holder, glow));
+				TrimsGaloreComponents.STYLE.set(stack, new TrimStyleComponent(holder, glow));
 			}
 			return stack;
 		}
@@ -202,10 +200,10 @@ final class JournalChapters {
 		ItemStack armor(ItemStack dust) {
 			ItemStack armor = new ItemStack(Items.IRON_CHESTPLATE);
 			Optional<Holder.Reference<TrimPattern>> pattern = registries.lookupOrThrow(Registries.TRIM_PATTERN).get(TrimPatterns.COAST);
-			DustComposition composition = dust.get(TrimsGaloreComponents.DUST.get());
+			DustComposition composition = TrimsGaloreComponents.DUST.get(dust);
 			if (pattern.isPresent() && composition != null) {
-				TrimStyleComponent style = dust.get(TrimsGaloreComponents.STYLE.get());
-				armor.set(TrimsGaloreComponents.TRIM.get(), new TrimsGaloreTrim(new PatternSource.Vanilla(pattern.get()), new PaletteSource.Blend(composition),
+				TrimStyleComponent style = TrimsGaloreComponents.STYLE.get(dust);
+				TrimsGaloreComponents.TRIM.set(armor, new TrimsGaloreTrim(new PatternSource.Vanilla(pattern.get()), new PaletteSource.Blend(composition),
 					style == null ? Optional.empty() : style.style(), style != null && style.glow()));
 			}
 			return armor;
@@ -213,7 +211,7 @@ final class JournalChapters {
 
 		Slot tag(String namespacePath, Item... fallback) {
 			List<ItemStack> options = new ArrayList<>();
-			ResourceLocation id = ResourceLocation.parse(namespacePath);
+			ResourceLocation id = new ResourceLocation(namespacePath);
 			BuiltInRegistries.ITEM.getTagOrEmpty(TagKey.create(Registries.ITEM, id)).forEach(h -> options.add(new ItemStack(h)));
 			if (options.isEmpty()) {
 				for (Item item : fallback) {
@@ -269,7 +267,7 @@ final class JournalChapters {
 			Map<ResourceKey<TrimMaterial>, Integer> weights = new LinkedHashMap<>();
 			weights.put(TrimMaterials.DIAMOND, DustComposition.TOTAL / 3);
 			weights.put(TrimMaterials.AMETHYST, DustComposition.TOTAL - DustComposition.TOTAL / 3);
-			ItemStack out = dust(DustComposition.create(weights).getOrThrow(), null, false).copyWithCount(3);
+			ItemStack out = dust(DustComposition.create(weights).result().orElseThrow(), null, false).copyWithCount(3);
 			return new Recipe(title("dust"), Kind.MORTAR, List.of(item(Items.DIAMOND), item(new ItemStack(Items.AMETHYST_SHARD, 2))),
 				out, 0, note("dust.note"));
 		}
@@ -346,8 +344,8 @@ final class JournalChapters {
 			List<ItemStack> templates = new ArrayList<>();
 			List<ItemStack> blocks = new ArrayList<>();
 			for (Map.Entry<String, String> e : SHARD_COPY_BLOCKS.entrySet()) {
-				Item template = BuiltInRegistries.ITEM.get(ResourceLocation.withDefaultNamespace(e.getKey() + "_armor_trim_smithing_template"));
-				Item block = BuiltInRegistries.ITEM.get(ResourceLocation.withDefaultNamespace(e.getValue()));
+				Item template = BuiltInRegistries.ITEM.get(new ResourceLocation(e.getKey() + "_armor_trim_smithing_template"));
+				Item block = BuiltInRegistries.ITEM.get(new ResourceLocation(e.getValue()));
 				if (template != Items.AIR && block != Items.AIR) {
 					templates.add(new ItemStack(template));
 					blocks.add(new ItemStack(block));
@@ -361,7 +359,7 @@ final class JournalChapters {
 			// The recipe's layout: " T " / " B " / "S S".
 			return new Recipe(title("shard_copy"), Kind.CRAFT,
 				grid(Slot.EMPTY, new Slot(templates), Slot.EMPTY, Slot.EMPTY, new Slot(blocks), Slot.EMPTY, shard, Slot.EMPTY, shard),
-				templates.getFirst().copyWithCount(2), 0, note("shard_copy.note"), ItemStack.EMPTY,
+				templates.get(0).copyWithCount(2), 0, note("shard_copy.note"), ItemStack.EMPTY,
 				templates.stream().map(t -> t.copyWithCount(2)).toList());
 		}
 

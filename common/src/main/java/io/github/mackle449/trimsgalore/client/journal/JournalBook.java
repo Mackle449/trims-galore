@@ -53,7 +53,7 @@ public final class JournalBook {
 	}
 
 	private static ResourceLocation idOf(String s) {
-		return s.indexOf(':') >= 0 ? ResourceLocation.parse(s) : TrimsGalore.id(s);
+		return s.indexOf(':') >= 0 ? new ResourceLocation(s) : TrimsGalore.id(s);
 	}
 
 	/** An icon or picture item; {@code fallback} is used if {@code item} is not registered (an unreleased block). */

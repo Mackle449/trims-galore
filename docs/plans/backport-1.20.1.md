@@ -243,7 +243,6 @@ S, M, L compare slices with each other. Unported files are excluded in Gradle an
 
 | Slice | Excluded |
 |---|---|
-| C4b | `client/station/`, `client/journal/`, `client/grindstone/` |
 | C5 | `client/mixin/LivingEntityDamageEventMixin`, Echoing's client classes (`EchoingTrims`, blooms' textures, sounds), `ShaderGlow` |
 | C6a | `client/render/voided/`, but not its color math (`VoidedColors`, `VoidedPackColor`, `VoidedProjection`, `VoidedShaderPatch`), which the style tests read |
 | C6b | `fabric/mixin/client/GameRendererMixin` (only Voided's offscreen stars use its hook) |
@@ -254,8 +253,7 @@ blocks, poses and style clock): on every wearer at most 0.11% of the trim's pixe
 any two (the zombie, whose bare armor differs by as much). Outside the wearers Forge alone differs, in 0.1-0.5% of the
 frame: one-pixel seams between ground blocks. A new living entity faces 0-6 degrees off at random: shot scenes set it.
 
-Until their slice: the common client mixin config lists only `ItemRendererMixin` (the damage mixin is C5); no menu has a screen, so vanilla logs "Failed to
-create screen for menu type" and opens nothing (C4b; the tuner has its screen); the journal item's client action does nothing (C4b); and
+Until their slice: the common client mixin config lists only `ItemRendererMixin` (the damage mixin is C5); and
 `client/render/LaterLooks` stands in for the calls worn trims make into Voided (C6a), Echoing, the overlays and the
 shader-pack glow (C5), which draw as the plain trim.
 
@@ -283,6 +281,18 @@ checkboxes, the text field, and the background (1.21.1 blurs the world, 1.20.1 d
 shot and both loaders, except the pattern picker (4.4% small, 0.14% large: 1.21.1 also lists flow and bolt); inside the
 widgets' rectangles 0.9-4.4% (their art; 8.9% where the picker covers them). Config: vanilla widgets over vanilla's
 background; title and header text pixels identical.
+
+**C4b** (Trimming Station, journal, grindstone hint). Same screens and classes as 1.21.1. Differences: 1.20.1's screens
+dim the world themselves (`renderBackground` in both), text boxes are ticked for their cursor, the load popup's tick
+boxes come from `GuiSheets`, and the shard copy page has no flow or bolt. A written design's `cells` are byte for byte
+1.21.1's (`TrimDesignTest`).
+
+**C4b's shots** (end of `dev_scene items`' run, sheets in `docs/images/port-c4b/`; same three builds, GUI scale 2 at
+640x360 and 320x240), pixels over 8 of 255 against 1.21.1 inside the GUI, both loaders: station 0.00% outside vanilla
+widgets on every shot but two kinds: the load list, 2.6% (16 patterns, so every entry sits one place earlier), and the
+small 3D view, 0.9% (its panel buttons). Grindstone hint 0.00% (the template shot 0.4%, its glint). Journal, all 40
+spreads: 0.00% on 25; the rest are 16 knowledge squares for 18, Twinkling, Echoing and Voided drawn plain until C5 and
+C6a, the enchantment glint, and what cycles with the wall clock (showcase piece, template slots).
 
 - **In parallel:** after C2: S1, C3, C4a, C5 (worn part). After C3: C6a. After C4a: C4b, C7.
 - **Longest chain:** C1a, C1b, C1c, C2, C3, C6a, C6b, C8. No spike is needed before C1a.

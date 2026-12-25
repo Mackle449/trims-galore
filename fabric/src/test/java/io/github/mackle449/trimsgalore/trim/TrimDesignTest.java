@@ -13,13 +13,23 @@ import io.netty.buffer.Unpooled;
 import java.util.Base64;
 import java.util.List;
 import java.util.Optional;
+import net.minecraft.server.Bootstrap;
+import net.minecraft.SharedConstants;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
 import net.minecraft.world.entity.EquipmentSlot;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 class TrimDesignTest {
+	@BeforeAll // whichever class runs first would otherwise leave Minecraft's registries broken for the rest
+	static void bootstrap() {
+		SharedConstants.tryDetectVersion();
+		Bootstrap.bootStrap();
+	}
+
 	/** A drawn cell on the helmet's head front face (8,8) and a pinned shade 3 on the leggings' body front (20,20). */
 	private static TrimDesign sample() {
 		Cells l1 = Cells.empty().with(10, 10, Cells.DRAWN).with(11, 10, Cells.pinned(5));
@@ -168,6 +178,27 @@ class TrimDesignTest {
 	void aPinnedShareCodeStillDecodes() {
 		TrimDesign pinned = new TrimDesign(Optional.of("Pin"), Cells.empty().with(10, 10, Cells.DRAWN), Cells.empty());
 		assertEquals(pinned, TrimDesign.fromShareCode("tg1:AQNQaW4beNpjYBgFFAPG0SAYBaNgFIyCUTC0AAAOuwAC").result().orElseThrow());
+	}
+
+	/** A written template's component, byte for byte what the 1.21.1 line wrote for the same design (run there, JDK 21). */
+	@Test
+	void aWrittenDesignHasTheBytesOf1211() {
+		java.util.Random random = new java.util.Random(7);
+		Cells layer1 = Cells.empty();
+		Cells layer2 = Cells.empty();
+		for (int i = 0; i < 120; i++) {
+			layer1 = layer1.with(random.nextInt(64), random.nextInt(32), 1 + random.nextInt(9));
+		}
+		for (int x = 0; x < 32; x++) {
+			layer2 = layer2.with(x, 20, Cells.DRAWN);
+		}
+		CompoundTag written = (CompoundTag) TrimDesign.CODEC.encodeStart(NbtOps.INSTANCE, new TrimDesign(Optional.of("Pin"), layer1, layer2))
+			.result().orElseThrow();
+		assertEquals("Pin", written.getString("name"));
+		assertEquals("eNrtUrsRwyAMFeAP7pIqLSNkBEbwCB6BJr1H8GXiGLABCdl3aZLG787mAEm89ySABAdg0uaZz2VcBLwBJrD+x2JNaf368LGQijkaJ1KBWcR1DH+1fl0Ou+Gsud7o"
+			+ "bkvt46kpQxoI5VqWJ0KR5qMP1GE+pMZAg+UuXNJHlh69PHBaORJq845TtHszUraFnaQPucoSwmTFwRS0lwNPorxA1taXmijQruiNyH1japKbBs5g95lq2HkLPhg6zth1xzU33qs5JS"
+			+ "ryKtLYFzOq2KnFeCF5E+tbC1/AVCfC4fHUmyYLWMqFC3/CneBy5Lf4AFcFE7A=", written.getString("cells"));
+		assertEquals(2, written.getAllKeys().size());
 	}
 
 	@Test

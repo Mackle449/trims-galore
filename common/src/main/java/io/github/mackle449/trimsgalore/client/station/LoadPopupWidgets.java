@@ -1,5 +1,6 @@
 package io.github.mackle449.trimsgalore.client.station;
 
+import io.github.mackle449.trimsgalore.client.GuiSheets;
 import java.util.function.BooleanSupplier;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -8,7 +9,6 @@ import net.minecraft.client.gui.components.AbstractButton;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 
 /** The two widgets of the station's load popup. */
@@ -69,8 +69,7 @@ final class LoadPopupWidgets {
 
 		@Override
 		protected void renderWidget(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-			String sprite = "widget/checkbox" + (selected.getAsBoolean() ? "_selected" : "") + (isHoveredOrFocused() ? "_highlighted" : "");
-			g.blitSprite(ResourceLocation.withDefaultNamespace(sprite), getX(), getY(), BOX, BOX);
+			GuiSheets.checkbox(g, getX(), getY(), BOX, selected.getAsBoolean(), isHoveredOrFocused());
 			g.drawString(Minecraft.getInstance().font, getMessage(), getX() + BOX + GAP, getY() + 2, 0xFFFFFFFF, false);
 		}
 

@@ -86,7 +86,7 @@ class JournalBookTest {
 	void levelsResolveFromTheSyncedLevels() {
 		KnowledgeLevels levels = new KnowledgeLevels(
 			Optional.of(3), Optional.of(2),
-			Map.of(ResourceLocation.parse("trimsgalore:dust_tuner"), 12));
+			Map.of(new ResourceLocation("trimsgalore:dust_tuner"), 12));
 		assertEquals(3, new JournalBook.Level(0, "styles").resolve(levels));
 		assertEquals(12, new JournalBook.Level(0, "feature:dust_tuner").resolve(levels));
 		assertEquals(0, new JournalBook.Level(0, "recipe:copy_trim_template").resolve(levels)); // recipes have no levels
@@ -175,7 +175,7 @@ class JournalBookTest {
 		return sb.toString();
 	}
 
-	private static final JournalBook.Pic PIC = new JournalBook.Pic(JournalBook.Pic.Kind.ITEM, Optional.of(ResourceLocation.parse("minecraft:stick")),
+	private static final JournalBook.Pic PIC = new JournalBook.Pic(JournalBook.Pic.Kind.ITEM, Optional.of(new ResourceLocation("minecraft:stick")),
 		Map.of(), List.of(), Optional.empty(), false);
 
 	private static List<Laid> layout(String body, Optional<JournalBook.Pic> pic) {
@@ -261,7 +261,7 @@ class JournalBookTest {
 
 	@Test
 	void aLockedMiddleEntryIsLeftOutOfTheRun() {
-		JournalBook.Icon icon = new JournalBook.Icon(ResourceLocation.parse("minecraft:book"), Optional.empty());
+		JournalBook.Icon icon = new JournalBook.Icon(new ResourceLocation("minecraft:book"), Optional.empty());
 		List<Page> pages = List.of(new Page.Text("k", Optional.empty()));
 		JournalBook.Category cat = new JournalBook.Category("c", icon, JournalBook.Level.ZERO, "t", "i", List.of(
 			new JournalBook.Entry("a", icon, JournalBook.Level.ZERO, "t", pages, false),

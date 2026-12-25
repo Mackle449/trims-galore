@@ -49,7 +49,7 @@ public final class TexelFaces {
 				for (Vector3f c : corners) {
 					matrix.transformPosition(c);
 				}
-				out.add(new Hit(path, corners, p.transformNormal(polygon.normal, new Vector3f())));
+				out.add(new Hit(path, corners, p.normal().transform(polygon.normal, new Vector3f())));
 			}
 		});
 		return out;

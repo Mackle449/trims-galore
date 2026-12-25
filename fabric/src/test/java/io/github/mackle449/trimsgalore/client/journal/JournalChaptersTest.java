@@ -21,7 +21,7 @@ class JournalChaptersTest {
 	/** The shard copy recipe page pairs each template with its block: pinned against the recipe JSONs. */
 	@Test
 	void shardCopyPageMirrorsTheRecipeFiles() throws IOException, URISyntaxException {
-		Path dir = Path.of(JournalChaptersTest.class.getResource("/data/trimsgalore/recipe").toURI());
+		Path dir = Path.of(JournalChaptersTest.class.getResource("/data/trimsgalore/recipes").toURI());
 		List<String> files;
 		try (Stream<Path> all = Files.list(dir)) {
 			files = all.map(p -> p.getFileName().toString()).filter(n -> n.endsWith("_template_shard_copy.json")).sorted().toList();
@@ -46,7 +46,7 @@ class JournalChaptersTest {
 		}
 	}
 
-	/** The item of a 1.21.1 ingredient ({@code {"item": ...}}), the first one of a list. */
+	/** The item of a 1.20.1 ingredient ({@code {"item": ...}}), the first one of a list. */
 	private static String item(JsonElement e) {
 		return (e.isJsonArray() ? e.getAsJsonArray().get(0) : e).getAsJsonObject().get("item").getAsString();
 	}

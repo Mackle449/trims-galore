@@ -182,6 +182,11 @@ public class JournalScreen extends Screen {
 	}
 
 	@Override
+	public void tick() {
+		nameBox.tick(); // 1.20.1 blinks the cursor from here
+	}
+
+	@Override
 	public boolean isPauseScreen() {
 		return false;
 	}
@@ -329,13 +334,17 @@ public class JournalScreen extends Screen {
 
 	/** The current view, e.g. {@code HOME}, {@code CHAPTER styles}, {@code ENTRY station/build 1}, {@code DUSTS 0}, {@code DESIGNS 0} (test hook). */
 	public String view() {
-		return switch (current()) {
-			case View.Home h -> "HOME";
-			case View.Chapter ch -> "CHAPTER " + book.categories().get(ch.category()).id();
-			case View.Entries en -> "ENTRY " + entryKey(book.categories().get(en.category()).id(), book.categories().get(en.category()).entries().get(en.first()).id()) + " " + en.spread();
-			case View.Dusts d -> "DUSTS " + d.page();
-			case View.Designs d -> "DESIGNS " + d.page();
-		};
+		View view = current();
+		if (view instanceof View.Home) {
+			return "HOME";
+		} else if (view instanceof View.Chapter ch) {
+			return "CHAPTER " + book.categories().get(ch.category()).id();
+		} else if (view instanceof View.Entries en) {
+			return "ENTRY " + entryKey(book.categories().get(en.category()).id(), book.categories().get(en.category()).entries().get(en.first()).id()) + " " + en.spread();
+		} else if (view instanceof View.Dusts d) {
+			return "DUSTS " + d.page();
+		}
+		return "DESIGNS " + ((View.Designs) view).page(); // View is sealed
 	}
 
 	/** Book units -> GUI-scaled screen coordinates (test hook). */
@@ -504,8 +513,8 @@ public class JournalScreen extends Screen {
 	// ---- drawing ------------------------------------------------------------------------------------------------
 
 	@Override
-	public void renderBackground(GuiGraphics g, int mx, int my, float partialTick) {
-		renderTransparentBackground(g); // no blur, as on 26.3
+	public void render(GuiGraphics g, int mx, int my, float partialTick) {
+		renderBackground(g); // 1.20.1's Screen.render leaves the dimming to each screen
 		mouseX = mx;
 		mouseY = my;
 		hits.clear();
@@ -525,12 +534,16 @@ public class JournalScreen extends Screen {
 		} else if (selected >= 0) {
 			entryPage(c, selected);
 		} else {
-			switch (view) {
-				case View.Home h -> contents(c);
-				case View.Chapter ch -> chapterPages(c, ch.category());
-				case View.Entries en -> entryPages(c, en);
-				case View.Dusts d -> dustPages(c, d.page());
-				case View.Designs d -> designPages(c, d.page());
+			if (view instanceof View.Home) {
+				contents(c);
+			} else if (view instanceof View.Chapter ch) {
+				chapterPages(c, ch.category());
+			} else if (view instanceof View.Entries en) {
+				entryPages(c, en);
+			} else if (view instanceof View.Dusts d) {
+				dustPages(c, d.page());
+			} else {
+				designPages(c, ((View.Designs) view).page()); // View is sealed
 			}
 			// Next/previous walk the whole book, every chapter in turn.
 			if (pos > 0) {
@@ -544,6 +557,7 @@ public class JournalScreen extends Screen {
 		if (tip != null) {
 			setTooltipForNextRenderPass(tip);
 		}
+		super.render(g, mx, my, partialTick); // the rename box, over the book
 	}
 
 	/** Book units from here on: the page's corner, {@link #scale} GUI px per unit. */
@@ -724,16 +738,14 @@ public class JournalScreen extends Screen {
 	/** The dust item an entry shows as (no style when {@code styled} is false); empty for a tuned (Colors) palette. */
 	private Optional<ItemStack> dustStack(JournalEntry entry, boolean styled) {
 		ItemStack stack = new ItemStack(TrimsGaloreItems.TRIMMING_DUST.get());
-		switch (entry.palette()) {
-			case PaletteSource.Blend blend -> stack.set(TrimsGaloreComponents.DUST.get(), blend.composition());
-			default -> {
-				return Optional.empty();
-			}
+		if (!(entry.palette() instanceof PaletteSource.Blend blend)) {
+			return Optional.empty();
 		}
+		TrimsGaloreComponents.DUST.set(stack, blend.composition());
 		if (styled) {
 			Optional<Holder<TrimStyle>> holder = entry.style().flatMap(this::styleHolder);
 			if (holder.isPresent() || entry.glow()) {
-				stack.set(TrimsGaloreComponents.STYLE.get(), new TrimStyleComponent(holder, entry.glow()));
+				TrimsGaloreComponents.STYLE.set(stack, new TrimStyleComponent(holder, entry.glow()));
 			}
 		}
 		return Optional.of(stack);
@@ -741,11 +753,10 @@ public class JournalScreen extends Screen {
 
 	/** The palette's eight colors (opaque ARGB), if they can be resolved. */
 	private Optional<TrimPalette> paletteOf(JournalEntry entry) {
-		return switch (entry.palette()) {
-			case PaletteSource.Blend b -> BlendPaletteResolver.resolve(b.composition(), Optional.empty());
-			case PaletteSource.Colors colors -> Optional.of(colors.palette());
-			default -> Optional.empty();
-		};
+		if (entry.palette() instanceof PaletteSource.Blend b) {
+			return BlendPaletteResolver.resolve(b.composition(), Optional.empty());
+		}
+		return entry.palette() instanceof PaletteSource.Colors colors ? Optional.of(colors.palette()) : Optional.empty();
 	}
 
 	/** An animated dust of the entry, {@code size} units wide; a tuned palette (no dust item shows it) is its swatch strip. */
@@ -838,11 +849,18 @@ public class JournalScreen extends Screen {
 
 	/** The same trim on the {@code i}-th showcase armor material. */
 	private static ItemStack onArmor(ItemStack trimmed, int i) {
-		return trimmed.isEmpty() ? trimmed : trimmed.transmuteCopy(SAMPLE_ARMOR.get(i % SAMPLE_ARMOR.size()));
+		if (trimmed.isEmpty()) {
+			return trimmed;
+		}
+		ItemStack out = new ItemStack(SAMPLE_ARMOR.get(i % SAMPLE_ARMOR.size()), trimmed.getCount());
+		if (trimmed.getTag() != null) {
+			out.setTag(trimmed.getTag().copy());
+		}
+		return out;
 	}
 
 	private void contents(Ctx c) {
-		boolean open = !mc().player.hasInfiniteMaterials() && !Knowledge.required(mc().player); // the config: nothing is locked
+		boolean open = !mc().player.getAbilities().instabuild && !Knowledge.required(mc().player); // the config: nothing is locked
 		int known = open ? Knowledge.level(mc().player) : knowledge(); // still counted when nothing needs it
 		center(c, Component.translatable("screen.trimsgalore.journal.title"), 86, 20, TITLE);
 		center(c, known == Integer.MAX_VALUE // creative: full knowledge (Knowledge.effectiveLevel)
@@ -952,37 +970,35 @@ public class JournalScreen extends Screen {
 			text(c, title, x0, 20, TITLE);
 			fill(c, x0, 30, 118, 1, RULE);
 		}
-		switch (page) {
-			case Laid.Lines p -> {
-				for (int i = 0; i < p.lines().size(); i++) {
-					JournalLayout.Line line = p.lines().get(i);
-					if (!line.text().isEmpty()) {
-						text(c, line.text(), x0, p.top() + i * JournalLayout.LINE, INK);
-					}
+		if (page instanceof Laid.Lines p) {
+			for (int i = 0; i < p.lines().size(); i++) {
+				JournalLayout.Line line = p.lines().get(i);
+				if (!line.text().isEmpty()) {
+					text(c, line.text(), x0, p.top() + i * JournalLayout.LINE, INK);
 				}
-				p.pic().ifPresent(pic -> {
-					int size = JournalLayout.foldSize(p.used());
-					pic(c, pic, cx - size / 2, JournalLayout.foldTop(p.used(), size), size);
-				});
 			}
-			case Laid.Spot p -> {
-				int fx = cx - 44;
-				int fy = 36;
-				fill(c, fx, fy, 88, 88, 0xFFE6D9B8);
-				fill(c, fx, fy, 88, 1, RULE);
-				fill(c, fx, fy + 87, 88, 1, RULE);
-				fill(c, fx, fy, 1, 88, RULE);
-				fill(c, fx + 87, fy, 1, 88, RULE);
-				pic(c, p.pic(), fx + 12, fy + 12, 64);
-				p.caption().ifPresent(key -> {
-					int y = fy + 96;
-					for (String line : wrapLines(Component.translatable(key).getString())) {
-						center(c, line, cx, y, MUTED);
-						y += 10;
-					}
-				});
-			}
-			case Laid.Recipe p -> recipe(c, recipes().get(p.recipe()), x0, cx);
+			p.pic().ifPresent(pic -> {
+				int size = JournalLayout.foldSize(p.used());
+				pic(c, pic, cx - size / 2, JournalLayout.foldTop(p.used(), size), size);
+			});
+		} else if (page instanceof Laid.Spot p) {
+			int fx = cx - 44;
+			int fy = 36;
+			fill(c, fx, fy, 88, 88, 0xFFE6D9B8);
+			fill(c, fx, fy, 88, 1, RULE);
+			fill(c, fx, fy + 87, 88, 1, RULE);
+			fill(c, fx, fy, 1, 88, RULE);
+			fill(c, fx + 87, fy, 1, 88, RULE);
+			pic(c, p.pic(), fx + 12, fy + 12, 64);
+			p.caption().ifPresent(key -> {
+				int y = fy + 96;
+				for (String line : wrapLines(Component.translatable(key).getString())) {
+					center(c, line, cx, y, MUTED);
+					y += 10;
+				}
+			});
+		} else {
+			recipe(c, recipes().get(((Laid.Recipe) page).recipe()), x0, cx); // Laid is sealed
 		}
 	}
 

@@ -37,7 +37,7 @@ class TexelFacesTest {
 		// body box at (16, 16), 8x12x4: front face = (20, 20) 8x12
 		List<TexelFaces.Hit> hits = find(piece(EquipmentSlot.CHEST), 23, 25);
 		assertEquals(1, hits.size());
-		TexelFaces.Hit hit = hits.getFirst();
+		TexelFaces.Hit hit = hits.get(0);
 		assertEquals("/body", hit.part());
 		assertEquals(-1.0f, hit.normal().z(), 1e-5f); // the front faces -z in model space
 		for (Vector3f c : hit.corners()) {
@@ -62,7 +62,7 @@ class TexelFacesTest {
 
 	@Test
 	void texelCornersFollowTheSheet() {
-		TexelFaces.Hit hit = find(piece(EquipmentSlot.CHEST), 20, 20).getFirst(); // top-left texel of the body front
+		TexelFaces.Hit hit = find(piece(EquipmentSlot.CHEST), 20, 20).get(0); // top-left texel of the body front
 		Vector3f[] c = hit.corners();
 		// x+1 moves along the face's width, y+1 down it (model y grows downward); 10 px over 8 texels, 14 over 12
 		assertEquals(10.0f / 8 / 16, Math.abs(c[1].x() - c[0].x()), 1e-5f);

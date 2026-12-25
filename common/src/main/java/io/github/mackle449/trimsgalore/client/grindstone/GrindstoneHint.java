@@ -51,7 +51,7 @@ public final class GrindstoneHint {
 			if (shards > 0) {
 				lines.add(shardsLine(shards));
 				lines.add(new Line(Component.translatable("screen.trimsgalore.grindstone.template_destroyed"), RED));
-				if (template.has(TrimsGaloreComponents.DESIGN.get())) {
+				if (TrimsGaloreComponents.DESIGN.has(template)) {
 					lines.add(new Line(Component.translatable("screen.trimsgalore.grindstone.design_lost"), RED));
 				}
 			}
@@ -69,7 +69,7 @@ public final class GrindstoneHint {
 		if (shards > 0) {
 			lines.add(shardsLine(shards));
 		}
-		TrimsGaloreTrim ours = piece.get(TrimsGaloreComponents.TRIM.get());
+		TrimsGaloreTrim ours = TrimsGaloreComponents.TRIM.get(piece);
 		if (ours != null && ours.pattern() instanceof PatternSource.Design) {
 			lines.add(new Line(Component.translatable("screen.trimsgalore.grindstone.design_lost"), RED));
 		}

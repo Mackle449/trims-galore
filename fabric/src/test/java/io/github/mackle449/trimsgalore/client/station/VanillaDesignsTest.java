@@ -21,7 +21,7 @@ import org.junit.jupiter.api.Test;
 
 class VanillaDesignsTest {
 	private static final int[] KEYS = IntStream.range(0, 8).map(DesignShader::argb).toArray();
-	private static final String[] PATTERNS = {"bolt", "coast", "dune", "eye", "flow", "host", "raiser", "rib", "sentry",
+	private static final String[] PATTERNS = {"coast", "dune", "eye", "host", "raiser", "rib", "sentry",
 		"shaper", "silence", "snout", "spire", "tide", "vex", "ward", "wayfinder", "wild"};
 
 	@Test
@@ -67,7 +67,7 @@ class VanillaDesignsTest {
 			TrimDesign design = new TrimDesign(Optional.of(pattern),
 				VanillaDesigns.convert(Cells.WIDTH, Cells.HEIGHT, source1, KEYS, 1),
 				VanillaDesigns.convert(Cells.WIDTH, Cells.HEIGHT, source2, KEYS, 2));
-			assertTrue(design.validate().isSuccess(), pattern);
+			assertTrue(design.validate().result().isPresent(), pattern);
 			for (EquipmentSlot slot : new EquipmentSlot[] {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET}) {
 				int layer = slot == EquipmentSlot.LEGS ? 2 : 1;
 				int[] source = layer == 1 ? source1 : source2;

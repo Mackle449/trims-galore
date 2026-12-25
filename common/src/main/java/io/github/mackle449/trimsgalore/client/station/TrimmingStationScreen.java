@@ -370,7 +370,7 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 	}
 
 	@Override
-	public boolean mouseScrolled(double mx, double my, double scrollX, double scrollY) {
+	public boolean mouseScrolled(double mx, double my, double scrollY) {
 		if (picker.mouseScrolled(mx, my, scrollY)) {
 			return true;
 		}
@@ -382,7 +382,7 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 			popupScroll = Math.max(0, Math.min(popupScroll - (int) Math.signum(scrollY), Math.max(0, rows - POPUP_ROWS)));
 			return true;
 		}
-		return super.mouseScrolled(mx, my, scrollX, scrollY);
+		return super.mouseScrolled(mx, my, scrollY);
 	}
 
 	// ---- test hooks (client GameTests drive the real mouse handlers through these positions) --------------
@@ -419,6 +419,11 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 	public double[] armorButtonCenter() {
 		int[] box = viewer.cornerBox(false);
 		return new double[] {box[0] + box[2] / 2.0, box[1] + box[3] / 2.0};
+	}
+
+	/** Test hook: whether the 3D panel is open. */
+	public boolean viewerOpen() {
+		return viewer.open();
 	}
 
 	/** Test hook: screen position of the center of entry {@code i} of the open picker. */
@@ -568,7 +573,7 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 
 	/** The armor's texture for a design layer (1 = outer armor, 2 = leggings) and a file suffix ({@code _overlay}). */
 	private static ResourceLocation armorSheet(String name, int layer, String suffix) {
-		return ResourceLocation.withDefaultNamespace("textures/models/armor/" + name + "_layer_" + layer + suffix + ".png");
+		return new ResourceLocation("textures/models/armor/" + name + "_layer_" + layer + suffix + ".png");
 	}
 
 	/** Draws region {@code r} of the current armor sheet at screen ({@code x}, {@code y}), {@code scale} px per texel. */
@@ -604,7 +609,7 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 		if (shadedVersion != editor.version()) {
 			shaded1 = DesignShader.shade(editor.layer(1), 1);
 			shaded2 = DesignShader.shade(editor.layer(2), 2);
-			designValid = editor.design().validate().isSuccess();
+			designValid = editor.design().validate().result().isPresent();
 			shadedVersion = editor.version();
 		}
 	}
@@ -695,9 +700,10 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 	/** Loads the design of a written template that has just appeared in the input. */
 	@Override
 	protected void containerTick() {
+		nameBox.tick(); // 1.20.1 blinks the cursor from here
 		ItemStack input = menu.getInput();
 		TrimDesign design = input.is(TrimsGaloreItems.WRITTEN_TRIM_TEMPLATE.get())
-			? input.get(TrimsGaloreComponents.DESIGN.get()) : null;
+			? TrimsGaloreComponents.DESIGN.get(input) : null;
 		if (design == null) {
 			loadedFromInput = null;
 		} else if (!design.equals(loadedFromInput)) {
@@ -904,6 +910,7 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 
 	@Override
 	public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+		renderBackground(g); // 1.20.1's container screens dim the world themselves
 		super.render(g, mouseX, mouseY, partialTick);
 		if (viewer.overlays()) {
 			GuiLayers.above(g); // over the slot items

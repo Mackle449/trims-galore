@@ -1,7 +1,13 @@
 package io.github.mackle449.trimsgalore.client;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.platform.NativeImage;
 import io.github.mackle449.trimsgalore.TrimsGalore;
+import io.github.mackle449.trimsgalore.station.TrimmingStationMenu;
+import io.github.mackle449.trimsgalore.journal.Journal;
+import io.github.mackle449.trimsgalore.config.TrimsGaloreConfig;
+import io.github.mackle449.trimsgalore.client.station.TrimmingStationScreen;
+import io.github.mackle449.trimsgalore.client.journal.JournalScreen;
 import io.github.mackle449.trimsgalore.client.config.ConfigScreen;
 import io.github.mackle449.trimsgalore.client.tuner.DustTunerScreen;
 import io.github.mackle449.trimsgalore.item.TrimsGaloreItems;
@@ -58,7 +64,8 @@ import org.lwjgl.glfw.GLFW;
  * {@code hand_dust}), {@code frames}, {@code dropped} and the mortars ({@code mortar}, {@code mortar_grind}; the
  * latter's particles are random). Then the Dust Tuner and config screens ({@code tuner*.png}, {@code config.png}, and
  * {@code small_*} in the smallest window). The same on every loader and version, so their shots compare pixel by pixel.
- * The station's and journal's shots come back with their slice.
+ * Last, the station ({@code station*.png}), the journal ({@code journal_*.png}, one {@code journal_pNN} per
+ * spread) and {@code grindstone*.png}.
  */
 public final class DevSceneCapture {
 	private static final String WORLD = "a3b-scene";
@@ -187,6 +194,312 @@ public final class DevSceneCapture {
 		tunerShots("", false);
 		window(640, 480);
 		tunerShots("small_", true);
+		bookShots();
+	}
+
+	// ---- station, journal, grindstone hint ----------------------------------------------------------------------
+
+	private static final int LEFT = InputConstants.MOUSE_BUTTON_LEFT, RIGHT = InputConstants.MOUSE_BUTTON_RIGHT;
+	/** More than the journal has spreads; each one is shot, so wrapping compares page by page. */
+	private static final int MAX_SPREADS = 60;
+	/** The user's clipboard, put back after the share code round trip. */
+	private String clipboard = "";
+
+	private void bookShots() {
+		window(1280, 720);
+		steps.add(new Step(5, mc -> {
+			GuiMemory.clear();
+			command(mc, "gamemode creative");
+			pose(mc, DevSceneCommand.STATION.getX() + 0.5, 0, DevSceneCommand.STATION.getZ() + 2.5, 30);
+			command(mc, "clear @s");
+			String[] items = {"trimsgalore:blank_trim_template", "minecraft:iron_chestplate", "minecraft:redstone 37", MIXED_DUST,
+				"trimsgalore:trimming_journal"};
+			for (int i = 0; i < items.length; i++) {
+				command(mc, "item replace entity @s hotbar." + i + " with " + items[i]);
+			}
+			command(mc, "gamemode survival");
+		}));
+		stationShots();
+		journalShots();
+		grindstoneShots();
+	}
+
+	/** Empty, a pattern loaded and drawn on, the 3D view and its picker, the smallest window, drawn trims off; then Write. */
+	private void stationShots() {
+		steps.add(new Step(20, mc -> use(mc, DevSceneCommand.STATION)));
+		steps.add(new Step(SETTLE, mc -> shot(mc, "station.png")));
+		steps.add(new Step(5, mc -> quickMove(mc, TrimsGaloreItems.BLANK_TRIM_TEMPLATE.get())));
+		steps.add(new Step(10, DevSceneCapture::loadButton));
+		steps.add(new Step(SETTLE, mc -> shot(mc, "station_load.png")));
+		steps.add(new Step(5, mc -> click(mc, stationLeft(mc) + 40, stationTop(mc) + 76, LEFT))); // the first pattern
+		steps.add(new Step(5, mc -> click(mc, stationLeft(mc) + 76, stationTop(mc) + 27, LEFT))); // the chest tab
+		steps.add(new Step(5, DevSceneCapture::draw));
+		steps.add(new Step(SETTLE, mc -> shot(mc, "station_drawn.png")));
+		steps.add(new Step(5, mc -> {
+			stationToggle(mc);
+			cursor = station(mc).netCellCenter(1, 23, 24); // the outline on the model
+		}));
+		steps.add(new Step(SETTLE, mc -> shot(mc, "station_3d.png")));
+		// The material picker over the panel and the slot items, with an entry's tooltip over it.
+		steps.add(new Step(5, mc -> {
+			cursor = OFF_SCREEN;
+			int width = mc.getWindow().getGuiScaledWidth();
+			int[] box = ViewerLayout.cornerBox(ViewerLayout.panelWidth(width, 304), true);
+			click(mc, ViewerLayout.panelX(width, stationLeft(mc), 304) + box[0] + 9, stationTop(mc) + box[1] + 9, LEFT);
+		}));
+		steps.add(new Step(5, mc -> cursor = station(mc).pickerCellCenter(1)));
+		steps.add(new Step(20, mc -> shot(mc, "station_picker.png")));
+		steps.add(new Step(5, mc -> {
+			cursor = OFF_SCREEN;
+			mc.screen.keyPressed(GLFW.GLFW_KEY_ESCAPE, 0, 0);
+		}));
+		stationSlotUnderMouse();
+		steps.add(new Step(10, mc -> cursor = stationSlot(mc, Items.REDSTONE)));
+		steps.add(new Step(10, mc -> shot(mc, "station_3d_hover.png")));
+		steps.add(new Step(5, mc -> cursor = OFF_SCREEN));
+		window(640, 480);
+		stationSlotUnderMouse();
+		steps.add(new Step(SETTLE, mc -> shot(mc, "small_station_3d.png")));
+		steps.add(new Step(5, DevSceneCapture::stationToggle));
+		stationSlotUnderMouse();
+		steps.add(new Step(SETTLE, mc -> shot(mc, "small_station.png")));
+		steps.add(new Step(5, DevSceneCapture::loadButton));
+		steps.add(new Step(SETTLE, mc -> shot(mc, "small_station_load.png")));
+		steps.add(new Step(5, DevSceneCapture::loadButton));
+		window(1280, 720);
+		steps.add(new Step(5, mc -> TrimsGaloreConfig.setSynced(false, true, true, true, false)));
+		steps.add(new Step(SETTLE, mc -> shot(mc, "station_off.png")));
+		steps.add(new Step(5, mc -> TrimsGaloreConfig.setSynced(false, true, true, true, true)));
+		steps.add(new Step(5, mc -> click(mc, stationLeft(mc) + 256, stationTop(mc) + 125, LEFT))); // Write
+		steps.add(new Step(20, mc -> mc.gameMode.handleInventoryMouseClick(station(mc).getMenu().containerId,
+			TrimmingStationMenu.OUTPUT_SLOT, 40, ClickType.SWAP, mc.player)));
+		steps.add(new Step(20, mc -> {
+			check(mc, mc.player.getOffhandItem().is(TrimsGaloreItems.WRITTEN_TRIM_TEMPLATE.get()), "the station wrote no template");
+			mc.player.closeContainer();
+		}));
+	}
+
+	/** Opened by the item; the template and two dusts saved through its button, every spread, a saved dust's share code. */
+	private void journalShots() {
+		String dust = "item replace entity @s weapon.offhand with trimsgalore:trimming_dust{\"trimsgalore:dust\":[{material:\"minecraft:";
+		steps.add(new Step(5, mc -> mc.player.getInventory().selected = 4));
+		steps.add(new Step(5, mc -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND)));
+		steps.add(new Step(20, mc -> journal(mc).pressSave()));
+		steps.add(new Step(10, mc -> command(mc, dust + "gold\",weight:420},{material:\"minecraft:diamond\",weight:420}]}")));
+		steps.add(new Step(10, mc -> journal(mc).pressSave()));
+		steps.add(new Step(10, mc -> command(mc,
+			dust + "amethyst\",weight:840}],\"trimsgalore:style\":\"trimsgalore:pulsing\"}")));
+		steps.add(new Step(10, mc -> journal(mc).pressSave()));
+		steps.add(new Step(20, mc -> {
+			check(mc, Journal.data(mc.player).size() == 2 && Journal.data(mc.player).designs().size() == 1, "the journal saved "
+				+ Journal.data(mc.player).size() + " dusts and " + Journal.data(mc.player).designs().size() + " designs");
+			journal(mc).goHome();
+		}));
+		steps.add(new Step(SETTLE, mc -> shot(mc, "journal_contents.png")));
+		for (int i = 1; i < MAX_SPREADS; i++) {
+			int spread = i;
+			steps.add(new Step(1, mc -> {
+				if (spread < journal(mc).spreads()) {
+					journal(mc).goSpread(spread);
+				}
+			}));
+			steps.add(new Step(5, mc -> {
+				if (spread < journal(mc).spreads()) {
+					TrimsGalore.LOGGER.info("Scene capture: journal spread {} is {}", spread, journal(mc).view());
+					shot(mc, String.format(Locale.ROOT, "journal_p%02d.png", spread));
+				}
+			}));
+		}
+		steps.add(new Step(5, mc -> journal(mc).goDusts()));
+		steps.add(new Step(SETTLE, mc -> shot(mc, "journal_dusts.png")));
+		steps.add(new Step(5, mc -> journal(mc).openEntry(1)));
+		steps.add(new Step(10, mc -> {
+			clipboard = mc.keyboardHandler.getClipboard();
+			page(mc, 200, 134); // Copy code
+		}));
+		steps.add(new Step(10, mc -> shot(mc, "journal_entry.png")));
+		// Rename, delete and paste the copied code back.
+		steps.add(new Step(5, mc -> {
+			page(mc, 176, 28);
+			mc.screen.charTyped('!', 0);
+			mc.screen.keyPressed(GLFW.GLFW_KEY_ENTER, 0, 0);
+		}));
+		steps.add(new Step(20, mc -> {
+			check(mc, Journal.data(mc.player).entries().get(1).name().endsWith("!"), "rename did nothing");
+			page(mc, 176, 42); // Delete
+		}));
+		steps.add(new Step(20, mc -> {
+			check(mc, Journal.data(mc.player).size() == 1, "delete did nothing");
+			journal(mc).goDusts();
+			journal(mc).pressPaste();
+		}));
+		steps.add(new Step(20, mc -> {
+			check(mc, Journal.data(mc.player).size() == 2, "paste saved nothing");
+			shot(mc, "journal_pasted.png");
+			if (!clipboard.isEmpty()) {
+				mc.keyboardHandler.setClipboard(clipboard);
+			}
+		}));
+		steps.add(new Step(5, mc -> journal(mc).goDesigns()));
+		steps.add(new Step(SETTLE, mc -> shot(mc, "journal_designs.png")));
+		steps.add(new Step(5, mc -> journal(mc).openDesign(0)));
+		steps.add(new Step(SETTLE, mc -> shot(mc, "journal_design.png")));
+		window(640, 480);
+		steps.add(new Step(5, mc -> journal(mc).goHome()));
+		steps.add(new Step(SETTLE, mc -> shot(mc, "small_journal.png")));
+		window(1280, 720);
+		// GUI scale 1 gives the book its scale 2.
+		steps.add(new Step(5, mc -> {
+			mc.options.guiScale().set(1);
+			mc.resizeDisplay();
+			journal(mc).goHome();
+		}));
+		steps.add(new Step(SETTLE, mc -> shot(mc, "journal_large.png")));
+		steps.add(new Step(5, mc -> {
+			mc.options.guiScale().set(2);
+			mc.resizeDisplay();
+			mc.setScreen(null);
+			mc.player.getInventory().selected = 8;
+			command(mc, "item replace entity @s weapon.offhand with trimsgalore:trimming_journal");
+		}));
+		steps.add(new Step(20, mc -> {
+			mc.gameMode.useItem(mc.player, InteractionHand.OFF_HAND);
+			check(mc, mc.screen instanceof JournalScreen, "the journal in the off hand did not open");
+			mc.setScreen(null);
+		}));
+	}
+
+	/** A trimmed chestplate, then a written template, in a grindstone, for the hint. */
+	private void grindstoneShots() {
+		BlockPos at = DevSceneCommand.STATION.offset(4, 0, 0);
+		steps.add(new Step(5, mc -> {
+			BlockPos pos = origin.offset(at);
+			command(mc, "setblock " + pos.getX() + " " + pos.getY() + " " + pos.getZ() + " minecraft:grindstone[face=floor]");
+			command(mc, "clear @s minecraft:iron_chestplate");
+			command(mc, "item replace entity @s hotbar.5 with minecraft:iron_chestplate{Trim:{pattern:\"minecraft:coast\",material:\"minecraft:gold\"}}");
+			// The station wrote a design template: back into the off hand for the second shot.
+			command(mc, "item replace entity @s weapon.offhand with trimsgalore:written_trim_template{\"trimsgalore:design\":"
+				+ "{name:\"Pin\",cells:\"eNpjYBgFo2AwAEEgGA2FUTAKRsEooBcAAHsBAEU=\"}}");
+			pose(mc, at.getX() + 0.5, 0, at.getZ() + 2.5, 30);
+		}));
+		steps.add(new Step(20, mc -> use(mc, at)));
+		steps.add(new Step(20, mc -> quickMove(mc, Items.IRON_CHESTPLATE)));
+		steps.add(new Step(SETTLE, mc -> shot(mc, "grindstone.png")));
+		steps.add(new Step(5, mc -> quickMove(mc, Items.IRON_CHESTPLATE)));
+		steps.add(new Step(10, mc -> mc.gameMode.handleInventoryMouseClick(mc.player.containerMenu.containerId, 0, 40,
+			ClickType.SWAP, mc.player)));
+		steps.add(new Step(SETTLE, mc -> shot(mc, "grindstone_template.png")));
+		steps.add(new Step(5, mc -> mc.player.closeContainer()));
+	}
+
+	private static TrimmingStationScreen station(Minecraft mc) {
+		return (TrimmingStationScreen) mc.screen;
+	}
+
+	private static JournalScreen journal(Minecraft mc) {
+		return (JournalScreen) mc.screen;
+	}
+
+	/** The station GUI's corner, which moves when its 3D panel opens. */
+	private static int stationLeft(Minecraft mc) {
+		return station(mc).netRect()[0] - 8;
+	}
+
+	private static int stationTop(Minecraft mc) {
+		return station(mc).netRect()[1] - 38;
+	}
+
+	private static void loadButton(Minecraft mc) {
+		click(mc, stationLeft(mc) + 256, stationTop(mc) + 27, LEFT);
+	}
+
+	/** The station's 3D toggle; with the panel over the GUI, the panel's own Close button. */
+	private static void stationToggle(Minecraft mc) {
+		int width = mc.getWindow().getGuiScaledWidth();
+		int left = stationLeft(mc);
+		int panelX = ViewerLayout.panelX(width, left, 304);
+		boolean open = station(mc).viewerOpen();
+		if (open && ViewerLayout.overlays(panelX, left, 304)) {
+			int[] row = ViewerLayout.buttonRow(ViewerLayout.panelWidth(width, 304), true);
+			click(mc, panelX + row[4] + 2, stationTop(mc) + ViewerLayout.RESET_Y + 6, LEFT);
+		} else {
+			click(mc, left + ViewerLayout.toggleX(304) + 10, stationTop(mc) + ViewerLayout.TOGGLE_Y + 6, LEFT);
+		}
+	}
+
+	/** A pencil stroke, an erased one and a pinned one on the chest's front, through the screen's mouse handlers. */
+	private static void draw(Minecraft mc) {
+		TrimmingStationScreen screen = station(mc);
+		stroke(screen, LEFT, screen.netCellCenter(1, 20, 20), screen.netCellCenter(1, 27, 27));
+		stroke(screen, RIGHT, screen.netCellCenter(1, 20, 27), screen.netCellCenter(1, 27, 20));
+		double[] swatch = screen.swatchCenter(7);
+		click(mc, swatch[0], swatch[1], LEFT);
+		stroke(screen, LEFT, screen.netCellCenter(1, 20, 30), screen.netCellCenter(1, 27, 30));
+	}
+
+	private static void stroke(TrimmingStationScreen screen, int button, double[] from, double[] to) {
+		screen.mouseClicked(from[0], from[1], button);
+		screen.mouseDragged(to[0], to[1], button, to[0] - from[0], to[1] - from[1]);
+		screen.mouseReleased(to[0], to[1], button);
+	}
+
+	private static double[] stationSlot(Minecraft mc, Item item) {
+		for (Slot slot : station(mc).getMenu().slots) {
+			if (slot.getItem().is(item)) {
+				return new double[] {stationLeft(mc) + slot.x + 8, stationTop(mc) + slot.y + 8};
+			}
+		}
+		throw new IllegalStateException("Scene capture: no " + item + " in the station's slots");
+	}
+
+	/** Picks the chestplate up by clicking where its slot should be drawn, then puts it back. */
+	private void stationSlotUnderMouse() {
+		steps.add(new Step(10, mc -> {
+			double[] at = stationSlot(mc, Items.IRON_CHESTPLATE);
+			click(mc, at[0], at[1], LEFT);
+			check(mc, station(mc).getMenu().getCarried().is(Items.IRON_CHESTPLATE),
+				"station slot not under the mouse, GUI width " + mc.getWindow().getGuiScaledWidth());
+			cursor = at;
+		}));
+		// Over 250 ms later, so it is no double click.
+		steps.add(new Step(10, mc -> {
+			click(mc, cursor[0], cursor[1], LEFT);
+			cursor = OFF_SCREEN;
+			check(mc, station(mc).getMenu().getCarried().isEmpty(), "could not put the chestplate back");
+		}));
+	}
+
+	/** Clicks the journal at ({@code x}, {@code y}) in book units. */
+	private static void page(Minecraft mc, int x, int y) {
+		double[] at = journal(mc).screenPos(x, y);
+		click(mc, at[0], at[1], LEFT);
+	}
+
+	private static void click(Minecraft mc, double x, double y, int button) {
+		mc.screen.mouseClicked(x, y, button);
+		mc.screen.mouseReleased(x, y, button);
+	}
+
+	private static void command(Minecraft mc, String command) {
+		mc.player.connection.sendCommand(command);
+	}
+
+	/** Shift-clicks the first {@code item} of the open menu. */
+	private static void quickMove(Minecraft mc, Item item) {
+		var menu = mc.player.containerMenu;
+		for (Slot slot : menu.slots) {
+			if (slot.getItem().is(item)) {
+				mc.gameMode.handleInventoryMouseClick(menu.containerId, slot.index, 0, ClickType.QUICK_MOVE, mc.player);
+				return;
+			}
+		}
+		throw new IllegalStateException("Scene capture: no " + item + " to move");
+	}
+
+	private void check(Minecraft mc, boolean ok, String why) {
+		if (!ok) {
+			fail(mc, why);
+		}
 	}
 
 	private void window(int width, int height) {
@@ -274,10 +587,6 @@ public final class DevSceneCapture {
 			}
 		}
 		throw new IllegalStateException("Scene capture: no " + item + " in the tuner's slots");
-	}
-
-	private static void quickMove(Minecraft mc, Item item) {
-		mc.gameMode.handleInventoryMouseClick(tuner(mc).getMenu().containerId, slotOf(mc, item).index, 0, ClickType.QUICK_MOVE, mc.player);
 	}
 
 	/** The tuner's 314 x 240 GUI's top left, as {@link ViewerLayout} places it. */

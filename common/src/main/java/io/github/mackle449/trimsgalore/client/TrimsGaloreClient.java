@@ -1,7 +1,10 @@
 package io.github.mackle449.trimsgalore.client;
 
 import io.github.mackle449.trimsgalore.TrimsGalore;
+import io.github.mackle449.trimsgalore.client.grindstone.GrindstoneHint;
+import io.github.mackle449.trimsgalore.client.journal.JournalScreen;
 import io.github.mackle449.trimsgalore.client.mortar.MortarRenderer;
+import io.github.mackle449.trimsgalore.client.station.TrimmingStationScreen;
 import io.github.mackle449.trimsgalore.client.tuner.TunerClient;
 import io.github.mackle449.trimsgalore.client.render.CustomTrimTextures;
 import io.github.mackle449.trimsgalore.client.render.ItemTrimLayers;
@@ -10,12 +13,14 @@ import io.github.mackle449.trimsgalore.config.ConfigSyncPayload;
 import io.github.mackle449.trimsgalore.config.TrimsGaloreConfig;
 import io.github.mackle449.trimsgalore.grindstone.ShardRules;
 import io.github.mackle449.trimsgalore.grindstone.ShardRulesPayload;
+import io.github.mackle449.trimsgalore.item.TrimmingJournalItem;
 import io.github.mackle449.trimsgalore.knowledge.KnowledgeLevels;
 import io.github.mackle449.trimsgalore.knowledge.KnowledgeLevelsPayload;
 import io.github.mackle449.trimsgalore.mortar.Mortars;
 import io.github.mackle449.trimsgalore.platform.ClientServices;
 import io.github.mackle449.trimsgalore.platform.PlayerDataPayload;
 import io.github.mackle449.trimsgalore.platform.SyncedPlayerData;
+import io.github.mackle449.trimsgalore.station.TrimmingStations;
 import io.github.mackle449.trimsgalore.trim.RegistryView;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientPacketListener;
@@ -49,6 +54,10 @@ public final class TrimsGaloreClient {
 			payload -> TrimsGaloreConfig.setSynced(payload.useObsidian(), payload.requireKnowledge(),
 				payload.allowGlow(), payload.grindstoneStripsTrims(), payload.allowDrawnTrims()));
 		TunerClient.register();
+		ClientServices.RENDER.registerMenuScreen(TrimmingStations.MENU, TrimmingStationScreen::new);
+		GrindstoneHint.register();
+		// The journal is only a view of player data: using the item opens the screen, no menu. Levels come from the server.
+		TrimmingJournalItem.clientOpener = JournalScreen::open;
 		ClientServices.NETWORK.registerReceiver(PlayerDataPayload.TYPE, SyncedPlayerData::accept);
 		// Fabric may call this on the network thread.
 		ClientServices.EVENTS.onDisconnect(client -> client.execute(() -> {
