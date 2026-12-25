@@ -8,11 +8,12 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 
 /**
- * The only door to Iris, without depending on it: its public v0 API ({@code IrisApi.getInstance()}) is looked up by
- * reflection once. Everything answers "no Iris" when Iris is absent or the API can't be reached.
+ * The only door to Iris (on Forge: Oculus, its fork, with the same classes), without depending on it: its public v0 API
+ * ({@code IrisApi.getInstance()}) is looked up by reflection once. Everything answers "no Iris" when it is absent or the
+ * API can't be reached.
  *
  * <p>Who asks: the lit parts of worn trims add an emissive pass ({@link ShaderGlow}); Voided routes its world draws ({@code VoidedRoute}).
- * 1.21.1's Iris has no {@code assignPipeline}: it swaps vanilla's shader getters for the pack's programs by itself.
+ * 1.20.1's Iris and Oculus have no {@code assignPipeline}: they swap vanilla's shader getters for the pack's programs.
  *
  * <p>{@link #shaderPackInUse} is cached for {@link #RECHECK_NANOS} (about a frame): renderers ask per piece and per
  * item every frame, and a reflective call each time added up with several Voided wearers in view. A pack change reloads
@@ -39,12 +40,17 @@ public final class IrisCompat {
 	private IrisCompat() {
 	}
 
+	/** Oculus says it provides {@code iris}, which Forge 1.20.1 ignores: ask for both. */
+	private static boolean loaded() {
+		return Services.PLATFORM.isModLoaded("iris") || Services.PLATFORM.isModLoaded("oculus");
+	}
+
 	private static void resolve() {
 		if (resolved) {
 			return;
 		}
 		resolved = true;
-		if (Services.PLATFORM.isModLoaded("iris")) {
+		if (loaded()) {
 			try {
 				type = Class.forName("net.irisshaders.iris.api.v0.IrisApi");
 				api = type.getMethod("getInstance").invoke(null);
@@ -60,7 +66,7 @@ public final class IrisCompat {
 	/** Iris is loaded but can't be asked: what needs to know whether a pack draws falls back to the plain trim. */
 	public static boolean unreachable() {
 		resolve();
-		return inUse == null && Services.PLATFORM.isModLoaded("iris");
+		return inUse == null && loaded();
 	}
 
 	public static State state() {
@@ -105,7 +111,7 @@ public final class IrisCompat {
 	}
 
 	private static RenderType mark(RenderType type, String order) {
-		if (Services.PLATFORM.isModLoaded("iris")) {
+		if (loaded()) {
 			try {
 				Class<?> holder = Class.forName("net.irisshaders.batchedentityrendering.impl.BlendingStateHolder");
 				Class<?> kind = Class.forName("net.irisshaders.batchedentityrendering.impl.TransparencyType");
@@ -127,7 +133,7 @@ public final class IrisCompat {
 	public static Runnable inOrder(MultiBufferSource buffers, RenderType base) {
 		if (!groupsResolved) {
 			groupsResolved = true;
-			if (Services.PLATFORM.isModLoaded("iris")) {
+			if (loaded()) {
 				groups = Groups.find("net.irisshaders.batchedentityrendering.impl.Groupable");
 			}
 		}
@@ -206,23 +212,26 @@ public final class IrisCompat {
 		}
 	}
 
+	private static Object renderingState;
+	private static Method getItemId;
 	private static Method setItemId;
-	private static Method restoreItemId;
 	private static boolean itemIdResolved;
 
 	/**
-	 * Iris tells a pack what it draws by item id, and gives a worn trim its own inside vanilla's {@code renderTrim}, which
-	 * we replace: our trim would keep the armor's id and be shaded as it (glossy diamond). Gives what is drawn next the
-	 * unmapped-trim id our trims get on 26.3; run the result when done. Does nothing without Iris.
+	 * Iris tells a pack what it draws by item id: around each armor piece the armor's, and inside vanilla's
+	 * {@code renderTrim}, which we replace, the trim's own. Ours would keep the armor's id and be shaded as it (glossy
+	 * diamond). Gives what is drawn next the unmapped-trim id our trims get on 26.3; run the result when done. Does
+	 * nothing without Iris.
 	 */
 	public static Runnable asTrim() {
 		if (!itemIdResolved) {
 			itemIdResolved = true;
-			if (Services.PLATFORM.isModLoaded("iris")) {
+			if (loaded()) {
 				try {
-					Class<?> state = Class.forName("net.irisshaders.iris.helpers.EntityState");
-					restoreItemId = state.getMethod("restoreItemId");
-					setItemId = state.getMethod("interposeItemId", int.class);
+					Class<?> state = Class.forName("net.irisshaders.iris.uniforms.CapturedRenderingState");
+					renderingState = state.getField("INSTANCE").get(null);
+					getItemId = state.getMethod("getCurrentRenderedItem");
+					setItemId = state.getMethod("setCurrentRenderedItem", int.class);
 				} catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
 					itemIdFailed(e);
 				}
@@ -231,15 +240,17 @@ public final class IrisCompat {
 		if (setItemId == null) {
 			return NOTHING;
 		}
+		Object before;
 		try {
-			setItemId.invoke(null, -1);
+			before = getItemId.invoke(renderingState);
+			setItemId.invoke(renderingState, -1);
 		} catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
 			itemIdFailed(e);
 			return NOTHING;
 		}
 		return () -> {
 			try {
-				restoreItemId.invoke(null);
+				setItemId.invoke(renderingState, before);
 			} catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
 				itemIdFailed(e);
 			}

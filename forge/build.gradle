@@ -95,6 +95,44 @@ tasks.matching { it.name == 'runGameTestServer' }.configureEach {
 	mustRunAfter ':fabric:runGameTest'
 }
 
+// Dev only (-Pshaders): the dev client also loads the loader's Sodium and Iris builds (never in the jar) and gets
+// Complementary Reimagined in forge/run/shaderpacks/ (gitignored; the pack is never committed). DevSceneCapture
+// installs and enables it.
+def shaders = providers.gradleProperty("shaders").present
+def shaderpack = file("run/shaderpacks/ComplementaryReimagined_r5.10.zip")
+
+tasks.register("downloadShaderpack") {
+	description = "Downloads Complementary Reimagined into forge/run/shaderpacks/."
+	def target = shaderpack
+	def source = "https://cdn.modrinth.com/data/HVnmMxH1/versions/RKfUB9VC/ComplementaryReimagined_r5.10.zip"
+	def sha1 = "ce5f303920c12f858c6b4c27a521fe7a1ba70aea"
+	outputs.file(target)
+	doLast {
+		byte[] bytes = new URI(source).toURL().bytes
+		def got = java.security.MessageDigest.getInstance("SHA-1").digest(bytes).encodeHex().toString()
+		if (got != sha1) {
+			throw new GradleException("Shader pack checksum mismatch: " + got)
+		}
+		target.parentFile.mkdirs()
+		target.bytes = bytes
+	}
+}
+
+if (shaders) {
+	tasks.matching { it.name == "runClient" }.configureEach {
+		dependsOn "downloadShaderpack"
+	}
+	legacyForge.runs.matching { it.name == 'client' }.configureEach {
+		systemProperty 'trimsgalore.shaderpack', shaderpack.absolutePath
+	}
+	dependencies {
+		modRuntimeOnly "maven.modrinth:embeddium:UTbfe5d1" // 0.3.31+mc1.20.1
+		modRuntimeOnly "maven.modrinth:oculus:iQ1SwGc3" // 1.20.1-1.8.0
+		// Oculus's one nested jar: Forge's dev run doesn't unpack it from a classpath mod.
+		additionalRuntimeClasspath "org.anarres:jcpp:1.4.14"
+	}
+}
+
 repositories {
 	exclusiveContent {
 		forRepository {
@@ -104,6 +142,15 @@ repositories {
 			}
 		}
 		filter { includeGroup 'org.spongepowered' }
+	}
+	exclusiveContent {
+		forRepository {
+			maven {
+				name = 'Modrinth'
+				url = 'https://api.modrinth.com/maven'
+			}
+		}
+		filter { includeGroup 'maven.modrinth' }
 	}
 }
 

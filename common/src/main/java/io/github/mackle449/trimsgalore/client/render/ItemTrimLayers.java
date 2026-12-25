@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import io.github.mackle449.trimsgalore.client.config.TrimsGaloreClientConfig;
 import io.github.mackle449.trimsgalore.client.mortar.FloorCrop;
+import io.github.mackle449.trimsgalore.client.render.echoing.EchoingTrims;
 import io.github.mackle449.trimsgalore.client.render.slime.SlimeTrims;
 import io.github.mackle449.trimsgalore.item.TrimsGaloreItems;
 import io.github.mackle449.trimsgalore.trim.PaletteSource;
@@ -46,8 +47,7 @@ import net.minecraft.world.item.Items;
  * The item-icon path, both loaders: decides whether a stack needs our layer and draws it from the item renderer mixin.
  * A trimmed armor item gets our trim layer over its base model; the dust draws our recolored redstone instead of its
  * own. A style's overlay (twinkling sparkles, Echoing specks) is a second layer over either, and glow floors the light.
- * Voided draws its own mesh instead of the layer. Not ported to 1.20.1 yet: overlays, Echoing and Voided
- * ({@link LaterLooks}). Render thread only.
+ * Voided draws its own mesh instead of the layer. Not ported to 1.20.1 yet: Voided ({@link LaterLooks}). Render thread only.
  */
 public final class ItemTrimLayers {
 	private static final ResourceLocation TRIM_TYPE = new ResourceLocation("trim_type");
@@ -291,7 +291,8 @@ public final class ItemTrimLayers {
 	 */
 	private static CustomTrimTextureCache.TextureKey key(ResourceLocation base, Optional<Holder<TrimStyle>> style,
 		Optional<StyleParams> params, TrimPalette palette, CustomTrimTextureCache.Kind kind) {
-		return LaterLooks.itemEchoKey(base, style, params, palette, false)
+		return EchoingTrims.key(base, style, params, Optional.of(palette), false)
+			.<CustomTrimTextureCache.TextureKey>map(k -> k)
 			.or(() -> SlimeTrims.key(base, style, params, Optional.of(palette), kind).map(k -> k))
 			.or(() -> LavaTrims.animated(style, params)
 				.flatMap(effect -> LavaTrims.key(base, palette, LavaTrims.range(effect), effect))
@@ -302,9 +303,9 @@ public final class ItemTrimLayers {
 	/** Echoing's full-bright speck frame (full color), else the style's mask frame (twinkling), tinted; else none. */
 	private static Optional<Overlay> overlay(ResourceLocation base, Optional<Holder<TrimStyle>> style,
 		Optional<StyleParams> params, TrimPalette palette) {
-		return LaterLooks.itemEchoKey(base, style, params, palette, true)
+		return EchoingTrims.key(base, style, params, Optional.of(palette), true)
 			.map(echo -> new Overlay(base, echo, 0xFFFFFFFF, true))
-			.or(() -> LaterLooks.itemOverlayMask(style, params, palette).map(mask -> new Overlay(base,
+			.or(() -> StyleRenderer.overlay(style, params, Optional.of(palette)).map(mask -> new Overlay(base,
 				new CustomTrimTextureCache.OverlayKey(base, mask, TrimOverlays.frameNow(mask)),
 				TrimOverlays.color(mask, style, params, palette), mask.fullBright())));
 	}

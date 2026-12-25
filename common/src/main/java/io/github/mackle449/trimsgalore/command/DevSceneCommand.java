@@ -68,7 +68,8 @@ import net.minecraft.world.phys.AABB;
  *
  * <p>{@code dev_scene worn <page> [bare]} replaces the stands with one page of worn-trim cases ({@link #WORN_PAGES}); bare
  * leaves our trims off, so a pair of shots shows which pixels the trim covers. {@code dev_scene items} fills the inventory
- * with {@link #icons} and lays out frames, dropped items and three mortars. Offsets below are from the origin;
+ * with {@link #icons} and lays out frames, dropped items and three mortars. {@code dev_scene lit_items} puts the looks of
+ * the {@code lit} page on the hotbar and in frames. Offsets below are from the origin;
  * {@code DevSceneCapture} poses its camera on them.
  */
 public final class DevSceneCommand {
@@ -87,6 +88,9 @@ public final class DevSceneCommand {
 	/** {@code items}' dropped items: one every block from this x, at {@link #STANDS_Z}. */
 	public static final int DROPPED_X = 8;
 
+	/** The {@code lit} page's Echoing wearer's entity id: its passive echoes follow the id, so shots need a fixed one. */
+	public static final int ECHO_WEARER_ID = 1_000_001;
+
 	private record Look(String style, ResourceKey<TrimMaterial> material) {
 	}
 
@@ -104,7 +108,8 @@ public final class DevSceneCommand {
 	private static final Item[] DIAMOND = {Items.DIAMOND_HELMET, Items.DIAMOND_CHESTPLATE, Items.DIAMOND_LEGGINGS, Items.DIAMOND_BOOTS};
 
 	/** The pages of {@code dev_scene worn}, each with its number of wearers, 2 blocks apart along x from 0. */
-	public static final List<String> WORN_PAGES = List.of("styles", "gold", "redstone", "lapis", "amethyst", "extras", "drawn");
+	public static final List<String> WORN_PAGES = List.of("styles", "gold", "redstone", "lapis", "amethyst", "extras", "drawn",
+		"lit");
 
 	public static int wornCount(String page) {
 		return switch (page) {
@@ -122,6 +127,7 @@ public final class DevSceneCommand {
 		return Commands.literal("dev_scene").requires(source -> source.hasPermission(Commands.LEVEL_GAMEMASTERS)).executes(c -> build(c.getSource(), false))
 			.then(Commands.literal("shaders").executes(c -> build(c.getSource(), true)))
 			.then(Commands.literal("items").executes(c -> items(c.getSource())))
+			.then(Commands.literal("lit_items").executes(c -> litItems(c.getSource())))
 			.then(Commands.literal("worn").then(Commands.argument("page", StringArgumentType.word())
 				.executes(c -> worn(c.getSource(), StringArgumentType.getString(c, "page"), false))
 				.then(Commands.literal("bare").executes(c -> worn(c.getSource(), StringArgumentType.getString(c, "page"), true)))));
@@ -327,6 +333,9 @@ public final class DevSceneCommand {
 			} else {
 				wearer.setNoGravity(true);
 			}
+			if (page.equals("lit") && i == 1) {
+				wearer.setId(ECHO_WEARER_ID);
+			}
 			// A new living entity faces a random few degrees off south: every run must show the same pose.
 			wearer.moveTo(x, origin.getY(), z, 0, 0);
 			wearer.setYBodyRot(0);
@@ -375,6 +384,11 @@ public final class DevSceneCommand {
 				outfits.add(outfit(DIAMOND, bare ? null : drawn));
 				outfits.add(outfit(iron, bare ? null : drawn));
 			}
+			case "lit" -> {
+				for (TrimsGaloreTrim trim : lit(level, silence)) {
+					outfits.add(outfit(DIAMOND, bare ? null : trim));
+				}
+			}
 			default -> {
 				ResourceKey<TrimMaterial> material = Map.of("gold", TrimMaterials.GOLD, "redstone", TrimMaterials.REDSTONE,
 					"lapis", TrimMaterials.LAPIS, "amethyst", TrimMaterials.AMETHYST).get(page);
@@ -387,6 +401,55 @@ public final class DevSceneCommand {
 			}
 		}
 		return outfits;
+	}
+
+	/**
+	 * Twinkling, Echoing, two glowing plain trims, then Magmatic and Gateway: with the first four, every look that takes
+	 * the shader-pack glow pass.
+	 */
+	private static List<TrimsGaloreTrim> lit(ServerLevel level, Holder<TrimPattern> pattern) {
+		List<TrimsGaloreTrim> trims = new ArrayList<>();
+		trims.add(styled(level, pattern, new Look("twinkling", TrimMaterials.LAPIS)));
+		trims.add(styled(level, pattern, new Look("echoing", TrimMaterials.AMETHYST)));
+		for (ResourceKey<TrimMaterial> material : List.of(TrimMaterials.GOLD, TrimMaterials.REDSTONE)) {
+			trims.add(new TrimsGaloreTrim(new PatternSource.Vanilla(pattern),
+				new PaletteSource.Blend(DustComposition.of(material)), Optional.empty(), true));
+		}
+		trims.add(styled(level, pattern, new Look("magmatic", TrimMaterials.REDSTONE)));
+		trims.add(styled(level, pattern, new Look("gateway", TrimMaterials.DIAMOND)));
+		return trims;
+	}
+
+	private static TrimsGaloreTrim styled(ServerLevel level, Holder<TrimPattern> pattern, Look look) {
+		return new TrimsGaloreTrim(pattern, new PaletteSource.Blend(DustComposition.of(look.material())), Optional.of(style(level, look)));
+	}
+
+	/** The {@code lit} page's first three looks on armor, then their dusts: on the hotbar and in frames. */
+	private static int litItems(CommandSourceStack source) {
+		ServerLevel level = source.getLevel();
+		ServerPlayer player = source.getPlayer();
+		BlockPos origin = BlockPos.containing(source.getPosition());
+		AABB area = new AABB(origin.offset(MIN_X, -1, 0), origin.offset(MAX_X + 1, HEIGHT + 1, MAX_Z + 1));
+		level.getEntitiesOfClass(Entity.class, area, e -> e instanceof ArmorStand || e instanceof ItemFrame).forEach(Entity::discard);
+		Holder<TrimPattern> silence = level.registryAccess().lookupOrThrow(Registries.TRIM_PATTERN).getOrThrow(TrimPatterns.SILENCE);
+		List<ItemStack> items = new ArrayList<>();
+		lit(level, silence).subList(0, 4).forEach(trim -> items.add(trimmed(Items.DIAMOND_CHESTPLATE, trim)));
+		for (String id : List.of("twinkling", "echoing", "")) {
+			ItemStack dust = new ItemStack(TrimsGaloreItems.TRIMMING_DUST.get());
+			TrimsGaloreComponents.DUST.set(dust, DustComposition.of(TrimMaterials.GOLD));
+			TrimsGaloreComponents.STYLE.set(dust, id.isEmpty() ? new TrimStyleComponent(Optional.empty(), true)
+				: new TrimStyleComponent(Optional.of(style(level, id)), false));
+			items.add(dust);
+		}
+		player.getInventory().clearContent();
+		for (int i = 0; i < items.size(); i++) {
+			player.getInventory().setItem(i, items.get(i).copy());
+			ItemFrame frame = new ItemFrame(level, origin.offset(FRAMES_X + i, 0, FRAMES_Z), Direction.UP);
+			frame.setItem(items.get(i).copy(), false);
+			level.addFreshEntity(frame);
+		}
+		source.sendSuccess(() -> Component.literal("Built the lit items scene"), false);
+		return 1;
 	}
 
 	/** The four pieces of {@code armor}, each with {@code trim} (null = none). */

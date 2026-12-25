@@ -9,11 +9,11 @@ import io.github.mackle449.trimsgalore.client.render.ShaderGlow;
 import io.github.mackle449.trimsgalore.client.render.StyleRenderer;
 import io.github.mackle449.trimsgalore.client.render.StyleSettings;
 import io.github.mackle449.trimsgalore.client.render.TrimOverlays;
+import io.github.mackle449.trimsgalore.client.render.WornTrims;
 import io.github.mackle449.trimsgalore.trim.ResolvedTrim;
 import io.github.mackle449.trimsgalore.trim.StyleEffect;
 import io.github.mackle449.trimsgalore.trim.StyleParams;
 import io.github.mackle449.trimsgalore.trim.TrimPalette;
-import io.github.mackle449.trimsgalore.trim.TrimResolver;
 import io.github.mackle449.trimsgalore.trim.TrimStyle;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -33,7 +33,6 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ArmorMaterial;
-import net.minecraft.world.item.ItemStack;
 
 /**
  * Glue for the Echoing style ({@link StyleEffect.Echoing}): cache keys for the lit base frame (the trim texture
@@ -112,7 +111,7 @@ public final class EchoingTrims {
 
 	/** The lit base key of a worn Echoing trim (what the armor texture wrap swaps in). */
 	public static Optional<CustomTrimTextureCache.EchoKey> wornBaseKey(ResolvedTrim trim, ResourceLocation base,
-		Optional<Holder<ArmorMaterial>> armor) {
+		Optional<ArmorMaterial> armor) {
 		if (!isEchoing(trim.style())) {
 			return Optional.empty();
 		}
@@ -125,7 +124,7 @@ public final class EchoingTrims {
 	 * ({@link ShaderGlow}). False if the trim is not Echoing; true if it is (even when nothing could draw).
 	 */
 	public static boolean submitWorn(MultiBufferSource buffers, Model model, LivingEntity wearer, PoseStack poseStack,
-		ResolvedTrim trim, ResourceLocation baseTexture, Optional<Holder<ArmorMaterial>> armor) {
+		ResolvedTrim trim, ResourceLocation baseTexture, Optional<ArmorMaterial> armor) {
 		Optional<StyleEffect.Echoing> effect = echoing(trim);
 		if (effect.isEmpty()) {
 			return false;
@@ -181,7 +180,7 @@ public final class EchoingTrims {
 				new CustomTrimTextureCache.EchoKey(baseTexture, palette.get(), animation.get(), frame, true, breathing));
 		}
 		entry.ifPresent(e -> model.renderToBuffer(poseStack, buffers.getBuffer(TrimOverlays.wornRenderType(e.textureLocation())),
-			StyleRenderer.FULL_BRIGHT, OverlayTexture.NO_OVERLAY));
+			StyleRenderer.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 1f, 1f, 1f, 1f));
 		glow.ifPresent(g -> ShaderGlow.submit(pass, buffers, model, poseStack, g.textureLocation(), 0xFFFFFF));
 		return true;
 	}
@@ -197,8 +196,9 @@ public final class EchoingTrims {
 	/** True if the entity wears any armor piece with an Echoing trim. */
 	public static boolean wears(LivingEntity entity) {
 		for (EquipmentSlot slot : ARMOR_SLOTS) {
-			ItemStack stack = entity.getItemBySlot(slot);
-			if (!stack.isEmpty() && TrimResolver.resolve(stack).map(t -> isEchoing(t.style())).orElse(false)) {
+			// The renderer's memo: reading a stack's trim costs too much to do twice a tick.
+			ResolvedTrim trim = WornTrims.read(entity, slot, entity.getItemBySlot(slot)).trim();
+			if (trim != null && isEchoing(trim.style())) {
 				return true;
 			}
 		}
