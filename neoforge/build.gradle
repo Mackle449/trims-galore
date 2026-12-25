@@ -86,11 +86,25 @@ def compatList = [
 	'animal-armor-trims:6xMuW50v', // 2.3.1
 	'monolib:YIL3k0PZ', // Animal Armor Trims requires it
 ]
-// -Pcompat=immersive-armors,geckolib loads only those.
-def compatOnly = (providers.gradleProperty("compat").getOrElse("")).split(",").findAll()
+// -Parmors: big mods that happen to add armor, for the quick check world (playtest/checks).
+def armorList = [
+	'immersive-armors:LSCebAiM', // 1.7.7
+	'create:UjX6dr61', // 6.0.10
+	'l_enders-cataclysm:PsPYpoCC', // 3.33
+	'lionfish-api:fTRMVgyZ', // Cataclysm requires it
+	'curios:8lywiRts', // Cataclysm requires it
+	'deeperdarker:TuD0Zvi3', // 1.4.1
+	'aether:K5X5qMwG', // 1.5.10
+	'owo-lib:wbdHEItB', // The Aether requires it
+]
+if (providers.gradleProperty("armors").present) {
+	dependencies {
+		armorList.each { compatMods "maven.modrinth:${it}" }
+	}
+}
 if (providers.gradleProperty("compat").present) {
 	dependencies {
-		compatList.findAll { !compatOnly || it.split(":")[0] in compatOnly }.each { compatMods "maven.modrinth:${it}" }
+		compatList.each { compatMods "maven.modrinth:${it}" }
 	}
 }
 // Jars with nested jars (Sodium, Iris) don't unpack on the dev classpath: every extra mod goes in the run's mods folder
@@ -107,7 +121,7 @@ tasks.register("syncDevMods", Sync) {
 	preserve {
 		include "**"
 		exclude "sodium-*.jar", "iris-*.jar"
-		compatList.each { exclude it.replace(':', '-') + ".jar" }
+		(compatList + armorList).each { exclude it.replace(':', '-') + ".jar" }
 	}
 }
 tasks.matching { it.name == "runClient" }.configureEach {
