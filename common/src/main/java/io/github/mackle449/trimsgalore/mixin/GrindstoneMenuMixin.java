@@ -1,5 +1,7 @@
 package io.github.mackle449.trimsgalore.mixin;
 
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import io.github.mackle449.trimsgalore.config.TrimsGaloreConfig;
 import io.github.mackle449.trimsgalore.grindstone.Grinding;
 import net.minecraft.world.Container;
@@ -16,7 +18,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
  * Why: neither loader's API nor data can change what a grindstone outputs; {@code createResult} is the one place that
- * fills the result slot (Forge's event included). Changes nothing unless a lone trimmed piece or trim template is in
+ * fills the result slot. Changes nothing unless a lone trimmed piece or trim template is in
  * the grindstone (the trim is removed, or the template becomes shards).
  */
 @Mixin(GrindstoneMenu.class)
@@ -24,10 +26,6 @@ public class GrindstoneMenuMixin {
 	@Shadow
 	@Final
 	private ContainerLevelAccess access;
-
-	@Shadow
-	@Final
-	private Container resultSlots;
 
 	/** The server option: only a server menu has a level access; a client menu reads the synced copy. */
 	@Unique
@@ -45,12 +43,13 @@ public class GrindstoneMenuMixin {
 		}
 	}
 
-	// Every return, not the tail alone: vanilla leaves early for a lone unenchanted piece, the very one we strip.
-	@Inject(method = "createResult()V", at = @At("RETURN"))
-	private void trimsgalore$removeTrim(CallbackInfo ci) {
+	// Each place vanilla fills the result slot, not the method's end: vanilla leaves early for a lone unenchanted piece
+	// (the very one we strip), and Forge's event, which fills the slot elsewhere, keeps its say.
+	@WrapOperation(method = "createResult()V",
+		at = @At(value = "INVOKE", target = "Lnet/minecraft/world/Container;setItem(ILnet/minecraft/world/item/ItemStack;)V"))
+	private void trimsgalore$removeTrim(Container results, int slot, ItemStack stack, Operation<Void> original) {
 		GrindstoneMenu menu = (GrindstoneMenu) (Object) this;
-		this.resultSlots.setItem(0, Grinding.result(this.resultSlots.getItem(0), menu.repairSlots.getItem(0), menu.repairSlots.getItem(1),
+		original.call(results, slot, Grinding.result(stack, menu.repairSlots.getItem(0), menu.repairSlots.getItem(1),
 			trimsgalore$strips()));
-		menu.broadcastChanges();
 	}
 }
