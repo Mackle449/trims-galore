@@ -115,6 +115,13 @@ def compatList = [
 	'cicada:BWXjXtWI', // Show Me Your Skin requires it
 	'cit-resewn:8uQeAHwk', // 1.1.5
 ]
+// -Parmors: big mods that happen to add armor, for the quick check world (playtest/checks). Cataclysm and The
+// Undergarden have no Fabric build.
+def armorList = [
+	'immersive-armors:tjg12qQB', // 1.7.3
+	'create-fabric:HAqwA6X1', // 6.0.8.1
+	'deeperdarker:GeXcCDSS', // 1.3.3
+]
 configurations {
 	compatMods {
 		transitive = false
@@ -123,6 +130,11 @@ configurations {
 if (dev('compat')) {
 	dependencies {
 		compatList.each { compatMods "maven.modrinth:${it}" }
+	}
+}
+if (dev('armors')) {
+	dependencies {
+		armorList.each { compatMods "maven.modrinth:${it}" }
 	}
 }
 tasks.register("syncCompatMods", Sync) {
@@ -134,7 +146,7 @@ tasks.register("syncCompatMods", Sync) {
 	}
 	preserve {
 		include "**"
-		compatList.each { exclude it.replace(':', '-') + ".jar" }
+		(compatList + armorList).each { exclude it.replace(':', '-') + ".jar" }
 	}
 }
 tasks.matching { it.name == "runClient" }.configureEach {

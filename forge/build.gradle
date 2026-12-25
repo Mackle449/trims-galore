@@ -129,6 +129,16 @@ def compatList = [
 	'the-undergarden:pXfmvzA9', // 0.8.14
 	'too-many-trims:5wjrPmim', // 1.3.0
 ]
+// -Parmors: big mods that happen to add armor, for the quick check world (playtest/checks).
+def armorList = [
+	'immersive-armors:dTMWVRD0', // 1.7.3
+	'create:8amzvn9x', // 6.0.8
+	'l_enders-cataclysm:C3H0azzB', // 3.31
+	'lionfish-api:CPftDBcY', // Cataclysm requires it
+	'curios:IPQlZkz1', // Cataclysm requires it
+	'deeperdarker:e2oirgc2', // 1.3.3
+	'the-undergarden:pXfmvzA9', // 0.8.14
+]
 
 // Dev only (-Pshaders): the dev client also loads the loader's Sodium and Iris builds (never in the jar) and gets
 // Complementary Reimagined in forge/run/shaderpacks/ (gitignored; the pack is never committed). DevSceneCapture
@@ -240,9 +250,8 @@ dependencies {
 		modRuntimeOnly "maven.modrinth:wthit:${wthit_forge_version}"
 		modRuntimeOnly "maven.modrinth:badpackets:${badpackets_forge_version}"
 	}
-	if (dev('compat')) {
-		compatList.each { modRuntimeOnly "maven.modrinth:${it}" }
-	}
+	// Once each: a mod in both lists must not be on the run twice.
+	((dev('compat') ? compatList : []) + (dev('armors') ? armorList : [])).unique(false).each { modRuntimeOnly "maven.modrinth:${it}" }
 }
 
 processResources {
