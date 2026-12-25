@@ -1,8 +1,8 @@
 package io.github.mackle449.trimsgalore.mixin;
 
-import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import io.github.mackle449.trimsgalore.config.TrimsGaloreConfig;
 import io.github.mackle449.trimsgalore.grindstone.Grinding;
+import net.minecraft.world.Container;
 import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.inventory.GrindstoneMenu;
 import net.minecraft.world.item.ItemStack;
@@ -15,14 +15,19 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * Why: neither Fabric API nor data can change what a grindstone outputs; {@code computeResult} is the one place that
- * builds it. Changes nothing unless a lone trimmed piece is in the grindstone (then the trim is removed).
+ * Why: neither loader's API nor data can change what a grindstone outputs; {@code createResult} is the one place that
+ * fills the result slot (Forge's event included). Changes nothing unless a lone trimmed piece or trim template is in
+ * the grindstone (the trim is removed, or the template becomes shards).
  */
 @Mixin(GrindstoneMenu.class)
 public class GrindstoneMenuMixin {
 	@Shadow
 	@Final
 	private ContainerLevelAccess access;
+
+	@Shadow
+	@Final
+	private Container resultSlots;
 
 	/** The server option: only a server menu has a level access; a client menu reads the synced copy. */
 	@Unique
@@ -40,10 +45,12 @@ public class GrindstoneMenuMixin {
 		}
 	}
 
-	@ModifyReturnValue(
-		method = "computeResult(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/world/item/ItemStack;",
-		at = @At("RETURN"))
-	private ItemStack trimsgalore$removeTrim(ItemStack original, ItemStack first, ItemStack second) {
-		return Grinding.result(original, first, second, trimsgalore$strips());
+	// Every return, not the tail alone: vanilla leaves early for a lone unenchanted piece, the very one we strip.
+	@Inject(method = "createResult()V", at = @At("RETURN"))
+	private void trimsgalore$removeTrim(CallbackInfo ci) {
+		GrindstoneMenu menu = (GrindstoneMenu) (Object) this;
+		this.resultSlots.setItem(0, Grinding.result(this.resultSlots.getItem(0), menu.repairSlots.getItem(0), menu.repairSlots.getItem(1),
+			trimsgalore$strips()));
+		menu.broadcastChanges();
 	}
 }

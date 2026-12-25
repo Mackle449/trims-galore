@@ -19,6 +19,12 @@ configurations {
 loom {
 	accessWidenerPath = file("src/main/resources/trimsgalore.accesswidener")
 
+	// Writes the refmap both mixin configs name (the shared common configs name it for Forge too).
+	mixin {
+		useLegacyMixinAp = true
+		defaultRefmapName = 'trimsgalore.refmap.json'
+	}
+
 	mods {
 		"trimsgalore" {
 			sourceSet sourceSets.main

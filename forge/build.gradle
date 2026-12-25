@@ -74,18 +74,6 @@ mixin {
 	config 'trimsgalore.client.mixins.json'
 }
 
-// Until C1b ports a mixin, the annotation processor writes no mappings file, which reobfJar requires.
-def mixinMappings = layout.buildDirectory.file('mixin/trimsgalore.refmap.json.mappings.tsrg')
-tasks.named('compileJava') {
-	doLast {
-		def file = mixinMappings.get().asFile
-		if (!file.exists()) {
-			file.parentFile.mkdirs()
-			file.createNewFile()
-		}
-	}
-}
-
 // Dev only (-PsceneShots=<dir>): runClient builds the match scene, saves its shots to <dir> and quits (DevSceneCapture).
 def sceneShots = providers.gradleProperty("sceneShots")
 if (sceneShots.present) {

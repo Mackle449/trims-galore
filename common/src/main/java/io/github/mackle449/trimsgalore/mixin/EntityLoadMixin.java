@@ -11,7 +11,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * Why: a world moved between Fabric and NeoForge keeps our player data only if the other loader's attachments move
+ * Why: a world moved between Fabric and Forge keeps our player data only if the other loader's attachments move
  * before either loader reads the tag; no API sees the raw player tag. {@code Entity.load} is where every path ends up:
  * a player file on a dedicated server and the host's {@code level.dat} data in singleplayer. Server side only.
  */

@@ -3,7 +3,14 @@
 	"package": "io.github.mackle449.trimsgalore.mixin",
 	"compatibilityLevel": "JAVA_17",
 	"refmap": "trimsgalore.refmap.json",
-	"mixins": [],
+	"mixins": [
+		"EntityLoadMixin",
+		"GrindstoneInputSlotMixin",
+		"GrindstoneMenuMixin",
+		"GrindstoneResultSlotMixin",
+		"SmithingTrimRecipeMixin",
+		"TrimMaterialsMixin"
+	],
 	"injectors": {
 		"defaultRequire": 1
 	},

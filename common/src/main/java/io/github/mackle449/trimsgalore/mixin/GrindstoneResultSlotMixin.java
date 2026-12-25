@@ -19,8 +19,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  */
 @Mixin(targets = "net.minecraft.world.inventory.GrindstoneMenu$4")
 public class GrindstoneResultSlotMixin {
-	// Fabric 1.21.1 leaves this synthetic field unmapped (field_16780); NeoForge names it this$0.
-	@Shadow(aliases = "field_16780", remap = false)
+	// The outer menu, synthetic: this$0 in Forge dev, f_39618_ in a Forge game, field_16780 on Fabric.
+	@Shadow(aliases = {"field_16780", "f_39618_"}, remap = false)
 	@Final
 	GrindstoneMenu this$0;
 

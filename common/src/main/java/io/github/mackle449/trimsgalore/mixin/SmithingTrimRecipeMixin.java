@@ -15,11 +15,11 @@ import org.spongepowered.asm.mixin.injection.At;
 @Mixin(SmithingTrimRecipe.class)
 public class SmithingTrimRecipeMixin {
 	@ModifyReturnValue(
-		method = "assemble(Lnet/minecraft/world/item/crafting/SmithingRecipeInput;Lnet/minecraft/core/HolderLookup$Provider;)Lnet/minecraft/world/item/ItemStack;",
+		method = "assemble(Lnet/minecraft/world/Container;Lnet/minecraft/core/RegistryAccess;)Lnet/minecraft/world/item/ItemStack;",
 		at = @At("RETURN"))
 	private ItemStack trimsgalore$dropDustTrim(ItemStack result) {
 		if (!result.isEmpty()) {
-			result.remove(TrimsGaloreComponents.TRIM.get());
+			TrimsGaloreComponents.TRIM.remove(result);
 		}
 		return result;
 	}

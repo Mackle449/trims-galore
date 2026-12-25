@@ -4,8 +4,6 @@ def mod = '**/trimsgalore/'
 def client = mod + 'client/'
 def platform = mod + 'platform/'
 ext.notPorted = [
-	// C1b: game logic
-	mod + 'mixin/**',
 	// C1c: loader implementations, entry points, GameTests (ConfigFlagCondition is Fabric's condition class)
 	mod + 'config/ConfigFlagCondition.java',
 	mod + 'fabric/**',
