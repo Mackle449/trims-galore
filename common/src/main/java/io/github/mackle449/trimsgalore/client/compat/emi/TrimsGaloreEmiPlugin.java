@@ -41,8 +41,10 @@ public final class TrimsGaloreEmiPlugin implements EmiPlugin {
 		Item dust = TrimsGaloreItems.TRIMMING_DUST.get();
 		registry.setDefaultComparison(dust, Comparison.compareData(stack -> DustKind.of(stack.getItemStack())));
 		// Each goes right after the bare dust, so the last one first.
-		ViewerRecipes.exampleDusts(RandomSource.create()).reversed()
-			.forEach(stack -> registry.addEmiStackAfter(EmiStack.of(stack), EmiStack.of(dust)));
+		List<ItemStack> examples = ViewerRecipes.exampleDusts(RandomSource.create());
+		for (int i = examples.size() - 1; i >= 0; i--) {
+			registry.addEmiStackAfter(EmiStack.of(examples.get(i)), EmiStack.of(dust));
+		}
 
 		Map<Category, EmiRecipeCategory> tabs = new EnumMap<>(Category.class);
 		for (Category category : Category.values()) {

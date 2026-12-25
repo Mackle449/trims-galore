@@ -14,13 +14,16 @@ import io.github.mackle449.trimsgalore.item.TrimsGaloreItems;
 import io.github.mackle449.trimsgalore.client.render.StyleRenderer;
 import io.github.mackle449.trimsgalore.command.DevSceneCommand;
 import io.github.mackle449.trimsgalore.platform.ClientServices;
+import io.github.mackle449.trimsgalore.platform.Services;
 import io.github.mackle449.trimsgalore.trim.TrimResolver;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.function.Consumer;
 import net.minecraft.client.CloudStatus;
 import net.minecraft.client.Minecraft;
@@ -65,7 +68,9 @@ import org.lwjgl.glfw.GLFW;
  * latter's particles are random). Then the Dust Tuner and config screens ({@code tuner*.png}, {@code config.png}, and
  * {@code small_*} in the smallest window). The same on every loader and version, so their shots compare pixel by pixel.
  * Last, the station ({@code station*.png}), the journal ({@code journal_*.png}, one {@code journal_pNN} per
- * spread) and {@code grindstone*.png}.
+ * spread) and {@code grindstone*.png}. Then the compat shots: the mortar with the HUD on ({@code mortar_hud.png}, what a
+ * tooltip mod shows), with LambDynamicLights a glow-trimmed and a plain stand at midnight ({@code ldl_night.png}), and
+ * whatever {@link #EXTRA_SHOTS} the viewer plugins added. {@code trimsgalore.extraShotsOnly} skips everything before them.
  */
 public final class DevSceneCapture {
 	private static final String WORLD = "a3b-scene";
@@ -81,6 +86,9 @@ public final class DevSceneCapture {
 	private record Step(int delay, Consumer<Minecraft> action) {
 	}
 
+	/** Extra shots after the scene's, by file name: each action opens a screen. Filled by optional integrations (JEI). */
+	public static final Map<String, Consumer<Minecraft>> EXTRA_SHOTS = new LinkedHashMap<>();
+
 	private final Path dir;
 	private final List<Step> steps = new ArrayList<>();
 	private boolean worldRequested;
@@ -94,6 +102,13 @@ public final class DevSceneCapture {
 		this.dir = dir;
 		// Spawn chunks render first.
 		steps.add(new Step(100, this::setUp));
+		if (!Boolean.getBoolean("trimsgalore.extraShotsOnly")) {
+			sceneSteps();
+		}
+		compatShots();
+	}
+
+	private void sceneSteps() {
 		for (String page : DevSceneCommand.WORN_PAGES) {
 			shots(page, page, CLOCK, false);
 			shots(page, page, CLOCK, true);
@@ -107,6 +122,86 @@ public final class DevSceneCapture {
 		shots("extras", "extras_glint", CLOCK, false);
 		itemShots();
 		screenShots();
+	}
+
+	/** What the optional mods add to the world (see the class comment); the viewers' pages follow, from {@link #EXTRA_SHOTS}. */
+	private void compatShots() {
+		window(1280, 720);
+		steps.add(new Step(5, mc -> {
+			StyleRenderer.overrideClock(CLOCK);
+			mc.options.glintSpeed().set(0.0);
+			mc.options.guiScale().set(2);
+			mc.resizeDisplay();
+			pose(mc, 0.5, 0.5);
+			command(mc, "gamemode creative");
+			command(mc, "clear @s");
+			command(mc, "trimsgalore dev_scene");
+		}));
+		steps.add(new Step(20, mc -> {
+			mc.options.hideGui = false;
+			BlockPos pos = origin.offset(DevSceneCommand.MORTAR);
+			// The 1.21.1 shot was taken in flight with FOV effects on: 70 x 1.1.
+			mc.options.fov().set(77);
+			pose(mc, DevSceneCommand.MORTAR.getX() + 0.5, 0, DevSceneCommand.MORTAR.getZ() + 2.0, 43);
+			// A full mortar, part ground: eight items in the bowl (sunk) and the pestle.
+			String[] ids = {"redstone", "gold_ingot", "emerald", "lapis_lazuli", "amethyst_shard", "diamond", "glow_ink_sac", "iron_ingot"};
+			StringBuilder items = new StringBuilder();
+			for (int i = 0; i < ids.length; i++) {
+				items.append(i == 0 ? "" : ",").append("{Slot:").append(i).append("b,id:\"minecraft:").append(ids[i]).append("\",Count:1b}");
+			}
+			command(mc, "data merge block " + pos.getX() + " " + pos.getY() + " " + pos.getZ() + " {Items:[" + items + "],progress:5}");
+		}));
+		steps.add(new Step(SETTLE, mc -> shot(mc, "mortar_hud.png")));
+		steps.add(new Step(5, mc -> {
+			mc.options.hideGui = true;
+			mc.options.fov().set(70);
+			// The viewers open their pages over the survival inventory.
+			command(mc, "gamemode survival");
+		}));
+		if (Services.PLATFORM.isModLoaded("lambdynlights")) {
+			nightShot();
+		}
+	}
+
+	/** On open grass at midnight: a glow-trimmed stand (left) and the same trim without glow, 8 blocks apart. */
+	private void nightShot() {
+		steps.add(new Step(5, mc -> {
+			command(mc, "time set midnight");
+			command(mc, "gamemode spectator");
+			for (int i = 0; i < 2; i++) {
+				String trim = "tag:{\"trimsgalore:trim\":{pattern:\"minecraft:silence\",palette:\"minecraft:trim/gold\""
+					+ (i == 0 ? ",glow:1b" : "") + "}}";
+				StringBuilder armor = new StringBuilder();
+				for (String piece : new String[] {"boots", "leggings", "chestplate", "helmet"}) {
+					armor.append(armor.length() == 0 ? "" : ",").append("{id:\"minecraft:iron_").append(piece).append("\",Count:1b,")
+						.append(trim).append('}');
+				}
+				command(mc, String.format(Locale.ROOT, "summon minecraft:armor_stand %d %d %d {NoGravity:1b,ArmorItems:[%s]}",
+					origin.getX() + 8 * i, origin.getY(), origin.getZ() + 30, armor));
+			}
+			pose(mc, 4.5, 4, 40, 25);
+		}));
+		// The light reaches the chunk meshes some ticks after the entity.
+		steps.add(new Step(2 * SETTLE, mc -> shot(mc, "ldl_night.png")));
+		steps.add(new Step(5, mc -> {
+			command(mc, "time set 6000");
+			command(mc, "gamemode survival");
+		}));
+	}
+
+	/** REI's and EMI's shots of the mortar tab: {@code open} shows its first page, scrolling turns pages. Each twice. */
+	// shortcut: REI ignores these scrolls, so its pages all repeat p1; click REI's arrows if a later one is ever needed.
+	public static void mortarPages(String viewer, Consumer<Minecraft> open) {
+		for (int page = 0; page < 11; page++) {
+			int turns = page;
+			EXTRA_SHOTS.put(viewer + "_mortar_p" + (page + 1) + ".png", mc -> {
+				open.accept(mc);
+				for (int i = 0; i < turns; i++) {
+					mc.screen.mouseScrolled(mc.getWindow().getGuiScaledWidth() / 2.0, mc.getWindow().getGuiScaledHeight() / 2.0, -1);
+				}
+			});
+			EXTRA_SHOTS.put(viewer + "_mortar_p" + (page + 1) + "_later.png", mc -> { });
+		}
 	}
 
 	/** Item icons, held, framed and dropped items and the mortar (see {@code dev_scene items}). */
@@ -727,6 +822,13 @@ public final class DevSceneCapture {
 			} else if (entity instanceof ItemEntity item) {
 				hold(item);
 			}
+		}
+		if (step == steps.size() && !EXTRA_SHOTS.isEmpty()) {
+			EXTRA_SHOTS.forEach((name, open) -> {
+				steps.add(new Step(5, open));
+				steps.add(new Step(SETTLE, client -> shot(client, name)));
+			});
+			EXTRA_SHOTS.clear();
 		}
 		if (step == steps.size()) {
 			TrimsGalore.LOGGER.info("Scene shots saved to {}", dir.toAbsolutePath());

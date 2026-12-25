@@ -12,9 +12,11 @@ import io.github.mackle449.trimsgalore.pricing.PigmentTable;
 import io.github.mackle449.trimsgalore.trim.DustComposition;
 import io.github.mackle449.trimsgalore.trim.StyleEffect;
 import io.github.mackle449.trimsgalore.trim.TrimStyle;
+import io.github.mackle449.trimsgalore.trim.TrimPalette;
 import io.github.mackle449.trimsgalore.trim.TrimStyleComponent;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -26,6 +28,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.Bootstrap;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.ItemLike;
@@ -34,6 +37,7 @@ import org.junit.jupiter.api.Test;
 
 
 class ViewerRecipesTest {
+	private static final TrimPalette GEM_LOOK = TrimPalette.of(1, 2, 3, 4, 5, 6, 7, 8);
 	private static List<Holder<TrimStyle>> styles;
 
 	@BeforeAll
@@ -43,7 +47,8 @@ class ViewerRecipesTest {
 		MappedRegistry<TrimStyle> registry = new MappedRegistry<>(TrimStyle.KEY, Lifecycle.stable());
 		styles = List.of(
 			Registry.registerForHolder(registry, TrimsGalore.id("magmatic"),
-				new TrimStyle(Ingredient.of(Items.MAGMA_CREAM), new StyleEffect.Magmatic(), Component.literal("Magmatic"))),
+				new TrimStyle(Ingredient.of(Items.MAGMA_CREAM), new StyleEffect.Magmatic(), Component.literal("Magmatic"),
+					Optional.of(new TrimStyle.GemDust(GEM_LOOK, Optional.empty())), Map.of())),
 			Registry.registerForHolder(registry, TrimsGalore.id("twinkling"),
 				new TrimStyle(Ingredient.of(Items.AMETHYST_SHARD), new StyleEffect.Twinkling(), Component.literal("Twinkling"))),
 			Registry.registerForHolder(registry, TrimsGalore.id("gateway"),
@@ -52,7 +57,7 @@ class ViewerRecipesTest {
 	}
 
 	private static PigmentTable pigments() {
-		return PigmentTable.of(Stream.of("gold", "iron").map(id -> new Pigment(ResourceLocation.withDefaultNamespace(id),
+		return PigmentTable.of(Stream.of("gold", "iron").map(id -> new Pigment(new ResourceLocation(id),
 			Collections.nCopies(8, new Pigment.Lab(0.5f, 0, 0)))).toList());
 	}
 
@@ -73,14 +78,14 @@ class ViewerRecipesTest {
 				}
 			}
 		}
-		assertTrue(mortar(MortarRules.CAPACITY).stream().anyMatch(recipe -> recipe.outputs().getFirst().count() == MortarRules.CAPACITY));
+		assertTrue(mortar(MortarRules.CAPACITY).stream().anyMatch(recipe -> recipe.outputs().get(0).count() == MortarRules.CAPACITY));
 	}
 
-	/** {@code styles.getFirst()}'s additive is magma cream. */
+	/** {@code styles.get(0)}'s additive is magma cream. */
 	@Test
 	void anAdditiveIsOnlyInItsOwnStylesRecipes() {
 		ItemLike additive = Items.MAGMA_CREAM;
-		Holder<TrimStyle> own = styles.getFirst();
+		Holder<TrimStyle> own = styles.get(0);
 		int uses = 0;
 		for (ViewerRecipes.Mortar recipe : mortar(1)) {
 			var additives = recipe.inputs().stream().flatMap(List::stream)
@@ -92,7 +97,7 @@ class ViewerRecipesTest {
 			assertTrue(!additives.contains(own) || additives.size() == 1);
 			for (List<Part> slot : recipe.inputs()) {
 				for (int i = 0; i < slot.size(); i++) {
-					if (slot.get(i) instanceof Part.Additive part && part.style().value().additive().equals(Ingredient.of(additive))) {
+					if (slot.get(i) instanceof Part.Additive part && part.style().value().additive().test(new ItemStack(additive))) {
 						assertEquals(Optional.of(own), recipe.outputs().get(i).style());
 						uses++;
 					}
@@ -113,14 +118,14 @@ class ViewerRecipesTest {
 			}
 		}
 		assertTrue(ViewerRecipes.examples(ViewerRecipes.materials(pigments()), styles, true, RandomSource.create(1)).stream()
-			.noneMatch(example -> example.style().isPresent() && example.composition() == null));
+			.noneMatch(example -> example.style().isPresent() && example.composition() == null || GEM_LOOK.equals(example.tuned())));
 	}
 
 	@Test
 	void dustKinds() {
-		DustComposition gold = DustComposition.of(ViewerRecipes.materials(pigments()).getFirst());
+		DustComposition gold = DustComposition.of(ViewerRecipes.materials(pigments()).get(0));
 		DustComposition mix = DustComposition.blend(ViewerRecipes.materials(pigments()).stream().map(DustComposition::of).toList());
-		Optional<Holder<TrimStyle>> style = Optional.of(styles.getFirst());
+		Optional<Holder<TrimStyle>> style = Optional.of(styles.get(0));
 		assertEquals("tuned", DustKind.of(gold, new TrimStyleComponent(style, true), true));
 		assertEquals("style:trimsgalore:magmatic", DustKind.of(null, new TrimStyleComponent(style, false), false));
 		assertEquals("style:trimsgalore:magmatic", DustKind.of(mix, new TrimStyleComponent(style, true), false));

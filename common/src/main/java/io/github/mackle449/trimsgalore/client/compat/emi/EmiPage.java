@@ -59,7 +59,7 @@ final class EmiPage extends BasicEmiRecipe {
 	public void addWidgets(WidgetHolder widgets) {
 		if (kind == Category.TRIMMING_STATION) {
 			int left = (TEXT_WIDTH - CUT_WIDTH) / 2;
-			slot(widgets, recipe.inputs().getFirst(), left, 8);
+			slot(widgets, recipe.inputs().get(0), left, 8);
 			widgets.addTexture(EmiTexture.EMPTY_ARROW, left + 26, 9);
 			slot(widgets, recipe.outputs(), left + 56, 4).large(true).recipeContext(this);
 			List<FormattedCharSequence> lines = text();
@@ -81,7 +81,7 @@ final class EmiPage extends BasicEmiRecipe {
 	private static SlotWidget slot(WidgetHolder widgets, List<ItemStack> items, int x, int y) {
 		List<EmiStack> stacks = TrimsGaloreEmiPlugin.stacks(items);
 		if (stacks.size() < 2) {
-			return widgets.addSlot(stacks.isEmpty() ? EmiStack.EMPTY : stacks.getFirst(), x, y);
+			return widgets.addSlot(stacks.isEmpty() ? EmiStack.EMPTY : stacks.get(0), x, y);
 		}
 		return widgets.addGeneratedSlot(random -> stacks.get((int) (System.currentTimeMillis() / 1000 % stacks.size())), 0, x, y);
 	}

@@ -175,7 +175,7 @@ Whether the look matches (override rules, three-pass order, offscreen stars) is 
 |---|---|
 | Folders | `recipes`, `loot_tables`, `advancements`, `tags/items`, `tags/blocks`, `structures`; `trimsgalore/trim_style` (both loaders prefix the namespace) and `trim_material` unchanged |
 | Conversion | `tools/convert-data-1.20.1.mjs`, rerunnable after merges, like 1.21.1's |
-| LambDynamicLights 4.4.0 | `match` has no component predicates but has `nbt`: `trim_glow.json` matches `{"trimsgalore:trim":{glow:1b}}` (**UNCHECKED** in game). Fabric only |
+| LambDynamicLights 4.4.0 | `match` has no component predicates but has `nbt`: `trim_glow.json` matches `{"trimsgalore:trim":{glow:1b}}` (checked in game, C7a). Fabric only |
 | Trim material overrides | keyed by the vanilla armor enum; modded armor gets the base palette. Modded armor stays general |
 
 ## 6. Java (17 instead of 21)
@@ -246,7 +246,7 @@ S, M, L compare slices with each other. Unported files are excluded in Gradle an
 | C5 | `client/mixin/LivingEntityDamageEventMixin`, Echoing's client classes (`EchoingTrims`, blooms' textures, sounds), `ShaderGlow` |
 | C6a | `client/render/voided/`, but not its color math (`VoidedColors`, `VoidedPackColor`, `VoidedProjection`, `VoidedShaderPatch`), which the style tests read |
 | C6b | `fabric/mixin/client/GameRendererMixin` (only Voided's offscreen stars use its hook) |
-| C7 | `compat/`, `PlaytestPacksGameTests` (its packs are 1.21.1 data); also the `playtest/checks` row and the dev `-P` mod flags, dropped from the build files |
+| C7b | `PlaytestPacksGameTests` (its packs are 1.21.1 data); also the `playtest/checks` row |
 
 **C2's worn shots** (`dev_scene worn`, sheets in `docs/images/port-c2/`; 1.21.1, 1.20.1 Fabric and 1.20.1 Forge, same
 blocks, poses and style clock): on every wearer at most 0.11% of the trim's pixels differ by more than 8 of 255 between
@@ -294,6 +294,20 @@ small 3D view, 0.9% (its panel buttons). Grindstone hint 0.00% (the template sho
 spreads: 0.00% on 25; the rest are 16 knowledge squares for 18, Twinkling, Echoing and Voided drawn plain until C5 and
 C6a, the enchantment glint, and what cycles with the wall clock (showcase piece, template slots).
 The `journal_designs` sheet's 1.21.1 column comes from a run that loaded Bolt, so its saved design has that name.
+
+**C7a** (JEI, REI, EMI, Jade, WTHIT, Mod Menu, LambDynamicLights). Same plugins, pages and dev flags as 1.21.1;
+versions in `gradle.properties`. Differences: JEI turns to a category with `showRecipes`; Forge dev loads JEI's
+`mezz_config` by name (ModDevGradle is not transitive); Forge wraps the dust's inventory model for EMI, as 1.21.1;
+`trim_glow.json` needed no change (a glow-trimmed stand lights the ground at night, a plain one doesn't). No flag
+loads nothing. `-Pcompat` mods are resolved but were not run.
+
+**C7a's shots** (`-PsceneShots=<dir> -PextraShots` with a mod flag, sheets in `docs/images/port-c7a/`), pixels over 8
+of 255 against 1.21.1 inside the viewer's panel: JEI 0.00-0.93% (the written template's glint; the tuner page's cycling icon and scrollbar), REI 0.00-0.28%,
+EMI 0.21-0.27%, and 1.73% on the mortar page (two mixing rows alternate between random examples). Around the panels the
+item lists differ (each version's own items). REI ignores the script's scroll, so only its first mortar page is shot.
+On the mortar, WTHIT's box differs in 1.7% (title 0.05%); Jade 11 puts its box 1 GUI pixel to the side of 1.21.1's
+(title 2.9% once shifted). Outside the boxes only the ground differs (1.21.1 built its scene at the spawn point, so the
+stone turns differently). The 1.21.1 overlay shots have FOV 77, so the script sets it for that shot.
 
 - **In parallel:** after C2: S1, C3, C4a, C5 (worn part). After C3: C6a. After C4a: C4b, C7.
 - **Longest chain:** C1a, C1b, C1c, C2, C3, C6a, C6b, C8. No spike is needed before C1a.

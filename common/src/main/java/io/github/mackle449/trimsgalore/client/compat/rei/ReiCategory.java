@@ -66,11 +66,11 @@ record ReiCategory(CategoryIdentifier<ReiDisplay> getCategoryIdentifier, Categor
 		List<Widget> widgets = new ArrayList<>();
 		widgets.add(Widgets.createRecipeBase(bounds));
 		var inputs = display.getInputEntries();
-		EntryIngredient output = display.getOutputEntries().getFirst();
+		EntryIngredient output = display.getOutputEntries().get(0);
 		if (station()) {
 			int left = x + (TEXT_WIDTH - 82) / 2;
 			widgets.add(Widgets.createArrow(new Point(left + 26, y + 9)));
-			widgets.add(input(new Point(left + 1, y + 9), inputs.getFirst()));
+			widgets.add(input(new Point(left + 1, y + 9), inputs.get(0)));
 			widgets.add(Widgets.createResultSlotBackground(new Point(left + 61, y + 9)));
 			widgets.add(output(new Point(left + 61, y + 9), output).disableBackground());
 			List<FormattedText> lines = text();

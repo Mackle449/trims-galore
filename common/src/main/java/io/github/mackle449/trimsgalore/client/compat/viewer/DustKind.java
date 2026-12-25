@@ -15,8 +15,7 @@ public final class DustKind {
 	}
 
 	public static String of(ItemStack dust) {
-		return of(dust.get(TrimsGaloreComponents.DUST.get()), dust.get(TrimsGaloreComponents.STYLE.get()),
-			dust.has(TrimsGaloreComponents.TUNED.get()));
+		return of(TrimsGaloreComponents.DUST.get(dust), TrimsGaloreComponents.STYLE.get(dust), TrimsGaloreComponents.TUNED.has(dust));
 	}
 
 	static String of(@Nullable DustComposition composition, @Nullable TrimStyleComponent style, boolean tuned) {

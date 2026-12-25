@@ -124,8 +124,7 @@ public final class TrimsGaloreJeiPlugin implements IModPlugin {
 		var blaze = runtime.getJeiHelpers().getFocusFactory()
 			.createFocus(RecipeIngredientRole.INPUT, VanillaTypes.ITEM_STACK, new ItemStack(Items.BLAZE_POWDER));
 		DevSceneCapture.EXTRA_SHOTS.put("jei_blaze_mortar.png", mc -> {
-			runtime.getRecipesGui().show(List.of(blaze));
-			runtime.getRecipesGui().setRecipeCategory(mortar);
+			runtime.getRecipesGui().showRecipes(runtime.getRecipeManager().getRecipeCategory(mortar), mortarRecipes, List.of(blaze));
 		});
 		var gem = runtime.getJeiHelpers().getFocusFactory()
 			.createFocus(RecipeIngredientRole.INPUT, VanillaTypes.ITEM_STACK, new ItemStack(TrimsGaloreItems.STYLISH_GEM.get()));
@@ -133,7 +132,7 @@ public final class TrimsGaloreJeiPlugin implements IModPlugin {
 			mc.setScreen(new InventoryScreen(mc.player));
 			runtime.getRecipesGui().show(List.of(gem));
 		});
-		ViewerRecipes.exampleDusts(RandomSource.create()).stream().filter(stack -> stack.has(TrimsGaloreComponents.TUNED.get()))
+		ViewerRecipes.exampleDusts(RandomSource.create()).stream().filter(stack -> TrimsGaloreComponents.TUNED.has(stack))
 			.findFirst().ifPresent(tuned -> DevSceneCapture.EXTRA_SHOTS.put("jei_tuned_dust.png", mc -> runtime.getRecipesGui()
 				.show(List.of(runtime.getJeiHelpers().getFocusFactory()
 					.createFocus(RecipeIngredientRole.OUTPUT, VanillaTypes.ITEM_STACK, tuned)))));

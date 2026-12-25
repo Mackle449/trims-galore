@@ -67,6 +67,81 @@ expectGameTests('runGameTest', file('build/run/gameTest'), [rootProject.file('co
 tasks.named('compileJava', JavaCompile) {
 	exclude notPorted
 }
+// Dev only: -Pjei, -Prei, -Pemi, -Pjade, -Pwthit, -Pmodmenu, -Pldl make runClient also load that mod. Every one is
+// optional and never in the jar. -Pcompat loads popular mods beside ours.
+def dev = { String name -> providers.gradleProperty(name).present }
+
+repositories {
+	mavenCentral() // LambDynamicLights' Yumi libraries
+	[
+		['BlameJared', 'https://maven.blamejared.com', ['mezz.jei', 'net.mezzdev.config']],
+		['Modrinth', 'https://api.modrinth.com/maven', ['maven.modrinth']],
+		['TerraformersMC', 'https://maven.terraformersmc.com/releases/', ['com.terraformersmc']],
+		['Shedaniel', 'https://maven.shedaniel.me/', ['me.shedaniel.cloth']],
+		['Gegy', 'https://maven.gegy.dev/releases/', ['dev.lambdaurora', 'dev.lambdaurora.lambdynamiclights', 'io.github.queerbric']],
+	].each { repo, address, groups ->
+		exclusiveContent {
+			forRepository {
+				maven {
+					name = repo
+					url = address
+				}
+			}
+			filter { groups.each { includeGroup it } }
+		}
+	}
+}
+
+// Dev only (-Pcompat): the jars go in the run's mods folder like a player's (Loom would drop their nested jars from a
+// dependency; the Loader remaps them), and leave it again on a run without the flag. Only these jars are ever removed.
+// Modrinth 1.20.1 builds, pinned by version id.
+def compatList = [
+	'elytra-trims:TVlfZ25H', // 3.10.1
+	'fabric-language-kotlin:5gm6MHc3', // Elytra Trims requires it
+	'entitytexturefeatures:gMgPmOYX', // 7.2.11
+	'entity-model-features:WpwVKrAj', // 3.3.17
+	'immediatelyfast:Idc4tXPI', // 1.5.6
+	'entityculling:UwqQdksx', // 1.12.3
+	'armor-trim-item-fix:nHqlGGrb', // 1.2.0
+	'geckolib:rt5We1KU', // 4.8.6
+	'ferrite-core:unerR5MN', // 6.0.1
+	'modernfix:rPmgLeZC', // 5.25.2
+	'immersive-armors:tjg12qQB', // 1.7.3: an armor mod with its own materials
+	'trims-expanded:jHFN6uyo', // 1.4.1
+	'animal-armor-trims:FckdPBXt', // 2.3.1
+	'monolib:P4nbI5Ba', // Animal Armor Trims requires it
+	'deeperdarker:GeXcCDSS', // 1.3.3
+	'more-armor-trims:8Lu62nYd', // 1.5.4.1
+	'show-me-your-skin:acq6mVBP', // 1.9.0
+	'cicada:BWXjXtWI', // Show Me Your Skin requires it
+	'cit-resewn:8uQeAHwk', // 1.1.5
+]
+configurations {
+	compatMods {
+		transitive = false
+	}
+}
+if (dev('compat')) {
+	dependencies {
+		compatList.each { compatMods "maven.modrinth:${it}" }
+	}
+}
+tasks.register("syncCompatMods", Sync) {
+	from configurations.compatMods
+	into file("run/mods")
+	// Gradle skips a Sync with nothing to copy, which would leave an earlier run's jars: this one file is always there.
+	from(rootProject.file("LICENSE")) {
+		rename { "dev-mods.txt" }
+	}
+	preserve {
+		include "**"
+		compatList.each { exclude it.replace(':', '-') + ".jar" }
+	}
+}
+tasks.matching { it.name == "runClient" }.configureEach {
+	dependsOn "syncCompatMods"
+}
+
 tasks.named('compileTestJava', JavaCompile) {
 	exclude notPortedTests
 }
@@ -78,6 +153,10 @@ if (sceneShots.present) {
 		vmArg "-Dtrimsgalore.sceneShots=${rootProject.file(sceneShots.get()).absolutePath}"
 		programArgs "--width", "1280", "--height", "720"
 		vmArg "-Xmx3G"
+		// -PextraShots: only the optional mods' shots.
+		if (providers.gradleProperty("extraShots").present) {
+			vmArg "-Dtrimsgalore.extraShotsOnly=true"
+		}
 	}
 }
 
@@ -91,6 +170,44 @@ dependencies {
 	mappings loom.officialMojangMappings()
 	modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
 	modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+
+	// Optional compat mods. Loom drops nested jars in dev, so the libraries in them are listed too.
+	modCompileOnly "mezz.jei:jei-${minecraft_version}-fabric-api:${jei_version}"
+	modCompileOnly "maven.modrinth:nfn13YXA:${rei_fabric}"
+	compileOnly "me.shedaniel.cloth:basic-math:${basic_math_version}"
+	modCompileOnly "maven.modrinth:lhGA9TYQ:${architectury_fabric}"
+	modCompileOnly "maven.modrinth:fRiHVvU7:${emi_fabric}"
+	modCompileOnly "maven.modrinth:jade:${jade_fabric_version}"
+	modCompileOnly "maven.modrinth:wthit:${wthit_fabric_version}"
+	modCompileOnly "com.terraformersmc:modmenu:${modmenu_version}"
+	if (dev('jei')) {
+		modRuntimeOnly "mezz.jei:jei-${minecraft_version}-fabric:${jei_version}"
+	}
+	if (dev('rei')) {
+		modRuntimeOnly "maven.modrinth:nfn13YXA:${rei_fabric}"
+		modRuntimeOnly "maven.modrinth:9s6osm5g:${cloth_config_fabric}"
+		runtimeOnly "me.shedaniel.cloth:basic-math:${basic_math_version}"
+		modRuntimeOnly "maven.modrinth:lhGA9TYQ:${architectury_fabric}"
+	}
+	if (dev('emi')) {
+		modRuntimeOnly "maven.modrinth:fRiHVvU7:${emi_fabric}"
+	}
+	if (dev('jade')) {
+		modRuntimeOnly "maven.modrinth:jade:${jade_fabric_version}"
+	}
+	if (dev('wthit')) {
+		modRuntimeOnly "maven.modrinth:wthit:${wthit_fabric_version}"
+		modRuntimeOnly "maven.modrinth:badpackets:${badpackets_fabric_version}"
+	}
+	if (dev('modmenu')) {
+		modRuntimeOnly "com.terraformersmc:modmenu:${modmenu_version}"
+	}
+	if (dev('ldl')) {
+		modRuntimeOnly "maven.modrinth:lambdynamiclights:${ldl_fabric}"
+		modRuntimeOnly "dev.lambdaurora.lambdynamiclights:lambdynamiclights-api:${ldl_version}"
+		modRuntimeOnly "dev.lambdaurora:spruceui:${spruceui_version}"
+		modRuntimeOnly "io.github.queerbric:pridelib:${pridelib_version}"
+	}
 
 	testImplementation "net.fabricmc:fabric-loader-junit:${project.loader_version}"
 	testImplementation platform('org.junit:junit-bom:5.11.4')

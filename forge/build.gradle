@@ -82,6 +82,10 @@ if (sceneShots.present) {
 		systemProperty 'trimsgalore.sceneShots', rootProject.file(sceneShots.get()).absolutePath
 		programArguments.addAll '--width', '1280', '--height', '720'
 		jvmArguments.add '-Xmx3G'
+		// -PextraShots: only the optional mods' shots.
+		if (providers.gradleProperty('extraShots').present) {
+			systemProperty 'trimsgalore.extraShotsOnly', 'true'
+		}
 	}
 }
 
@@ -95,7 +99,58 @@ tasks.matching { it.name == 'runGameTestServer' }.configureEach {
 	mustRunAfter ':fabric:runGameTest'
 }
 
+// Dev only: -Pjei, -Prei, -Pemi, -Pjade, -Pwthit make runClient also load that mod. Every one is optional and never in the
+// jar. -Pcompat loads popular mods beside ours.
+def dev = { String name -> providers.gradleProperty(name).present }
+
+// Modrinth 1.20.1 builds, pinned by version id. Forge's dev run names are Mojang's, so these go through the dependency
+// remapping (a jar in run/mods would keep SRG names).
+def compatList = [
+	'elytra-trims:7W7jIevg', // 3.10.1
+	'kotlin-for-forge:mgARHmaN', // Elytra Trims requires it
+	'entitytexturefeatures:Kw4ZFDev', // 7.2.11
+	'entity-model-features:TwUPqq1C', // 3.3.17
+	'immediatelyfast:6XSg01MA', // 1.5.6
+	'entityculling:cpYS7AdN', // 1.12.3
+	'armor-trim-item-fix:vKAzdnbB', // 1.2.0
+	'geckolib:l8N3pwg6', // 4.8.6
+	'ferrite-core:DG5Fn9Sz', // 6.0.1
+	'modernfix:3tOhOJc4', // 5.29.1
+	'immersive-armors:dTMWVRD0', // 1.7.3: an armor mod with its own materials
+	'trims-expanded:jHFN6uyo', // 1.4.1
+	'animal-armor-trims:8QEbBeJ0', // 2.3.1
+	'monolib:njYIJ5XO', // Animal Armor Trims requires it
+	'deeperdarker:e2oirgc2', // 1.3.3
+	'create:8amzvn9x', // 6.0.8
+	'l_enders-cataclysm:C3H0azzB', // 3.31
+	'lionfish-api:CPftDBcY', // Cataclysm requires it
+	'curios:IPQlZkz1', // Cataclysm requires it
+	'the-undergarden:pXfmvzA9', // 0.8.14
+	'too-many-trims:5wjrPmim', // 1.3.0
+]
+
 repositories {
+	exclusiveContent {
+		forRepository {
+			maven {
+				name = 'BlameJared'
+				url = 'https://maven.blamejared.com'
+			}
+		}
+		filter {
+			includeGroup 'mezz.jei'
+			includeGroup 'net.mezzdev.config'
+		}
+	}
+	exclusiveContent {
+		forRepository {
+			maven {
+				name = 'Modrinth'
+				url = 'https://api.modrinth.com/maven'
+			}
+		}
+		filter { includeGroup 'maven.modrinth' }
+	}
 	exclusiveContent {
 		forRepository {
 			maven {
@@ -118,6 +173,39 @@ dependencies {
 	compileOnly "io.github.llamalad7:mixinextras-common:${mixinextras_version}"
 	annotationProcessor "io.github.llamalad7:mixinextras-common:${mixinextras_version}"
 	implementation jarJar("io.github.llamalad7:mixinextras-forge:${mixinextras_version}")
+
+	// Optional compat mods. mod* configurations are not transitive, so JEI's parts are all listed.
+	modCompileOnly "mezz.jei:jei-${minecraft_version}-common-api:${jei_version}"
+	modCompileOnly "mezz.jei:jei-${minecraft_version}-forge-api:${jei_version}"
+	modCompileOnly "maven.modrinth:nfn13YXA:${rei_forge}"
+	modCompileOnly "maven.modrinth:9s6osm5g:${cloth_config_forge}"
+	modCompileOnly "maven.modrinth:lhGA9TYQ:${architectury_forge}"
+	modCompileOnly "maven.modrinth:fRiHVvU7:${emi_forge}"
+	modCompileOnly "maven.modrinth:jade:${jade_forge_version}"
+	modCompileOnly "maven.modrinth:wthit:${wthit_forge_version}"
+	if (dev('jei')) {
+		modRuntimeOnly "mezz.jei:jei-${minecraft_version}-forge:${jei_version}"
+		// JEI's required config library; ModDevGradle's mod* configurations are not transitive.
+		modRuntimeOnly "net.mezzdev.config:mezz_config-${minecraft_version}-forge:${jei_config_version}"
+	}
+	if (dev('rei')) {
+		modRuntimeOnly "maven.modrinth:nfn13YXA:${rei_forge}"
+		modRuntimeOnly "maven.modrinth:9s6osm5g:${cloth_config_forge}"
+		modRuntimeOnly "maven.modrinth:lhGA9TYQ:${architectury_forge}"
+	}
+	if (dev('emi')) {
+		modRuntimeOnly "maven.modrinth:fRiHVvU7:${emi_forge}"
+	}
+	if (dev('jade')) {
+		modRuntimeOnly "maven.modrinth:jade:${jade_forge_version}"
+	}
+	if (dev('wthit')) {
+		modRuntimeOnly "maven.modrinth:wthit:${wthit_forge_version}"
+		modRuntimeOnly "maven.modrinth:badpackets:${badpackets_forge_version}"
+	}
+	if (dev('compat')) {
+		compatList.each { modRuntimeOnly "maven.modrinth:${it}" }
+	}
 }
 
 processResources {

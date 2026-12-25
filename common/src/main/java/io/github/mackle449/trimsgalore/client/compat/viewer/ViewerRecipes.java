@@ -35,8 +35,7 @@ import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.Holder;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
@@ -44,11 +43,11 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.util.FastColor;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Ingredient;
-import net.minecraft.world.item.crafting.SmithingRecipeInput;
 import net.minecraft.world.item.armortrim.ArmorTrim;
 import net.minecraft.world.item.armortrim.TrimMaterial;
 import net.minecraft.world.item.armortrim.TrimMaterials;
@@ -210,7 +209,7 @@ public final class ViewerRecipes {
 			}
 		}
 		if (!kept.isEmpty()) {
-			out.add(new Mortar(IntStream.range(0, kept.getFirst().size())
+			out.add(new Mortar(IntStream.range(0, kept.get(0).size())
 				.mapToObj(slot -> kept.stream().map(parts -> parts.get(slot)).toList()).toList(), outputs));
 		}
 	}
@@ -305,7 +304,7 @@ public final class ViewerRecipes {
 			out.addAll(exampleDusts(RandomSource.create()));
 		} else if (item == DustTuners.ITEM.get()) {
 			// The tuner's text also explains where a tuned dust comes from.
-			out.addAll(exampleDusts(RandomSource.create()).stream().filter(stack -> stack.has(TrimsGaloreComponents.TUNED.get())).toList());
+			out.addAll(exampleDusts(RandomSource.create()).stream().filter(stack -> TrimsGaloreComponents.TUNED.has(stack)).toList());
 		}
 		return out;
 	}
@@ -324,7 +323,7 @@ public final class ViewerRecipes {
 		if (Minecraft.getInstance().level == null) {
 			return out;
 		}
-		HolderLookup.Provider registries = Minecraft.getInstance().level.registryAccess();
+		RegistryAccess registries = Minecraft.getInstance().level.registryAccess();
 		List<Holder<TrimStyle>> styles = styles();
 		PigmentTable pigments = PigmentTable.synced();
 		DustTuning tuning = DustTuning.synced();
@@ -353,7 +352,7 @@ public final class ViewerRecipes {
 
 		ItemStack blank = new ItemStack(TrimsGaloreItems.BLANK_TRIM_TEMPLATE.get());
 		ItemStack written = new ItemStack(TrimsGaloreItems.WRITTEN_TRIM_TEMPLATE.get());
-		design.ifPresent(d -> written.set(TrimsGaloreComponents.DESIGN.get(), d));
+		design.ifPresent(d -> TrimsGaloreComponents.DESIGN.set(written, d));
 		boolean drawn = TrimsGaloreConfig.syncedAllowDrawnTrims(); // off: no writing, applying or written-copy pages
 		if (drawn) {
 			out.get(Category.TRIMMING_STATION).add(shown(written, blank));
@@ -363,18 +362,18 @@ public final class ViewerRecipes {
 		if (design.isPresent() && !armors.isEmpty()) {
 			List<ItemStack> materials = items(stack -> material(registries, stack)
 				.filter(material -> material.key().location().getNamespace().equals("minecraft")).isPresent());
-			DesignTrimRecipe recipe = new DesignTrimRecipe(Ingredient.of(written.getItem()),
+			DesignTrimRecipe recipe = new DesignTrimRecipe(TrimsGalore.id("viewer"), Ingredient.of(written.getItem()),
 				Ingredient.of(Items.IRON_CHESTPLATE), Ingredient.of(Items.GOLD_INGOT));
 			int n = Math.max(armors.size(), materials.size());
 			List<ItemStack> bases = cycle(armors, n);
 			List<ItemStack> additions = cycle(materials, n);
 			if (drawn) {
 				out.get(Category.DESIGN_TRIMMING).add(shown(IntStream.range(0, n).mapToObj(i -> new Row(List.of(written, bases.get(i), additions.get(i)),
-					recipe.assemble(new SmithingRecipeInput(written, bases.get(i), additions.get(i)), registries))).toList()));
+					recipe.assemble(new SimpleContainer(written, bases.get(i), additions.get(i)), registries))).toList()));
 				out.get(Category.TEMPLATE_COPY).add(copy(written));
 			}
 			ItemStack gold = new ItemStack(Items.GOLD_INGOT);
-			designed = armors.stream().map(armor -> recipe.assemble(new SmithingRecipeInput(written, armor, gold), registries)).toList();
+			designed = armors.stream().map(armor -> recipe.assemble(new SimpleContainer(written, armor, gold), registries)).toList();
 			out.get(Category.TEMPLATE_COPY).add(copy(blank));
 		}
 
@@ -383,7 +382,7 @@ public final class ViewerRecipes {
 			List<ItemStack> inputs = switch (ground.ground()) {
 				case TRIMMED_ARMOR -> gold == null || sentry.isEmpty() ? List.of() : armors.stream().map(armor -> {
 					ItemStack trimmed = armor.copy();
-					trimmed.set(DataComponents.TRIM, new ArmorTrim(gold, sentry.get()));
+					ArmorTrim.setTrim(registries, trimmed, new ArmorTrim(gold, sentry.get()));
 					return trimmed;
 				}).toList();
 				case DESIGN_ARMOR -> designed;
@@ -431,15 +430,15 @@ public final class ViewerRecipes {
 	}
 
 	private static Shown shown(List<Row> rows) {
-		return new Shown(IntStream.range(0, rows.getFirst().inputs().size())
+		return new Shown(IntStream.range(0, rows.get(0).inputs().size())
 			.mapToObj(slot -> slot(rows.stream().map(row -> row.inputs().get(slot)).toList())).toList(),
 			slot(rows.stream().map(Row::output).toList()));
 	}
 
 	/** One stack if every index has the same one, nothing if it is empty. */
 	private static List<ItemStack> slot(List<ItemStack> stacks) {
-		if (stacks.stream().allMatch(stack -> ItemStack.matches(stack, stacks.getFirst()))) {
-			return stacks.getFirst().isEmpty() ? List.of() : List.of(stacks.getFirst());
+		if (stacks.stream().allMatch(stack -> ItemStack.matches(stack, stacks.get(0)))) {
+			return stacks.get(0).isEmpty() ? List.of() : List.of(stacks.get(0));
 		}
 		return stacks;
 	}
@@ -463,19 +462,30 @@ public final class ViewerRecipes {
 	}
 
 	/** The items that stand for one bowl part. */
-	private static List<ItemStack> stacks(Part part, HolderLookup.Provider registries) {
-		return switch (part) {
-			case Part.Material material -> items(stack -> material(registries, stack).filter(found -> found.is(material.material())).isPresent());
-			case Part.Dust dust -> List.of(new MortarRules.Product(1, dust.composition(), dust.style(), dust.glow()).toStack());
-			case Part.Additive additive -> items(additive.style().value().additive()::test);
-			case Part.GlowInk sac -> List.of(new ItemStack(Items.GLOW_INK_SAC));
-			case Part.Gem gem -> List.of(new ItemStack(TrimsGaloreItems.STYLISH_GEM.get()));
-			case Part.Other other -> List.of();
-		};
+	private static List<ItemStack> stacks(Part part, RegistryAccess registries) {
+		if (part instanceof Part.Material material) {
+			return items(stack -> material(registries, stack).filter(found -> found.is(material.material())).isPresent());
+		}
+		if (part instanceof Part.Dust dust) {
+			return List.of(new MortarRules.Product(1, dust.composition(), dust.style(), dust.glow()).toStack());
+		}
+		if (part instanceof Part.Additive additive) {
+			return items(additive.style().value().additive()::test);
+		}
+		if (part instanceof Part.GlowInk) {
+			return List.of(new ItemStack(Items.GLOW_INK_SAC));
+		}
+		if (part instanceof Part.Gem) {
+			return List.of(new ItemStack(TrimsGaloreItems.STYLISH_GEM.get()));
+		}
+		if (part instanceof Part.Other) {
+			return List.of();
+		}
+		throw new IllegalStateException("Unknown part " + part);
 	}
 
 	/** As the mortar and smithing table read an item (charcoal is coal too, by mixin). */
-	private static Optional<Holder.Reference<TrimMaterial>> material(HolderLookup.Provider registries, ItemStack stack) {
+	private static Optional<Holder.Reference<TrimMaterial>> material(RegistryAccess registries, ItemStack stack) {
 		return TrimMaterials.getFromIngredient(registries, stack);
 	}
 }
