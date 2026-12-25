@@ -7,6 +7,7 @@ import io.github.mackle449.trimsgalore.TrimsGaloreSounds;
 import io.github.mackle449.trimsgalore.advancement.TrimsGaloreTriggers;
 import io.github.mackle449.trimsgalore.config.ConfigSyncPayload;
 import io.github.mackle449.trimsgalore.config.TrimsGaloreConfig;
+import io.github.mackle449.trimsgalore.gametest.OldSaves;
 import io.github.mackle449.trimsgalore.grindstone.ShardRulesPayload;
 import io.github.mackle449.trimsgalore.item.TrimsGaloreItems;
 import io.github.mackle449.trimsgalore.journal.DeleteJournalDesignPayload;
@@ -131,6 +132,9 @@ public final class NeoForgeSmokeGameTests {
 		TESTS.put("grindstone_shards", NeoForgeSmokeGameTests::grindstoneShards);
 		TESTS.put("join_config_sync", NeoForgeSmokeGameTests::joinConfigSync);
 		TESTS.put("carry_over_from_other_loader", NeoForgeSmokeGameTests::carryOverFromOtherLoader);
+		TESTS.put("old_save_items", OldSaves::blocks);
+		TESTS.put("old_save_journal_and_knowledge", helper -> OldSaves.journalAndKnowledge(helper, () -> mockPlayer(helper)));
+		TESTS.put("old_save_game_rules", OldSaves::gameRules);
 	}
 
 	private NeoForgeSmokeGameTests() {

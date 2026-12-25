@@ -48,7 +48,7 @@ def shaderpack = file("run/shaderpacks/ComplementaryReimagined_r5.10.1.zip")
 def ldl = providers.gradleProperty("ldl").present
 
 // Dev only (-Pcompat): the dev client/server also loads popular mods next to ours (never in the jar, never required).
-// Combines with -Pshaders and -PsceneShots. Versions pinned from Modrinth 2026-12-22 (26.3 builds); results in docs/plans/compat.md.
+// Combines with -Pshaders and -PsceneShots. Versions pinned from Modrinth 2026-12-24 (26.4 builds); results in docs/plans/compat.md.
 def compat = providers.gradleProperty("compat").present
 // Dev only for running (-Pmodmenu): Mod Menu loads in the dev client; it always compiles (compileOnly), never in the jar.
 def modmenu = providers.gradleProperty("modmenu").present
@@ -173,22 +173,22 @@ dependencies {
 	commonResources project(path: ':common', configuration: 'commonResources')
 
 	if (compat) {
-		// Version ids: more-armor-trims 1.5.4.1-26.3, elytra-trims 4.9.8 (needs Fabric Language Kotlin), ETF 7.2.11, EMF 3.3.17,
-		// immediatelyfast 1.17.2+26.3, entityculling 1.12.3, armor-trim-item-fix 2.1.6, trim-patcher 2.1-mc26.3, geckolib 5.5.7,
-		// ferrite-core 9.0.0, glowing-trims-mod 1.1.26.3.x, immersive-armors 1.8.3+26.3 (armor mod with its own equipment assets).
+		// Version ids: more-armor-trims 1.5.4.1, elytra-trims 4.9.8 (needs Fabric Language Kotlin), ETF 7.2.11, EMF 3.3.17,
+		// immediatelyfast 1.18.1+26.4.1, entityculling 1.12.3, geckolib 5.6, ferrite-core 9.0.0, glowing-trims-mod 1.1.26.4.x.
+		// No 26.4 build, commented out: armor-trim-item-fix, trim-patcher, immersive-armors (26.3 pins kept).
 		runtimeOnly "maven.modrinth:more-armor-trims:n9w7jzCV"
-		runtimeOnly "maven.modrinth:elytra-trims:sII0Ecot"
+		runtimeOnly "maven.modrinth:elytra-trims:gEGNVmMP"
 		runtimeOnly "maven.modrinth:fabric-language-kotlin:5gm6MHc3" // 1.14.4+kotlin.2.5.0, Elytra Trims requires it
-		runtimeOnly "maven.modrinth:entitytexturefeatures:Zr5HBjAL"
-		runtimeOnly "maven.modrinth:entity-model-features:UUP6jAsn"
-		runtimeOnly "maven.modrinth:immediatelyfast:T5V2fmpY"
-		runtimeOnly "maven.modrinth:entityculling:GhNW7PQ9"
-		runtimeOnly "maven.modrinth:armor-trim-item-fix:VV0B4wzF"
-		runtimeOnly "maven.modrinth:trim-patcher:WyGnSVQW"
-		runtimeOnly "maven.modrinth:geckolib:kSxHvs99"
+		runtimeOnly "maven.modrinth:entitytexturefeatures:swntgaHk"
+		runtimeOnly "maven.modrinth:entity-model-features:wSFU6tGo"
+		runtimeOnly "maven.modrinth:immediatelyfast:kzVmBemv"
+		runtimeOnly "maven.modrinth:entityculling:kPeEL9g4"
+		// runtimeOnly "maven.modrinth:armor-trim-item-fix:VV0B4wzF"
+		// runtimeOnly "maven.modrinth:trim-patcher:WyGnSVQW"
+		runtimeOnly "maven.modrinth:geckolib:bIvIVKMZ"
 		runtimeOnly "maven.modrinth:ferrite-core:d5ddUdiB"
-		runtimeOnly "maven.modrinth:glowing-trims-mod:Vg7gL2OC"
-		runtimeOnly "maven.modrinth:immersive-armors:tHoXDaqe"
+		runtimeOnly "maven.modrinth:glowing-trims-mod:5C1GGVsL"
+		// runtimeOnly "maven.modrinth:immersive-armors:tHoXDaqe"
 	}
 
 	if (shaders) {

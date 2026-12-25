@@ -47,6 +47,7 @@ import net.minecraft.world.level.storage.TagValueInput;
 /**
  * What a real 1.21.1 NeoForge server wrote ({@code old-saves/1.21.1/}, ours only) still loads here, through Minecraft's
  * own upgrade and the real player load. 1.21.1 Fabric writes the same values under {@code fabric:attachments}.
+ * The 26.3 saves of both loaders are checked in {@link OldSaves}.
  */
 public class OldSaveGameTests {
 	@GameTest
@@ -122,6 +123,21 @@ public class OldSaveGameTests {
 			}
 		}
 		helper.succeed();
+	}
+
+	@GameTest
+	public void itemsOf263SavesAreUnchanged(GameTestHelper helper) {
+		OldSaves.blocks(helper);
+	}
+
+	@GameTest
+	public void journalAndKnowledgeOf263SavesAreUnchanged(GameTestHelper helper) {
+		OldSaves.journalAndKnowledge(helper, () -> Knows.player(helper, 0));
+	}
+
+	@GameTest
+	public void gameRulesOf263SavesAreUnchanged(GameTestHelper helper) {
+		OldSaves.gameRules(helper);
 	}
 
 	@GameTest
