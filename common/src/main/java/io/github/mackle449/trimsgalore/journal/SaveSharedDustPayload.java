@@ -7,7 +7,7 @@ import net.minecraft.nbt.NbtOps;
 
 /** Client to server: the journal's "Paste code" button, with the dust the client read from the clipboard. */
 public record SaveSharedDustPayload(JournalEntry entry) implements Payload {
-	public static final Type<SaveSharedDustPayload> TYPE = new Type<>(TrimsGalore.id("journal_paste"),
+	public static final Type<SaveSharedDustPayload> TYPE = new Type<>(TrimsGalore.id("journal_paste"), SaveSharedDustPayload.class,
 		buf -> new SaveSharedDustPayload(checked(Payload.readCodec(buf, NbtOps.INSTANCE, JournalEntry.CODEC))),
 		(buf, p) -> Payload.writeCodec(buf, NbtOps.INSTANCE, JournalEntry.CODEC, p.entry()));
 

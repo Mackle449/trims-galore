@@ -10,7 +10,7 @@ import net.minecraft.nbt.NbtOps;
  * {@code mix_lightness}) and the {@code easier_recipes} game rule, sent on join, after each reload and rule change so the Dust Tuner screen prices exactly like the server.
  */
 public record PricingDataPayload(List<Pigment> pigments, DustTuning tuning, boolean easierRecipes) implements Payload {
-	public static final Type<PricingDataPayload> TYPE = new Type<>(TrimsGalore.id("pricing_data"),
+	public static final Type<PricingDataPayload> TYPE = new Type<>(TrimsGalore.id("pricing_data"), PricingDataPayload.class,
 		buf -> new PricingDataPayload(Payload.readCodec(buf, NbtOps.INSTANCE, Pigment.CODEC.listOf()),
 			Payload.readCodec(buf, NbtOps.INSTANCE, DustTuning.CODEC), buf.readBoolean()),
 		(buf, p) -> {

@@ -10,6 +10,7 @@ import io.github.mackle449.trimsgalore.journal.Journal;
 import io.github.mackle449.trimsgalore.knowledge.Knowledge;
 import io.github.mackle449.trimsgalore.loot.TrimmedLoot;
 import io.github.mackle449.trimsgalore.mortar.Mortars;
+import io.github.mackle449.trimsgalore.platform.PlayerDataPayload;
 import io.github.mackle449.trimsgalore.platform.Services;
 import io.github.mackle449.trimsgalore.pricing.DustTuning;
 import io.github.mackle449.trimsgalore.pricing.PigmentTable;
@@ -33,6 +34,7 @@ public class TrimsGalore {
 	public static void init() {
 		TrimsGaloreConfig.load();
 		Services.NETWORK.registerClientbound(ConfigSyncPayload.TYPE);
+		Services.NETWORK.registerClientbound(PlayerDataPayload.TYPE);
 		Services.SERVER_EVENTS.onPlayerJoin(player ->
 			Services.NETWORK.send(player, new ConfigSyncPayload(TrimsGaloreConfig.useObsidian(), TrimsGaloreConfig.requireKnowledge(),
 				TrimsGaloreConfig.allowGlow(), TrimsGaloreConfig.grindstoneStripsTrims(), TrimsGaloreConfig.allowDrawnTrims())));

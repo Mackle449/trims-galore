@@ -1,30 +1,21 @@
 package io.github.mackle449.trimsgalore.config;
 
-import com.mojang.serialization.MapCodec;
-import com.mojang.serialization.codecs.RecordCodecBuilder;
+import com.google.gson.JsonObject;
 import io.github.mackle449.trimsgalore.TrimsGalore;
-import net.fabricmc.fabric.api.resource.conditions.v1.ResourceCondition;
-import net.fabricmc.fabric.api.resource.conditions.v1.ResourceConditionType;
 import net.fabricmc.fabric.api.resource.conditions.v1.ResourceConditions;
-import net.minecraft.core.HolderLookup;
+import net.minecraft.util.GsonHelper;
 
 /** {@code trimsgalore:config_flag}: loads a resource only when {@code useObsidianInsteadOfCryingObsidian} equals {@code value}. */
-public record ConfigFlagCondition(boolean value) implements ResourceCondition {
-	public static final MapCodec<ConfigFlagCondition> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
-		com.mojang.serialization.Codec.BOOL.fieldOf("value").forGetter(ConfigFlagCondition::value)).apply(i, ConfigFlagCondition::new));
-	public static final ResourceConditionType<ConfigFlagCondition> TYPE = ResourceConditionType.create(TrimsGalore.id("config_flag"), CODEC);
-
+public record ConfigFlagCondition(boolean value) {
 	public static void register() {
-		ResourceConditions.register(TYPE);
+		ResourceConditions.register(TrimsGalore.id("config_flag"), json -> ConfigFlagCondition.read(json).test());
 	}
 
-	@Override
-	public ResourceConditionType<?> getType() {
-		return TYPE;
+	private static ConfigFlagCondition read(JsonObject json) {
+		return new ConfigFlagCondition(GsonHelper.getAsBoolean(json, "value"));
 	}
 
-	@Override
-	public boolean test(HolderLookup.Provider registries) {
+	public boolean test() {
 		return TrimsGaloreConfig.useObsidian() == value;
 	}
 }

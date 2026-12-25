@@ -16,27 +16,6 @@
 	"entrypoints": {
 		"main": [
 			"io.github.mackle449.trimsgalore.fabric.TrimsGaloreFabric"
-		],
-		"modmenu": [
-			"io.github.mackle449.trimsgalore.compat.ModMenuCompat"
-		],
-		"client": [
-			"io.github.mackle449.trimsgalore.fabric.TrimsGaloreFabricClient"
-		],
-		"jade": [
-			"io.github.mackle449.trimsgalore.client.compat.jade.MortarJadePlugin"
-		],
-		"jei_mod_plugin": [
-			"io.github.mackle449.trimsgalore.client.compat.jei.TrimsGaloreJeiPlugin"
-		],
-		"rei_common": [
-			"io.github.mackle449.trimsgalore.client.compat.rei.TrimsGaloreReiCommonPlugin"
-		],
-		"emi": [
-			"io.github.mackle449.trimsgalore.client.compat.emi.TrimsGaloreEmiPlugin"
-		],
-		"rei_client": [
-			"io.github.mackle449.trimsgalore.client.compat.rei.TrimsGaloreReiPlugin"
 		]
 	},
 	"accessWidener": "trimsgalore.accesswidener",

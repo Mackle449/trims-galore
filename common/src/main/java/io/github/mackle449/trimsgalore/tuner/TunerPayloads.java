@@ -28,7 +28,7 @@ public final class TunerPayloads {
 
 	/** Craft {@code count} tuned dusts of the design into the output. */
 	public record Craft(int containerId, List<Integer> shades, TunerSettings settings, int count) implements Payload {
-		public static final Type<Craft> TYPE = new Type<>(TrimsGalore.id("tuner_craft"),
+		public static final Type<Craft> TYPE = new Type<>(TrimsGalore.id("tuner_craft"), Craft.class,
 			buf -> new Craft(buf.readVarInt(), readShades(buf), TunerSettings.read(buf), buf.readVarInt()),
 			(buf, p) -> {
 				buf.writeVarInt(p.containerId());
@@ -45,7 +45,7 @@ public final class TunerPayloads {
 
 	/** Rewrite the dust in the dust slot with the design. */
 	public record Modify(int containerId, List<Integer> shades, TunerSettings settings) implements Payload {
-		public static final Type<Modify> TYPE = new Type<>(TrimsGalore.id("tuner_modify"),
+		public static final Type<Modify> TYPE = new Type<>(TrimsGalore.id("tuner_modify"), Modify.class,
 			buf -> new Modify(buf.readVarInt(), readShades(buf), TunerSettings.read(buf)),
 			(buf, p) -> {
 				buf.writeVarInt(p.containerId());
@@ -64,7 +64,7 @@ public final class TunerPayloads {
 	 * server checks it ({@link DustTunerMenu#setLayout}) and still prices every craft itself.
 	 */
 	public record Layout(int containerId, List<Item> items) implements Payload {
-		public static final Type<Layout> TYPE = new Type<>(TrimsGalore.id("tuner_layout"),
+		public static final Type<Layout> TYPE = new Type<>(TrimsGalore.id("tuner_layout"), Layout.class,
 			buf -> new Layout(buf.readVarInt(), buf.readCollection(FriendlyByteBuf.limitValue(ArrayList::new, TunerBill.MAX_ROWS),
 				b -> b.readById(BuiltInRegistries.ITEM))),
 			(buf, p) -> {

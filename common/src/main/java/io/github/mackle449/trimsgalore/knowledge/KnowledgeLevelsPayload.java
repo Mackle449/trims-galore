@@ -9,7 +9,7 @@ import net.minecraft.nbt.NbtOps;
  * journal screen shows the levels the server enforces instead of hardcoding them.
  */
 public record KnowledgeLevelsPayload(KnowledgeLevels levels) implements Payload {
-	public static final Type<KnowledgeLevelsPayload> TYPE = new Type<>(TrimsGalore.id("knowledge_levels"),
+	public static final Type<KnowledgeLevelsPayload> TYPE = new Type<>(TrimsGalore.id("knowledge_levels"), KnowledgeLevelsPayload.class,
 		buf -> new KnowledgeLevelsPayload(Payload.readCodec(buf, NbtOps.INSTANCE, KnowledgeLevels.CODEC)),
 		(buf, p) -> Payload.writeCodec(buf, NbtOps.INSTANCE, KnowledgeLevels.CODEC, p.levels()));
 

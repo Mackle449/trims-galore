@@ -10,7 +10,7 @@ import net.minecraft.nbt.NbtOps;
  * validates on both encode and decode); {@link DesignWriter} decides whether it is accepted.
  */
 public record WriteDesignPayload(TrimDesign design) implements Payload {
-	public static final Type<WriteDesignPayload> TYPE = new Type<>(TrimsGalore.id("write_design"),
+	public static final Type<WriteDesignPayload> TYPE = new Type<>(TrimsGalore.id("write_design"), WriteDesignPayload.class,
 		buf -> new WriteDesignPayload(Payload.readCodec(buf, NbtOps.INSTANCE, TrimDesign.CODEC)),
 		(buf, p) -> Payload.writeCodec(buf, NbtOps.INSTANCE, TrimDesign.CODEC, p.design()));
 

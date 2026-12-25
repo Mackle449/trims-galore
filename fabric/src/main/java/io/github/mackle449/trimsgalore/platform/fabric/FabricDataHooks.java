@@ -7,8 +7,8 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
 import java.util.function.BiConsumer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
-import net.fabricmc.fabric.api.loot.v3.LootTableEvents;
-import net.fabricmc.fabric.api.loot.v3.LootTableSource;
+import net.fabricmc.fabric.api.loot.v2.LootTableEvents;
+import net.fabricmc.fabric.api.loot.v2.LootTableSource;
 import net.fabricmc.fabric.api.resource.IdentifiableResourceReloadListener;
 import net.fabricmc.fabric.api.resource.ResourceManagerHelper;
 import net.minecraft.commands.CommandBuildContext;
@@ -35,18 +35,18 @@ public final class FabricDataHooks implements DataHooks {
 
 	@Override
 	public void modifyLootTables(LootModifier modifier) {
-		LootTableEvents.MODIFY.register((key, builder, source, registries) -> {
+		LootTableEvents.MODIFY.register((resources, tables, id, builder, source) -> {
 			// A table is skipped only when another mod replaced it (REPLACED); vanilla's feature packs count
 			// (the experimental trade_rebalance pack ships its own pillager_outpost and ancient_city, which Fabric
 			// reports as DATA_PACK), so a builtin-only check would silently skip them.
 			if (source == LootTableSource.REPLACED) {
 				return;
 			}
-			modifier.modify(key, builder::pool, registries);
+			modifier.modify(id, builder::pool);
 		});
 	}
 
-	/** 1.21.1 Fabric wants an id on the listener itself. */
+	/** Fabric wants an id on the listener itself. */
 	private record Identified(ResourceLocation getFabricId, PreparableReloadListener listener) implements IdentifiableResourceReloadListener {
 		@Override
 		public CompletableFuture<Void> reload(PreparationBarrier barrier, ResourceManager resources, ProfilerFiller prepareProfiler,

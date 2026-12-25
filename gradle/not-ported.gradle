@@ -4,16 +4,17 @@ def mod = '**/trimsgalore/'
 def client = mod + 'client/'
 def platform = mod + 'platform/'
 ext.notPorted = [
-	// C1c: loader implementations, entry points, GameTests (ConfigFlagCondition is Fabric's condition class)
-	mod + 'config/ConfigFlagCondition.java',
-	mod + 'fabric/**',
+	// C1c: not yet ported
 	mod + 'neoforge/**',
 	mod + 'gametest/**',
-	platform + 'fabric/**',
 	platform + 'neoforge/**',
 	// C2: client entry points and worn trims (removing this leaves the later client lines below)
 	client + '**',
 	platform + 'Client*.java',
+	mod + 'fabric/TrimsGaloreFabricClient.java',
+	mod + 'fabric/mixin/**', // HumanoidArmorLayerMixin, GameRendererMixin
+	platform + 'fabric/Fabric*Client*Hooks.java', // also below platform/, which 'Client*.java' does not reach
+	platform + 'fabric/FabricTooltips.java',
 	// C3: item icons, dust, mortar
 	client + 'mortar/**',
 	client + 'model/**',
@@ -52,7 +53,6 @@ ext.notPorted = [
 ]
 // The JUnit of the code above (same slices).
 ext.notPortedTests = [
-	platform + 'ServicesTest.java', // C1c (loads every loader service)
 	platform + 'ClientServicesTest.java', // C2
 	client + '**', // C2
 	client + 'mortar/**', // C3

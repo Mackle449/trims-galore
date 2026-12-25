@@ -3,12 +3,12 @@ package io.github.mackle449.trimsgalore.advancement;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import io.github.mackle449.trimsgalore.TrimsGalore;
+import io.github.mackle449.trimsgalore.platform.Services;
 import io.github.mackle449.trimsgalore.trim.TrimStyle;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Supplier;
-import net.minecraft.advancements.CriteriaTriggers;
 import net.minecraft.advancements.CriterionTrigger;
 import net.minecraft.advancements.critereon.AbstractCriterionTriggerInstance;
 import net.minecraft.advancements.critereon.ContextAwarePredicate;
@@ -48,8 +48,8 @@ public final class TrimsGaloreTriggers {
 	}
 
 	private static <T extends CriterionTrigger<?>> Supplier<T> register(T trigger) {
-		T registered = CriteriaTriggers.register(trigger); // opened by the access transformer / widener
-		return () -> registered;
+		Services.CONTENT.registerCriterion(trigger);
+		return () -> trigger;
 	}
 
 	/** Forces registration. */

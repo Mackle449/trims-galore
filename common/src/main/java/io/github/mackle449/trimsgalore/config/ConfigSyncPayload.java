@@ -9,7 +9,7 @@ import io.github.mackle449.trimsgalore.platform.Payload;
  */
 public record ConfigSyncPayload(boolean useObsidian, boolean requireKnowledge, boolean allowGlow,
 	boolean grindstoneStripsTrims, boolean allowDrawnTrims) implements Payload {
-	public static final Type<ConfigSyncPayload> TYPE = new Type<>(TrimsGalore.id("config_sync"),
+	public static final Type<ConfigSyncPayload> TYPE = new Type<>(TrimsGalore.id("config_sync"), ConfigSyncPayload.class,
 		buf -> new ConfigSyncPayload(buf.readBoolean(), buf.readBoolean(), buf.readBoolean(), buf.readBoolean(), buf.readBoolean()),
 		(buf, p) -> {
 			buf.writeBoolean(p.useObsidian());
