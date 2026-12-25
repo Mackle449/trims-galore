@@ -1,4 +1,5 @@
-// Writes the trims_galore_checks datapack for one Minecraft version. Run by checks.gradle; bindings: root, out, mc.
+// Writes the trims_galore_checks datapack for one Minecraft version. Run by checks.gradle; bindings: root, out, mc,
+// quick (true: one small room with the checks that differ most between loaders, plus modded armor, instead of all below).
 // The world it builds: a hub (results board, checks that are not world things), one room per check along a corridor,
 // and the playtest workshop and shader lab (their own packs, reused as rooms).
 import groovy.json.JsonOutput
@@ -482,12 +483,65 @@ def hubChecks = [
 	check('upgrade', ['Upgrade'], ['Open a 1.21.1', 'world on 26.3'], ['Journal, names,', 'rules are kept']),
 ]
 
+// ---- the quick world: one room, no hub, corridor or lab ----
+/** Immersive Armors' sets. Only in NBT, which is read when the command runs, so the pack still loads without the mod. */
+def MODDED = ['bone', 'divine', 'emerald', 'heavy', 'prismarine', 'robe', 'slime', 'steampunk', 'warrior', 'wither', 'wooden']
+if (quick) {
+	labChecks = []
+	hubChecks = []
+	rooms = [[id: 'quick', title: 'Quick checks', side: 1, mode: 'survival', depth: 13, checks: [
+		check('q_modded', ['Modded', 'armor'], ['Look at the', 'back row'], ['Trims show and', 'styles move'], ['function checks:modded']),
+		check('q_modded_own', ['Trim your', 'own modded'], ['Blue, smith it,', 'wear it, F5'], ['Trim on you,', 'icon and hand'],
+			[give(item('coast_armor_trim_smithing_template')), give(dust(['gold'], [style: 'magmatic', count: 4]))] +
+				['heavy_chestplate', 'warrior_helmet', 'steampunk_leggings'].collect {
+					"execute at @p run summon minecraft:item ~ ~ ~ {Item:{id:\"immersive_armors:${it}\",count:1}}".toString() }),
+		check('q_styles', ['Styles'], ['Look at the', 'front row'], ['All 7 move,', 'none missing']),
+		check('q_items', ['Held, bag,', 'dropped'], ['Blue: hold it,', 'open bag, drop'], ['Trim shows in', 'all three'],
+			[give(item('netherite_chestplate', 1, trim(style: 'voided'))), give(item('diamond_helmet', 1, trim(material: 'emerald', style: 'slime')))]),
+		check('q_rejoin', ['Rejoin'], ['Save a dust,', 'quit, rejoin'], ['Journal and', 'items kept'], [give(item('trimsgalore:trimming_journal')), give(dust(['gold', 'diamond']))]),
+		check('q_config', ['Config'], ['Esc, Mods, our', 'Config button'], ['Our config', 'screen opens']),
+		check('q_mortar', ['Mortar'], ['Blue: grind', 'both items'], ['A dust and an', 'advancement'],
+			['advancement revoke @p only trimsgalore:gem_slime', give(item(additiveOf('slime'))), give(item('trimsgalore:stylish_gem'))]),
+		check('q_smith', ['Smithing'], ['Blue: smith,', 'then wear it'], ['Trim has the', 'mixed color'],
+			[give(dust(['gold', 'diamond'])), give(item('iron_chestplate')), give(item('coast_armor_trim_smithing_template'))]),
+		check('q_tuner', ['Dust Tuner'], ['Fill Needs,', 'then Craft'], ['You get the', 'dust']),
+		check('q_stop', ['Pulse stops'], ['Pulsing, then', 'Advanced: hover'], ['Tip says how', 'to remove one']),
+		check('q_station', ['Station'], ['Draw, write on', 'a blank'], ['New template', 'in offhand']),
+		check('q_grind', ['Grindstone'], ['Blue: put each', 'in, read hint'], ['Neat lines,', 'you get shards'],
+			[give(trimmed), give(item('iron_boots', 1, trim())), give(item('coast_armor_trim_smithing_template'))]),
+	], fill: { r ->
+		STYLES.eachWithIndex { style, i ->
+			int u = 5 + 3 * i
+			stand(r.out, r.x(u) + 0.5d, r.z(4) + 0.5d, r.yaw, armor('netherite', trim(material: STYLE_MATERIALS[style], style: style, glow: i % 2 == 1)), r.tag)
+			label(r.out, r.x(u) + 0.5d, Y + 2.4d, r.z(4) + 0.5d, STYLE_NAMES[style], r.tag)
+		}
+		functions['modded'] = ['kill @e[tag=modded]']
+		MODDED.eachWithIndex { set, i ->
+			int u = 4 + 2 * i
+			def worn = ['helmet', 'chestplate', 'leggings', 'boots'].collect {
+				item("immersive_armors:${set}_${it}".toString(), 1, trim(material: ['gold', 'diamond', 'redstone', 'emerald'][i % 4], style: STYLES[i % STYLES.size()]))
+			}
+			stand(functions['modded'], r.x(u) + 0.5d, r.z(8) + 0.5d, r.yaw, [head: worn[0], chest: worn[1], legs: worn[2], feet: worn[3]], 'modded')
+			label(r.out, r.x(u) + 0.5d, Y + 2.4d, r.z(8) + 0.5d, set.capitalize(), r.tag)
+		}
+		// The blocks along one side, their supplies along the other.
+		['trimsgalore:mortar_and_pestle', 'trimsgalore:dust_tuner', 'trimsgalore:trimming_station', 'minecraft:smithing_table',
+			'minecraft:grindstone[face=floor]'].eachWithIndex { block, i -> set(r.out, r.x(28), Y, r.z(2 + 2 * i), block) }
+		[['Materials', materials()], ['Additives', additives()], ['Templates', templates()],
+			['Dusts, armor', STYLES.collect { gemDust(it) } + [dust(['gold', 'diamond'])] + (armor('diamond', null).values() as List) +
+				[item('trimsgalore:trimming_journal'), item('trimsgalore:blank_trim_template', 16)]]].eachWithIndex { c, i ->
+			chest(r.out, r.x(0), r.z(3 + 2 * i), 'west', c[1])
+			label(r.out, r.x(0) + 0.5d, Y + 1.3d, r.z(3 + 2 * i) + 0.5d, c[0], r.tag)
+		}
+	}]]
+}
+
 // ---- layout ----
 def ordered = rooms + [workshop]
 int n = 0
 (rooms.collectMany { it.checks } + labChecks + hubChecks).each { it.n = ++n; checks << it }
 // Where the workshop goes in the corridor: after the echo range.
-ordered = rooms.takeWhile { it.id != 'crowd' } + [workshop] + rooms.dropWhile { it.id != 'crowd' }
+ordered = quick ? rooms : rooms.takeWhile { it.id != 'crowd' } + [workshop] + rooms.dropWhile { it.id != 'crowd' }
 
 def cursor = [(-1): 3, (1): 3]
 ordered.each { r ->
@@ -586,77 +640,81 @@ ordered.each { r ->
 	functions["room/${r.id}".toString()] = out
 }
 
-// ---- hub ----
-List hub = []
 int hx1 = -30, hx2 = -2
-shell(hub, hx1, hx2, -11, 11, Y + 7)
-fill(hub, hx1 - 1, Y, -11, hx2 + 1, Y + 6, -10, 'minecraft:smooth_quartz')
-fill(hub, hx1 - 1, Y, 10, hx2 + 1, Y + 6, 11, 'minecraft:smooth_quartz')
-fill(hub, hx2 + 1, Y, -9, hx2 + 1, Y + 6, 9, 'minecraft:smooth_quartz')
-fill(hub, hx2 + 1, Y, -2, hx2 + 1, Y + 3, 2, 'minecraft:air')
-lights(hub, hx1, hx2, -9, 9, Y + 7)
-hubChecks.eachWithIndex { c, i ->
-	boolean north = i < 7
-	c.x = north ? -28 + 4 * i : -4 - 4 * (i - 7)
-	c.z = north ? -10 : 10
-	c.look = north ? -1 : 1
-	c.hub = true
-	station(hub, c)
-}
-// The results board on the west wall: one block and sign per check, left to right, top to bottom.
-assert checks.size() <= 108
-checks.eachWithIndex { c, i ->
-	int col = i % 18, row = i.intdiv(18)
-	c.board = "${hx1 - 1} ${Y + 5 - row} ${8 - col}".toString()
-	set(hub, hx1 - 1, Y + 5 - row, 8 - col, 'minecraft:white_concrete')
-	sign(hub, hx1, Y + 5 - row, 8 - col, 'east', ["${c.n}".toString()] + c.name)
-}
-label(hub, hx1 + 0.8d, Y + 6.4d, 0.5d, 'Results: green = pass, red = fail', 'corridor')
-label(hub, -12.5d, Y + 3.2d, -8.5d, 'Checks outside this world', 'corridor')
-label(hub, -12.5d, Y + 3.2d, 9.5d, 'Checks outside this world', 'corridor')
-// The failed list, on a pedestal.
-set(hub, -10, Y - 1, -4, 'minecraft:command_block{Command:"function checks:failed"}')
-set(hub, -10, Y, -4, 'minecraft:quartz_block')
-set(hub, -10, Y + 1, -4, 'minecraft:stone_button[face=floor]')
-label(hub, -9.5d, Y + 2.4d, -3.5d, 'List failed (or /function checks:failed)', 'corridor')
-label(hub, -3.5d, Y + 2.8d, 0.5d, 'Rooms this way', 'corridor')
-label(hub, -9.5d, Y + 2.4d, 4.5d, 'Blue = set up, Yellow = reset room', 'corridor')
-// Keep the hub loaded, so Pass and Fail pressed far away still paint the board.
-hub << "forceload add ${hx1 - 1} -11 ${hx2} 11".toString()
-checks.each { if (it.hub) hub << "function checks:paint/${it.id}".toString() }
+if (!quick) {
+	// ---- hub ----
+	List hub = []
+	shell(hub, hx1, hx2, -11, 11, Y + 7)
+	fill(hub, hx1 - 1, Y, -11, hx2 + 1, Y + 6, -10, 'minecraft:smooth_quartz')
+	fill(hub, hx1 - 1, Y, 10, hx2 + 1, Y + 6, 11, 'minecraft:smooth_quartz')
+	fill(hub, hx2 + 1, Y, -9, hx2 + 1, Y + 6, 9, 'minecraft:smooth_quartz')
+	fill(hub, hx2 + 1, Y, -2, hx2 + 1, Y + 3, 2, 'minecraft:air')
+	lights(hub, hx1, hx2, -9, 9, Y + 7)
+	hubChecks.eachWithIndex { c, i ->
+		boolean north = i < 7
+		c.x = north ? -28 + 4 * i : -4 - 4 * (i - 7)
+		c.z = north ? -10 : 10
+		c.look = north ? -1 : 1
+		c.hub = true
+		station(hub, c)
+	}
+	// The results board on the west wall: one block and sign per check, left to right, top to bottom.
+	assert checks.size() <= 108
+	checks.eachWithIndex { c, i ->
+		int col = i % 18, row = i.intdiv(18)
+		c.board = "${hx1 - 1} ${Y + 5 - row} ${8 - col}".toString()
+		set(hub, hx1 - 1, Y + 5 - row, 8 - col, 'minecraft:white_concrete')
+		sign(hub, hx1, Y + 5 - row, 8 - col, 'east', ["${c.n}".toString()] + c.name)
+	}
+	label(hub, hx1 + 0.8d, Y + 6.4d, 0.5d, 'Results: green = pass, red = fail', 'corridor')
+	label(hub, -12.5d, Y + 3.2d, -8.5d, 'Checks outside this world', 'corridor')
+	label(hub, -12.5d, Y + 3.2d, 9.5d, 'Checks outside this world', 'corridor')
+	// The failed list, on a pedestal.
+	set(hub, -10, Y - 1, -4, 'minecraft:command_block{Command:"function checks:failed"}')
+	set(hub, -10, Y, -4, 'minecraft:quartz_block')
+	set(hub, -10, Y + 1, -4, 'minecraft:stone_button[face=floor]')
+	label(hub, -9.5d, Y + 2.4d, -3.5d, 'List failed (or /function checks:failed)', 'corridor')
+	label(hub, -3.5d, Y + 2.8d, 0.5d, 'Rooms this way', 'corridor')
+	label(hub, -9.5d, Y + 2.4d, 4.5d, 'Blue = set up, Yellow = reset room', 'corridor')
+	// Keep the hub loaded, so Pass and Fail pressed far away still paint the board.
+	hub << "forceload add ${hx1 - 1} -11 ${hx2} 11".toString()
+	checks.each { if (it.hub) hub << "function checks:paint/${it.id}".toString() }
 
-// ---- corridor ----
-List corridor = []
-shell(corridor, 0, end - 1, -3, 3, Y + 4)
-fill(corridor, -1, Y - 1, -2, end, Y - 1, 2, 'minecraft:smooth_stone')
-fill(corridor, 0, Y, -3, end - 1, Y + 3, -3, 'minecraft:smooth_quartz')
-fill(corridor, 0, Y, 3, end - 1, Y + 3, 3, 'minecraft:smooth_quartz')
-fill(corridor, end, Y, -2, end, Y + 3, 2, 'minecraft:air')
-fill(corridor, -1, Y, -2, 0, Y + 3, 2, 'minecraft:air')
-lights(corridor, 0, end - 1, -2, 2, Y + 4)
-ordered.each { r ->
-	def numbers = r.checks ? " (${r.checks.first().n}-${r.checks.last().n})" : ''
-	doorLabel(corridor, r, "${r.title}${numbers}".toString())
-}
-label(corridor, end - 1.5d, Y + 2.8d, 0.5d, "Shader lab (${labChecks.first().n}-${labChecks.last().n})".toString(), 'corridor')
+	// ---- corridor ----
+	List corridor = []
+	shell(corridor, 0, end - 1, -3, 3, Y + 4)
+	fill(corridor, -1, Y - 1, -2, end, Y - 1, 2, 'minecraft:smooth_stone')
+	fill(corridor, 0, Y, -3, end - 1, Y + 3, -3, 'minecraft:smooth_quartz')
+	fill(corridor, 0, Y, 3, end - 1, Y + 3, 3, 'minecraft:smooth_quartz')
+	fill(corridor, end, Y, -2, end, Y + 3, 2, 'minecraft:air')
+	fill(corridor, -1, Y, -2, 0, Y + 3, 2, 'minecraft:air')
+	lights(corridor, 0, end - 1, -2, 2, Y + 4)
+	ordered.each { r ->
+		def numbers = r.checks ? " (${r.checks.first().n}-${r.checks.last().n})" : ''
+		doorLabel(corridor, r, "${r.title}${numbers}".toString())
+	}
+	label(corridor, end - 1.5d, Y + 2.8d, 0.5d, "Shader lab (${labChecks.first().n}-${labChecks.last().n})".toString(), 'corridor')
 
-// ---- shader lab ----
-List lab = ["execute positioned ${labX} ${Y} ${labZ} run function playtest:shaderlab".toString()]
-// The lab's build clears a margin around its floor: floor it again.
-fill(lab, labX - 16, Y - 1, labZ - 1, labX + 16, Y - 1, labZ + 24, 'minecraft:smooth_basalt replace minecraft:air')
-fill(lab, labX - 16, Y - 1, labZ + 21, labX + 16, Y - 1, labZ + 24, 'minecraft:smooth_basalt')
-fill(lab, labX - 14, Y, labZ + 23, labX + 14, Y + 3, labZ + 24, 'minecraft:black_concrete')
-labChecks.eachWithIndex { c, i ->
-	c.x = labX + 11 - 4 * i
-	c.z = labZ + 23
-	c.look = 1
-	c.hub = false
-	station(lab, c)
+	// ---- shader lab ----
+	List lab = ["execute positioned ${labX} ${Y} ${labZ} run function playtest:shaderlab".toString()]
+	// The lab's build clears a margin around its floor: floor it again.
+	fill(lab, labX - 16, Y - 1, labZ - 1, labX + 16, Y - 1, labZ + 24, 'minecraft:smooth_basalt replace minecraft:air')
+	fill(lab, labX - 16, Y - 1, labZ + 21, labX + 16, Y - 1, labZ + 24, 'minecraft:smooth_basalt')
+	fill(lab, labX - 14, Y, labZ + 23, labX + 14, Y + 3, labZ + 24, 'minecraft:black_concrete')
+	labChecks.eachWithIndex { c, i ->
+		c.x = labX + 11 - 4 * i
+		c.z = labZ + 23
+		c.look = 1
+		c.hub = false
+		station(lab, c)
+	}
+	button(lab, labX + 13, Y + 1, labZ + 23, 1, 'minecraft:yellow_concrete', 'checks:room/shaderlab')
+	sign(lab, labX + 13, Y + 2, labZ + 22, 'north', ['Reset room'])
+	labChecks.each { lab << "function checks:paint/${it.id}".toString() }
+	functions['room/shaderlab'] = lab
+	functions['hub'] = hub
+	functions['corridor'] = corridor
 }
-button(lab, labX + 13, Y + 1, labZ + 23, 1, 'minecraft:yellow_concrete', 'checks:room/shaderlab')
-sign(lab, labX + 13, Y + 2, labZ + 22, 'north', ['Reset room'])
-labChecks.each { lab << "function checks:paint/${it.id}".toString() }
-functions['room/shaderlab'] = lab
 
 // ---- pass, fail, the board, the failed list ----
 checks.each { c ->
@@ -667,7 +725,7 @@ checks.each { c ->
 			"tellraw @a ${JsonOutput.toJson([text: "${word}: ${words}".toString(), color: color])}".toString()]
 	}
 	def station = "${c.x} ${Y + 2} ${c.z}".toString()
-	functions["paint/${c.id}".toString()] = [c.board, station].collectMany { at -> [
+	functions["paint/${c.id}".toString()] = [c.board, station].findAll().collectMany { at -> [
 		"execute if score ${score} matches 1 run setblock ${at} minecraft:lime_concrete".toString(),
 		"execute if score ${score} matches 2 run setblock ${at} minecraft:red_concrete".toString(),
 		"execute unless score ${score} matches 1..2 run setblock ${at} minecraft:white_concrete".toString()] }
@@ -689,8 +747,8 @@ functions['copy_all'] = ['$tellraw @a ' + JsonOutput.toJson([text: '[Click to co
 // ---- entering rooms ----
 List tick = ['execute as @a[tag=!checks_joined] run function checks:join']
 def areas = ordered.collect { [id: it.id, box: it.box, mode: it.mode] } +
-	[[id: 'hub', box: "x=${hx1},y=${Y},z=-9,dx=${hx2 - hx1},dy=5,dz=18".toString(), mode: 'creative'],
-		[id: 'shaderlab', box: "x=${labX - 15},y=${Y},z=${labZ},dx=30,dy=8,dz=22".toString(), mode: 'creative']]
+	(quick ? [] : [[id: 'hub', box: "x=${hx1},y=${Y},z=-9,dx=${hx2 - hx1},dy=5,dz=18".toString(), mode: 'creative'],
+		[id: 'shaderlab', box: "x=${labX - 15},y=${Y},z=${labZ},dx=30,dy=8,dz=22".toString(), mode: 'creative']])
 areas.each { a ->
 	def tag = "in_${a.id}".toString()
 	tick << "execute as @a[tag=!${tag},${a.box}] run function checks:enter/${a.id}".toString()
@@ -703,19 +761,18 @@ areas.each { a ->
 	functions["enter/${a.id}".toString()] = enter
 }
 functions['tick'] = tick
-functions['join'] = ['tag @s add checks_joined', "tp @s -16.5 ${Y} 0.5 -90 0".toString(), 'gamemode creative @s']
+def start = quick ? "${rooms[0].x(14)} ${Y} ${rooms[0].z(2)}".toString() : "-17 ${Y} 0".toString()
+functions['join'] = ['tag @s add checks_joined', quick ? "tp @s ${start} 0 0".toString() : "tp @s -16.5 ${Y} 0.5 -90 0".toString(), 'gamemode creative @s'] +
+	(quick ? ['function checks:modded'] : [])
 functions['load'] = ['scoreboard objectives add checks dummy']
 
 // ---- the one-time build ----
 functions['build'] = ["forceload add ${hx1 - 2} -32 ${labX + 17} 32".toString(), 'scoreboard objectives add checks dummy'] +
 	ver.rules.collect { rule, value -> "gamerule ${rule} ${value}".toString() } +
-	['difficulty easy', 'time set noon', 'weather clear', 'function checks:corridor', 'function checks:hub'] +
+	['difficulty easy', 'time set noon', 'weather clear'] + (quick ? [] : ['function checks:corridor', 'function checks:hub']) +
 	ordered.collect { "function checks:room/${it.id}".toString() } +
-	['function checks:room/shaderlab', "setworldspawn -17 ${Y} 0 ${ver.spawnAngle}".toString(),
-		"forceload remove ${hx1 - 2} -32 ${labX + 17} 32".toString(), "forceload add ${hx1 - 1} -11 ${hx2} 11".toString(),
-		'say Checks world built.']
-functions['hub'] = hub
-functions['corridor'] = corridor
+	(quick ? [] : ['function checks:room/shaderlab']) + ["setworldspawn ${start} ${ver.spawnAngle}".toString(), "forceload remove ${hx1 - 2} -32 ${labX + 17} 32".toString()] +
+	(quick ? [] : ["forceload add ${hx1 - 1} -11 ${hx2} 11".toString()]) + ['say Checks world built.']
 
 // ---- write ----
 def pack = new File(out, 'trims_galore_checks')

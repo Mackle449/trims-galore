@@ -67,7 +67,7 @@ neoForge {
 		// The check world's headless server (playtest/checks/checks.gradle).
 		checksWorld {
 			server()
-			gameDirectory = layout.buildDirectory.dir('checks-world/run')
+			gameDirectory = layout.buildDirectory.dir(providers.gradleProperty('quick').present ? 'quick-world/run' : 'checks-world/run')
 			programArgument '--nogui'
 		}
 		gameTestServer {
