@@ -11,9 +11,9 @@ _Choices settled by the user 2026-12-24. No detailed specs yet. Data/resource pa
 - **How:** the renderer already looks up trims in one shared place, so your rules plug in there. Styles must load from the mod, not the server.
 - **Main risk:** joining servers without the mod, especially from NeoForge. Test this first, before any screens.
 
-## Paper plugin (undecided)
-- Possible use: a small companion that stores and passes on designs, so players with the client-side version see each other's trims on Paper servers.
-- Players without the mod would still see normal trims. Decide after client-side exists.
+## Paper companion plugin (approved by the user 2026-12-24, after client-side)
+- A small plugin that stores and passes on designs, so players with the client-side version see each other's trims on Paper servers.
+- Players without the mod would still see normal trims. No looks for them (that needs a resource pack).
 
 ## Bedrock (a separate add-on, "Trims Galore Lite")
 - **Full restructure:** Bedrock add-ons can't run our Java code. We'd reuse the ideas, palettes and our own art, and rebuild the rest.
