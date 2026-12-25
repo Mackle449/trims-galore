@@ -147,9 +147,8 @@ final class VoidedProjected {
 	 */
 	static void emit(PoseStack.Pose pose, VertexConsumer consumer, float[] mesh, float scale, float uvScale, float[] colors) {
 		boolean armor = anchored(colors);
-		Minecraft mc = Minecraft.getInstance();
-		float aspect = (float) mc.getWindow().getWidth() / Math.max(1, mc.getWindow().getHeight());
-		float tanHalfFov = (float) Math.tan(Math.toRadians(mc.options.fov().get()) / 2);
+		// The pass's own: the world's with the frame's real FOV, or the hand's.
+		Matrix4f projection = RenderSystem.getProjectionMatrix();
 		Matrix4f matrix = pose.pose();
 		// While vertices are built the model view stack holds the camera's rotation, in the world and for the hand.
 		Matrix4f toView = new Matrix4f(RenderSystem.getModelViewStack()).mul(matrix);
@@ -161,7 +160,7 @@ final class VoidedProjected {
 				VoidedProjection.anchorUv(mesh[i] * uvScale, mesh[i + 1] * uvScale, mesh[i + 2] * uvScale, uv);
 			} else {
 				toView.transformPosition(x, y, z, view);
-				VoidedProjection.screenUv(view.x, view.y, view.z, tanHalfFov, aspect, uv);
+				VoidedProjection.screenUv(projection, view.x, view.y, view.z, uv);
 			}
 			consumer.addVertex(matrix, x, y, z)
 				.setColor(-1)
