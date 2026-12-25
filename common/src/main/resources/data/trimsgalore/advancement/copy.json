@@ -16,9 +16,7 @@
 		"copied": {
 			"trigger": "minecraft:recipe_crafted",
 			"conditions": {
-				"recipes": [
-					"trimsgalore:copy_trim_template"
-				],
+				"recipe_id": "trimsgalore:copy_trim_template",
 				"ingredients": [
 					{
 						"items": "trimsgalore:written_trim_template"
