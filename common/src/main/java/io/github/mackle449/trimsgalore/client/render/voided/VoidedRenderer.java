@@ -168,12 +168,12 @@ public final class VoidedRenderer {
 		};
 		if (projected) {
 			for (VoidedProjected.Underlay under : VoidedProjected.Underlay.values()) {
-				VertexConsumer consumer = buffers.getBuffer(VoidedProjected.underlayType(under, true));
+				VertexConsumer consumer = buffers.getBuffer(VoidedProjected.underlayType(under, VoidedProjected.Draw.WORN));
 				pieces.accept((pose, mesh) -> VoidedProjected.emitUnderlay(pose, consumer, mesh, 1f / 16f));
 			}
 		}
 		VertexConsumer consumer = buffers.getBuffer(
-			projected ? VoidedProjected.colorType(colors.get(), true) : VoidedPipeline.worn(colors.get(), gui));
+			projected ? VoidedProjected.colorType(colors.get(), VoidedProjected.Draw.WORN) : VoidedPipeline.worn(colors.get(), gui));
 		pieces.accept((pose, mesh) -> {
 			if (projected) {
 				VoidedProjected.emit(pose, consumer, mesh, 1f / 16f, 1f / 16f, colors.get());
@@ -304,10 +304,11 @@ public final class VoidedRenderer {
 			return true;
 		}
 		if (route == VoidedRoute.PROJECTED) {
+			VoidedProjected.Draw draw = displayContext.firstPerson() ? VoidedProjected.Draw.HAND : VoidedProjected.Draw.ITEM;
 			for (VoidedProjected.Underlay under : VoidedProjected.Underlay.values()) {
-				VoidedProjected.emitUnderlay(poseStack.last(), buffers.getBuffer(VoidedProjected.underlayType(under, false)), mesh, 1f);
+				VoidedProjected.emitUnderlay(poseStack.last(), buffers.getBuffer(VoidedProjected.underlayType(under, draw)), mesh, 1f);
 			}
-			VoidedProjected.emit(poseStack.last(), buffers.getBuffer(VoidedProjected.colorType(colors.get(), false)), mesh, 1f, 1f,
+			VoidedProjected.emit(poseStack.last(), buffers.getBuffer(VoidedProjected.colorType(colors.get(), draw)), mesh, 1f, 1f,
 				colors.get());
 			return true;
 		}

@@ -52,37 +52,43 @@ import org.joml.Vector3f;
 final class VoidedProjected {
 	/**
 	 * View-offset layering strengths. Each pass is nearer than the one before so it always wins the depth test against it
-	 * (two programs need not agree to the last bit), and all are nearer than the armor or item layer below.
+	 * (two programs need not agree to the last bit), and all are nearer than the armor or item layer below. The
+	 * first-person pass has its own, wider pair: there the item's clear pass at 1.5 loses the depth test (S1).
 	 */
-	private static final float WORN_COLOR_LAYERING = 3f, ITEM_COLOR_LAYERING = 2f;
+	private static final float WORN_COLOR_LAYERING = 3f, ITEM_COLOR_LAYERING = 2f, HAND_COLOR_LAYERING = 10f;
 	private static final ResourceLocation BLACK_TEXTURE = TrimsGalore.id("voided_black");
+
+	/** What is being drawn; each takes its own layering. */
+	enum Draw {
+		WORN, ITEM, HAND
+	}
 
 	/** A pass under the color pass, in the order to draw them. */
 	enum Underlay {
 		/** Writes the pack's surface data: the position-texture shader (Iris {@code TEXTURED}). */
-		MATERIAL(GameRenderer::getPositionTexShader, 2f, 1f),
+		MATERIAL(GameRenderer::getPositionTexShader, 2f, 1f, 1f),
 		/** Writes black over the color: the armor glint shader (Iris {@code GLINT}, the pack's armor glint program). */
-		CLEAR(GameRenderer::getRendertypeArmorEntityGlintShader, 2.5f, 1.5f);
+		CLEAR(GameRenderer::getRendertypeArmorEntityGlintShader, 2.5f, 1.5f, 8f);
 
 		private final Supplier<ShaderInstance> shader;
 		private final float worn;
 		private final float item;
+		private final float hand;
 
-		Underlay(Supplier<ShaderInstance> shader, float worn, float item) {
+		Underlay(Supplier<ShaderInstance> shader, float worn, float item, float hand) {
 			this.shader = shader;
 			this.worn = worn;
 			this.item = item;
+			this.hand = hand;
 		}
 	}
 
 	/** Color pass render types by star texture and whether it is anchored (an id changes looks; the sampler follows). */
-	private record TypeKey(ResourceLocation texture, boolean anchored) {
+	private record TypeKey(ResourceLocation texture, boolean anchored, Draw draw) {
 	}
 
-	private static final Map<TypeKey, RenderType> WORN_TYPES = new HashMap<>();
-	private static final Map<TypeKey, RenderType> ITEM_TYPES = new HashMap<>();
-	private static final Map<Underlay, RenderType> WORN_UNDERLAYS = new EnumMap<>(Underlay.class);
-	private static final Map<Underlay, RenderType> ITEM_UNDERLAYS = new EnumMap<>(Underlay.class);
+	private static final Map<TypeKey, RenderType> TYPES = new HashMap<>();
+	private static final Map<Draw, Map<Underlay, RenderType>> UNDERLAYS = new EnumMap<>(Draw.class);
 	private static boolean blackRegistered;
 
 	private VoidedProjected() {
@@ -94,24 +100,31 @@ final class VoidedProjected {
 	}
 
 	/**
-	 * The color pass's worn or item render type for {@code colors} (a full Voided color array). Screen stars: the target's
+	 * The color pass's render type for {@code colors} (a full Voided color array). Screen stars: the target's
 	 * texels are the screen's pixels, so nearest; anchored stars: linear (the target repeats outside the domain).
 	 */
-	static RenderType colorType(float[] colors, boolean worn) {
-		TypeKey key = new TypeKey(VoidedStarTargets.texture(colors), anchored(colors));
-		return (worn ? WORN_TYPES : ITEM_TYPES).computeIfAbsent(key, k -> TrimOverlays.layered("trimsgalore_voided_projected",
-			DefaultVertexFormat.NEW_ENTITY, RenderType.eyes(k.texture()), false, worn ? WORN_COLOR_LAYERING : ITEM_COLOR_LAYERING,
-			() -> {
+	static RenderType colorType(float[] colors, Draw draw) {
+		TypeKey key = new TypeKey(VoidedStarTargets.texture(colors), anchored(colors), draw);
+		return TYPES.computeIfAbsent(key, k -> TrimOverlays.layered("trimsgalore_voided_projected",
+			DefaultVertexFormat.NEW_ENTITY, RenderType.eyes(k.texture()), false, switch (draw) {
+				case WORN -> WORN_COLOR_LAYERING;
+				case ITEM -> ITEM_COLOR_LAYERING;
+				case HAND -> HAND_COLOR_LAYERING;
+			}, () -> {
 				Minecraft.getInstance().getTextureManager().getTexture(k.texture()).setFilter(k.anchored(), false);
 				RenderSystem.depthMask(true);
 			}));
 	}
 
-	/** An underlay pass's worn or item render type. */
-	static RenderType underlayType(Underlay pass, boolean worn) {
-		return (worn ? WORN_UNDERLAYS : ITEM_UNDERLAYS).computeIfAbsent(pass,
+	/** An underlay pass's render type. */
+	static RenderType underlayType(Underlay pass, Draw draw) {
+		return UNDERLAYS.computeIfAbsent(draw, d -> new EnumMap<>(Underlay.class)).computeIfAbsent(pass,
 			p -> IrisCompat.asOpaque(TrimOverlays.layered("trimsgalore_voided_underlay", DefaultVertexFormat.POSITION_TEX,
-				RenderType.endPortal(), false, worn ? p.worn : p.item, () -> {
+				RenderType.endPortal(), false, switch (draw) {
+					case WORN -> p.worn;
+					case ITEM -> p.item;
+					case HAND -> p.hand;
+				}, () -> {
 					RenderSystem.setShader(p.shader);
 					RenderSystem.setShaderTexture(0, black());
 				})));

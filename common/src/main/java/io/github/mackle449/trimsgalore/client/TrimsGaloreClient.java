@@ -17,6 +17,7 @@ import io.github.mackle449.trimsgalore.grindstone.ShardRulesPayload;
 import io.github.mackle449.trimsgalore.item.TrimmingJournalItem;
 import io.github.mackle449.trimsgalore.knowledge.KnowledgeLevels;
 import io.github.mackle449.trimsgalore.knowledge.KnowledgeLevelsPayload;
+import io.github.mackle449.trimsgalore.client.render.voided.VoidedRenderer;
 import io.github.mackle449.trimsgalore.mortar.Mortars;
 import io.github.mackle449.trimsgalore.platform.ClientServices;
 import io.github.mackle449.trimsgalore.platform.PlayerDataPayload;
@@ -46,6 +47,8 @@ public final class TrimsGaloreClient {
 			WornTrims.tick();
 		});
 		EchoingSounds.register();
+		// Voided under shader packs: its stars are drawn offscreen before the world (Iris won't run our shader inside it).
+		ClientServices.EVENTS.onLevelExtractionEnd(VoidedRenderer::drawPackStars);
 		// Item icons of our trims keep their untrimmed base; the item renderer mixin draws our layer over it.
 		ClientServices.EVENTS.onClientStarted(client -> ItemTrimLayers.register());
 		MortarRenderer.init();

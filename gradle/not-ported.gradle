@@ -1,10 +1,8 @@
 // NOT PORTED TO 1.20.1 YET (docs/plans/backport-1.20.1.md, section 9). Each slice removes its own lines.
-// Also missing: client GameTests (no module on 1.20.1), the compat mod lists and check world (C7), -Pshaders (C5/C6b).
+// Also missing: client GameTests (no module on 1.20.1), the compat mod lists and check world (C7).
 def mod = '**/trimsgalore/'
 def client = mod + 'client/'
 ext.notPorted = [
-	// C6b: under shader packs. Restore in TrimsGaloreClient: onLevelExtractionEnd(VoidedRenderer::drawPackStars).
-	mod + 'fabric/mixin/client/GameRendererMixin.java', // only Voided's offscreen stars use its hook
 	// C7: compat (EMI in TrimsGaloreForgeClient; DevSceneCapture.EXTRA_SHOTS and mortarPages, which the viewer plugins call)
 	mod + '**/compat/**',
 	mod + 'gametest/PlaytestPacksGameTests.java', // the playtest packs are 1.21.1 data
