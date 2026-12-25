@@ -233,6 +233,7 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 	protected void init() {
 		super.init();
 		leftPos = viewer.init(width, leftPos, imageWidth, topPos, imageHeight, this::addWidget);
+		updateScreenPositions(); // the slot widgets were placed at the old leftPos
 		// The picker buttons live in the 3D well's bottom corners: armor left, preview material right (hidden with the panel).
 		viewer.corners(
 			new PreviewViewer.Corner(() -> armorIcon(armor()),

@@ -288,6 +288,7 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 			io.github.mackle449.trimsgalore.client.GuiMemory.tuner().ifPresent(this::restoreMemory);
 		}
 		leftPos = viewer.init(width, leftPos, imageWidth, topPos, imageHeight, this::addWidget);
+		updateScreenPositions(); // the slot widgets were placed at the old leftPos
 		hexBox = addRenderableWidget(new EditBox(font, leftPos + 108, topPos + 40, 48, 14, Component.translatable("screen.trimsgalore.tuner.hex")));
 		hexBox.setMaxLength(7);
 		hexBox.setResponder(this::hexTyped);

@@ -1,7 +1,7 @@
 # Port to Minecraft 26.4 (from 26.3)
 
-26.4 is the main line, 26.3 keeps its own; every feature must look as on 26.3. This slice: ported, tests and servers
-run. Next slice: compare every look with 26.3 by screenshots; then the user's by-hand checks.
+26.4 is the main line, 26.3 keeps its own; every feature must look as on 26.3. Done: ported, tests and servers run,
+looks compared with 26.3 by screenshots. Next: the user's by-hand checks.
 
 ## Versions
 Built against 26.4.1. Fabric `>=26.4 <26.5`; NeoForge Minecraft `[26.4,26.5)`, NeoForge `[26.4.0.34-beta,)` (only
@@ -31,7 +31,7 @@ betas exist). Each range end was checked by booting the jar on a dedicated serve
 - Voided: end portal and position-texture shaders unchanged (jar diff). Vanilla moved fog in `entity`/`item` shaders
   and changed `sample_lightmap`; our passes use vanilla's, so they follow (jar diff).
 - Shader pack: `gbuffers_spidereyes`, `composite5`, `final` of r5.10.1 equal r5.10's, so `VoidedPackColor` holds
-  (file diff; not re-measured by shots).
+  (file diff; shots match).
 - Item model wrappers: vanilla's item model classes unchanged (source diff).
 - Iris 1.12.5 hooks: `assignPipeline`/`assignPipelineShadow` signatures as used (`javap`).
 - Smithing, grindstone, loot: smithing trim recipe unchanged; grindstone only gained slot sections; loot and
@@ -42,9 +42,23 @@ betas exist). Each range end was checked by booting the jar on a dedicated serve
 - World upgrade from 26.3: items, mortars, journal, knowledge and `easier_recipes` equal what both loaders' 26.3
   builds wrote (`OldSaves`, GameTests on both loaders).
 
+## Looks compared with 26.3
+`-PsceneShots` runs: Fabric 26.3 and 26.4 without a shader pack and with Complementary, NeoForge 26.4 both ways; every
+animated look at game ticks 600 and 613. Sheets: `docs/images/port-26.4/`.
+- Same: Oozing, Pulsing, Twinkling, Magmatic and Gateway trim pixels (no pack), glow at night, drawn trims shown and
+  hidden, icons, tuner, station, journal, config, mortar.
+- Echoing: the idle echo differs on some frames. Its timing follows the entity id, which differs between worlds.
+- Voided: same stars and brightness; single-pixel speckle without a pack, cause not found (end portal shaders and
+  textures are the same in both jars).
+- With the pack: vanilla item frames are brighter on 26.4 (identical without it, so Iris or r5.10.1); clouds and grain
+  differ between any two runs.
+- Fixed: with the 3D panel open, the tuner's and station's inventory slots stayed where they were before the GUI moved.
+
 ## Excluded and known gaps
 - Nothing of ours is excluded: every optional mod glue compiles against a 26.4 build. EMI still has none.
 - `-Pcompat` mods without a 26.4 build are commented out: armor-trim-item-fix, trim-patcher, immersive-armors
   (NeoForge also show-me-your-skin). The rest are re-pinned, not run.
-- Looks are not yet compared with 26.3.
+- On 26.3 and 26.4 alike: with a shader pack, Voided stars smear into stripes at the screen edges while the view is
+  wider than the FOV setting (flying, sprinting). `VoidedProjected` uses the setting, not the frame's FOV.
+- Not in the shots: Echoing's triggered blooms and sounds, and motion beyond the two frames.
 - Client GameTests compile but have not run on 26.4.

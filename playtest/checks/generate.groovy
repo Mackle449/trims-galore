@@ -74,7 +74,7 @@ def equipment(Map e) {
 	if (ver.armorLists) {
 		return "ArmorItems:[${['feet', 'legs', 'chest', 'head'].collect(one).join(',')}],HandItems:[${one('mainhand')},${one('offhand')}]"
 	}
-	return 'equipment:{' + e.collect { slot, s -> "${slot}:{${stack(s)}}" }.join(',') + '}'
+	return 'equipment:{' + e.findAll { it.value }.collect { slot, s -> "${slot}:{${stack(s)}}" }.join(',') + '}' // a set may miss a piece
 }
 
 // ---- items ----
