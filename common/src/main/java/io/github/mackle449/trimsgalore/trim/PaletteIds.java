@@ -15,7 +15,7 @@ public final class PaletteIds {
 	/** {@code <material's namespace>:trim/<asset_name>}. */
 	public static ResourceLocation of(Holder<TrimMaterial> material) {
 		String namespace = material.unwrapKey().map(k -> k.location().getNamespace()).orElse(ResourceLocation.DEFAULT_NAMESPACE);
-		return ResourceLocation.fromNamespaceAndPath(namespace, "trim/" + material.value().assetName());
+		return new ResourceLocation(namespace, "trim/" + material.value().assetName());
 	}
 
 	/** The palette texture of a palette id: {@code <namespace>:textures/trims/color_palettes/<name>.png}. */

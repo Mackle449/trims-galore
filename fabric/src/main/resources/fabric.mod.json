@@ -53,11 +53,11 @@
 	],
 	"depends": {
 		"fabricloader": ">=0.20.1",
-		"minecraft": "~1.21.1",
-		"java": ">=21",
+		"minecraft": "~1.20.1",
+		"java": ">=17",
 		"fabric-api": "*"
 	},
 	"suggests": {
-		"lambdynlights": ">=4.8.12"
+		"lambdynlights": ">=4.4.0"
 	}
 }

@@ -1,0 +1,115 @@
+// NOT PORTED TO 1.20.1 YET (docs/plans/backport-1.20.1.md, section 9). Each slice removes its own lines.
+// Also missing: client GameTests (no module on 1.20.1), the compat mod lists and check world (C7), -Pshaders (C5/C6b).
+def mod = '**/trimsgalore/'
+def client = mod + 'client/'
+def platform = mod + 'platform/'
+ext.notPorted = [
+	// C1b: game logic
+	mod + 'EasierRecipes.java',
+	mod + 'TrimsGaloreSounds.java',
+	mod + 'advancement/**',
+	mod + 'grindstone/**',
+	mod + 'item/**',
+	mod + 'journal/Journal.java',
+	mod + 'journal/ShareCode.java',
+	mod + 'knowledge/**',
+	mod + 'loot/**',
+	mod + 'mixin/**',
+	mod + 'mortar/**',
+	mod + 'pricing/**',
+	mod + 'recipe/**',
+	mod + 'station/**',
+	mod + 'tuner/**',
+	// C1c: loader services, payloads, commands, entry points, GameTests
+	mod + '**/*Payload.java',
+	mod + '**/*Payloads.java',
+	mod + 'command/**',
+	mod + 'config/ConfigFlagCondition.java',
+	mod + 'fabric/**',
+	mod + 'neoforge/**',
+	mod + 'gametest/**',
+	platform + 'fabric/**',
+	platform + 'neoforge/**',
+	platform + 'DataHooks.java',
+	platform + 'GameRuleListeners.java',
+	platform + 'LootModifier.java',
+	platform + 'MenuHooks.java',
+	platform + 'NetworkHooks.java',
+	platform + 'PlayerData*.java',
+	platform + 'Regist*.java',
+	platform + 'SaveCarryOver.java',
+	platform + 'ServerEventHooks.java',
+	// C2: client entry points and worn trims (removing this leaves the later client lines below)
+	client + '**',
+	platform + 'Client*.java',
+	// C3: item icons, dust, mortar
+	client + 'mortar/**',
+	client + 'model/**',
+	client + 'render/ItemTrim*.java',
+	// C4a: config and tuner screens, shared widgets
+	client + 'config/ConfigScreen.java',
+	client + 'tuner/**',
+	client + 'ArmorSets.java',
+	client + 'DesignPage.java',
+	client + 'GuiMemory.java',
+	client + 'IconButton.java',
+	client + 'IconPicker.java',
+	client + 'JournalDusts.java',
+	client + 'PickerGrid.java',
+	client + 'PopupPlacement.java',
+	client + 'Preview*.java',
+	client + 'UiSounds.java',
+	client + 'ViewerLayout.java',
+	client + 'render/ScaledGuiItems.java',
+	// C4b: station, journal, grindstone hint
+	client + 'station/**',
+	client + 'journal/**',
+	client + 'grindstone/**',
+	// C5: overlays, Echoing, glow
+	client + 'mixin/**',
+	client + 'render/echoing/EchoBloomTextures.java',
+	client + 'render/echoing/EchoingSounds.java',
+	client + 'render/echoing/EchoingTrims.java',
+	client + 'render/ShaderGlow.java',
+	// C6a: Voided
+	client + 'render/voided/**',
+	// C6b: under shader packs
+	client + 'render/IrisCompat.java',
+	// C7: compat
+	mod + '**/compat/**',
+]
+// The JUnit of the code above (same slices).
+ext.notPortedTests = [
+	mod + 'advancement/**', // C1b
+	mod + 'knowledge/**', // C1b
+	mod + 'mortar/**', // C1b
+	mod + 'pricing/**', // C1b
+	mod + 'recipe/**', // C1b
+	mod + 'station/**', // C1b
+	platform + 'SaveCarryOverTest.java', // C1c
+	platform + 'ServicesTest.java', // C1c (loads every loader service)
+	platform + 'ClientServicesTest.java', // C2
+	client + '**', // C2
+	client + 'mortar/**', // C3
+	client + 'render/ItemTrim*Test.java', // C3
+	client + 'config/**', // C4a
+	client + 'tuner/**', // C4a
+	client + 'GuiMemoryTest.java', // C4a
+	client + 'PickerLogicTest.java', // C4a
+	client + 'PopupPlacementTest.java', // C4a
+	client + 'UiSoundsTest.java', // C4a
+	client + 'ViewerLayoutTest.java', // C4a
+	mod + 'journal/ShareCodeTest.java', // C4a (ShareCode is C1b, the sample codes come from TunerPresets)
+	client + 'station/**', // C4b
+	client + 'journal/**', // C4b
+	client + 'render/echoing/EchoBloom*Test.java', // C5
+	client + 'render/ShaderGlow*Test.java', // C5
+	client + 'render/voided/**', // C6a
+	client + 'render/IrisCompatTest.java', // C6b
+	client + 'compat/**', // C7
+]
+
+// C1c: GameTest runs and their count check are off until the loaders start.
+tasks.matching { it.name in ['runGameTest', 'runGameTestServer'] }.configureEach {
+	enabled = false
+}

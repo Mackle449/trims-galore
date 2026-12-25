@@ -10,7 +10,6 @@ import com.google.gson.JsonParser;
 import com.mojang.serialization.JsonOps;
 import com.mojang.serialization.Lifecycle;
 import io.github.mackle449.trimsgalore.TrimsGalore;
-import io.netty.buffer.Unpooled;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
@@ -25,8 +24,8 @@ import net.minecraft.core.Registry;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
-import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.resources.RegistryOps;
 import net.minecraft.server.Bootstrap;
@@ -52,7 +51,7 @@ class StyleParamsTest {
 		Registry.register(registry, SLIME_ID, style);
 		registry.freeze();
 		access = new RegistryAccess.ImmutableRegistryAccess(List.of(registry));
-		slime = registry.getHolder(SLIME_ID).orElseThrow();
+		slime = registry.getHolder(ResourceKey.create(TrimStyle.KEY, SLIME_ID)).orElseThrow();
 	}
 
 	private static JsonObject shippedStyle(String name) throws IOException {
@@ -62,7 +61,7 @@ class StyleParamsTest {
 	}
 
 	private static Map<String, StyleParamSpec> shippedParams(String name) throws IOException {
-		return StyleParamSpec.MAP.parse(JsonOps.INSTANCE, shippedStyle(name).get("params")).getOrThrow();
+		return StyleParamSpec.MAP.parse(JsonOps.INSTANCE, shippedStyle(name).get("params")).result().orElseThrow();
 	}
 
 	private static JsonElement json(String text) {
@@ -90,12 +89,12 @@ class StyleParamsTest {
 		Map<String, StyleParamSpec> specs = StyleParamSpec.MAP.parse(JsonOps.INSTANCE, json("""
 			{"mix":{"type":"float","min":0,"max":1,"default":0.3},
 			 "period":{"type":"int","min":4,"max":1200,"default":60},
-			 "shape":{"type":"enum","values":["tri","sine","saw"],"default":"tri"}}""")).getOrThrow();
+			 "shape":{"type":"enum","values":["tri","sine","saw"],"default":"tri"}}""")).result().orElseThrow();
 		assertEquals(3, specs.size());
 		assertEquals(StyleParamSpec.Type.INT, specs.get("period").type());
 		assertEquals(List.of("tri", "sine", "saw"), specs.get("shape").values());
-		JsonElement written = StyleParamSpec.MAP.encodeStart(JsonOps.INSTANCE, specs).getOrThrow();
-		assertEquals(specs, StyleParamSpec.MAP.parse(JsonOps.INSTANCE, written).getOrThrow());
+		JsonElement written = StyleParamSpec.MAP.encodeStart(JsonOps.INSTANCE, specs).result().orElseThrow();
+		assertEquals(specs, StyleParamSpec.MAP.parse(JsonOps.INSTANCE, written).result().orElseThrow());
 	}
 
 	@Test
@@ -109,9 +108,9 @@ class StyleParamsTest {
 				"{\"type\":\"enum\",\"values\":[\"a\",\"a\"],\"default\":\"a\"}",
 				"{\"type\":\"enum\",\"values\":[\"a\"],\"default\":\"b\"}",
 				"{\"type\":\"bool\",\"default\":1}")) {
-			assertTrue(StyleParamSpec.CODEC.parse(JsonOps.INSTANCE, json(bad)).isError(), bad);
+			assertTrue(StyleParamSpec.CODEC.parse(JsonOps.INSTANCE, json(bad)).result().isEmpty(), bad);
 		}
-		assertTrue(StyleParamSpec.MAP.parse(JsonOps.INSTANCE, json("{\"Bad Name\":{\"type\":\"int\",\"min\":0,\"max\":1,\"default\":0}}")).isError());
+		assertTrue(StyleParamSpec.MAP.parse(JsonOps.INSTANCE, json("{\"Bad Name\":{\"type\":\"int\",\"min\":0,\"max\":1,\"default\":0}}")).result().isEmpty());
 	}
 
 	@Test
@@ -164,7 +163,7 @@ class StyleParamsTest {
 		assertEquals(1, g.get("lightest_shade").defaultNumber());
 		assertEquals(6, g.get("darkest_shade").defaultNumber());
 		StyleEffect.AnimatedTexture gateway = (StyleEffect.AnimatedTexture) StyleEffect.CODEC.parse(JsonOps.INSTANCE,
-			shippedStyle("gateway").get("effect")).getOrThrow();
+			shippedStyle("gateway").get("effect")).result().orElseThrow();
 		assertEquals(1, gateway.lightestShade());
 		assertEquals(6, gateway.darkestShade());
 		Map<String, StyleParamSpec> v = shippedParams("voided");
@@ -210,27 +209,22 @@ class StyleParamsTest {
 	void trimWithStyleParamsRoundTripsThroughJsonNbtAndTheWire() {
 		TrimsGaloreTrim trim = trim(Optional.of(slime), Optional.of(params("mix", 0.6, "shape", "sine", "period_ticks", 120)));
 		RegistryOps<JsonElement> jsonOps = RegistryOps.create(JsonOps.INSTANCE, access);
-		JsonElement written = TrimsGaloreTrim.CODEC.encodeStart(jsonOps, trim).getOrThrow();
+		JsonElement written = TrimsGaloreTrim.CODEC.encodeStart(jsonOps, trim).result().orElseThrow();
 		assertTrue(written.getAsJsonObject().has("style_params"));
-		assertEquals(trim, TrimsGaloreTrim.CODEC.parse(jsonOps, written).getOrThrow());
+		assertEquals(trim, TrimsGaloreTrim.CODEC.parse(jsonOps, written).result().orElseThrow());
 
 		RegistryOps<Tag> nbtOps = RegistryOps.create(NbtOps.INSTANCE, access);
-		Tag tag = TrimsGaloreTrim.CODEC.encodeStart(nbtOps, trim).getOrThrow();
-		assertEquals(trim, TrimsGaloreTrim.CODEC.parse(nbtOps, tag).getOrThrow());
-
-		RegistryFriendlyByteBuf buf = new RegistryFriendlyByteBuf(Unpooled.buffer(), access);
-		TrimsGaloreTrim.STREAM_CODEC.encode(buf, trim);
-		assertEquals(trim, TrimsGaloreTrim.STREAM_CODEC.decode(buf));
-		assertEquals(0, buf.readableBytes());
+		Tag tag = TrimsGaloreTrim.CODEC.encodeStart(nbtOps, trim).result().orElseThrow();
+		assertEquals(trim, TrimsGaloreTrim.CODEC.parse(nbtOps, tag).result().orElseThrow());
 	}
 
 	@Test
 	void aTrimWithoutStyleParamsStillDecodesUnchangedAndIsWrittenWithoutThem() {
 		RegistryOps<JsonElement> ops = RegistryOps.create(JsonOps.INSTANCE, access);
 		TrimsGaloreTrim plain = trim(Optional.of(slime), Optional.empty());
-		JsonObject written = TrimsGaloreTrim.CODEC.encodeStart(ops, plain).getOrThrow().getAsJsonObject();
+		JsonObject written = TrimsGaloreTrim.CODEC.encodeStart(ops, plain).result().orElseThrow().getAsJsonObject();
 		assertFalse(written.has("style_params"), "absent stays absent on disk");
-		TrimsGaloreTrim decoded = TrimsGaloreTrim.CODEC.parse(ops, written).getOrThrow();
+		TrimsGaloreTrim decoded = TrimsGaloreTrim.CODEC.parse(ops, written).result().orElseThrow();
 		assertEquals(plain, decoded);
 		assertEquals(Optional.empty(), decoded.styleParams());
 		assertEquals(Optional.empty(), new TrimsGaloreTrim(plain.pattern(), plain.palette(), plain.style(), false).styleParams(),
@@ -242,16 +236,12 @@ class StyleParamsTest {
 		RegistryOps<JsonElement> ops = RegistryOps.create(JsonOps.INSTANCE, access);
 		TrimsGaloreTrim tampered = new TrimsGaloreTrim(trim(Optional.empty(), Optional.empty()).pattern(),
 			trim(Optional.empty(), Optional.empty()).palette(), Optional.of(slime), false, Optional.of(params("mix", 9, "shape", "nope", "bogus", 1)));
-		JsonElement written = TrimsGaloreTrim.CODEC.encodeStart(ops, tampered).getOrThrow();
-		TrimsGaloreTrim decoded = TrimsGaloreTrim.CODEC.parse(ops, written).getOrThrow();
+		JsonElement written = TrimsGaloreTrim.CODEC.encodeStart(ops, tampered).result().orElseThrow();
+		TrimsGaloreTrim decoded = TrimsGaloreTrim.CODEC.parse(ops, written).result().orElseThrow();
 		assertEquals(Optional.of(params("mix", 1)), decoded.styleParams());
 
-		RegistryFriendlyByteBuf buf = new RegistryFriendlyByteBuf(Unpooled.buffer(), access);
-		TrimsGaloreTrim.STREAM_CODEC.encode(buf, tampered);
-		assertEquals(Optional.of(params("mix", 1)), TrimsGaloreTrim.STREAM_CODEC.decode(buf).styleParams());
-
 		TrimsGaloreTrim noStyle = new TrimsGaloreTrim(tampered.pattern(), tampered.palette(), Optional.empty(), false, Optional.of(params("mix", 0.5)));
-		JsonElement noStyleJson = TrimsGaloreTrim.CODEC.encodeStart(ops, noStyle).getOrThrow();
-		assertEquals(Optional.empty(), TrimsGaloreTrim.CODEC.parse(ops, noStyleJson).getOrThrow().styleParams());
+		JsonElement noStyleJson = TrimsGaloreTrim.CODEC.encodeStart(ops, noStyle).result().orElseThrow();
+		assertEquals(Optional.empty(), TrimsGaloreTrim.CODEC.parse(ops, noStyleJson).result().orElseThrow().styleParams());
 	}
 }

@@ -57,7 +57,7 @@ public record StackData<T>(String key, Codec<T> codec) {      // TrimsGaloreComp
 |---|---|
 | Call sites | `.get/set/has/remove(TrimsGaloreComponents.X.get())` → `X.get(stack)`: main 82 in 33 files, GameTests 203 in 39. Vanilla `DataComponents`: main 17 in 12, tests 31 |
 | Registry access | `TrimResolver.resolve(stack)` has none. `RegistryView.current()`: server thread → server's, else the client level's (set by client init, so `common` server code stays client-free). Cache key includes it |
-| Cache | key = (StackData, sub-tag compared by value, registries); insert `raw.copy()` (tags are mutable); ~1024 entries, synchronized. Cost per hit = hash + equals of a small tag; **UNCHECKED**, C1a times it. Vanilla's `ArmorTrim.getTrim` itself parses every call |
+| Cache | key = (StackData, sub-tag compared by value, registries); insert `raw.copy()` (tags are mutable); ~1024 entries, synchronized. Cost per hit = hash + equals of the sub-tag (timed below). Vanilla's `ArmorTrim.getTrim` itself parses every call |
 | Equality, stacking | `isSameItemSameTags` = tag equality (+ Forge caps), type-strict (`1` ≠ `1b`); our codec writes are stable |
 | Sync | the tag is sent with every stack (`shouldOverrideMultiplayerNbt` true) |
 | Codec errors | DFU 6 `optionalFieldOf` **silently drops a bad value** (1.21.1 fails the decode). Port the reject tests; add a strict optional field where one depends on it. A failed decode = no trim, logged once, NBT left alone |
@@ -66,6 +66,19 @@ public record StackData<T>(String key, Codec<T> codec) {      // TrimsGaloreComp
 | `CUSTOM_DATA` preview mark | a plain key of our own |
 | Default components (`LORE` on mortar, `ENCHANTMENT_GLINT_OVERRIDE`) | `appendHoverText`, `isFoil` overrides |
 | `ITEM_NAME` on tuned dust | `getName(stack)` keyed on the tuned tag, for every tuned dust alike |
+
+**Timed in C1a** (`StackDataPerfTest`, JDK 17, dev machine with other builds running, several runs):
+
+| `get` on 1.20.1 | ns per call | Target 500 ns |
+|---|---|---|
+| Hit, largest design trim (2,486-char tag) | 425-860 | at or just over |
+| Hit, dust trim, 2 materials | 700-1,100 | over |
+| Hit, dust trim, 16 materials | 1,800-3,600 | over |
+| Miss (first decode), largest design trim, 500 of them | 145,000-370,000 | - |
+
+A hit walks the whole sub-tag twice (hash, then equals), so compounds in lists cost most. **Proposed for C2** (not
+done): the worn renderer keeps the resolved trim per entity slot, keyed on the tag instance, for one client tick, so
+`get` runs at most 20 times a second per piece instead of every frame; a change then shows at most 50 ms late.
 
 | Other data | Forge | Fabric |
 |---|---|---|
@@ -224,6 +237,23 @@ S, M, L compare slices with each other. Unported files are excluded in Gradle an
 | **C6b** Voided under packs | `IrisCompat`, pack passes | C6a, C5, S1 | M |
 | **C7** Compat + playtest | `client/compat`, Forge config button, LDL file, checks row, mod pass | C3, C4a | M |
 | **C8** Release `+1.20.1` | scene comparison on both loaders, `workflow.md` rows | all | S |
+
+**Still excluded after C1a** (`gradle/not-ported.gradle`; GameTests and their count check are off until C1c):
+
+| Slice | Excluded |
+|---|---|
+| C1b | `advancement/`, `grindstone/`, `item/`, `knowledge/`, `loot/`, `mixin/`, `mortar/`, `pricing/`, `recipe/`, `station/`, `tuner/`, `journal/Journal`, `journal/ShareCode`, `EasierRecipes`, `TrimsGaloreSounds` |
+| C1c | `command/`, `gametest/`, `fabric/`, `neoforge/`, payloads, `config/ConfigFlagCondition`, `platform/{fabric,neoforge}/` and the server hook interfaces |
+| C2 | `client/` except what C3-C7 name, `platform/Client*` |
+| C3 | `client/mortar/`, `client/model/`, `client/render/ItemTrim*` |
+| C4a | `client/tuner/`, `client/config/ConfigScreen`, shared client widgets, `ShareCodeTest` |
+| C4b | `client/station/`, `client/journal/`, `client/grindstone/` |
+| C5 | `client/mixin/`, Echoing and glow render classes |
+| C6a / C6b | `client/render/voided/` / `client/render/IrisCompat` |
+| C7 | `compat/`; also the `playtest/checks` row and the dev `-P` mod flags, dropped from the build files |
+
+Emptied until their slice: the three mixin configs' lists (C1b common, C5 common client, C2 Fabric client).
+Trimmed until C1b/C1c restore them: `TrimsGalore.init()` and the fields of `platform/Services`.
 
 - **In parallel:** after C2: S1, C3, C4a, C5 (worn part). After C3: C6a. After C4a: C4b, C7.
 - **Longest chain:** C1a, C1b, C1c, C2, C3, C6a, C6b, C8. No spike is needed before C1a.

@@ -5,18 +5,15 @@ import com.mojang.serialization.DataResult;
 import com.mojang.serialization.Dynamic;
 import io.github.mackle449.trimsgalore.TrimsGalore;
 import io.github.mackle449.trimsgalore.trim.TrimDesign;
-import io.netty.buffer.ByteBuf;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
 
 /**
  * A player's saved dusts and saved designs, each list at most {@link #MAX_ENTRIES} (separate caps). Immutable; the
  * codecs enforce the caps and each entry's rules. A saved design always has a name (1-32 clean characters).
  *
  * <p>Disk form: {@code {"entries": [..], "designs": [..]}}; the first version stored the dust list bare, which still
- * loads (no designs). Wire form: the dust list, then the design list.
+ * loads (no designs).
  */
 public record JournalData(List<JournalEntry> entries, List<TrimDesign> designs) {
 	public static final int MAX_ENTRIES = 32;
@@ -93,11 +90,6 @@ public record JournalData(List<JournalEntry> entries, List<TrimDesign> designs) 
 		TrimDesign clean = design.withCleanName();
 		return clean.name().isPresent() ? clean : new TrimDesign(java.util.Optional.of("Design " + number), clean.layer1(), clean.layer2());
 	}
-
-	public static final StreamCodec<ByteBuf, JournalData> STREAM_CODEC = StreamCodec.composite(
-		JournalEntry.STREAM_CODEC.apply(ByteBufCodecs.list(MAX_ENTRIES)), JournalData::entries,
-		TrimDesign.STREAM_CODEC.apply(ByteBufCodecs.list(MAX_DESIGNS)), JournalData::designs,
-		JournalData::new);
 
 	public int size() {
 		return entries.size();

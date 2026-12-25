@@ -1,15 +1,13 @@
 package io.github.mackle449.trimsgalore.trim;
 
+import io.github.mackle449.trimsgalore.Codecs;
 import com.mojang.datafixers.util.Either;
 import com.mojang.serialization.Codec;
-import io.netty.buffer.ByteBuf;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.TreeMap;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
 
 /**
  * A trim's own settings for its style's advanced options ({@code style_params} on {@code trimsgalore:trim}): param
@@ -40,41 +38,31 @@ public record StyleParams(Map<String, Value> values) {
 				this(a, b, 0, 0);
 			}
 
-			public static final Codec<Pair> CODEC = Codec.DOUBLE.listOf(2, 4).xmap(
+			public static final Codec<Pair> CODEC = Codecs.listOf(Codec.DOUBLE, 2, 4).xmap(
 				v -> new Pair(v.get(0), v.get(1), v.size() > 2 ? v.get(2) : 0, v.size() > 3 ? v.get(3) : 0),
 				p -> p.c == 0 && p.d == 0 ? List.of(p.a, p.b) : List.of(p.a, p.b, p.c, p.d));
-			public static final StreamCodec<ByteBuf, Pair> STREAM_CODEC = StreamCodec.composite(
-				ByteBufCodecs.DOUBLE, Pair::a, ByteBufCodecs.DOUBLE, Pair::b, ByteBufCodecs.DOUBLE, Pair::c, ByteBufCodecs.DOUBLE, Pair::d, Pair::new);
 		}
 
 		/** Most pairs a value may hold on the wire or on disk (sanitize trims to the spec's own limit). */
 		int MAX_PAIRS = 64;
 
-		Codec<Value> CODEC = Codec.either(Codec.DOUBLE, Codec.either(Codec.STRING, Pair.CODEC.sizeLimitedListOf(MAX_PAIRS))).xmap(
+		Codec<Value> CODEC = Codec.either(Codec.DOUBLE, Codec.either(Codec.STRING, Codecs.listOf(Pair.CODEC, 0, MAX_PAIRS))).xmap(
 			e -> e.map(Num::new, r -> r.map(Text::new, Pairs::new)),
-			v -> switch (v) {
-				case Num n -> Either.left(n.value());
-				case Text t -> Either.right(Either.left(t.value()));
-				case Pairs p -> Either.right(Either.right(p.pairs()));
-			});
-
-		StreamCodec<ByteBuf, Value> STREAM_CODEC = ByteBufCodecs.either(ByteBufCodecs.DOUBLE,
-				ByteBufCodecs.either(ByteBufCodecs.STRING_UTF8, Pair.STREAM_CODEC.apply(ByteBufCodecs.list(MAX_PAIRS)))).map(
-			e -> e.map(Num::new, r -> r.map(Text::new, Pairs::new)),
-			v -> switch (v) {
-				case Num n -> Either.left(n.value());
-				case Text t -> Either.right(Either.left(t.value()));
-				case Pairs p -> Either.right(Either.right(p.pairs()));
+			v -> {
+				if (v instanceof Num n) {
+					return Either.left(n.value());
+				} else if (v instanceof Text t) {
+					return Either.right(Either.left(t.value()));
+				} else if (v instanceof Pairs p) {
+					return Either.right(Either.right(p.pairs()));
+				}
+				throw new IllegalStateException("Unknown style param value " + v);
 			});
 	}
 
 	/** Names are read leniently ({@link #lenientName}): a camelCase or hyphenated name from older or hand-written data still counts. */
 	public static final Codec<StyleParams> CODEC = Codec.unboundedMap(Codec.STRING, Value.CODEC)
 		.xmap(m -> new StyleParams(m).lenient(), StyleParams::values);
-
-	public static final StreamCodec<ByteBuf, StyleParams> STREAM_CODEC =
-		ByteBufCodecs.<ByteBuf, String, Value, Map<String, Value>>map(java.util.HashMap::new, ByteBufCodecs.stringUtf8(64), Value.STREAM_CODEC, 64)
-			.map(m -> new StyleParams(m).lenient(), StyleParams::values);
 
 	public StyleParams {
 		values = Collections.unmodifiableMap(new TreeMap<>(values));
@@ -126,12 +114,13 @@ public record StyleParams(Map<String, Value> values) {
 			if (spec == null) {
 				continue;
 			}
-			switch (e.getValue()) {
-				case Value.Num n when spec.type() != StyleParamSpec.Type.ENUM && !spec.type().pairs() -> out.put(e.getKey(), new Value.Num(spec.clampNumber(n.value())));
-				case Value.Text t when spec.type() == StyleParamSpec.Type.ENUM && spec.values().contains(t.value()) -> out.put(e.getKey(), t);
-				case Value.Pairs p when spec.type().pairs() -> out.put(e.getKey(), spec.clampPairs(p));
-				default -> {
-				}
+			Value value = e.getValue();
+			if (value instanceof Value.Num n && spec.type() != StyleParamSpec.Type.ENUM && !spec.type().pairs()) {
+				out.put(e.getKey(), new Value.Num(spec.clampNumber(n.value())));
+			} else if (value instanceof Value.Text t && spec.type() == StyleParamSpec.Type.ENUM && spec.values().contains(t.value())) {
+				out.put(e.getKey(), t);
+			} else if (value instanceof Value.Pairs p && spec.type().pairs()) {
+				out.put(e.getKey(), spec.clampPairs(p));
 			}
 		}
 		return out.isEmpty() ? Optional.empty() : Optional.of(new StyleParams(out));

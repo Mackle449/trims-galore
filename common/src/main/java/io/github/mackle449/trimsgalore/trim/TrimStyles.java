@@ -1,5 +1,6 @@
 package io.github.mackle449.trimsgalore.trim;
 
+import net.minecraft.core.RegistryAccess;
 import net.minecraft.world.item.armortrim.TrimMaterials;
 import io.github.mackle449.trimsgalore.TrimsGalore;
 import io.github.mackle449.trimsgalore.platform.Services;
@@ -29,7 +30,7 @@ public final class TrimStyles {
 	 * material into an additive. If several styles accept the item, that is a datapack error: it is logged once per
 	 * item and the first style by id is used.
 	 */
-	public static Optional<Holder<TrimStyle>> byAdditive(HolderLookup.Provider registries, ItemStack stack) {
+	public static Optional<Holder<TrimStyle>> byAdditive(RegistryAccess registries, ItemStack stack) {
 		if (stack.isEmpty() || TrimMaterials.getFromIngredient(registries, stack).isPresent()) {
 			return Optional.empty();
 		}
@@ -44,9 +45,9 @@ public final class TrimStyles {
 			.toList();
 		if (matches.size() > 1 && WARNED.add(stack.getItem().toString())) {
 			TrimsGalore.LOGGER.warn("{} is the additive of {} trim styles ({}); using {}", stack.getItem(), matches.size(),
-				matches.stream().map(h -> h.key().location().toString()).toList(), matches.getFirst().key().location());
+				matches.stream().map(h -> h.key().location().toString()).toList(), matches.get(0).key().location());
 		}
-		return matches.isEmpty() ? Optional.empty() : Optional.of(matches.getFirst());
+		return matches.isEmpty() ? Optional.empty() : Optional.of(matches.get(0));
 	}
 
 	/** Same style by registry key (holders can differ across a datapack reload). */

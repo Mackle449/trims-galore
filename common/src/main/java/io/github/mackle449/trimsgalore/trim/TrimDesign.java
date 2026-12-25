@@ -1,12 +1,14 @@
 package io.github.mackle449.trimsgalore.trim;
 
+import io.github.mackle449.trimsgalore.Codecs;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.core.HolderLookup;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.mackle449.trimsgalore.trim.PieceRegions.Region;
-import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
-import io.netty.handler.codec.DecoderException;
 import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
@@ -16,12 +18,8 @@ import java.util.zip.DataFormatException;
 import java.util.zip.Deflater;
 import java.util.zip.Inflater;
 import net.minecraft.ChatFormatting;
-import net.minecraft.core.component.DataComponentHolder;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.TooltipFlag;
 
 /**
@@ -31,7 +29,7 @@ import net.minecraft.world.item.TooltipFlag;
  *
  * <p><b>Serialized form</b> (the compressed payload, fixed forever): the two layers' packed bytes (1024 each)
  * concatenated, 2048 bytes, deflated (zlib, level 9). JSON/NBT stores it as a base64 string
- * ({@code {"name": "..", "cells": "<base64>"}}); the stream codec sends {@code optional name, byte[] compressed}.
+ * ({@code {"name": "..", "cells": "<base64>"}}); a share code holds {@code optional name, byte[] compressed}.
  * Deflate over RLE: designs are mostly empty cells with a few solid shapes, which deflate squeezes to a few hundred
  * bytes, and the JDK ships it.
  *
@@ -48,7 +46,7 @@ public record TrimDesign(Optional<String> name, Cells layer1, Cells layer2) impl
 	 * fits; the cap is what bounds what a decoder will accept (and inflate) from the wire, a share code or a file.
 	 */
 	public static final int MAX_COMPRESSED_BYTES = 4096;
-	/** Share code prefix; version 1 = base64url (no padding) of the stream-codec bytes. */
+	/** Share code prefix; version 1 = base64url (no padding) of the name and compressed payload. */
 	public static final String SHARE_PREFIX = "tg1:";
 	/** Longest share code text we will decode (base64 of the largest stream payload, with slack). */
 	private static final int MAX_SHARE_CHARS = SHARE_PREFIX.length() + (MAX_COMPRESSED_BYTES + 2 * MAX_NAME_LENGTH * 3 + 16) * 4 / 3 + 8;
@@ -59,7 +57,7 @@ public record TrimDesign(Optional<String> name, Cells layer1, Cells layer2) impl
 	/** What the codec reads and writes: {@code cells} is base64 of the compressed payload. */
 	private record Raw(Optional<String> name, String cells) {
 		static final Codec<Raw> CODEC = RecordCodecBuilder.create(i -> i.group(
-			Codec.STRING.optionalFieldOf("name").forGetter(Raw::name),
+			Codecs.strictOptionalField("name", Codec.STRING).forGetter(Raw::name),
 			Codec.STRING.fieldOf("cells").forGetter(Raw::cells)
 		).apply(i, Raw::new));
 	}
@@ -76,21 +74,6 @@ public record TrimDesign(Optional<String> name, Cells layer1, Cells layer2) impl
 			}
 		},
 		design -> design.validate().map(d -> new Raw(d.name(), Base64.getEncoder().encodeToString(d.compress()))));
-
-	public static final StreamCodec<ByteBuf, TrimDesign> STREAM_CODEC = StreamCodec.of(
-		(buf, design) -> {
-			DataResult<TrimDesign> valid = design.validate();
-			if (valid.isError()) {
-				throw new IllegalArgumentException(valid.error().orElseThrow().message());
-			}
-			ByteBufCodecs.optional(ByteBufCodecs.stringUtf8(MAX_NAME_LENGTH)).encode(buf, design.name());
-			ByteBufCodecs.byteArray(MAX_COMPRESSED_BYTES).encode(buf, design.compress());
-		},
-		buf -> {
-			Optional<String> name = ByteBufCodecs.optional(ByteBufCodecs.stringUtf8(MAX_NAME_LENGTH)).decode(buf);
-			byte[] compressed = ByteBufCodecs.byteArray(MAX_COMPRESSED_BYTES).decode(buf);
-			return fromCompressed(name, compressed).getOrThrow(DecoderException::new);
-		});
 
 	public static TrimDesign of(Cells layer1, Cells layer2) {
 		return new TrimDesign(Optional.empty(), layer1, layer2);
@@ -218,11 +201,29 @@ public record TrimDesign(Optional<String> name, Cells layer1, Cells layer2) impl
 		return new TrimDesign(name, Cells.ofPacked(l1), Cells.ofPacked(l2)).validate();
 	}
 
-	/** {@code tg1:} + base64url (no padding) of the stream-codec bytes (name and compressed payload). */
+	/** The share code's bytes: optional name, compressed payload (the same bytes on every version). */
+	private void write(FriendlyByteBuf buf) {
+		DataResult<TrimDesign> valid = validate();
+		if (valid.result().isEmpty()) {
+			throw new IllegalArgumentException(valid.error().orElseThrow().message());
+		}
+		buf.writeBoolean(name.isPresent());
+		name.ifPresent(n -> buf.writeUtf(n, MAX_NAME_LENGTH));
+		buf.writeByteArray(compress());
+	}
+
+	private static TrimDesign read(FriendlyByteBuf buf) {
+		Optional<String> name = buf.readBoolean() ? Optional.of(buf.readUtf(MAX_NAME_LENGTH)) : Optional.empty();
+		byte[] compressed = buf.readByteArray(MAX_COMPRESSED_BYTES);
+		return fromCompressed(name, compressed).getOrThrow(false, error -> {
+		});
+	}
+
+	/** {@code tg1:} + base64url (no padding) of {@link #write}'s bytes. */
 	public String toShareCode() {
-		ByteBuf buf = Unpooled.buffer();
+		FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
 		try {
-			STREAM_CODEC.encode(buf, this);
+			write(buf);
 			byte[] bytes = new byte[buf.readableBytes()];
 			buf.readBytes(bytes);
 			return SHARE_PREFIX + Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
@@ -246,9 +247,9 @@ public record TrimDesign(Optional<String> name, Cells layer1, Cells layer2) impl
 		} catch (IllegalArgumentException e) {
 			return DataResult.error(() -> "Share code is not base64url");
 		}
-		ByteBuf buf = Unpooled.wrappedBuffer(bytes);
+		FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.wrappedBuffer(bytes));
 		try {
-			TrimDesign design = STREAM_CODEC.decode(buf);
+			TrimDesign design = read(buf);
 			if (buf.isReadable()) {
 				return DataResult.error(() -> "Share code has trailing data");
 			}
@@ -261,7 +262,7 @@ public record TrimDesign(Optional<String> name, Cells layer1, Cells layer2) impl
 	}
 
 	@Override
-	public void addToTooltip(Item.TooltipContext context, Consumer<Component> consumer, TooltipFlag flag, DataComponentHolder components) {
+	public void addToTooltip(HolderLookup.Provider registries, Consumer<Component> consumer, TooltipFlag flag, ItemStack components) {
 		name.ifPresent(n -> consumer.accept(Component.translatable(NAME_TOOLTIP_KEY, n).withStyle(ChatFormatting.GRAY)));
 		Component pieces = piecesText();
 		if (pieces != null) {

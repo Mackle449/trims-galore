@@ -1,21 +1,14 @@
 package io.github.mackle449.trimsgalore.journal;
 
-import com.mojang.datafixers.util.Pair;
+import io.github.mackle449.trimsgalore.Codecs;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
-import com.mojang.serialization.Decoder;
-import com.mojang.serialization.DynamicOps;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import io.github.mackle449.trimsgalore.trim.LegacyGemDust;
 import io.github.mackle449.trimsgalore.trim.PaletteSource;
 import io.github.mackle449.trimsgalore.trim.StyleParams;
 import io.github.mackle449.trimsgalore.trim.TrimDesign;
-import io.netty.buffer.ByteBuf;
-import io.netty.handler.codec.DecoderException;
 import java.util.List;
 import java.util.Optional;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.ResourceLocation;
 
 /**
@@ -43,48 +36,15 @@ public record JournalEntry(String name, PaletteSource palette, Optional<Resource
 		this(name, palette, style, glow, parts, additive, Optional.empty());
 	}
 
-	private static final Codec<JournalEntry> RAW = RecordCodecBuilder.create(i -> i.group(
+	public static final Codec<JournalEntry> CODEC = Codecs.validate(RecordCodecBuilder.create(i -> i.group(
 		Codec.STRING.fieldOf("name").forGetter(JournalEntry::name),
-		LegacyGemDust.PALETTE.fieldOf("palette").forGetter(e -> Optional.of(e.palette())),
-		ResourceLocation.CODEC.optionalFieldOf("style").forGetter(JournalEntry::style),
-		Codec.BOOL.optionalFieldOf("glow", false).forGetter(JournalEntry::glow),
-		ResourceLocation.CODEC.listOf().optionalFieldOf("parts", List.of()).forGetter(JournalEntry::parts),
-		ResourceLocation.CODEC.optionalFieldOf("additive").forGetter(JournalEntry::additive),
-		StyleParams.CODEC.optionalFieldOf("params").forGetter(JournalEntry::params)
-	).apply(i, (name, palette, style, glow, parts, additive, params) ->
-		new JournalEntry(name, palette.orElse(null), style, glow, parts, additive, params))); // null only until converted below
-
-	public static final Codec<JournalEntry> CODEC = Codec.of(RAW, new Decoder<JournalEntry>() {
-		@Override
-		public <T> DataResult<Pair<JournalEntry, T>> decode(DynamicOps<T> ops, T input) {
-			return RAW.decode(ops, input).map(p -> p.mapFirst(e -> e.palette() == null ? LegacyGemDust.entry(ops, e) : e));
-		}
-	}).validate(JournalEntry::check);
-
-	private static final StreamCodec<ByteBuf, String> NAME_STREAM = ByteBufCodecs.stringUtf8(TrimDesign.MAX_NAME_LENGTH);
-	private static final StreamCodec<ByteBuf, Optional<ResourceLocation>> ID_STREAM = ByteBufCodecs.optional(ResourceLocation.STREAM_CODEC);
-	private static final StreamCodec<ByteBuf, List<ResourceLocation>> PARTS_STREAM =
-		ResourceLocation.STREAM_CODEC.apply(ByteBufCodecs.list(MAX_PARTS));
-	private static final StreamCodec<ByteBuf, Optional<StyleParams>> PARAMS_STREAM = ByteBufCodecs.optional(StyleParams.STREAM_CODEC);
-
-	/** By hand: 1.21.1's {@code composite} takes at most six fields. Same field order and bytes as 26.3. */
-	private static final StreamCodec<ByteBuf, JournalEntry> RAW_STREAM = StreamCodec.of(
-		(buf, e) -> {
-			NAME_STREAM.encode(buf, e.name);
-			PaletteSource.STREAM_CODEC.encode(buf, e.palette);
-			ID_STREAM.encode(buf, e.style);
-			ByteBufCodecs.BOOL.encode(buf, e.glow);
-			PARTS_STREAM.encode(buf, e.parts);
-			ID_STREAM.encode(buf, e.additive);
-			PARAMS_STREAM.encode(buf, e.params);
-		},
-		buf -> new JournalEntry(NAME_STREAM.decode(buf), PaletteSource.STREAM_CODEC.decode(buf), ID_STREAM.decode(buf),
-			ByteBufCodecs.BOOL.decode(buf), PARTS_STREAM.decode(buf), ID_STREAM.decode(buf), PARAMS_STREAM.decode(buf)));
-
-	/** Validates on both encode and decode, like {@code TrimDesign.STREAM_CODEC}. */
-	public static final StreamCodec<ByteBuf, JournalEntry> STREAM_CODEC = StreamCodec.of(
-		(buf, entry) -> RAW_STREAM.encode(buf, check(entry).getOrThrow(IllegalArgumentException::new)),
-		buf -> check(RAW_STREAM.decode(buf)).getOrThrow(DecoderException::new));
+		PaletteSource.CODEC.fieldOf("palette").forGetter(JournalEntry::palette),
+		Codecs.strictOptionalField("style", ResourceLocation.CODEC).forGetter(JournalEntry::style),
+		Codecs.strictOptionalField("glow", Codec.BOOL, false).forGetter(JournalEntry::glow),
+		Codecs.strictOptionalField("parts", ResourceLocation.CODEC.listOf(), List.of()).forGetter(JournalEntry::parts),
+		Codecs.strictOptionalField("additive", ResourceLocation.CODEC).forGetter(JournalEntry::additive),
+		Codecs.strictOptionalField("params", StyleParams.CODEC).forGetter(JournalEntry::params)
+	).apply(i, JournalEntry::new)), JournalEntry::check);
 
 	/** Ok if this entry may exist: a clean name, a usable palette kind, part count. */
 	public static DataResult<JournalEntry> check(JournalEntry entry) {

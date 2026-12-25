@@ -2,10 +2,7 @@ package io.github.mackle449.trimsgalore.trim;
 
 import com.mojang.datafixers.util.Either;
 import com.mojang.serialization.Codec;
-import io.netty.handler.codec.DecoderException;
 import net.minecraft.core.Holder;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.item.armortrim.TrimPattern;
 
 /** Where a trim's shape comes from: a vanilla/datapack pattern, or a player-drawn design. */
@@ -38,25 +35,12 @@ public sealed interface PatternSource {
 	 */
 	Codec<PatternSource> CODEC = Codec.either(TrimPattern.CODEC, TrimDesign.CODEC.fieldOf("design").codec()).xmap(
 		either -> either.map(Vanilla::new, Design::new),
-		source -> switch (source) {
-			case Vanilla v -> Either.left(v.pattern());
-			case Design d -> Either.right(d.design());
-		});
-
-	StreamCodec<RegistryFriendlyByteBuf, PatternSource> STREAM_CODEC = StreamCodec.of(
-		(buf, source) -> {
-			buf.writeVarInt(source.wireId());
-			switch (source) {
-				case Vanilla v -> TrimPattern.STREAM_CODEC.encode(buf, v.pattern());
-				case Design d -> TrimDesign.STREAM_CODEC.encode(buf, d.design());
+		source -> {
+			if (source instanceof Vanilla v) {
+				return Either.left(v.pattern());
+			} else if (source instanceof Design d) {
+				return Either.right(d.design());
 			}
-		},
-		buf -> {
-			int id = buf.readVarInt();
-			return switch (id) {
-				case VANILLA_ID -> new Vanilla(TrimPattern.STREAM_CODEC.decode(buf));
-				case DESIGN_ID -> new Design(TrimDesign.STREAM_CODEC.decode(buf));
-				default -> throw new DecoderException("Unknown pattern source type " + id);
-			};
+			throw new IllegalStateException("Unknown pattern source " + source);
 		});
 }

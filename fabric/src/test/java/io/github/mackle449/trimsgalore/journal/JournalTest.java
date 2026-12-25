@@ -13,21 +13,17 @@ import io.github.mackle449.trimsgalore.trim.PaletteSource;
 import io.github.mackle449.trimsgalore.trim.StyleParams;
 import io.github.mackle449.trimsgalore.trim.TrimDesign;
 import io.github.mackle449.trimsgalore.trim.TrimPalette;
-import io.netty.buffer.ByteBuf;
-import io.netty.buffer.Unpooled;
-import io.netty.handler.codec.DecoderException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.SharedConstants;
-import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.Bootstrap;
 import net.minecraft.world.item.armortrim.TrimMaterials;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/** The journal's saved-dust entries: codecs (disk and wire), the caps and sizes they enforce, duplicates. */
+/** The journal's saved-dust entries: codecs, the caps and sizes they enforce, duplicates. */
 class JournalTest {
 	@BeforeAll
 	static void bootstrap() {
@@ -41,7 +37,7 @@ class JournalTest {
 		if (goldWeight < DustComposition.TOTAL) {
 			weights.put(TrimMaterials.IRON, DustComposition.TOTAL - goldWeight);
 		}
-		return new JournalEntry(name, new PaletteSource.Blend(DustComposition.create(weights).getOrThrow()), Optional.empty(), false,
+		return new JournalEntry(name, new PaletteSource.Blend(DustComposition.create(weights).result().orElseThrow()), Optional.empty(), false,
 			List.of(), Optional.empty());
 	}
 
@@ -52,47 +48,28 @@ class JournalTest {
 
 	private static JournalEntry mortar(String name) {
 		return new JournalEntry(name, new PaletteSource.Blend(DustComposition.of(TrimMaterials.GOLD)), Optional.of(TrimsGalore.id("slime")), false,
-			List.of(ResourceLocation.withDefaultNamespace("gold_ingot"), ResourceLocation.withDefaultNamespace("gold_ingot")),
-			Optional.of(ResourceLocation.withDefaultNamespace("slime_ball")));
-	}
-
-	private static ByteBuf buf() {
-		return Unpooled.buffer();
+			List.of(new ResourceLocation("gold_ingot"), new ResourceLocation("gold_ingot")),
+			Optional.of(new ResourceLocation("slime_ball")));
 	}
 
 	@Test
 	void entriesRoundTripOnDiskAndWire() {
 		for (JournalEntry entry : List.of(blend("Gold", DustComposition.TOTAL), blend("Mix", 280), colors("Tuned"), mortar("Mortar made"))) {
-			var json = JournalEntry.CODEC.encodeStart(JsonOps.INSTANCE, entry).getOrThrow();
-			assertEquals(entry, JournalEntry.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow());
-			ByteBuf buf = buf();
-			JournalEntry.STREAM_CODEC.encode(buf, entry);
-			assertEquals(entry, JournalEntry.STREAM_CODEC.decode(buf));
+			var json = JournalEntry.CODEC.encodeStart(JsonOps.INSTANCE, entry).result().orElseThrow();
+			assertEquals(entry, JournalEntry.CODEC.parse(JsonOps.INSTANCE, json).result().orElseThrow());
 		}
-	}
-
-	@Test
-	void anOldEmptyPaletteEntryNeverFailsToLoad() {
-		// without the registry to hand (and for a style without gem_dust) it keeps its style and turns gray
-		var json = com.google.gson.JsonParser.parseString("{\"name\":\"Old\",\"palette\":{\"type\":\"none\"},\"style\":\"trimsgalore:magmatic\"}");
-		JournalEntry old = JournalEntry.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow();
-		assertEquals(Optional.of(TrimsGalore.id("magmatic")), old.style());
-		assertEquals(0xFFE0E0E0, ((PaletteSource.Colors) old.palette()).palette().color(0));
 	}
 
 	@Test
 	void paramsRoundTripAndOldDataStillDecodes() {
 		StyleParams params = new StyleParams(java.util.Map.of("speed", new StyleParams.Value.Num(2)));
 		JournalEntry tuned = colors("Tuned").withParams(Optional.of(params));
-		var json = JournalEntry.CODEC.encodeStart(JsonOps.INSTANCE, tuned).getOrThrow();
-		assertEquals(tuned, JournalEntry.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow());
-		ByteBuf buf = buf();
-		JournalEntry.STREAM_CODEC.encode(buf, tuned);
-		assertEquals(tuned, JournalEntry.STREAM_CODEC.decode(buf));
+		var json = JournalEntry.CODEC.encodeStart(JsonOps.INSTANCE, tuned).result().orElseThrow();
+		assertEquals(tuned, JournalEntry.CODEC.parse(JsonOps.INSTANCE, json).result().orElseThrow());
 		// an entry saved before params existed has no "params" field and loads with none
-		var old = JournalEntry.CODEC.encodeStart(JsonOps.INSTANCE, colors("Old")).getOrThrow().getAsJsonObject();
+		var old = JournalEntry.CODEC.encodeStart(JsonOps.INSTANCE, colors("Old")).result().orElseThrow().getAsJsonObject();
 		assertFalse(old.has("params"));
-		assertEquals(Optional.empty(), JournalEntry.CODEC.parse(JsonOps.INSTANCE, old).getOrThrow().params());
+		assertEquals(Optional.empty(), JournalEntry.CODEC.parse(JsonOps.INSTANCE, old).result().orElseThrow().params());
 		// params are part of the look: same colors with other params is not a duplicate
 		JournalData data = JournalData.EMPTY.with(tuned);
 		assertTrue(data.hasLook(tuned.named("Copy")));
@@ -102,40 +79,23 @@ class JournalTest {
 
 	@Test
 	void entriesRejectBadNamesPalettesAndParts() {
-		assertTrue(JournalEntry.check(blend("", 840)).isError(), "empty name");
-		assertTrue(JournalEntry.check(blend("   ", 840)).isError(), "blank name");
-		assertTrue(JournalEntry.check(blend(" padded", 840)).isError(), "unstripped name");
-		assertTrue(JournalEntry.check(blend("sect§ion", 840)).isError(), "section sign");
-		assertTrue(JournalEntry.check(blend("tab\there", 840)).isError(), "control character");
-		assertTrue(JournalEntry.check(blend("x".repeat(33), 840)).isError(), "33 characters");
-		assertFalse(JournalEntry.check(blend("x".repeat(32), 840)).isError(), "32 characters");
-		JournalEntry ref = new JournalEntry("Ref", new PaletteSource.Ref(ResourceLocation.withDefaultNamespace("trim/gold")), Optional.empty(), false, List.of(), Optional.empty());
-		assertTrue(JournalEntry.check(ref).isError(), "palette reference");
+		assertTrue(JournalEntry.check(blend("", 840)).result().isEmpty(), "empty name");
+		assertTrue(JournalEntry.check(blend("   ", 840)).result().isEmpty(), "blank name");
+		assertTrue(JournalEntry.check(blend(" padded", 840)).result().isEmpty(), "unstripped name");
+		assertTrue(JournalEntry.check(blend("sect§ion", 840)).result().isEmpty(), "section sign");
+		assertTrue(JournalEntry.check(blend("tab\there", 840)).result().isEmpty(), "control character");
+		assertTrue(JournalEntry.check(blend("x".repeat(33), 840)).result().isEmpty(), "33 characters");
+		assertFalse(JournalEntry.check(blend("x".repeat(32), 840)).result().isEmpty(), "32 characters");
+		JournalEntry ref = new JournalEntry("Ref", new PaletteSource.Ref(new ResourceLocation("trim/gold")), Optional.empty(), false, List.of(), Optional.empty());
+		assertTrue(JournalEntry.check(ref).result().isEmpty(), "palette reference");
 		List<ResourceLocation> nine = new ArrayList<>();
 		for (int i = 0; i < 9; i++) {
-			nine.add(ResourceLocation.withDefaultNamespace("gold_ingot"));
+			nine.add(new ResourceLocation("gold_ingot"));
 		}
 		JournalEntry many = new JournalEntry("Many", new PaletteSource.Blend(DustComposition.of(TrimMaterials.GOLD)), Optional.empty(), false, nine, Optional.empty());
-		assertTrue(JournalEntry.check(many).isError(), "9 parts");
-		assertThrows(IllegalArgumentException.class, () -> JournalEntry.STREAM_CODEC.encode(buf(), many));
-		assertTrue(JournalEntry.CODEC.encodeStart(JsonOps.INSTANCE, many).isError() || JournalEntry.CODEC
-			.parse(JsonOps.INSTANCE, JournalEntry.CODEC.encodeStart(JsonOps.INSTANCE, many).getOrThrow()).isError());
-	}
-
-	@Test
-	void wireDecodeRejectsOversizedFields() {
-		// A name longer than the wire cap, hand-written.
-		ByteBuf long1 = buf();
-		ByteBufCodecs.stringUtf8(256).encode(long1, "n".repeat(100));
-		assertThrows(DecoderException.class, () -> JournalEntry.STREAM_CODEC.decode(long1));
-		// A valid entry whose part list claims 9 entries.
-		ByteBuf nineParts = buf();
-		ByteBufCodecs.stringUtf8(32).encode(nineParts, "Ok");
-		PaletteSource.STREAM_CODEC.encode(nineParts, new PaletteSource.Blend(DustComposition.of(TrimMaterials.GOLD)));
-		nineParts.writeBoolean(false); // no style
-		nineParts.writeBoolean(false); // glow
-		ByteBufCodecs.VAR_INT.encode(nineParts, 9);
-		assertThrows(DecoderException.class, () -> JournalEntry.STREAM_CODEC.decode(nineParts));
+		assertTrue(JournalEntry.check(many).result().isEmpty(), "9 parts");
+		assertTrue(JournalEntry.CODEC.encodeStart(JsonOps.INSTANCE, many).result().isEmpty() || JournalEntry.CODEC
+			.parse(JsonOps.INSTANCE, JournalEntry.CODEC.encodeStart(JsonOps.INSTANCE, many).result().orElseThrow()).result().isEmpty());
 	}
 
 	@Test
@@ -146,20 +106,13 @@ class JournalTest {
 		}
 		JournalData full = new JournalData(entries);
 		assertTrue(full.isFull());
-		var json = JournalData.CODEC.encodeStart(JsonOps.INSTANCE, full).getOrThrow();
-		assertEquals(full, JournalData.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow());
-		ByteBuf buf = buf();
-		JournalData.STREAM_CODEC.encode(buf, full);
-		assertEquals(full, JournalData.STREAM_CODEC.decode(buf));
+		var json = JournalData.CODEC.encodeStart(JsonOps.INSTANCE, full).result().orElseThrow();
+		assertEquals(full, JournalData.CODEC.parse(JsonOps.INSTANCE, json).result().orElseThrow());
 
 		entries.add(blend("Dust 33", 33));
 		JournalData over = new JournalData(entries);
-		assertEquals(full, JournalData.CODEC.parse(JsonOps.INSTANCE, JournalEntry.CODEC.listOf().encodeStart(JsonOps.INSTANCE, entries).getOrThrow())
-			.getOrThrow(), "33 on disk keeps the first 32");
-		assertThrows(RuntimeException.class, () -> JournalData.STREAM_CODEC.encode(buf(), over));
-		ByteBuf forged = buf();
-		ByteBufCodecs.VAR_INT.encode(forged, 33);
-		assertThrows(DecoderException.class, () -> JournalData.STREAM_CODEC.decode(forged));
+		assertEquals(full, JournalData.CODEC.parse(JsonOps.INSTANCE, JournalEntry.CODEC.listOf().encodeStart(JsonOps.INSTANCE, entries).result().orElseThrow())
+			.result().orElseThrow(), "33 on disk keeps the first 32");
 	}
 
 	@Test
@@ -167,13 +120,13 @@ class JournalTest {
 		JournalEntry a = blend("A", 1);
 		JournalEntry c = colors("C");
 		var list = new com.google.gson.JsonArray();
-		list.add(JournalEntry.CODEC.encodeStart(JsonOps.INSTANCE, a).getOrThrow());
-		var bad = JournalEntry.CODEC.encodeStart(JsonOps.INSTANCE, blend("B", 2)).getOrThrow().getAsJsonObject();
+		list.add(JournalEntry.CODEC.encodeStart(JsonOps.INSTANCE, a).result().orElseThrow());
+		var bad = JournalEntry.CODEC.encodeStart(JsonOps.INSTANCE, blend("B", 2)).result().orElseThrow().getAsJsonObject();
 		bad.addProperty("name", "   "); // fails validation
 		list.add(bad);
 		list.add(new com.google.gson.JsonPrimitive(5)); // not even an entry
-		list.add(JournalEntry.CODEC.encodeStart(JsonOps.INSTANCE, c).getOrThrow());
-		assertEquals(List.of(a, c), JournalData.CODEC.parse(JsonOps.INSTANCE, list).getOrThrow().entries());
+		list.add(JournalEntry.CODEC.encodeStart(JsonOps.INSTANCE, c).result().orElseThrow());
+		assertEquals(List.of(a, c), JournalData.CODEC.parse(JsonOps.INSTANCE, list).result().orElseThrow().entries());
 	}
 
 	@Test
@@ -206,23 +159,20 @@ class JournalTest {
 	@Test
 	void designsRoundTripOnDiskAndWireNextToDusts() {
 		JournalData data = JournalData.EMPTY.with(blend("A", 1)).withDesign(design("Wing", 10)).withDesign(design("Star", 11));
-		var json = JournalData.CODEC.encodeStart(JsonOps.INSTANCE, data).getOrThrow();
-		assertEquals(data, JournalData.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow());
-		ByteBuf buf = buf();
-		JournalData.STREAM_CODEC.encode(buf, data);
-		assertEquals(data, JournalData.STREAM_CODEC.decode(buf));
+		var json = JournalData.CODEC.encodeStart(JsonOps.INSTANCE, data).result().orElseThrow();
+		assertEquals(data, JournalData.CODEC.parse(JsonOps.INSTANCE, json).result().orElseThrow());
 	}
 
 	@Test
 	void oldDataWithoutDesignsLoadsAsEmptyDesigns() {
 		JournalEntry a = blend("A", 1);
-		var bare = JournalEntry.CODEC.listOf().encodeStart(JsonOps.INSTANCE, List.of(a)).getOrThrow();
-		JournalData fromBare = JournalData.CODEC.parse(JsonOps.INSTANCE, bare).getOrThrow();
+		var bare = JournalEntry.CODEC.listOf().encodeStart(JsonOps.INSTANCE, List.of(a)).result().orElseThrow();
+		JournalData fromBare = JournalData.CODEC.parse(JsonOps.INSTANCE, bare).result().orElseThrow();
 		assertEquals(List.of(a), fromBare.entries());
 		assertTrue(fromBare.designs().isEmpty());
 		var object = new com.google.gson.JsonObject();
 		object.add("entries", bare);
-		JournalData fromObject = JournalData.CODEC.parse(JsonOps.INSTANCE, object).getOrThrow();
+		JournalData fromObject = JournalData.CODEC.parse(JsonOps.INSTANCE, object).result().orElseThrow();
 		assertEquals(List.of(a), fromObject.entries());
 		assertTrue(fromObject.designs().isEmpty());
 	}
@@ -240,15 +190,11 @@ class JournalTest {
 		assertTrue(data.hasDesign(design("Other name", 1)), "same drawing is a duplicate, name aside");
 		assertFalse(data.hasDesign(design(null, 40)));
 
-		var json = JournalData.CODEC.encodeStart(JsonOps.INSTANCE, data).getOrThrow();
+		var json = JournalData.CODEC.encodeStart(JsonOps.INSTANCE, data).result().orElseThrow();
 		var designs = json.getAsJsonObject().getAsJsonArray("designs");
 		designs.add(designs.get(0));
 		designs.add(new com.google.gson.JsonPrimitive(5));
-		assertEquals(data.designs(), JournalData.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow().designs(), "surplus and junk are dropped");
-		ByteBuf forged = buf();
-		ByteBufCodecs.VAR_INT.encode(forged, 0);
-		ByteBufCodecs.VAR_INT.encode(forged, 33);
-		assertThrows(DecoderException.class, () -> JournalData.STREAM_CODEC.decode(forged));
+		assertEquals(data.designs(), JournalData.CODEC.parse(JsonOps.INSTANCE, json).result().orElseThrow().designs(), "surplus and junk are dropped");
 	}
 
 	@Test

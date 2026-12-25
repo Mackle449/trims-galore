@@ -1,0 +1,175 @@
+plugins {
+	id 'java-library'
+	id 'net.neoforged.moddev.legacyforge' version "${moddev_version}"
+}
+
+base {
+	archivesName = 'trimsgalore-forge'
+}
+
+// common's sources and resources compile into this jar (as fabric/build.gradle; no shared Gradle plugin yet).
+configurations {
+	commonJava {
+		canBeResolved = true
+	}
+	commonResources {
+		canBeResolved = true
+	}
+}
+
+apply from: rootProject.file('gradle/not-ported.gradle')
+tasks.named('compileJava', JavaCompile) {
+	exclude notPorted
+}
+
+// GameTests (shared with Fabric, plus a few Forge-only ones): on the runs' classpath, never in the jar.
+sourceSets {
+	gametest {
+		compileClasspath += sourceSets.main.compileClasspath + sourceSets.main.output
+		runtimeClasspath += sourceSets.main.runtimeClasspath + sourceSets.main.output
+		java.srcDir rootProject.file('common/src/gametest/java')
+		java.exclude notPorted
+		resources.srcDir rootProject.file('common/src/gametest/resources')
+	}
+}
+
+legacyForge {
+	version = forge_version
+	accessTransformers.from(project(':common').file('src/main/resources/META-INF/accesstransformer.cfg').absolutePath)
+
+	mods {
+		"trimsgalore" {
+			sourceSet sourceSets.main
+		}
+		// Its own mod, as on Fabric: inside ours, a test data file at one of our paths (a tag) would replace ours.
+		"trimsgalore_gametest" {
+			sourceSet sourceSets.gametest
+		}
+	}
+
+	runs {
+		client {
+			client()
+			programArguments.addAll '--username', 'Dev'
+			loadedMods = [legacyForge.mods.trimsgalore]
+		}
+		server {
+			server()
+			programArgument '--nogui'
+			loadedMods = [legacyForge.mods.trimsgalore]
+		}
+		// Only this run loads the test mod (its data conflicts with ours on purpose), as on Fabric.
+		gameTestServer {
+			type = "gameTestServer"
+			systemProperty 'forge.enabledGameTestNamespaces', 'trimsgalore'
+			gameDirectory = layout.buildDirectory.dir('run/gameTest')
+			sourceSet = sourceSets.gametest
+		}
+	}
+}
+
+mixin {
+	add sourceSets.main, 'trimsgalore.refmap.json'
+	config 'trimsgalore.mixins.json'
+	config 'trimsgalore.client.mixins.json'
+}
+
+// Until C1b ports a mixin, the annotation processor writes no mappings file, which reobfJar requires.
+def mixinMappings = layout.buildDirectory.file('mixin/trimsgalore.refmap.json.mappings.tsrg')
+tasks.named('compileJava') {
+	doLast {
+		def file = mixinMappings.get().asFile
+		if (!file.exists()) {
+			file.parentFile.mkdirs()
+			file.createNewFile()
+		}
+	}
+}
+
+// Dev only (-PsceneShots=<dir>): runClient builds the match scene, saves its shots to <dir> and quits (DevSceneCapture).
+def sceneShots = providers.gradleProperty("sceneShots")
+if (sceneShots.present) {
+	legacyForge.runs.matching { it.name == 'client' }.configureEach {
+		systemProperty 'trimsgalore.sceneShots', rootProject.file(sceneShots.get()).absolutePath
+		programArguments.addAll '--width', '1280', '--height', '720'
+		jvmArguments.add '-Xmx3G'
+	}
+}
+
+apply from: rootProject.file('gradle/gametest-count.gradle')
+expectGameTests('runGameTestServer', file('build/run/gameTest'), [rootProject.file('common/src/gametest/java'), file('src/gametest/java')])
+tasks.named('check') {
+	dependsOn 'runGameTestServer'
+}
+
+repositories {
+	exclusiveContent {
+		forRepository {
+			maven {
+				name = 'Sponge'
+				url = 'https://repo.spongepowered.org/repository/maven-public/'
+			}
+		}
+		filter { includeGroup 'org.spongepowered' }
+	}
+}
+
+dependencies {
+	// @Nullable as on 26.3, where Minecraft ships it; annotations only.
+	compileOnly "org.jspecify:jspecify:1.0.0"
+	commonJava project(path: ':common', configuration: 'commonJava')
+	commonResources project(path: ':common', configuration: 'commonResources')
+
+	// Forge ships Mixin, not its processor (which writes the refmap) or MixinExtras (nested in our jar).
+	annotationProcessor "org.spongepowered:mixin:${mixin_version}:processor"
+	compileOnly "io.github.llamalad7:mixinextras-common:${mixinextras_version}"
+	annotationProcessor "io.github.llamalad7:mixinextras-common:${mixinextras_version}"
+	implementation jarJar("io.github.llamalad7:mixinextras-forge:${mixinextras_version}")
+}
+
+processResources {
+	dependsOn(configurations.commonResources)
+	from(configurations.commonResources)
+	def version = project.version
+	inputs.property "version", version
+
+	filesMatching("META-INF/mods.toml") {
+		expand "version": version
+	}
+}
+
+tasks.named('compileJava', JavaCompile) {
+	dependsOn(configurations.commonJava)
+	source(configurations.commonJava)
+}
+
+// sourcesJar is registered after this script runs, so match it by name.
+tasks.matching { it.name == 'sourcesJar' }.configureEach {
+	dependsOn(configurations.commonJava, configurations.commonResources)
+	from(configurations.commonJava)
+	from(configurations.commonResources)
+}
+
+tasks.withType(JavaCompile).configureEach {
+	it.options.release = 17
+}
+
+java {
+	withSourcesJar()
+
+	toolchain.languageVersion = JavaLanguageVersion.of(17)
+	sourceCompatibility = JavaVersion.VERSION_17
+	targetCompatibility = JavaVersion.VERSION_17
+}
+
+jar {
+	def projectName = rootProject.name
+	inputs.property "projectName", projectName
+
+	from(rootProject.file("LICENSE")) {
+		rename { "${it}_$projectName"}
+	}
+	manifest {
+		attributes 'MixinConfigs': 'trimsgalore.mixins.json,trimsgalore.client.mixins.json'
+	}
+}

@@ -1,64 +1,28 @@
 package io.github.mackle449.trimsgalore.trim;
 
+import com.mojang.serialization.Codec;
 import io.github.mackle449.trimsgalore.TrimsGalore;
-import io.github.mackle449.trimsgalore.platform.Registered;
-import io.github.mackle449.trimsgalore.platform.Services;
-import net.minecraft.core.component.DataComponentType;
-import net.minecraft.core.registries.Registries;
 
+/** What we store on stacks ({@link StackData}); their tooltip lines are {@link TrimTooltips}. */
 public final class TrimsGaloreComponents {
-	public static final Registered<DataComponentType<TrimsGaloreTrim>> TRIM = Services.REGISTRATION.register(
-		Registries.DATA_COMPONENT_TYPE,
-		TrimsGalore.id("trim"),
-		() -> DataComponentType.<TrimsGaloreTrim>builder()
-			.persistent(TrimsGaloreTrim.CODEC)
-			.networkSynchronized(TrimsGaloreTrim.STREAM_CODEC)
-			.build());
+	public static final StackData<TrimsGaloreTrim> TRIM = data("trim", TrimsGaloreTrim.CODEC);
 
 	/** What a trimming dust is made of; see {@link DustComposition}. */
-	public static final Registered<DataComponentType<DustComposition>> DUST = Services.REGISTRATION.register(
-		Registries.DATA_COMPONENT_TYPE,
-		TrimsGalore.id("dust"),
-		() -> DataComponentType.<DustComposition>builder()
-			.persistent(DustComposition.CODEC)
-			.networkSynchronized(DustComposition.STREAM_CODEC)
-			.build());
+	public static final StackData<DustComposition> DUST = data("dust", DustComposition.CODEC);
 
 	/** A trimming dust's style (one per dust); see {@link TrimStyle}. */
-	public static final Registered<DataComponentType<TrimStyleComponent>> STYLE = Services.REGISTRATION.register(
-		Registries.DATA_COMPONENT_TYPE,
-		TrimsGalore.id("style"),
-		() -> DataComponentType.<TrimStyleComponent>builder()
-			.persistent(TrimStyleComponent.CODEC)
-			.networkSynchronized(TrimStyleComponent.STREAM_CODEC)
-			.build());
+	public static final StackData<TrimStyleComponent> STYLE = data("style", TrimStyleComponent.CODEC);
 
 	/** Dust made at the Dust Tuner: its own colors and style params; see {@link TunedDust}. */
-	public static final Registered<DataComponentType<TunedDust>> TUNED = Services.REGISTRATION.register(
-		Registries.DATA_COMPONENT_TYPE,
-		TrimsGalore.id("tuned"),
-		() -> DataComponentType.<TunedDust>builder()
-			.persistent(TunedDust.CODEC)
-			.networkSynchronized(TunedDust.STREAM_CODEC)
-			.build());
+	public static final StackData<TunedDust> TUNED = data("tuned", TunedDust.CODEC);
 
 	/** A player-drawn trim design; on a written trim template. See {@link TrimDesign}. */
-	public static final Registered<DataComponentType<TrimDesign>> DESIGN = Services.REGISTRATION.register(
-		Registries.DATA_COMPONENT_TYPE,
-		TrimsGalore.id("design"),
-		() -> DataComponentType.<TrimDesign>builder()
-			.persistent(TrimDesign.CODEC)
-			.networkSynchronized(TrimDesign.STREAM_CODEC)
-			.build());
+	public static final StackData<TrimDesign> DESIGN = data("design", TrimDesign.CODEC);
 
 	private TrimsGaloreComponents() {
 	}
 
-	/**
-	 * Forces class initialization, which registers the components and registers the trim item predicate. Their tooltip lines
-	 * are {@link TrimTooltips}.
-	 */
-	public static void register() {
-		TrimsGaloreTrimPredicate.register();
+	private static <T> StackData<T> data(String path, Codec<T> codec) {
+		return new StackData<>(TrimsGalore.id(path).toString(), codec);
 	}
 }

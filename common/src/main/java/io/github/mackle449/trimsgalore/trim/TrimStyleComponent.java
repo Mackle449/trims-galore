@@ -1,5 +1,8 @@
 package io.github.mackle449.trimsgalore.trim;
 
+import io.github.mackle449.trimsgalore.Codecs;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.core.HolderLookup;
 import com.mojang.datafixers.util.Either;
 import com.mojang.datafixers.util.Unit;
 import com.mojang.serialization.Codec;
@@ -7,12 +10,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.Optional;
 import java.util.function.Consumer;
 import net.minecraft.core.Holder;
-import net.minecraft.core.component.DataComponentHolder;
-import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.TooltipFlag;
 
 /**
@@ -22,21 +20,16 @@ import net.minecraft.world.item.TooltipFlag;
  */
 public record TrimStyleComponent(Optional<Holder<TrimStyle>> style, boolean glow) implements ComponentTooltip {
 	private static final Codec<TrimStyleComponent> OBJECT = RecordCodecBuilder.create(i -> i.group(
-		TrimStyle.LENIENT.optionalFieldOf("style").forGetter(c -> c.style().map(Either::right)),
-		Codec.BOOL.optionalFieldOf("glow", false).forGetter(TrimStyleComponent::glow)
+		Codecs.strictOptionalField("style", TrimStyle.LENIENT).forGetter(c -> c.style().map(Either::right)),
+		Codecs.strictOptionalField("glow", Codec.BOOL, false).forGetter(TrimStyleComponent::glow)
 	).apply(i, TrimStyleComponent::fromStored));
 
 	private static final Codec<TrimStyleComponent> PRIMARY = Codec.either(TrimStyle.CODEC, OBJECT).xmap(
 		e -> e.map(TrimStyleComponent::new, c -> c),
 		c -> c.glow() || c.style().isEmpty() ? Either.right(c) : Either.left(c.style().get()));
 
-	public static final Codec<TrimStyleComponent> CODEC = Codec.withAlternative(PRIMARY,
+	public static final Codec<TrimStyleComponent> CODEC = Codecs.withAlternative(PRIMARY,
 		TrimStyle.LEGACY_GLOWING.xmap(unit -> new TrimStyleComponent(Optional.empty(), true), c -> Unit.INSTANCE));
-
-	public static final StreamCodec<RegistryFriendlyByteBuf, TrimStyleComponent> STREAM_CODEC = StreamCodec.composite(
-		ByteBufCodecs.optional(TrimStyle.STREAM_CODEC), TrimStyleComponent::style,
-		ByteBufCodecs.BOOL, TrimStyleComponent::glow,
-		TrimStyleComponent::new);
 
 	/** A style with glow off. */
 	public TrimStyleComponent(Holder<TrimStyle> style) {
@@ -54,7 +47,7 @@ public record TrimStyleComponent(Optional<Holder<TrimStyle>> style, boolean glow
 	}
 
 	@Override
-	public void addToTooltip(Item.TooltipContext context, Consumer<Component> consumer, TooltipFlag flag, DataComponentHolder components) {
+	public void addToTooltip(HolderLookup.Provider registries, Consumer<Component> consumer, TooltipFlag flag, ItemStack components) {
 		style.ifPresent(s -> consumer.accept(s.value().tooltipLine()));
 		if (glow) {
 			consumer.accept(TrimStyle.glowLine());

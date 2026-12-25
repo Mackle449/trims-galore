@@ -1,10 +1,9 @@
 package io.github.mackle449.trimsgalore.trim;
 
+import net.minecraft.world.item.ItemStack;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import io.netty.buffer.ByteBuf;
-import io.netty.handler.codec.DecoderException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -16,14 +15,10 @@ import java.util.SortedMap;
 import java.util.TreeMap;
 import java.util.function.Consumer;
 import net.minecraft.core.HolderLookup;
-import net.minecraft.core.component.DataComponentHolder;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.armortrim.TrimMaterial;
 
@@ -49,26 +44,6 @@ public final class DustComposition implements ComponentTooltip {
 	/** {@code [{"material":"minecraft:gold","weight":840}]}; rejects bad counts, weights, duplicates and sums. */
 	public static final Codec<DustComposition> CODEC =
 		Entry.CODEC.listOf().comapFlatMap(DustComposition::fromEntries, DustComposition::entries);
-
-	public static final StreamCodec<ByteBuf, DustComposition> STREAM_CODEC = StreamCodec.of(
-		(buf, c) -> {
-			ByteBufCodecs.VAR_INT.encode(buf, c.weights.size());
-			for (Map.Entry<ResourceKey<TrimMaterial>, Integer> e : c.weights.entrySet()) {
-				ResourceLocation.STREAM_CODEC.encode(buf, e.getKey().location());
-				ByteBufCodecs.VAR_INT.encode(buf, e.getValue());
-			}
-		},
-		buf -> {
-			int size = ByteBufCodecs.VAR_INT.decode(buf);
-			if (size < 1 || size > MAX_MATERIALS) {
-				throw new DecoderException("Dust composition needs 1-" + MAX_MATERIALS + " materials, got " + size);
-			}
-			List<Entry> entries = new ArrayList<>(size);
-			for (int i = 0; i < size; i++) {
-				entries.add(new Entry(ResourceLocation.STREAM_CODEC.decode(buf), ByteBufCodecs.VAR_INT.decode(buf)));
-			}
-			return fromEntries(entries).getOrThrow(DecoderException::new);
-		});
 
 	private final SortedMap<ResourceKey<TrimMaterial>, Integer> weights;
 
@@ -145,7 +120,8 @@ public final class DustComposition implements ComponentTooltip {
 			}
 			rounded = apportion(kept, keptSum);
 		}
-		return create(rounded).getOrThrow();
+		return create(rounded).getOrThrow(false, error -> {
+		});
 	}
 
 	/** Largest weight first; earlier key first among ties. */
@@ -184,9 +160,9 @@ public final class DustComposition implements ComponentTooltip {
 
 	/** Lists materials by description with percentages, largest first; keys missing from the registry are skipped. */
 	@Override
-	public void addToTooltip(Item.TooltipContext context, Consumer<Component> consumer, TooltipFlag flag, DataComponentHolder components) {
+	public void addToTooltip(HolderLookup.Provider registries, Consumer<Component> consumer, TooltipFlag flag, ItemStack components) {
 		// No registries when a recipe viewer builds tooltips off the main thread (REI).
-		Optional<? extends HolderLookup.RegistryLookup<TrimMaterial>> registry = Optional.ofNullable(context.registries())
+		Optional<? extends HolderLookup.RegistryLookup<TrimMaterial>> registry = Optional.ofNullable(registries)
 			.flatMap(provider -> provider.lookup(Registries.TRIM_MATERIAL));
 		if (registry.isEmpty()) {
 			return;

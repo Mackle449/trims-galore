@@ -1,5 +1,7 @@
 package io.github.mackle449.trimsgalore.trim;
 
+import io.github.mackle449.trimsgalore.Codecs;
+import net.minecraft.util.Mth;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.MapCodec;
@@ -71,7 +73,7 @@ public sealed interface StyleEffect {
 			public static final int MAX_ADJUST = 20;
 
 			/** {@code [u, shade]}, or {@code [u, shade, con, bri]}: old stops without the last two decode to 0 / 0. */
-			public static final Codec<Stop> CODEC = Codec.DOUBLE.listOf(2, 4).xmap(
+			public static final Codec<Stop> CODEC = Codecs.listOf(Codec.DOUBLE, 2, 4).xmap(
 				v -> new Stop(v.get(0), (int) Math.round(v.get(1)), v.size() > 2 ? (int) Math.round(v.get(2)) : 0,
 					v.size() > 3 ? (int) Math.round(v.get(3)) : 0),
 				s -> s.con == 0 && s.bri == 0 ? List.of(s.u, (double) s.shade) : List.of(s.u, (double) s.shade, (double) s.con, (double) s.bri));
@@ -81,21 +83,21 @@ public sealed interface StyleEffect {
 			}
 
 			public Stop {
-				u = Double.isFinite(u) ? Math.clamp(u, 0, MAX_U) : 0;
-				shade = Math.clamp(shade, 0, 7);
-				con = Math.clamp(con, -MAX_ADJUST, MAX_ADJUST);
-				bri = Math.clamp(bri, -MAX_ADJUST, MAX_ADJUST);
+				u = Double.isFinite(u) ? Mth.clamp(u, 0, MAX_U) : 0;
+				shade = Mth.clamp(shade, 0, 7);
+				con = Mth.clamp(con, -MAX_ADJUST, MAX_ADJUST);
+				bri = Mth.clamp(bri, -MAX_ADJUST, MAX_ADJUST);
 			}
 		}
 
 		/** A brightness point: at loop fraction {@code u} the curve is {@code value} (0 = as is, -1 = darkest). */
 		public record Point(double u, double value) {
-			public static final Codec<Point> CODEC = Codec.DOUBLE.listOf(2, 2).xmap(
+			public static final Codec<Point> CODEC = Codecs.listOf(Codec.DOUBLE, 2, 2).xmap(
 				v -> new Point(v.get(0), v.get(1)), p -> List.of(p.u, p.value));
 
 			public Point {
-				u = Double.isFinite(u) ? Math.clamp(u, 0, MAX_U) : 0;
-				value = Double.isFinite(value) ? Math.clamp(value, -1, 0) : 0;
+				u = Double.isFinite(u) ? Mth.clamp(u, 0, MAX_U) : 0;
+				value = Double.isFinite(value) ? Mth.clamp(value, -1, 0) : 0;
 			}
 		}
 
@@ -132,17 +134,16 @@ public sealed interface StyleEffect {
 		public static final Interp DEFAULT_COLOR_FADE = Interp.STEP;
 
 		public static final MapCodec<Pulsing> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
-			ExtraCodecs.POSITIVE_INT.optionalFieldOf("period_ticks", DEFAULT_PERIOD_TICKS).forGetter(Pulsing::periodTicks),
-			Codec.FLOAT.validate(v -> validDepth(v)
+			Codecs.strictOptionalField("period_ticks", ExtraCodecs.POSITIVE_INT, DEFAULT_PERIOD_TICKS).forGetter(Pulsing::periodTicks),
+			Codecs.strictOptionalField("depth", Codecs.validate(Codec.FLOAT, v -> validDepth(v)
 				? DataResult.success(v)
-				: DataResult.error(() -> "depth must be in (0, " + MAX_DEPTH + "], got " + v))
-				.optionalFieldOf("depth", DEFAULT_DEPTH).forGetter(Pulsing::depth),
-			Codec.STRING.optionalFieldOf("past_darkest", "hold").forGetter(p -> p.loop ? "loop" : "hold"),
-			Codec.BOOL.optionalFieldOf("smooth", true).forGetter(Pulsing::smooth),
-			Codec.STRING.optionalFieldOf("mode", "slide").forGetter(p -> p.fade ? "fade" : "slide"),
-			Stop.CODEC.sizeLimitedListOf(MAX_POINTS).optionalFieldOf("stops", List.of()).forGetter(Pulsing::stops),
-			Point.CODEC.sizeLimitedListOf(MAX_POINTS).optionalFieldOf("curve", List.of()).forGetter(Pulsing::curve),
-			Interp.CODEC.optionalFieldOf("color_fade", DEFAULT_COLOR_FADE).forGetter(Pulsing::colorFade)
+				: DataResult.error(() -> "depth must be in (0, " + MAX_DEPTH + "], got " + v)), DEFAULT_DEPTH).forGetter(Pulsing::depth),
+			Codecs.strictOptionalField("past_darkest", Codec.STRING, "hold").forGetter(p -> p.loop ? "loop" : "hold"),
+			Codecs.strictOptionalField("smooth", Codec.BOOL, true).forGetter(Pulsing::smooth),
+			Codecs.strictOptionalField("mode", Codec.STRING, "slide").forGetter(p -> p.fade ? "fade" : "slide"),
+			Codecs.strictOptionalField("stops", Codecs.listOf(Stop.CODEC, 0, MAX_POINTS), List.of()).forGetter(Pulsing::stops),
+			Codecs.strictOptionalField("curve", Codecs.listOf(Point.CODEC, 0, MAX_POINTS), List.of()).forGetter(Pulsing::curve),
+			Codecs.strictOptionalField("color_fade", Interp.CODEC, DEFAULT_COLOR_FADE).forGetter(Pulsing::colorFade)
 		).apply(i, (period, depth, past, smooth, mode, stops, curve, fade) ->
 			new Pulsing(period, depth, "loop".equals(past), smooth, "fade".equals(mode), stops, curve, fade)));
 
@@ -271,18 +272,15 @@ public sealed interface StyleEffect {
 		public static final float DEFAULT_PEAK = 1.0f;
 
 		public static final MapCodec<Twinkling> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
-			Codec.FLOAT.validate(v -> validRate(v)
+			Codecs.strictOptionalField("sparkles_per_tick", Codecs.validate(Codec.FLOAT, v -> validRate(v)
 				? DataResult.success(v)
-				: DataResult.error(() -> "sparkles_per_tick must be in (0, " + MAX_SPARKLES_PER_TICK + "], got " + v))
-				.optionalFieldOf("sparkles_per_tick", DEFAULT_SPARKLES_PER_TICK).forGetter(Twinkling::sparklesPerTick),
-			Codec.INT.validate(v -> validSparkleTicks(v)
+				: DataResult.error(() -> "sparkles_per_tick must be in (0, " + MAX_SPARKLES_PER_TICK + "], got " + v)), DEFAULT_SPARKLES_PER_TICK).forGetter(Twinkling::sparklesPerTick),
+			Codecs.strictOptionalField("sparkle_ticks", Codecs.validate(Codec.INT, v -> validSparkleTicks(v)
 				? DataResult.success(v)
-				: DataResult.error(() -> "sparkle_ticks must be in [1, " + MAX_SPARKLE_TICKS + "], got " + v))
-				.optionalFieldOf("sparkle_ticks", DEFAULT_SPARKLE_TICKS).forGetter(Twinkling::sparkleTicks),
-			Codec.FLOAT.validate(v -> validPeak(v)
+				: DataResult.error(() -> "sparkle_ticks must be in [1, " + MAX_SPARKLE_TICKS + "], got " + v)), DEFAULT_SPARKLE_TICKS).forGetter(Twinkling::sparkleTicks),
+			Codecs.strictOptionalField("peak", Codecs.validate(Codec.FLOAT, v -> validPeak(v)
 				? DataResult.success(v)
-				: DataResult.error(() -> "peak must be in (0, 1], got " + v))
-				.optionalFieldOf("peak", DEFAULT_PEAK).forGetter(Twinkling::peak)
+				: DataResult.error(() -> "peak must be in (0, 1], got " + v)), DEFAULT_PEAK).forGetter(Twinkling::peak)
 		).apply(i, Twinkling::new));
 
 		/** Standard look (smooth, halo, lightest shade, full-bright) at the given rate, length and peak. */
@@ -341,8 +339,8 @@ public sealed interface StyleEffect {
 
 		/** The lava texture: {@code flow} = {@code minecraft:block/lava_flow}, {@code still} = {@code lava_still}. */
 		public enum Source implements StringRepresentable {
-			FLOW("flow", ResourceLocation.withDefaultNamespace("block/lava_flow")),
-			STILL("still", ResourceLocation.withDefaultNamespace("block/lava_still"));
+			FLOW("flow", new ResourceLocation("block/lava_flow")),
+			STILL("still", new ResourceLocation("block/lava_still"));
 
 			public static final Codec<Source> CODEC = StringRepresentable.fromEnum(Source::values);
 
@@ -366,13 +364,12 @@ public sealed interface StyleEffect {
 		}
 
 		public static final MapCodec<Magmatic> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
-			Source.CODEC.optionalFieldOf("source", DEFAULT_SOURCE).forGetter(Magmatic::source),
-			Codec.FLOAT.validate(v -> validSpeed(v)
+			Codecs.strictOptionalField("source", Source.CODEC, DEFAULT_SOURCE).forGetter(Magmatic::source),
+			Codecs.strictOptionalField("speed", Codecs.validate(Codec.FLOAT, v -> validSpeed(v)
 				? DataResult.success(v)
-				: DataResult.error(() -> "speed must be in (0, " + MAX_SPEED + "], got " + v))
-				.optionalFieldOf("speed", DEFAULT_SPEED).forGetter(Magmatic::speed),
-			Codec.intRange(0, 7).optionalFieldOf("lightest_shade", DEFAULT_LIGHTEST_SHADE).forGetter(Magmatic::lightestShade),
-			Codec.intRange(0, 7).optionalFieldOf("darkest_shade", DEFAULT_DARKEST_SHADE).forGetter(Magmatic::darkestShade)
+				: DataResult.error(() -> "speed must be in (0, " + MAX_SPEED + "], got " + v)), DEFAULT_SPEED).forGetter(Magmatic::speed),
+			Codecs.strictOptionalField("lightest_shade", Codec.intRange(0, 7), DEFAULT_LIGHTEST_SHADE).forGetter(Magmatic::lightestShade),
+			Codecs.strictOptionalField("darkest_shade", Codec.intRange(0, 7), DEFAULT_DARKEST_SHADE).forGetter(Magmatic::darkestShade)
 		).apply(i, Magmatic::new));
 
 		public Magmatic {
@@ -433,14 +430,13 @@ public sealed interface StyleEffect {
 
 		public static final MapCodec<AnimatedTexture> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
 			ResourceLocation.CODEC.fieldOf("source").forGetter(AnimatedTexture::source),
-			Codec.FLOAT.validate(v -> Magmatic.validSpeed(v)
+			Codecs.strictOptionalField("speed", Codecs.validate(Codec.FLOAT, v -> Magmatic.validSpeed(v)
 				? DataResult.success(v)
-				: DataResult.error(() -> "speed must be in (0, " + Magmatic.MAX_SPEED + "], got " + v))
-				.optionalFieldOf("speed", Magmatic.DEFAULT_SPEED).forGetter(AnimatedTexture::speed),
-			Codec.intRange(0, 15).optionalFieldOf("light", DEFAULT_LIGHT).forGetter(AnimatedTexture::light),
-			Codec.intRange(0, 7).optionalFieldOf("lightest_shade", DEFAULT_LIGHTEST_SHADE).forGetter(AnimatedTexture::lightestShade),
-			Codec.intRange(0, 7).optionalFieldOf("darkest_shade", DEFAULT_DARKEST_SHADE).forGetter(AnimatedTexture::darkestShade),
-			Codec.BOOL.optionalFieldOf("smoothing", true).forGetter(AnimatedTexture::smoothing)
+				: DataResult.error(() -> "speed must be in (0, " + Magmatic.MAX_SPEED + "], got " + v)), Magmatic.DEFAULT_SPEED).forGetter(AnimatedTexture::speed),
+			Codecs.strictOptionalField("light", Codec.intRange(0, 15), DEFAULT_LIGHT).forGetter(AnimatedTexture::light),
+			Codecs.strictOptionalField("lightest_shade", Codec.intRange(0, 7), DEFAULT_LIGHTEST_SHADE).forGetter(AnimatedTexture::lightestShade),
+			Codecs.strictOptionalField("darkest_shade", Codec.intRange(0, 7), DEFAULT_DARKEST_SHADE).forGetter(AnimatedTexture::darkestShade),
+			Codecs.strictOptionalField("smoothing", Codec.BOOL, true).forGetter(AnimatedTexture::smoothing)
 		).apply(i, AnimatedTexture::new));
 
 		public AnimatedTexture {
@@ -577,13 +573,12 @@ public sealed interface StyleEffect {
 		public static final int DEFAULT_FARTHEST_SHADE = 7;
 
 		public static final MapCodec<EndPortal> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
-			Codec.FLOAT.validate(v -> validBrightness(v)
+			Codecs.strictOptionalField("brightness", Codecs.validate(Codec.FLOAT, v -> validBrightness(v)
 				? DataResult.success(v)
-				: DataResult.error(() -> "brightness must be in (0, " + MAX_BRIGHTNESS + "], got " + v))
-				.optionalFieldOf("brightness", DEFAULT_BRIGHTNESS).forGetter(EndPortal::brightness),
-			Codec.intRange(0, 7).optionalFieldOf("nearest_shade", DEFAULT_NEAREST_SHADE).forGetter(EndPortal::nearestShade),
-			Codec.intRange(0, 7).optionalFieldOf("farthest_shade", DEFAULT_FARTHEST_SHADE).forGetter(EndPortal::farthestShade),
-			Background.CODEC.optionalFieldOf("background", Background.SKY).forGetter(EndPortal::background)
+				: DataResult.error(() -> "brightness must be in (0, " + MAX_BRIGHTNESS + "], got " + v)), DEFAULT_BRIGHTNESS).forGetter(EndPortal::brightness),
+			Codecs.strictOptionalField("nearest_shade", Codec.intRange(0, 7), DEFAULT_NEAREST_SHADE).forGetter(EndPortal::nearestShade),
+			Codecs.strictOptionalField("farthest_shade", Codec.intRange(0, 7), DEFAULT_FARTHEST_SHADE).forGetter(EndPortal::farthestShade),
+			Codecs.strictOptionalField("background", Background.CODEC, Background.SKY).forGetter(EndPortal::background)
 		).apply(i, EndPortal::new));
 
 		public EndPortal {
@@ -651,16 +646,16 @@ public sealed interface StyleEffect {
 		public static final int DEFAULT_IDLE_PULSE_TICKS = 80;
 		public static final int MAX_IDLE_PULSE_TICKS = 1200;
 
-		public static final ResourceLocation DEFAULT_SOURCE = ResourceLocation.withDefaultNamespace("block/sculk");
+		public static final ResourceLocation DEFAULT_SOURCE = new ResourceLocation("block/sculk");
 		/** Bloom ring speed in texels per tick (standard, user 2026-11-20: 0.75). */
 		public static final float DEFAULT_BLOOM_SPEED = 0.75f;
 		/** Life in ticks of a strength-1 bloom (standard, user 2026-11-20: 110). */
 		public static final int DEFAULT_BLOOM_LIFE = 110;
 
 		public static final MapCodec<Echoing> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
-			ResourceLocation.CODEC.optionalFieldOf("source", DEFAULT_SOURCE).forGetter(Echoing::source),
-			ExtraCodecs.POSITIVE_FLOAT.optionalFieldOf("bloom_speed", DEFAULT_BLOOM_SPEED).forGetter(Echoing::bloomSpeed),
-			ExtraCodecs.POSITIVE_INT.optionalFieldOf("bloom_life", DEFAULT_BLOOM_LIFE).forGetter(Echoing::bloomLife)
+			Codecs.strictOptionalField("source", ResourceLocation.CODEC, DEFAULT_SOURCE).forGetter(Echoing::source),
+			Codecs.strictOptionalField("bloom_speed", ExtraCodecs.POSITIVE_FLOAT, DEFAULT_BLOOM_SPEED).forGetter(Echoing::bloomSpeed),
+			Codecs.strictOptionalField("bloom_life", ExtraCodecs.POSITIVE_INT, DEFAULT_BLOOM_LIFE).forGetter(Echoing::bloomLife)
 		).apply(i, Echoing::new));
 
 		public Echoing {
@@ -765,12 +760,12 @@ public sealed interface StyleEffect {
 		}
 
 		public static final MapCodec<Slime> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
-			ExtraCodecs.POSITIVE_INT.optionalFieldOf("period_ticks", DEFAULT_PERIOD_TICKS).forGetter(Slime::periodTicks),
-			ExtraCodecs.POSITIVE_FLOAT.optionalFieldOf("band_px", DEFAULT_BAND_PX).forGetter(Slime::bandPx),
-			Codec.FLOAT.optionalFieldOf("mix", DEFAULT_MIX).forGetter(Slime::mix),
-			Shape.CODEC.optionalFieldOf("shape", DEFAULT_SHAPE).forGetter(Slime::shape),
-			Codec.floatRange(0f, 1f).optionalFieldOf("trim_brightness", DEFAULT_TRIM_BRIGHTNESS).forGetter(Slime::trimBrightness),
-			Direction.CODEC.optionalFieldOf("direction", DEFAULT_DIRECTION).forGetter(Slime::direction)
+			Codecs.strictOptionalField("period_ticks", ExtraCodecs.POSITIVE_INT, DEFAULT_PERIOD_TICKS).forGetter(Slime::periodTicks),
+			Codecs.strictOptionalField("band_px", ExtraCodecs.POSITIVE_FLOAT, DEFAULT_BAND_PX).forGetter(Slime::bandPx),
+			Codecs.strictOptionalField("mix", Codec.FLOAT, DEFAULT_MIX).forGetter(Slime::mix),
+			Codecs.strictOptionalField("shape", Shape.CODEC, DEFAULT_SHAPE).forGetter(Slime::shape),
+			Codecs.strictOptionalField("trim_brightness", Codec.floatRange(0f, 1f), DEFAULT_TRIM_BRIGHTNESS).forGetter(Slime::trimBrightness),
+			Codecs.strictOptionalField("direction", Direction.CODEC, DEFAULT_DIRECTION).forGetter(Slime::direction)
 		).apply(i, Slime::new));
 
 		public Slime {
@@ -838,7 +833,7 @@ public sealed interface StyleEffect {
 
 	/** Dispatches on {@code "type"} (e.g. {@code "trimsgalore:pulsing"}). */
 	Codec<StyleEffect> CODEC = ResourceLocation.CODEC.comapFlatMap(Kind::byId, Kind::id)
-		.<StyleEffect>dispatch("type", StyleEffect::kind, Kind::codec);
+		.<StyleEffect>dispatch("type", StyleEffect::kind, kind -> kind.codec().codec());
 
 	private static void require(boolean ok, String message) {
 		if (!ok) {

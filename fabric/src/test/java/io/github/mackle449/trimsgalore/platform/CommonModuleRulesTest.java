@@ -39,7 +39,7 @@ class CommonModuleRulesTest {
 	void noLoaderReferences() throws IOException {
 		List<String> bad = new ArrayList<>();
 		for (String[] f : javaFiles()) {
-			if (f[1].contains("net.fabricmc") || f[1].contains("net.neoforged")) {
+			if (f[1].contains("net.fabricmc") || f[1].contains("net.neoforged") || f[1].contains("net.minecraftforge")) {
 				bad.add(f[0]);
 			}
 		}
@@ -68,8 +68,16 @@ class CommonModuleRulesTest {
 			if (line.isBlank() || line.startsWith("#")) {
 				continue;
 			}
-			String[] t = line.trim().split("\\s+");
-			at.add(t[1] + (t.length > 2 ? " " + t[2] : "")); // a class entry has no member
+			String[] entry = line.split("#", 2);
+			String[] t = entry[0].trim().split("\\s+");
+			if (t.length < 3) {
+				at.add(t[1]); // a class entry has no member
+				continue;
+			}
+			// Members are SRG names; the comment after each is the name the widener uses.
+			assertTrue(entry.length == 2 && !entry[1].isBlank(), "no '# name' comment: " + line);
+			int descriptor = t[2].indexOf('(');
+			at.add(t[1] + " " + entry[1].trim() + (descriptor < 0 ? "" : t[2].substring(descriptor)));
 		}
 		Set<String> aw = new TreeSet<>();
 		for (String line : Files.readAllLines(Path.of("src/main/resources/trimsgalore.accesswidener"))) {

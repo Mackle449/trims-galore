@@ -16,7 +16,7 @@ class StyleEffectTest {
 	}
 
 	private static StyleEffect ok(String json) {
-		return parse(json).getOrThrow();
+		return parse(json).result().orElseThrow();
 	}
 
 	@Test
@@ -29,7 +29,7 @@ class StyleEffectTest {
 
 	@Test
 	void animatedTextureTakesSourceSpeedAndLight() {
-		ResourceLocation portal = ResourceLocation.withDefaultNamespace("block/nether_portal");
+		ResourceLocation portal = new ResourceLocation("block/nether_portal");
 		assertEquals(new StyleEffect.AnimatedTexture(portal, 1f, 15),
 			ok("{\"type\":\"trimsgalore:animated_texture\",\"source\":\"minecraft:block/nether_portal\"}"));
 		assertEquals(new StyleEffect.AnimatedTexture(portal, 2f, 11),
@@ -76,46 +76,46 @@ class StyleEffectTest {
 
 	@Test
 	void dispatchRejectsMissingOrUnknownType() {
-		assertTrue(parse("{}").isError());
-		assertTrue(parse("{\"type\":\"trimsgalore:sparkly\"}").isError());
-		assertTrue(parse("{\"type\":\"minecraft:pulsing\"}").isError());
-		assertTrue(parse("{\"type\":5}").isError());
+		assertTrue(parse("{}").result().isEmpty());
+		assertTrue(parse("{\"type\":\"trimsgalore:sparkly\"}").result().isEmpty());
+		assertTrue(parse("{\"type\":\"minecraft:pulsing\"}").result().isEmpty());
+		assertTrue(parse("{\"type\":5}").result().isEmpty());
 	}
 
 	@Test
 	void pulsingRangesAreValidated() {
-		assertTrue(parse("{\"type\":\"trimsgalore:pulsing\",\"period_ticks\":0}").isError());
-		assertTrue(parse("{\"type\":\"trimsgalore:pulsing\",\"period_ticks\":-5}").isError());
-		assertTrue(parse("{\"type\":\"trimsgalore:pulsing\",\"depth\":0}").isError());
-		assertTrue(parse("{\"type\":\"trimsgalore:pulsing\",\"depth\":7.01}").isError());
-		assertTrue(parse("{\"type\":\"trimsgalore:pulsing\",\"depth\":0.01}").isSuccess());
-		assertTrue(parse("{\"type\":\"trimsgalore:pulsing\",\"depth\":7}").isSuccess());
+		assertTrue(parse("{\"type\":\"trimsgalore:pulsing\",\"period_ticks\":0}").result().isEmpty());
+		assertTrue(parse("{\"type\":\"trimsgalore:pulsing\",\"period_ticks\":-5}").result().isEmpty());
+		assertTrue(parse("{\"type\":\"trimsgalore:pulsing\",\"depth\":0}").result().isEmpty());
+		assertTrue(parse("{\"type\":\"trimsgalore:pulsing\",\"depth\":7.01}").result().isEmpty());
+		assertTrue(parse("{\"type\":\"trimsgalore:pulsing\",\"depth\":0.01}").result().isPresent());
+		assertTrue(parse("{\"type\":\"trimsgalore:pulsing\",\"depth\":7}").result().isPresent());
 		// The old glow-pulse fields are gone: ignored like any unknown field.
 		assertEquals(new StyleEffect.Pulsing(40, 7f), ok("{\"type\":\"trimsgalore:pulsing\",\"peak_glow\":0.5,\"gui_min_brightness\":0}"));
-		assertTrue(parse("{\"type\":\"trimsgalore:pulsing\",\"min_brightness\":0.5}").isSuccess()); // unknown field ignored
+		assertTrue(parse("{\"type\":\"trimsgalore:pulsing\",\"min_brightness\":0.5}").result().isPresent()); // unknown field ignored
 	}
 
 	@Test
 	void twinklingParamsAreValidated() {
 		assertEquals(new StyleEffect.Twinkling(), ok("{\"type\":\"trimsgalore:twinkling\"}"));
-		assertTrue(parse("{\"type\":\"trimsgalore:twinkling\",\"sparkles_per_tick\":0}").isError());
-		assertTrue(parse("{\"type\":\"trimsgalore:twinkling\",\"sparkles_per_tick\":-0.1}").isError());
-		assertTrue(parse("{\"type\":\"trimsgalore:twinkling\",\"sparkles_per_tick\":257}").isError());
-		assertTrue(parse("{\"type\":\"trimsgalore:twinkling\",\"sparkles_per_tick\":256}").isSuccess());
-		assertTrue(parse("{\"type\":\"trimsgalore:twinkling\",\"sparkle_ticks\":0}").isError());
-		assertTrue(parse("{\"type\":\"trimsgalore:twinkling\",\"sparkle_ticks\":201}").isError());
-		assertTrue(parse("{\"type\":\"trimsgalore:twinkling\",\"sparkle_ticks\":\"x\"}").isError());
+		assertTrue(parse("{\"type\":\"trimsgalore:twinkling\",\"sparkles_per_tick\":0}").result().isEmpty());
+		assertTrue(parse("{\"type\":\"trimsgalore:twinkling\",\"sparkles_per_tick\":-0.1}").result().isEmpty());
+		assertTrue(parse("{\"type\":\"trimsgalore:twinkling\",\"sparkles_per_tick\":257}").result().isEmpty());
+		assertTrue(parse("{\"type\":\"trimsgalore:twinkling\",\"sparkles_per_tick\":256}").result().isPresent());
+		assertTrue(parse("{\"type\":\"trimsgalore:twinkling\",\"sparkle_ticks\":0}").result().isEmpty());
+		assertTrue(parse("{\"type\":\"trimsgalore:twinkling\",\"sparkle_ticks\":201}").result().isEmpty());
+		assertTrue(parse("{\"type\":\"trimsgalore:twinkling\",\"sparkle_ticks\":\"x\"}").result().isEmpty());
 		// The old loop field is gone: ignored like any unknown field.
 		assertEquals(new StyleEffect.Twinkling(), ok("{\"type\":\"trimsgalore:twinkling\",\"animation\":\"mypack:overlay/stars\"}"));
 	}
 
 	@Test
 	void magmaticFieldsAreValidated() {
-		assertTrue(parse("{\"type\":\"trimsgalore:magmatic\",\"speed\":0}").isError());
-		assertTrue(parse("{\"type\":\"trimsgalore:magmatic\",\"speed\":-1}").isError());
-		assertTrue(parse("{\"type\":\"trimsgalore:magmatic\",\"speed\":17}").isError());
-		assertTrue(parse("{\"type\":\"trimsgalore:magmatic\",\"speed\":16}").isSuccess());
-		assertTrue(parse("{\"type\":\"trimsgalore:magmatic\",\"source\":\"lava\"}").isError());
+		assertTrue(parse("{\"type\":\"trimsgalore:magmatic\",\"speed\":0}").result().isEmpty());
+		assertTrue(parse("{\"type\":\"trimsgalore:magmatic\",\"speed\":-1}").result().isEmpty());
+		assertTrue(parse("{\"type\":\"trimsgalore:magmatic\",\"speed\":17}").result().isEmpty());
+		assertTrue(parse("{\"type\":\"trimsgalore:magmatic\",\"speed\":16}").result().isPresent());
+		assertTrue(parse("{\"type\":\"trimsgalore:magmatic\",\"source\":\"lava\"}").result().isEmpty());
 		// The old band parameters are gone: unknown fields are ignored like any other.
 		assertEquals(new StyleEffect.Magmatic(), ok("{\"type\":\"trimsgalore:magmatic\",\"period_ticks\":80,\"width\":0.25}"));
 	}
@@ -140,9 +140,9 @@ class StyleEffectTest {
 		for (StyleEffect effect : new StyleEffect[] {
 			new StyleEffect.Pulsing(12, 2.5f),
 			new StyleEffect.Twinkling(5f, 3), new StyleEffect.Magmatic(StyleEffect.Magmatic.Source.STILL, 0.75f)}) {
-			JsonElement json = StyleEffect.CODEC.encodeStart(JsonOps.INSTANCE, effect).getOrThrow();
+			JsonElement json = StyleEffect.CODEC.encodeStart(JsonOps.INSTANCE, effect).result().orElseThrow();
 			assertEquals("trimsgalore:" + effect.kind().id().getPath(), json.getAsJsonObject().get("type").getAsString());
-			assertEquals(effect, StyleEffect.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow());
+			assertEquals(effect, StyleEffect.CODEC.parse(JsonOps.INSTANCE, json).result().orElseThrow());
 		}
 	}
 }

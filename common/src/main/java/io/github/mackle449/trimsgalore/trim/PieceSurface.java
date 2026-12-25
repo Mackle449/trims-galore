@@ -85,7 +85,7 @@ public final class PieceSurface {
 				cells[n++] = i;
 			}
 		}
-		return new PieceSurface(boxes.getFirst().layer(), nb, cells);
+		return new PieceSurface(boxes.get(0).layer(), nb, cells);
 	}
 
 	private static int idx(int x, int y) {

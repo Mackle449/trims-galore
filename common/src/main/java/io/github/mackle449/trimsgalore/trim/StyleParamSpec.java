@@ -1,5 +1,7 @@
 package io.github.mackle449.trimsgalore.trim;
 
+import io.github.mackle449.trimsgalore.Codecs;
+import net.minecraft.util.Mth;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.MapCodec;
@@ -45,7 +47,7 @@ public record StyleParamSpec(Type type, double min, double max, double defaultNu
 	}
 
 	/** A param name: lowercase letters, digits and underscores. */
-	public static final Codec<String> NAME = Codec.STRING.validate(s -> s.matches("[a-z][a-z0-9_]*")
+	public static final Codec<String> NAME = Codecs.validate(Codec.STRING, s -> s.matches("[a-z][a-z0-9_]*")
 		? DataResult.success(s)
 		: DataResult.error(() -> "Bad param name '" + s + "'"));
 
@@ -63,13 +65,13 @@ public record StyleParamSpec(Type type, double min, double max, double defaultNu
 	).apply(i, StyleParamSpec::choice));
 
 	private static MapCodec<StyleParamSpec> pairsCodec(Type type) {
-		return Codec.intRange(1, StyleParams.Value.MAX_PAIRS).optionalFieldOf("max", StyleEffect.Pulsing.MAX_POINTS)
+		return Codecs.strictOptionalField("max", Codec.intRange(1, StyleParams.Value.MAX_PAIRS), StyleEffect.Pulsing.MAX_POINTS)
 			.xmap(max -> pairs(type, max), spec -> (int) spec.max());
 	}
 
 	public static final Codec<StyleParamSpec> CODEC = Type.CODEC
 		.<StyleParamSpec>dispatch("type", StyleParamSpec::type,
-			t -> t == Type.ENUM ? ENUM_CODEC : t.pairs() ? pairsCodec(t) : numberCodec(t))
+			t -> (t == Type.ENUM ? ENUM_CODEC : t.pairs() ? pairsCodec(t) : numberCodec(t)).codec())
 		.flatXmap(StyleParamSpec::checked, StyleParamSpec::checked);
 
 	/** The map form used in a style JSON: param name -> spec. */
@@ -100,10 +102,10 @@ public record StyleParamSpec(Type type, double min, double max, double defaultNu
 			if (!Double.isFinite(p.a()) || !Double.isFinite(p.b())) {
 				continue;
 			}
-			double con = type == Type.STOPS && Double.isFinite(p.c()) ? Math.clamp(Math.rint(p.c()), -StyleEffect.Pulsing.Stop.MAX_ADJUST, StyleEffect.Pulsing.Stop.MAX_ADJUST) : 0;
-			double bri = type == Type.STOPS && Double.isFinite(p.d()) ? Math.clamp(Math.rint(p.d()), -StyleEffect.Pulsing.Stop.MAX_ADJUST, StyleEffect.Pulsing.Stop.MAX_ADJUST) : 0;
-			double u = Math.clamp(p.a(), 0, StyleEffect.Pulsing.MAX_U);
-			double b = type == Type.STOPS ? Math.clamp(Math.rint(p.b()), 0, 7) : Math.clamp(p.b(), -1, 0);
+			double con = type == Type.STOPS && Double.isFinite(p.c()) ? Mth.clamp(Math.rint(p.c()), -StyleEffect.Pulsing.Stop.MAX_ADJUST, StyleEffect.Pulsing.Stop.MAX_ADJUST) : 0;
+			double bri = type == Type.STOPS && Double.isFinite(p.d()) ? Mth.clamp(Math.rint(p.d()), -StyleEffect.Pulsing.Stop.MAX_ADJUST, StyleEffect.Pulsing.Stop.MAX_ADJUST) : 0;
+			double u = Mth.clamp(p.a(), 0, StyleEffect.Pulsing.MAX_U);
+			double b = type == Type.STOPS ? Mth.clamp(Math.rint(p.b()), 0, 7) : Mth.clamp(p.b(), -1, 0);
 			out.add(new StyleParams.Value.Pair(u, b, con, bri));
 		}
 		out.sort(java.util.Comparator.comparingDouble(StyleParams.Value.Pair::a));

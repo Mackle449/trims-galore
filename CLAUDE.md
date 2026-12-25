@@ -4,7 +4,7 @@ A Minecraft: Java Edition mod that overhauls armor trims: new patterns and mater
 how trims render, and more trim functionality (scope being designed; see HANDOFF.md).
 
 ## Run & test
-- Setup: JDK 25, nothing else (Gradle fetches Java 21 for 1.21.1 and the rest; first run is slow).
+- Setup: JDK 25, nothing else (Gradle fetches Java 17 for 1.20.1 and the rest; first run is slow).
 - Build: `./gradlew build` (also runs unit tests and GameTests).
 - Tests: `./gradlew test` (JUnit); GameTests: `./gradlew runGameTest` (headless).
 - Test policy: workers run few JUnit + one `./gradlew build`; client GameTests (`./gradlew runClientGameTest`) only

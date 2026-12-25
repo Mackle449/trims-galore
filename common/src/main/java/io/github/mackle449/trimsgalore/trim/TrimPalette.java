@@ -1,17 +1,14 @@
 package io.github.mackle449.trimsgalore.trim;
 
+import io.github.mackle449.trimsgalore.Codecs;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
-import io.netty.buffer.ByteBuf;
-import io.netty.handler.codec.DecoderException;
 import java.util.Arrays;
 import java.util.List;
 import java.util.regex.Pattern;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
 import net.minecraft.network.chat.TextColor;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
 
 /**
  * Exactly {@link #SIZE} ARGB colors (the 8x1 palette layout vanilla trims use). Alpha is honored: vanilla's
@@ -24,13 +21,9 @@ public record TrimPalette(List<Integer> colors) {
 
 	/** Each color is an int (ARGB) or a {@code "#AARRGGBB"} / {@code "#RRGGBB"} string; always encoded as ints. */
 	private static final Codec<Integer> COLOR_CODEC =
-		Codec.withAlternative(Codec.INT, Codec.STRING.comapFlatMap(TrimPalette::parseHex, c -> String.format("#%08X", c)));
+		Codecs.withAlternative(Codec.INT, Codec.STRING.comapFlatMap(TrimPalette::parseHex, c -> String.format("#%08X", c)));
 
 	public static final Codec<TrimPalette> CODEC = COLOR_CODEC.listOf().comapFlatMap(TrimPalette::create, TrimPalette::colors);
-
-	public static final StreamCodec<ByteBuf, TrimPalette> STREAM_CODEC =
-		ByteBufCodecs.INT.apply(ByteBufCodecs.list(SIZE)).map(
-			list -> create(list).getOrThrow(DecoderException::new), TrimPalette::colors);
 
 	public TrimPalette {
 		if (colors.size() != SIZE) {

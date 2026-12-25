@@ -1,5 +1,6 @@
 package io.github.mackle449.trimsgalore.trim;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -8,12 +9,11 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.google.gson.JsonElement;
 import com.mojang.serialization.JsonOps;
 import io.github.mackle449.trimsgalore.trim.PieceRegions.Region;
-import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
-import io.netty.handler.codec.DecoderException;
 import java.util.Base64;
 import java.util.List;
 import java.util.Optional;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -54,55 +54,46 @@ class TrimDesignTest {
 	@Test
 	void jsonRoundTrip() {
 		TrimDesign design = sample();
-		JsonElement json = TrimDesign.CODEC.encodeStart(JsonOps.INSTANCE, design).getOrThrow();
-		assertEquals(design, TrimDesign.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow());
+		JsonElement json = TrimDesign.CODEC.encodeStart(JsonOps.INSTANCE, design).result().orElseThrow();
+		assertEquals(design, TrimDesign.CODEC.parse(JsonOps.INSTANCE, json).result().orElseThrow());
 	}
 
 	@Test
 	void nbtRoundTripWithoutName() {
 		TrimDesign design = TrimDesign.of(sample().layer1(), sample().layer2());
-		Tag tag = TrimDesign.CODEC.encodeStart(NbtOps.INSTANCE, design).getOrThrow();
-		assertEquals(design, TrimDesign.CODEC.parse(NbtOps.INSTANCE, tag).getOrThrow());
-	}
-
-	@Test
-	void streamRoundTrip() {
-		TrimDesign design = sample();
-		ByteBuf buf = Unpooled.buffer();
-		TrimDesign.STREAM_CODEC.encode(buf, design);
-		assertEquals(design, TrimDesign.STREAM_CODEC.decode(buf));
-		assertEquals(0, buf.readableBytes());
+		Tag tag = TrimDesign.CODEC.encodeStart(NbtOps.INSTANCE, design).result().orElseThrow();
+		assertEquals(design, TrimDesign.CODEC.parse(NbtOps.INSTANCE, tag).result().orElseThrow());
 	}
 
 	@Test
 	void patternSourceDesignRoundTrips() {
 		PatternSource source = new PatternSource.Design(sample());
-		JsonElement json = PatternSource.CODEC.encodeStart(JsonOps.INSTANCE, source).getOrThrow();
-		assertEquals(source, PatternSource.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow());
+		JsonElement json = PatternSource.CODEC.encodeStart(JsonOps.INSTANCE, source).result().orElseThrow();
+		assertEquals(source, PatternSource.CODEC.parse(JsonOps.INSTANCE, json).result().orElseThrow());
 		assertEquals(PatternSource.DESIGN_ID, source.wireId());
 		assertEquals(PatternSource.VANILLA_ID, 0);
 	}
 
 	@Test
 	void validateAcceptsGoodDesign() {
-		assertTrue(sample().validate().isSuccess());
+		assertTrue(sample().validate().result().isPresent());
 	}
 
 	@Test
 	void validateRejectsBadCellValues() {
 		for (int bad = Cells.MAX_VALUE + 1; bad <= 15; bad++) {
 			TrimDesign design = new TrimDesign(Optional.empty(), sample().layer1().with(12, 10, bad), sample().layer2());
-			assertTrue(design.validate().isError(), "value " + bad);
-			assertTrue(new TrimDesign(Optional.empty(), sample().layer1(), sample().layer2().with(40, 20, bad)).validate().isError());
+			assertTrue(design.validate().result().isEmpty(), "value " + bad);
+			assertTrue(new TrimDesign(Optional.empty(), sample().layer1(), sample().layer2().with(40, 20, bad)).validate().result().isEmpty());
 		}
 	}
 
 	@Test
 	void validateRejectsEmptyDesigns() {
-		assertTrue(TrimDesign.of(Cells.empty(), Cells.empty()).validate().isError());
+		assertTrue(TrimDesign.of(Cells.empty(), Cells.empty()).validate().result().isEmpty());
 		// A cell on the sheet that no piece uses (the unused strip right of the arms, 60,20) doesn't count.
 		assertTrue(PieceRegions.all().stream().noneMatch(r -> r.layer() == 1 && contains(r, 60, 20)));
-		assertTrue(TrimDesign.of(Cells.empty().with(60, 20, Cells.DRAWN), Cells.empty()).validate().isError());
+		assertTrue(TrimDesign.of(Cells.empty().with(60, 20, Cells.DRAWN), Cells.empty()).validate().result().isEmpty());
 	}
 
 	private static boolean contains(Region r, int x, int y) {
@@ -113,34 +104,34 @@ class TrimDesignTest {
 	void validateRejectsLongNames() {
 		TrimDesign ok = new TrimDesign(Optional.of("x".repeat(TrimDesign.MAX_NAME_LENGTH)), sample().layer1(), sample().layer2());
 		TrimDesign tooLong = new TrimDesign(Optional.of("x".repeat(TrimDesign.MAX_NAME_LENGTH + 1)), sample().layer1(), sample().layer2());
-		assertTrue(ok.validate().isSuccess());
-		assertTrue(tooLong.validate().isError());
-		assertTrue(TrimDesign.CODEC.encodeStart(JsonOps.INSTANCE, tooLong).isError());
-		ByteBuf buf = Unpooled.buffer();
-		assertThrows(IllegalArgumentException.class, () -> TrimDesign.STREAM_CODEC.encode(buf, tooLong));
+		assertTrue(ok.validate().result().isPresent());
+		assertTrue(tooLong.validate().result().isEmpty());
+		assertTrue(TrimDesign.CODEC.encodeStart(JsonOps.INSTANCE, tooLong).result().isEmpty());
+		assertThrows(IllegalArgumentException.class, tooLong::toShareCode);
 	}
 
 	@Test
 	void codecsRejectOversizedAndMalformedPayloads() {
 		byte[] oversized = new byte[TrimDesign.MAX_COMPRESSED_BYTES + 1];
-		assertTrue(TrimDesign.fromCompressed(Optional.empty(), oversized).isError());
+		assertTrue(TrimDesign.fromCompressed(Optional.empty(), oversized).result().isEmpty());
 		JsonElement json = JsonOps.INSTANCE.createMap(java.util.Map.of(
 			JsonOps.INSTANCE.createString("cells"), JsonOps.INSTANCE.createString(Base64.getEncoder().encodeToString(oversized))));
-		assertTrue(TrimDesign.CODEC.parse(JsonOps.INSTANCE, json).isError());
+		assertTrue(TrimDesign.CODEC.parse(JsonOps.INSTANCE, json).result().isEmpty());
 		// Not deflate data, and valid deflate data of the wrong size.
-		assertTrue(TrimDesign.fromCompressed(Optional.empty(), new byte[] {1, 2, 3, 4}).isError());
+		assertTrue(TrimDesign.fromCompressed(Optional.empty(), new byte[] {1, 2, 3, 4}).result().isEmpty());
 		java.util.zip.Deflater deflater = new java.util.zip.Deflater();
 		deflater.setInput(new byte[TrimDesign.RAW_BYTES + 100]);
 		deflater.finish();
 		byte[] out = new byte[512];
 		int n = deflater.deflate(out);
-		assertTrue(TrimDesign.fromCompressed(Optional.empty(), java.util.Arrays.copyOf(out, n)).isError());
-		// An oversized byte array on the wire fails to decode.
-		ByteBuf buf = Unpooled.buffer();
+		assertTrue(TrimDesign.fromCompressed(Optional.empty(), java.util.Arrays.copyOf(out, n)).result().isEmpty());
+		// An oversized byte array in a share code fails to decode.
+		FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
 		buf.writeBoolean(false);
-		net.minecraft.network.VarInt.write(buf, oversized.length);
-		buf.writeBytes(oversized);
-		assertThrows(DecoderException.class, () -> TrimDesign.STREAM_CODEC.decode(buf));
+		buf.writeByteArray(oversized);
+		byte[] bytes = new byte[buf.readableBytes()];
+		buf.readBytes(bytes);
+		assertTrue(TrimDesign.fromShareCode("tg1:" + Base64.getUrlEncoder().withoutPadding().encodeToString(bytes)).result().isEmpty());
 	}
 
 	@Test
@@ -154,9 +145,29 @@ class TrimDesignTest {
 			}
 		}
 		TrimDesign design = TrimDesign.of(noise, noise);
-		assertTrue(design.validate().isSuccess());
+		assertTrue(design.validate().result().isPresent());
 		assertTrue(design.compress().length <= TrimDesign.MAX_COMPRESSED_BYTES);
-		assertEquals(design, TrimDesign.fromCompressed(Optional.empty(), design.compress()).getOrThrow());
+		assertEquals(design, TrimDesign.fromCompressed(Optional.empty(), design.compress()).result().orElseThrow());
+	}
+
+	/** The bytes inside a code are those of 1.21.1: a flag, the name's length and bytes, the payload's length and bytes. */
+	@Test
+	void shareCodeBytesAreNameThenPayload() {
+		TrimDesign design = new TrimDesign(Optional.of("Pin"), sample().layer1(), sample().layer2());
+		FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.wrappedBuffer(
+			Base64.getUrlDecoder().decode(design.toShareCode().substring("tg1:".length()))));
+		assertEquals(1, buf.readByte());
+		assertEquals(3, buf.readByte());
+		assertEquals("Pin", buf.readCharSequence(3, java.nio.charset.StandardCharsets.UTF_8).toString());
+		assertArrayEquals(design.compress(), buf.readByteArray());
+		assertFalse(buf.isReadable());
+	}
+
+	/** Built outside the game (Python zlib) in the layout 1.21.1 writes; must stay readable. */
+	@Test
+	void aPinnedShareCodeStillDecodes() {
+		TrimDesign pinned = new TrimDesign(Optional.of("Pin"), Cells.empty().with(10, 10, Cells.DRAWN), Cells.empty());
+		assertEquals(pinned, TrimDesign.fromShareCode("tg1:AQNQaW4beNpjYBgFFAPG0SAYBaNgFIyCUTC0AAAOuwAC").result().orElseThrow());
 	}
 
 	@Test
@@ -164,12 +175,12 @@ class TrimDesignTest {
 		TrimDesign design = sample();
 		String code = design.toShareCode();
 		assertTrue(code.startsWith("tg1:"));
-		assertEquals(design, TrimDesign.fromShareCode(code).getOrThrow());
-		assertEquals(design, TrimDesign.fromShareCode("  " + code + "\n").getOrThrow());
-		assertTrue(TrimDesign.fromShareCode("tg2:" + code.substring(4)).isError());
-		assertTrue(TrimDesign.fromShareCode(code.substring(0, code.length() - 8)).isError());
-		assertTrue(TrimDesign.fromShareCode("tg1:!!!").isError());
-		assertTrue(TrimDesign.fromShareCode("tg1:" + "A".repeat(20000)).isError());
+		assertEquals(design, TrimDesign.fromShareCode(code).result().orElseThrow());
+		assertEquals(design, TrimDesign.fromShareCode("  " + code + "\n").result().orElseThrow());
+		assertTrue(TrimDesign.fromShareCode("tg2:" + code.substring(4)).result().isEmpty());
+		assertTrue(TrimDesign.fromShareCode(code.substring(0, code.length() - 8)).result().isEmpty());
+		assertTrue(TrimDesign.fromShareCode("tg1:!!!").result().isEmpty());
+		assertTrue(TrimDesign.fromShareCode("tg1:" + "A".repeat(20000)).result().isEmpty());
 	}
 
 	@Test
@@ -187,7 +198,7 @@ class TrimDesignTest {
 		TrimDesign legs = design.partFor(EquipmentSlot.LEGS).orElseThrow();
 		assertTrue(legs.layer1().isEmpty());
 		assertEquals(Cells.pinned(3), legs.layer2().get(22, 24));
-		assertTrue(head.validate().isSuccess() && legs.validate().isSuccess());
+		assertTrue(head.validate().result().isPresent() && legs.validate().result().isPresent());
 	}
 
 	@Test

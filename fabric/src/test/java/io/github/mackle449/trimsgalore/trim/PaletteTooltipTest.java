@@ -8,19 +8,17 @@ import java.util.List;
 import java.util.Optional;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.HolderLookup;
-import net.minecraft.core.component.DataComponentHolder;
-import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.TextColor;
 import net.minecraft.server.Bootstrap;
-import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.armortrim.TrimMaterials;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 class PaletteTooltipTest {
-	private static final DataComponentHolder NONE = () -> DataComponentMap.EMPTY;
+	private static final ItemStack NONE = ItemStack.EMPTY;
 
 	private static final TrimPalette PALETTE = TrimPalette.of(0xFF102030, 0xFF203040, 0xFF304050, 0xFF405060,
 		0xFF506070, 0xFF607080, 0xFF708090, 0xFF8090A0);
@@ -33,8 +31,7 @@ class PaletteTooltipTest {
 
 	private static List<Component> lines(TrimsGaloreTrim trim, TooltipFlag flag) {
 		List<Component> out = new ArrayList<>();
-		Item.TooltipContext context = Item.TooltipContext.of(HolderLookup.Provider.create(java.util.stream.Stream.of()));
-		trim.addToTooltip(context, out::add, flag, NONE);
+		trim.addToTooltip(HolderLookup.Provider.create(java.util.stream.Stream.of()), out::add, flag, NONE);
 		return out;
 	}
 
@@ -71,18 +68,18 @@ class PaletteTooltipTest {
 	void noRegistriesJustDropsTheMaterialNames() {
 		DustComposition gold = DustComposition.of(TrimMaterials.GOLD);
 		List<Component> out = new ArrayList<>();
-		gold.addToTooltip(Item.TooltipContext.EMPTY, out::add, TooltipFlag.NORMAL, NONE);
+		gold.addToTooltip(null, out::add, TooltipFlag.NORMAL, NONE);
 		assertEquals(0, out.size());
 		new TrimsGaloreTrim(new PatternSource.Design(TrimDesign.of(Cells.empty(), Cells.empty())), new PaletteSource.Blend(gold),
-			Optional.empty(), false).addToTooltip(Item.TooltipContext.EMPTY, out::add, TooltipFlag.NORMAL, NONE);
+			Optional.empty(), false).addToTooltip(null, out::add, TooltipFlag.NORMAL, NONE);
 		assertEquals(2, out.size()); // the header and the pattern
 	}
 
 	@Test
 	void tunedDustShowsSwatches() {
 		List<Component> out = new ArrayList<>();
-		new TunedDust(PALETTE, Optional.empty()).addToTooltip(Item.TooltipContext.EMPTY, out::add, TooltipFlag.NORMAL, NONE);
+		new TunedDust(PALETTE, Optional.empty()).addToTooltip(null, out::add, TooltipFlag.NORMAL, NONE);
 		assertEquals(2, out.size());
-		assertEquals(TextColor.fromRgb(0x102030), out.get(1).getSiblings().getFirst().getStyle().getColor());
+		assertEquals(TextColor.fromRgb(0x102030), out.get(1).getSiblings().get(0).getStyle().getColor());
 	}
 }

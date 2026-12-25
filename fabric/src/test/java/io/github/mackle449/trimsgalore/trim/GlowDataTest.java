@@ -27,20 +27,20 @@ class GlowDataTest {
 
 	@Test
 	void legacyGlowingStyleIdReadsAsGlowWithNoStyle() {
-		TrimStyleComponent c = TrimStyleComponent.CODEC.parse(JsonOps.INSTANCE, json("\"trimsgalore:glowing\"")).getOrThrow();
+		TrimStyleComponent c = TrimStyleComponent.CODEC.parse(JsonOps.INSTANCE, json("\"trimsgalore:glowing\"")).result().orElseThrow();
 		assertEquals(new TrimStyleComponent(Optional.empty(), true), c);
-		TrimStyleComponent object = TrimStyleComponent.CODEC.parse(JsonOps.INSTANCE, json("{\"style\":\"trimsgalore:glowing\"}")).getOrThrow();
+		TrimStyleComponent object = TrimStyleComponent.CODEC.parse(JsonOps.INSTANCE, json("{\"style\":\"trimsgalore:glowing\"}")).result().orElseThrow();
 		assertEquals(c, object);
 	}
 
 	@Test
 	void glowFieldIsOptionalAndWrittenOnlyWhenNeeded() {
-		TrimStyleComponent glowOnly = TrimStyleComponent.CODEC.parse(JsonOps.INSTANCE, json("{\"glow\":true}")).getOrThrow();
+		TrimStyleComponent glowOnly = TrimStyleComponent.CODEC.parse(JsonOps.INSTANCE, json("{\"glow\":true}")).result().orElseThrow();
 		assertTrue(glowOnly.glow());
 		assertTrue(glowOnly.style().isEmpty());
-		assertFalse(TrimStyleComponent.CODEC.parse(JsonOps.INSTANCE, json("{}")).getOrThrow().glow());
-		JsonElement written = TrimStyleComponent.CODEC.encodeStart(JsonOps.INSTANCE, glowOnly).getOrThrow();
-		assertEquals(glowOnly, TrimStyleComponent.CODEC.parse(JsonOps.INSTANCE, written).getOrThrow());
+		assertFalse(TrimStyleComponent.CODEC.parse(JsonOps.INSTANCE, json("{}")).result().orElseThrow().glow());
+		JsonElement written = TrimStyleComponent.CODEC.encodeStart(JsonOps.INSTANCE, glowOnly).result().orElseThrow();
+		assertEquals(glowOnly, TrimStyleComponent.CODEC.parse(JsonOps.INSTANCE, written).result().orElseThrow());
 		assertTrue(written.isJsonObject());
 	}
 

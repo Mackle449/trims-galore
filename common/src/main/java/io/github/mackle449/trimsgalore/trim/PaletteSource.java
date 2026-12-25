@@ -1,11 +1,9 @@
 package io.github.mackle449.trimsgalore.trim;
 
+import io.github.mackle449.trimsgalore.Codecs;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
-import io.netty.buffer.ByteBuf;
 import io.netty.handler.codec.DecoderException;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.StringRepresentable;
 
@@ -47,7 +45,7 @@ public sealed interface PaletteSource {
 		BLEND(2, "blend");
 
 		static final Codec<Type> CODEC = StringRepresentable.fromEnum(Type::values);
-		/** Stable wire id; never reorder or reuse. 3 was the palette-less kind ({@link LegacyGemDust}): retired. */
+		/** Stable wire id; never reorder or reuse. 3 was the palette-less kind: retired. */
 		final int id;
 		private final String name;
 
@@ -74,19 +72,11 @@ public sealed interface PaletteSource {
 	Type type();
 
 	/** {@code {"type":"ref","id":..}} / {@code {"type":"colors","colors":[..]}}; a bare identifier string also decodes to a Ref. */
-	Codec<PaletteSource> CODEC = Codec.withAlternative(
+	Codec<PaletteSource> CODEC = Codecs.withAlternative(
 		Type.CODEC.<PaletteSource>dispatch("type", PaletteSource::type, t -> switch (t) {
-			case REF -> Ref.MAP_CODEC;
-			case COLORS -> Colors.MAP_CODEC;
-			case BLEND -> Blend.MAP_CODEC;
+			case REF -> Ref.MAP_CODEC.codec();
+			case COLORS -> Colors.MAP_CODEC.codec();
+			case BLEND -> Blend.MAP_CODEC.codec();
 		}),
 		ResourceLocation.CODEC.xmap(Ref::new, Ref::paletteId));
-
-	StreamCodec<ByteBuf, PaletteSource> STREAM_CODEC = ByteBufCodecs.VAR_INT.<PaletteSource>dispatch(
-		s -> s.type().id,
-		id -> switch (Type.byId(id)) {
-			case REF -> ResourceLocation.STREAM_CODEC.map(Ref::new, Ref::paletteId);
-			case COLORS -> TrimPalette.STREAM_CODEC.map(Colors::new, Colors::palette);
-			case BLEND -> DustComposition.STREAM_CODEC.map(Blend::new, Blend::composition);
-		});
 }

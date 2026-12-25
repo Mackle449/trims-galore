@@ -12,11 +12,9 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.Bootstrap;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.armortrim.TrimPattern;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
@@ -51,25 +49,29 @@ class DrawnTrimSwitchTest {
 		assertTrue(TrimResolver.hidden(drawn(), null));
 		flags(true, false);
 		assertTrue(TrimResolver.hidden(drawn(), null));
-		assertTrue(TrimResolver.hidden(drawn(), CustomData.EMPTY));
+		assertTrue(TrimResolver.hidden(drawn(), new CompoundTag()));
 	}
 
 	@Test
 	void vanillaPatternsAlwaysShow() {
 		flags(false, false);
 		assertFalse(TrimResolver.hidden(new PatternSource.Vanilla(
-			Holder.direct(new TrimPattern(TrimsGalore.id("any"), Items.AIR.builtInRegistryHolder(), Component.empty(), false))), null));
+			Holder.direct(new TrimPattern(TrimsGalore.id("any"), Items.AIR.builtInRegistryHolder(), Component.empty()))), null));
 	}
 
 	@Test
 	void thePreviewMarkBeatsThePlayerSwitchButNotTheServers() {
 		flags(true, false);
-		assertFalse(TrimResolver.hidden(drawn(), TrimResolver.PREVIEW));
-		CompoundTag forged = new CompoundTag();
-		forged.putString("trimsgalore:preview", "guess");
-		assertTrue(TrimResolver.hidden(drawn(), CustomData.of(forged)));
+		assertFalse(TrimResolver.hidden(drawn(), mark(TrimResolver.PREVIEW)));
+		assertTrue(TrimResolver.hidden(drawn(), mark("guess")));
 		flags(false, false);
-		assertTrue(TrimResolver.hidden(drawn(), TrimResolver.PREVIEW));
+		assertTrue(TrimResolver.hidden(drawn(), mark(TrimResolver.PREVIEW)));
+	}
+
+	private static CompoundTag mark(String token) {
+		CompoundTag tag = new CompoundTag();
+		tag.putString("trimsgalore:preview", token);
+		return tag;
 	}
 
 	@Test
@@ -85,7 +87,7 @@ class DrawnTrimSwitchTest {
 
 	private static String tooltip(TrimsGaloreTrim trim) {
 		StringBuilder out = new StringBuilder();
-		trim.addToTooltip(Item.TooltipContext.of(HolderLookup.Provider.create(java.util.stream.Stream.of())), line -> out.append(line.getString()), TooltipFlag.NORMAL, new ItemStack(Items.IRON_CHESTPLATE));
+		trim.addToTooltip(HolderLookup.Provider.create(java.util.stream.Stream.of()), line -> out.append(line.getString()), TooltipFlag.NORMAL, new ItemStack(Items.IRON_CHESTPLATE));
 		return out.toString();
 	}
 }

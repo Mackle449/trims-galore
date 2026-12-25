@@ -8,15 +8,11 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonParser;
 import com.mojang.serialization.JsonOps;
-import io.netty.buffer.ByteBuf;
-import io.netty.buffer.Unpooled;
-import io.netty.handler.codec.DecoderException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.IntStream;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.armortrim.TrimMaterial;
@@ -24,7 +20,7 @@ import org.junit.jupiter.api.Test;
 
 class DustCompositionTest {
 	private static ResourceKey<TrimMaterial> key(String path) {
-		return ResourceKey.create(Registries.TRIM_MATERIAL, ResourceLocation.fromNamespaceAndPath("test", path));
+		return ResourceKey.create(Registries.TRIM_MATERIAL, new ResourceLocation("test", path));
 	}
 
 	private static final ResourceKey<TrimMaterial> GOLD = key("gold");
@@ -45,7 +41,7 @@ class DustCompositionTest {
 	}
 
 	private static boolean rejects(String jsonArray) {
-		return DustComposition.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString(jsonArray)).isError();
+		return DustComposition.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString(jsonArray)).result().isEmpty();
 	}
 
 	@Test
@@ -91,7 +87,7 @@ class DustCompositionTest {
 	void unevenSplitsRoundByLargestRemainderDeterministically() {
 		// Raw shares over 2520: a=500, b=340, c=840, d=840 -> 166.67, 113.33, 280, 280. Floors sum to 839;
 		// the leftover unit goes to the largest remainder (a).
-		DustComposition ab = DustComposition.create(Map.of(key("a"), 500, key("b"), 340)).getOrThrow();
+		DustComposition ab = DustComposition.create(Map.of(key("a"), 500, key("b"), 340)).result().orElseThrow();
 		List<DustComposition> inputs = List.of(ab, DustComposition.of(key("c")), DustComposition.of(key("d")));
 		DustComposition blended = DustComposition.blend(inputs);
 		assertEquals(167, blended.weight(key("a")));
@@ -146,13 +142,13 @@ class DustCompositionTest {
 	@Test
 	void jsonRoundTrip() {
 		DustComposition c = DustComposition.blend(List.of(DustComposition.of(GOLD), DustComposition.of(DIAMOND)));
-		JsonElement json = DustComposition.CODEC.encodeStart(JsonOps.INSTANCE, c).getOrThrow();
-		assertEquals(c, DustComposition.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow());
+		JsonElement json = DustComposition.CODEC.encodeStart(JsonOps.INSTANCE, c).result().orElseThrow();
+		assertEquals(c, DustComposition.CODEC.parse(JsonOps.INSTANCE, json).result().orElseThrow());
 	}
 
 	@Test
 	void codecRejectsInvalid() {
-		assertTrue(DustComposition.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString("[" + json("a:b", 840) + "]")).isSuccess());
+		assertTrue(DustComposition.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString("[" + json("a:b", 840) + "]")).result().isPresent());
 		assertTrue(rejects("[]"), "empty");
 		assertTrue(rejects("[" + json("a:b", 839) + "]"), "sum 839");
 		assertTrue(rejects("[" + json("a:b", 841) + "]"), "sum 841");
@@ -165,47 +161,23 @@ class DustCompositionTest {
 	}
 
 	@Test
-	void streamRoundTripAndRejection() {
-		DustComposition c = DustComposition.blend(List.of(DustComposition.of(GOLD), DustComposition.of(DIAMOND), DustComposition.of(IRON)));
-		ByteBuf buf = Unpooled.buffer();
-		DustComposition.STREAM_CODEC.encode(buf, c);
-		assertEquals(c, DustComposition.STREAM_CODEC.decode(buf));
-
-		ByteBuf empty = Unpooled.buffer();
-		empty.writeByte(0);
-		assertThrows(DecoderException.class, () -> DustComposition.STREAM_CODEC.decode(empty));
-
-		ByteBuf badSum = Unpooled.buffer();
-		badSum.writeByte(1);
-		ResourceLocation.STREAM_CODEC.encode(badSum, ResourceLocation.parse("a:b"));
-		ByteBufCodecs.VAR_INT.encode(badSum, 5);
-		assertThrows(DecoderException.class, () -> DustComposition.STREAM_CODEC.decode(badSum));
-	}
-
-	@Test
 	void paletteSourceBlendWireIdIsTwo() {
 		DustComposition c = DustComposition.blend(List.of(DustComposition.of(GOLD), DustComposition.of(DIAMOND)));
 		PaletteSource blend = new PaletteSource.Blend(c);
 		assertEquals(2, blend.type().id);
-		ByteBuf buf = Unpooled.buffer();
-		PaletteSource.STREAM_CODEC.encode(buf, blend);
-		assertEquals(2, buf.getByte(0));
-		assertEquals(blend, PaletteSource.STREAM_CODEC.decode(buf));
-
-		JsonElement json = PaletteSource.CODEC.encodeStart(JsonOps.INSTANCE, blend).getOrThrow();
-		assertEquals(blend, PaletteSource.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow());
+		JsonElement json = PaletteSource.CODEC.encodeStart(JsonOps.INSTANCE, blend).result().orElseThrow();
+		assertEquals(blend, PaletteSource.CODEC.parse(JsonOps.INSTANCE, json).result().orElseThrow());
 	}
 
 	@Test
 	void paletteSourceRefAndColorsStillDecode() {
-		PaletteSource ref = new PaletteSource.Ref(ResourceLocation.parse("minecraft:trim/gold"));
+		PaletteSource ref = new PaletteSource.Ref(new ResourceLocation("minecraft:trim/gold"));
 		PaletteSource colors = new PaletteSource.Colors(TrimPalette.of(1, 2, 3, 4, 5, 6, 7, 8));
 		assertEquals(0, ref.type().id);
 		assertEquals(1, colors.type().id);
 		for (PaletteSource s : List.of(ref, colors)) {
-			ByteBuf buf = Unpooled.buffer();
-			PaletteSource.STREAM_CODEC.encode(buf, s);
-			assertEquals(s, PaletteSource.STREAM_CODEC.decode(buf));
+			JsonElement json = PaletteSource.CODEC.encodeStart(JsonOps.INSTANCE, s).result().orElseThrow();
+			assertEquals(s, PaletteSource.CODEC.parse(JsonOps.INSTANCE, json).result().orElseThrow());
 		}
 	}
 }
