@@ -1,5 +1,7 @@
 package io.github.mackle449.trimsgalore.client.render.voided;
 
+import org.joml.Matrix4fc;
+
 /**
  * Where {@link VoidedProjected}'s color pass samples the offscreen star texture: the screen position vanilla's end
  * portal shader uses as its star coordinate ({@code projection_from_position} divided by w), computed per vertex, or the
@@ -31,11 +33,11 @@ final class VoidedProjection {
 
 	/**
 	 * Writes u, v (0-1 across the window, v up) of the view space point ({@code x}, {@code y}, {@code z}; the camera looks
-	 * down {@code -z}) for a camera with {@code tanHalfFov} = tan(vertical FOV / 2) and {@code aspect} = width / height.
+	 * down {@code -z}) as {@code projection} draws it: the matrix of the pass, whatever its FOV, hand depth or effects.
 	 */
-	static void screenUv(float x, float y, float z, float tanHalfFov, float aspect, float[] out) {
-		float depth = Math.max(-z, NEAR);
-		out[0] = 0.5f + 0.5f * x / (depth * tanHalfFov * aspect);
-		out[1] = 0.5f + 0.5f * y / (depth * tanHalfFov);
+	static void screenUv(Matrix4fc projection, float x, float y, float z, float[] out) {
+		float w = Math.max(projection.m03() * x + projection.m13() * y + projection.m23() * z + projection.m33(), NEAR);
+		out[0] = 0.5f + 0.5f * (projection.m00() * x + projection.m10() * y + projection.m20() * z + projection.m30()) / w;
+		out[1] = 0.5f + 0.5f * (projection.m01() * x + projection.m11() * y + projection.m21() * z + projection.m31()) / w;
 	}
 }

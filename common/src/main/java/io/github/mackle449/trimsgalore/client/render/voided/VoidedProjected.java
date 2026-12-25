@@ -1,6 +1,7 @@
 package io.github.mackle449.trimsgalore.client.render.voided;
 
 import com.mojang.blaze3d.platform.NativeImage;
+import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -17,6 +18,7 @@ import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
+import java.util.WeakHashMap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.SkyRenderer;
 import net.minecraft.client.renderer.pipeline.RenderPipelines;
@@ -28,6 +30,7 @@ import io.github.mackle449.trimsgalore.client.render.DynamicTexture;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.Identifier;
 import org.joml.Matrix4f;
+import org.joml.Matrix4fc;
 import org.joml.Vector3f;
 
 /**
@@ -90,6 +93,8 @@ final class VoidedProjected {
 	private static final Map<Underlay, RenderType> WORN_UNDERLAYS = new EnumMap<>(Underlay.class);
 	private static final Map<Underlay, RenderType> ITEM_UNDERLAYS = new EnumMap<>(Underlay.class);
 	private static boolean blackRegistered;
+	/** What each projection buffer holds (a handful of buffers); {@code RenderSystem} keeps only the GPU slice. */
+	private static final Map<GpuBufferSlice, Matrix4f> PROJECTIONS = new WeakHashMap<>();
 
 	private VoidedProjected() {
 	}
@@ -150,6 +155,21 @@ final class VoidedProjected {
 		return colors[VoidedColors.LAYERS * 3 + 1] > 0.5f;
 	}
 
+	/** A projection buffer was written ({@code ProjectionMatrixBufferMixin}). */
+	static void projectionWritten(GpuBufferSlice slice, Matrix4fc matrix) {
+		PROJECTIONS.computeIfAbsent(slice, s -> new Matrix4f()).set(matrix);
+	}
+
+	/**
+	 * The projection the pass being built draws with: the world's (the frame's real FOV) or the hand's (its own FOV, and
+	 * under Iris the view bobbing). The camera's if another mod filled the buffer itself.
+	 */
+	private static Matrix4fc projection() {
+		Matrix4f written = PROJECTIONS.get(RenderSystem.getProjectionMatrixBuffer());
+		return written != null ? written
+			: Minecraft.getInstance().gameRenderer.gameRenderState().levelRenderState.cameraRenderState.projectionMatrix;
+	}
+
 	/**
 	 * Emits a quad mesh for the color pass, in the entity format: positions {@code mesh * scale}, UVs where the star texture
 	 * holds that point's stars (the screen position, or with the armor anchor the mesh's own coordinates times
@@ -157,11 +177,10 @@ final class VoidedProjected {
 	 */
 	static void emit(PoseStack.Pose pose, VertexConsumer consumer, float[] mesh, float scale, float uvScale, float[] colors) {
 		boolean armor = anchored(colors);
-		Minecraft mc = Minecraft.getInstance();
-		float aspect = (float) mc.getWindow().getWidth() / Math.max(1, mc.getWindow().getHeight());
-		float tanHalfFov = (float) Math.tan(Math.toRadians(mc.options.fov().get()) / 2);
+		Matrix4fc projection = projection();
 		Matrix4f matrix = pose.pose();
-		// While vertices are built the model view stack holds the camera's rotation, in the world and for the hand.
+		// While vertices are built the model view stack holds the camera's rotation (under Iris the world's view bobbing
+		// and nausea too), in the world and for the hand.
 		Matrix4f toView = new Matrix4f(RenderSystem.getModelViewStack()).mul(matrix);
 		Vector3f view = new Vector3f();
 		float[] uv = new float[2];
@@ -171,7 +190,7 @@ final class VoidedProjected {
 				VoidedProjection.anchorUv(mesh[i] * uvScale, mesh[i + 1] * uvScale, mesh[i + 2] * uvScale, uv);
 			} else {
 				toView.transformPosition(x, y, z, view);
-				VoidedProjection.screenUv(view.x, view.y, view.z, tanHalfFov, aspect, uv);
+				VoidedProjection.screenUv(projection, view.x, view.y, view.z, uv);
 			}
 			consumer.addVertex(matrix, x, y, z)
 				.setColor(-1)

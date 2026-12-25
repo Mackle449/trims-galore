@@ -5,6 +5,7 @@ import com.mojang.blaze3d.ProjectionType;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
 import io.github.mackle449.trimsgalore.client.render.CustomTrimTextures;
 import io.github.mackle449.trimsgalore.client.render.IrisCompat;
 import io.github.mackle449.trimsgalore.client.render.LruCache;
@@ -120,6 +121,11 @@ public final class VoidedRenderer {
 	/** How many offscreen star passes the shader pack route has drawn (for the client GameTest). */
 	public static long projectedPaints() {
 		return VoidedProjected.paints();
+	}
+
+	/** A projection buffer was written: the shader pack route reads the screen position from it. */
+	public static void projectionWritten(GpuBufferSlice slice, Matrix4fc matrix) {
+		VoidedProjected.projectionWritten(slice, matrix);
 	}
 
 	/**
