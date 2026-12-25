@@ -1,7 +1,7 @@
 // The check world (generate.groovy). Applied by each loader's build.gradle:
 //   checksPack                  writes the datapack for this version into build/checks-pack/ (GameTests parse it)
 //   checksWorld                 boots a headless server, builds the world, zips it into build/checks-world/
-//   checksWorld -Pquick          the one-room world instead (its modded armor needs -Pcompat=immersive-armors to show)
+//   checksWorld -Pquick          the one-room world instead (its modded armor needs the 1.21.1 NeoForge client's -Parmors)
 //   runChecksWorld -PchecksConsole   boots the built world again with your own stdin as its console, to test it
 def repo = rootProject.projectDir
 def mc = minecraft_version

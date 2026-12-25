@@ -484,17 +484,27 @@ def hubChecks = [
 ]
 
 // ---- the quick world: one room, no hub, corridor or lab ----
-/** Immersive Armors' sets. Only in NBT, which is read when the command runs, so the pack still loads without the mod. */
-def MODDED = ['bone', 'divine', 'emerald', 'heavy', 'prismarine', 'robe', 'slime', 'steampunk', 'warrior', 'wither', 'wooden']
+/** Other mods' sets, two rows: label to ids (head, chest, legs, feet). Only in NBT, read when the command runs: the pack loads without the mods. */
+def fullSet = { String base -> ['helmet', 'chestplate', 'leggings', 'boots'].collect { "${base}_${it}".toString() } }
+def MODDED = [
+	['bone', 'divine', 'emerald', 'heavy', 'prismarine', 'robe', 'slime', 'steampunk', 'warrior', 'wither', 'wooden']
+		.collectEntries { [(it.capitalize()): fullSet("immersive_armors:${it}")] },
+	['zanite', 'gravitite', 'neptune', 'phoenix', 'obsidian', 'valkyrie'].collectEntries { [(it.capitalize()): fullSet("aether:${it}")] } +
+		['ignitium', 'cursium'].collectEntries { [(it.capitalize()): fullSet("cataclysm:${it}")] } +
+		['resonarium', 'warden'].collectEntries { [(it.capitalize()): fullSet("deeperdarker:${it}")] } +
+		[Cardboard: fullSet('create:cardboard')] +
+		['copper', 'netherite'].collectEntries { [("${it.capitalize()} diving".toString()):
+			["create:${it}_diving_helmet", "create:${it}_backtank", null, "create:${it}_diving_boots"]] },
+]
 if (quick) {
 	labChecks = []
 	hubChecks = []
-	rooms = [[id: 'quick', title: 'Quick checks', side: 1, mode: 'survival', depth: 13, checks: [
-		check('q_modded', ['Modded', 'armor'], ['Look at the', 'back row'], ['Trims show and', 'styles move'], ['function checks:modded']),
+	rooms = [[id: 'quick', title: 'Quick checks', side: 1, mode: 'survival', depth: 16, checks: [
+		check('q_modded', ['Modded', 'armor'], ['Look at the', 'two back rows'], ['Trims show and', 'styles move'], ['function checks:modded']),
 		check('q_modded_own', ['Trim your', 'own modded'], ['Blue, smith it,', 'wear it, F5'], ['Trim on you,', 'icon and hand'],
 			[give(item('coast_armor_trim_smithing_template')), give(dust(['gold'], [style: 'magmatic', count: 4]))] +
-				['heavy_chestplate', 'warrior_helmet', 'steampunk_leggings'].collect {
-					"execute at @p run summon minecraft:item ~ ~ ~ {Item:{id:\"immersive_armors:${it}\",count:1}}".toString() }),
+				['deeperdarker:warden_helmet', 'aether:zanite_chestplate', 'cataclysm:ignitium_leggings', 'immersive_armors:heavy_boots'].collect {
+					"execute at @p run summon minecraft:item ~ ~ ~ {Item:{id:\"${it}\",count:1}}".toString() }),
 		check('q_styles', ['Styles'], ['Look at the', 'front row'], ['All 7 move,', 'none missing']),
 		check('q_items', ['Held, bag,', 'dropped'], ['Blue: hold it,', 'open bag, drop'], ['Trim shows in', 'all three'],
 			[give(item('netherite_chestplate', 1, trim(style: 'voided'))), give(item('diamond_helmet', 1, trim(material: 'emerald', style: 'slime')))]),
@@ -516,13 +526,15 @@ if (quick) {
 			label(r.out, r.x(u) + 0.5d, Y + 2.4d, r.z(4) + 0.5d, STYLE_NAMES[style], r.tag)
 		}
 		functions['modded'] = ['kill @e[tag=modded]']
-		MODDED.eachWithIndex { set, i ->
-			int u = 4 + 2 * i
-			def worn = ['helmet', 'chestplate', 'leggings', 'boots'].collect {
-				item("immersive_armors:${set}_${it}".toString(), 1, trim(material: ['gold', 'diamond', 'redstone', 'emerald'][i % 4], style: STYLES[i % STYLES.size()]))
+		MODDED.eachWithIndex { sets, row ->
+			int v = 8 + 3 * row
+			sets.eachWithIndex { name, ids, i ->
+				int u = 15 - sets.size() + 2 * i
+				def worn = ids.collect { id -> id == null ? null
+					: item(id.toString(), 1, trim(material: ['gold', 'diamond', 'redstone', 'emerald'][i % 4], style: STYLES[i % STYLES.size()])) }
+				stand(functions['modded'], r.x(u) + 0.5d, r.z(v) + 0.5d, r.yaw, [head: worn[0], chest: worn[1], legs: worn[2], feet: worn[3]], 'modded')
+				label(r.out, r.x(u) + 0.5d, Y + 2.4d, r.z(v) + 0.5d, name, r.tag)
 			}
-			stand(functions['modded'], r.x(u) + 0.5d, r.z(8) + 0.5d, r.yaw, [head: worn[0], chest: worn[1], legs: worn[2], feet: worn[3]], 'modded')
-			label(r.out, r.x(u) + 0.5d, Y + 2.4d, r.z(8) + 0.5d, set.capitalize(), r.tag)
 		}
 		// The blocks along one side, their supplies along the other.
 		['trimsgalore:mortar_and_pestle', 'trimsgalore:dust_tuner', 'trimsgalore:trimming_station', 'minecraft:smithing_table',
