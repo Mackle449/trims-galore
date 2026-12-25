@@ -244,7 +244,6 @@ S, M, L compare slices with each other. Unported files are excluded in Gradle an
 | Slice | Excluded |
 |---|---|
 | C4b | `client/station/`, `client/journal/`, `client/grindstone/` |
-| C5 | `client/mixin/LivingEntityDamageEventMixin`, Echoing's client classes (`EchoingTrims`, blooms' textures, sounds), `ShaderGlow` |
 | C6a | `client/render/voided/`, but not its color math (`VoidedColors`, `VoidedPackColor`, `VoidedProjection`, `VoidedShaderPatch`), which the style tests read |
 | C6b | `fabric/mixin/client/GameRendererMixin` (only Voided's offscreen stars use its hook) |
 | C7 | `compat/`, `PlaytestPacksGameTests` (its packs are 1.21.1 data); also the `playtest/checks` row and the dev `-P` mod flags, dropped from the build files |
@@ -254,10 +253,9 @@ blocks, poses and style clock): on every wearer at most 0.11% of the trim's pixe
 any two (the zombie, whose bare armor differs by as much). Outside the wearers Forge alone differs, in 0.1-0.5% of the
 frame: one-pixel seams between ground blocks. A new living entity faces 0-6 degrees off at random: shot scenes set it.
 
-Until their slice: the common client mixin config lists only `ItemRendererMixin` (the damage mixin is C5); no menu has a screen, so vanilla logs "Failed to
+Until their slice: no menu has a screen, so vanilla logs "Failed to
 create screen for menu type" and opens nothing (C4b; the tuner has its screen); the journal item's client action does nothing (C4b); and
-`client/render/LaterLooks` stands in for the calls worn trims make into Voided (C6a), Echoing, the overlays and the
-shader-pack glow (C5), which draw as the plain trim.
+`client/render/LaterLooks` stands in for the calls into Voided (C6a), which draws as the plain trim.
 
 **C3** (icons, dust, mortar). Same mixin and classes as 1.21.1. Differences: item data is read once per stack and tick
 (`ItemTrimLayers.read`, as `WornTrims.read`); the enchanted pass draws into `glintDirect` (what 1.20.1 draws the base
@@ -283,6 +281,17 @@ checkboxes, the text field, and the background (1.21.1 blurs the world, 1.20.1 d
 shot and both loaders, except the pattern picker (4.4% small, 0.14% large: 1.21.1 also lists flow and bolt); inside the
 widgets' rectangles 0.9-4.4% (their art; 8.9% where the picker covers them). Config: vanilla widgets over vanilla's
 background; title and header text pixels identical.
+
+**C5** (Twinkling, Echoing, glow, glow under packs). Same classes as 1.21.1; `LaterLooks` keeps only Voided's calls.
+`IrisCompat` checks both mod ids, `iris` and `oculus`, and takes the item id from `CapturedRenderingState`. `-Pshaders`
+starts either loader with its pinned shader mods and Complementary Reimagined r5.10, the 1.21.1 run's pack. Loom drops
+the libraries Iris nests (the build adds them) and runs LWJGL 3.3.2, which Sodium 0.5.13 refuses:
+`-Dsodium.checks.issue2561=false`, in dev only.
+
+**C5's shots** (`dev_scene lit` and `lit_items`, sheets in `docs/images/port-c5/`; same three builds, style clock
+pinned), pixels over 8 of 255 against 1.21.1 without a pack: worn trims 0.01% by day and by night on both loaders;
+whole frames at most 0.14% (worn), 0.19% (frames, first person), and every icon slot is identical (the icon shot as a
+whole differs in the player preview and, on Forge, chat lines).
 
 - **In parallel:** after C2: S1, C3, C4a, C5 (worn part). After C3: C6a. After C4a: C4b, C7.
 - **Longest chain:** C1a, C1b, C1c, C2, C3, C6a, C6b, C8. No spike is needed before C1a.
