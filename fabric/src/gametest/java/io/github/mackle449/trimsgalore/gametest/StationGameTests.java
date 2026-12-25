@@ -1,5 +1,6 @@
 package io.github.mackle449.trimsgalore.gametest;
 
+import io.github.mackle449.trimsgalore.config.TrimsGaloreConfig;
 import io.github.mackle449.trimsgalore.item.TrimsGaloreItems;
 import io.github.mackle449.trimsgalore.station.DesignWriter;
 import io.github.mackle449.trimsgalore.station.DesignWriter.Result;
@@ -301,6 +302,21 @@ public class StationGameTests {
 	public void stationIsRegistered(GameTestHelper helper) {
 		helper.assertTrue(TrimmingStations.BLOCK.get().asItem() == TrimmingStations.ITEM.get(), "block item mismatch");
 		helper.assertTrue(net.minecraft.core.registries.BuiltInRegistries.MENU.getKey(TrimmingStations.MENU.get()) != null, "menu type not registered");
+		helper.succeed();
+	}
+
+	@GameTest
+	public void drawnTrimsOffRefusesTheWriteAndKeepsTheBlanks(GameTestHelper helper) {
+		ServerPlayer player = Knows.player(helper);
+		TrimmingStationMenu menu = open(helper, player, blank(2));
+		TrimsGaloreConfig.setAllowDrawnTrims(false);
+		try {
+			helper.assertTrue(DesignWriter.handle(player, design(), 100) == Result.DISABLED, "wrote with drawn trims off");
+			helper.assertTrue(menu.getInput().getCount() == 2 && menu.getOutput().isEmpty(), "something was consumed or made");
+		} finally {
+			TrimsGaloreConfig.setAllowDrawnTrims(true);
+		}
+		helper.assertTrue(DesignWriter.handle(player, design(), 100) == Result.WRITTEN, "write refused with drawn trims on");
 		helper.succeed();
 	}
 }

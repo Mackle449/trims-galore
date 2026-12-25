@@ -86,14 +86,15 @@ public class EquipmentLayerRendererMixin {
 	) {
 		if (type == DataComponents.TRIM && stack.has(TrimsGaloreComponents.TRIM.get())) {
 			ResolvedTrim trim = TrimResolver.resolve(stack).orElse(null);
-			if (trim != null) {
-				resolved.set(trim);
-				Holder<TrimPattern> pattern = switch (trim.pattern()) {
-					case PatternSource.Vanilla vanilla -> vanilla.pattern();
-					case PatternSource.Design design -> SENTINEL_PATTERN;
-				};
-				return new ArmorTrim(Holder.direct(SENTINEL_MATERIAL), pattern);
+			if (trim == null) {
+				return null; // a hidden drawing: plain armor, not a vanilla trim under it
 			}
+			resolved.set(trim);
+			Holder<TrimPattern> pattern = switch (trim.pattern()) {
+				case PatternSource.Vanilla vanilla -> vanilla.pattern();
+				case PatternSource.Design design -> SENTINEL_PATTERN;
+			};
+			return new ArmorTrim(Holder.direct(SENTINEL_MATERIAL), pattern);
 		}
 		return original.call(stack, type);
 	}

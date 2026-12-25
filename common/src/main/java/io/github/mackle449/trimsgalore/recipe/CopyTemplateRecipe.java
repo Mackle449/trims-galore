@@ -35,7 +35,8 @@ public class CopyTemplateRecipe extends CustomRecipe {
 
 	private static boolean isCopyable(ItemStack stack) {
 		return stack.is(TrimsGaloreItems.BLANK_TRIM_TEMPLATE.get())
-			|| stack.is(TrimsGaloreItems.WRITTEN_TRIM_TEMPLATE.get()) && stack.has(TrimsGaloreComponents.DESIGN.get());
+			|| stack.is(TrimsGaloreItems.WRITTEN_TRIM_TEMPLATE.get()) && stack.has(TrimsGaloreComponents.DESIGN.get())
+				&& io.github.mackle449.trimsgalore.config.TrimsGaloreConfig.allowDrawnTrims();
 	}
 
 	@Override
