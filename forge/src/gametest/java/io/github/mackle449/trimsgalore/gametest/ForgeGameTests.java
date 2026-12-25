@@ -81,6 +81,20 @@ public class ForgeGameTests {
 		helper.succeed();
 	}
 
+	/** A table pooled as it loaded must be known to the data packs' loot modifier, or it rolls our pools twice. */
+	@SharedTest
+	public void builtInTablesAreNotPooledTwice(GameTestHelper helper) {
+		try {
+			Field pooled = Class.forName("io.github.mackle449.trimsgalore.platform.forge.DataPackLoot").getDeclaredField("POOLED");
+			pooled.setAccessible(true);
+			helper.assertTrue(((Set<?>) pooled.get(null)).contains(helper.getLevel().getServer().getLootData()
+				.getLootTable(new ResourceLocation("chests/simple_dungeon"))), "simple_dungeon would get our pools twice");
+		} catch (ReflectiveOperationException e) {
+			throw new IllegalStateException(e);
+		}
+		helper.succeed();
+	}
+
 	/** Our join tables must be out before the login event (the shared suite checks the config sync itself). */
 	@SharedTest
 	public void tablesAreSentBeforeTheLoginEvent(GameTestHelper helper) {

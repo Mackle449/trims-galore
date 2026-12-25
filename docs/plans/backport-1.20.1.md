@@ -98,7 +98,7 @@ Effort: same / rename / rewrite. Both loaders unless noted.
 | Networking: 12 payload files, `StreamCodec` (33) | own `Payload` with `write(FriendlyByteBuf)`/reader. Forge `SimpleChannel`; Fabric `FabricPacket` + `ServerPlayNetworking`. Handlers must run on the main thread (Forge `enqueueWork`) | **rewrite** | medium |
 | Recipes, smithing (9) | `Recipe<Container>`, `SmithingRecipe`; `getId()`, `assemble(Container, RegistryAccess)`; serializer `fromJson/fromNetwork/toNetwork`; no `RecipeHolder`, `SmithingRecipeInput`, `CraftingInput` | **rewrite** | medium |
 | Recipe conditions | Forge `CraftingHelper.register(IConditionSerializer)`, key `conditions`; Fabric `ResourceConditions.register`, key `fabric:load_conditions` | rewrite, small | low |
-| Loot (3) | Forge `LootTableLoadEvent`; Fabric loot v2 `MODIFY` with `LootTableSource.REPLACED` | rewrite, small | keep the replaced-table skip |
+| Loot (3) | Forge `LootTableLoadEvent`, posted for built-in packs' tables only (47.4.32), so data packs' copies get the pools from a global loot modifier (`DataPackLoot`); Fabric loot v2 `MODIFY` with `LootTableSource.REPLACED` | rewrite, small | keep the replaced-table skip; on Forge a table that only references a data pack's copy gets no pools |
 | Menus, extended data (8) | Forge `IForgeMenuType.create`, `NetworkHooks.openScreen`; Fabric `ExtendedScreenHandlerType`/`Factory` | rewrite, small | low |
 | Screens, `GuiGraphics` (13); `blitSprite` (7 calls) | no GUI sprite system: `blit`/`blitNineSliced` on vanilla `widgets.png` etc.; `mouseScrolled` has no X delta; `renderSlot` private (AT/AW) | **rewrite** | medium: by eye only |
 | Commands (4) | Forge `RegisterCommandsEvent`/`RegisterClientCommandsEvent`; Fabric command API v2 | same | low |
@@ -164,7 +164,7 @@ Whether the look matches (override rules, three-pass order, offscreen stars) is 
 
 | Missing | Referenced by | Without it |
 |---|---|---|
-| Patterns `flow`, `bolt`, their templates | `bolt_template_shard_copy` + flow recipe, `trim_templates` tag, `armor_trims` atlas, playtest workshop | delete those entries (16 patterns) |
+| Patterns `flow`, `bolt`, their templates | `bolt_template_shard_copy` + flow recipe, `trim_templates` tag, `armor_trims` atlas, playtest workshop | delete those entries (16 patterns; the "Seen It All" advancement `k18` asks for 16) |
 | `breeze_rod` | flow template recipe | goes with it |
 | `resin` material | nothing new (1.21.1 already has none) | 10 materials |
 | Item components in data (`item_name` in 9 gem advancement icons, result `id`) | advancements, recipes | `{"item":..., "nbt":"<SNBT>"}`; result `{"item":...}` |
@@ -213,7 +213,7 @@ The plugins type-checked against the 1.20.1 API jars with one API error: JEI's `
 | Suite | 1.20.1 |
 |---|---|
 | JUnit (`fabric/`, fabric-loader-junit, bootstrapped) | runs (proof). 53 files type-check as is; component and codec tests follow section 2 |
-| Shared GameTests (206 `@SharedTest`) | `TestFunctions` generator works on both; `makeMockServerPlayerInLevel` exists; `gametest-count.gradle` unchanged (same log line) |
+| Shared GameTests (212 `@SharedTest`; 205 on 1.21.1) | 206 run on both loaders (Fabric 206, Forge 209 with its own 3); `PlaytestPacksGameTests` (6) is C7. Gone with C1a's dropped v0.1.0 conversion: its 2 tests. `gametest-count.gradle` skips excluded files; `build` runs Forge's after Fabric's |
 | Forge run | test source set as its own mod, `RegisterGameTestsEvent`, `forge.enabledGameTestNamespaces`, `gameTestServer` run |
 | Client looks | no client GameTest module (as 1.21.1): `DevSceneCapture` shots beside 1.21.1's |
 | `playtest/checks` | a `1.20.1` row needs more than `armorLists`: stacks `Count:1b, tag:{}`, command items `id{nbt} n`, `Trim`/`Enchantments` NBT for components, `functions/` and `tags/functions/`, pack_format 15, no macros (drop `append`/`copy_all`), no flow/bolt templates or newer mobs/items |
@@ -238,18 +238,17 @@ S, M, L compare slices with each other. Unported files are excluded in Gradle an
 | **C7** Compat + playtest | `client/compat`, Forge config button, LDL light check in game, checks row, mod pass | C3, C4a | M |
 | **C8** Release `+1.20.1` | scene comparison on both loaders, `workflow.md` rows | all | S |
 
-**Still excluded after C1b** (`gradle/not-ported.gradle`; GameTests and their count check are off until C1c):
+**Still excluded after C1c** (`gradle/not-ported.gradle`):
 
 | Slice | Excluded |
 |---|---|
-| C1c | `gametest/`, `fabric/`, `neoforge/`, `platform/{fabric,neoforge}/`, `config/ConfigFlagCondition` (Fabric's condition class), `ServicesTest` |
-| C2 | `client/` except what C3-C7 name, `platform/Client*` |
+| C2 | `client/` except what C3-C7 name, `platform/Client*`; per loader the `*Client` entry points, `*Client*Hooks`, the client mixins (`HumanoidArmorLayerMixin`, `GameRendererMixin`) and `FabricTooltips`; `ClientServicesTest` |
 | C3 | `client/mortar/`, `client/model/`, `client/render/ItemTrim*` |
 | C4a | `client/tuner/`, `client/config/ConfigScreen`, shared client widgets, `ShareCodeTest` |
 | C4b | `client/station/`, `client/journal/`, `client/grindstone/` |
 | C5 | `client/mixin/`, Echoing and glow render classes |
 | C6a / C6b | `client/render/voided/` / `client/render/IrisCompat` |
-| C7 | `compat/`; also the `playtest/checks` row and the dev `-P` mod flags, dropped from the build files |
+| C7 | `compat/`, `PlaytestPacksGameTests` (its packs are 1.21.1 data); also the `playtest/checks` row and the dev `-P` mod flags, dropped from the build files |
 
 Emptied until their slice: the client mixin configs' lists (C5 common client, C2 Fabric client).
 
