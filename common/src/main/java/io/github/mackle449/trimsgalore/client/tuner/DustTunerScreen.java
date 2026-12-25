@@ -56,15 +56,17 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
+import org.jspecify.annotations.Nullable;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.Tooltip;
+import net.minecraft.client.gui.components.inventory.SlotWidget;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
-import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.renderer.RenderPipelines;
-import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.client.gui.GuiPipeline;
+import io.github.mackle449.trimsgalore.client.render.DynamicTexture;
 import com.mojang.blaze3d.platform.NativeImage;
 import io.github.mackle449.trimsgalore.client.render.voided.VoidedColors;
 import net.minecraft.client.renderer.blockentity.AbstractEndPortalRenderer;
@@ -733,16 +735,25 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 		return new BillSlot(icon, need, !counts, !counts);
 	}
 
-	/** A stack in the bill slots that counts toward no row says so in its tooltip. */
+	/** Bill slots draw themselves ({@link BillSlotWidget}); every slot tooltip goes through {@link #slotTooltip}. */
 	@Override
-	protected List<Component> getTooltipFromContainerItem(ItemStack stack) {
-		List<Component> lines = super.getTooltipFromContainerItem(stack);
-		if (hoveredSlot != null && hoveredSlot.container == menu.ingredients()
-			&& billSlot(hoveredSlot.getContainerSlot(), hoveredSlot.getItem()).notOnBill()) {
+	protected void updateSlotWidgets() {
+		List<SlotWidget> widgets = new ArrayList<>();
+		for (Slot slot : menu.slots) {
+			widgets.add(slot.container == menu.ingredients() ? new BillSlotWidget(slot)
+				: new SlotWidget(slot, minecraft, imageWidth, leftPos, topPos, this::slotTooltip));
+		}
+		setSlotWidgets(widgets);
+	}
+
+	/** A stack in the bill slots that counts toward no row says so in its tooltip. */
+	private Tooltip slotTooltip(Slot slot, ItemStack stack) {
+		List<Component> lines = getTooltipFromItem(minecraft, stack);
+		if (slot.container == menu.ingredients() && billSlot(slot.getContainerSlot(), stack).notOnBill()) {
 			lines = new ArrayList<>(lines);
 			lines.add(Component.translatable("screen.trimsgalore.tuner.not_on_bill").withStyle(net.minecraft.ChatFormatting.RED));
 		}
-		return lines;
+		return Tooltip.createForItem(lines, stack);
 	}
 
 	/** Why Craft (or, hovered, Modify) is off; "Creative: free" for infinite materials; empty when it is on. */
@@ -820,31 +831,31 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 		boolean main = page == Page.MAIN;
 		boolean design = main;
 		for (Button b : List.of(loadButton, blendButton, flipButton, undoButton, redoButton, minusButton, plusButton, copyButton, pasteButton)) {
-			b.visible = design;
+			b.setVisible(design);
 		}
 		if (!viewer.open() && pickerKind != PickerKind.LOAD) {
 			picker.close(); // the pattern and armor buttons live in the 3D panel
 		}
 		for (Button b : adjustButtons) {
-			b.visible = design;
+			b.setVisible(design);
 		}
-		hexBox.visible = design;
+		hexBox.setVisible(design);
 		blendButton.active = palette.canBlend();
 		undoButton.active = palette.canUndo();
 		redoButton.active = palette.canRedo();
 		minusButton.active = count > 1;
 		plusButton.active = count < maxCount();
-		styleButton.visible = main;
+		styleButton.setVisible(main);
 		int styleNeed = styleNeeds(style());
 		styleButton.setMessage(Component.translatable("screen.trimsgalore.tuner.style", styleName(style()))
 			.withStyle(styleNeed > 0 ? net.minecraft.ChatFormatting.DARK_GRAY : net.minecraft.ChatFormatting.WHITE));
 		styleButton.setTooltip(styleNeed > 0 ? Tooltip.create(Component.translatable("trimsgalore.knowledge.needed", styleNeed)) : null);
-		advancedButton.visible = main;
+		advancedButton.setVisible(main);
 		tip(advancedButton, style().isPresent() ? "advanced" : "advanced.none");
 		boolean modifyShown = design && showModify();
-		craftButton.visible = main;
+		craftButton.setVisible(main);
 		craftButton.setWidth(modifyShown ? 36 : 60);
-		modifyButton.visible = modifyShown;
+		modifyButton.setVisible(modifyShown);
 		if (design) {
 			bill();
 			boolean free = creative();
@@ -853,9 +864,9 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 			modifyButton.active = modifyShown && !locked && bill != null && (free || TunerBill.covered(menu.ingredients(), modifyRows()));
 		}
 		boolean adv = page == Page.ADVANCED;
-		resetButton.visible = adv;
+		resetButton.setVisible(adv);
 		resetButton.active = style().isPresent(); // None has nothing to reset
-		doneButton.visible = adv;
+		doneButton.setVisible(adv);
 		viewer.sync();
 		if (!hexBox.isFocused()) {
 			String hex = String.format("#%06x", palette.color(palette.selected()) & 0xFFFFFF);
@@ -919,8 +930,11 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 	// ---- drawing ----------------------------------------------------------------------------------------
 
 	@Override
-	public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
-		super.extractBackground(g, mouseX, mouseY, partialTick);
+	public void extractBackground(GuiGraphicsExtractor g) {
+		int mouseX = g.mouseX();
+		int mouseY = g.mouseY();
+		float partialTick = net.minecraft.client.Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaTicks();
+		super.extractBackground(g);
 		syncWidgets();
 		g.fill(leftPos, topPos, leftPos + WIDTH, topPos + HEIGHT, 0xFFFFFFFF);
 		g.fill(leftPos + 1, topPos + 1, leftPos + WIDTH, topPos + HEIGHT, 0xFF555555);
@@ -934,7 +948,7 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 		}
 		for (Slot slot : menu.slots) {
 			if (slot.isActive()) {
-				g.blitSprite(RenderPipelines.GUI_TEXTURED, SLOT_SPRITE, leftPos + slot.x - 1, topPos + slot.y - 1, 18, 18);
+				g.blitSprite(GuiPipeline.TEXTURED, SLOT_SPRITE, leftPos + slot.x - 1, topPos + slot.y - 1, 18, 18);
 			}
 		}
 		drawDesign(g, mouseX, mouseY);
@@ -945,8 +959,11 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
-		super.extractRenderState(g, mouseX, mouseY, partialTick);
+	public void extractRenderState(GuiGraphicsExtractor g) {
+		int mouseX = g.mouseX();
+		int mouseY = g.mouseY();
+		float partialTick = net.minecraft.client.Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaTicks();
+		super.extractRenderState(g);
 		if (viewer.overlays()) {
 			drawView(g, mouseX, mouseY, partialTick); // after the GUI it lies over
 		}
@@ -955,12 +972,12 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 
 	/** The panel counts as inside the GUI, so a click there never drops the carried stack. */
 	@Override
-	protected boolean hasClickedOutside(double mx, double my, int xo, int yo) {
-		return super.hasClickedOutside(mx, my, xo, yo) && !viewer.inPanel(mx, my);
+	protected boolean hasClickedOutside(double mx, double my) {
+		return super.hasClickedOutside(mx, my) && !viewer.inPanel(mx, my);
 	}
 
 	@Override
-	protected void extractLabels(GuiGraphicsExtractor g, int mouseX, int mouseY) {
+	protected void extractLabels(GuiGraphicsExtractor g) {
 		if (page == Page.ADVANCED) {
 			g.text(font, styleName(style()), 8, 6, TEXT, false);
 			return;
@@ -995,33 +1012,49 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 	 * Bill slots (workbench v221): an empty row slot shows its row's item faded with the count needed; a short row (or a
 	 * leftover whose row went away) is tinted red with its count in red; otherwise a plain slot.
 	 */
-	@Override
-	protected void extractSlot(GuiGraphicsExtractor g, Slot slot, int mouseX, int mouseY) {
-		if (slot.container != menu.ingredients() || isQuickCrafting && quickCraftSlots.contains(slot)) {
-			super.extractSlot(g, slot, mouseX, mouseY);
-			return;
+	private class BillSlotWidget extends SlotWidget {
+		private boolean dragged; // vanilla's drag preview is showing
+
+		BillSlotWidget(Slot slot) {
+			super(slot, DustTunerScreen.this.minecraft, DustTunerScreen.this.imageWidth, DustTunerScreen.this.leftPos,
+				DustTunerScreen.this.topPos, DustTunerScreen.this::slotTooltip);
 		}
-		ItemStack held = slot.getItem();
-		BillSlot bs = billSlot(slot.getContainerSlot(), held);
-		int x = slot.x;
-		int y = slot.y;
-		if (held.isEmpty()) {
-			if (!bs.icon().isEmpty()) {
+
+		@Override
+		public void overrideItemToRender(@Nullable ItemStack stack, @Nullable String count) {
+			dragged = stack != null;
+			super.overrideItemToRender(stack, count);
+		}
+
+		@Override
+		protected void extractWidgetRenderState(GuiGraphicsExtractor g) {
+			Slot slot = slot();
+			if (dragged || !slot.isActive()) {
+				super.extractWidgetRenderState(g);
+				return;
+			}
+			ItemStack held = slot.getItem();
+			BillSlot bs = billSlot(slot.getContainerSlot(), held);
+			if (held.isEmpty() ? bs.icon().isEmpty() : !bs.isShort()) {
+				super.extractWidgetRenderState(g);
+				return;
+			}
+			int x = getX() + 1;
+			int y = getY() + 1;
+			extractSlotHighlight(g, SLOT_HIGHLIGHT_BACK_SPRITE);
+			if (held.isEmpty()) {
 				g.item(bs.icon(), x, y);
 				g.fill(x, y, x + 16, y + 16, GHOST_FADE);
 				if (bs.need() > 1) {
 					countText(g, String.valueOf(bs.need()), x, y, GHOST_COUNT);
 				}
+			} else {
+				g.item(held, x, y);
+				g.fill(x, y, x + 16, y + 16, SHORT_TINT);
+				countText(g, String.valueOf(held.getCount()), x, y, SHORT_COUNT);
 			}
-			return;
+			extractSlotHighlight(g, SLOT_HIGHLIGHT_FRONT_SPRITE);
 		}
-		if (!bs.isShort()) {
-			super.extractSlot(g, slot, mouseX, mouseY);
-			return;
-		}
-		g.item(held, x, y);
-		g.fill(x, y, x + 16, y + 16, SHORT_TINT);
-		countText(g, String.valueOf(held.getCount()), x, y, SHORT_COUNT);
 	}
 
 	/** A stack count where vanilla draws it (bottom right of the 16 px item). */
@@ -1111,7 +1144,7 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 			hsv = TunerPalette.rgbToHsv(c); // the color changed outside the picker (load, adjust, undo, hex)
 		}
 		refreshSv(hsv[0]);
-		g.blit(RenderPipelines.GUI_TEXTURED, svId, leftPos + SV_X, topPos + SV_Y, 0, 0, SV_SIZE, SV_SIZE, SV_SIZE, SV_SIZE);
+		g.blit(GuiPipeline.TEXTURED, svId, leftPos + SV_X, topPos + SV_Y, 0, 0, SV_SIZE, SV_SIZE, SV_SIZE, SV_SIZE);
 		int cx = leftPos + SV_X + (int) Math.round(hsv[1] * (SV_SIZE - 1));
 		int cy = topPos + SV_Y + (int) Math.round((1 - hsv[2]) * (SV_SIZE - 1));
 		int mark = hsv[2] > 0.55 && hsv[1] < 0.6 ? 0xFF000000 : 0xFFFFFFFF;
@@ -1133,7 +1166,7 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 		if (svTexture == null) {
 			svId = TrimsGalore.id("tuner/picker");
 			svTexture = new DynamicTexture(svId::toString, new NativeImage(SV_SIZE, SV_SIZE, false));
-			minecraft.getTextureManager().register(svId, svTexture);
+			svTexture.register(minecraft.getTextureManager(), svId);
 		}
 		if (hue != svHue) {
 			svHue = hue;
@@ -1155,7 +1188,7 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 		int y = topPos + GLOW_Y;
 		boolean hover = mouseX >= x && mouseY >= y && mouseX < x + 20 && mouseY < y + 20;
 		Identifier sprite = glow ? (hover ? CHECKBOX_ON_HOVER : CHECKBOX_ON) : (hover ? CHECKBOX_HOVER : CHECKBOX);
-		g.blitSprite(RenderPipelines.GUI_TEXTURED, sprite, x, y, 20, 20);
+		g.blitSprite(GuiPipeline.TEXTURED, sprite, x, y, 20, 20);
 		int need = glowNeeds();
 		g.text(font, Component.translatable("screen.trimsgalore.tuner.glow"), x + 24, y + 6, need > 0 ? 0xFF808080 : TEXT, false);
 		if (need > 0) {
@@ -1290,8 +1323,8 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 			case TunerControls.Slider s -> {
 				double v = number(s.param()) / s.scale();
 				double f = s.max() > s.min() ? Math.clamp((v - s.min()) / (s.max() - s.min()), 0, 1) : 0;
-				g.blitSprite(RenderPipelines.GUI_TEXTURED, hover ? SLIDER_HOVER : SLIDER, x, y, ADV_W, 20);
-				g.blitSprite(RenderPipelines.GUI_TEXTURED, hover ? HANDLE_HOVER : HANDLE, x + (int) (f * (ADV_W - 8)), y, 8, 20);
+				g.blitSprite(GuiPipeline.TEXTURED, hover ? SLIDER_HOVER : SLIDER, x, y, ADV_W, 20);
+				g.blitSprite(GuiPipeline.TEXTURED, hover ? HANDLE_HOVER : HANDLE, x + (int) (f * (ADV_W - 8)), y, 8, 20);
 				fitText(g, Component.translatable("screen.trimsgalore.tuner.value", label(s.label()), format(v)), x, y, ADV_W, 20, 0xFFFFFFFF);
 			}
 			case TunerControls.Cycle c -> {
@@ -1362,7 +1395,7 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 	}
 
 	private void drawButton(GuiGraphicsExtractor g, int x, int y, int w, int h, Component text, boolean active, boolean hover) {
-		g.blitSprite(RenderPipelines.GUI_TEXTURED, !active ? BUTTON_OFF : hover ? BUTTON_HOVER : BUTTON, x, y, w, h);
+		g.blitSprite(GuiPipeline.TEXTURED, !active ? BUTTON_OFF : hover ? BUTTON_HOVER : BUTTON, x, y, w, h);
 		fitText(g, text, x, y, w, h, active ? 0xFFFFFFFF : 0xFFA0A0A0);
 	}
 
@@ -1584,7 +1617,7 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 			}
 			return super.mouseClicked(event, doubleClick);
 		}
-		if (styleButton.visible && styleButton.active && button == InputConstants.MOUSE_BUTTON_RIGHT && styleButton.isMouseOver(mx, my)) {
+		if (styleButton.isVisible() && styleButton.active && button == InputConstants.MOUSE_BUTTON_RIGHT && styleButton.isMouseOver(mx, my)) {
 			UiSounds.click();
 			cycleStyle(-1);
 			return true;
@@ -1708,7 +1741,7 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 	@Override
 	public void mouseMoved(double mx, double my) {
 		super.mouseMoved(mx, my);
-		modifyHover = modifyButton != null && modifyButton.visible && modifyButton.isMouseOver(mx, my);
+		modifyHover = modifyButton != null && modifyButton.isVisible() && modifyButton.isMouseOver(mx, my);
 	}
 
 	/** The advanced list row at a screen position (scroll applied), or null. */
@@ -2073,7 +2106,7 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 				patterns.isEmpty() ? Optional.empty() : patterns.get(patternIndex).unwrapKey().map(ResourceKey::identifier)))));
 		super.removed();
 		if (svTexture != null) {
-			minecraft.getTextureManager().release(svId);
+			DynamicTexture.release(minecraft.getTextureManager(), svId);
 			svTexture = null;
 		}
 	}

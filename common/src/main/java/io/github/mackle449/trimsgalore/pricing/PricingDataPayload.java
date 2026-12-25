@@ -2,6 +2,7 @@ package io.github.mackle449.trimsgalore.pricing;
 
 import io.github.mackle449.trimsgalore.TrimsGalore;
 import java.util.List;
+import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -14,8 +15,8 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 public record PricingDataPayload(List<Pigment> pigments, DustTuning tuning, boolean easierRecipes) implements CustomPacketPayload {
 	public static final Type<PricingDataPayload> TYPE = new Type<>(TrimsGalore.id("pricing_data"));
 	public static final StreamCodec<RegistryFriendlyByteBuf, PricingDataPayload> STREAM_CODEC = StreamCodec.composite(
-		ByteBufCodecs.fromCodec(Pigment.CODEC.listOf()), PricingDataPayload::pigments,
-		ByteBufCodecs.fromCodec(DustTuning.CODEC), PricingDataPayload::tuning,
+		ByteBufCodecs.fromCodec(Pigment.CODEC.listOf(), NbtAccounter::defaultQuota), PricingDataPayload::pigments,
+		ByteBufCodecs.fromCodec(DustTuning.CODEC, NbtAccounter::defaultQuota), PricingDataPayload::tuning,
 		ByteBufCodecs.BOOL, PricingDataPayload::easierRecipes,
 		PricingDataPayload::new);
 

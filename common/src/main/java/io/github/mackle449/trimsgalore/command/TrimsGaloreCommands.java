@@ -40,7 +40,7 @@ public final class TrimsGaloreCommands {
 		dispatcher.register(Commands.literal("trimsgalore")
 			.then(DevSceneCommand.node())
 			.then(Commands.literal("trim")
-				.then(Commands.argument("pattern", ResourceArgument.resource(context, Registries.TRIM_PATTERN))
+				.then(Commands.argument("pattern", ResourceArgument.resource(Registries.TRIM_PATTERN))
 					.then(Commands.literal("test").executes(c -> run(c.getSource(),
 						ResourceArgument.getResource(c, "pattern", Registries.TRIM_PATTERN),
 						new PaletteSource.Colors(TrimsGaloreTestPalettes.HOT_PINK))))

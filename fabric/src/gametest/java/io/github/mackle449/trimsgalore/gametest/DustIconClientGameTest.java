@@ -88,7 +88,7 @@ public class DustIconClientGameTest implements FabricClientGameTest {
 		CustomTrimTextureCache.Key key = new CustomTrimTextureCache.Key(DustIcons.SOURCE_TEXTURE, palette,
 			CustomTrimTextureCache.Kind.DUST_ICON);
 		return CustomTrimTextures.cache().getOrBuild(mc.getResourceManager(), key)
-			.map(e -> mc.getTextureManager().getTexture(e.textureLocation()).getTexture())
+			.map(e -> mc.getTextureManager().getTexture(e.textureLocation()).textureView().texture())
 			.orElseThrow(() -> new IllegalStateException("no icon texture for " + palette));
 	}
 

@@ -41,7 +41,7 @@ loom {
 // Dev only (-Pshaders): the dev client also loads Sodium + Iris (never in the jar) and gets Complementary Reimagined in
 // fabric/run/shaderpacks/ (gitignored; the pack is never committed). runClientGameTest -Pshaders runs only the shader check.
 def shaders = providers.gradleProperty("shaders").present
-def shaderpack = file("run/shaderpacks/ComplementaryReimagined_r5.10.zip")
+def shaderpack = file("run/shaderpacks/ComplementaryReimagined_r5.10.1.zip")
 
 // Dev only (-Pldl): the game also loads LambDynamicLights (never in the jar). We only ship data for it
 // (assets/trimsgalore/dynamiclights/), so nothing compiles against it.
@@ -101,8 +101,8 @@ repositories {
 tasks.register("downloadShaderpack") {
 	description = "Downloads Complementary Reimagined into fabric/run/shaderpacks/."
 	def target = shaderpack
-	def source = "https://cdn.modrinth.com/data/HVnmMxH1/versions/RKfUB9VC/ComplementaryReimagined_r5.10.zip"
-	def sha1 = "ce5f303920c12f858c6b4c27a521fe7a1ba70aea"
+	def source = "https://cdn.modrinth.com/data/HVnmMxH1/versions/fokAwHpM/ComplementaryReimagined_r5.10.1.zip"
+	def sha1 = "7fc947d1e7032616e39d6adf8a7c5e6fc171b807"
 	outputs.file(target)
 	doLast {
 		byte[] bytes = new URI(source).toURL().bytes
@@ -153,10 +153,10 @@ def jei = providers.gradleProperty("jei").present
 def rei = providers.gradleProperty("rei").present
 
 dependencies {
-	compileOnly "mezz.jei:jei-26.3-common-api:${jei_version}"
-	compileOnly "mezz.jei:jei-26.3-fabric-api:${jei_version}"
+	compileOnly "mezz.jei:jei-26.4.1-common-api:${jei_version}"
+	compileOnly "mezz.jei:jei-26.4.1-fabric-api:${jei_version}"
 	if (jei) {
-		runtimeOnly "mezz.jei:jei-26.3-fabric:${jei_version}"
+		runtimeOnly "mezz.jei:jei-26.4.1-fabric:${jei_version}"
 	}
 
 	compileOnly "maven.modrinth:nfn13YXA:${rei_fabric}"
@@ -192,8 +192,8 @@ dependencies {
 	}
 
 	if (shaders) {
-		runtimeOnly "maven.modrinth:sodium:bAZQdGpg" // mc26.3-0.9.2-fabric, what this Iris requires
-		runtimeOnly "maven.modrinth:iris:vTN4NRGW" // 1.11.7+26.3-fabric
+		runtimeOnly "maven.modrinth:sodium:Q5eO2uNw" // mc26.4-0.9.4-fabric, what this Iris requires
+		runtimeOnly "maven.modrinth:iris:nBF8yX1c" // 1.12.5+26.4.1-fabric
 	}
 
 	compileOnly "com.terraformersmc:modmenu:${project.modmenu_version}"

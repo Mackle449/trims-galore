@@ -93,7 +93,10 @@ public final class EchoingSounds implements SoundEventListener {
 	}
 
 	@Override
-	public void onPlaySound(SoundInstance sound, WeighedSoundEvents events, float range) {
+	public void onPlaySound(SoundInstance sound, WeighedSoundEvents events, float range, boolean soundEngineLoaded) {
+		if (!soundEngineLoaded) {
+			return; // 26.4 tells listeners before this check
+		}
 		Minecraft minecraft = Minecraft.getInstance();
 		ClientLevel level = minecraft.level;
 		if (level == null || sound.isRelative() || sound.getAttenuation() == SoundInstance.Attenuation.NONE

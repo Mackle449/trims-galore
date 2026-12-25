@@ -8,6 +8,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Stream;
+import net.minecraft.world.level.storage.loot.ValidationContext;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponents;
@@ -48,6 +49,11 @@ public class RandomTrimFunction extends LootItemConditionalFunction {
 
 	public static void register() {
 		Services.REGISTRATION.register(Registries.LOOT_FUNCTION_TYPE, TrimsGalore.id("random_trim"), () -> MAP_CODEC);
+	}
+
+	@Override
+	protected void validateCustom(ValidationContext context) {
+		// no references to check: patterns and materials are tags
 	}
 
 	@Override

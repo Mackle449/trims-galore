@@ -1,6 +1,7 @@
 package io.github.mackle449.trimsgalore.knowledge;
 
 import io.github.mackle449.trimsgalore.TrimsGalore;
+import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -13,7 +14,7 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 public record KnowledgeLevelsPayload(KnowledgeLevels levels) implements CustomPacketPayload {
 	public static final Type<KnowledgeLevelsPayload> TYPE = new Type<>(TrimsGalore.id("knowledge_levels"));
 	public static final StreamCodec<RegistryFriendlyByteBuf, KnowledgeLevelsPayload> STREAM_CODEC = StreamCodec.composite(
-		ByteBufCodecs.fromCodec(KnowledgeLevels.CODEC), KnowledgeLevelsPayload::levels, KnowledgeLevelsPayload::new);
+		ByteBufCodecs.fromCodec(KnowledgeLevels.CODEC, NbtAccounter::defaultQuota), KnowledgeLevelsPayload::levels, KnowledgeLevelsPayload::new);
 
 	@Override
 	public Type<KnowledgeLevelsPayload> type() {

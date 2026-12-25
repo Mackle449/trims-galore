@@ -233,14 +233,14 @@ public final class PreviewViewer {
 		for (Button toggle : toggles) {
 			toggle.setMessage(label);
 		}
-		resetButton.visible = open;
-		walkButton.visible = open;
-		closeButton.visible = overlays();
+		resetButton.setVisible(open);
+		walkButton.setVisible(open);
+		closeButton.setVisible(overlays());
 		for (int i = 0; i < 2; i++) {
 			if (cornerButtons[i] == null) {
 				continue;
 			}
-			cornerButtons[i].visible = open;
+			cornerButtons[i].setVisible(open);
 			cornerButtons[i].setIcon(cornerSpecs[i].icon().get());
 			Component tip = cornerSpecs[i].tip().get();
 			if (!tip.equals(cornerTips[i])) {
@@ -343,13 +343,13 @@ public final class PreviewViewer {
 		drawStand(g, vx, vy, vx + viewW, vy + ViewerLayout.VIEW_H, piece, overlay, partialTick);
 		for (IconButton corner : cornerButtons) {
 			if (corner != null) {
-				corner.extractRenderState(g, mouseX, mouseY, partialTick); // over the model
+				corner.extractRenderState(g); // over the model
 			}
 		}
-		resetButton.extractRenderState(g, mouseX, mouseY, partialTick);
-		walkButton.extractRenderState(g, mouseX, mouseY, partialTick);
-		if (closeButton.visible) {
-			closeButton.extractRenderState(g, mouseX, mouseY, partialTick);
+		resetButton.extractRenderState(g);
+		walkButton.extractRenderState(g);
+		if (closeButton.isVisible()) {
+			closeButton.extractRenderState(g);
 		}
 	}
 

@@ -13,7 +13,7 @@ public interface ClientEventHooks {
 	/** Draws over a screen after it extracts its own render state. */
 	@FunctionalInterface
 	interface ScreenExtract {
-		void extract(Screen screen, GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta);
+		void extract(Screen screen, GuiGraphicsExtractor graphics);
 	}
 
 	/** The client has finished starting. */

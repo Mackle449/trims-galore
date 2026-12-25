@@ -93,7 +93,7 @@ if (sceneShots.present) {
 // Dev only (-Pshaders): the dev client also loads Sodium + Iris (never in the jar) and gets Complementary Reimagined in
 // neoforge/run/shaderpacks/ (gitignored; the pack is never committed). DevSceneCapture installs and enables it.
 def shaders = providers.gradleProperty("shaders").present
-def shaderpack = file("run/shaderpacks/ComplementaryReimagined_r5.10.zip")
+def shaderpack = file("run/shaderpacks/ComplementaryReimagined_r5.10.1.zip")
 
 // Dev only (-Pcompat): the dev client/server also loads popular mods next to ours (never in the jar, never required).
 // Combines with -Pshaders and -PsceneShots. Versions pinned from Modrinth 2026-12-22 (26.3 builds); results in docs/plans/compat.md.
@@ -116,8 +116,8 @@ repositories {
 tasks.register("downloadShaderpack") {
 	description = "Downloads Complementary Reimagined into neoforge/run/shaderpacks/."
 	def target = shaderpack
-	def source = "https://cdn.modrinth.com/data/HVnmMxH1/versions/RKfUB9VC/ComplementaryReimagined_r5.10.zip"
-	def sha1 = "ce5f303920c12f858c6b4c27a521fe7a1ba70aea"
+	def source = "https://cdn.modrinth.com/data/HVnmMxH1/versions/fokAwHpM/ComplementaryReimagined_r5.10.1.zip"
+	def sha1 = "7fc947d1e7032616e39d6adf8a7c5e6fc171b807"
 	outputs.file(target)
 	doLast {
 		byte[] bytes = new URI(source).toURL().bytes
@@ -151,10 +151,10 @@ def jei = providers.gradleProperty("jei").present
 def rei = providers.gradleProperty("rei").present
 
 dependencies {
-	compileOnly "mezz.jei:jei-26.3-common-api:${jei_version}"
-	compileOnly "mezz.jei:jei-26.3-neoforge-api:${jei_version}"
+	compileOnly "mezz.jei:jei-26.4.1-common-api:${jei_version}"
+	compileOnly "mezz.jei:jei-26.4.1-neoforge-api:${jei_version}"
 	if (jei) {
-		runtimeOnly "mezz.jei:jei-26.3-neoforge:${jei_version}"
+		runtimeOnly "mezz.jei:jei-26.4.1-neoforge:${jei_version}"
 	}
 
 	compileOnly "maven.modrinth:nfn13YXA:${rei_neoforge}"
@@ -192,12 +192,12 @@ dependencies {
 	}
 
 	if (shaders) {
-		runtimeOnly "maven.modrinth:sodium:2R9btaY6" // mc26.3-0.9.3-neoforge, what this Iris requires
-		runtimeOnly "maven.modrinth:iris:FXnlSFOS" // 1.12.3+26.3-neoforge
+		runtimeOnly "maven.modrinth:sodium:dlZOrj9H" // mc26.4-0.9.4-neoforge, what this Iris requires
+		runtimeOnly "maven.modrinth:iris:dTgx1HLS" // 1.12.5+26.4.1-neoforge
 	}
 
 	if (ldl) {
-		runtimeOnly "maven.modrinth:lambdynamiclights:psn1Sf1S" // 4.13.1+26.3, one jar for Fabric and NeoForge
+		runtimeOnly "maven.modrinth:lambdynamiclights:i3VUuG4o" // 4.14.1+26.4, one jar for Fabric and NeoForge
 	}
 }
 

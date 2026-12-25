@@ -5,7 +5,7 @@ import java.util.Optional;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
@@ -212,7 +212,7 @@ public final class IconPicker {
 		}
 		if (footer != null) {
 			boolean over = onFooter(mouseX, mouseY);
-			g.blitSprite(RenderPipelines.GUI_TEXTURED, over ? BUTTON_HOVER : BUTTON, x + PickerGrid.PAD, footerY(), fw - 2 * PickerGrid.PAD, FOOTER_BUTTON_H);
+			g.blitSprite(GuiPipeline.TEXTURED, over ? BUTTON_HOVER : BUTTON, x + PickerGrid.PAD, footerY(), fw - 2 * PickerGrid.PAD, FOOTER_BUTTON_H);
 			g.text(font, footer.label(), x + (fw - font.width(footer.label())) / 2, footerY() + 3, 0xFFFFFFFF, true);
 		}
 		List<Entry> entries = entries();
@@ -231,7 +231,7 @@ public final class IconPicker {
 				}
 				int sx = gridX() + col * PickerGrid.CELL;
 				int sy = gridY() + row * PickerGrid.CELL;
-				g.blitSprite(RenderPipelines.GUI_TEXTURED, SLOT_SPRITE, sx, sy, PickerGrid.CELL, PickerGrid.CELL);
+				g.blitSprite(GuiPipeline.TEXTURED, SLOT_SPRITE, sx, sy, PickerGrid.CELL, PickerGrid.CELL);
 				g.item(entries.get(index).icon(), sx + 1, sy + 1);
 				if (index == hovered) {
 					g.fill(sx + 1, sy + 1, sx + 17, sy + 17, 0x80FFFFFF);

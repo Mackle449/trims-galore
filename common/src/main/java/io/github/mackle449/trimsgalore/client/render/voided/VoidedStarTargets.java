@@ -9,6 +9,7 @@ import com.mojang.renderpearl.api.commands.RenderPass;
 import com.mojang.renderpearl.api.pipeline.CompiledRenderPipeline;
 import com.mojang.renderpearl.api.textures.FilterMode;
 import com.mojang.renderpearl.api.textures.GpuSampler;
+import com.mojang.renderpearl.api.textures.GpuTextureView;
 import io.github.mackle449.trimsgalore.TrimsGalore;
 import io.github.mackle449.trimsgalore.client.render.IrisCompat;
 import java.util.Arrays;
@@ -19,9 +20,11 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.RenderPassLayouts;
 import net.minecraft.client.renderer.blockentity.AbstractEndPortalRenderer;
-import net.minecraft.client.renderer.texture.AbstractTexture;
-import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.client.renderer.texture.ExternalTextureProvider;
+import net.minecraft.client.renderer.texture.TextureHandle;
+import io.github.mackle449.trimsgalore.client.render.DynamicTexture;
 import net.minecraft.client.renderer.texture.TextureManager;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Util;
@@ -95,12 +98,11 @@ final class VoidedStarTargets {
 	 * An offscreen color target registered as a texture, so render types can name it; its texture and view follow the
 	 * target through resizes.
 	 */
-	private static final class Target extends AbstractTexture {
+	private static final class Target implements TextureHandle, AutoCloseable {
 		private final TextureTarget target;
 
 		private Target(String label, int width, int height) {
 			target = new TextureTarget(label, width, height, GpuFormat.RGBA8_UNORM, null);
-			sync();
 		}
 
 		/** Resizes (contents undefined until the next pass) if the size differs; true if it did. */
@@ -109,14 +111,17 @@ final class VoidedStarTargets {
 				return false;
 			}
 			target.resize(width, height);
-			sync();
 			return true;
 		}
 
-		private void sync() {
-			texture = target.getColorTexture();
-			textureView = target.getColorTextureView();
-			sampler = RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST);
+		@Override
+		public GpuTextureView textureView() {
+			return target.getColorTextureView();
+		}
+
+		@Override
+		public GpuSampler sampler() {
+			return RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST);
 		}
 
 		private void clear() {
@@ -126,8 +131,6 @@ final class VoidedStarTargets {
 		@Override
 		public void close() {
 			target.destroyBuffers();
-			texture = null;
-			textureView = null;
 		}
 	}
 
@@ -157,7 +160,8 @@ final class VoidedStarTargets {
 		Target target = TARGETS.get(lease.id());
 		if (target == null) {
 			target = new Target(name.toString(), width(look), height(look));
-			Minecraft.getInstance().getTextureManager().register(name, target);
+			Minecraft.getInstance().getTextureManager().registerProvider(name, new ExternalTextureProvider(target, (id, dir) -> {
+			}));
 			TARGETS.put(lease.id(), target);
 			target.clear();
 		} else if (lease.write()) {
@@ -197,23 +201,24 @@ final class VoidedStarTargets {
 			return;
 		}
 		TextureManager textures = Minecraft.getInstance().getTextureManager();
-		AbstractTexture sky = textures.getTexture(AbstractEndPortalRenderer.END_SKY_LOCATION);
-		AbstractTexture stars = textures.getTexture(AbstractEndPortalRenderer.END_PORTAL_LOCATION);
+		TextureHandle sky = textures.getTexture(AbstractEndPortalRenderer.END_SKY_LOCATION);
+		TextureHandle stars = textures.getTexture(AbstractEndPortalRenderer.END_PORTAL_LOCATION);
 		GpuSampler nearest = RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST);
 		CommandEncoder encoder = RenderSystem.getDevice().createCommandEncoder();
 		for (Map.Entry<Integer, Look> entry : PENDING.entrySet()) {
 			Target target = TARGETS.get(entry.getKey());
 			Look look = entry.getValue();
 			target.fit(width(look), height(look));
-			AbstractTexture strip = textures.getTexture(VoidedPipeline.strip(look.colors));
-			try (RenderPass pass = encoder.createRenderPass(() -> "Trims Galore Voided stars", target.getTextureView(), Optional.empty())) {
+			TextureHandle strip = textures.getTexture(VoidedPipeline.strip(look.colors));
+			try (RenderPass pass = encoder.createRenderPass(() -> "Trims Galore Voided stars",
+					RenderPassLayouts.COLOR_ONLY, target.textureView(), Optional.empty())) {
 				pass.setPipeline(pipeline.get());
 				RenderSystem.bindDefaultUniforms(pass);
 				// The sky and star textures with their own samplers, as the real shader's render types bind them.
-				pass.setUniform("Sampler0", sky.getTextureView(), sky.getSampler());
-				pass.setUniform("Sampler1", stars.getTextureView(), stars.getSampler());
-				pass.setUniform(VoidedShaderPatch.COLORS_SAMPLER, strip.getTextureView(), nearest);
-				pass.setUniform(VoidedShaderPatch.PACK_LUT_SAMPLER, table.getTextureView(), nearest);
+				pass.setUniform("Sampler0", sky.textureView(), sky.sampler());
+				pass.setUniform("Sampler1", stars.textureView(), stars.sampler());
+				pass.setUniform(VoidedShaderPatch.COLORS_SAMPLER, strip.textureView(), nearest);
+				pass.setUniform(VoidedShaderPatch.PACK_LUT_SAMPLER, table.textureView(), nearest);
 				pass.draw(3, 1, 0, 0);
 			}
 			passes++;
@@ -241,7 +246,7 @@ final class VoidedStarTargets {
 			}
 		}
 		lut = new DynamicTexture(LUT::toString, image);
-		Minecraft.getInstance().getTextureManager().register(LUT, lut);
+		lut.register(Minecraft.getInstance().getTextureManager(), LUT);
 		return lut;
 	}
 
@@ -254,12 +259,13 @@ final class VoidedStarTargets {
 			return;
 		}
 		TextureManager textures = Minecraft.getInstance().getTextureManager();
-		for (Integer id : TARGETS.keySet()) {
-			textures.release(TrimsGalore.id("voided_stars/" + id));
+		for (Map.Entry<Integer, Target> target : TARGETS.entrySet()) {
+			textures.release(TrimsGalore.id("voided_stars/" + target.getKey()));
+			target.getValue().close();
 		}
 		TARGETS.clear();
 		if (lut != null) {
-			textures.release(LUT);
+			DynamicTexture.release(textures, LUT);
 			lut = null;
 		}
 	}

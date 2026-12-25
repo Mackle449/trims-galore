@@ -14,8 +14,7 @@ import java.util.Optional;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.item.ItemStackRenderState;
 import net.minecraft.client.renderer.item.ModelRenderProperties;
-import net.minecraft.client.renderer.texture.AbstractTexture;
-import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.client.renderer.texture.TextureHandle;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
@@ -168,7 +167,7 @@ public final class ItemTrimLayers {
 			return false;
 		}
 		Identifier textureId = entry.get().textureLocation();
-		AbstractTexture texture = minecraft.getTextureManager().getTexture(textureId);
+		TextureHandle texture = minecraft.getTextureManager().getTexture(textureId);
 		if (!(texture instanceof DynamicTexture dynamic) || dynamic.getPixels() == null) {
 			return false;
 		}

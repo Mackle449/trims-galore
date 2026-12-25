@@ -2,6 +2,6 @@
 	"pack": {
 		"description": "Trims Galore playtest shader lab: /function playtest:shaderlab",
 		"min_format": 121,
-		"max_format": 121
+		"max_format": 129
 	}
 }

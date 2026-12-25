@@ -6,7 +6,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.renderpearl.api.pipeline.ColorTargetState;
 import com.mojang.renderpearl.api.pipeline.DepthStencilState;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.renderpearl.api.pipeline.ShaderType;
 import com.mojang.renderpearl.api.textures.FilterMode;
 import io.github.mackle449.trimsgalore.TrimsGalore;
@@ -18,11 +18,13 @@ import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.SkyRenderer;
+import net.minecraft.client.renderer.pipeline.RenderPipelines;
+import net.minecraft.client.renderer.pipeline.variant.EntityRenderPipelineVariant;
 import net.minecraft.client.renderer.rendertype.LayeringTransform;
 import net.minecraft.client.renderer.rendertype.RenderSetup;
 import net.minecraft.client.renderer.rendertype.RenderType;
-import net.minecraft.client.renderer.texture.DynamicTexture;
+import io.github.mackle449.trimsgalore.client.render.DynamicTexture;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.Identifier;
 import org.joml.Matrix4f;
@@ -105,7 +107,7 @@ final class VoidedProjected {
 		TypeKey key = new TypeKey(VoidedStarTargets.texture(colors), anchored(colors));
 		return (worn ? WORN_TYPES : ITEM_TYPES).computeIfAbsent(key, k -> RenderTypeAccessor.trimsgalore$create(
 			worn ? "trimsgalore_voided_projected_worn" : "trimsgalore_voided_projected_item",
-			RenderSetup.builder(Pipeline.PIPELINE)
+			RenderSetup.nonOitBuilder(Pipeline.PIPELINE)
 				.withTexture("Sampler0", k.texture(), () -> k.anchored()
 					? RenderSystem.getSamplerCache().getRepeat(FilterMode.LINEAR)
 					: RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST))
@@ -120,12 +122,12 @@ final class VoidedProjected {
 			NativeImage black = new NativeImage(1, 1, false);
 			black.setPixel(0, 0, 0xFF000000);
 			DynamicTexture texture = new DynamicTexture(BLACK_TEXTURE::toString, black);
-			Minecraft.getInstance().getTextureManager().register(BLACK_TEXTURE, texture);
+			texture.register(Minecraft.getInstance().getTextureManager(), BLACK_TEXTURE);
 			blackRegistered = true;
 		}
 		return (worn ? WORN_UNDERLAYS : ITEM_UNDERLAYS).computeIfAbsent(pass, p -> RenderTypeAccessor.trimsgalore$create(
 			"trimsgalore_voided_underlay",
-			RenderSetup.builder(p == Underlay.MATERIAL ? Under.MATERIAL : Under.CLEAR)
+			RenderSetup.nonOitBuilder(p == Underlay.MATERIAL ? Under.MATERIAL : Under.CLEAR)
 				.withTexture("Sampler0", BLACK_TEXTURE)
 				.setLayeringTransform(worn ? p.worn : p.item)
 				.createRenderSetup()));
@@ -198,11 +200,15 @@ final class VoidedProjected {
 	/** The underlay passes' pipelines: vanilla's position-texture shader (the sun and moon's), opaque, for Iris. */
 	private static final class Under {
 		private static final RenderPipeline MATERIAL =
-			opaque(RenderPipelines.CELESTIAL, TrimsGalore.id("pipeline/voided_material"));
+			opaque(celestial(), TrimsGalore.id("pipeline/voided_material"));
 		private static final RenderPipeline CLEAR =
-			opaque(RenderPipelines.CELESTIAL, TrimsGalore.id("pipeline/voided_clear"));
+			opaque(celestial(), TrimsGalore.id("pipeline/voided_clear"));
 		private static final boolean ASSIGNED = IrisCompat.assignMain(MATERIAL, Underlay.MATERIAL.program)
 			& IrisCompat.assignMain(CLEAR, Underlay.CLEAR.program);
+	}
+
+	private static RenderPipeline celestial() {
+		return RenderPipelines.sky(new RenderPipelines.SkyParameters(SkyRenderer.SkyElement.CELESTIAL));
 	}
 
 	/** A vanilla pipeline's shaders and inputs, drawn opaque and writing depth: the mesh replaces the trim. */
@@ -225,7 +231,9 @@ final class VoidedProjected {
 	/** Built and assigned on first use, so only a game with a shader pack in use ever creates it. */
 	private static final class Pipeline {
 		private static final RenderPipeline PIPELINE =
-			opaque(RenderPipelines.EYES, TrimsGalore.id("pipeline/voided_projected"));
+			opaque(
+			RenderPipelines.entity(new RenderPipelines.EntityParameters(EntityRenderPipelineVariant.EYES, null)),
+			TrimsGalore.id("pipeline/voided_projected"));
 		private static final boolean ASSIGNED = IrisCompat.assignEmissiveEntities(PIPELINE);
 	}
 }

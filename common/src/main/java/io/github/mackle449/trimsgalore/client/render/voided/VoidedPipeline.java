@@ -4,14 +4,14 @@ import com.mojang.blaze3d.pipeline.PipelineCache;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import com.mojang.renderpearl.api.GpuFormat;
 import com.mojang.renderpearl.api.pipeline.BindGroupLayout;
 import com.mojang.renderpearl.api.pipeline.ColorTargetState;
 import com.mojang.renderpearl.api.pipeline.CompiledRenderPipeline;
 import com.mojang.renderpearl.api.pipeline.DepthStencilState;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
-import com.mojang.renderpearl.api.pipeline.ShaderSource;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.blaze3d.pipeline.ShaderSource;
+import com.mojang.renderpearl.api.pipeline.RenderPassLayout;
 import com.mojang.renderpearl.api.pipeline.ShaderType;
 import com.mojang.renderpearl.api.pipeline.UniformType;
 import io.github.mackle449.trimsgalore.TrimsGalore;
@@ -27,16 +27,16 @@ import java.util.Map;
 import java.util.Optional;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.BindGroupLayouts;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.RenderPassLayouts;
 import net.minecraft.client.renderer.ShaderManager;
 import net.minecraft.client.renderer.blockentity.AbstractEndPortalRenderer;
 import net.minecraft.client.renderer.rendertype.LayeringTransform;
 import net.minecraft.client.renderer.rendertype.RenderSetup;
 import net.minecraft.client.renderer.rendertype.RenderType;
-import net.minecraft.client.renderer.texture.DynamicTexture;
+import io.github.mackle449.trimsgalore.client.render.DynamicTexture;
+import net.minecraft.resources.FileToIdConverter;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.ResourceManager;
-import net.minecraft.util.Util;
 
 /**
  * Voided's shader without committing Mojang's: vanilla's {@code rendertype_end_portal} fragment source is read from
@@ -89,7 +89,7 @@ public final class VoidedPipeline {
 		.withFragmentShader(STARS_SHADER)
 		.withBindGroupLayout(STAR_SAMPLERS)
 		.withShaderDefine("PORTAL_LAYERS", PORTAL_LAYERS)
-		.withColorTargetState(new ColorTargetState(Optional.empty(), GpuFormat.RGBA8_UNORM, ColorTargetState.WRITE_ALL))
+		.withColorTargetState(ColorTargetState.DEFAULT)
 		.withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
 		.build();
 
@@ -166,19 +166,24 @@ public final class VoidedPipeline {
 				return false;
 			}
 			vanillaColors = VoidedShaderPatch.vanillaColors(source.vanilla).orElseThrow();
-			CompiledRenderPipeline compiled = RenderSystem.getDevice()
-				.compilePipeline(PIPELINE, source, Util.backgroundExecutor()).join().finishCompile();
+			// Every vanilla pass that draws entities and items has this layout, the GUI's included.
+			RenderPassLayout.Subpass subpass = RenderPassLayouts.COLOR_DEPTH.subpass(0);
+			CompiledRenderPipeline compiled = compile(PIPELINE, subpass, source);
 			if (compiled == null) {
 				TrimsGalore.LOGGER.error("Voided: the patched end portal shader failed to compile; Voided trims draw unstyled");
 				return false;
 			}
-			current.insert(PIPELINE, compiled);
+			current.insert(new PipelineCache.Key(PIPELINE, subpass), compiled);
 			failed = false;
 			return true;
 		} catch (IOException | RuntimeException e) {
 			TrimsGalore.LOGGER.error("Voided: cannot build the end portal pipeline; Voided trims draw unstyled", e);
 			return false;
 		}
+	}
+
+	private static CompiledRenderPipeline compile(RenderPipeline pipeline, RenderPassLayout.Subpass subpass, ShaderSource source) {
+		return RenderSystem.getPipelineBuilder().compilePipeline(pipeline, subpass, source).finishCompile();
 	}
 
 	/** Compiles {@link #STARS} into {@code cache}; a failure only costs the shader pack route (logged once per reload). */
@@ -188,13 +193,13 @@ public final class VoidedPipeline {
 				TrimsGalore.LOGGER.error("Voided: cannot build the offscreen star shader; Voided trims draw unstyled under shader packs");
 				return;
 			}
-			CompiledRenderPipeline compiled = RenderSystem.getDevice()
-				.compilePipeline(STARS, source, Util.backgroundExecutor()).join().finishCompile();
+			RenderPassLayout.Subpass subpass = RenderPassLayouts.COLOR_ONLY.subpass(0);
+			CompiledRenderPipeline compiled = compile(STARS, subpass, source);
 			if (compiled == null) {
 				TrimsGalore.LOGGER.error("Voided: the offscreen star shader failed to compile; Voided trims draw unstyled under shader packs");
 				return;
 			}
-			cache.insert(STARS, compiled);
+			cache.insert(new PipelineCache.Key(STARS, subpass), compiled);
 			stars = compiled;
 		} catch (IOException | RuntimeException e) {
 			TrimsGalore.LOGGER.error("Voided: cannot build the offscreen star pipeline; Voided trims draw unstyled under shader packs", e);
@@ -245,7 +250,7 @@ public final class VoidedPipeline {
 	}
 
 	private static RenderType create(String name, Identifier colors, LayeringTransform layering) {
-		return RenderTypeAccessor.trimsgalore$create(name, RenderSetup.builder(PIPELINE)
+		return RenderTypeAccessor.trimsgalore$create(name, RenderSetup.nonOitBuilder(PIPELINE)
 			.withTexture("Sampler0", AbstractEndPortalRenderer.END_SKY_LOCATION)
 			.withTexture("Sampler1", AbstractEndPortalRenderer.END_PORTAL_LOCATION)
 			.withTexture(VoidedShaderPatch.COLORS_SAMPLER, colors)
@@ -288,7 +293,7 @@ public final class VoidedPipeline {
 			texture.upload();
 		} else {
 			texture = new DynamicTexture(id::toString, image);
-			Minecraft.getInstance().getTextureManager().register(id, texture);
+			texture.register(Minecraft.getInstance().getTextureManager(), id);
 			STRIPS.put(id, texture);
 		}
 		STRIP_TIME.put(id, time);
@@ -336,7 +341,7 @@ public final class VoidedPipeline {
 		}
 
 		private String read(Identifier id, ShaderType type) throws IOException {
-			try (InputStream in = resources.getResourceOrThrow(type.idConverter().idToFile(id)).open()) {
+			try (InputStream in = resources.getResourceOrThrow(new FileToIdConverter("shaders", type.getExtension()).idToFile(id)).open()) {
 				return new String(in.readAllBytes(), StandardCharsets.UTF_8);
 			}
 		}

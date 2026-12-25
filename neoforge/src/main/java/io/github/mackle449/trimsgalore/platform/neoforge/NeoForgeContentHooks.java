@@ -1,12 +1,12 @@
 package io.github.mackle449.trimsgalore.platform.neoforge;
 
-import com.mojang.brigadier.arguments.BoolArgumentType;
 import com.mojang.serialization.Codec;
 import io.github.mackle449.trimsgalore.platform.ContentHooks;
 import java.util.List;
 import java.util.function.BiConsumer;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
+import net.minecraft.commands.arguments.BooleanArgument;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.Registry;
 import net.minecraft.core.component.DataComponentMap;
@@ -40,7 +40,7 @@ public final class NeoForgeContentHooks implements ContentHooks {
 	@Override
 	public GameRule<Boolean> booleanGameRule(GameRuleCategory category, boolean defaultValue) {
 		// The arguments vanilla's GameRules.registerBoolean passes, without registering.
-		return new GameRule<>(category, GameRuleType.BOOL, BoolArgumentType.bool(), GameRuleTypeVisitor::visitBoolean, Codec.BOOL,
+		return new GameRule<>(category, GameRuleType.BOOL, BooleanArgument.INSTANCE, GameRuleTypeVisitor::visitBoolean, Codec.BOOL,
 			b -> b ? 1 : 0, defaultValue, FeatureFlagSet.of());
 	}
 

@@ -1,13 +1,14 @@
 package io.github.mackle449.trimsgalore.command;
 
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.IntegerArgumentType;
 import io.github.mackle449.trimsgalore.knowledge.Knowledge;
 import io.github.mackle449.trimsgalore.knowledge.KnowledgeData;
+import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.EntityArgument;
+import net.minecraft.commands.arguments.IntegerArgument;
 import net.minecraft.commands.arguments.ResourceArgument;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
@@ -23,11 +24,11 @@ final class KnowledgeCommand {
 	static void register(CommandDispatcher<CommandSourceStack> dispatcher, CommandBuildContext context) {
 		dispatcher.register(Commands.literal("trimsgalore")
 			.then(Commands.literal("knowledge")
-				.requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+				.requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
 				.then(Commands.literal("get").executes(c -> get(c.getSource())))
-				.then(Commands.literal("set").then(Commands.argument("n", IntegerArgumentType.integer(0))
-					.executes(c -> set(c.getSource(), IntegerArgumentType.getInteger(c, "n")))))
-				.then(Commands.literal("record").then(Commands.argument("pattern", ResourceArgument.resource(context, Registries.TRIM_PATTERN))
+				.then(Commands.literal("set").then(Commands.argument("n", IntegerArgument.integer(0))
+					.executes(c -> set(c.getSource(), IntegerArgument.getInteger(c, "n")))))
+				.then(Commands.literal("record").then(Commands.argument("pattern", ResourceArgument.resource(Registries.TRIM_PATTERN))
 					.executes(c -> record(c.getSource(), ResourceArgument.getResource(c, "pattern", Registries.TRIM_PATTERN)))))
 				.then(Commands.literal("reset")
 					.executes(c -> reset(c.getSource(), c.getSource().getPlayerOrException()))

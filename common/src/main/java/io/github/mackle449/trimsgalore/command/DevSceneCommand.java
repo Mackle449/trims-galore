@@ -19,6 +19,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.Optional;
+import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
@@ -83,7 +84,7 @@ public final class DevSceneCommand {
 	}
 
 	static LiteralArgumentBuilder<CommandSourceStack> node() {
-		return Commands.literal("dev_scene").requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS)).executes(c -> build(c.getSource(), false))
+		return Commands.literal("dev_scene").requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS)).executes(c -> build(c.getSource(), false))
 			.then(Commands.literal("shaders").executes(c -> build(c.getSource(), true)));
 	}
 

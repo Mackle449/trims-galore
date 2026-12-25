@@ -83,7 +83,7 @@ public final class GrindstoneHint {
 	public static void register() {
 		ClientServices.EVENTS.onScreenAfterInit(screen -> {
 			if (screen instanceof GrindstoneScreen grindstone) {
-				ClientServices.EVENTS.afterScreenExtract(screen, (s, g, mouseX, mouseY, delta) -> {
+				ClientServices.EVENTS.afterScreenExtract(screen, (s, g) -> {
 					GrindstoneMenu menu = grindstone.getMenu();
 					List<Line> lines = lines(menu.getSlot(0).getItem(), menu.getSlot(1).getItem());
 					int left = (s.width - PANEL_W) / 2 + X;

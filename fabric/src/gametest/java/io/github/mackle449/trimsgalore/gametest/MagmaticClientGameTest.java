@@ -34,8 +34,8 @@ import net.fabricmc.fabric.api.client.gametest.v1.screenshot.TestScreenshotOptio
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
-import net.minecraft.client.renderer.texture.AbstractTexture;
-import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.client.renderer.texture.TextureHandle;
+import io.github.mackle449.trimsgalore.client.render.DynamicTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
@@ -314,7 +314,7 @@ public class MagmaticClientGameTest implements FabricClientGameTest {
 				}
 				CustomTrimTextureCache.Entry entry = cache.getOrBuild(mc.getResourceManager(),
 					new CustomTrimTextureCache.LavaKey(OPAQUE_BASE, RED, LavaShading.Range.MAGMATIC, animation, f)).orElseThrow();
-				AbstractTexture texture = mc.getTextureManager().getTexture(entry.textureLocation());
+				TextureHandle texture = mc.getTextureManager().getTexture(entry.textureLocation());
 				NativeImage pixels = ((DynamicTexture) texture).getPixels();
 				int hotCount = 0;
 				int wrong = 0;
