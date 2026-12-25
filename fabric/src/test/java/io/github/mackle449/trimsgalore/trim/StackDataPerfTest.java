@@ -51,7 +51,7 @@ class StackDataPerfTest {
 		Registry.register(patterns, sentry, new TrimPattern(sentry, Items.PAPER.builtInRegistryHolder(), Component.literal("Sentry")));
 		patterns.freeze();
 		RegistryAccess registries = new RegistryAccess.ImmutableRegistryAccess(List.of(styles, patterns));
-		RegistryView.clear();
+		RegistryView.serverStopped();
 		RegistryView.client(() -> registries);
 		try {
 			TrimsGaloreTrim design = design("x".repeat(TrimDesign.MAX_NAME_LENGTH), 1);
@@ -80,7 +80,7 @@ class StackDataPerfTest {
 			}
 			System.out.println("StackData miss, largest design trim: " + (System.nanoTime() - start) / misses.size() + " ns (500 misses)");
 		} finally {
-			RegistryView.clear();
+			RegistryView.serverStopped();
 			RegistryView.client(() -> null);
 		}
 	}

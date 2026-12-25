@@ -60,13 +60,13 @@ class StackDataTest {
 
 	@BeforeEach
 	void view() {
-		RegistryView.clear();
+		RegistryView.serverStopped();
 		RegistryView.client(() -> first);
 	}
 
 	@AfterEach
 	void reset() {
-		RegistryView.clear();
+		RegistryView.serverStopped();
 		RegistryView.client(() -> null);
 	}
 
@@ -129,7 +129,7 @@ class StackDataTest {
 		server[0].join();
 		assertNull(failure[0]);
 		assertEquals(2, StackData.Cache.size());
-		RegistryView.clear();
+		RegistryView.serverStopped();
 		assertEquals(0, StackData.Cache.size());
 		assertSame(second, RegistryView.current(), "the server's view is gone");
 	}
@@ -142,10 +142,51 @@ class StackDataTest {
 		RegistryView.server(() -> first);
 		TrimsGaloreComponents.STYLE.set(dust, new TrimStyleComponent(Optional.of(slime(first)), false));
 		assertSame(slime(first), TrimsGaloreComponents.STYLE.get(dust).style().orElseThrow());
-		RegistryView.clear();
+		RegistryView.serverStopped();
 		assertNull(TrimsGaloreComponents.STYLE.get(dust), "no view, no value");
 		RegistryView.server(() -> second);
 		assertSame(slime(second), TrimsGaloreComponents.STYLE.get(dust).style().orElseThrow());
+	}
+
+	/** Singleplayer: the client leaves while its own server is still saving, so that server keeps its view. */
+	@Test
+	void leavingThenStoppingKeepsTheServersViewUntilItStops() {
+		RegistryView.server(() -> first);
+		ItemStack dust = styled();
+		RegistryView.client(() -> null); // no connection once left
+		RegistryView.clientLeft();
+		assertEquals(0, StackData.Cache.size());
+		assertSame(slime(first), TrimsGaloreComponents.STYLE.get(dust).style().orElseThrow(), "the server still reads");
+		RegistryView.serverStopped();
+		assertNull(TrimsGaloreComponents.STYLE.get(dust));
+		assertEquals(0, StackData.Cache.size());
+	}
+
+	@Test
+	void stoppingThenLeavingDropsBoth() {
+		RegistryView.server(() -> first);
+		ItemStack dust = styled();
+		assertSame(slime(first), TrimsGaloreComponents.STYLE.get(dust).style().orElseThrow());
+		RegistryView.serverStopped();
+		RegistryView.client(() -> null);
+		RegistryView.clientLeft();
+		assertNull(RegistryView.current());
+		assertEquals(0, StackData.Cache.size());
+	}
+
+	@Test
+	void leavingWithoutAServerDropsOnlyTheCache() {
+		ItemStack dust = styled();
+		assertSame(slime(first), TrimsGaloreComponents.STYLE.get(dust).style().orElseThrow());
+		RegistryView.clientLeft();
+		assertEquals(0, StackData.Cache.size());
+		assertSame(first, RegistryView.current(), "the client view is the connection's own");
+	}
+
+	private ItemStack styled() {
+		ItemStack dust = new ItemStack(Items.IRON_INGOT);
+		TrimsGaloreComponents.STYLE.set(dust, new TrimStyleComponent(Optional.of(slime(first)), false));
+		return dust;
 	}
 
 	@Test

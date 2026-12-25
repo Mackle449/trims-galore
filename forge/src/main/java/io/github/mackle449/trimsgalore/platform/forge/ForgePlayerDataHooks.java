@@ -8,6 +8,7 @@ import io.github.mackle449.trimsgalore.platform.PlayerDataHooks;
 import io.github.mackle449.trimsgalore.platform.PlayerDataPayload;
 import io.github.mackle449.trimsgalore.platform.SaveCarryOver;
 import io.github.mackle449.trimsgalore.platform.Services;
+import io.github.mackle449.trimsgalore.platform.SyncedPlayerData;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -72,6 +73,9 @@ public final class ForgePlayerDataHooks implements PlayerDataHooks {
 
 		@Override
 		public T get(Player player) {
+			if (SyncedPlayerData.isFor(player)) {
+				return SyncedPlayerData.get(id, codec, empty);
+			}
 			Tag tag = stored(player);
 			if (tag == null) {
 				return empty;

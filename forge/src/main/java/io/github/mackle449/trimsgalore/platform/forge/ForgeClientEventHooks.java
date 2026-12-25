@@ -11,13 +11,12 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
-import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.client.event.RenderFrameEvent;
-import net.neoforged.neoforge.client.event.ScreenEvent;
-import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
+import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
+import net.minecraftforge.client.event.ScreenEvent;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.player.AttackEntityEvent;
+import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 
 public final class ForgeClientEventHooks implements ClientEventHooks {
 	/** Per screen instance, as Fabric's {@code ScreenEvents.afterExtract(screen)}; weak so closed screens drop out. */
@@ -25,8 +24,8 @@ public final class ForgeClientEventHooks implements ClientEventHooks {
 
 	public ForgeClientEventHooks() {
 		// Fabric resets a screen's events on each init (resize), so callers re-register in onScreenAfterInit.
-		NeoForge.EVENT_BUS.addListener((ScreenEvent.Init.Pre event) -> screenExtracts.remove(event.getScreen()));
-		NeoForge.EVENT_BUS.addListener((ScreenEvent.Render.Post event) -> {
+		MinecraftForge.EVENT_BUS.addListener((ScreenEvent.Init.Pre event) -> screenExtracts.remove(event.getScreen()));
+		MinecraftForge.EVENT_BUS.addListener((ScreenEvent.Render.Post event) -> {
 			List<ScreenExtract> callbacks = screenExtracts.get(event.getScreen());
 			if (callbacks != null) {
 				for (ScreenExtract callback : callbacks) {
@@ -38,33 +37,37 @@ public final class ForgeClientEventHooks implements ClientEventHooks {
 
 	@Override
 	public void onClientStarted(Consumer<Minecraft> listener) {
-		// 1.21.1 has no "started" event; client setup work runs on the client thread before the first screen.
+		// Forge has no "started" event; client setup work runs on the client thread before the first screen.
 		ForgeBus.mod().addListener((FMLClientSetupEvent event) -> event.enqueueWork(() -> listener.accept(Minecraft.getInstance())));
 	}
 
 	@Override
 	public void onClientTickEnd(Consumer<Minecraft> listener) {
-		NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> listener.accept(Minecraft.getInstance()));
+		MinecraftForge.EVENT_BUS.addListener((TickEvent.ClientTickEvent event) -> {
+			if (event.phase == TickEvent.Phase.END) {
+				listener.accept(Minecraft.getInstance());
+			}
+		});
 	}
 
 	@Override
 	public void onJoin(Consumer<Minecraft> listener) {
-		NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingIn event) -> listener.accept(Minecraft.getInstance()));
+		MinecraftForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingIn event) -> listener.accept(Minecraft.getInstance()));
 	}
 
 	@Override
 	public void onDisconnect(Consumer<Minecraft> listener) {
-		NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> listener.accept(Minecraft.getInstance()));
+		MinecraftForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> listener.accept(Minecraft.getInstance()));
 	}
 
 	@Override
 	public void onAttackEntity(BiConsumer<Player, Entity> listener) {
-		NeoForge.EVENT_BUS.addListener((AttackEntityEvent event) -> listener.accept(event.getEntity(), event.getTarget()));
+		MinecraftForge.EVENT_BUS.addListener((AttackEntityEvent event) -> listener.accept(event.getEntity(), event.getTarget()));
 	}
 
 	@Override
 	public void onScreenAfterInit(Consumer<Screen> listener) {
-		NeoForge.EVENT_BUS.addListener((ScreenEvent.Init.Post event) -> listener.accept(event.getScreen()));
+		MinecraftForge.EVENT_BUS.addListener((ScreenEvent.Init.Post event) -> listener.accept(event.getScreen()));
 	}
 
 	@Override
@@ -74,6 +77,10 @@ public final class ForgeClientEventHooks implements ClientEventHooks {
 
 	@Override
 	public void onLevelExtractionEnd(Runnable listener) {
-		NeoForge.EVENT_BUS.addListener((RenderFrameEvent.Pre event) -> listener.run());
+		MinecraftForge.EVENT_BUS.addListener((TickEvent.RenderTickEvent event) -> {
+			if (event.phase == TickEvent.Phase.START) {
+				listener.run();
+			}
+		});
 	}
 }

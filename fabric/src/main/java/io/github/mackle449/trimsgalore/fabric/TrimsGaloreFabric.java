@@ -16,6 +16,6 @@ public class TrimsGaloreFabric implements ModInitializer {
 		// Item NBT is read with the running server's registries, on its thread only.
 		ServerLifecycleEvents.SERVER_STARTING.register(server ->
 			RegistryView.server(() -> server.isSameThread() ? server.registryAccess() : null));
-		ServerLifecycleEvents.SERVER_STOPPED.register(server -> RegistryView.clear());
+		ServerLifecycleEvents.SERVER_STOPPED.register(server -> RegistryView.serverStopped());
 	}
 }

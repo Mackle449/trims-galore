@@ -27,7 +27,7 @@ public final class ForgeNetworkHooks implements NetworkHooks {
 	private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(TrimsGalore.id("main"), () -> VERSION,
 		VERSION::equals, VERSION::equals);
 	/** Client receivers by payload type; no client classes here, so a dedicated server can load this. */
-	static final Map<Payload.Type<?>, Consumer<?>> CLIENT_HANDLERS = new ConcurrentHashMap<>();
+	static final Map<Payload.Type<?>, Consumer<FriendlyByteBuf>> CLIENT_HANDLERS = new ConcurrentHashMap<>();
 	private int nextId;
 
 	public ForgeNetworkHooks() {
@@ -40,15 +40,12 @@ public final class ForgeNetworkHooks implements NetworkHooks {
 
 	/** The receiver is looked up as each one arrives: the client side puts them in {@link #CLIENT_HANDLERS} (C2). */
 	@Override
-	@SuppressWarnings("unchecked")
 	public <T extends Payload> void registerClientbound(Payload.Type<T> type) {
 		message(type, NetworkDirection.PLAY_TO_CLIENT, (data, context) -> {
-			try {
-				Consumer<T> handler = (Consumer<T>) CLIENT_HANDLERS.get(type);
-				if (handler != null) {
-					handler.accept(type.read().apply(data));
-				}
-			} finally {
+			Consumer<FriendlyByteBuf> handler = CLIENT_HANDLERS.get(type);
+			if (handler != null) {
+				handler.accept(data); // releases it
+			} else {
 				data.release();
 			}
 		});
@@ -57,6 +54,10 @@ public final class ForgeNetworkHooks implements NetworkHooks {
 	@Override
 	public void send(ServerPlayer player, Payload payload) {
 		CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), payload);
+	}
+
+	static void sendToServer(Payload payload) {
+		CHANNEL.sendToServer(payload);
 	}
 
 	/**

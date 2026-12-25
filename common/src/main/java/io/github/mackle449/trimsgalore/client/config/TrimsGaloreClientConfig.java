@@ -11,6 +11,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import net.minecraft.util.Mth;
 
 /**
  * Client-only options, {@code config/trimsgalore-client.json} (same small style as the common {@code trimsgalore.json}):
@@ -32,7 +33,7 @@ public final class TrimsGaloreClientConfig {
 		public static final Options DEFAULTS = new Options(true, true, true, true, DEFAULT_GLOW_STRENGTH, true, true);
 
 		public Options {
-			shaderGlowStrength = Float.isNaN(shaderGlowStrength) ? DEFAULT_GLOW_STRENGTH : Math.clamp(shaderGlowStrength, 0f, 1f);
+			shaderGlowStrength = Float.isNaN(shaderGlowStrength) ? DEFAULT_GLOW_STRENGTH : Mth.clamp(shaderGlowStrength, 0f, 1f);
 		}
 
 		/** These options with all four effects on or off. */

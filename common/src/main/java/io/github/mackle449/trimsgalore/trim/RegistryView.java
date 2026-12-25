@@ -30,9 +30,17 @@ public final class RegistryView {
 		return registries != null ? registries : client.get();
 	}
 
-	/** A server stopped or the client left its world: drops the server's view and every cached value. */
-	public static void clear() {
+	/** C1c's server stop events: drops the server's view and every cached value. */
+	public static void serverStopped() {
 		server = NONE;
+		StackData.Cache.clear();
+	}
+
+	/**
+	 * The client left its world: drops every cached value only. In singleplayer the integrated server is still saving
+	 * then, so it keeps its view.
+	 */
+	public static void clientLeft() {
 		StackData.Cache.clear();
 	}
 }

@@ -19,7 +19,7 @@ import net.minecraft.world.entity.player.Player;
 public final class FabricClientEventHooks implements ClientEventHooks {
 	private static final List<Runnable> FRAME_STARTS = new ArrayList<>();
 
-	/** The start of a frame, from {@code GameRendererMixin}. */
+	/** The start of a frame, from {@code GameRendererMixin} (C6b; nothing calls it until then). */
 	public static void frameStart() {
 		FRAME_STARTS.forEach(Runnable::run);
 	}

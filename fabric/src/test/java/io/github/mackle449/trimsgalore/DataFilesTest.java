@@ -107,7 +107,7 @@ class DataFilesTest {
 
 	@AfterAll
 	static void reset() {
-		RegistryView.clear();
+		RegistryView.serverStopped();
 		RegistryView.client(() -> null);
 	}
 

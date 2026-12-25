@@ -16,6 +16,9 @@
 	"entrypoints": {
 		"main": [
 			"io.github.mackle449.trimsgalore.fabric.TrimsGaloreFabric"
+		],
+		"client": [
+			"io.github.mackle449.trimsgalore.fabric.TrimsGaloreFabricClient"
 		]
 	},
 	"accessWidener": "trimsgalore.accesswidener",

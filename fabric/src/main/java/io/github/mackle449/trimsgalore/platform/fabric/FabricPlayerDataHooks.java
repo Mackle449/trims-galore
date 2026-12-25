@@ -6,6 +6,7 @@ import io.github.mackle449.trimsgalore.platform.PlayerDataHooks;
 import io.github.mackle449.trimsgalore.platform.PlayerDataPayload;
 import io.github.mackle449.trimsgalore.platform.SaveCarryOver;
 import io.github.mackle449.trimsgalore.platform.Services;
+import io.github.mackle449.trimsgalore.platform.SyncedPlayerData;
 import java.util.ArrayList;
 import java.util.List;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
@@ -48,7 +49,8 @@ public final class FabricPlayerDataHooks implements PlayerDataHooks {
 	private record FabricPlayerData<T>(AttachmentType<T> type, Codec<T> codec, T empty) implements PlayerData<T> {
 		@Override
 		public T get(Player player) {
-			return player.getAttachedOrElse(type, empty);
+			return SyncedPlayerData.isFor(player) ? SyncedPlayerData.get(type.identifier(), codec, empty)
+				: player.getAttachedOrElse(type, empty);
 		}
 
 		@Override

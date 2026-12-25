@@ -7,12 +7,14 @@ import io.github.mackle449.trimsgalore.trim.RegistryView;
 import io.github.mackle449.trimsgalore.trim.TrimTooltips;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.server.MinecraftServer;
+import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.entity.player.ItemTooltipEvent;
 import net.minecraftforge.event.server.ServerAboutToStartEvent;
 import net.minecraftforge.event.server.ServerStoppedEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.fml.DistExecutor;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
@@ -40,7 +42,9 @@ public class TrimsGaloreForge {
 				MinecraftServer server = event.getServer();
 				RegistryView.server(() -> server.isSameThread() ? server.registryAccess() : null);
 			});
-			MinecraftForge.EVENT_BUS.addListener((ServerStoppedEvent event) -> RegistryView.clear());
+			MinecraftForge.EVENT_BUS.addListener((ServerStoppedEvent event) -> RegistryView.serverStopped());
+			// The double lambda keeps a dedicated server from loading the client class.
+			DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> TrimsGaloreForgeClient::init);
 		} finally {
 			ForgeBus.MOD = null;
 		}

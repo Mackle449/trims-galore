@@ -2,18 +2,12 @@
 // Also missing: client GameTests (no module on 1.20.1), the compat mod lists and check world (C7), -Pshaders (C5/C6b).
 def mod = '**/trimsgalore/'
 def client = mod + 'client/'
-def platform = mod + 'platform/'
 ext.notPorted = [
-	// C2: client entry points and worn trims (removing this leaves the later client lines below)
-	client + '**',
-	platform + 'Client*.java',
-	mod + 'fabric/TrimsGaloreFabricClient.java',
-	mod + 'forge/TrimsGaloreForgeClient.java',
-	mod + 'fabric/mixin/**', // HumanoidArmorLayerMixin, GameRendererMixin
-	mod + 'forge/mixin/**', // HumanoidArmorLayerMixin
-	platform + 'fabric/Fabric*Client*Hooks.java', // also below platform/, which 'Client*.java' does not reach
-	platform + 'forge/Forge*Client*Hooks.java',
-	platform + 'fabric/FabricTooltips.java',
+	// C2, later commits of this slice: textures and worn trims, scene capture
+	client + 'render/**',
+	client + 'DevSceneCapture.java',
+	mod + 'fabric/mixin/**',
+	mod + 'forge/mixin/**',
 	// C3: item icons, dust, mortar
 	client + 'mortar/**',
 	client + 'model/**',
@@ -47,14 +41,14 @@ ext.notPorted = [
 	client + 'render/voided/**',
 	// C6b: under shader packs
 	client + 'render/IrisCompat.java',
+	mod + 'fabric/mixin/client/GameRendererMixin.java', // only Voided's offscreen stars use its hook
 	// C7: compat
 	mod + '**/compat/**',
 	mod + 'gametest/PlaytestPacksGameTests.java', // the playtest packs are 1.21.1 data
 ]
 // The JUnit of the code above (same slices).
 ext.notPortedTests = [
-	platform + 'ClientServicesTest.java', // C2
-	client + '**', // C2
+	client + 'render/**', // C2
 	client + 'mortar/**', // C3
 	client + 'render/ItemTrim*Test.java', // C3
 	client + 'config/**', // C4a
