@@ -243,10 +243,9 @@ S, M, L compare slices with each other. Unported files are excluded in Gradle an
 
 | Slice | Excluded |
 |---|---|
-| C3 | `client/mortar/`, `client/model/`, `client/render/ItemTrim*` |
 | C4a | `client/tuner/`, `client/config/ConfigScreen`, shared client widgets, `ShareCodeTest` |
 | C4b | `client/station/`, `client/journal/`, `client/grindstone/` |
-| C5 | `client/mixin/`, Echoing's client classes (`EchoingTrims`, blooms' textures, sounds), `ShaderGlow` |
+| C5 | `client/mixin/LivingEntityDamageEventMixin`, Echoing's client classes (`EchoingTrims`, blooms' textures, sounds), `ShaderGlow` |
 | C6a | `client/render/voided/`, but not its color math (`VoidedColors`, `VoidedPackColor`, `VoidedProjection`, `VoidedShaderPatch`), which the style tests read |
 | C6b | `fabric/mixin/client/GameRendererMixin` (only Voided's offscreen stars use its hook) |
 | C7 | `compat/`, `PlaytestPacksGameTests` (its packs are 1.21.1 data); also the `playtest/checks` row and the dev `-P` mod flags, dropped from the build files |
@@ -256,10 +255,22 @@ blocks, poses and style clock): on every wearer at most 0.11% of the trim's pixe
 any two (the zombie, whose bare armor differs by as much). Outside the wearers Forge alone differs, in 0.1-0.5% of the
 frame: one-pixel seams between ground blocks. A new living entity faces 0-6 degrees off at random: shot scenes set it.
 
-Until their slice: the common client mixin config's list is empty (C5); no menu has a screen, so vanilla logs "Failed to
+Until their slice: the common client mixin config lists only `ItemRendererMixin` (the damage mixin is C5); no menu has a screen, so vanilla logs "Failed to
 create screen for menu type" and opens nothing (C4a, C4b); the journal item's client action does nothing (C4b); and
 `client/render/LaterLooks` stands in for the calls worn trims make into Voided (C6a), Echoing, the overlays and the
 shader-pack glow (C5), which draw as the plain trim.
+
+**C3** (icons, dust, mortar). Same mixin and classes as 1.21.1. Differences: item data is read once per stack and tick
+(`ItemTrimLayers.read`, as `WornTrims.read`); the enchanted pass draws into `glintDirect` (what 1.20.1 draws the base
+with); Forge's loops around `renderModelLists` end before the `popPose` hook, so the layer is drawn once. `LaterLooks`
+keeps item icons plain where C5 (twinkling, Echoing) and C6a (Voided) will draw. Same limit as 1.21.1: Fabric Renderer
+API models and armor that is not an `ArmorItem` get no trim layer.
+
+**C3's shots** (`dev_scene items`, sheets in `docs/images/port-c3/`; same three builds, style clock pinned), pixels over 8
+of 255 against 1.21.1, Fabric / Forge: icons 1.6 / 1.7% (only the unported styles and the enchanted icons, whose glint is
+placed by the sprite's atlas position, so it also differs between the two 1.20.1 loaders; every other icon slot is
+identical); frames 0.4 / 0.9%; mortar 0.1 / 0.5%; dropped 0.8 / 0.9%; first person 7.9 / 8.1% (HUD vignette still
+fading in, the unported twinkle in the offhand) and 2.2 / 2.4% (the twinkle); grinding 1.6 / 1.6% (random particles).
 
 - **In parallel:** after C2: S1, C3, C4a, C5 (worn part). After C3: C6a. After C4a: C4b, C7.
 - **Longest chain:** C1a, C1b, C1c, C2, C3, C6a, C6b, C8. No spike is needed before C1a.
