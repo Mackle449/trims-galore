@@ -116,6 +116,7 @@ public final class DevSceneCommand {
 			case "styles" -> 4;
 			case "extras" -> 5;
 			case "drawn" -> 2;
+			case "lit" -> 10;
 			default -> 6;
 		};
 	}
@@ -405,7 +406,7 @@ public final class DevSceneCommand {
 
 	/**
 	 * Twinkling, Echoing, two glowing plain trims, then Magmatic and Gateway: with the first four, every look that takes
-	 * the shader-pack glow pass.
+	 * the shader-pack glow pass. Then Voided: as the style is, and with another background, star blend and star scale.
 	 */
 	private static List<TrimsGaloreTrim> lit(ServerLevel level, Holder<TrimPattern> pattern) {
 		List<TrimsGaloreTrim> trims = new ArrayList<>();
@@ -417,23 +418,38 @@ public final class DevSceneCommand {
 		}
 		trims.add(styled(level, pattern, new Look("magmatic", TrimMaterials.REDSTONE)));
 		trims.add(styled(level, pattern, new Look("gateway", TrimMaterials.DIAMOND)));
+		trims.add(styled(level, pattern, new Look("voided", TrimMaterials.DIAMOND)));
+		trims.add(voided(level, pattern, "background", new StyleParams.Value.Text("end_sky")));
+		trims.add(voided(level, pattern, "star_blend", new StyleParams.Value.Text("mix")));
+		trims.add(voided(level, pattern, "star_scale", new StyleParams.Value.Num(3)));
 		return trims;
+	}
+
+	private static TrimsGaloreTrim voided(ServerLevel level, Holder<TrimPattern> pattern, String param, StyleParams.Value value) {
+		return new TrimsGaloreTrim(new PatternSource.Vanilla(pattern), new PaletteSource.Blend(DustComposition.of(TrimMaterials.DIAMOND)),
+			Optional.of(style(level, "voided")), false, Optional.of(new StyleParams(new TreeMap<>(Map.of(param, value)))));
 	}
 
 	private static TrimsGaloreTrim styled(ServerLevel level, Holder<TrimPattern> pattern, Look look) {
 		return new TrimsGaloreTrim(pattern, new PaletteSource.Blend(DustComposition.of(look.material())), Optional.of(style(level, look)));
 	}
 
-	/** The {@code lit} page's first three looks on armor, then their dusts: on the hotbar and in frames. */
+	/**
+	 * The {@code lit} page's first four looks on armor, three dusts, then Voided armor and dust: on the hotbar and in frames.
+	 * The Voided variants go in the inventory; the Voided pieces are also worn (the inventory preview), dropped, and the
+	 * dust held in the off hand.
+	 */
 	private static int litItems(CommandSourceStack source) {
 		ServerLevel level = source.getLevel();
 		ServerPlayer player = source.getPlayer();
 		BlockPos origin = BlockPos.containing(source.getPosition());
 		AABB area = new AABB(origin.offset(MIN_X, -1, 0), origin.offset(MAX_X + 1, HEIGHT + 1, MAX_Z + 1));
-		level.getEntitiesOfClass(Entity.class, area, e -> e instanceof ArmorStand || e instanceof ItemFrame).forEach(Entity::discard);
+		level.getEntitiesOfClass(Entity.class, area,
+			e -> e instanceof ArmorStand || e instanceof ItemFrame || e instanceof ItemEntity).forEach(Entity::discard);
 		Holder<TrimPattern> silence = level.registryAccess().lookupOrThrow(Registries.TRIM_PATTERN).getOrThrow(TrimPatterns.SILENCE);
 		List<ItemStack> items = new ArrayList<>();
-		lit(level, silence).subList(0, 4).forEach(trim -> items.add(trimmed(Items.DIAMOND_CHESTPLATE, trim)));
+		List<TrimsGaloreTrim> lit = lit(level, silence);
+		lit.subList(0, 4).forEach(trim -> items.add(trimmed(Items.DIAMOND_CHESTPLATE, trim)));
 		for (String id : List.of("twinkling", "echoing", "")) {
 			ItemStack dust = new ItemStack(TrimsGaloreItems.TRIMMING_DUST.get());
 			TrimsGaloreComponents.DUST.set(dust, DustComposition.of(TrimMaterials.GOLD));
@@ -441,12 +457,33 @@ public final class DevSceneCommand {
 				: new TrimStyleComponent(Optional.of(style(level, id)), false));
 			items.add(dust);
 		}
+		ItemStack voidedArmor = trimmed(Items.DIAMOND_CHESTPLATE, lit.get(6));
+		ItemStack voidedDust = new ItemStack(TrimsGaloreItems.TRIMMING_DUST.get());
+		TrimsGaloreComponents.DUST.set(voidedDust, DustComposition.of(TrimMaterials.DIAMOND));
+		TrimsGaloreComponents.STYLE.set(voidedDust, new TrimStyleComponent(Optional.of(style(level, "voided")), false));
+		items.add(voidedArmor);
+		items.add(voidedDust);
 		player.getInventory().clearContent();
 		for (int i = 0; i < items.size(); i++) {
 			player.getInventory().setItem(i, items.get(i).copy());
 			ItemFrame frame = new ItemFrame(level, origin.offset(FRAMES_X + i, 0, FRAMES_Z), Direction.UP);
 			frame.setItem(items.get(i).copy(), false);
 			level.addFreshEntity(frame);
+		}
+		for (int i = 7; i < lit.size(); i++) {
+			player.getInventory().setItem(2 + i, trimmed(Items.DIAMOND_CHESTPLATE, lit.get(i)));
+		}
+		player.setItemSlot(EquipmentSlot.OFFHAND, voidedDust.copy());
+		player.setItemSlot(EquipmentSlot.CHEST, voidedArmor.copy());
+		player.setItemSlot(EquipmentSlot.HEAD, trimmed(Items.DIAMOND_HELMET, lit.get(6)));
+		List<ItemStack> dropped = List.of(voidedArmor, voidedDust);
+		for (int i = 0; i < dropped.size(); i++) {
+			ItemEntity item = new ItemEntity(level, origin.getX() + DROPPED_X + i + 0.5, origin.getY() + 0.2,
+				origin.getZ() + STANDS_Z + 0.5, dropped.get(i).copy(), 0, 0, 0);
+			item.setNoGravity(true);
+			item.setNeverPickUp();
+			item.setUnlimitedLifetime();
+			level.addFreshEntity(item);
 		}
 		source.sendSuccess(() -> Component.literal("Built the lit items scene"), false);
 		return 1;

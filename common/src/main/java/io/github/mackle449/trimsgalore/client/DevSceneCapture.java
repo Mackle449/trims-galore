@@ -23,6 +23,7 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.Locale;
 import java.util.function.Consumer;
 import net.minecraft.client.CloudStatus;
@@ -45,6 +46,7 @@ import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.armortrim.TrimMaterials;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
@@ -71,9 +73,12 @@ import org.lwjgl.glfw.GLFW;
  * {@code small_*} in the smallest window). The same on every loader and version, so their shots compare pixel by pixel.
  * Last, the station ({@code station*.png}), the journal ({@code journal_*.png}, one {@code journal_pNN} per
  * spread) and {@code grindstone*.png}.
+ * Voided's shots come with {@code lit}: {@code lit_sprint}, {@code lit_hand_voided}, {@code lit_dropped},
+ * {@code lit_tuner} and {@code lit_station}.
  *
  * <p>When {@code trimsgalore.shaderpack} also names a zip (dev {@code -Pshaders}), the run installs it, turns it on
- * through Iris's API (by reflection; Oculus on Forge) and shoots only the {@code lit} scene, under the pack.
+ * through Iris's API (by reflection; Oculus on Forge) and shoots only the {@code lit} scene, under the pack, then
+ * {@code pack_*.png} across a pack toggle, a resource reload and a window resize.
  */
 public final class DevSceneCapture {
 	private static final String WORLD = "a3b-scene";
@@ -95,6 +100,8 @@ public final class DevSceneCapture {
 	private BlockPos origin;
 	private int step;
 	private int wait;
+	/** Held sprinting: the player's own tick ends a sprint nobody is pressing forward in. */
+	private boolean sprinting;
 	/** Where the mouse is held, in GUI pixels. */
 	private double[] cursor = OFF_SCREEN;
 
@@ -107,6 +114,7 @@ public final class DevSceneCapture {
 			shots("lit", "lit", CLOCK, false);
 			shots("lit", "lit", CLOCK, true);
 			litShots();
+			packChangeShots();
 			return;
 		}
 		// Spawn chunks render first.
@@ -128,8 +136,18 @@ public final class DevSceneCapture {
 		screenShots();
 	}
 
-	/** The {@code lit} page and its items at midnight. */
+	/** The {@code lit} page while sprinting, then it and its items at midnight, then the tuner and station with Voided. */
 	private void litShots() {
+		// A frame FOV wider than the setting's (sprinting, and flying as a spectator): Voided's stars must not stripe.
+		steps.add(new Step(5, mc -> {
+			mc.options.fovEffectScale().set(1.0);
+			sprinting = true;
+		}));
+		shots("lit", "lit_sprint", CLOCK, false);
+		steps.add(new Step(5, mc -> {
+			sprinting = false;
+			mc.options.fovEffectScale().set(0.0);
+		}));
 		steps.add(new Step(5, mc -> {
 			StyleRenderer.overrideClock(CLOCK);
 			mc.options.glintSpeed().set(0.0);
@@ -172,9 +190,94 @@ public final class DevSceneCapture {
 		}));
 		steps.add(new Step(SETTLE, mc -> {
 			shot(mc, "lit_hand.png");
+			mc.player.getInventory().selected = 7;
+		}));
+		steps.add(new Step(SETTLE, mc -> {
+			shot(mc, "lit_hand_voided.png");
 			mc.options.hideGui = true;
+			mc.player.connection.sendCommand("gamemode spectator");
+			pose(mc, DevSceneCommand.DROPPED_X + 1, 0.3, DevSceneCommand.STANDS_Z + 2.5, 30);
+		}));
+		steps.add(new Step(SETTLE, mc -> {
+			shot(mc, "lit_dropped.png");
 			mc.player.connection.sendCommand("time set 6000");
 		}));
+		previewShots();
+	}
+
+	/** The tuner's 3D view with Voided selected, and the station's with a Voided dust as its preview material. */
+	private void previewShots() {
+		steps.add(new Step(5, mc -> {
+			GuiMemory.clear();
+			command(mc, "gamemode creative");
+			pose(mc, 0.5, 0.5);
+			command(mc, "trimsgalore dev_scene");
+			command(mc, "clear @s");
+			command(mc, "item replace entity @s hotbar.0 with trimsgalore:blank_trim_template");
+			command(mc, "item replace entity @s hotbar.1 with trimsgalore:trimming_dust{\"trimsgalore:dust\":"
+				+ "[{material:\"minecraft:diamond\",weight:840}],\"trimsgalore:style\":\"trimsgalore:voided\"}");
+			command(mc, "gamemode survival");
+			pose(mc, DevSceneCommand.TUNER.getX() + 0.5, 0, DevSceneCommand.TUNER.getZ() + 2.5, 30);
+		}));
+		steps.add(new Step(20, mc -> use(mc, DevSceneCommand.TUNER)));
+		steps.add(new Step(10, mc -> tuner(mc).testSelectStyle("voided")));
+		steps.add(new Step(10, DevSceneCapture::toggle3d));
+		steps.add(new Step(SETTLE, mc -> {
+			shot(mc, "lit_tuner.png");
+			mc.player.closeContainer();
+			pose(mc, DevSceneCommand.STATION.getX() + 0.5, 0, DevSceneCommand.STATION.getZ() + 2.5, 30);
+		}));
+		steps.add(new Step(20, mc -> use(mc, DevSceneCommand.STATION)));
+		steps.add(new Step(10, mc -> quickMove(mc, TrimsGaloreItems.BLANK_TRIM_TEMPLATE.get())));
+		steps.add(new Step(10, DevSceneCapture::loadButton));
+		steps.add(new Step(10, mc -> click(mc, stationLeft(mc) + 40, stationTop(mc) + 76, LEFT))); // the first pattern
+		steps.add(new Step(10, DevSceneCapture::stationToggle));
+		steps.add(new Step(10, mc -> mc.player.closeContainer()));
+		steps.add(new Step(10, mc -> {
+			// The station reopens as remembered: the same view, now previewing the Voided dust.
+			GuiMemory.Station last = GuiMemory.station().orElseThrow();
+			GuiMemory.rememberStation(new GuiMemory.Station(last.editor(), last.name(), true, false,
+				Optional.of(new GuiMemory.Preview(TrimMaterials.DIAMOND.location(), mc.player.getInventory().getItem(1),
+					"Voided", 0, last.preview().orElseThrow().armor()))));
+			use(mc, DevSceneCommand.STATION);
+		}));
+		steps.add(new Step(10, mc -> quickMove(mc, TrimsGaloreItems.BLANK_TRIM_TEMPLATE.get())));
+		steps.add(new Step(SETTLE, mc -> {
+			shot(mc, "lit_station.png");
+			mc.player.closeContainer();
+			GuiMemory.clear();
+		}));
+	}
+
+	/**
+	 * Under a pack: the {@code lit} page after the pack is turned off and on again, after a resource reload (F3+T) and after
+	 * a window resize, each through {@code VoidedStarTargets}' own release and rebuild.
+	 */
+	private void packChangeShots() {
+		shots("lit", "pack_start", CLOCK, false);
+		steps.add(new Step(5, mc -> setShaders(mc, false)));
+		steps.add(new Step(SETTLE, mc -> shot(mc, "pack_off.png")));
+		steps.add(new Step(5, mc -> setShaders(mc, true)));
+		steps.add(new Step(200, this::checkPack));
+		steps.add(new Step(SETTLE, mc -> shot(mc, "pack_on.png")));
+		steps.add(new Step(5, Minecraft::reloadResourcePacks));
+		steps.add(new Step(200, mc -> check(mc, mc.getOverlay() == null, "the reload is still running")));
+		steps.add(new Step(SETTLE, mc -> shot(mc, "pack_reload.png")));
+		window(960, 540);
+		steps.add(new Step(SETTLE, mc -> shot(mc, "pack_resized.png")));
+		window(1280, 720);
+	}
+
+	/** Iris's shaders on or off, by its API. */
+	private void setShaders(Minecraft mc, boolean on) {
+		try {
+			Class<?> api = Class.forName("net.irisshaders.iris.api.v0.IrisApi");
+			Object apiConfig = api.getMethod("getConfig").invoke(api.getMethod("getInstance").invoke(null));
+			Class.forName("net.irisshaders.iris.api.v0.IrisApiConfig")
+				.getMethod("setShadersEnabledAndApply", boolean.class).invoke(apiConfig, on);
+		} catch (ReflectiveOperationException | RuntimeException e) {
+			fail(mc, "Could not turn shaders " + (on ? "on: " : "off: ") + e);
+		}
 	}
 
 	/** Copies the pack into {@code shaderpacks/} and enables it through Iris. */
@@ -185,10 +288,7 @@ public final class DevSceneCapture {
 			Files.copy(source, target, StandardCopyOption.REPLACE_EXISTING);
 			Object config = Class.forName("net.irisshaders.iris.Iris").getMethod("getIrisConfig").invoke(null);
 			config.getClass().getMethod("setShaderPackName", String.class).invoke(config, target.getFileName().toString());
-			Class<?> api = Class.forName("net.irisshaders.iris.api.v0.IrisApi");
-			Object apiConfig = api.getMethod("getConfig").invoke(api.getMethod("getInstance").invoke(null));
-			Class.forName("net.irisshaders.iris.api.v0.IrisApiConfig")
-				.getMethod("setShadersEnabledAndApply", boolean.class).invoke(apiConfig, true);
+			setShaders(mc, true);
 		} catch (IOException | ReflectiveOperationException | RuntimeException e) {
 			fail(mc, "Could not install the shader pack " + source + ": " + e);
 		}
@@ -820,6 +920,9 @@ public final class DevSceneCapture {
 			} else if (entity instanceof ItemEntity item) {
 				hold(item);
 			}
+		}
+		if (sprinting) {
+			mc.player.setSprinting(true);
 		}
 		if (step == steps.size()) {
 			TrimsGalore.LOGGER.info("Scene shots saved to {}", dir.toAbsolutePath());
