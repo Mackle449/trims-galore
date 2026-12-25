@@ -487,7 +487,7 @@ def hubChecks = [
 /** Other mods' sets, two rows: label to ids (head, chest, legs, feet). Only in NBT, read when the command runs: the pack loads without the mods. */
 def fullSet = { String base -> ['helmet', 'chestplate', 'leggings', 'boots'].collect { "${base}_${it}".toString() } }
 def MODDED = [
-	['bone', 'divine', 'emerald', 'heavy', 'prismarine', 'robe', 'slime', 'steampunk', 'warrior', 'wither', 'wooden']
+	['bone', 'divine', 'heavy', 'prismarine', 'robe', 'slime', 'steampunk', 'warrior', 'wither', 'wooden']
 		.collectEntries { [(it.capitalize()): fullSet("immersive_armors:${it}")] },
 	['zanite', 'gravitite', 'neptune', 'phoenix', 'obsidian', 'valkyrie'].collectEntries { [(it.capitalize()): fullSet("aether:${it}")] } +
 		['ignitium', 'cursium'].collectEntries { [(it.capitalize()): fullSet("cataclysm:${it}")] } +
