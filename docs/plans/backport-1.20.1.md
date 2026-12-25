@@ -143,7 +143,7 @@ change signature. Exact: yes.
 **Glow.** Full light plus, under a pack, the extra `eyes` pass (1.20.1's eyes shader has fog). Without a pack: exact.
 
 **Voided, no pack.** `rendertype_end_portal.vsh/.fsh` are **byte-identical** to 1.21.1's, so `VoidedShaderPatch` and the
-pipeline carry over (`pushMatrix` → `pushPose`). Exact: expected yes.
+pipeline carry over (`pushMatrix` → `pushPose`). Exact: yes (C6).
 
 **Voided and glow under packs.** Oculus 1.8.0 + Embeddium 0.3.31 (Forge), Iris 1.7.6 + Sodium 0.5.13 (Fabric). Jars read:
 
@@ -171,6 +171,9 @@ small: the clear pass loses the depth test and the material pass stays on top. C
 in between was tried), so give the hand its own offsets. 1.21.1 has the same numbers; its hand was not tried here.
 The item id is already `CapturedRenderingState` (C5). The rest maps as on 1.21.1: vanilla shaders for the three passes,
 offscreen stars with our own shader.
+
+**C6 (done):** as said. Held under Complementary on 1.20.1, 8/10 shows no shift or gap on either loader. 1.21.1's
+small offsets draw a held Voided right on NeoForge (`docs/images/port-c6/held_1.21.1.jpg`).
 
 **Previews.** `renderEntityInInventory(g, x, y, scale, pose, camera, entity)` has no offset vector (translate first);
 `ScaledGuiItems` and `GuiGraphics.renderItem` carry over. Exact: yes.
@@ -257,16 +260,12 @@ S, M, L compare slices with each other. Unported files are excluded in Gradle an
 
 | Slice | Excluded |
 |---|---|
-| C6a | `client/render/voided/`, but not its color math (`VoidedColors`, `VoidedPackColor`, `VoidedProjection`, `VoidedShaderPatch`), which the style tests read |
-| C6b | `fabric/mixin/client/GameRendererMixin` (only Voided's offscreen stars use its hook) |
 | C7 | `compat/`, `PlaytestPacksGameTests` (its packs are 1.21.1 data); also the `playtest/checks` row and the dev `-P` mod flags, dropped from the build files |
 
 **C2's worn shots** (`dev_scene worn`, sheets in `docs/images/port-c2/`; 1.21.1, 1.20.1 Fabric and 1.20.1 Forge, same
 blocks, poses and style clock): on every wearer at most 0.11% of the trim's pixels differ by more than 8 of 255 between
 any two (the zombie, whose bare armor differs by as much). Outside the wearers Forge alone differs, in 0.1-0.5% of the
 frame: one-pixel seams between ground blocks. A new living entity faces 0-6 degrees off at random: shot scenes set it.
-
-Until their slice: `client/render/LaterLooks` stands in for the calls into Voided (C6a), which draws as the plain trim.
 
 **C3** (icons, dust, mortar). Same mixin and classes as 1.21.1. Differences: item data is read once per stack and tick
 (`ItemTrimLayers.read`, as `WornTrims.read`); the enchanted pass draws into `glintDirect` (what 1.20.1 draws the base
@@ -318,6 +317,27 @@ whole frames at most 0.14% (worn), 0.19% (frames, first person), and every icon 
 whole differs in the player preview and, on Forge, chat lines). Under Complementary (1.21.1 NeoForge as reference;
 sheet `pack.jpg`) each trim's mean colour is within 4 of 255 by day and by night on both loaders (worst: the animated
 twinkle).
+
+**C6** (Voided, without and under packs). Same classes as 1.21.1; `LaterLooks` is gone. Differences: vertices and the
+star pass use 1.20.1's `BufferBuilder`; model view and pose give view space together (the camera's rotation is in the
+pose); enchanted items draw their base with `glintDirect`; Fabric's frame start is a `GameRenderer.render` mixin; and
+first-person item draws have their own layering (above).
+
+**C6's shots** (`dev_scene worn lit` with four Voided stands, `lit_items`, tuner, station; sheets in
+`docs/images/port-c6/`; 1.21.1 NeoForge as reference). Voided's stars follow vanilla's game time, not the style clock:
+the client's game time was pinned every frame, and the scenes ported to 1.21.1, both in temporary patches.
+
+- Without a pack, pixels over 8 of 255, Fabric / Forge: other styles' wearers at most 0.06 / 0.06%; Voided wearers
+  0.5-0.7 / 0.4-0.8% by day, 0.3-0.4 / 0.7-1.2% by night (the other Forge run: 0.1-0.3%); sprinting 0.04 / 0.05%;
+  icon slots 0.06 / 0.06%; frames 0.1 / 0.3%; hands at most 0.1 / 0.7%; tuner and station at most 0.06%. Over 1%: the
+  inventory's player preview (15.5%, 1.20.1's screen draws the player a few pixels lower) and dropped items (up to
+  6.6%, one-pixel edges as they bob).
+- Under Complementary, difference of each wearer's mean colour, Fabric / Forge: at most 3.0 / 0.9 by day, 4.4 / 1.3 by
+  night (Fabric's worst is the animated twinkle). Pack off and on, F3+T and a window resize all draw Voided again.
+- Pack off with Iris / Oculus loaded, against 1.21.1 without them: other wearers at most 0.11%; Voided 0.3-0.4% on
+  Forge but 9-22% on Fabric, same star spots with thin edges off (likely a moment's star drift; not proven).
+- Frame time, 1.20.1 Fabric, 8 Voided wearers over 8 plain ones, two 10 s rounds: +0.4 / +0.7 ms without a pack (1.21.1
+  Fabric +0.4), +0.2 / +1.8 ms under it (1.21.1 NeoForge +2.9 to +6.1).
 
 - **In parallel:** after C2: S1, C3, C4a, C5 (worn part). After C3: C6a. After C4a: C4b, C7.
 - **Longest chain:** C1a, C1b, C1c, C2, C3, C6a, C6b, C8. No spike is needed before C1a.
