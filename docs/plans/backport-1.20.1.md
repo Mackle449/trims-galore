@@ -156,7 +156,21 @@ pipeline carry over (`pushMatrix` → `pushPose`). Exact: expected yes.
 | mod id `iris` | Oculus is `oculus`; its `provides=["iris"]` means nothing to Forge 1.20.1: **check both ids** |
 
 Iris tags the whole armor piece with the item's id; we override it with -1 around our trim, as now.
-Whether the look matches (override rules, three-pass order, offscreen stars) is **UNCHECKED**: spike S1. Fallback rule applies.
+
+**S1: Voided's route under packs works with Oculus and with Iris 1.7.6.** Probe: Voided's three passes over solid
+textures plus a `ShaderInstance` of our own, Complementary Reimagined r5.10; patch in `.git/lean/kept/port-s1/`.
+
+| Question | Both mods |
+|---|---|
+| Do marks and groups keep our pass order? | Yes: worn, item frames and first person (`BlendingStateHolder.setTransparencyType`; `Groupable.maybeStartGroup/startGroup/endGroup`, which the hand's `FullyBufferedMultiBufferSource$UnflushableWrapper` also implements). The shadow pass orders them differently |
+| Does a custom render type draw through the pack's programs? | Yes: `TrimOverlays.layered` types over `getPositionTexShader`, `getRendertypeArmorEntityGlintShader` and `RenderType.eyes` get `ExtendedShader` `textured`, `glint`, `entities_eyes` (`shadow_tex`, `shadow_entities_cutout` in the shadow pass) |
+| Does our own `ShaderInstance` draw with a pack on? | Offscreen (also mid-world) and in GUIs: yes. In the world: no, `MixinShaderInstance.iris$lockDepthColorState` masks colour and depth for a shader that is neither `ExtendedShader` nor `FallbackShader` while `IrisRenderingPipeline.shouldOverrideShaders` |
+
+**C6b must do differently:** in the first-person pass, 1.21.1's item offsets (material 1, clear 1.5, colour 2) are too
+small: the clear pass loses the depth test and the material pass stays on top. Clear 8 with colour 10 works (nothing
+in between was tried), so give the hand its own offsets. 1.21.1 has the same numbers; its hand was not tried here.
+The item id is already `CapturedRenderingState` (C5). The rest maps as on 1.21.1: vanilla shaders for the three passes,
+offscreen stars with our own shader.
 
 **Previews.** `renderEntityInInventory(g, x, y, scale, pose, camera, entity)` has no offset vector (translate first);
 `ScaledGuiItems` and `GuiGraphics.renderItem` carry over. Exact: yes.
