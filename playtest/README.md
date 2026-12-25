@@ -24,3 +24,5 @@ Three datapacks for playtesters; they are **not** inside the mod jar. Pack forma
 3. In the world: `/function playtest:workshop`, `/function playtest:unlock`, `/function playtest:shaderlab`.
 
 Tested by `PlaytestPacksGameTests` (loads the packs' functions and the advancement with the game's own parsers).
+
+Quick version, one room with 12 checks: `./gradlew :neoforge:checksWorld -Pquick` (zip in `neoforge/build/quick-world/`). Its back row needs Immersive Armors.
