@@ -1,0 +1,249 @@
+# Backport to 1.20.1 (Forge + Fabric): audit and slices (C0)
+
+Compared with the 1.21.1 line. Full parity on both loaders (user). `mc/1.20.1` branches from `mc/1.21.1`.
+Checked against 1.20.1 sources/jars, a throwaway build, two production servers and a type-check of this branch's code
+against 1.20.1. No client was run: everything about looks or client mixins is **UNCHECKED** until its slice.
+
+Type-check (a lower bound; compat excluded): main **892 errors in 124 of 236 files**, shared GameTests 266 in 26 of 30,
+JUnit 334 in 46 of 99 (527 `@Test`; test counts include cascades from main).
+
+## 1. Toolchain
+
+**Proof:** an empty mod in our three-project shape built both jars (class 61, Java 17), ran on a Forge 1.20.1-47.4.32
+and a Fabric server (a server mixin and an AT/AW entry worked on both), ran a JUnit test with Minecraft bootstrapped
+(Fabric) and one shared `@GameTestGenerator` test on both loaders ("1 GAME TESTS COMPLETE").
+
+| Piece | Exact version / setting |
+|---|---|
+| Gradle / Java | 9.8.2 (wrapper as now); toolchain and `options.release` 17 (foojay 1.0.0 fetched Temurin 17.0.21) |
+| Fabric | Loom 1.19.7, plugin id `net.fabricmc.fabric-loom-remap`; Loader 0.20.1; Fabric API 0.92.13+1.20.1 |
+| `common`, `forge` | ModDevGradle **legacy** plugin `net.neoforged.moddev.legacyforge` 2.0.151; Forge 47.4.32; `common` uses `mcpVersion = '1.20.1'` (vanilla mode) |
+| Why not ForgeGradle | MDG legacy supports Forge 1.17-1.20.1, keeps our `common` wiring and needed no extra plugin |
+| Mappings | official Mojang everywhere (`loom.officialMojangMappings()`); jars are remapped to SRG (Forge) / intermediary (Fabric) |
+| Mixins on Forge | `mixin { add sourceSets.main, '<refmap>'; config '<json>' }`, jar manifest `MixinConfigs`, AP `org.spongepowered:mixin:0.8.7:processor`, `"refmap"` in the JSON, `JAVA_17` |
+| MixinExtras 0.5.5 | Forge: `jarJar mixinextras-forge` + `mixinextras-common` as compileOnly/AP; Fabric: bundled by the loader |
+| Access | AT in `common` with **SRG** member names (`f_39560_ # repairSlots`), AW in `fabric`; `CommonModuleRulesTest` needs a name map to compare them |
+| Traps | MDG `mod*` configurations are not transitive; publish the reobfuscated jar; no `pack.mcmeta` in our resources today (Forge wants one, format 15); `mods.toml` `loaderVersion="[47,)"` |
+
+## 2. Data model (the hard part)
+
+No item components: everything is `ItemStack` NBT.
+
+**Recommendation:** store each component in the stack tag under its 1.21.1 id, encoded by the **same Codec** through
+`NbtOps`. Shared records, codecs and logic stay; only access changes.
+
+```java
+public record StackData<T>(String key, Codec<T> codec) {      // TrimsGaloreComponents.TRIM = new StackData<>("trimsgalore:trim", ...)
+  public T get(ItemStack s) {
+    CompoundTag tag = s.getTag();                             // null on most stacks: the per-frame fast path
+    Tag raw = tag == null ? null : tag.get(key);
+    return raw == null ? null : DecodeCache.get(this, raw, RegistryView.current());  // LRU
+  }
+  public boolean has(ItemStack s) { return get(s) != null; }
+  public void set(ItemStack s, T value) { /* encode with RegistryOps; s.getOrCreateTag().put(key, ...) */ }
+  public void remove(ItemStack s) { s.removeTagKey(key); }    // also drops an emptied tag, so it stacks with plain items
+}
+```
+
+| Component | Tag key `trimsgalore:` + | NBT form | Note |
+|---|---|---|---|
+| TRIM | `trim` | compound | Holder<TrimStyle/TrimPattern> need `RegistryOps` |
+| DUST | `dust` | list of {material, weight} | codec already sorts, so equal mixes give equal NBT |
+| STYLE | `style` | string or compound | |
+| TUNED | `tuned` | compound | |
+| DESIGN | `design` | {name?, cells: base64} | decode inflates and re-compresses: the reason to cache |
+
+| Concern | 1.20.1 behaviour (seen) |
+|---|---|
+| Call sites | `.get/set/has/remove(TrimsGaloreComponents.X.get())` → `X.get(stack)`: main 82 in 33 files, GameTests 203 in 39. Vanilla `DataComponents`: main 17 in 12, tests 31 |
+| Registry access | `TrimResolver.resolve(stack)` has none. `RegistryView.current()`: server thread → server's, else the client level's (set by client init, so `common` server code stays client-free). Cache key includes it |
+| Cache | key = (StackData, sub-tag compared by value, registries); insert `raw.copy()` (tags are mutable); ~1024 entries, synchronized. Cost per hit = hash + equals of a small tag; **UNCHECKED**, C1a times it. Vanilla's `ArmorTrim.getTrim` itself parses every call |
+| Equality, stacking | `isSameItemSameTags` = tag equality (+ Forge caps), type-strict (`1` ≠ `1b`); our codec writes are stable |
+| Sync | the tag is sent with every stack (`shouldOverrideMultiplayerNbt` true) |
+| Codec errors | DFU 6 `optionalFieldOf` **silently drops a bad value** (1.21.1 fails the decode). Port the reject tests; add a strict optional field where one depends on it. A failed decode = no trim, logged once, NBT left alone |
+| Limits | stack NBT read quota 2 MiB, depth 512; custom payload 1 MiB to client, 32,767 bytes to server (designs are ≤ 4096 bytes packed; C1c asserts each serverbound payload's worst case) |
+| Vanilla trim beside ours | vanilla's stays in `Trim` {material, pattern}; ours wins as now; dust smithing removes `Trim`, `SmithingTrimRecipeMixin` removes ours, grindstone both |
+| `CUSTOM_DATA` preview mark | a plain key of our own |
+| Default components (`LORE` on mortar, `ENCHANTMENT_GLINT_OVERRIDE`) | `appendHoverText`, `isFoil` overrides |
+| `ITEM_NAME` on tuned dust | `getName(stack)` keyed on the tuned tag, for every tuned dust alike |
+
+| Other data | Forge | Fabric |
+|---|---|---|
+| Journal, knowledge | `player.getPersistentData()` → `PlayerPersisted.<id>`: saved, and `ServerPlayer.restoreFrom` copies it on death and End return. No capability needed | data attachment API (0.92.13 has `persistent`, `copyOnDeath`) |
+| Sync to client | our own packet on join and on change | same (this version has no attachment sync) |
+| `SaveCarryOver` layouts | `ForgeData.PlayerPersisted` | `fabric:attachments` (bare value) |
+| Mortar block entity | `load(CompoundTag)` / `saveAdditional(CompoundTag)` / `getUpdateTag()`; same `ContainerHelper` | same code |
+
+## 3. API table
+
+Effort: same / rename / rewrite. Both loaders unless noted.
+
+| Area (files using it) | 1.20.1 equivalent | Effort | Risk |
+|---|---|---|---|
+| `ResourceLocation` factories (23) | constructors | rename | none |
+| Registration (12) | Forge `DeferredRegister`; Fabric `Registry.register`; our `RegistrationHooks` stays | same (no component or sub-predicate registries) | low |
+| Networking: 12 payload files, `StreamCodec` (33) | own `Payload` with `write(FriendlyByteBuf)`/reader. Forge `SimpleChannel`; Fabric `FabricPacket` + `ServerPlayNetworking`. Handlers must run on the main thread (Forge `enqueueWork`) | **rewrite** | medium |
+| Recipes, smithing (9) | `Recipe<Container>`, `SmithingRecipe`; `getId()`, `assemble(Container, RegistryAccess)`; serializer `fromJson/fromNetwork/toNetwork`; no `RecipeHolder`, `SmithingRecipeInput`, `CraftingInput` | **rewrite** | medium |
+| Recipe conditions | Forge `CraftingHelper.register(IConditionSerializer)`, key `conditions`; Fabric `ResourceConditions.register`, key `fabric:load_conditions` | rewrite, small | low |
+| Loot (3) | Forge `LootTableLoadEvent`; Fabric loot v2 `MODIFY` with `LootTableSource.REPLACED` | rewrite, small | keep the replaced-table skip |
+| Menus, extended data (8) | Forge `IForgeMenuType.create`, `NetworkHooks.openScreen`; Fabric `ExtendedScreenHandlerType`/`Factory` | rewrite, small | low |
+| Screens, `GuiGraphics` (13); `blitSprite` (7 calls) | no GUI sprite system: `blit`/`blitNineSliced` on vanilla `widgets.png` etc.; `mouseScrolled` has no X delta; `renderSlot` private (AT/AW) | **rewrite** | medium: by eye only |
+| Commands (4) | Forge `RegisterCommandsEvent`/`RegisterClientCommandsEvent`; Fabric command API v2 | same | low |
+| Game rules (7) | Forge `GameRules.register` (public there); Fabric `GameRuleRegistry` + `GameRuleFactory.createBooleanRule` | rename | low |
+| Reload listeners (8) | same vanilla interfaces; Forge `AddReloadListenerEvent`; Fabric `ResourceManagerHelper` | rename | low |
+| Advancements (5) | `CriteriaTriggers.register`; `SimpleCriterionTrigger.createInstance(JsonObject, ContextAwarePredicate, DeserializationContext)`; no item sub-predicates | **rewrite** | medium: our trim predicate has no vanilla home |
+| Tooltips (8) | `appendHoverText(stack, Level, list, flag)`; Forge `ItemTooltipEvent`; Fabric `ItemTooltipCallback` | rename | low |
+| Grindstone (3 mixins) | `createResult()` builds the result (no `computeResult`); slot classes `$2/$3/$4` as now, both loaders; curse check via `EnchantmentHelper.getEnchantments` | rewrite, small | Forge adds `onGrindstoneChange`/`removeNonCurses` |
+| Armor / trim types (34) | `ArmorTrim` mutable-NBT API, `ArmorMaterial` enum + interface (no Holder), `TrimMaterial` without `decal` | rename, broad | low |
+| Armor rendering | section 4 | rewrite hook | low |
+| Item icons, models | `ModelEvent.RegisterAdditional` / Fabric `ModelLoadingPlugin`; `ItemProperties.registerGeneric` (AT/AW) | rename | low |
+| Block entity renderer (3) | `BlockEntityRenderers.register` | rename | none |
+| Vertex building, `NativeImage` (15) | `vertex().color().uv()...endVertex()`, `Tesselator.getBuilder().begin`, `renderToBuffer(..., r, g, b, a)`, `FaceBakery.bakeQuad(..., ResourceLocation)` | rewrite, mechanical | low |
+| Particles (1), sounds (6) | `ParticleTypes.ITEM`; all sound files we name exist | same | none |
+| Shaders, `RenderType` (14) | `ShaderInstance(ResourceProvider, String, VertexFormat)`; model-view stack is a `PoseStack` | rename | section 4 |
+| Iris hooks (9) | section 4 | small changes | medium |
+| DFU (`validate` 6, `withAlternative` 3, `sizeLimitedListOf` 3, `listOf(min,max)` 4, `getOrThrow` 11) | no `Codec.validate/withAlternative/sizeLimitedListOf`, no `listOf(min,max)`, no `isError/isSuccess`; `getOrThrow(boolean, Consumer)` | rewrite, small helpers | section 2 |
+| Config screen | Fabric Mod Menu; Forge `ConfigScreenHandler.ConfigScreenFactory` | rewrite, tiny | none |
+
+## 4. Rendering
+
+1.20.1 is immediate mode like 1.21.1: our CPU textures, shapes and geometry code carry over. All 73 vanilla textures we
+read (trims, end portal/sky, gateway, sculk, magma, lava, armor) are pixel-identical between 1.20.1 and 1.21.1.
+
+Everywhere: vertices become `vertex().color().uv().overlayCoords().uv2().normal().endVertex()` and `renderToBuffer` takes
+four color floats; the `MultiBufferSource`/`RenderType` flow is unchanged.
+
+**Worn trims.** `renderArmorPiece` draws armor, then `ArmorTrim.getTrim(registryAccess, stack).ifPresent(...)`, then
+glint. One `@WrapOperation` on that `getTrim`: draw ours there and return empty (also for hidden drawn trims). The
+stand-in-trim trick goes. Forge passes its `Model` from `getArmorModel` (a local; use it, so modded models work), Fabric
+the `HumanoidModel` argument: keep one mixin per loader. No decal patterns, so no decal render type. Exact look: yes.
+
+**Item icons.** `ItemRenderer.render` has the same `renderModelLists` call and `popPose`; `ItemRendererMixin` carries
+over. Forge loops render passes and types around it, so the wrap must draw our layer once. `unitSprite` and `bakeQuad`
+change signature. Exact: yes.
+
+**Dust icon.** Same mixin, base replaced. Exact: yes.
+
+**Styles.** Animated CPU textures; `getTimer()` → `getFrameTime()`. Exact: yes.
+
+**Glow.** Full light plus, under a pack, the extra `eyes` pass (1.20.1's eyes shader has fog). Without a pack: exact.
+
+**Voided, no pack.** `rendertype_end_portal.vsh/.fsh` are **byte-identical** to 1.21.1's, so `VoidedShaderPatch` and the
+pipeline carry over (`pushMatrix` → `pushPose`). Exact: expected yes.
+
+**Voided and glow under packs.** Oculus 1.8.0 + Embeddium 0.3.31 (Forge), Iris 1.7.6 + Sodium 0.5.13 (Fabric). Jars read:
+
+| Our hook (`IrisCompat`) | Oculus 1.8.0 and Iris 1.7.6 |
+|---|---|
+| `iris.api.v0.IrisApi` (getInstance, isShaderPackInUse, isRenderingShadowPass) | same names |
+| `batchedentityrendering.impl.BlendingStateHolder`, `TransparencyType.OPAQUE(_DECAL)` | same |
+| `batchedentityrendering.impl.Groupable` (start/maybeStart/endGroup) | same |
+| `iris.helpers.EntityState.interposeItemId/restoreItemId` | **absent**: `iris.uniforms.CapturedRenderingState.get/setCurrentRenderedItem` |
+| mod id `iris` | Oculus is `oculus`; its `provides=["iris"]` means nothing to Forge 1.20.1: **check both ids** |
+
+Iris tags the whole armor piece with the item's id; we override it with -1 around our trim, as now.
+Whether the look matches (override rules, three-pass order, offscreen stars) is **UNCHECKED**: spike S1. Fallback rule applies.
+
+**Previews.** `renderEntityInInventory(g, x, y, scale, pose, camera, entity)` has no offset vector (translate first);
+`ScaledGuiItems` and `GuiGraphics.renderItem` carry over. Exact: yes.
+
+## 5. Content that doesn't exist on 1.20.1
+
+| Missing | Referenced by | Without it |
+|---|---|---|
+| Patterns `flow`, `bolt`, their templates | `bolt_template_shard_copy` + flow recipe, `trim_templates` tag, `armor_trims` atlas, playtest workshop | delete those entries (16 patterns) |
+| `breeze_rod` | flow template recipe | goes with it |
+| `resin` material | nothing new (1.21.1 already has none) | 10 materials |
+| Item components in data (`item_name` in 9 gem advancement icons, result `id`) | advancements, recipes | `{"item":..., "nbt":"<SNBT>"}`; result `{"item":...}` |
+| Everything else (items, blocks, sounds, `trimmable_armor`, enchantments) | type-check and asset index | exists |
+
+| Data change | 1.20.1 |
+|---|---|
+| Folders | `recipes`, `loot_tables`, `advancements`, `tags/items`, `tags/blocks`, `structures`; `trimsgalore/trim_style` (both loaders prefix the namespace) and `trim_material` unchanged |
+| Conversion | `tools/convert-data-1.20.1.mjs`, rerunnable after merges, like 1.21.1's |
+| LambDynamicLights 4.4.0 | `match` has no component predicates but has `nbt`: `trim_glow.json` matches `{"trimsgalore:trim":{glow:1b}}` (**UNCHECKED** in game). Fabric only |
+| Trim material overrides | keyed by the vanilla armor enum; modded armor gets the base palette. Modded armor stays general |
+
+## 6. Java (17 instead of 21)
+
+| Feature | Uses (main; tests) | Replacement |
+|---|---|---|
+| Pattern `switch` | 34 in 20 files | `if instanceof` chains (keep a final `throw` for sealed types) |
+| Record patterns | 0; 1 GameTest | accessors |
+| `Math.clamp` | 88 in 21; 1 | `Mth.clamp` |
+| `List.getFirst/getLast` | 24 in 9; 25 | `get(0)`, `get(size()-1)` |
+| `Math.ceilDiv`, `Math.TAU` | 2, 1; 1 | `Mth.positiveCeilDiv`, `2 * Math.PI` |
+
+Records, sealed types, `instanceof` patterns, text blocks and switch expressions are fine.
+
+## 7. Compat on 1.20.1
+
+The plugins type-checked against the 1.20.1 API jars with one API error: JEI's `IRecipesGui.setRecipeCategory` →
+`showRecipes`/`showTypes`. The rest are the Java/vanilla changes above. None was run.
+
+| Mod (our plugin or data) | Fabric | Forge |
+|---|---|---|
+| JEI 15.75 · EMI 1.1.24 · Jade 11.13 · WTHIT 8.22 + Bad Packets 0.4 | yes | yes |
+| REI 12.1.785 + Cloth Config 11 + Architectury 9 | yes | yes (beta) |
+| Mod Menu 7.2.2 | yes | Forge's Mods-screen button instead |
+| LambDynamicLights 4.4.0 | yes | **no build** |
+
+| Tested-with only | Builds |
+|---|---|
+| both | Elytra Trims, ETF, EMF, ImmediatelyFast, Entity Culling, Armor Trim Item Fix, GeckoLib, FerriteCore, ModernFix, Immersive Armors, Trims Expanded, Animal Armor Trims, Deeper and Darker (Fabric beta), monolib |
+| Fabric only | More Armor Trims, Show Me Your Skin + Cicada, CIT Resewn (beta), fabric-language-kotlin |
+| Forge only | Create, Cataclysm + lionfish-api, Curios, The Undergarden (beta), Too Many Trims, kotlin-for-forge |
+| none | Glowing Trims Mod |
+
+## 8. Tests
+
+| Suite | 1.20.1 |
+|---|---|
+| JUnit (`fabric/`, fabric-loader-junit, bootstrapped) | runs (proof). 53 files type-check as is; component and codec tests follow section 2 |
+| Shared GameTests (206 `@SharedTest`) | `TestFunctions` generator works on both; `makeMockServerPlayerInLevel` exists; `gametest-count.gradle` unchanged (same log line) |
+| Forge run | test source set as its own mod, `RegisterGameTestsEvent`, `forge.enabledGameTestNamespaces`, `gameTestServer` run |
+| Client looks | no client GameTest module (as 1.21.1): `DevSceneCapture` shots beside 1.21.1's |
+| `playtest/checks` | a `1.20.1` row needs more than `armorLists`: stacks `Count:1b, tag:{}`, command items `id{nbt} n`, `Trim`/`Enchantments` NBT for components, `functions/` and `tags/functions/`, pack_format 15, no macros (drop `append`/`copy_all`), no flow/bolt templates or newer mobs/items |
+
+## 9. Slices
+
+S, M, L compare slices with each other. Unported files are excluded in Gradle and each slice removes its own lines.
+
+| Slice | Content (folders) | Needs | Size |
+|---|---|---|---|
+| **S1** spike (before C6b) | Oculus + Embeddium + Complementary: marks, groups, item id, a pack-route draw of a custom type, a custom `ShaderInstance` in GUI. Throwaway | C2 | S |
+| **C1a** Build + data | branch, `settings`/`build.gradle`, `forge/`, AT/AW; `trim/`, `style/`, `design` codecs, `StackData` + cache, Java 17, DFU helpers; JUnit for them | - | L |
+| **C1b** Game logic | `recipe/`, `loot/`, `advancement/`, `grindstone/`, `mortar/`, `station/`, `item/`, mixins, data conversion | C1a | L |
+| **C1c** Loader services | `platform/`, `network/` payloads, player data, menus, commands, rules, config sync, `fabric/` + `forge/` entrypoints, shared GameTests. **Both loaders first start headless** | C1b | L |
+| **C2** Client + worn | client entrypoints/services, texture cache, palette lookup, both armor mixins, texture-swap styles, scene capture, `-Pshaders` run. **Both loaders first start in game** | C1c | M |
+| **C3** Icons, dust, mortar | `client/render` item classes, `client/mortar`, item models | C2 | M |
+| **C4a** Tuner + config | shared widgets on 1.20.1 GUI, `client/tuner`, `client/config`, previews | C2 | L |
+| **C4b** Station + journal | `client/station`, `client/journal`, design editor, share codes buttons, grindstone hint | C4a | L |
+| **C5** Overlays + glow | Twinkling, Echoing, glow, glow under packs | C2 (icons: C3) | M |
+| **C6a** Voided, no pack | `client/render/voided` | C3 | M |
+| **C6b** Voided under packs | `IrisCompat`, pack passes | C6a, C5, S1 | M |
+| **C7** Compat + playtest | `client/compat`, Forge config button, LDL file, checks row, mod pass | C3, C4a | M |
+| **C8** Release `+1.20.1` | scene comparison on both loaders, `workflow.md` rows | all | S |
+
+- **In parallel:** after C2: S1, C3, C4a, C5 (worn part). After C3: C6a. After C4a: C4b, C7.
+- **Longest chain:** C1a, C1b, C1c, C2, C3, C6a, C6b, C8. No spike is needed before C1a.
+
+## 10. 1.21.11 (next port), briefly
+
+Start `mc/1.21.11` from **`main` (26.3)**, not 1.21.1. Official 1.21.11 mappings against our imports:
+
+| Base | Imports missing in 1.21.11 | Use sites affected |
+|---|---|---|
+| `main` | 25 of 265 (mostly palette textures, `GuiGraphicsExtractor` rename, model/quad classes) | 53 of 1229 |
+| 1.21.1 line | 30 of 237 (`ResourceLocation`, `RenderType`, trim types, `GameRules`, item predicates) | 209 of 1296 |
+
+1.21.11 already has what decides it: submit-node rendering, equipment assets, item model definitions, `Identifier`.
+The 1.21.1 draw layer (immediate mode, `ItemRenderer`, `ShaderInstance`) would all be rewritten again.
+Main differences to port: 26.3's paletted-texture system and render-pipeline setup, Java 25 → 21. **UNCHECKED:** signatures.
+
+## 11. Decisions for the user
+
+| Decision | Recommendation |
+|---|---|
+| Forge 1.20.1 has no LambDynamicLights, so glowing trims light the world on Fabric only | ship so, say it on the mod page; no own Forge dynamic light |
+| A world moved from 1.20.1 to 1.21.1+ loses dust trims and designs from sight: vanilla's upgrade should put our keys in `custom_data` (**UNCHECKED**), which we don't read; journal/knowledge location differs too | keep "no cross-version promise" (2026-12-21 plan); if players ask, a small reader on newer lines is possible because keys and encoding are identical |
