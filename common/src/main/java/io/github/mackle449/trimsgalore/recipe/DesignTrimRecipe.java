@@ -7,6 +7,7 @@ import net.minecraft.core.HolderLookup;
 import java.util.stream.Stream;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import io.github.mackle449.trimsgalore.config.TrimsGaloreConfig;
 import io.github.mackle449.trimsgalore.trim.PaletteSource;
 import io.github.mackle449.trimsgalore.trim.PatternSource;
 import io.github.mackle449.trimsgalore.trim.TrimDesign;
@@ -60,7 +61,7 @@ public class DesignTrimRecipe implements SmithingRecipe {
 
 	@Override
 	public boolean matches(SmithingRecipeInput input, Level level) {
-		return template.test(input.template()) && base.test(input.base()) && addition.test(input.addition())
+		return TrimsGaloreConfig.allowDrawnTrims() && template.test(input.template()) && base.test(input.base()) && addition.test(input.addition())
 			&& trimFor(input, level.registryAccess()).isPresent();
 	}
 

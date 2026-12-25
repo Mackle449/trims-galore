@@ -8,6 +8,7 @@ import com.llamalad7.mixinextras.sugar.ref.LocalRef;
 import com.mojang.blaze3d.vertex.PoseStack;
 import io.github.mackle449.trimsgalore.client.render.WornTrims;
 import io.github.mackle449.trimsgalore.trim.ResolvedTrim;
+import io.github.mackle449.trimsgalore.trim.TrimResolver;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.layers.HumanoidArmorLayer;
 import net.minecraft.core.Holder;
@@ -39,6 +40,9 @@ public class HumanoidArmorLayerMixin {
 		@Share("trimsgalore$resolved") LocalRef<ResolvedTrim> resolved) {
 		ResolvedTrim trim = type == DataComponents.TRIM ? WornTrims.of(stack) : null;
 		if (trim == null) {
+			if (type == DataComponents.TRIM && TrimResolver.hidden(stack)) {
+				return null;
+			}
 			return original.call(stack, type);
 		}
 		resolved.set(trim);

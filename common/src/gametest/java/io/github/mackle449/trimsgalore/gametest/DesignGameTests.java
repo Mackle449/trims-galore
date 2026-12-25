@@ -2,6 +2,7 @@ package io.github.mackle449.trimsgalore.gametest;
 
 import io.github.mackle449.trimsgalore.trim.PaletteIds;
 import io.github.mackle449.trimsgalore.TrimsGalore;
+import io.github.mackle449.trimsgalore.config.TrimsGaloreConfig;
 import io.github.mackle449.trimsgalore.item.TrimsGaloreItems;
 import io.github.mackle449.trimsgalore.trim.Cells;
 import io.github.mackle449.trimsgalore.trim.DustComposition;
@@ -323,6 +324,40 @@ public class DesignGameTests {
 			"vanilla pattern should still be written as a bare id: " + old);
 		TrimsGaloreTrim decoded = TrimsGaloreTrim.CODEC.parse(ops, old).getOrThrow();
 		helper.assertTrue(decoded.pattern().equals(new PatternSource.Vanilla(bolt)), "bare id decoded to " + decoded.pattern());
+		helper.succeed();
+	}
+
+	@SharedTest
+	public void drawnTrimsOffRefusesSmithingAndKeepsTheDrawnPiece(GameTestHelper helper) {
+		ServerPlayer player = Knows.player(helper);
+		ItemStack drawn = smithing(helper, player, written(), new ItemStack(Items.IRON_CHESTPLATE), dust())
+			.getSlot(SmithingMenu.RESULT_SLOT).getItem().copy();
+		TrimsGaloreTrim trim = drawn.get(TrimsGaloreComponents.TRIM.get());
+		helper.assertTrue(trim != null, "no drawn piece to start from");
+		TrimsGaloreConfig.setAllowDrawnTrims(false);
+		try {
+			SmithingMenu menu = smithing(helper, player, written(), drawn, new ItemStack(Items.GOLD_INGOT));
+			helper.assertTrue(menu.getSlot(SmithingMenu.RESULT_SLOT).getItem().isEmpty(), "a drawing was applied");
+			player.setItemSlot(net.minecraft.world.entity.EquipmentSlot.CHEST, drawn);
+			drawn.inventoryTick(helper.getLevel(), player, 0, false);
+			helper.assertTrue(trim.equals(player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST)
+				.get(TrimsGaloreComponents.TRIM.get())), "the drawn piece changed");
+		} finally {
+			TrimsGaloreConfig.setAllowDrawnTrims(true);
+		}
+		helper.succeed();
+	}
+
+	@SharedTest
+	public void drawnTrimsOffStopsWrittenCopiesOnly(GameTestHelper helper) {
+		ItemStack obsidian = new ItemStack(Items.CRYING_OBSIDIAN);
+		TrimsGaloreConfig.setAllowDrawnTrims(false);
+		try {
+			helper.assertTrue(!matchesCrafting(helper, copyGrid(written(), obsidian)), "a written template was copied");
+			helper.assertTrue(matchesCrafting(helper, copyGrid(blank(), obsidian)), "the blank copy stopped");
+		} finally {
+			TrimsGaloreConfig.setAllowDrawnTrims(true);
+		}
 		helper.succeed();
 	}
 }

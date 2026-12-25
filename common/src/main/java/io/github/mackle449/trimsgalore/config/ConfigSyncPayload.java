@@ -11,13 +11,14 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
  * knowledge checks agree with the server.
  */
 public record ConfigSyncPayload(boolean useObsidian, boolean requireKnowledge, boolean allowGlow,
-	boolean grindstoneStripsTrims) implements CustomPacketPayload {
+	boolean grindstoneStripsTrims, boolean allowDrawnTrims) implements CustomPacketPayload {
 	public static final Type<ConfigSyncPayload> TYPE = new Type<>(TrimsGalore.id("config_sync"));
 	public static final StreamCodec<RegistryFriendlyByteBuf, ConfigSyncPayload> STREAM_CODEC =
 		StreamCodec.composite(ByteBufCodecs.BOOL, ConfigSyncPayload::useObsidian,
 			ByteBufCodecs.BOOL, ConfigSyncPayload::requireKnowledge,
 			ByteBufCodecs.BOOL, ConfigSyncPayload::allowGlow,
-			ByteBufCodecs.BOOL, ConfigSyncPayload::grindstoneStripsTrims, ConfigSyncPayload::new);
+			ByteBufCodecs.BOOL, ConfigSyncPayload::grindstoneStripsTrims,
+			ByteBufCodecs.BOOL, ConfigSyncPayload::allowDrawnTrims, ConfigSyncPayload::new);
 
 	@Override
 	public Type<ConfigSyncPayload> type() {

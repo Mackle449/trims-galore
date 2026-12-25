@@ -23,6 +23,7 @@ public final class TrimsGaloreConfig {
 	public static final String GRINDSTONE_KEY = "grindstoneStripsTrims";
 	public static final String MODDED_PATTERNS_KEY = "moddedPatternsTakeDust";
 	public static final String MODDED_MATERIALS_KEY = "moddedMaterialsInDust";
+	public static final String DRAWN_KEY = "allowDrawnTrims";
 	private static final String COMMENT = "Changes need a game restart (and, on a server, the server's value is what players see).";
 
 	/** Use regular obsidian wherever the mod's recipes use crying obsidian. */
@@ -38,10 +39,13 @@ public final class TrimsGaloreConfig {
 	/** False = no pigments are extracted for modded materials (datapack pigments still count). */
 	private static volatile boolean moddedMaterialsInDust = true;
 
+	/** False = no drawings are written, applied or copied, and existing drawn trims render as plain armor. */
+	private static volatile boolean allowDrawnTrims = true;
+
 	/** The file's flags. */
 	public record Values(boolean useObsidian, boolean requireKnowledge, boolean allowGlow, boolean grindstoneStripsTrims,
-			boolean moddedPatternsTakeDust, boolean moddedMaterialsInDust) {
-		public static final Values DEFAULTS = new Values(false, true, true, true, true, true);
+			boolean moddedPatternsTakeDust, boolean moddedMaterialsInDust, boolean allowDrawnTrims) {
+		public static final Values DEFAULTS = new Values(false, true, true, true, true, true, true);
 	}
 
 	private TrimsGaloreConfig() {
@@ -71,6 +75,10 @@ public final class TrimsGaloreConfig {
 		return moddedMaterialsInDust;
 	}
 
+	public static boolean allowDrawnTrims() {
+		return allowDrawnTrims;
+	}
+
 	/** The server's flags as last synced to this client (the defaults until received); never read by the server. */
 	private static volatile boolean synced;
 	private static volatile boolean syncedRequireKnowledge = true;
@@ -78,11 +86,18 @@ public final class TrimsGaloreConfig {
 	private static volatile boolean syncedAllowGlow = true;
 	private static volatile boolean syncedGrindstoneStripsTrims = true;
 
-	public static void setSynced(boolean obsidian, boolean knowledge, boolean glow, boolean grindstone) {
+	private static volatile boolean syncedAllowDrawnTrims = true;
+
+	public static void setSynced(boolean obsidian, boolean knowledge, boolean glow, boolean grindstone, boolean drawnTrims) {
 		synced = obsidian;
 		syncedRequireKnowledge = knowledge;
 		syncedAllowGlow = glow;
 		syncedGrindstoneStripsTrims = grindstone;
+		syncedAllowDrawnTrims = drawnTrims;
+	}
+
+	public static boolean syncedAllowDrawnTrims() {
+		return syncedAllowDrawnTrims;
 	}
 
 	public static boolean syncedAllowGlow() {
@@ -132,6 +147,11 @@ public final class TrimsGaloreConfig {
 		moddedMaterialsInDust = value;
 	}
 
+	/** Sets the flag at runtime (tests). */
+	public static void setAllowDrawnTrims(boolean value) {
+		allowDrawnTrims = value;
+	}
+
 	/** The block item the mod's recipes ask for. */
 	public static Item obsidianItem() {
 		return useObsidian ? Items.OBSIDIAN : Items.CRYING_OBSIDIAN;
@@ -151,7 +171,8 @@ public final class TrimsGaloreConfig {
 				flag(o, GLOW_KEY, Values.DEFAULTS.allowGlow()),
 				flag(o, GRINDSTONE_KEY, Values.DEFAULTS.grindstoneStripsTrims()),
 				flag(o, MODDED_PATTERNS_KEY, Values.DEFAULTS.moddedPatternsTakeDust()),
-				flag(o, MODDED_MATERIALS_KEY, Values.DEFAULTS.moddedMaterialsInDust()));
+				flag(o, MODDED_MATERIALS_KEY, Values.DEFAULTS.moddedMaterialsInDust()),
+				flag(o, DRAWN_KEY, Values.DEFAULTS.allowDrawnTrims()));
 		} catch (RuntimeException e) {
 			TrimsGalore.LOGGER.warn("trimsgalore.json is not valid JSON ({}); using defaults", e.getMessage());
 		}
@@ -185,6 +206,7 @@ public final class TrimsGaloreConfig {
 		o.addProperty(GRINDSTONE_KEY, v.grindstoneStripsTrims());
 		o.addProperty(MODDED_PATTERNS_KEY, v.moddedPatternsTakeDust());
 		o.addProperty(MODDED_MATERIALS_KEY, v.moddedMaterialsInDust());
+		o.addProperty(DRAWN_KEY, v.allowDrawnTrims());
 		return new com.google.gson.GsonBuilder().setPrettyPrinting().create().toJson(o) + "\n";
 	}
 
@@ -233,5 +255,6 @@ public final class TrimsGaloreConfig {
 		grindstoneStripsTrims = values.grindstoneStripsTrims();
 		moddedPatternsTakeDust = values.moddedPatternsTakeDust();
 		moddedMaterialsInDust = values.moddedMaterialsInDust();
+		allowDrawnTrims = values.allowDrawnTrims();
 	}
 }

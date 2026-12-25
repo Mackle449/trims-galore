@@ -66,13 +66,13 @@ public final class ItemTrimLayers {
 	}
 
 	/**
-	 * Makes vanilla's {@code trim_type} predicate say "none" for trims we draw, so their base model stays untrimmed
+	 * Makes vanilla's {@code trim_type} predicate say "none" for trims we draw or hide, so their base model stays untrimmed
 	 * (ours wins over {@code minecraft:trim}). Once, on the client thread.
 	 */
 	public static void register() {
 		ItemPropertyFunction vanilla = ItemProperties.getProperty(new ItemStack(Items.IRON_CHESTPLATE), TRIM_TYPE);
 		ItemProperties.registerGeneric(TRIM_TYPE, (stack, level, entity, seed) ->
-			drawsTrim(stack) ? Float.NEGATIVE_INFINITY : vanilla.call(stack, level, entity, seed));
+			drawsTrim(stack) || TrimResolver.hidden(stack) ? Float.NEGATIVE_INFINITY : vanilla.call(stack, level, entity, seed));
 	}
 
 	/**

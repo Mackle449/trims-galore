@@ -12,6 +12,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponentHolder;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
@@ -111,7 +112,7 @@ public record TrimsGaloreTrim(PatternSource pattern, PaletteSource palette, Opti
 		switch (palette) {
 			case PaletteSource.Blend blend -> {
 				Optional<Holder<TrimMaterial>> largest = largest(blend.composition(), registry);
-				consumer.accept(patternLine(largest));
+				consumer.accept(patternLine(largest, components));
 				Style style = largest.map(h -> h.value().description().getStyle()).orElse(Style.EMPTY);
 				List<Component> lines = new ArrayList<>();
 				blend.composition().addToTooltip(context, lines::add, flag, components);
@@ -123,11 +124,11 @@ public record TrimsGaloreTrim(PatternSource pattern, PaletteSource palette, Opti
 				Optional<Holder<TrimMaterial>> material = registry.flatMap(r -> r.listElements()
 					.filter(h -> PaletteIds.of(h).equals(ref.paletteId()))
 					.findFirst().map(h -> (Holder<TrimMaterial>) h));
-				consumer.accept(patternLine(material));
+				consumer.accept(patternLine(material, components));
 				material.ifPresent(h -> consumer.accept(CommonComponents.space().append(h.value().description())));
 			}
 			case PaletteSource.Colors colors -> {
-				consumer.accept(patternLine(Optional.empty()));
+				consumer.accept(patternLine(Optional.empty(), components));
 				consumer.accept(CommonComponents.space().append(Component.translatable(CUSTOM_KEY).withStyle(ChatFormatting.GRAY)));
 				colors.palette().addToTooltip(consumer, flag);
 			}
@@ -138,11 +139,13 @@ public record TrimsGaloreTrim(PatternSource pattern, PaletteSource palette, Opti
 		}
 	}
 
-	private Component patternLine(Optional<Holder<TrimMaterial>> material) {
+	private Component patternLine(Optional<Holder<TrimMaterial>> material, DataComponentHolder components) {
 		Component name = switch (pattern) {
 			case PatternSource.Vanilla v -> material.map(v.pattern().value()::copyWithStyle).orElseGet(() -> v.pattern().value().description());
 			case PatternSource.Design d -> {
-				Component title = d.design().name().<Component>map(Component::literal).orElseGet(() -> Component.translatable(DESIGN_KEY));
+				// A hidden drawing keeps its name to itself too: names are the player's own text.
+				Optional<String> given = TrimResolver.hidden(d, components.get(DataComponents.CUSTOM_DATA)) ? Optional.empty() : d.design().name();
+				Component title = given.<Component>map(Component::literal).orElseGet(() -> Component.translatable(DESIGN_KEY));
 				yield material.<Component>map(m -> title.copy().withStyle(m.value().description().getStyle())).orElse(title);
 			}
 		};

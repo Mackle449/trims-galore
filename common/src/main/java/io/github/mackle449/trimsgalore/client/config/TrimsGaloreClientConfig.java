@@ -6,6 +6,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import io.github.mackle449.trimsgalore.TrimsGalore;
 import io.github.mackle449.trimsgalore.platform.Services;
+import io.github.mackle449.trimsgalore.trim.TrimResolver;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -23,12 +24,12 @@ public final class TrimsGaloreClientConfig {
 	public static final float DEFAULT_GLOW_STRENGTH = 0.7f;
 	private static final String COMMENT = "animateStyles: trim animations. twinklingSparkles, echoingBlooms: those overlays."
 		+ " voidedEffect: false draws Voided as a plain colored trim. shaderGlowStrength (0-1): glow under shader packs."
-		+ " trimItemIcons: trims on armor item icons. /trimsgalore_client effects on|off sets the first four.";
+		+ " trimItemIcons: trims on armor item icons. showDrawnTrims: false hides drawn trims on your screen. /trimsgalore_client effects on|off sets the first four.";
 
 	/** The file's options. */
 	public record Options(boolean animateStyles, boolean twinklingSparkles, boolean echoingBlooms, boolean voidedEffect,
-		float shaderGlowStrength, boolean trimItemIcons) {
-		public static final Options DEFAULTS = new Options(true, true, true, true, DEFAULT_GLOW_STRENGTH, true);
+		float shaderGlowStrength, boolean trimItemIcons, boolean showDrawnTrims) {
+		public static final Options DEFAULTS = new Options(true, true, true, true, DEFAULT_GLOW_STRENGTH, true, true);
 
 		public Options {
 			shaderGlowStrength = Float.isNaN(shaderGlowStrength) ? DEFAULT_GLOW_STRENGTH : Math.clamp(shaderGlowStrength, 0f, 1f);
@@ -36,7 +37,7 @@ public final class TrimsGaloreClientConfig {
 
 		/** These options with all four effects on or off. */
 		public Options withEffects(boolean on) {
-			return new Options(on, on, on, on, shaderGlowStrength, trimItemIcons);
+			return new Options(on, on, on, on, shaderGlowStrength, trimItemIcons, showDrawnTrims);
 		}
 	}
 
@@ -52,6 +53,7 @@ public final class TrimsGaloreClientConfig {
 	/** Applies the options now without saving (the config screen saves on Done; tests). */
 	public static void set(Options value) {
 		options = value;
+		TrimResolver.setShowDrawnTrims(value.showDrawnTrims()); // trim/ is server-safe, so it is pushed
 	}
 
 	/** Turns all four effects off (true) or on, for this session only (tests). */
@@ -84,7 +86,8 @@ public final class TrimsGaloreClientConfig {
 			// The old key turns all four effects off; a new key, when present, wins over it.
 			boolean effects = !flag(o, REDUCE_KEY, false);
 			return new Options(flag(o, "animateStyles", effects), flag(o, "twinklingSparkles", effects),
-				flag(o, "echoingBlooms", effects), flag(o, "voidedEffect", effects), strength(o), flag(o, "trimItemIcons", true));
+				flag(o, "echoingBlooms", effects), flag(o, "voidedEffect", effects), strength(o), flag(o, "trimItemIcons", true),
+				flag(o, "showDrawnTrims", true));
 		} catch (RuntimeException e) {
 			TrimsGalore.LOGGER.warn("{} is not valid JSON ({}); using defaults", FILE_NAME, e.getMessage());
 		}
@@ -125,12 +128,13 @@ public final class TrimsGaloreClientConfig {
 		o.addProperty("voidedEffect", v.voidedEffect());
 		o.addProperty("shaderGlowStrength", v.shaderGlowStrength());
 		o.addProperty("trimItemIcons", v.trimItemIcons());
+		o.addProperty("showDrawnTrims", v.showDrawnTrims());
 		return new GsonBuilder().setPrettyPrinting().create().toJson(o) + "\n";
 	}
 
 	/** Loads (creating the file if missing, rewriting one with the old key) at client init. */
 	public static void load() {
-		options = Options.DEFAULTS;
+		set(Options.DEFAULTS);
 		Path file = file();
 		try {
 			if (!Files.exists(file)) {
@@ -138,7 +142,7 @@ public final class TrimsGaloreClientConfig {
 				return;
 			}
 			String json = Files.readString(file, StandardCharsets.UTF_8);
-			options = parse(json);
+			set(parse(json));
 			// An unreadable file (parse returns the DEFAULTS instance) is left for the player to fix, not overwritten.
 			if (options != Options.DEFAULTS && json.contains("\"" + REDUCE_KEY + "\"")) {
 				save();

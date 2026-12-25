@@ -51,7 +51,7 @@ public class LoaderGlueGameTests {
 		EmbeddedChannel channel = new EmbeddedChannel(connection);
 		Knows.join(helper, connection);
 		helper.assertTrue(sent(channel).contains(new ConfigSyncPayload(TrimsGaloreConfig.useObsidian(), TrimsGaloreConfig.requireKnowledge(),
-			TrimsGaloreConfig.allowGlow(), TrimsGaloreConfig.grindstoneStripsTrims())), "no config sync among " + sent(channel));
+			TrimsGaloreConfig.allowGlow(), TrimsGaloreConfig.grindstoneStripsTrims(), TrimsGaloreConfig.allowDrawnTrims())), "no config sync among " + sent(channel));
 		MinecraftServer server = helper.getLevel().getServer();
 		var rule = server.getGameRules().getRule(EasierRecipes.RULE);
 		helper.assertTrue(!rule.get(), "easier_recipes is not off by default");
