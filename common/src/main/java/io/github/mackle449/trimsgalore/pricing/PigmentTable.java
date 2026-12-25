@@ -85,7 +85,8 @@ public record PigmentTable(Map<ResourceLocation, Pigment> pigments) {
 			for (Map.Entry<ResourceLocation, Resource> e : FILES.listMatchingResources(manager).entrySet()) {
 				ResourceLocation id = FILES.fileToId(e.getKey());
 				try (Reader reader = e.getValue().openAsReader()) {
-					Pigment pigment = Pigment.CODEC.parse(JsonOps.INSTANCE, GsonHelper.parse(reader)).getOrThrow();
+					Pigment pigment = Pigment.CODEC.parse(JsonOps.INSTANCE, GsonHelper.parse(reader)).getOrThrow(false, error -> {
+					});
 					if (!pigment.material().equals(id)) {
 						throw new IllegalArgumentException("material " + pigment.material() + " does not match the file name " + id);
 					}

@@ -70,7 +70,7 @@ public final class DesignWriter {
 				clean = new TrimDesign(Optional.of(defaultName(WRITES.merge(player.getUUID(), 1, Integer::sum))),
 					clean.layer1(), clean.layer2());
 			}
-			written.set(TrimsGaloreComponents.DESIGN.get(), clean);
+			TrimsGaloreComponents.DESIGN.set(written, clean);
 			menu.setOutput(written);
 			LAST_WRITE.put(player.getUUID(), tick);
 			io.github.mackle449.trimsgalore.advancement.TrimsGaloreTriggers.WRITE_DESIGN.get().trigger(player);
@@ -100,7 +100,7 @@ public final class DesignWriter {
 		if (last != null && tick - last >= 0 && tick - last < COOLDOWN_TICKS) {
 			return Result.COOLDOWN;
 		}
-		return design.validate().isError() ? Result.INVALID : Result.WRITTEN;
+		return design.validate().error().isPresent() ? Result.INVALID : Result.WRITTEN;
 	}
 
 	/** Forgets a player's cooldown and logged rejections (on disconnect). */

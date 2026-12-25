@@ -1,10 +1,12 @@
 package io.github.mackle449.trimsgalore.recipe;
 
-import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import com.google.gson.JsonObject;
-import com.mojang.serialization.JsonOps;
+import io.netty.buffer.Unpooled;
 import net.minecraft.SharedConstants;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.Bootstrap;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -16,10 +18,14 @@ class CopyTemplateRecipeSyncTest {
 		Bootstrap.bootStrap();
 	}
 
-	/** NeoForge syncs recipes when JEI asks; a datapack-loaded one that can't be encoded disconnects the player. */
+	/** Recipes are synced to clients; a datapack-loaded one that can't be encoded disconnects the player. */
 	@Test
 	void loadedRecipeCanBeSynced() {
-		CopyTemplateRecipe loaded = CopyTemplateRecipe.MAP_CODEC.codec().parse(JsonOps.INSTANCE, new JsonObject()).getOrThrow();
-		assertDoesNotThrow(() -> CopyTemplateRecipe.STREAM_CODEC.encode(null, loaded));
+		ResourceLocation id = new ResourceLocation("trimsgalore", "copy_template");
+		CopyTemplateRecipe loaded = CopyTemplateRecipe.SERIALIZER.fromJson(id, new JsonObject());
+		FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
+		CopyTemplateRecipe.SERIALIZER.toNetwork(buf, loaded);
+		assertEquals(id, CopyTemplateRecipe.SERIALIZER.fromNetwork(id, buf).getId());
+		assertEquals(0, buf.readableBytes());
 	}
 }

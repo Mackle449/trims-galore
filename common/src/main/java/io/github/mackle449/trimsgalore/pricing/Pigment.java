@@ -3,6 +3,7 @@ package io.github.mackle449.trimsgalore.pricing;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import io.github.mackle449.trimsgalore.Codecs;
 import java.util.List;
 import net.minecraft.resources.ResourceLocation;
 
@@ -16,14 +17,14 @@ public record Pigment(ResourceLocation material, List<Lab> shades) {
 
 	/** One OKLab color; JSON {@code [L, a, b]}. */
 	public record Lab(double l, double a, double b) {
-		public static final Codec<Lab> CODEC = Codec.DOUBLE.listOf(3, 3).xmap(
+		public static final Codec<Lab> CODEC = Codecs.listOf(Codec.DOUBLE, 3, 3).xmap(
 			v -> new Lab(v.get(0), v.get(1), v.get(2)), lab -> List.of(lab.l, lab.a, lab.b));
 	}
 
-	public static final Codec<Pigment> CODEC = RecordCodecBuilder.<Pigment>create(i -> i.group(
+	public static final Codec<Pigment> CODEC = Codecs.validate(RecordCodecBuilder.<Pigment>create(i -> i.group(
 		ResourceLocation.CODEC.fieldOf("material").forGetter(Pigment::material),
 		Lab.CODEC.listOf().fieldOf("shades").forGetter(Pigment::shades)
-	).apply(i, Pigment::new)).validate(p -> p.shades.size() == SHADES
+	).apply(i, Pigment::new)), p -> p.shades.size() == SHADES
 		? DataResult.success(p)
 		: DataResult.error(() -> "A pigment needs exactly " + SHADES + " shades, got " + p.shades.size()));
 

@@ -8,6 +8,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.level.Level;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * The written template. A named design is its item name, like a written book's title, read from the design itself so
@@ -20,8 +22,13 @@ public class WrittenTrimTemplateItem extends Item {
 	}
 
 	@Override
+	public boolean isFoil(ItemStack stack) {
+		return true;
+	}
+
+	@Override
 	public Component getName(ItemStack stack) {
-		TrimDesign design = stack.get(TrimsGaloreComponents.DESIGN.get());
+		TrimDesign design = TrimsGaloreComponents.DESIGN.get(stack);
 		if (design != null && design.name().isPresent()) {
 			return Component.literal(design.name().get());
 		}
@@ -29,11 +36,11 @@ public class WrittenTrimTemplateItem extends Item {
 	}
 
 	@Override
-	public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
-		TrimDesign design = stack.get(TrimsGaloreComponents.DESIGN.get());
+	public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> lines, TooltipFlag flag) {
+		TrimDesign design = TrimsGaloreComponents.DESIGN.get(stack);
 		if (design != null && design.name().isPresent()) {
 			lines.add(Component.translatable(getDescriptionId()).withStyle(ChatFormatting.GRAY));
 		}
-		super.appendHoverText(stack, context, lines, flag);
+		super.appendHoverText(stack, level, lines, flag);
 	}
 }

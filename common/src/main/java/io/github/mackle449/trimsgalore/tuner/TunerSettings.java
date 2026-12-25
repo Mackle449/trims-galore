@@ -1,15 +1,20 @@
 package io.github.mackle449.trimsgalore.tuner;
 
+import io.github.mackle449.trimsgalore.platform.Payload;
+import io.github.mackle449.trimsgalore.trim.RegistryView;
 import io.github.mackle449.trimsgalore.trim.StyleParams;
 import io.github.mackle449.trimsgalore.trim.TrimStyle;
 import io.github.mackle449.trimsgalore.trim.TrimStyleComponent;
 import io.github.mackle449.trimsgalore.trim.TrimsGaloreComponents;
 import io.github.mackle449.trimsgalore.trim.TunedDust;
+import io.netty.handler.codec.DecoderException;
 import java.util.Optional;
 import net.minecraft.core.Holder;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.core.RegistryAccess;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 
 /**
@@ -20,11 +25,27 @@ import net.minecraft.world.item.ItemStack;
 public record TunerSettings(Optional<Holder<TrimStyle>> style, boolean glow, Optional<StyleParams> params) {
 	public static final TunerSettings NONE = new TunerSettings(Optional.empty(), false, Optional.empty());
 
-	public static final StreamCodec<RegistryFriendlyByteBuf, TunerSettings> STREAM_CODEC = StreamCodec.composite(
-		ByteBufCodecs.optional(TrimStyle.STREAM_CODEC), TunerSettings::style,
-		ByteBufCodecs.BOOL, TunerSettings::glow,
-		ByteBufCodecs.optional(StyleParams.STREAM_CODEC), TunerSettings::params,
-		TunerSettings::new);
+	/** The wire form: the style by id, so {@link #read} needs {@link RegistryView#current()}. */
+	public static void write(FriendlyByteBuf buf, TunerSettings settings) {
+		buf.writeOptional(settings.style, (b, style) -> b.writeResourceLocation(style.unwrapKey().orElseThrow().location()));
+		buf.writeBoolean(settings.glow);
+		buf.writeOptional(settings.params, (b, params) -> Payload.writeCodec(b, NbtOps.INSTANCE, StyleParams.CODEC, params));
+	}
+
+	/** Throws {@link DecoderException} on an unknown style, without registries, or on params past their limits. */
+	public static TunerSettings read(FriendlyByteBuf buf) {
+		return new TunerSettings(buf.readOptional(b -> style(b.readResourceLocation())), buf.readBoolean(),
+			buf.readOptional(b -> StyleParams.checkWire(Payload.readCodec(b, NbtOps.INSTANCE, StyleParams.CODEC))));
+	}
+
+	private static Holder<TrimStyle> style(ResourceLocation id) {
+		RegistryAccess registries = RegistryView.current();
+		if (registries == null) {
+			throw new DecoderException("No registries to read the trim style " + id);
+		}
+		return registries.registryOrThrow(TrimStyle.KEY).getHolder(ResourceKey.create(TrimStyle.KEY, id))
+			.orElseThrow(() -> new DecoderException("Unknown trim style " + id));
+	}
 
 	/** These settings with params made lenient and clamped to the style (empty without a style or with nothing left). */
 	public TunerSettings sanitized() {
@@ -42,9 +63,9 @@ public record TunerSettings(Optional<Holder<TrimStyle>> style, boolean glow, Opt
 	 * The settings a stack carries, for loading into the tuner: a dust's style, glow and (tuned) params. Empty if the stack is no dust.
 	 */
 	public static Optional<TunerSettings> of(ItemStack stack) {
-		TrimStyleComponent dust = stack.get(TrimsGaloreComponents.STYLE.get());
-		TunedDust tuned = stack.get(TrimsGaloreComponents.TUNED.get());
-		if (dust != null || tuned != null || stack.has(TrimsGaloreComponents.DUST.get())) {
+		TrimStyleComponent dust = TrimsGaloreComponents.STYLE.get(stack);
+		TunedDust tuned = TrimsGaloreComponents.TUNED.get(stack);
+		if (dust != null || tuned != null || TrimsGaloreComponents.DUST.has(stack)) {
 			Optional<Holder<TrimStyle>> style = dust == null ? Optional.empty() : dust.style();
 			return Optional.of(new TunerSettings(style, dust != null && dust.glow(),
 				tuned == null ? Optional.empty() : tuned.params()).sanitized());

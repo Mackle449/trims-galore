@@ -1,12 +1,12 @@
 package io.github.mackle449.trimsgalore.tuner;
 
 import io.github.mackle449.trimsgalore.TrimsGalore;
+import io.github.mackle449.trimsgalore.platform.Payload;
+import io.github.mackle449.trimsgalore.trim.TrimPalette;
+import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.core.registries.Registries;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.item.Item;
 
 /**
@@ -18,17 +18,24 @@ public final class TunerPayloads {
 	}
 
 	/** Eight shades (ARGB) as sent; the server rejects any that are not opaque. */
-	static final StreamCodec<io.netty.buffer.ByteBuf, List<Integer>> SHADES = ByteBufCodecs.INT.apply(ByteBufCodecs.list(8));
+	private static void writeShades(FriendlyByteBuf buf, List<Integer> shades) {
+		buf.writeCollection(shades, FriendlyByteBuf::writeInt);
+	}
+
+	private static List<Integer> readShades(FriendlyByteBuf buf) {
+		return buf.readCollection(FriendlyByteBuf.limitValue(ArrayList::new, TrimPalette.SIZE), FriendlyByteBuf::readInt);
+	}
 
 	/** Craft {@code count} tuned dusts of the design into the output. */
-	public record Craft(int containerId, List<Integer> shades, TunerSettings settings, int count) implements CustomPacketPayload {
-		public static final Type<Craft> TYPE = new Type<>(TrimsGalore.id("tuner_craft"));
-		public static final StreamCodec<RegistryFriendlyByteBuf, Craft> STREAM_CODEC = StreamCodec.composite(
-			ByteBufCodecs.VAR_INT, Craft::containerId,
-			SHADES, Craft::shades,
-			TunerSettings.STREAM_CODEC, Craft::settings,
-			ByteBufCodecs.VAR_INT, Craft::count,
-			Craft::new);
+	public record Craft(int containerId, List<Integer> shades, TunerSettings settings, int count) implements Payload {
+		public static final Type<Craft> TYPE = new Type<>(TrimsGalore.id("tuner_craft"),
+			buf -> new Craft(buf.readVarInt(), readShades(buf), TunerSettings.read(buf), buf.readVarInt()),
+			(buf, p) -> {
+				buf.writeVarInt(p.containerId());
+				writeShades(buf, p.shades());
+				TunerSettings.write(buf, p.settings());
+				buf.writeVarInt(p.count());
+			});
 
 		@Override
 		public Type<Craft> type() {
@@ -37,13 +44,14 @@ public final class TunerPayloads {
 	}
 
 	/** Rewrite the dust in the dust slot with the design. */
-	public record Modify(int containerId, List<Integer> shades, TunerSettings settings) implements CustomPacketPayload {
-		public static final Type<Modify> TYPE = new Type<>(TrimsGalore.id("tuner_modify"));
-		public static final StreamCodec<RegistryFriendlyByteBuf, Modify> STREAM_CODEC = StreamCodec.composite(
-			ByteBufCodecs.VAR_INT, Modify::containerId,
-			SHADES, Modify::shades,
-			TunerSettings.STREAM_CODEC, Modify::settings,
-			Modify::new);
+	public record Modify(int containerId, List<Integer> shades, TunerSettings settings) implements Payload {
+		public static final Type<Modify> TYPE = new Type<>(TrimsGalore.id("tuner_modify"),
+			buf -> new Modify(buf.readVarInt(), readShades(buf), TunerSettings.read(buf)),
+			(buf, p) -> {
+				buf.writeVarInt(p.containerId());
+				writeShades(buf, p.shades());
+				TunerSettings.write(buf, p.settings());
+			});
 
 		@Override
 		public Type<Modify> type() {
@@ -55,12 +63,14 @@ public final class TunerPayloads {
 	 * The client's bill changed: the row icons in bill order, one per ingredient slot. Only where items may go; the
 	 * server checks it ({@link DustTunerMenu#setLayout}) and still prices every craft itself.
 	 */
-	public record Layout(int containerId, List<Item> items) implements CustomPacketPayload {
-		public static final Type<Layout> TYPE = new Type<>(TrimsGalore.id("tuner_layout"));
-		public static final StreamCodec<RegistryFriendlyByteBuf, Layout> STREAM_CODEC = StreamCodec.composite(
-			ByteBufCodecs.VAR_INT, Layout::containerId,
-			ByteBufCodecs.registry(Registries.ITEM).apply(ByteBufCodecs.list(TunerBill.MAX_ROWS)), Layout::items,
-			Layout::new);
+	public record Layout(int containerId, List<Item> items) implements Payload {
+		public static final Type<Layout> TYPE = new Type<>(TrimsGalore.id("tuner_layout"),
+			buf -> new Layout(buf.readVarInt(), buf.readCollection(FriendlyByteBuf.limitValue(ArrayList::new, TunerBill.MAX_ROWS),
+				b -> b.readById(BuiltInRegistries.ITEM))),
+			(buf, p) -> {
+				buf.writeVarInt(p.containerId());
+				buf.writeCollection(p.items(), (b, item) -> b.writeId(BuiltInRegistries.ITEM, item));
+			});
 
 		@Override
 		public Type<Layout> type() {

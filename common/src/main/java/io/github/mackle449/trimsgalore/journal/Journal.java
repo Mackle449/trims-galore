@@ -1,11 +1,11 @@
 package io.github.mackle449.trimsgalore.journal;
 
-import io.github.mackle449.trimsgalore.trim.PaletteIds;
 import io.github.mackle449.trimsgalore.TrimsGalore;
 import io.github.mackle449.trimsgalore.item.TrimsGaloreItems;
 import io.github.mackle449.trimsgalore.platform.PlayerData;
 import io.github.mackle449.trimsgalore.platform.Services;
 import io.github.mackle449.trimsgalore.trim.DustComposition;
+import io.github.mackle449.trimsgalore.trim.PaletteIds;
 import io.github.mackle449.trimsgalore.trim.PaletteSource;
 import io.github.mackle449.trimsgalore.trim.TrimDesign;
 import io.github.mackle449.trimsgalore.trim.TrimPalette;
@@ -20,12 +20,11 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.core.Holder;
 import net.minecraft.core.RegistryAccess;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
@@ -44,7 +43,7 @@ import net.minecraft.world.item.armortrim.TrimMaterial;
  */
 public final class Journal {
 	public static final PlayerData<JournalData> DATA = Services.PLAYER_DATA.create(TrimsGalore.id("journal"),
-		JournalData.CODEC, JournalData.STREAM_CODEC, JournalData.EMPTY);
+		JournalData.CODEC, JournalData.EMPTY);
 
 	public enum Result {
 		SAVED("saved"),
@@ -71,18 +70,18 @@ public final class Journal {
 
 	/** Forces the attachment's registration and registers the packets. */
 	public static void register() {
-		Services.NETWORK.registerServerbound(SaveHeldDustPayload.TYPE, SaveHeldDustPayload.STREAM_CODEC,
+		Services.NETWORK.registerServerbound(SaveHeldDustPayload.TYPE,
 			(payload, player) -> saveHeld(player));
-		Services.NETWORK.registerServerbound(SaveSharedDustPayload.TYPE, SaveSharedDustPayload.STREAM_CODEC,
+		Services.NETWORK.registerServerbound(SaveSharedDustPayload.TYPE,
 			(payload, player) -> paste(player, payload.entry()));
 		Services.SERVER_EVENTS.onPlayerLeave(player -> LAST_PASTE.remove(player.getUUID()));
-		Services.NETWORK.registerServerbound(RenameJournalEntryPayload.TYPE, RenameJournalEntryPayload.STREAM_CODEC,
+		Services.NETWORK.registerServerbound(RenameJournalEntryPayload.TYPE,
 			(payload, player) -> rename(player, payload.index(), payload.name()));
-		Services.NETWORK.registerServerbound(DeleteJournalEntryPayload.TYPE, DeleteJournalEntryPayload.STREAM_CODEC,
+		Services.NETWORK.registerServerbound(DeleteJournalEntryPayload.TYPE,
 			(payload, player) -> delete(player, payload.index()));
-		Services.NETWORK.registerServerbound(RenameJournalDesignPayload.TYPE, RenameJournalDesignPayload.STREAM_CODEC,
+		Services.NETWORK.registerServerbound(RenameJournalDesignPayload.TYPE,
 			(payload, player) -> renameDesign(player, payload.index(), payload.name()));
-		Services.NETWORK.registerServerbound(DeleteJournalDesignPayload.TYPE, DeleteJournalDesignPayload.STREAM_CODEC,
+		Services.NETWORK.registerServerbound(DeleteJournalDesignPayload.TYPE,
 			(payload, player) -> deleteDesign(player, payload.index()));
 	}
 
@@ -97,7 +96,7 @@ public final class Journal {
 			return saveDesign(player, design.get());
 		}
 		JournalData data = data(player);
-		Optional<JournalEntry> read = read(player.registryAccess(), player.getItemInHand(InteractionHand.OFF_HAND), "Dust " + (data.size() + 1));
+		Optional<JournalEntry> read = read(player.level().registryAccess(), player.getItemInHand(InteractionHand.OFF_HAND), "Dust " + (data.size() + 1));
 		Result result;
 		if (read.isEmpty()) {
 			result = Result.NOTHING_HELD;
@@ -132,7 +131,7 @@ public final class Journal {
 	public static Result saveShared(ServerPlayer player, JournalEntry entry) {
 		JournalData data = data(player);
 		Result result;
-		if (!JournalEntry.check(entry).isSuccess() || !adapt(player.registryAccess(),
+		if (JournalEntry.check(entry).result().isEmpty() || !adapt(player.level().registryAccess(),
 				new ShareCode.Read.Ok(entry, TrimPalette.of(new int[TrimPalette.SIZE]))).entry().equals(entry)) {
 			result = Result.INVALID;
 		} else if (data.isFull()) {
@@ -166,7 +165,7 @@ public final class Journal {
 
 	/** The design a written trim template carries (valid by construction: the component's codecs validate it), if any. */
 	public static Optional<TrimDesign> readDesign(ItemStack stack) {
-		return stack.is(TrimsGaloreItems.WRITTEN_TRIM_TEMPLATE.get()) ? Optional.ofNullable(stack.get(TrimsGaloreComponents.DESIGN.get())) : Optional.empty();
+		return stack.is(TrimsGaloreItems.WRITTEN_TRIM_TEMPLATE.get()) ? Optional.ofNullable(TrimsGaloreComponents.DESIGN.get(stack)) : Optional.empty();
 	}
 
 	/** Saves {@code design} (named by itself, else "Design N"); refuses a full list and an exact duplicate drawing. Consumes nothing. */
@@ -240,15 +239,14 @@ public final class Journal {
 		if (stack.is(TrimsGaloreItems.TRIMMING_DUST.get())) {
 			return fromDust(stack, name);
 		}
-		TrimsGaloreTrim trim = stack.get(TrimsGaloreComponents.TRIM.get());
+		TrimsGaloreTrim trim = TrimsGaloreComponents.TRIM.get(stack);
 		if (trim != null) {
-			Optional<PaletteSource> palette = switch (trim.palette()) {
-				case PaletteSource.Ref ref -> material(registries, ref.paletteId()).map(key -> new PaletteSource.Blend(DustComposition.of(key)));
-				default -> Optional.of(trim.palette());
-			};
+			Optional<PaletteSource> palette = trim.palette() instanceof PaletteSource.Ref ref
+				? material(registries, ref.paletteId()).map(key -> new PaletteSource.Blend(DustComposition.of(key)))
+				: Optional.of(trim.palette());
 			return palette.map(p -> make(name, p, trim.style().flatMap(Journal::styleId), trim.glow()).withParams(trim.styleParams()));
 		}
-		ArmorTrim vanilla = stack.get(DataComponents.TRIM);
+		ArmorTrim vanilla = ArmorTrim.getTrim(registries, stack).orElse(null);
 		if (vanilla != null) {
 			return vanilla.material().unwrapKey().map(key -> make(name, new PaletteSource.Blend(DustComposition.of(key)), Optional.empty(), false));
 		}
@@ -256,14 +254,14 @@ public final class Journal {
 	}
 
 	private static Optional<JournalEntry> fromDust(ItemStack stack, String name) {
-		TrimStyleComponent style = stack.get(TrimsGaloreComponents.STYLE.get());
+		TrimStyleComponent style = TrimsGaloreComponents.STYLE.get(stack);
 		Optional<ResourceLocation> styleId = style == null ? Optional.empty() : style.style().flatMap(Journal::styleId);
 		boolean glow = style != null && style.glow();
-		DustComposition composition = stack.get(TrimsGaloreComponents.DUST.get());
+		DustComposition composition = TrimsGaloreComponents.DUST.get(stack);
 		if (composition != null) {
 			return Optional.of(make(name, new PaletteSource.Blend(composition), styleId, glow));
 		}
-		io.github.mackle449.trimsgalore.trim.TunedDust tuned = stack.get(TrimsGaloreComponents.TUNED.get());
+		io.github.mackle449.trimsgalore.trim.TunedDust tuned = TrimsGaloreComponents.TUNED.get(stack);
 		if (tuned == null || tuned.palette().isEmpty()) {
 			return Optional.empty(); // glow-only dust, or nothing to draw
 		}

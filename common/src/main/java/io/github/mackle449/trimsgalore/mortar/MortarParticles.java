@@ -1,10 +1,10 @@
 package io.github.mackle449.trimsgalore.mortar;
 
-import net.minecraft.world.phys.Vec3;
 import io.github.mackle449.trimsgalore.pricing.Pigment;
 import io.github.mackle449.trimsgalore.pricing.PigmentTable;
 import io.github.mackle449.trimsgalore.trim.DustComposition;
 import io.github.mackle449.trimsgalore.trim.Oklab;
+import io.github.mackle449.trimsgalore.trim.TrimsGaloreComponents;
 import java.util.Map;
 import java.util.Optional;
 import net.minecraft.core.particles.DustColorTransitionOptions;
@@ -12,11 +12,12 @@ import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ItemParticleOption;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.armortrim.TrimMaterial;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * The particles one grind step throws for one bowl item (user 2026-11-24): trim materials keep their item particle
@@ -55,13 +56,13 @@ public final class MortarParticles {
 	}
 
 	private static ParticleOptions dust(ItemStack stack, RandomSource random) {
-		DustComposition composition = stack.get(io.github.mackle449.trimsgalore.trim.TrimsGaloreComponents.DUST.get());
+		DustComposition composition = TrimsGaloreComponents.DUST.get(stack);
 		if (composition != null) {
 			int from = shade(composition, random);
 			int to = shade(composition, random);
 			return from == 0 || to == 0 ? null : transition(from, to);
 		}
-		var style = stack.get(io.github.mackle449.trimsgalore.trim.TrimsGaloreComponents.STYLE.get());
+		var style = TrimsGaloreComponents.STYLE.get(stack);
 		Optional<ResourceLocation> id = style == null ? Optional.empty() : style.style().flatMap(h -> h.unwrapKey().map(ResourceKey::location));
 		int[] pair = id.map(i -> BY_STYLE.get(i.getPath())).orElse(new int[] {FALLBACK & 0xFFFFFF, 0xFFFFFF});
 		if (pair == null) {

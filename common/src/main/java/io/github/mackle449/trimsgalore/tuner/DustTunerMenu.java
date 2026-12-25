@@ -8,7 +8,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
+import net.minecraft.core.RegistryAccess;
 import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Inventory;
@@ -186,7 +186,7 @@ public class DustTunerMenu extends AbstractContainerMenu {
 	 * goes to the slots after the rows (then any empty slot; with no room left, back to the player). The same layout
 	 * again changes nothing. The client only records it (the server's move syncs back).
 	 */
-	public boolean setLayout(List<Item> items, HolderLookup.Provider registries) {
+	public boolean setLayout(List<Item> items, RegistryAccess registries) {
 		if (items.size() > INGREDIENT_SLOTS) {
 			return false;
 		}
@@ -233,7 +233,7 @@ public class DustTunerMenu extends AbstractContainerMenu {
 				placed[row] = s;
 				continue;
 			}
-			if (row >= 0 && ItemStack.isSameItemSameComponents(placed[row], s)) {
+			if (row >= 0 && ItemStack.isSameItemSameTags(placed[row], s)) {
 				int move = Math.min(s.getCount(), placed[row].getMaxStackSize() - placed[row].getCount());
 				placed[row].grow(move);
 				s.shrink(move);
@@ -277,7 +277,7 @@ public class DustTunerMenu extends AbstractContainerMenu {
 	 * Server, from the layout packet: an implausible layout is dropped; a valid one applies now, or at most every
 	 * {@link #LAYOUT_INTERVAL} ticks (the latest pending one wins, applied in {@link #broadcastChanges}).
 	 */
-	public void requestLayout(List<Item> items, HolderLookup.Provider registries) {
+	public void requestLayout(List<Item> items, RegistryAccess registries) {
 		if (items.size() > INGREDIENT_SLOTS || items.equals(layoutItems)) {
 			pendingLayout = null;
 			return;
@@ -299,7 +299,7 @@ public class DustTunerMenu extends AbstractContainerMenu {
 			lastLayoutTick = now;
 			List<Item> items = pendingLayout;
 			pendingLayout = null;
-			setLayout(items, player.registryAccess());
+			setLayout(items, player.level().registryAccess());
 		}
 	}
 

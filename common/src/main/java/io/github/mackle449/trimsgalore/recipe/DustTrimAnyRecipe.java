@@ -1,24 +1,23 @@
 package io.github.mackle449.trimsgalore.recipe;
 
-import net.minecraft.core.HolderLookup;
-import java.util.stream.Stream;
-import com.mojang.serialization.MapCodec;
-import com.mojang.serialization.codecs.RecordCodecBuilder;
+import com.google.gson.JsonObject;
 import io.github.mackle449.trimsgalore.config.TrimsGaloreConfig;
 import io.github.mackle449.trimsgalore.knowledge.TemplatePatterns;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Stream;
 import net.minecraft.core.Holder;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.core.RegistryAccess;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.Container;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.armortrim.TrimPattern;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.SmithingRecipe;
-import net.minecraft.world.item.crafting.SmithingRecipeInput;
-import net.minecraft.world.item.armortrim.TrimPattern;
 import net.minecraft.world.level.Level;
 
 /**
@@ -28,49 +27,47 @@ import net.minecraft.world.level.Level;
  * The template tag is display/placement only: a template with a smithing trim recipe needs no tag entry. Server only (the client never computes smithing results); the result is {@link DustTrimRecipe#applyDust}.
  */
 public class DustTrimAnyRecipe implements SmithingRecipe {
-	public static final MapCodec<DustTrimAnyRecipe> MAP_CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
-		Ingredient.CODEC.fieldOf("template").forGetter(r -> r.template),
-		Ingredient.CODEC.fieldOf("base").forGetter(r -> r.base),
-		Ingredient.CODEC.fieldOf("addition").forGetter(r -> r.addition)
-	).apply(i, DustTrimAnyRecipe::new));
+	public static final RecipeSerializer<DustTrimAnyRecipe> SERIALIZER = new TrimsGaloreRecipes.Serializer<>(
+		(id, json) -> new DustTrimAnyRecipe(id, TrimsGaloreRecipes.ingredient(json, "template"), TrimsGaloreRecipes.ingredient(json, "base"),
+			TrimsGaloreRecipes.ingredient(json, "addition")),
+		(id, buf) -> new DustTrimAnyRecipe(id, Ingredient.fromNetwork(buf), Ingredient.fromNetwork(buf), Ingredient.fromNetwork(buf)),
+		(buf, r) -> {
+			r.template.toNetwork(buf);
+			r.base.toNetwork(buf);
+			r.addition.toNetwork(buf);
+		});
 
-	public static final StreamCodec<RegistryFriendlyByteBuf, DustTrimAnyRecipe> STREAM_CODEC = StreamCodec.composite(
-		Ingredient.CONTENTS_STREAM_CODEC, r -> r.template,
-		Ingredient.CONTENTS_STREAM_CODEC, r -> r.base,
-		Ingredient.CONTENTS_STREAM_CODEC, r -> r.addition,
-		DustTrimAnyRecipe::new);
-
-	public static final RecipeSerializer<DustTrimAnyRecipe> SERIALIZER = new TrimsGaloreRecipes.Serializer<>(MAP_CODEC, STREAM_CODEC);
-
+	private final ResourceLocation id;
 	private final Ingredient template;
 	private final Ingredient base;
 	private final Ingredient addition;
 
-	public DustTrimAnyRecipe(Ingredient template, Ingredient base, Ingredient addition) {
+	public DustTrimAnyRecipe(ResourceLocation id, Ingredient template, Ingredient base, Ingredient addition) {
+		this.id = id;
 		this.template = template;
 		this.base = base;
 		this.addition = addition;
 	}
 
 	@Override
-	public boolean matches(SmithingRecipeInput input, Level level) {
+	public boolean matches(Container input, Level level) {
 		MinecraftServer server = level.getServer();
 		if (server == null) {
 			return false;
 		}
 		TemplatePatterns.Built built = TemplatePatterns.scanned(server);
-		Item item = input.template().getItem();
+		Item item = input.getItem(0).getItem();
 		Holder<TrimPattern> pattern = built.holders().get(item);
 		return pattern != null && !built.explicit().contains(item)
 			&& (TrimsGaloreConfig.moddedPatternsTakeDust()
 				|| pattern.unwrapKey().orElseThrow().location().getNamespace().equals("minecraft"))
-			&& base.test(input.base()) && addition.test(input.addition());
+			&& base.test(input.getItem(1)) && addition.test(input.getItem(2));
 	}
 
 	@Override
-	public ItemStack assemble(SmithingRecipeInput input, HolderLookup.Provider registries) {
-		Holder<TrimPattern> pattern = TemplatePatterns.last().holders().get(input.template().getItem()); // matches ran first
-		return pattern == null ? ItemStack.EMPTY : DustTrimRecipe.applyDust(input.base(), input.addition(), pattern);
+	public ItemStack assemble(Container input, RegistryAccess registries) {
+		Holder<TrimPattern> pattern = TemplatePatterns.last().holders().get(input.getItem(0).getItem()); // matches ran first
+		return pattern == null ? ItemStack.EMPTY : DustTrimRecipe.applyDust(input.getItem(1), input.getItem(2), pattern);
 	}
 
 	@Override
@@ -89,6 +86,11 @@ public class DustTrimAnyRecipe implements SmithingRecipe {
 	}
 
 	@Override
+	public ResourceLocation getId() {
+		return id;
+	}
+
+	@Override
 	public RecipeSerializer<?> getSerializer() {
 		return SERIALIZER;
 	}
@@ -100,7 +102,7 @@ public class DustTrimAnyRecipe implements SmithingRecipe {
 
 	/** The base as the result: vanilla's demo result needs a vanilla trim material. */
 	@Override
-	public ItemStack getResultItem(HolderLookup.Provider registries) {
+	public ItemStack getResultItem(RegistryAccess registries) {
 		return Stream.of(base.getItems()).findFirst().orElse(ItemStack.EMPTY);
 	}
 }

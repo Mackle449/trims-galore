@@ -1,8 +1,5 @@
 package io.github.mackle449.trimsgalore.knowledge;
 
-import net.minecraft.world.item.armortrim.TrimPatterns;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.core.HolderLookup;
 import io.github.mackle449.trimsgalore.platform.Services;
 import io.github.mackle449.trimsgalore.recipe.DustTrimRecipe;
 import java.util.ArrayList;
@@ -14,15 +11,17 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import net.minecraft.core.Holder;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.core.RegistryAccess;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.armortrim.TrimPattern;
+import net.minecraft.world.item.armortrim.TrimPatterns;
 import net.minecraft.world.item.crafting.Recipe;
-import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeManager;
 import net.minecraft.world.item.crafting.SmithingTrimRecipe;
-import net.minecraft.world.item.armortrim.TrimPattern;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -78,7 +77,7 @@ public final class TemplatePatterns {
 	}
 
 	/** Template items of every smithing trim recipe in {@code recipes}; a template used by two patterns keeps the first. */
-	public static Map<Item, ResourceLocation> build(Collection<? extends RecipeHolder<?>> recipes, HolderLookup.Provider registries) {
+	public static Map<Item, ResourceLocation> build(Collection<? extends Recipe<?>> recipes, RegistryAccess registries) {
 		return scan(recipes, registries).ids();
 	}
 
@@ -90,23 +89,22 @@ public final class TemplatePatterns {
 		});
 	}
 
-	static Built scan(Collection<? extends RecipeHolder<?>> recipes, HolderLookup.Provider registries) {
+	static Built scan(Collection<? extends Recipe<?>> recipes, RegistryAccess registries) {
 		Map<Item, ResourceLocation> out = new HashMap<>();
 		Map<Item, Holder<TrimPattern>> holders = new HashMap<>();
 		Set<Item> explicit = new HashSet<>();
-		List<RecipeHolder<?>> sorted = new ArrayList<>(recipes);
-		sorted.sort(Comparator.comparing(h -> h.id().toString())); // deterministic "first wins"
-		for (RecipeHolder<?> holder : sorted) {
-			Recipe<?> recipe = holder.value();
+		List<Recipe<?>> sorted = new ArrayList<>(recipes);
+		sorted.sort(Comparator.comparing(r -> r.getId().toString())); // deterministic "first wins"
+		for (Recipe<?> recipe : sorted) {
 			if (recipe instanceof SmithingTrimRecipe trim) {
-				// 1.21.1 recipes name no pattern: each template item's pattern is the registry's.
+				// vanilla recipes name no pattern: each template item's pattern is the registry's.
 				for (ItemStack template : trim.template.getItems()) {
 					TrimPatterns.getFromTemplate(registries, template).ifPresent(p -> record(template.getItem(), p, out, holders));
 				}
 			} else if (recipe instanceof DustTrimRecipe dust) {
 				for (ItemStack template : dust.template().getItems()) {
 					explicit.add(template.getItem());
-					record(template.getItem(), dust.pattern(), out, holders);
+					dust.pattern(registries).ifPresent(p -> record(template.getItem(), p, out, holders));
 				}
 			}
 		}

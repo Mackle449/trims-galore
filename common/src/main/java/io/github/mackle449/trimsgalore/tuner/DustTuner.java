@@ -1,8 +1,8 @@
 package io.github.mackle449.trimsgalore.tuner;
 
-import io.github.mackle449.trimsgalore.config.TrimsGaloreConfig;
 import io.github.mackle449.trimsgalore.EasierRecipes;
 import io.github.mackle449.trimsgalore.TrimsGaloreSounds;
+import io.github.mackle449.trimsgalore.config.TrimsGaloreConfig;
 import io.github.mackle449.trimsgalore.item.TrimsGaloreItems;
 import io.github.mackle449.trimsgalore.knowledge.KnowledgeGate;
 import io.github.mackle449.trimsgalore.pricing.DustBill;
@@ -19,7 +19,6 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
@@ -73,7 +72,7 @@ public final class DustTuner {
 	/** Packet entry for Layout: only the player's open tuner menu with that id takes it (checked and rate-guarded there). */
 	public static void handleLayout(ServerPlayer player, int containerId, List<net.minecraft.world.item.Item> items) {
 		if (player.containerMenu instanceof DustTunerMenu menu && menu.containerId == containerId) {
-			menu.requestLayout(items, player.registryAccess());
+			menu.requestLayout(items, player.level().registryAccess());
 		}
 	}
 
@@ -107,14 +106,14 @@ public final class DustTuner {
 		DustBill bill = DustPricing.price(design.get(), count, table, tuning);
 		ItemStack result = tunedDust(TrimPalette.of(design.get().shades().stream().mapToInt(Integer::intValue).toArray()), settings, count);
 		ItemStack output = menu.getSlotItem(DustTunerMenu.OUTPUT_SLOT);
-		if (!output.isEmpty() && (!ItemStack.isSameItemSameComponents(output, result) || output.getCount() + count > output.getMaxStackSize())) {
+		if (!output.isEmpty() && (!ItemStack.isSameItemSameTags(output, result) || output.getCount() + count > output.getMaxStackSize())) {
 			return Result.fail("output_full");
 		}
 		if (!KnowledgeGate.allow(player, KnowledgeGate.dustLevel(result))) {
 			return Result.fail("knowledge");
 		}
-		if (!player.hasInfiniteMaterials() // creative: free, nothing needed in the slots
-			&& !TunerBill.consume(menu.ingredients(), TunerBill.craft(bill, tuning, settings.style(), player.registryAccess()))) {
+		if (!player.getAbilities().instabuild // creative: free, nothing needed in the slots
+			&& !TunerBill.consume(menu.ingredients(), TunerBill.craft(bill, tuning, settings.style(), player.level().registryAccess()))) {
 			return Result.fail("missing");
 		}
 		menu.setSlotItem(DustTunerMenu.OUTPUT_SLOT, output.isEmpty() ? result : output.copyWithCount(output.getCount() + count));
@@ -137,7 +136,7 @@ public final class DustTuner {
 		if (!DustTunerMenu.isDust(dust)) {
 			return Result.fail("no_dust");
 		}
-		TrimStyleComponent old = dust.get(TrimsGaloreComponents.STYLE.get());
+		TrimStyleComponent old = TrimsGaloreComponents.STYLE.get(dust);
 		settings = withAllowedGlow(settings, old != null && old.glow());
 		Optional<DustDesign> design = design(shades, settings);
 		if (design.isEmpty()) {
@@ -151,8 +150,8 @@ public final class DustTuner {
 		if (!KnowledgeGate.allow(player, KnowledgeGate.dustLevel(result))) {
 			return Result.fail("knowledge");
 		}
-		List<TunerBill.Row> rows = TunerBill.modify(dust, bill, settings, table, tuning, player.registryAccess());
-		if (!player.hasInfiniteMaterials() && !TunerBill.consume(menu.ingredients(), rows)) { // creative: free
+		List<TunerBill.Row> rows = TunerBill.modify(dust, bill, settings, table, tuning, player.level().registryAccess());
+		if (!player.getAbilities().instabuild && !TunerBill.consume(menu.ingredients(), rows)) { // creative: free
 			return Result.fail("missing");
 		}
 		menu.setSlotItem(DustTunerMenu.DUST_SLOT, result);
@@ -168,14 +167,13 @@ public final class DustTuner {
 		});
 	}
 
-	/** {@code count} tuned dusts: these colors and settings, named "Tuned Dust". */
+	/** {@code count} tuned dusts: these colors and settings ({@code TrimmingDustItem} names them). */
 	public static ItemStack tunedDust(TrimPalette palette, TunerSettings settings, int count) {
 		ItemStack out = new ItemStack(TrimsGaloreItems.TRIMMING_DUST.get(), count);
-		out.set(TrimsGaloreComponents.TUNED.get(), new TunedDust(palette, settings.style().isPresent() ? settings.params() : Optional.empty()));
+		TrimsGaloreComponents.TUNED.set(out, new TunedDust(palette, settings.style().isPresent() ? settings.params() : Optional.empty()));
 		if (settings.style().isPresent() || settings.glow()) {
-			out.set(TrimsGaloreComponents.STYLE.get(), new TrimStyleComponent(settings.style(), settings.glow()));
+			TrimsGaloreComponents.STYLE.set(out, new TrimStyleComponent(settings.style(), settings.glow()));
 		}
-		out.set(DataComponents.ITEM_NAME, Component.translatable("item.trimsgalore.tuned_dust"));
 		return out;
 	}
 }

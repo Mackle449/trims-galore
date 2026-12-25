@@ -2,14 +2,14 @@ package io.github.mackle449.trimsgalore.tuner;
 
 import io.github.mackle449.trimsgalore.EasierRecipes;
 import io.github.mackle449.trimsgalore.TrimsGalore;
-import java.util.List;
+import io.github.mackle449.trimsgalore.platform.Registered;
 import io.github.mackle449.trimsgalore.platform.Services;
 import io.github.mackle449.trimsgalore.pricing.ModdedPigments;
 import io.github.mackle449.trimsgalore.pricing.PricingDataPayload;
-import io.github.mackle449.trimsgalore.platform.Registered;
+import java.util.List;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
@@ -23,7 +23,7 @@ public final class DustTuners {
 
 	/** A smithing-table copy (wood, axe-mineable by the tag) that drops itself (loot table). */
 	public static final Registered<Block> BLOCK = Services.REGISTRATION.register(Registries.BLOCK, TrimsGalore.id(NAME),
-		() -> new DustTunerBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.SMITHING_TABLE)));
+		() -> new DustTunerBlock(BlockBehaviour.Properties.copy(Blocks.SMITHING_TABLE)));
 	public static final Registered<Item> ITEM = Services.REGISTRATION.register(Registries.ITEM, TrimsGalore.id(NAME),
 		() -> new BlockItem(BLOCK.get(), new Item.Properties()));
 	public static final Registered<net.minecraft.world.inventory.MenuType<DustTunerMenu>> MENU = Services.REGISTRATION.register(Registries.MENU, TrimsGalore.id(NAME),
@@ -35,14 +35,14 @@ public final class DustTuners {
 	/** Forces class initialization, registers the packets and the sync, and adds the creative entry. */
 	public static void register() {
 		Services.CONTENT.addToCreativeTab(
-			ResourceKey.create(Registries.CREATIVE_MODE_TAB, ResourceLocation.withDefaultNamespace("functional_blocks")), List.of(ITEM));
-		Services.NETWORK.registerServerbound(TunerPayloads.Craft.TYPE, TunerPayloads.Craft.STREAM_CODEC, (p, player) ->
+			ResourceKey.create(Registries.CREATIVE_MODE_TAB, new ResourceLocation("functional_blocks")), List.of(ITEM));
+		Services.NETWORK.registerServerbound(TunerPayloads.Craft.TYPE, (p, player) ->
 			DustTuner.handle(player, p.containerId(), menu -> DustTuner.craft(player, menu, p.shades(), p.settings(), p.count())));
-		Services.NETWORK.registerServerbound(TunerPayloads.Modify.TYPE, TunerPayloads.Modify.STREAM_CODEC, (p, player) ->
+		Services.NETWORK.registerServerbound(TunerPayloads.Modify.TYPE, (p, player) ->
 			DustTuner.handle(player, p.containerId(), menu -> DustTuner.modify(player, menu, p.shades(), p.settings())));
-		Services.NETWORK.registerServerbound(TunerPayloads.Layout.TYPE, TunerPayloads.Layout.STREAM_CODEC,
+		Services.NETWORK.registerServerbound(TunerPayloads.Layout.TYPE,
 			(p, player) -> DustTuner.handleLayout(player, p.containerId(), p.items()));
-		Services.NETWORK.registerClientbound(PricingDataPayload.TYPE, PricingDataPayload.STREAM_CODEC);
+		Services.NETWORK.registerClientbound(PricingDataPayload.TYPE);
 		Services.SERVER_EVENTS.onPlayerJoin(DustTuners::sendPricing);
 		Services.SERVER_EVENTS.onPlayerLeave(player -> DustTuner.forget(player.getUUID()));
 		Services.SERVER_EVENTS.onGameRuleChange(EasierRecipes.RULE, server ->

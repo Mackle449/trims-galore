@@ -1,8 +1,8 @@
 package io.github.mackle449.trimsgalore.mortar;
 
-import io.github.mackle449.trimsgalore.platform.Services;
-import io.github.mackle449.trimsgalore.platform.Registered;
 import io.github.mackle449.trimsgalore.TrimsGalore;
+import io.github.mackle449.trimsgalore.platform.Registered;
+import io.github.mackle449.trimsgalore.platform.Services;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;

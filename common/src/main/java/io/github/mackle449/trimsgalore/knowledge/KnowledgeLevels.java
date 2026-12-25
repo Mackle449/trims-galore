@@ -3,6 +3,7 @@ package io.github.mackle449.trimsgalore.knowledge;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.JsonOps;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import io.github.mackle449.trimsgalore.Codecs;
 import io.github.mackle449.trimsgalore.TrimsGalore;
 import io.github.mackle449.trimsgalore.platform.Services;
 import java.io.Reader;
@@ -31,9 +32,9 @@ public record KnowledgeLevels(Optional<Integer> styles,
 	private static final Codec<Map<ResourceLocation, Integer>> LEVELS = Codec.unboundedMap(ResourceLocation.CODEC, LEVEL);
 
 	public static final Codec<KnowledgeLevels> CODEC = RecordCodecBuilder.create(i -> i.group(
-		LEVEL.optionalFieldOf("styles").forGetter(KnowledgeLevels::styles),
-		LEVEL.optionalFieldOf("glow").forGetter(KnowledgeLevels::glow),
-		LEVELS.optionalFieldOf("features", Map.of()).forGetter(KnowledgeLevels::features)
+		Codecs.strictOptionalField("styles", LEVEL).forGetter(KnowledgeLevels::styles),
+		Codecs.strictOptionalField("glow", LEVEL).forGetter(KnowledgeLevels::glow),
+		Codecs.strictOptionalField("features", LEVELS, Map.of()).forGetter(KnowledgeLevels::features)
 	).apply(i, KnowledgeLevels::new));
 
 	public static final KnowledgeLevels EMPTY = new KnowledgeLevels(Optional.empty(), Optional.empty(), Map.of());
@@ -93,7 +94,8 @@ public record KnowledgeLevels(Optional<Integer> styles,
 			KnowledgeLevels merged = EMPTY;
 			for (Resource resource : manager.getResourceStack(FILE)) { // lowest priority first
 				try (Reader reader = resource.openAsReader()) {
-					merged = merged.overlay(CODEC.parse(JsonOps.INSTANCE, GsonHelper.parse(reader)).getOrThrow());
+					merged = merged.overlay(CODEC.parse(JsonOps.INSTANCE, GsonHelper.parse(reader)).getOrThrow(false, error -> {
+					}));
 				} catch (Exception e) {
 					TrimsGalore.LOGGER.error("Bad {} in pack {}: {}", FILE, resource.sourcePackId(), e.toString());
 				}

@@ -38,8 +38,8 @@ class PigmentGeneratorTest {
 	static final List<ResourceLocation> ALL;
 
 	static {
-		List<ResourceLocation> all = new ArrayList<>(MATERIALS.stream().map(ResourceLocation::withDefaultNamespace).toList());
-		all.add(ResourceLocation.fromNamespaceAndPath("trimsgalore", "coal"));
+		List<ResourceLocation> all = new ArrayList<>(MATERIALS.stream().map(ResourceLocation::new).toList());
+		all.add(new ResourceLocation("trimsgalore", "coal"));
 		ALL = List.copyOf(all);
 	}
 
@@ -49,7 +49,7 @@ class PigmentGeneratorTest {
 
 	/** The 8 opaque shades of a vanilla material palette, as the game's jar has them. */
 	static int[] vanillaPalette(String material) throws IOException {
-		return palette(ResourceLocation.withDefaultNamespace(material));
+		return palette(new ResourceLocation(material));
 	}
 
 	/** The 8 opaque shades of a trim material palette ({@code assets/<ns>/textures/trims/color_palettes/<path>.png}). */
@@ -105,7 +105,8 @@ class PigmentGeneratorTest {
 				assertNotNull(in, path + " is missing: run the generator (see this class's comment)");
 				try (Reader reader = new java.io.InputStreamReader(in, StandardCharsets.UTF_8)) {
 					JsonElement json = JsonParser.parseReader(reader);
-					Pigment committed = Pigment.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow();
+					Pigment committed = Pigment.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow(false, error -> {
+		});
 					assertEquals(expected, committed, material + ".json is stale: run the generator (see this class's comment)");
 				}
 			}

@@ -1,6 +1,5 @@
 package io.github.mackle449.trimsgalore.pricing;
 
-import net.minecraft.core.HolderLookup;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -20,6 +19,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
+import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
@@ -77,7 +77,7 @@ public final class ModdedPigments {
 			&& !current.pigments().containsKey(material);
 	}
 
-	private static Optional<Pigment> pigment(HolderLookup.Provider registries, ResourceLocation material) {
+	private static Optional<Pigment> pigment(RegistryAccess registries, ResourceLocation material) {
 		Optional<byte[]> png = TunerBill.materialItem(registries, material).flatMap(item -> texture(BuiltInRegistries.ITEM.getKey(item), Services.PLATFORM::readModResource));
 		if (png.isEmpty()) {
 			if (LOGGED.add(material)) {
@@ -93,7 +93,7 @@ public final class ModdedPigments {
 	static Optional<byte[]> texture(ResourceLocation item, Function<String, Optional<byte[]>> reader) {
 		Map<String, String> textures = new LinkedHashMap<>();
 		Set<ResourceLocation> seen = new HashSet<>();
-		ResourceLocation next = item.withPrefix("item/"); // 1.21.1: an item's model is models/item/<id>.json
+		ResourceLocation next = item.withPrefix("item/"); // an item's model is models/item/<id>.json
 		for (int depth = 0; next != null && depth < MAX_PARENTS && seen.add(next); depth++) {
 			JsonObject json = json(reader, "assets/" + next.getNamespace() + "/models/" + next.getPath() + ".json");
 			if (json == null) {

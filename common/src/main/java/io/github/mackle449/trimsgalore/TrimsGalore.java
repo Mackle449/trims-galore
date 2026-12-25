@@ -1,9 +1,20 @@
 package io.github.mackle449.trimsgalore;
 
+import io.github.mackle449.trimsgalore.advancement.TrimsGaloreTriggers;
+import io.github.mackle449.trimsgalore.command.TrimsGaloreCommands;
 import io.github.mackle449.trimsgalore.config.ConfigSyncPayload;
 import io.github.mackle449.trimsgalore.config.TrimsGaloreConfig;
+import io.github.mackle449.trimsgalore.item.TrimsGaloreItems;
+import io.github.mackle449.trimsgalore.journal.Journal;
+import io.github.mackle449.trimsgalore.knowledge.Knowledge;
+import io.github.mackle449.trimsgalore.mortar.Mortars;
 import io.github.mackle449.trimsgalore.platform.Services;
+import io.github.mackle449.trimsgalore.pricing.DustTuning;
+import io.github.mackle449.trimsgalore.pricing.PigmentTable;
+import io.github.mackle449.trimsgalore.recipe.TrimsGaloreRecipes;
+import io.github.mackle449.trimsgalore.station.TrimmingStations;
 import io.github.mackle449.trimsgalore.trim.TrimStyles;
+import io.github.mackle449.trimsgalore.tuner.DustTuners;
 import net.minecraft.resources.ResourceLocation;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -23,7 +34,19 @@ public class TrimsGalore {
 		Services.SERVER_EVENTS.onPlayerJoin(player ->
 			Services.NETWORK.send(player, new ConfigSyncPayload(TrimsGaloreConfig.useObsidian(), TrimsGaloreConfig.requireKnowledge(),
 				TrimsGaloreConfig.allowGlow(), TrimsGaloreConfig.grindstoneStripsTrims(), TrimsGaloreConfig.allowDrawnTrims())));
+		TrimsGaloreSounds.register();
 		TrimStyles.register();
+		Mortars.register();
+		TrimsGaloreItems.register();
+		TrimmingStations.register();
+		DustTuners.register();
+		TrimsGaloreRecipes.register();
+		TrimsGaloreTriggers.register();
+		Knowledge.register();
+		Journal.register();
+		PigmentTable.register();
+		DustTuning.register();
+		TrimsGaloreCommands.register();
 		LOGGER.info("Trims Galore initialized");
 	}
 }

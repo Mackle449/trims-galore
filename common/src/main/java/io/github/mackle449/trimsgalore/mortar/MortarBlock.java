@@ -1,6 +1,5 @@
 package io.github.mackle449.trimsgalore.mortar;
 
-import net.minecraft.world.ItemInteractionResult;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -65,12 +64,12 @@ public class MortarBlock extends Block implements EntityBlock {
 	}
 
 	@Override
-	protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+	public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
 		return SHAPE;
 	}
 
 	@Override
-	protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moved) {
+	public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moved) {
 		if (!state.is(newState.getBlock()) && level.getBlockEntity(pos) instanceof MortarBlockEntity mortar) {
 			mortar.dropContents();
 		}
@@ -82,32 +81,31 @@ public class MortarBlock extends Block implements EntityBlock {
 		return new MortarBlockEntity(pos, state);
 	}
 
+	/** 1.21.1's {@code useItemOn} and, where that passes on to the block with the main hand, its {@code useWithoutItem}. */
 	@Override
-	protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
-			InteractionHand hand, BlockHitResult hit) {
-		if (stack.isEmpty()) {
-			return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
-		}
-		if (!(level.getBlockEntity(pos) instanceof MortarBlockEntity mortar) || !MortarRules.accepts(stack, level.registryAccess())) {
-			return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION; // not a mortar ingredient: place it or use it as usual
-		}
-		// Spam-clicking: the product pops into the (now empty) hand, so right after a grind a click keeps grinding.
-		// Server-only (the client can't know); the client predicts SUCCESS either way, as before.
-		if (level instanceof ServerLevel && inGrindGrace(player, level.getGameTime())) {
-			return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
-		}
-		if (level instanceof ServerLevel) {
-			if (mortar.insert(stack, player)) {
-				level.playSound(null, pos, SoundEvents.ITEM_FRAME_ADD_ITEM, SoundSource.BLOCKS, 0.6F, 1.2F);
-			} else {
-				player.displayClientMessage(net.minecraft.network.chat.Component.translatable(MortarRules.FULL), true);
+	public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+		ItemStack stack = player.getItemInHand(hand);
+		if (!stack.isEmpty()) {
+			if (!(level.getBlockEntity(pos) instanceof MortarBlockEntity mortar) || !MortarRules.accepts(stack, level.registryAccess())) {
+				return InteractionResult.PASS; // not a mortar ingredient: place it or use it as usual
+			}
+			// Spam-clicking: the product pops into the (now empty) hand, so right after a grind a click keeps grinding.
+			// Server-only (the client can't know); the client predicts SUCCESS either way, as before.
+			if (!(level instanceof ServerLevel) || !inGrindGrace(player, level.getGameTime())) {
+				if (level instanceof ServerLevel) {
+					if (mortar.insert(stack, player)) {
+						level.playSound(null, pos, SoundEvents.ITEM_FRAME_ADD_ITEM, SoundSource.BLOCKS, 0.6F, 1.2F);
+					} else {
+						player.displayClientMessage(net.minecraft.network.chat.Component.translatable(MortarRules.FULL), true);
+					}
+				}
+				return InteractionResult.SUCCESS;
 			}
 		}
-		return ItemInteractionResult.SUCCESS;
+		return hand == InteractionHand.MAIN_HAND ? useWithoutItem(level, pos, player) : InteractionResult.PASS;
 	}
 
-	@Override
-	protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+	private InteractionResult useWithoutItem(Level level, BlockPos pos, Player player) {
 		if (!(level instanceof ServerLevel server) || !(level.getBlockEntity(pos) instanceof MortarBlockEntity mortar)) {
 			return InteractionResult.SUCCESS;
 		}

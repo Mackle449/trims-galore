@@ -4,6 +4,7 @@ import com.google.gson.JsonObject;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.JsonOps;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import io.github.mackle449.trimsgalore.Codecs;
 import io.github.mackle449.trimsgalore.TrimsGalore;
 import io.github.mackle449.trimsgalore.platform.Services;
 import java.io.Reader;
@@ -57,20 +58,21 @@ public record DustTuning(int itemsPerMaterial, double mixTolerance, int maxPigme
 	private static final ResourceLocation FILE = TrimsGalore.id("trimsgalore/dust_tuning.json");
 
 	public static final Codec<DustTuning> CODEC = RecordCodecBuilder.create(i -> i.group(
-		Codec.intRange(1, 64).optionalFieldOf("items_per_material", 1).forGetter(DustTuning::itemsPerMaterial),
-		Codec.doubleRange(0, 0.1).optionalFieldOf("mix_tolerance", 0.01).forGetter(DustTuning::mixTolerance),
-		Codec.intRange(1, 3).optionalFieldOf("max_pigments", 3).forGetter(DustTuning::maxPigments),
-		Codec.intRange(1, 64).optionalFieldOf("max_count", 8).forGetter(DustTuning::maxCount),
-		Codec.intRange(0, 64).optionalFieldOf("additive_count", 1).forGetter(DustTuning::additiveCount),
-		ResourceLocation.CODEC.optionalFieldOf("glow_item", ResourceLocation.withDefaultNamespace("glow_ink_sac")).forGetter(DustTuning::glowItem),
-		Codec.intRange(0, 64).optionalFieldOf("glow_count", 1).forGetter(DustTuning::glowCount),
-		ResourceLocation.CODEC.optionalFieldOf("base_item", TrimsGalore.id("stylish_gem")).forGetter(DustTuning::baseItem),
-		Codec.intRange(0, 64).optionalFieldOf("base_count", 1).forGetter(DustTuning::baseCount),
-		Codec.doubleRange(0, 4).optionalFieldOf("mix_lightness", 1.0).forGetter(DustTuning::mixLightness)
+		Codecs.strictOptionalField("items_per_material", Codec.intRange(1, 64), 1).forGetter(DustTuning::itemsPerMaterial),
+		Codecs.strictOptionalField("mix_tolerance", Codec.doubleRange(0, 0.1), 0.01).forGetter(DustTuning::mixTolerance),
+		Codecs.strictOptionalField("max_pigments", Codec.intRange(1, 3), 3).forGetter(DustTuning::maxPigments),
+		Codecs.strictOptionalField("max_count", Codec.intRange(1, 64), 8).forGetter(DustTuning::maxCount),
+		Codecs.strictOptionalField("additive_count", Codec.intRange(0, 64), 1).forGetter(DustTuning::additiveCount),
+		Codecs.strictOptionalField("glow_item", ResourceLocation.CODEC, new ResourceLocation("glow_ink_sac")).forGetter(DustTuning::glowItem),
+		Codecs.strictOptionalField("glow_count", Codec.intRange(0, 64), 1).forGetter(DustTuning::glowCount),
+		Codecs.strictOptionalField("base_item", ResourceLocation.CODEC, TrimsGalore.id("stylish_gem")).forGetter(DustTuning::baseItem),
+		Codecs.strictOptionalField("base_count", Codec.intRange(0, 64), 1).forGetter(DustTuning::baseCount),
+		Codecs.strictOptionalField("mix_lightness", Codec.doubleRange(0, 4), 1.0).forGetter(DustTuning::mixLightness)
 	).apply(i, DustTuning::new));
 
 	/** What the JSON says when every field is left out (and what a server uses before the first load). */
-	public static final DustTuning DEFAULT = CODEC.parse(JsonOps.INSTANCE, new JsonObject()).getOrThrow();
+	public static final DustTuning DEFAULT = CODEC.parse(JsonOps.INSTANCE, new JsonObject()).getOrThrow(false, error -> {
+	});
 
 	private static volatile DustTuning current = DEFAULT;
 
@@ -101,7 +103,8 @@ public record DustTuning(int itemsPerMaterial, double mixTolerance, int maxPigme
 		protected DustTuning prepare(ResourceManager manager, ProfilerFiller profiler) {
 			return manager.getResource(FILE).map(resource -> {
 				try (Reader reader = resource.openAsReader()) {
-					return CODEC.parse(JsonOps.INSTANCE, GsonHelper.parse(reader)).getOrThrow();
+					return CODEC.parse(JsonOps.INSTANCE, GsonHelper.parse(reader)).getOrThrow(false, error -> {
+					});
 				} catch (Exception e) {
 					TrimsGalore.LOGGER.error("Bad {} in pack {}: {}", FILE, resource.sourcePackId(), e.toString());
 					return DEFAULT;

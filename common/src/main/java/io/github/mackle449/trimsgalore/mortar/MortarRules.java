@@ -1,6 +1,5 @@
 package io.github.mackle449.trimsgalore.mortar;
 
-import net.minecraft.world.item.armortrim.TrimMaterials;
 import io.github.mackle449.trimsgalore.item.TrimsGaloreItems;
 import io.github.mackle449.trimsgalore.knowledge.KnowledgeLevels;
 import io.github.mackle449.trimsgalore.trim.DustComposition;
@@ -16,12 +15,14 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import net.minecraft.core.Holder;
-import net.minecraft.core.HolderLookup;
+import net.minecraft.core.RegistryAccess;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.armortrim.TrimMaterial;
+import net.minecraft.world.item.armortrim.TrimMaterials;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -130,9 +131,9 @@ public final class MortarRules {
 				return DustTuner.tunedDust(gem.palette(), new TunerSettings(style, glow, gem.params()).sanitized(), count);
 			}
 			ItemStack dust = new ItemStack(TrimsGaloreItems.TRIMMING_DUST.get(), count);
-			dust.set(TrimsGaloreComponents.DUST.get(), composition);
+			TrimsGaloreComponents.DUST.set(dust, composition);
 			if (style.isPresent() || glow) {
-				dust.set(TrimsGaloreComponents.STYLE.get(), new TrimStyleComponent(style, glow));
+				TrimsGaloreComponents.STYLE.set(dust, new TrimStyleComponent(style, glow));
 			}
 			return dust;
 		}
@@ -152,7 +153,7 @@ public final class MortarRules {
 		 */
 		record Ok(List<Product> products, List<Integer> leftovers) implements Result {
 			public Product product() {
-				return products.getFirst();
+				return products.get(0);
 			}
 		}
 
@@ -168,12 +169,12 @@ public final class MortarRules {
 	}
 
 	/** Reads {@code stack} as a part; additives come from the style registry in {@code registries}. */
-	public static Part part(ItemStack stack, HolderLookup.@Nullable Provider registries) {
+	public static Part part(ItemStack stack, @Nullable RegistryAccess registries) {
 		if (stack.is(TrimsGaloreItems.TRIMMING_DUST.get())) {
-			DustComposition composition = stack.get(TrimsGaloreComponents.DUST.get());
-			TrimStyleComponent style = stack.get(TrimsGaloreComponents.STYLE.get());
+			DustComposition composition = TrimsGaloreComponents.DUST.get(stack);
+			TrimStyleComponent style = TrimsGaloreComponents.STYLE.get(stack);
 			Optional<Holder<TrimStyle>> styleHolder = style == null ? Optional.empty() : style.style();
-			boolean tuned = stack.has(TrimsGaloreComponents.TUNED.get());
+			boolean tuned = TrimsGaloreComponents.TUNED.has(stack);
 			if (composition == null && !tuned) {
 				return new Part.Other(stack.getHoverName()); // dust without colors is not dust
 			}
@@ -200,7 +201,7 @@ public final class MortarRules {
 	}
 
 	/** Whether {@code stack} goes into the bowl at all (the block refuses anything the mortar can never use). */
-	public static boolean accepts(ItemStack stack, HolderLookup.@Nullable Provider registries) {
+	public static boolean accepts(ItemStack stack, @Nullable RegistryAccess registries) {
 		return !stack.isEmpty() && !(part(stack, registries) instanceof Part.Other);
 	}
 
@@ -252,22 +253,25 @@ public final class MortarRules {
 		int sacs = 0;
 		int gems = 0;
 		for (Part part : parts) {
-			switch (part) {
-				case Part.Other other -> {
-					return Result.refused(CANNOT_GRIND, other.name());
-				}
-				case Part.Dust dust -> dusts.add(dust);
-				case Part.Additive additive -> additives.add(additive);
-				case Part.GlowInk sac -> sacs++;
-				case Part.Gem gem -> gems++;
-				case Part.Material material -> throw new IllegalStateException("materials are normalized above");
+			if (part instanceof Part.Other other) {
+				return Result.refused(CANNOT_GRIND, other.name());
+			} else if (part instanceof Part.Dust dust) {
+				dusts.add(dust);
+			} else if (part instanceof Part.Additive additive) {
+				additives.add(additive);
+			} else if (part instanceof Part.GlowInk) {
+				sacs++;
+			} else if (part instanceof Part.Gem) {
+				gems++;
+			} else {
+				throw new IllegalStateException("materials are normalized above");
 			}
 		}
 		if ((!additives.isEmpty() || sacs > 0 || gems > 0) && dusts.stream().anyMatch(Part.Dust::tuned)) {
 			return Result.refused(TUNED);
 		}
 		if (!additives.isEmpty()) {
-			Holder<TrimStyle> style = additives.getFirst().style();
+			Holder<TrimStyle> style = additives.get(0).style();
 			if (!additives.stream().allMatch(additive -> TrimStyles.same(style, additive.style()))) {
 				return Result.refused(STYLE_MIXED);
 			}
@@ -294,7 +298,7 @@ public final class MortarRules {
 		if (style != null && anyHasStyle(dusts, style)) {
 			return Result.refused(SAME_STYLE);
 		}
-		Optional<Holder<TrimStyle>> old = dusts.getFirst().style();
+		Optional<Holder<TrimStyle>> old = dusts.get(0).style();
 		if (!dusts.stream().allMatch(dust -> sameStyle(old, dust.style()))) {
 			return Result.refused(STYLED_RECOLOR);
 		}
@@ -309,7 +313,7 @@ public final class MortarRules {
 		add(products, styled - both, blend, added, glow);
 		add(products, glowing - both, blend, old, true);
 		add(products, dusts.size() - Math.max(styled, glowing), blend, old, glow);
-		return new Result.Ok(products, leftovers(parts, dusts.size(), Math.ceilDiv(styled, perBowl), 0, glowing));
+		return new Result.Ok(products, leftovers(parts, dusts.size(), Mth.positiveCeilDiv(styled, perBowl), 0, glowing));
 	}
 
 	/** Gems and additives: {@code perBowl} gem dusts and one gem per additive; colored parts come back. */
@@ -342,14 +346,19 @@ public final class MortarRules {
 	private static List<Integer> leftovers(List<Part> parts, int dusts, int additives, int gems, int sacs) {
 		List<Integer> leftovers = new ArrayList<>();
 		for (int i = 0; i < parts.size(); i++) {
-			boolean used = switch (parts.get(i)) {
-				case Part.Dust dust -> dusts-- > 0;
-				case Part.Additive additive -> additives-- > 0;
-				case Part.Gem gem -> gems-- > 0;
-				case Part.GlowInk sac -> sacs-- > 0;
-				case Part.Material material -> throw new IllegalStateException("materials are normalized in grind()");
-				case Part.Other other -> throw new IllegalStateException("grind() refuses these");
-			};
+			Part part = parts.get(i);
+			boolean used;
+			if (part instanceof Part.Dust) {
+				used = dusts-- > 0;
+			} else if (part instanceof Part.Additive) {
+				used = additives-- > 0;
+			} else if (part instanceof Part.Gem) {
+				used = gems-- > 0;
+			} else if (part instanceof Part.GlowInk) {
+				used = sacs-- > 0;
+			} else {
+				throw new IllegalStateException("grind() normalizes materials and refuses the rest");
+			}
 			if (!used) {
 				leftovers.add(i);
 			}
@@ -368,18 +377,18 @@ public final class MortarRules {
 	/** Gems, no additive: colored dusts of one style with {@code gem_dust} become its gem dust. */
 	private static Result gemColored(int size, int gems, List<Part.Dust> dusts, int perBowl) {
 		// At B = 1 this stays one dust a grind.
-		if (dusts.isEmpty() || size != dusts.size() + gems || gems != Math.ceilDiv(dusts.size(), perBowl)
+		if (dusts.isEmpty() || size != dusts.size() + gems || gems != Mth.positiveCeilDiv(dusts.size(), perBowl)
 				|| perBowl == 1 && dusts.size() != 1) {
 			return Result.refused(GEM_EXACT);
 		}
 		if (!dusts.stream().allMatch(dust -> dust.style().isPresent() && dust.style().get().value().gemDust().isPresent()
-				&& sameStyle(dusts.getFirst().style(), dust.style()))) {
+				&& sameStyle(dusts.get(0).style(), dust.style()))) {
 			return Result.refused(GEM_STYLE);
 		}
 		Map<Boolean, Integer> byGlow = new LinkedHashMap<>();
 		dusts.forEach(dust -> byGlow.merge(dust.glow(), 1, Integer::sum));
 		List<Product> products = new ArrayList<>();
-		byGlow.forEach((glow, count) -> products.add(new Product(count, null, dusts.getFirst().style(), glow)));
+		byGlow.forEach((glow, count) -> products.add(new Product(count, null, dusts.get(0).style(), glow)));
 		return new Result.Ok(products, List.of());
 	}
 

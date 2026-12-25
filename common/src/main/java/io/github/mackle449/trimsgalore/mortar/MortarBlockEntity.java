@@ -1,16 +1,16 @@
 package io.github.mackle449.trimsgalore.mortar;
 
-import io.github.mackle449.trimsgalore.config.TrimsGaloreConfig;
 import io.github.mackle449.trimsgalore.EasierRecipes;
 import io.github.mackle449.trimsgalore.advancement.TrimsGaloreTriggers;
+import io.github.mackle449.trimsgalore.config.TrimsGaloreConfig;
 import io.github.mackle449.trimsgalore.knowledge.Knowledge;
 import io.github.mackle449.trimsgalore.knowledge.KnowledgeLevels;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
+import net.minecraft.core.RegistryAccess;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
@@ -69,7 +69,9 @@ public class MortarBlockEntity extends BlockEntity {
 			return false;
 		}
 		items.set(slot, held.copyWithCount(1));
-		held.consume(1, player);
+		if (!player.getAbilities().instabuild) {
+			held.shrink(1);
+		}
 		progress = 0;
 		changed();
 		return true;
@@ -90,7 +92,7 @@ public class MortarBlockEntity extends BlockEntity {
 
 	/** The result of grinding the current contents for {@code player} (knowledge applies). */
 	public MortarRules.Result result(Player player) {
-		HolderLookup.Provider registries = level == null ? null : level.registryAccess();
+		RegistryAccess registries = level == null ? null : level.registryAccess();
 		List<MortarRules.Part> parts = contents().stream().map(s -> MortarRules.part(s, registries)).toList();
 		return MortarRules.grind(parts, KnowledgeLevels.current(), Knowledge.effectiveLevel(player),
 			level instanceof ServerLevel server && server.getGameRules().getBoolean(EasierRecipes.RULE) ? MortarRules.CAPACITY : 1,
@@ -142,17 +144,17 @@ public class MortarBlockEntity extends BlockEntity {
 	}
 
 	@Override
-	protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-		super.loadAdditional(tag, registries);
+	public void load(CompoundTag tag) {
+		super.load(tag);
 		items.clear();
-		net.minecraft.world.ContainerHelper.loadAllItems(tag, items, registries);
+		net.minecraft.world.ContainerHelper.loadAllItems(tag, items);
 		progress = tag.getInt(PROGRESS);
 	}
 
 	@Override
-	protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-		super.saveAdditional(tag, registries);
-		net.minecraft.world.ContainerHelper.saveAllItems(tag, items, true, registries);
+	protected void saveAdditional(CompoundTag tag) {
+		super.saveAdditional(tag);
+		net.minecraft.world.ContainerHelper.saveAllItems(tag, items, true);
 		tag.putInt(PROGRESS, progress);
 	}
 
@@ -162,8 +164,8 @@ public class MortarBlockEntity extends BlockEntity {
 	}
 
 	@Override
-	public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
-		return saveCustomOnly(registries);
+	public CompoundTag getUpdateTag() {
+		return saveWithoutMetadata();
 	}
 
 	/** The block was removed. */

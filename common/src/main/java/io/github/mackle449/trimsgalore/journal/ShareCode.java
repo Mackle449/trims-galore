@@ -113,11 +113,10 @@ public final class ShareCode {
 	public static String encode(JournalEntry entry, TrimPalette shown) {
 		List<Integer> colors = (entry.palette() instanceof PaletteSource.Colors c ? c.palette() : shown).colors();
 		boolean alpha = colors.stream().anyMatch(c -> c >>> 24 != 0xFF);
-		int kind = switch (entry.palette()) {
-			case PaletteSource.Blend b -> KIND_BLEND;
-			case PaletteSource.Colors c -> KIND_COLORS;
-			case PaletteSource.Ref r -> throw new IllegalArgumentException("a journal entry has no palette reference");
-		};
+		if (entry.palette() instanceof PaletteSource.Ref) {
+			throw new IllegalArgumentException("a journal entry has no palette reference");
+		}
+		int kind = entry.palette() instanceof PaletteSource.Blend ? KIND_BLEND : KIND_COLORS;
 		ByteArrayOutputStream out = new ByteArrayOutputStream();
 		out.write(kind | (entry.style().isPresent() ? STYLE : 0) | (entry.glow() ? GLOW : 0) | (entry.additive().isPresent() ? ADDITIVE : 0)
 			| (entry.params().isPresent() ? PARAMS : 0) | (alpha ? ALPHA : 0));
@@ -231,7 +230,8 @@ public final class ShareCode {
 		Optional<StyleParams> params = (flags & PARAMS) != 0 ? Optional.of(params(in)) : Optional.empty();
 		require(!in.hasRemaining());
 		JournalEntry entry = new JournalEntry(name, palette, style, (flags & GLOW) != 0, parts, additive, params);
-		return new Read.Ok(JournalEntry.check(entry).getOrThrow(), shown);
+		return new Read.Ok(JournalEntry.check(entry).getOrThrow(false, error -> {
+		}), shown);
 	}
 
 	private static DustComposition composition(ByteBuffer in) {
@@ -242,34 +242,31 @@ public final class ShareCode {
 			ResourceKey<TrimMaterial> key = ResourceKey.create(Registries.TRIM_MATERIAL, id(in));
 			require(weights.put(key, Math.toIntExact(varint(in))) == null);
 		}
-		return DustComposition.create(weights).getOrThrow();
+		return DustComposition.create(weights).getOrThrow(false, error -> {
+		});
 	}
 
 	private static void params(ByteArrayOutputStream out, StyleParams params) {
 		out.write(params.values().size());
 		params.values().forEach((name, value) -> {
 			string(out, name);
-			switch (value) {
-				case Value.Num n -> {
-					out.write(0);
-					number(out, n.value());
-				}
-				case Value.Text t -> {
-					out.write(1);
-					string(out, t.value());
-				}
-				case Value.Pairs p -> {
-					out.write(2);
-					out.write(p.pairs().size());
-					int width = p.pairs().stream().anyMatch(q -> Double.doubleToLongBits(q.c()) != 0 || Double.doubleToLongBits(q.d()) != 0) ? 4 : 2;
-					out.write(width);
-					for (Value.Pair q : p.pairs()) {
-						number(out, q.a());
-						number(out, q.b());
-						if (width == 4) {
-							number(out, q.c());
-							number(out, q.d());
-						}
+			if (value instanceof Value.Num n) {
+				out.write(0);
+				number(out, n.value());
+			} else if (value instanceof Value.Text t) {
+				out.write(1);
+				string(out, t.value());
+			} else if (value instanceof Value.Pairs p) {
+				out.write(2);
+				out.write(p.pairs().size());
+				int width = p.pairs().stream().anyMatch(q -> Double.doubleToLongBits(q.c()) != 0 || Double.doubleToLongBits(q.d()) != 0) ? 4 : 2;
+				out.write(width);
+				for (Value.Pair q : p.pairs()) {
+					number(out, q.a());
+					number(out, q.b());
+					if (width == 4) {
+						number(out, q.c());
+						number(out, q.d());
 					}
 				}
 			}
@@ -385,7 +382,7 @@ public final class ShareCode {
 			case 2 -> string(in);
 			default -> throw new IllegalArgumentException();
 		};
-		return ResourceLocation.fromNamespaceAndPath(namespace, string(in));
+		return new ResourceLocation(namespace, string(in));
 	}
 
 	private static void require(boolean ok) {

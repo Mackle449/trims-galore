@@ -1,8 +1,5 @@
 package io.github.mackle449.trimsgalore.tuner;
 
-import net.minecraft.world.item.armortrim.TrimMaterials;
-import net.minecraft.core.registries.Registries;
-import java.util.Arrays;
 import io.github.mackle449.trimsgalore.TrimsGalore;
 import io.github.mackle449.trimsgalore.pricing.DustBill;
 import io.github.mackle449.trimsgalore.pricing.DustDesign;
@@ -17,6 +14,7 @@ import io.github.mackle449.trimsgalore.trim.TrimStyles;
 import io.github.mackle449.trimsgalore.trim.TrimsGaloreComponents;
 import io.github.mackle449.trimsgalore.trim.TunedDust;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -24,14 +22,16 @@ import java.util.Set;
 import java.util.TreeSet;
 import java.util.function.Predicate;
 import net.minecraft.core.Holder;
-import net.minecraft.core.HolderLookup;
+import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.Container;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.armortrim.TrimMaterials;
 
 /**
  * The Dust Tuner's bill as item rows (pure; the server takes them from the ingredient slots, the screen lays the slots out by them): a {@link DustBill}
@@ -57,7 +57,7 @@ public final class TunerBill {
 
 	/** The rows of a craft of {@code bill} (count already in it). */
 	public static List<Row> craft(DustBill bill, DustTuning tuning, Optional<Holder<TrimStyle>> style,
-			HolderLookup.Provider registries) {
+			RegistryAccess registries) {
 		List<Row> rows = new ArrayList<>();
 		if (bill.base() > 0) {
 			Item item = costItem(tuning.baseItem(), DustTuning.DEFAULT.baseItem());
@@ -82,7 +82,7 @@ public final class TunerBill {
 	 * new, a glow ink sac if glow is new. No base cost.
 	 */
 	public static List<Row> modify(ItemStack dust, DustBill newBill, TunerSettings settings, PigmentTable table, DustTuning tuning,
-			HolderLookup.Provider registries) {
+			RegistryAccess registries) {
 		int n = dust.getCount();
 		Set<ResourceLocation> had = dustMaterials(dust, table, tuning);
 		List<Row> rows = new ArrayList<>();
@@ -91,7 +91,7 @@ public final class TunerBill {
 				rows.add(material(registries, material, tuning.materialItems(n)));
 			}
 		}
-		TrimStyleComponent old = dust.get(TrimsGaloreComponents.STYLE.get());
+		TrimStyleComponent old = TrimsGaloreComponents.STYLE.get(dust);
 		Optional<Holder<TrimStyle>> oldStyle = old == null ? Optional.empty() : old.style();
 		settings.style().ifPresent(s -> {
 			boolean same = oldStyle.isPresent() && TrimStyles.same(oldStyle.get(), s);
@@ -112,11 +112,11 @@ public final class TunerBill {
 	 */
 	public static Set<ResourceLocation> dustMaterials(ItemStack dust, PigmentTable table, DustTuning tuning) {
 		Set<ResourceLocation> out = new TreeSet<>();
-		DustComposition composition = dust.get(TrimsGaloreComponents.DUST.get());
+		DustComposition composition = TrimsGaloreComponents.DUST.get(dust);
 		if (composition != null) {
 			composition.weights().keySet().forEach(k -> out.add(k.location()));
 		}
-		TunedDust tuned = dust.get(TrimsGaloreComponents.TUNED.get());
+		TunedDust tuned = TrimsGaloreComponents.TUNED.get(dust);
 		if (tuned != null && tuned.palette().isPresent() && !table.isEmpty()) {
 			out.addAll(DustPricing.price(new DustDesign(tuned.palette().get(), Optional.empty(), false), 1, table, tuning).materials().keySet());
 		}
@@ -129,22 +129,22 @@ public final class TunerBill {
 		return new Row(Kind.ADDITIVE, Optional.empty(), count, icon, s -> style.value().additive().test(s));
 	}
 
-	private static Row material(HolderLookup.Provider registries, ResourceLocation material, int count) {
+	private static Row material(RegistryAccess registries, ResourceLocation material, int count) {
 		Item item = materialItem(registries, material).orElse(Items.BARRIER);
 		return new Row(Kind.MATERIAL, Optional.of(material), count, new ItemStack(item), s -> providesMaterial(registries, s, material));
 	}
 
 	/** True if {@code stack} provides trim material {@code material} (its ingredient; charcoal also gives coal). */
-	public static boolean providesMaterial(HolderLookup.Provider registries, ItemStack stack, ResourceLocation material) {
+	public static boolean providesMaterial(RegistryAccess registries, ItemStack stack, ResourceLocation material) {
 		return materialOf(registries, stack).filter(material::equals).isPresent();
 	}
 
-	private static Optional<ResourceLocation> materialOf(HolderLookup.Provider registries, ItemStack stack) {
+	private static Optional<ResourceLocation> materialOf(RegistryAccess registries, ItemStack stack) {
 		return TrimMaterials.getFromIngredient(registries, stack).map(h -> h.key().location());
 	}
 
 	/** The item {@code material} names as its ingredient (its row's icon and name). */
-	public static Optional<Item> materialItem(HolderLookup.Provider registries, ResourceLocation material) {
+	public static Optional<Item> materialItem(RegistryAccess registries, ResourceLocation material) {
 		return registries.lookupOrThrow(Registries.TRIM_MATERIAL).get(ResourceKey.create(Registries.TRIM_MATERIAL, material))
 			.map(h -> h.value().ingredient().value());
 	}
@@ -184,7 +184,7 @@ public final class TunerBill {
 	}
 
 	/** The slot rule for a row whose icon is {@code item}; empty for air. */
-	public static Optional<Accepts> accepts(Item item, HolderLookup.Provider registries) {
+	public static Optional<Accepts> accepts(Item item, RegistryAccess registries) {
 		if (item == Items.AIR) {
 			return Optional.empty();
 		}

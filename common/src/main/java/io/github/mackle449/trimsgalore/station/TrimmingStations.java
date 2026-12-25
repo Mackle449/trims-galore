@@ -1,12 +1,12 @@
 package io.github.mackle449.trimsgalore.station;
 
-import java.util.List;
 import io.github.mackle449.trimsgalore.TrimsGalore;
-import io.github.mackle449.trimsgalore.platform.Services;
 import io.github.mackle449.trimsgalore.platform.Registered;
+import io.github.mackle449.trimsgalore.platform.Services;
+import java.util.List;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
@@ -20,7 +20,7 @@ public final class TrimmingStations {
 
 	/** A smithing-table copy (wood, axe-mineable by the tag) that drops itself (loot table). */
 	public static final Registered<Block> BLOCK = Services.REGISTRATION.register(Registries.BLOCK, TrimsGalore.id(NAME),
-		() -> new TrimmingStationBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.SMITHING_TABLE)));
+		() -> new TrimmingStationBlock(BlockBehaviour.Properties.copy(Blocks.SMITHING_TABLE)));
 	public static final Registered<Item> ITEM = Services.REGISTRATION.register(Registries.ITEM, TrimsGalore.id(NAME),
 		() -> new BlockItem(BLOCK.get(), new Item.Properties()));
 	public static final Registered<MenuType<TrimmingStationMenu>> MENU = Services.REGISTRATION.register(Registries.MENU, TrimsGalore.id(NAME),
@@ -32,8 +32,8 @@ public final class TrimmingStations {
 	/** Forces class initialization (registering block, item, menu), registers the packet and adds the creative entry. */
 	public static void register() {
 		Services.CONTENT.addToCreativeTab(
-			ResourceKey.create(Registries.CREATIVE_MODE_TAB, ResourceLocation.withDefaultNamespace("functional_blocks")), List.of(ITEM));
-		Services.NETWORK.registerServerbound(WriteDesignPayload.TYPE, WriteDesignPayload.STREAM_CODEC,
+			ResourceKey.create(Registries.CREATIVE_MODE_TAB, new ResourceLocation("functional_blocks")), List.of(ITEM));
+		Services.NETWORK.registerServerbound(WriteDesignPayload.TYPE,
 			(payload, player) -> DesignWriter.handle(player, payload.design(), player.level().getServer().getTickCount()));
 		Services.SERVER_EVENTS.onPlayerLeave(player -> DesignWriter.forget(player.getUUID()));
 	}

@@ -1,31 +1,36 @@
 package io.github.mackle449.trimsgalore.item;
 
-import java.util.function.Supplier;
-import io.github.mackle449.trimsgalore.platform.Registered;
 import io.github.mackle449.trimsgalore.TrimsGalore;
 import io.github.mackle449.trimsgalore.mortar.Mortars;
+import io.github.mackle449.trimsgalore.platform.Registered;
 import io.github.mackle449.trimsgalore.platform.Services;
 import java.util.List;
 import java.util.function.Function;
+import java.util.function.Supplier;
 import net.minecraft.ChatFormatting;
-import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.Style;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.item.component.ItemLore;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.level.Level;
+import org.jetbrains.annotations.Nullable;
 
 public final class TrimsGaloreItems {
-	public static final Registered<Item> TRIMMING_DUST = register("trimming_dust", Item::new, () -> new Item.Properties());
+	public static final Registered<Item> TRIMMING_DUST = register("trimming_dust", TrimmingDustItem::new, () -> new Item.Properties());
 	/** Places the mortar block, where every dust recipe happens ({@code MortarRules}); no durability. */
 	public static final Registered<Item> MORTAR_AND_PESTLE =
-		register(Mortars.NAME, p -> new BlockItem(Mortars.BLOCK.get(), p), () -> new Item.Properties().component(DataComponents.LORE,
-			new ItemLore(List.of(Component.translatable("item.trimsgalore.mortar_and_pestle.tooltip")
-				.withStyle(Style.EMPTY.withColor(ChatFormatting.GRAY).withItalic(false))))));
+		register(Mortars.NAME, p -> new BlockItem(Mortars.BLOCK.get(), p) {
+			@Override
+			public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> lines, TooltipFlag flag) {
+				super.appendHoverText(stack, level, lines, flag);
+				lines.add(Component.translatable("item.trimsgalore.mortar_and_pestle.tooltip").withStyle(ChatFormatting.GRAY));
+			}
+		}, () -> new Item.Properties());
 
 	/** Only source: grinding a trim off armor at a grindstone (see {@code Grinding}). */
 	public static final Registered<Item> TRIM_SHARDS = register("trim_shards", Item::new, () -> new Item.Properties());
@@ -40,7 +45,7 @@ public final class TrimsGaloreItems {
 	 * written book); its item name is the design's name (see {@link WrittenTrimTemplateItem}).
 	 */
 	public static final Registered<Item> WRITTEN_TRIM_TEMPLATE = register("written_trim_template", WrittenTrimTemplateItem::new,
-		() -> new Item.Properties().component(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true));
+		() -> new Item.Properties());
 
 	/** A view of the player's knowledge and saved dusts (never carried state); using it opens the screen on the client. */
 	public static final Registered<Item> TRIMMING_JOURNAL = register("trimming_journal", TrimmingJournalItem::new, () -> new Item.Properties().stacksTo(1));
@@ -55,10 +60,10 @@ public final class TrimsGaloreItems {
 	/** Forces class initialization, which registers the items, and adds them to the creative tabs. */
 	public static void register() {
 		Services.CONTENT.addToCreativeTab(
-			ResourceKey.create(Registries.CREATIVE_MODE_TAB, ResourceLocation.withDefaultNamespace("ingredients")),
+			ResourceKey.create(Registries.CREATIVE_MODE_TAB, new ResourceLocation("ingredients")),
 			List.of(TRIMMING_DUST, BLANK_TRIM_TEMPLATE, TRIM_SHARDS, STYLISH_GEM));
 		Services.CONTENT.addToCreativeTab(
-			ResourceKey.create(Registries.CREATIVE_MODE_TAB, ResourceLocation.withDefaultNamespace("tools_and_utilities")),
+			ResourceKey.create(Registries.CREATIVE_MODE_TAB, new ResourceLocation("tools_and_utilities")),
 			List.of(MORTAR_AND_PESTLE, TRIMMING_JOURNAL));
 	}
 }

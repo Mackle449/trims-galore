@@ -13,8 +13,8 @@ import java.util.Map;
 import java.util.Set;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -29,7 +29,7 @@ import net.minecraft.world.item.armortrim.TrimPattern;
  */
 public final class Knowledge {
 	public static final PlayerData<KnowledgeData> DATA = Services.PLAYER_DATA.create(TrimsGalore.id("knowledge"),
-		KnowledgeData.CODEC, KnowledgeData.STREAM_CODEC, KnowledgeData.EMPTY);
+		KnowledgeData.CODEC, KnowledgeData.EMPTY);
 
 	/** Ticks between inventory scans per player (spread across players by entity id). */
 	private static final int SCAN_INTERVAL = 10;
@@ -41,7 +41,7 @@ public final class Knowledge {
 	public static void register() {
 		TemplatePatterns.register();
 		KnowledgeLevels.register();
-		Services.NETWORK.registerClientbound(KnowledgeLevelsPayload.TYPE, KnowledgeLevelsPayload.STREAM_CODEC);
+		Services.NETWORK.registerClientbound(KnowledgeLevelsPayload.TYPE);
 		Services.SERVER_EVENTS.onPlayerJoin(Knowledge::sendLevels);
 		Services.SERVER_EVENTS.onDataPackReloadEnd(server -> {
 			for (ServerPlayer player : server.getPlayerList().getPlayers()) {
@@ -76,7 +76,7 @@ public final class Knowledge {
 	 * {@code requireKnowledge} off, else {@link #level}.
 	 */
 	public static int effectiveLevel(Player player) {
-		return player.hasInfiniteMaterials() || !required(player) ? Integer.MAX_VALUE : level(player);
+		return player.getAbilities().instabuild || !required(player) ? Integer.MAX_VALUE : level(player);
 	}
 
 	/** The config's {@code requireKnowledge} as it applies to {@code player}: a client player reads the server's synced value. */
@@ -97,7 +97,7 @@ public final class Knowledge {
 		DATA.set(player, data.with(pattern));
 		TrimsGaloreTriggers.KNOWLEDGE_COUNT.get().trigger(player, level(player));
 		Map<Item, ResourceLocation> templates = TemplatePatterns.of(player.level().getServer());
-		Component name = player.registryAccess().lookupOrThrow(Registries.TRIM_PATTERN)
+		Component name = player.level().registryAccess().lookupOrThrow(Registries.TRIM_PATTERN)
 			.get(ResourceKey.create(Registries.TRIM_PATTERN, pattern))
 			.<Component>map(h -> h.value().description())
 			.orElse(Component.literal(pattern.toString()));

@@ -1,13 +1,8 @@
 package io.github.mackle449.trimsgalore.recipe;
 
-import net.minecraft.world.item.armortrim.TrimMaterials;
-import net.minecraft.world.item.ArmorItem;
-import io.github.mackle449.trimsgalore.trim.PaletteIds;
-import net.minecraft.core.HolderLookup;
-import java.util.stream.Stream;
-import com.mojang.serialization.MapCodec;
-import com.mojang.serialization.codecs.RecordCodecBuilder;
+import com.google.gson.JsonObject;
 import io.github.mackle449.trimsgalore.config.TrimsGaloreConfig;
+import io.github.mackle449.trimsgalore.trim.PaletteIds;
 import io.github.mackle449.trimsgalore.trim.PaletteSource;
 import io.github.mackle449.trimsgalore.trim.PatternSource;
 import io.github.mackle449.trimsgalore.trim.TrimDesign;
@@ -15,16 +10,20 @@ import io.github.mackle449.trimsgalore.trim.TrimsGaloreComponents;
 import io.github.mackle449.trimsgalore.trim.TrimsGaloreTrim;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Stream;
 import net.minecraft.core.Holder;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.core.RegistryAccess;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.Container;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.armortrim.TrimMaterial;
+import net.minecraft.world.item.armortrim.TrimMaterials;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.SmithingRecipe;
-import net.minecraft.world.item.crafting.SmithingRecipeInput;
-import net.minecraft.world.item.armortrim.TrimMaterial;
 import net.minecraft.world.level.Level;
 
 /**
@@ -35,51 +34,49 @@ import net.minecraft.world.level.Level;
  * It does not match armor whose slot has nothing drawn in the design, or a template without a design.
  */
 public class DesignTrimRecipe implements SmithingRecipe {
-	public static final MapCodec<DesignTrimRecipe> MAP_CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
-		Ingredient.CODEC.fieldOf("template").forGetter(r -> r.template),
-		Ingredient.CODEC.fieldOf("base").forGetter(r -> r.base),
-		Ingredient.CODEC.fieldOf("addition").forGetter(r -> r.addition)
-	).apply(i, DesignTrimRecipe::new));
+	public static final RecipeSerializer<DesignTrimRecipe> SERIALIZER = new TrimsGaloreRecipes.Serializer<>(
+		(id, json) -> new DesignTrimRecipe(id, TrimsGaloreRecipes.ingredient(json, "template"), TrimsGaloreRecipes.ingredient(json, "base"),
+			TrimsGaloreRecipes.ingredient(json, "addition")),
+		(id, buf) -> new DesignTrimRecipe(id, Ingredient.fromNetwork(buf), Ingredient.fromNetwork(buf), Ingredient.fromNetwork(buf)),
+		(buf, r) -> {
+			r.template.toNetwork(buf);
+			r.base.toNetwork(buf);
+			r.addition.toNetwork(buf);
+		});
 
-	public static final StreamCodec<RegistryFriendlyByteBuf, DesignTrimRecipe> STREAM_CODEC = StreamCodec.composite(
-		Ingredient.CONTENTS_STREAM_CODEC, r -> r.template,
-		Ingredient.CONTENTS_STREAM_CODEC, r -> r.base,
-		Ingredient.CONTENTS_STREAM_CODEC, r -> r.addition,
-		DesignTrimRecipe::new);
-
-	public static final RecipeSerializer<DesignTrimRecipe> SERIALIZER = new TrimsGaloreRecipes.Serializer<>(MAP_CODEC, STREAM_CODEC);
-
+	private final ResourceLocation id;
 	private final Ingredient template;
 	private final Ingredient base;
 	private final Ingredient addition;
 
-	public DesignTrimRecipe(Ingredient template, Ingredient base, Ingredient addition) {
+	public DesignTrimRecipe(ResourceLocation id, Ingredient template, Ingredient base, Ingredient addition) {
+		this.id = id;
 		this.template = template;
 		this.base = base;
 		this.addition = addition;
 	}
 
 	@Override
-	public boolean matches(SmithingRecipeInput input, Level level) {
-		return TrimsGaloreConfig.allowDrawnTrims() && template.test(input.template()) && base.test(input.base()) && addition.test(input.addition())
+	public boolean matches(Container input, Level level) {
+		return TrimsGaloreConfig.allowDrawnTrims() && template.test(input.getItem(0)) && base.test(input.getItem(1)) && addition.test(input.getItem(2))
 			&& trimFor(input, level.registryAccess()).isPresent();
 	}
 
 	@Override
-	public ItemStack assemble(SmithingRecipeInput input, HolderLookup.Provider registries) {
-		return trimFor(input, registries).map(trim -> DustTrimRecipe.applyTrim(input.base(), trim)).orElse(ItemStack.EMPTY);
+	public ItemStack assemble(Container input, RegistryAccess registries) {
+		return trimFor(input, registries).map(trim -> DustTrimRecipe.applyTrim(input.getItem(1), trim)).orElse(ItemStack.EMPTY);
 	}
 
 	/** The trim to apply, or empty if the template has no design, the slot has no part, or the addition gives no palette. */
-	private static Optional<TrimsGaloreTrim> trimFor(SmithingRecipeInput input, HolderLookup.Provider registries) {
-		TrimDesign design = input.template().get(TrimsGaloreComponents.DESIGN.get());
-		if (design == null || !(input.base().getItem() instanceof ArmorItem armor)) {
+	private static Optional<TrimsGaloreTrim> trimFor(Container input, RegistryAccess registries) {
+		TrimDesign design = TrimsGaloreComponents.DESIGN.get(input.getItem(0));
+		if (design == null || !(input.getItem(1).getItem() instanceof ArmorItem armor)) {
 			return Optional.empty();
 		}
 		EquipmentSlot slot = armor.getEquipmentSlot();
 		return design.partFor(slot).flatMap(part -> {
 			PatternSource pattern = new PatternSource.Design(part);
-			ItemStack addition = input.addition();
+			ItemStack addition = input.getItem(2);
 			Optional<Holder.Reference<TrimMaterial>> material = TrimMaterials.getFromIngredient(registries, addition);
 			if (material.isPresent()) {
 				return Optional.of(new TrimsGaloreTrim(pattern, new PaletteSource.Ref(PaletteIds.of(material.get())), Optional.empty()));
@@ -104,6 +101,11 @@ public class DesignTrimRecipe implements SmithingRecipe {
 	}
 
 	@Override
+	public ResourceLocation getId() {
+		return id;
+	}
+
+	@Override
 	public RecipeSerializer<?> getSerializer() {
 		return SERIALIZER;
 	}
@@ -115,7 +117,7 @@ public class DesignTrimRecipe implements SmithingRecipe {
 
 	/** The base as the result: vanilla's demo result needs a vanilla trim material. */
 	@Override
-	public ItemStack getResultItem(HolderLookup.Provider registries) {
+	public ItemStack getResultItem(RegistryAccess registries) {
 		return Stream.of(base.getItems()).findFirst().orElse(ItemStack.EMPTY);
 	}
 }

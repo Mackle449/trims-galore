@@ -17,8 +17,8 @@ import io.github.mackle449.trimsgalore.trim.TrimsGaloreTrim;
 import io.github.mackle449.trimsgalore.tuner.DustTuners;
 import java.util.List;
 import java.util.Map;
-import java.util.TreeMap;
 import java.util.Optional;
+import java.util.TreeMap;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
@@ -35,7 +35,6 @@ import net.minecraft.world.entity.decoration.ItemFrame;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.armortrim.ArmorTrim;
 import net.minecraft.world.item.armortrim.TrimMaterial;
 import net.minecraft.world.item.armortrim.TrimMaterials;
@@ -90,7 +89,7 @@ public final class DevSceneCommand {
 	private static int build(CommandSourceStack source, boolean shaders) {
 		ServerLevel level = source.getLevel();
 		BlockPos origin = BlockPos.containing(source.getPosition());
-		AABB area = AABB.encapsulatingFullBlocks(origin.offset(MIN_X, -1, 0), origin.offset(MAX_X, HEIGHT, MAX_Z));
+		AABB area = new AABB(origin.offset(MIN_X, -1, 0), origin.offset(MAX_X + 1, HEIGHT + 1, MAX_Z + 1));
 		level.getEntitiesOfClass(Entity.class, area, e -> e instanceof ArmorStand || e instanceof ItemFrame).forEach(Entity::discard);
 		for (BlockPos pos : BlockPos.betweenClosed(origin.offset(MIN_X, -1, 0), origin.offset(MAX_X, HEIGHT - 1, MAX_Z))) {
 			level.setBlock(pos, (pos.getY() < origin.getY() ? Blocks.STONE : Blocks.AIR).defaultBlockState(), Block.UPDATE_CLIENTS);
@@ -102,11 +101,11 @@ public final class DevSceneCommand {
 			for (int s = 0; s < SLOTS.length; s++) {
 				ItemStack armor = new ItemStack(DIAMOND[s]);
 				if (i == 1) {
-					armor.set(DataComponents.TRIM, new ArmorTrim(
+					ArmorTrim.setTrim(level.registryAccess(), armor, new ArmorTrim(
 						level.registryAccess().lookupOrThrow(Registries.TRIM_MATERIAL).getOrThrow(TrimMaterials.IRON), silence));
 				} else if (i > 1) {
 					Look look = LOOKS.get(i - 2);
-					armor.set(TrimsGaloreComponents.TRIM.get(), new TrimsGaloreTrim(silence,
+					TrimsGaloreComponents.TRIM.set(armor, new TrimsGaloreTrim(silence,
 						new PaletteSource.Blend(DustComposition.of(look.material())), Optional.of(style(level, look))));
 				}
 				stand.setItemSlot(SLOTS[s], armor);
@@ -120,8 +119,8 @@ public final class DevSceneCommand {
 			ItemStack dust = new ItemStack(TrimsGaloreItems.TRIMMING_DUST.get());
 			if (i > 0) {
 				Look look = LOOKS.get(i - 1);
-				dust.set(TrimsGaloreComponents.DUST.get(), DustComposition.of(look.material()));
-				dust.set(TrimsGaloreComponents.STYLE.get(), new TrimStyleComponent(Optional.of(style(level, look)), false));
+				TrimsGaloreComponents.DUST.set(dust, DustComposition.of(look.material()));
+				TrimsGaloreComponents.STYLE.set(dust, new TrimStyleComponent(Optional.of(style(level, look)), false));
 			}
 			ItemFrame frame = new ItemFrame(level, origin.offset(FRAMES_X + i, 0, FRAMES_Z), Direction.UP);
 			frame.setItem(dust, false);
@@ -164,7 +163,7 @@ public final class DevSceneCommand {
 			stand.setNoGravity(true);
 			for (int s = 0; s < SLOTS.length; s++) {
 				ItemStack armor = new ItemStack(DIAMOND[s]);
-				armor.set(TrimsGaloreComponents.TRIM.get(), trims[i]);
+				TrimsGaloreComponents.TRIM.set(armor, trims[i]);
 				stand.setItemSlot(SLOTS[s], armor);
 			}
 			level.addFreshEntity(stand);
