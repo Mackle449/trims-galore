@@ -1,0 +1,29 @@
+{
+	"parent": "trimsgalore:root",
+	"display": {
+		"icon": {
+			"item": "trimsgalore:trimming_journal"
+		},
+		"title": {
+			"translate": "advancements.trimsgalore.journal.title"
+		},
+		"description": {
+			"translate": "advancements.trimsgalore.journal.description"
+		},
+		"frame": "task"
+	},
+	"criteria": {
+		"journal": {
+			"trigger": "minecraft:inventory_changed",
+			"conditions": {
+				"items": [
+					{
+						"items": [
+							"trimsgalore:trimming_journal"
+						]
+					}
+				]
+			}
+		}
+	}
+}

@@ -1,0 +1,74 @@
+{
+	"parent": "trimsgalore:portal",
+	"display": {
+		"icon": {
+			"item": "minecraft:netherite_chestplate",
+			"nbt": "{\"trimsgalore:trim\":{\"pattern\":\"minecraft:silence\",\"palette\":{\"type\":\"colors\",\"colors\":[\"#FF4F40\",\"#F07E00\",\"#96AA00\",\"#00C436\",\"#00BFE5\",\"#2184FF\",\"#A250FF\",\"#FA50C1\"]},\"style\":\"trimsgalore:pulsing\",\"style_params\":{\"color_fade\":\"smooth\",\"curve\":[[0,-1],[0.0625d,0d],[0.125d,-1d],[0.1875d,0d],[0.25d,-1d],[0.3125d,0d],[0.375d,-1d],[0.4375d,0d],[0.5d,-1d],[0.5625d,0d],[0.625d,-1d],[0.6875d,0d],[0.75d,-1d],[0.8125d,0d],[0.875d,-1d],[0.9375d,0d]],\"mode\":\"fade\",\"past_darkest\":\"hold\",\"period_ticks\":320,\"smooth\":1,\"stops\":[[0.0625d,0d,6d,0d],[0.1875d,1d,6d,0d],[0.3125d,2d,6d,0d],[0.4375d,3d,6d,0d],[0.5625d,4d,6d,0d],[0.6875d,5d,6d,0d],[0.8125d,6d,6d,0d],[0.9375d,7d,6d,0d]]}}}"
+		},
+		"title": {
+			"translate": "advancements.trimsgalore.every.title"
+		},
+		"description": {
+			"translate": "advancements.trimsgalore.every.description"
+		},
+		"frame": "challenge"
+	},
+	"criteria": {
+		"slime": {
+			"trigger": "trimsgalore:grind_dust",
+			"conditions": {
+				"styles": [
+					"trimsgalore:slime"
+				]
+			}
+		},
+		"pulsing": {
+			"trigger": "trimsgalore:grind_dust",
+			"conditions": {
+				"styles": [
+					"trimsgalore:pulsing"
+				]
+			}
+		},
+		"twinkling": {
+			"trigger": "trimsgalore:grind_dust",
+			"conditions": {
+				"styles": [
+					"trimsgalore:twinkling"
+				]
+			}
+		},
+		"magmatic": {
+			"trigger": "trimsgalore:grind_dust",
+			"conditions": {
+				"styles": [
+					"trimsgalore:magmatic"
+				]
+			}
+		},
+		"echoing": {
+			"trigger": "trimsgalore:grind_dust",
+			"conditions": {
+				"styles": [
+					"trimsgalore:echoing"
+				]
+			}
+		},
+		"gateway": {
+			"trigger": "trimsgalore:grind_dust",
+			"conditions": {
+				"styles": [
+					"trimsgalore:gateway"
+				]
+			}
+		},
+		"voided": {
+			"trigger": "trimsgalore:grind_dust",
+			"conditions": {
+				"styles": [
+					"trimsgalore:voided"
+				]
+			}
+		}
+	}
+}

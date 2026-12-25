@@ -1,0 +1,27 @@
+{
+	"parent": "trimsgalore:echo",
+	"display": {
+		"icon": {
+			"item": "trimsgalore:trimming_dust",
+			"nbt": "{\"trimsgalore:tuned\":{\"palette\":[\"#29DFEB\",\"#009295\",\"#05625D\",\"#194648\",\"#034150\",\"#052A32\",\"#111B21\",\"#0D1217\"],\"params\":{\"bloom_attacks\":1,\"bloom_color\":\"lightest\",\"bloom_footsteps\":1,\"bloom_hurt\":1,\"bloom_life\":110,\"bloom_shade\":0,\"bloom_sounds\":1,\"bloom_speed\":0.75d,\"breathing_speed\":2,\"idle_pulse_ticks\":80}},\"trimsgalore:style\":\"trimsgalore:echoing\"}"
+		},
+		"title": {
+			"translate": "advancements.trimsgalore.gem_echoing.title"
+		},
+		"description": {
+			"translate": "advancements.trimsgalore.gem_echoing.description"
+		},
+		"frame": "challenge"
+	},
+	"criteria": {
+		"ground": {
+			"trigger": "trimsgalore:grind_dust",
+			"conditions": {
+				"styles": [
+					"trimsgalore:echoing"
+				],
+				"gem": true
+			}
+		}
+	}
+}

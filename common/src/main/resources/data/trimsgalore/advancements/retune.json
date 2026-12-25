@@ -1,0 +1,24 @@
+{
+	"parent": "trimsgalore:tuner",
+	"display": {
+		"icon": {
+			"item": "trimsgalore:trimming_dust",
+			"nbt": "{\"trimsgalore:dust\":[{\"material\":\"minecraft:lapis\",\"weight\":840}],\"trimsgalore:style\":\"trimsgalore:twinkling\"}"
+		},
+		"title": {
+			"translate": "advancements.trimsgalore.retune.title"
+		},
+		"description": {
+			"translate": "advancements.trimsgalore.retune.description"
+		},
+		"frame": "task"
+	},
+	"criteria": {
+		"retuned": {
+			"trigger": "trimsgalore:tune_dust",
+			"conditions": {
+				"action": "modify"
+			}
+		}
+	}
+}

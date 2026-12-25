@@ -1,10 +1,6 @@
 {
 	"match": {
-		"predicates": {
-			"trimsgalore:trim": {
-				"glow": true
-			}
-		}
+		"nbt": "{\"trimsgalore:trim\":{\"glow\":1b}}"
 	},
 	"luminance": 7,
 	"water_sensitive": false

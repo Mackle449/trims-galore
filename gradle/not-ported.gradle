@@ -52,7 +52,6 @@ ext.notPorted = [
 ]
 // The JUnit of the code above (same slices).
 ext.notPortedTests = [
-	mod + 'advancement/**', // C1b
 	platform + 'ServicesTest.java', // C1c (loads every loader service)
 	platform + 'ClientServicesTest.java', // C2
 	client + '**', // C2

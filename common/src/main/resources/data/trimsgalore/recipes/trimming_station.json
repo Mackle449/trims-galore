@@ -1,0 +1,23 @@
+{
+	"type": "minecraft:crafting_shaped",
+	"category": "misc",
+	"pattern": [
+		"STS",
+		"TBT",
+		"STS"
+	],
+	"key": {
+		"S": {
+			"item": "trimsgalore:trim_shards"
+		},
+		"T": {
+			"tag": "trimsgalore:any_trim_templates"
+		},
+		"B": {
+			"item": "minecraft:smithing_table"
+		}
+	},
+	"result": {
+		"item": "trimsgalore:trimming_station"
+	}
+}

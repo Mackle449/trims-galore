@@ -1,0 +1,22 @@
+{
+	"parent": "trimsgalore:mortar",
+	"display": {
+		"icon": {
+			"item": "trimsgalore:trimming_dust",
+			"nbt": "{\"trimsgalore:dust\":[{\"material\":\"minecraft:gold\",\"weight\":840}]}"
+		},
+		"title": {
+			"translate": "advancements.trimsgalore.dust.title"
+		},
+		"description": {
+			"translate": "advancements.trimsgalore.dust.description"
+		},
+		"frame": "task"
+	},
+	"criteria": {
+		"ground": {
+			"trigger": "trimsgalore:grind_dust",
+			"conditions": {}
+		}
+	}
+}

@@ -1,0 +1,27 @@
+{
+	"parent": "trimsgalore:nether",
+	"display": {
+		"icon": {
+			"item": "trimsgalore:trimming_dust",
+			"nbt": "{\"trimsgalore:tuned\":{\"palette\":[\"#FF4F40\",\"#F07E00\",\"#96AA00\",\"#00C436\",\"#00BFE5\",\"#2184FF\",\"#A250FF\",\"#FA50C1\"],\"params\":{\"color_fade\":\"smooth\",\"curve\":[[0,-1],[0.0625d,0d],[0.125d,-1d],[0.1875d,0d],[0.25d,-1d],[0.3125d,0d],[0.375d,-1d],[0.4375d,0d],[0.5d,-1d],[0.5625d,0d],[0.625d,-1d],[0.6875d,0d],[0.75d,-1d],[0.8125d,0d],[0.875d,-1d],[0.9375d,0d]],\"mode\":\"fade\",\"past_darkest\":\"hold\",\"period_ticks\":320,\"smooth\":1,\"stops\":[[0.0625d,0d,6d,0d],[0.1875d,1d,6d,0d],[0.3125d,2d,6d,0d],[0.4375d,3d,6d,0d],[0.5625d,4d,6d,0d],[0.6875d,5d,6d,0d],[0.8125d,6d,6d,0d],[0.9375d,7d,6d,0d]]}},\"trimsgalore:style\":\"trimsgalore:pulsing\"}"
+		},
+		"title": {
+			"translate": "advancements.trimsgalore.gem_pulsing.title"
+		},
+		"description": {
+			"translate": "advancements.trimsgalore.gem_pulsing.description"
+		},
+		"frame": "challenge"
+	},
+	"criteria": {
+		"ground": {
+			"trigger": "trimsgalore:grind_dust",
+			"conditions": {
+				"styles": [
+					"trimsgalore:pulsing"
+				],
+				"gem": true
+			}
+		}
+	}
+}

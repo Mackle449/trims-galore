@@ -1,0 +1,28 @@
+{
+	"parent": "trimsgalore:slime",
+	"display": {
+		"icon": {
+			"item": "trimsgalore:trimming_dust",
+			"nbt": "{\"trimsgalore:dust\":[{\"material\":\"minecraft:gold\",\"weight\":840}],\"trimsgalore:style\":\"trimsgalore:pulsing\"}"
+		},
+		"title": {
+			"translate": "advancements.trimsgalore.nether.title"
+		},
+		"description": {
+			"translate": "advancements.trimsgalore.nether.description"
+		},
+		"frame": "goal"
+	},
+	"criteria": {
+		"ground": {
+			"trigger": "trimsgalore:grind_dust",
+			"conditions": {
+				"styles": [
+					"trimsgalore:pulsing",
+					"trimsgalore:twinkling",
+					"trimsgalore:magmatic"
+				]
+			}
+		}
+	}
+}

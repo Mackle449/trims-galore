@@ -5,6 +5,17 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.mojang.serialization.DataResult;
+import com.mojang.serialization.JsonOps;
+import io.github.mackle449.trimsgalore.trim.DustComposition;
+import io.github.mackle449.trimsgalore.trim.TunedDust;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.Tag;
+import net.minecraft.nbt.TagParser;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import java.io.IOException;
 import java.io.Reader;
 import java.nio.charset.StandardCharsets;
@@ -29,7 +40,7 @@ class AdvancementDataTest {
 	@Test
 	void everyAdvancementHasItsParentAndLangKeys() throws IOException {
 		List<Path> files;
-		try (Stream<Path> stream = Files.list(RESOURCES.resolve("data/trimsgalore/advancement"))) {
+		try (Stream<Path> stream = Files.list(RESOURCES.resolve("data/trimsgalore/advancements"))) {
 			files = stream.filter(f -> f.toString().endsWith(".json")).toList();
 		}
 		assertTrue(files.size() >= 30, "the whole tab is there: " + files.size());
@@ -58,64 +69,75 @@ class AdvancementDataTest {
 	}
 
 	private static JsonObject icon(String id) throws IOException {
-		return read(RESOURCES.resolve("data/trimsgalore/advancement/" + id + ".json")).getAsJsonObject("display").getAsJsonObject("icon");
+		return read(RESOURCES.resolve("data/trimsgalore/advancements/" + id + ".json")).getAsJsonObject("display").getAsJsonObject("icon");
 	}
 
-	/** Expected {material, style}: null material = tuned dust (no composition component); null style = no style component. */
-	private static void checkDust(String adv, String material, String style) throws IOException {
+	/** The icon's stack data: 1.20.1 writes it as SNBT. */
+	private static CompoundTag data(String adv) throws Exception {
 		JsonObject icon = icon(adv);
-		assertEquals("trimsgalore:trimming_dust", icon.get("id").getAsString(), adv);
-		JsonObject comps = icon.has("components") ? icon.getAsJsonObject("components") : new JsonObject();
+		return icon.has("nbt") ? TagParser.parseTag(icon.get("nbt").getAsString()) : new CompoundTag();
+	}
+
+	/** Expected {material, style}: null material = tuned dust (no composition); null style = no style. */
+	private static void checkDust(String adv, String material, String style) throws Exception {
+		assertEquals("trimsgalore:trimming_dust", icon(adv).get("item").getAsString(), adv);
+		CompoundTag data = data(adv);
 		if (material == null) {
-			assertTrue(!comps.has("trimsgalore:dust") && comps.has("trimsgalore:tuned"), adv + ": tuned dust");
+			assertTrue(!data.contains("trimsgalore:dust") && data.contains("trimsgalore:tuned"), adv + ": tuned dust");
 		} else {
-			var composition = io.github.mackle449.trimsgalore.trim.DustComposition.CODEC.parse(com.mojang.serialization.JsonOps.INSTANCE, comps.get("trimsgalore:dust")).getOrThrow();
-			assertEquals(io.github.mackle449.trimsgalore.trim.DustComposition.of(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.TRIM_MATERIAL, net.minecraft.resources.ResourceLocation.parse("minecraft:" + material))), composition, adv);
+			var composition = get(DustComposition.CODEC.parse(NbtOps.INSTANCE, data.get("trimsgalore:dust")));
+			assertEquals(DustComposition.of(ResourceKey.create(Registries.TRIM_MATERIAL, new ResourceLocation("minecraft:" + material))),
+				composition, adv);
 		}
 		if (style == null) {
-			assertTrue(!comps.has("trimsgalore:style"), adv + ": no style");
+			assertTrue(!data.contains("trimsgalore:style"), adv + ": no style");
 		} else {
-			assertEquals("trimsgalore:" + style, comps.get("trimsgalore:style").getAsString(), adv);
+			assertEquals("trimsgalore:" + style, data.getString("trimsgalore:style"), adv);
 		}
+	}
+
+	private static <T> T get(DataResult<T> result) {
+		return result.getOrThrow(false, error -> {
+		});
 	}
 
 	@Test
-	void iconsShowTheStyledDusts() throws IOException {
+	void iconsShowTheStyledDusts() throws Exception {
 		checkDust("dust", "gold", null);
 		checkDust("slime", "emerald", "slime");
 		checkDust("nether", "gold", "pulsing");
 		checkDust("echo", "amethyst", "echoing");
 		checkDust("retune", "lapis", "twinkling");
 		checkDust("portal", null, "gateway");
-		JsonObject runway = icon("every"); // Runway Ready: a netherite chestplate in a special Pulsing trim
-		assertEquals("minecraft:netherite_chestplate", runway.get("id").getAsString());
-		assertEquals("trimsgalore:pulsing", runway.getAsJsonObject("components").getAsJsonObject("trimsgalore:trim").get("style").getAsString());
+		assertEquals("minecraft:netherite_chestplate", icon("every").get("item").getAsString()); // Runway Ready, special Pulsing
+		assertEquals("trimsgalore:pulsing", data("every").getCompound("trimsgalore:trim").getString("style"));
 		for (String style : List.of("slime", "pulsing", "twinkling", "magmatic", "echoing", "gateway", "voided")) {
 			checkDust("gem_" + style, null, style);
 			// the icon is the gem dust the mortar makes, and only the gem recipe fires it
 			JsonObject gem = read(RESOURCES.resolve("data/trimsgalore/trimsgalore/trim_style/" + style + ".json")).getAsJsonObject("gem_dust");
-			assertEquals(gem, icon("gem_" + style).getAsJsonObject("components").get("trimsgalore:tuned"), style);
-			JsonObject criteria = read(RESOURCES.resolve("data/trimsgalore/advancement/gem_" + style + ".json")).getAsJsonObject("criteria");
+			assertEquals(get(TunedDust.CODEC.parse(JsonOps.INSTANCE, gem)),
+				get(TunedDust.CODEC.parse(NbtOps.INSTANCE, data("gem_" + style).get("trimsgalore:tuned"))), style);
+			JsonObject criteria = read(RESOURCES.resolve("data/trimsgalore/advancements/gem_" + style + ".json")).getAsJsonObject("criteria");
 			assertTrue(criteria.getAsJsonObject("ground").getAsJsonObject("conditions").get("gem").getAsBoolean(), style);
 		}
-		JsonObject trim = icon("trim");
-		assertEquals("minecraft:iron_chestplate", trim.get("id").getAsString());
-		JsonObject t = trim.getAsJsonObject("components").getAsJsonObject("trimsgalore:trim");
-		assertEquals("minecraft:coast", t.get("pattern").getAsString());
-		assertEquals("blend", t.getAsJsonObject("palette").get("type").getAsString());
-		assertEquals("minecraft:gold", t.getAsJsonObject("palette").getAsJsonArray("composition").get(0).getAsJsonObject().get("material").getAsString());
+		assertEquals("minecraft:iron_chestplate", icon("trim").get("item").getAsString());
+		CompoundTag trim = data("trim").getCompound("trimsgalore:trim");
+		assertEquals("minecraft:coast", trim.getString("pattern"));
+		assertEquals("blend", trim.getCompound("palette").getString("type"));
+		assertEquals("minecraft:gold",
+			trim.getCompound("palette").getList("composition", Tag.TAG_COMPOUND).getCompound(0).getString("material"));
 	}
 
 	@Test
 	void rootToastsAndUnlocksTheJournalAndMortarRecipes() throws IOException {
-		JsonObject root = read(RESOURCES.resolve("data/trimsgalore/advancement/root.json"));
+		JsonObject root = read(RESOURCES.resolve("data/trimsgalore/advancements/root.json"));
 		assertTrue(root.getAsJsonObject("display").get("show_toast").getAsBoolean(), "root toasts so players find the journal");
 		var recipes = root.getAsJsonObject("rewards").getAsJsonArray("recipes");
 		Set<String> ids = new HashSet<>();
 		recipes.forEach(e -> ids.add(e.getAsString()));
 		assertEquals(Set.of("trimsgalore:trimming_journal", "trimsgalore:mortar_and_pestle"), ids);
 		for (String id : ids) {
-			assertTrue(Files.exists(RESOURCES.resolve("data/trimsgalore/recipe/" + id.substring("trimsgalore:".length()) + ".json")), id);
+			assertTrue(Files.exists(RESOURCES.resolve("data/trimsgalore/recipes/" + id.substring("trimsgalore:".length()) + ".json")), id);
 		}
 		JsonObject lang = read(RESOURCES.resolve("assets/trimsgalore/lang/en_us.json"));
 		assertEquals("Pick up an armor trim template", lang.get("advancements.trimsgalore.root.description").getAsString()); // user, 2026-11-25
@@ -134,12 +156,12 @@ class AdvancementDataTest {
 
 	@Test
 	void stylishGemIsTwoDiamondsAndTwoShardsAndMortarStoneTakesFourBlocks() throws IOException {
-		JsonObject gem = read(RESOURCES.resolve("data/trimsgalore/recipe/stylish_gem.json"));
+		JsonObject gem = read(RESOURCES.resolve("data/trimsgalore/recipes/stylish_gem.json"));
 		assertEquals(List.of(" D ", "S S", " D "), gem.getAsJsonArray("pattern").asList().stream().map(e -> e.getAsString()).toList());
 		assertEquals("minecraft:diamond", gem.getAsJsonObject("key").getAsJsonObject("D").get("item").getAsString());
 		assertEquals("trimsgalore:trim_shards", gem.getAsJsonObject("key").getAsJsonObject("S").get("item").getAsString());
 		Set<String> stone = new HashSet<>();
-		read(RESOURCES.resolve("data/trimsgalore/tags/item/mortar_stone.json")).getAsJsonArray("values").forEach(e -> stone.add(e.getAsString()));
+		read(RESOURCES.resolve("data/trimsgalore/tags/items/mortar_stone.json")).getAsJsonArray("values").forEach(e -> stone.add(e.getAsString()));
 		assertEquals(Set.of("minecraft:deepslate", "minecraft:cobbled_deepslate", "minecraft:cobblestone", "minecraft:blackstone"), stone);
 	}
 }

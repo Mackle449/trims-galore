@@ -1,0 +1,23 @@
+{
+	"type": "minecraft:crafting_shaped",
+	"category": "equipment",
+	"pattern": [
+		" F ",
+		"KBK",
+		"KKK"
+	],
+	"key": {
+		"F": {
+			"item": "minecraft:flint"
+		},
+		"B": {
+			"item": "minecraft:bowl"
+		},
+		"K": {
+			"tag": "trimsgalore:mortar_stone"
+		}
+	},
+	"result": {
+		"item": "trimsgalore:mortar_and_pestle"
+	}
+}

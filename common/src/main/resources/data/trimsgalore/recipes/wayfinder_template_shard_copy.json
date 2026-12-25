@@ -1,0 +1,24 @@
+{
+	"type": "minecraft:crafting_shaped",
+	"category": "misc",
+	"pattern": [
+		" T ",
+		" B ",
+		"S S"
+	],
+	"key": {
+		"T": {
+			"item": "minecraft:wayfinder_armor_trim_smithing_template"
+		},
+		"B": {
+			"item": "minecraft:terracotta"
+		},
+		"S": {
+			"item": "trimsgalore:trim_shards"
+		}
+	},
+	"result": {
+		"item": "minecraft:wayfinder_armor_trim_smithing_template",
+		"count": 2
+	}
+}

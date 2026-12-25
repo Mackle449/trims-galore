@@ -1,0 +1,24 @@
+{
+	"parent": "trimsgalore:dust",
+	"display": {
+		"icon": {
+			"item": "minecraft:iron_chestplate",
+			"nbt": "{\"trimsgalore:trim\":{\"pattern\":\"minecraft:coast\",\"palette\":{\"type\":\"blend\",\"composition\":[{\"material\":\"minecraft:gold\",\"weight\":840}]}}}"
+		},
+		"title": {
+			"translate": "advancements.trimsgalore.trim.title"
+		},
+		"description": {
+			"translate": "advancements.trimsgalore.trim.description"
+		},
+		"frame": "task"
+	},
+	"criteria": {
+		"trimmed": {
+			"trigger": "minecraft:recipe_crafted",
+			"conditions": {
+				"recipe_id": "trimsgalore:dust_trim"
+			}
+		}
+	}
+}
