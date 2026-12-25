@@ -22,7 +22,7 @@ class MortarSpinTest {
 		spin.observe(1, 4, 2);
 		double a = run(spin, 0, 5);
 		assertEquals(MortarSpin.STEP, a, 0.01);
-		assertTrue(Math.abs(a % Math.TAU) > 1.0);
+		assertTrue(Math.abs(a % (2 * Math.PI)) > 1.0);
 		spin.observe(2, 4, 2);
 		spin.observe(3, 4, 2);
 		assertEquals(3 * MortarSpin.STEP, spin.target(), 1e-9);

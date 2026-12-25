@@ -48,7 +48,8 @@ public final class WornTrims {
 	 * Reused while the stack holds the same tag instance, for one client tick, so a change in place shows 50 ms late.
 	 */
 	private static final Map<Object, Kept[]> MEMO = new WeakHashMap<>();
-	private static long tick;
+	/** Client ticks so far; {@link ItemTrimLayers#read} expires by it too. */
+	static long tick;
 
 	private WornTrims() {
 	}

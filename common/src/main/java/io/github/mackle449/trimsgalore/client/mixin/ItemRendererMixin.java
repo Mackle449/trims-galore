@@ -16,8 +16,9 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * Why a mixin: 1.21.1 draws an item model's quads in one render type, so our trim layer and dust icon, which have their
- * own textures, need their own draw with the item's pose (GUI, hand, ground and frames).
+ * Why a mixin: 1.20.1 draws an item model's quads in its own render types, so our trim layer and dust icon, which have
+ * their own textures, need their own draw with the item's pose (GUI, hand, ground and frames). Forge loops passes and
+ * types around {@code renderModelLists}: the {@code popPose} hook comes after them, so the layer is drawn once.
  */
 @Mixin(ItemRenderer.class)
 abstract class ItemRendererMixin {

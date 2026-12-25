@@ -19,18 +19,25 @@ import net.minecraft.client.ParticleStatus;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.Difficulty;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Zombie;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelSettings;
 import net.minecraft.world.level.WorldDataConfiguration;
 import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 import org.lwjgl.glfw.GLFW;
 
 /**
@@ -39,8 +46,11 @@ import org.lwjgl.glfw.GLFW;
  * {@code <page>.png} and {@code <page>_bare.png} (the same wearers without our trim) there from fixed poses, with the
  * style clock pinned, then quits. The {@code styles} page is shot at a second clock time too ({@code styles_later}), and
  * the {@code drawn} page once more with drawn trims switched off ({@code drawn_hidden}), and the {@code extras} page with
- * the glint moving ({@code extras_glint}, the one shot that depends on the wall clock). The same on every loader and
- * version, so their shots compare pixel by pixel. The shots of the screens and blocks come back with their slices.
+ * the glint moving ({@code extras_glint}, which depends on the wall clock). Then {@code dev_scene items}: the inventory
+ * ({@code icons}, {@code icons_later}, {@code icons_glint}, {@code icons_hidden}), first person ({@code hand},
+ * {@code hand_dust}), {@code frames}, {@code dropped} and the mortars ({@code mortar}, {@code mortar_grind}; the
+ * latter's particles are random). The same on every loader and version, so their shots compare pixel by pixel. The shots
+ * of the screens come back with their slices.
  */
 public final class DevSceneCapture {
 	private static final String WORLD = "a3b-scene";
@@ -74,6 +84,99 @@ public final class DevSceneCapture {
 		// A frozen glint samples a dark corner of its texture: once more with it running, to see that it draws over the trim.
 		steps.add(new Step(5, mc -> mc.options.glintSpeed().set(0.5)));
 		shots("extras", "extras_glint", CLOCK, false);
+		itemShots();
+	}
+
+	/** Item icons, held, framed and dropped items and the mortar (see {@code dev_scene items}). */
+	private void itemShots() {
+		steps.add(new Step(5, mc -> {
+			StyleRenderer.overrideClock(CLOCK);
+			mc.options.glintSpeed().set(0.0);
+			mc.options.guiScale().set(3);
+			mc.resizeDisplay();
+			pose(mc, 0.5, 0.5);
+			mc.player.connection.sendCommand("trimsgalore dev_scene items");
+			mc.player.connection.sendCommand("gamemode survival");
+		}));
+		steps.add(new Step(20, mc -> mc.setScreen(new InventoryScreen(mc.player))));
+		steps.add(new Step(SETTLE, mc -> shot(mc, "icons.png")));
+		steps.add(new Step(5, mc -> StyleRenderer.overrideClock(LATER)));
+		steps.add(new Step(5, mc -> {
+			shot(mc, "icons_later.png");
+			StyleRenderer.overrideClock(CLOCK);
+			mc.options.glintSpeed().set(0.5);
+		}));
+		steps.add(new Step(10, mc -> {
+			shot(mc, "icons_glint.png");
+			mc.options.glintSpeed().set(0.0);
+			TrimResolver.setShowDrawnTrims(false);
+		}));
+		steps.add(new Step(5, mc -> {
+			shot(mc, "icons_hidden.png");
+			TrimResolver.setShowDrawnTrims(true);
+			mc.player.closeContainer();
+			mc.player.connection.sendCommand("gamemode creative");
+			mc.options.hideGui = false; // F1 hides the hand too
+			mc.options.glintSpeed().set(0.5);
+			mc.player.getInventory().selected = 0;
+			pose(mc, 3.5, 0, 6.5, 0);
+		}));
+		steps.add(new Step(SETTLE, mc -> {
+			shot(mc, "hand.png");
+			mc.player.getInventory().selected = 1;
+		}));
+		steps.add(new Step(SETTLE, mc -> {
+			shot(mc, "hand_boots.png");
+			mc.options.hideGui = true;
+			mc.options.glintSpeed().set(0.0);
+			mc.player.connection.sendCommand("gamemode spectator");
+			pose(mc, DevSceneCommand.FRAMES_X + 4.5, 2.5, DevSceneCommand.FRAMES_Z + 0.5, 90);
+		}));
+		steps.add(new Step(SETTLE, mc -> {
+			shot(mc, "frames.png");
+			pose(mc, DevSceneCommand.DROPPED_X + 3, 0.3, DevSceneCommand.STANDS_Z + 4.5, 20);
+		}));
+		steps.add(new Step(SETTLE, mc -> {
+			shot(mc, "dropped.png");
+			pose(mc, DevSceneCommand.FULL_MORTAR.getX() + 0.5, 0, DevSceneCommand.FULL_MORTAR.getZ() + 1.7, 55);
+		}));
+		steps.add(new Step(SETTLE, mc -> {
+			shot(mc, "mortar.png");
+			// Real grinding: an empty hand clicks the full mortar, so it turns, sinks and throws particles.
+			mc.options.particles().set(ParticleStatus.ALL);
+			mc.player.connection.sendCommand("gamemode creative");
+			mc.player.getInventory().selected = 8;
+			mc.player.getInventory().setItem(8, ItemStack.EMPTY);
+			mc.player.connection.sendCommand("item replace entity @s hotbar.8 with air");
+		}));
+		for (int click = 0; click < 3; click++) {
+			steps.add(new Step(10, mc -> use(mc, DevSceneCommand.FULL_MORTAR)));
+		}
+		steps.add(new Step(3, mc -> shot(mc, "mortar_grind.png")));
+	}
+
+	/** Uses the block at {@code offset} from the origin with the held item. */
+	private void use(Minecraft mc, BlockPos offset) {
+		BlockPos pos = origin.offset(offset);
+		mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND,
+			new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false));
+	}
+
+	/** Dropped items bob and turn with their age from a random start: held still. */
+	private static void hold(ItemEntity item) {
+		try {
+			for (String name : new String[] {"age", "bobOffs"}) {
+				var field = ItemEntity.class.getDeclaredField(name);
+				field.setAccessible(true);
+				if (name.equals("age")) {
+					field.setInt(item, 0);
+				} else {
+					field.setFloat(item, 0);
+				}
+			}
+		} catch (ReflectiveOperationException e) {
+			TrimsGalore.LOGGER.error("Scene capture: cannot hold a dropped item still", e);
+		}
 	}
 
 	private void shots(String page, String name, double clock, boolean bare) {
@@ -129,6 +232,8 @@ public final class DevSceneCapture {
 		for (Entity entity : mc.level.entitiesForRendering()) {
 			if (entity instanceof Zombie) {
 				entity.tickCount = 0;
+			} else if (entity instanceof ItemEntity item) {
+				hold(item);
 			}
 		}
 		if (step == steps.size()) {
@@ -213,12 +318,17 @@ public final class DevSceneCapture {
 
 	/** Moves the player to {@code (x, 0, z)} from the origin, looking north and a little down. */
 	private void pose(Minecraft mc, double x, double z) {
-		mc.player.connection.sendCommand(String.format(Locale.ROOT, "tp @s %.2f %.2f %.2f 180 8",
-			origin.getX() + x, (double) origin.getY(), origin.getZ() + z));
+		pose(mc, x, 0, z, 8);
+	}
+
+	private void pose(Minecraft mc, double x, double y, double z, double pitch) {
+		mc.player.connection.sendCommand(String.format(Locale.ROOT, "tp @s %.2f %.2f %.2f 180 %.1f",
+			origin.getX() + x, origin.getY() + y, origin.getZ() + z, pitch));
 	}
 
 	private void shot(Minecraft mc, String name) {
 		mc.getToasts().clear();
+		mc.gui.getChat().clearMessages(false); // it would cover the hand shots
 		try (NativeImage image = Screenshot.takeScreenshot(mc.getMainRenderTarget())) {
 			Files.createDirectories(dir);
 			image.writeToFile(dir.resolve(name));

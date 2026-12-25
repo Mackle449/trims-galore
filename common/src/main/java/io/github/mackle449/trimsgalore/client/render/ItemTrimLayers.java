@@ -4,20 +4,21 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import io.github.mackle449.trimsgalore.client.config.TrimsGaloreClientConfig;
 import io.github.mackle449.trimsgalore.client.mortar.FloorCrop;
-import io.github.mackle449.trimsgalore.client.render.echoing.EchoingTrims;
 import io.github.mackle449.trimsgalore.client.render.slime.SlimeTrims;
-import io.github.mackle449.trimsgalore.client.render.voided.VoidedRenderer;
 import io.github.mackle449.trimsgalore.item.TrimsGaloreItems;
 import io.github.mackle449.trimsgalore.trim.PaletteSource;
 import io.github.mackle449.trimsgalore.trim.PatternSource;
 import io.github.mackle449.trimsgalore.trim.ResolvedTrim;
-import io.github.mackle449.trimsgalore.trim.StyleEffect;
 import io.github.mackle449.trimsgalore.trim.StyleParams;
 import io.github.mackle449.trimsgalore.trim.TrimPalette;
 import io.github.mackle449.trimsgalore.trim.TrimResolver;
 import io.github.mackle449.trimsgalore.trim.TrimStyle;
+import io.github.mackle449.trimsgalore.trim.TrimStyleComponent;
+import io.github.mackle449.trimsgalore.trim.TrimsGaloreComponents;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.WeakHashMap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.ItemBlockRenderTypes;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -30,6 +31,7 @@ import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.core.Holder;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.util.FastColor;
@@ -44,10 +46,11 @@ import net.minecraft.world.item.Items;
  * The item-icon path, both loaders: decides whether a stack needs our layer and draws it from the item renderer mixin.
  * A trimmed armor item gets our trim layer over its base model; the dust draws our recolored redstone instead of its
  * own. A style's overlay (twinkling sparkles, Echoing specks) is a second layer over either, and glow floors the light.
- * Voided draws its own mesh instead of the layer ({@link VoidedRenderer}). Render thread only.
+ * Voided draws its own mesh instead of the layer. Not ported to 1.20.1 yet: overlays, Echoing and Voided
+ * ({@link LaterLooks}). Render thread only.
  */
 public final class ItemTrimLayers {
-	private static final ResourceLocation TRIM_TYPE = ResourceLocation.withDefaultNamespace("trim_type");
+	private static final ResourceLocation TRIM_TYPE = new ResourceLocation("trim_type");
 	private static ItemTrimQuads quads;
 
 	private ItemTrimLayers() {
@@ -57,22 +60,37 @@ public final class ItemTrimLayers {
 	private record Layer(CustomTrimTextureCache.TextureKey key, StyleRenderer.Look look, Optional<Overlay> overlay) {
 	}
 
-	/** A Voided layer in place of {@code base}'s: its opaque texels show the end portal sky in palette shades. */
-	private record Voided(ResourceLocation base, TrimPalette colors, StyleEffect.EndPortal settings) {
-	}
-
 	/** A style's second layer: {@code key}'s frame, tinted {@code color}, shaped like {@code base}'s trim pixels. */
 	private record Overlay(ResourceLocation base, CustomTrimTextureCache.TextureKey key, int color, boolean fullBright) {
 	}
+
+	/** What a layer is made of, as read from the stack's data; the frame drawn from it still follows the clock. */
+	private record Source(ResourceLocation base, Optional<Holder<TrimStyle>> style, Optional<StyleParams> params, boolean glow,
+		TrimPalette palette) {
+	}
+
+	/** A stack's data: its layer's source, and whether it has a drawn trim that is switched off. */
+	record Read(Optional<Source> source, boolean hidden) {
+		static final Read NONE = new Read(Optional.empty(), false);
+	}
+
+	private record Kept(CompoundTag tag, long tick, Read read) {
+	}
+
+	/**
+	 * The last read per stack, as {@link WornTrims#read}: a read hashes the whole sub-tag, too much for every frame. Reused
+	 * while the stack holds the same tag instance, for one client tick.
+	 */
+	private static final Map<ItemStack, Kept> MEMO = new WeakHashMap<>();
 
 	/**
 	 * Makes vanilla's {@code trim_type} predicate say "none" for trims we draw or hide, so their base model stays untrimmed
 	 * (ours wins over {@code minecraft:trim}). Once, on the client thread.
 	 */
 	public static void register() {
-		ItemPropertyFunction vanilla = ItemProperties.getProperty(new ItemStack(Items.IRON_CHESTPLATE), TRIM_TYPE);
+		ItemPropertyFunction vanilla = ItemProperties.getProperty(Items.IRON_CHESTPLATE, TRIM_TYPE);
 		ItemProperties.registerGeneric(TRIM_TYPE, (stack, level, entity, seed) ->
-			drawsTrim(stack) || TrimResolver.hidden(stack) ? Float.NEGATIVE_INFINITY : vanilla.call(stack, level, entity, seed));
+			drawsTrim(stack) || read(stack).hidden() ? Float.NEGATIVE_INFINITY : vanilla.call(stack, level, entity, seed));
 	}
 
 	/**
@@ -83,17 +101,24 @@ public final class ItemTrimLayers {
 	 * handles it.
 	 */
 	public static Optional<TrimPalette> customPalette(ItemStack stack, Optional<ResolvedTrim> resolved) {
-		return resolved.flatMap(trim -> switch (trim.palette()) {
-			case PaletteSource.Colors colors -> Optional.of(colors.palette());
-			case PaletteSource.Blend blend -> BlendPaletteResolver.resolve(blend.composition(), armorMaterial(stack));
-			case PaletteSource.Ref ref -> trim.pattern() instanceof PatternSource.Design
-				? BlendPaletteResolver.refPalette(ref.paletteId(), armorMaterial(stack))
-				: trim.style().isPresent() ? BlendPaletteResolver.palette(ref.paletteId()) : Optional.empty();
+		return resolved.flatMap(trim -> {
+			if (trim.palette() instanceof PaletteSource.Colors colors) {
+				return Optional.of(colors.palette());
+			}
+			if (trim.palette() instanceof PaletteSource.Blend blend) {
+				return BlendPaletteResolver.resolve(blend.composition(), armorMaterial(stack));
+			}
+			if (trim.palette() instanceof PaletteSource.Ref ref) {
+				return trim.pattern() instanceof PatternSource.Design
+					? BlendPaletteResolver.refPalette(ref.paletteId(), armorMaterial(stack))
+					: trim.style().isPresent() ? BlendPaletteResolver.palette(ref.paletteId()) : Optional.empty();
+			}
+			throw new IllegalStateException("Unknown palette source " + trim.palette());
 		});
 	}
 
 	/** The material of the stack's armor item, if it is one. */
-	public static Optional<Holder<ArmorMaterial>> armorMaterial(ItemStack stack) {
+	public static Optional<ArmorMaterial> armorMaterial(ItemStack stack) {
 		return stack.getItem() instanceof ArmorItem armor ? Optional.of(armor.getMaterial()) : Optional.empty();
 	}
 
@@ -109,13 +134,13 @@ public final class ItemTrimLayers {
 			case FEET -> "boots";
 			default -> null;
 		};
-		return Optional.ofNullable(name).map(n -> ResourceLocation.withDefaultNamespace("trims/items/" + n + "_trim"));
+		return Optional.ofNullable(name).map(n -> new ResourceLocation("trims/items/" + n + "_trim"));
 	}
 
 	/** True if the stack is an armor item whose trim icon is ours to draw. */
 	private static boolean drawsTrim(ItemStack stack) {
 		return stack.getItem() instanceof ArmorItem && TrimsGaloreClientConfig.options().trimItemIcons()
-			&& customPalette(stack, TrimResolver.resolve(stack)).isPresent();
+			&& read(stack).source().isPresent();
 	}
 
 	/** True if our layer is drawn instead of the stack's own model quads (the dust, when its texture can be built). */
@@ -132,15 +157,8 @@ public final class ItemTrimLayers {
 		if (model.isCustomRenderer()) {
 			return;
 		}
-		Optional<Voided> voided = voided(stack);
-		if (voided.isPresent()) {
-			flush(buffers, ItemBlockRenderTypes.getRenderType(stack, true));
-			// The base's glint too, or a GUI icon's glint lands on the coplanar stars.
-			flush(buffers, RenderType.glint());
-			Voided v = voided.get();
-			if (VoidedRenderer.appendItemLayer(pose, buffers, v.base(), v.colors(), v.settings(), context)) {
-				return;
-			}
+		if (LaterLooks.appendVoidedItem(stack, context, pose, buffers)) {
+			return;
 		}
 		Optional<Layer> layer = layer(stack);
 		Optional<ResourceLocation> texture = layer.flatMap(l -> texture(l.key()));
@@ -155,7 +173,8 @@ public final class ItemTrimLayers {
 		int color = variant.tinted() ? layer.get().look().color() : -1;
 		// The glint samples by UV, so it takes the base sprite's atlas UVs; over our 0 to 1 UVs its pattern is far too fine.
 		if (stack.hasFoil()) {
-			put(buffers.getBuffer(RenderType.glint()), pose, quads(texture.get(), model.getParticleIcon(), model), -1, lit, overlay);
+			// The glint vanilla draws the base with here.
+			put(buffers.getBuffer(RenderType.glintDirect()), pose, quads(texture.get(), model.getParticleIcon(), model), -1, lit, overlay);
 		}
 		put(buffers.getBuffer(RenderType.entityTranslucentCull(texture.get())), pose,
 			quads(texture.get(), ItemTrimQuads.unitSprite(), model), color, lit, overlay);
@@ -213,7 +232,7 @@ public final class ItemTrimLayers {
 	private static void put(VertexConsumer consumer, PoseStack pose, List<BakedQuad> quads, int color, int light, int overlay) {
 		for (BakedQuad quad : quads) {
 			consumer.putBulkData(pose.last(), quad, FastColor.ARGB32.red(color) / 255f, FastColor.ARGB32.green(color) / 255f,
-				FastColor.ARGB32.blue(color) / 255f, 1f, light, overlay);
+				FastColor.ARGB32.blue(color) / 255f, light, overlay);
 		}
 	}
 
@@ -223,52 +242,47 @@ public final class ItemTrimLayers {
 	}
 
 	private static Optional<Layer> layer(ItemStack stack) {
-		return stack.is(TrimsGaloreItems.TRIMMING_DUST.get()) ? dustLayer(stack) : armorLayer(stack);
-	}
-
-	/** The stack's Voided layer, if its icon is ours to draw and Voided is on. */
-	private static Optional<Voided> voided(ItemStack stack) {
-		if (stack.is(TrimsGaloreItems.TRIMMING_DUST.get())) {
-			Optional<Holder<TrimStyle>> style = DustIcons.style(stack);
-			if (!VoidedRenderer.isVoided(style)) {
-				return Optional.empty();
-			}
-			return DustIcons.iconPalette(stack).map(colors -> new Voided(DustIcons.SOURCE_TEXTURE, colors,
-				VoidedRenderer.settings(style, DustIcons.params(stack))));
-		}
-		if (!(stack.getItem() instanceof ArmorItem armor) || !TrimsGaloreClientConfig.options().trimItemIcons()) {
+		boolean dust = stack.is(TrimsGaloreItems.TRIMMING_DUST.get());
+		if (!dust && !(stack.getItem() instanceof ArmorItem && TrimsGaloreClientConfig.options().trimItemIcons())) {
 			return Optional.empty();
 		}
-		Optional<ResolvedTrim> resolved = TrimResolver.resolve(stack).filter(t -> VoidedRenderer.isVoided(t.style()));
-		return resolved.flatMap(trim -> customPalette(stack, resolved).flatMap(colors -> baseTexture(armor.getEquipmentSlot())
-			.map(base -> new Voided(base, colors, VoidedRenderer.settings(trim.style(), trim.params())))));
+		CustomTrimTextureCache.Kind kind = dust ? CustomTrimTextureCache.Kind.DUST_ICON : CustomTrimTextureCache.Kind.TRIM;
+		return read(stack).source().map(s -> new Layer(
+			key(s.base(), s.style(), s.params(), s.palette(), kind),
+			StyleRenderer.look(s.style(), s.params(), s.glow()),
+			overlay(s.base(), s.style(), s.params(), s.palette())));
+	}
+
+	static Read read(ItemStack stack) {
+		boolean dust = stack.is(TrimsGaloreItems.TRIMMING_DUST.get());
+		CompoundTag tag = stack.getTag();
+		if (tag == null && !dust) {
+			return Read.NONE;
+		}
+		Kept last = MEMO.get(stack);
+		if (last == null || last.tag() != tag || last.tick() != WornTrims.tick) {
+			last = new Kept(tag, WornTrims.tick, dust ? dustRead(stack) : armorRead(stack));
+			MEMO.put(stack, last);
+		}
+		return last.read();
 	}
 
 	/** The dust's recolored redstone (tuned dust: its own palette; plain dust: the grayscale ramp). */
-	private static Optional<Layer> dustLayer(ItemStack stack) {
-		Optional<Holder<TrimStyle>> style = DustIcons.style(stack);
-		Optional<StyleParams> params = DustIcons.params(stack);
-		return DustIcons.iconPalette(stack).map(colors -> new Layer(
-			key(DustIcons.SOURCE_TEXTURE, style, params, colors, CustomTrimTextureCache.Kind.DUST_ICON),
-			DustIcons.iconLook(stack),
-			overlay(DustIcons.SOURCE_TEXTURE, style, params, colors)));
+	private static Read dustRead(ItemStack stack) {
+		TrimStyleComponent style = TrimsGaloreComponents.STYLE.get(stack);
+		return new Read(DustIcons.iconPalette(stack).map(colors -> new Source(DustIcons.SOURCE_TEXTURE, DustIcons.style(stack),
+			DustIcons.params(stack), style != null && style.glow(), colors)), false);
 	}
 
-	private static Optional<Layer> armorLayer(ItemStack stack) {
-		if (!(stack.getItem() instanceof ArmorItem armor) || !TrimsGaloreClientConfig.options().trimItemIcons()) {
-			return Optional.empty();
-		}
+	private static Read armorRead(ItemStack stack) {
 		Optional<ResolvedTrim> resolved = TrimResolver.resolve(stack);
-		Optional<TrimPalette> palette = customPalette(stack, resolved);
-		Optional<ResourceLocation> base = baseTexture(armor.getEquipmentSlot());
-		if (palette.isEmpty() || base.isEmpty()) {
-			return Optional.empty();
+		if (resolved.isEmpty()) {
+			return new Read(Optional.empty(), TrimResolver.hidden(stack));
 		}
-		ResolvedTrim trim = resolved.orElseThrow();
-		return Optional.of(new Layer(
-			key(base.get(), trim.style(), trim.params(), palette.get(), CustomTrimTextureCache.Kind.TRIM),
-			StyleRenderer.look(trim.style(), trim.params(), trim.glow()),
-			overlay(base.get(), trim.style(), trim.params(), palette.get())));
+		ResolvedTrim trim = resolved.get();
+		return new Read(customPalette(stack, resolved).flatMap(palette -> stack.getItem() instanceof ArmorItem armor
+			? baseTexture(armor.getEquipmentSlot()).map(base -> new Source(base, trim.style(), trim.params(), trim.glow(), palette))
+			: Optional.empty()), false);
 	}
 
 	/**
@@ -277,8 +291,7 @@ public final class ItemTrimLayers {
 	 */
 	private static CustomTrimTextureCache.TextureKey key(ResourceLocation base, Optional<Holder<TrimStyle>> style,
 		Optional<StyleParams> params, TrimPalette palette, CustomTrimTextureCache.Kind kind) {
-		return EchoingTrims.key(base, style, params, Optional.of(palette), false)
-			.<CustomTrimTextureCache.TextureKey>map(k -> k)
+		return LaterLooks.itemEchoKey(base, style, params, palette, false)
 			.or(() -> SlimeTrims.key(base, style, params, Optional.of(palette), kind).map(k -> k))
 			.or(() -> LavaTrims.animated(style, params)
 				.flatMap(effect -> LavaTrims.key(base, palette, LavaTrims.range(effect), effect))
@@ -289,9 +302,9 @@ public final class ItemTrimLayers {
 	/** Echoing's full-bright speck frame (full color), else the style's mask frame (twinkling), tinted; else none. */
 	private static Optional<Overlay> overlay(ResourceLocation base, Optional<Holder<TrimStyle>> style,
 		Optional<StyleParams> params, TrimPalette palette) {
-		return EchoingTrims.key(base, style, params, Optional.of(palette), true)
+		return LaterLooks.itemEchoKey(base, style, params, palette, true)
 			.map(echo -> new Overlay(base, echo, 0xFFFFFFFF, true))
-			.or(() -> StyleRenderer.overlay(style, params, Optional.of(palette)).map(mask -> new Overlay(base,
+			.or(() -> LaterLooks.itemOverlayMask(style, params, palette).map(mask -> new Overlay(base,
 				new CustomTrimTextureCache.OverlayKey(base, mask, TrimOverlays.frameNow(mask)),
 				TrimOverlays.color(mask, style, params, palette), mask.fullBright())));
 	}

@@ -13,22 +13,24 @@ import net.minecraft.client.renderer.block.model.BlockFaceUV;
 import net.minecraft.client.renderer.block.model.FaceBakery;
 import net.minecraft.client.renderer.texture.SpriteContents;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.client.resources.metadata.animation.AnimationMetadataSection;
 import net.minecraft.client.resources.metadata.animation.FrameSize;
 import net.minecraft.client.resources.model.BlockModelRotation;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.packs.resources.ResourceMetadata;
 import org.joml.Vector3f;
 
 /**
  * Item-icon trim quads: the extruded shape of a standalone runtime texture (a {@link CustomTrimTextureCache} entry).
  * With the {@linkplain #unitSprite() unit sprite} their UVs run over that whole texture; baked over an atlas sprite
- * instead they carry its UVs, which is what the glint samples. 1.21.1 quads hold no light or tint, so the style's
+ * instead they carry its UVs, which is what the glint samples. 1.20.1 quads hold no light or tint, so the style's
  * {@link Variant} is applied when they are drawn.
  *
  * <p>Quads are cached per texture id (and shape and sprite) and dropped when the cache releases that id (ids are
  * reused, see {@link IdPool}). Render thread only.
  */
 public final class ItemTrimQuads {
+	/** FaceBakery names it in its errors. */
+	private static final ResourceLocation BAKED = TrimsGalore.id("custom_trim");
 	private static TextureAtlasSprite unitSprite;
 
 	/** How the quads take a style: tinted takes the look's color; {@code lightEmission} floors the block light. */
@@ -97,7 +99,7 @@ public final class ItemTrimQuads {
 				(x, y) -> shape.transparent().get(y * shape.width() + x))) {
 			quads.add(bakery.bakeQuad(new Vector3f(face.from()), new Vector3f(face.to()),
 				new BlockElementFace(null, -1, "", new BlockFaceUV(new float[] {face.u0(), face.v0(), face.u1(), face.v1()}, 0)),
-				sprite, face.direction(), BlockModelRotation.X0_Y0, null, true));
+				sprite, face.direction(), BlockModelRotation.X0_Y0, null, true, BAKED));
 		}
 		return quads;
 	}
@@ -106,7 +108,7 @@ public final class ItemTrimQuads {
 	public static TextureAtlasSprite unitSprite() {
 		if (unitSprite == null) {
 			ResourceLocation id = TrimsGalore.id("custom_trim_unit");
-			SpriteContents contents = new SpriteContents(id, new FrameSize(1, 1), new NativeImage(1, 1, false), ResourceMetadata.EMPTY);
+			SpriteContents contents = new SpriteContents(id, new FrameSize(1, 1), new NativeImage(1, 1, false), AnimationMetadataSection.EMPTY);
 			// TextureAtlasSprite's constructor is protected; an anonymous subclass is the only way to make one
 			// outside an atlas. Atlas 1x1 at (0,0); the real shrink ratio divides by the atlas size, so none.
 			unitSprite = new TextureAtlasSprite(id, contents, 1, 1, 0, 0) {

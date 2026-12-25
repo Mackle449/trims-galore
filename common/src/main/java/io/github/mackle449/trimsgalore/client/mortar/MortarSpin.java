@@ -9,7 +9,7 @@ public final class MortarSpin {
 	public static final double STIFFNESS = 40.0;
 	public static final double DAMPING = 2.0 * Math.sqrt(STIFFNESS);
 	public static final double MAX_SPEED = 50.0;
-	public static final double STEP = Math.TAU + Math.toRadians(137.5);
+	public static final double STEP = 2 * Math.PI + Math.toRadians(137.5);
 	private static final double MAX_SUBSTEP = 1.0 / 120.0;
 	private static final double MAX_FRAME = 0.25;
 

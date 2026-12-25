@@ -20,14 +20,14 @@ import net.minecraft.core.Direction;
 import org.joml.Vector3f;
 import org.junit.jupiter.api.Test;
 
-/** The 1.21.1 baked-quad side of item icons and the mortar. */
+/** The baked-quad side of item icons and the mortar. */
 class ItemTrimQuadsTest {
 	/** The front face over the unit sprite covers the whole texture, and a sunk copy loses its bottom quarter. */
 	@Test
 	void unitSpriteQuadsCoverTheTextureAndCropAtTheFloor() {
 		BakedQuad front = new FaceBakery().bakeQuad(new Vector3f(0, 0, 7.5f), new Vector3f(16, 16, 8.5f),
 			new BlockElementFace(null, -1, "", new BlockFaceUV(new float[] {0, 0, 16, 16}, 0)), ItemTrimQuads.unitSprite(),
-			Direction.SOUTH, BlockModelRotation.X0_Y0, null, true);
+			Direction.SOUTH, BlockModelRotation.X0_Y0, null, true, TrimsGalore.id("front"));
 		assertRange(front, 1, 0, 1); // y
 		assertRange(front, 4, 0, 1); // u
 		assertRange(front, 5, 0, 1); // v
@@ -61,7 +61,7 @@ class ItemTrimQuadsTest {
 		assertEquals(max, high, 1e-5f);
 	}
 
-	/** 1.21.1 has no composite item model: the mortar's is written out, so it must follow both block models. */
+	/** 1.20.1 has no composite item model: the mortar's is written out, so it must follow both block models. */
 	@Test
 	void mortarItemModelIsTheBowlAndThePestle() throws IOException {
 		JsonArray expected = model("block/mortar_and_pestle").getAsJsonArray("elements").deepCopy();

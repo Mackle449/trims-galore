@@ -5,6 +5,8 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import io.github.mackle449.trimsgalore.TrimsGalore;
 import io.github.mackle449.trimsgalore.item.TrimsGaloreItems;
 import io.github.mackle449.trimsgalore.knowledge.Knowledge;
+import io.github.mackle449.trimsgalore.mortar.MortarBlockEntity;
+import io.github.mackle449.trimsgalore.mortar.MortarRules;
 import io.github.mackle449.trimsgalore.mortar.Mortars;
 import io.github.mackle449.trimsgalore.station.TrimmingStations;
 import io.github.mackle449.trimsgalore.trim.Cells;
@@ -31,14 +33,17 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.decoration.ItemFrame;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.item.DyeableLeatherItem;
 import net.minecraft.world.item.Item;
@@ -62,7 +67,9 @@ import net.minecraft.world.phys.AABB;
  * 22.5): Glow, Voided gem and Voided armor-anchored, for shader pack shots. Noon, clear.
  *
  * <p>{@code dev_scene worn <page> [bare]} replaces the stands with one page of worn-trim cases ({@link #WORN_PAGES}); bare
- * leaves our trims off, so a pair of shots shows which pixels the trim covers. Offsets below are from the origin; {@code DevSceneCapture} poses its camera on them.
+ * leaves our trims off, so a pair of shots shows which pixels the trim covers. {@code dev_scene items} fills the inventory
+ * with {@link #icons} and lays out frames, dropped items and three mortars. Offsets below are from the origin;
+ * {@code DevSceneCapture} poses its camera on them.
  */
 public final class DevSceneCommand {
 	/** Cleared area: x -2..23, y 0..5, z 0..7, on a stone floor at y -1. */
@@ -74,6 +81,11 @@ public final class DevSceneCommand {
 	public static final BlockPos MORTAR = new BlockPos(13, 0, 5);
 	public static final BlockPos STATION = new BlockPos(15, 0, 5);
 	public static final BlockPos TUNER = new BlockPos(17, 0, 5);
+	/** {@code items}' mortars: empty, full (the one to grind), and part ground with a dust and armor in it. */
+	public static final BlockPos EMPTY_MORTAR = new BlockPos(17, 0, 3), FULL_MORTAR = new BlockPos(18, 0, 3),
+		SUNK_MORTAR = new BlockPos(19, 0, 3);
+	/** {@code items}' dropped items: one every block from this x, at {@link #STANDS_Z}. */
+	public static final int DROPPED_X = 8;
 
 	private record Look(String style, ResourceKey<TrimMaterial> material) {
 	}
@@ -109,6 +121,7 @@ public final class DevSceneCommand {
 	static LiteralArgumentBuilder<CommandSourceStack> node() {
 		return Commands.literal("dev_scene").requires(source -> source.hasPermission(Commands.LEVEL_GAMEMASTERS)).executes(c -> build(c.getSource(), false))
 			.then(Commands.literal("shaders").executes(c -> build(c.getSource(), true)))
+			.then(Commands.literal("items").executes(c -> items(c.getSource())))
 			.then(Commands.literal("worn").then(Commands.argument("page", StringArgumentType.word())
 				.executes(c -> worn(c.getSource(), StringArgumentType.getString(c, "page"), false))
 				.then(Commands.literal("bare").executes(c -> worn(c.getSource(), StringArgumentType.getString(c, "page"), true)))));
@@ -166,6 +179,133 @@ public final class DevSceneCommand {
 		}
 		source.sendSuccess(() -> Component.literal("Built the dev scene"), false);
 		return 1;
+	}
+
+	private static int items(CommandSourceStack source) {
+		ServerLevel level = source.getLevel();
+		ServerPlayer player = source.getPlayer();
+		BlockPos origin = BlockPos.containing(source.getPosition());
+		AABB area = new AABB(origin.offset(MIN_X, -1, 0), origin.offset(MAX_X + 1, HEIGHT + 1, MAX_Z + 1));
+		level.getEntitiesOfClass(Entity.class, area,
+			e -> e instanceof ArmorStand || e instanceof Zombie || e instanceof ItemFrame || e instanceof ItemEntity).forEach(Entity::discard);
+		for (BlockPos pos : BlockPos.betweenClosed(origin.offset(MIN_X, -1, 0), origin.offset(MAX_X, HEIGHT - 1, MAX_Z))) {
+			level.setBlock(pos, (pos.getY() < origin.getY() ? Blocks.STONE : Blocks.AIR).defaultBlockState(), Block.UPDATE_CLIENTS);
+		}
+		Knowledge.setLevel(player, 100);
+		List<ItemStack> icons = icons(level);
+		player.getInventory().clearContent();
+		for (int i = 0; i < icons.size(); i++) {
+			// The first nine are the hotbar: they go last in the screen.
+			player.getInventory().setItem(i, icons.get(i).copy());
+		}
+		player.setItemSlot(EquipmentSlot.OFFHAND, icons.get(29).copy());
+		// Frames and dropped items: trimmed, drawn, enchanted, dusts, the mortar.
+		int[] shown = {0, 9, 18, 31, 1, 29, 30, 34, 6};
+		for (int i = 0; i < shown.length; i++) {
+			ItemFrame frame = new ItemFrame(level, origin.offset(FRAMES_X + i, 0, FRAMES_Z), Direction.UP);
+			frame.setItem(icons.get(shown[i]).copy(), false);
+			level.addFreshEntity(frame);
+			ItemEntity dropped = new ItemEntity(level, origin.getX() + DROPPED_X + i + 0.5, origin.getY() + 0.2,
+				origin.getZ() + STANDS_Z + 0.5, icons.get(shown[i]).copy(), 0, 0, 0);
+			dropped.setNoGravity(true);
+			dropped.setNeverPickUp();
+			dropped.setUnlimitedLifetime();
+			// Every third one has the glowing outline.
+			dropped.setGlowingTag(i % 3 == 0);
+			level.addFreshEntity(dropped);
+		}
+		ArmorStand holder = new ArmorStand(level, origin.getX() + 6.5, origin.getY(), origin.getZ() + STANDS_Z + 0.5);
+		holder.setNoGravity(true);
+		holder.setGlowingTag(true);
+		holder.setItemSlot(EquipmentSlot.HEAD, icons.get(9).copy());
+		holder.setItemSlot(EquipmentSlot.MAINHAND, icons.get(10).copy());
+		holder.moveTo(holder.getX(), holder.getY(), holder.getZ(), 0, 0);
+		level.addFreshEntity(holder);
+		mortar(level, origin.offset(EMPTY_MORTAR), player, List.of(), 0);
+		mortar(level, origin.offset(FULL_MORTAR), player, java.util.stream.Stream.of(Items.REDSTONE, Items.GOLD_INGOT, Items.EMERALD,
+			Items.LAPIS_LAZULI, Items.AMETHYST_SHARD, Items.DIAMOND, Items.GLOW_INK_SAC, Items.IRON_INGOT).map(ItemStack::new).toList(), 0);
+		mortar(level, origin.offset(SUNK_MORTAR), player, List.of(icons.get(0), icons.get(29), icons.get(9), new ItemStack(Items.REDSTONE)), 5);
+		source.sendSuccess(() -> Component.literal("Built the items scene"), false);
+		return 1;
+	}
+
+	private static void mortar(ServerLevel level, BlockPos pos, ServerPlayer player, List<ItemStack> contents, int progress) {
+		level.setBlock(pos, Mortars.BLOCK.get().defaultBlockState(), Block.UPDATE_ALL);
+		MortarBlockEntity mortar = (MortarBlockEntity) level.getBlockEntity(pos);
+		contents.forEach(stack -> mortar.insert(stack.copy(), player));
+		if (progress > 0) {
+			CompoundTag tag = mortar.saveWithoutMetadata();
+			tag.putInt("progress", progress);
+			mortar.load(tag);
+			level.sendBlockUpdated(pos, mortar.getBlockState(), mortar.getBlockState(), Block.UPDATE_CLIENTS);
+		}
+	}
+
+	/**
+	 * The item icon cases, in inventory slot order: nine for the hotbar (drawn, the styles not ported to every version,
+	 * untrimmed, the mortar, a vanilla trim, an item model with its own overrides), then plain, enchanted and dust rows.
+	 */
+	private static List<ItemStack> icons(ServerLevel level) {
+		Holder<TrimPattern> silence = level.registryAccess().lookupOrThrow(Registries.TRIM_PATTERN).getOrThrow(TrimPatterns.SILENCE);
+		TrimsGaloreTrim drawn = new TrimsGaloreTrim(new PatternSource.Design(drawnDesign()),
+			new PaletteSource.Colors(TrimPalette.of(0xFFFFE0FF, 0xFFFF80E0, 0xFFE040C0, 0xFFB020A0, 0xFF801880,
+				0xFF601060, 0xFF400840, 0xFF200420)), Optional.empty(), false);
+		List<ItemStack> icons = new ArrayList<>();
+		// Hotbar, 0 to 8.
+		icons.add(trimmed(Items.DIAMOND_CHESTPLATE, drawn));
+		icons.add(trimmed(Items.IRON_BOOTS, drawn));
+		for (String id : List.of("twinkling", "echoing", "voided")) {
+			icons.add(trimmed(Items.DIAMOND_CHESTPLATE, new TrimsGaloreTrim(silence,
+				new PaletteSource.Blend(DustComposition.of(TrimMaterials.DIAMOND)), Optional.of(style(level, id)))));
+		}
+		icons.add(new ItemStack(Items.DIAMOND_CHESTPLATE));
+		icons.add(new ItemStack(Mortars.BLOCK.get()));
+		ItemStack vanilla = new ItemStack(Items.IRON_CHESTPLATE);
+		ArmorTrim.setTrim(level.registryAccess(), vanilla, new ArmorTrim(
+			level.registryAccess().lookupOrThrow(Registries.TRIM_MATERIAL).getOrThrow(TrimMaterials.GOLD), silence));
+		icons.add(vanilla);
+		// Needs the shots' resource pack, which gives custom model data 1 its own model; else a plain iron helmet.
+		ItemStack override = trimmed(Items.IRON_HELMET, plain(silence, TrimMaterials.GOLD));
+		override.getOrCreateTag().putInt("CustomModelData", 1);
+		icons.add(override);
+		// Plain trims, 9 to 17.
+		for (Item item : DIAMOND) {
+			icons.add(trimmed(item, plain(silence, TrimMaterials.GOLD)));
+		}
+		icons.add(trimmed(Items.IRON_CHESTPLATE, plain(silence, TrimMaterials.LAPIS)));
+		ItemStack leather = trimmed(Items.LEATHER_CHESTPLATE, plain(silence, TrimMaterials.REDSTONE));
+		((DyeableLeatherItem) leather.getItem()).setColor(leather, 0x3C44AA);
+		icons.add(leather);
+		icons.add(trimmed(Items.NETHERITE_CHESTPLATE, plain(silence, TrimMaterials.AMETHYST)));
+		icons.add(trimmed(Items.GOLDEN_CHESTPLATE, plain(silence, TrimMaterials.GOLD)));
+		icons.add(trimmed(Items.TURTLE_HELMET, plain(silence, TrimMaterials.AMETHYST)));
+		// Enchanted, then the animated styles, 18 to 26.
+		for (Item item : DIAMOND) {
+			ItemStack enchanted = trimmed(item, plain(silence, TrimMaterials.GOLD));
+			enchanted.enchant(Enchantments.ALL_DAMAGE_PROTECTION, 1);
+			icons.add(enchanted);
+		}
+		ItemStack enchantedDrawn = trimmed(Items.IRON_CHESTPLATE, drawn);
+		enchantedDrawn.enchant(Enchantments.ALL_DAMAGE_PROTECTION, 1);
+		icons.add(enchantedDrawn);
+		for (Look look : LOOKS.stream().filter(l -> List.of("pulsing", "magmatic", "slime", "gateway").contains(l.style())).toList()) {
+			icons.add(trimmed(Items.DIAMOND_CHESTPLATE, new TrimsGaloreTrim(silence,
+				new PaletteSource.Blend(DustComposition.of(look.material())), Optional.of(style(level, look)))));
+		}
+		// Dusts, 27 to 35: the seven gem recipes, a mixed one, a plain one.
+		for (Look look : LOOKS) {
+			icons.add(new MortarRules.Product(1, null, Optional.of(style(level, look)), false).toStack());
+		}
+		icons.add(new MortarRules.Product(1, DustComposition.blend(List.of(DustComposition.of(TrimMaterials.GOLD),
+			DustComposition.of(TrimMaterials.DIAMOND))), Optional.empty(), false).toStack());
+		icons.add(new ItemStack(TrimsGaloreItems.TRIMMING_DUST.get()));
+		return icons;
+	}
+
+	private static ItemStack trimmed(Item item, TrimsGaloreTrim trim) {
+		ItemStack stack = new ItemStack(item);
+		TrimsGaloreComponents.TRIM.set(stack, trim);
+		return stack;
 	}
 
 	private static int worn(CommandSourceStack source, String page, boolean bare) {

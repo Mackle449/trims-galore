@@ -1,7 +1,9 @@
 package io.github.mackle449.trimsgalore.client.render;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import io.github.mackle449.trimsgalore.client.render.overlay.OverlayMask;
 import io.github.mackle449.trimsgalore.trim.ResolvedTrim;
+import io.github.mackle449.trimsgalore.trim.StyleParams;
 import io.github.mackle449.trimsgalore.trim.TrimPalette;
 import io.github.mackle449.trimsgalore.trim.TrimStyle;
 import java.util.Optional;
@@ -11,6 +13,8 @@ import net.minecraft.core.Holder;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ArmorMaterial;
+import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.item.ItemStack;
 
 /**
  * Does nothing, in place of the looks not ported to 1.20.1 yet, so those draw as the plain trim. The slice a method
@@ -35,6 +39,23 @@ final class LaterLooks {
 	static Optional<CustomTrimTextureCache.TextureKey> wornBaseKey(ResolvedTrim trim, ResourceLocation base,
 		Optional<ArmorMaterial> armor) {
 		return Optional.empty();
+	}
+
+	/** C5: {@code EchoingTrims.key} on item icons: the lit sculk base, or with {@code specks} the overlay over it. */
+	static Optional<CustomTrimTextureCache.TextureKey> itemEchoKey(ResourceLocation base, Optional<Holder<TrimStyle>> style,
+		Optional<StyleParams> params, TrimPalette palette, boolean specks) {
+		return Optional.empty();
+	}
+
+	/** C5: {@code StyleRenderer.overlay} on item icons (twinkling). */
+	static Optional<OverlayMask> itemOverlayMask(Optional<Holder<TrimStyle>> style, Optional<StyleParams> params,
+		TrimPalette palette) {
+		return Optional.empty();
+	}
+
+	/** C6a: {@code ItemTrimLayers}' Voided branch ({@code VoidedRenderer.appendItemLayer}); true = the mesh was drawn. */
+	static boolean appendVoidedItem(ItemStack stack, ItemDisplayContext context, PoseStack poseStack, MultiBufferSource buffers) {
+		return false;
 	}
 
 	/** C5: {@code ShaderGlow.submitTrim}, the shader-pack emissive pass. */

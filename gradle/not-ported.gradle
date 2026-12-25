@@ -3,11 +3,6 @@
 def mod = '**/trimsgalore/'
 def client = mod + 'client/'
 ext.notPorted = [
-	// C3: item icons, dust, mortar. Restore in TrimsGaloreClient: onClientStarted(ItemTrimLayers.register), MortarRenderer.init
-	// and its block entity renderer; in TrimsGaloreFabricClient: the dust's item color provider.
-	client + 'mortar/**',
-	client + 'model/**',
-	client + 'render/ItemTrim*.java',
 	// C4a: config and tuner screens, shared widgets. Restore in TrimsGaloreClient: TunerClient.register (and give it back the
 	// PricingDataPayload receiver), GuiMemory.clear on disconnect and join; in TrimsGaloreForgeClient: the config screen.
 	client + 'config/ConfigScreen.java',
@@ -30,7 +25,7 @@ ext.notPorted = [
 	client + 'journal/**',
 	client + 'grindstone/**',
 	// C5: overlays, Echoing, glow. Restore in TrimsGaloreClient: EchoingSounds.register; delete its LaterLooks stand-ins.
-	client + 'mixin/**',
+	client + 'mixin/LivingEntityDamageEventMixin.java',
 	client + 'render/echoing/EchoBloomTextures.java',
 	client + 'render/echoing/EchoingSounds.java',
 	client + 'render/echoing/EchoingTrims.java',
@@ -53,8 +48,6 @@ ext.notPorted = [
 ]
 // The JUnit of the code above (same slices).
 ext.notPortedTests = [
-	client + 'mortar/**', // C3
-	client + 'render/ItemTrim*Test.java', // C3
 	client + 'tuner/**', // C4a
 	client + 'GuiMemoryTest.java', // C4a
 	client + 'PickerLogicTest.java', // C4a
