@@ -33,7 +33,7 @@ loom {
 		// The check world's headless server (playtest/checks/checks.gradle).
 		checksWorld {
 			server()
-			runDir 'build/checks-world/run'
+			runDir "build/${providers.gradleProperty('quick').present ? 'quick' : 'checks'}-world/run"
 		}
 	}
 }

@@ -86,9 +86,11 @@ def compatList = [
 	'animal-armor-trims:6xMuW50v', // 2.3.1
 	'monolib:YIL3k0PZ', // Animal Armor Trims requires it
 ]
+// -Pcompat=immersive-armors,geckolib loads only those.
+def compatOnly = (providers.gradleProperty("compat").getOrElse("")).split(",").findAll()
 if (providers.gradleProperty("compat").present) {
 	dependencies {
-		compatList.each { compatMods "maven.modrinth:${it}" }
+		compatList.findAll { !compatOnly || it.split(":")[0] in compatOnly }.each { compatMods "maven.modrinth:${it}" }
 	}
 }
 // Jars with nested jars (Sodium, Iris) don't unpack on the dev classpath: every extra mod goes in the run's mods folder
@@ -177,7 +179,7 @@ neoForge {
 		// The check world's headless server (playtest/checks/checks.gradle).
 		checksWorld {
 			server()
-			gameDirectory = layout.buildDirectory.dir('checks-world/run')
+			gameDirectory = layout.buildDirectory.dir(providers.gradleProperty('quick').present ? 'quick-world/run' : 'checks-world/run')
 			programArgument '--nogui'
 			loadedMods = [neoForge.mods.trimsgalore]
 		}

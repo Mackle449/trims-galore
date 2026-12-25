@@ -36,6 +36,9 @@ Start the checks (`:neoforge:` works the same), then Singleplayer > "Trims Galor
     ./gradlew :fabric:runClient              # plain
     ./gradlew :fabric:runClient -Pshaders    # shader pack run: in game press O, pick Complementary (K: off and on)
 
+Quick version, one room with 12 checks (built with `./gradlew :neoforge:checksWorld -Pquick`, zip in `neoforge/build/quick-world/`): the things
+that differ most between loaders, plus modded armor. Its back row needs Immersive Armors (1.21.1 NeoForge: `-Pcompat=immersive-armors`).
+
 Other mods, added to either command: `-Pjei`, `-Prei`, `-Pemi` (`-Pjei -Pemi` for "none twice"), `-Pjade` or `-Pwthit`
 (one at a time), `-Pldl` (LambDynamicLights), `-Pmodmenu` (Fabric only; NeoForge has its own Mods list).
 
