@@ -305,7 +305,9 @@ the libraries Iris nests (the build adds them) and runs LWJGL 3.3.2, which Sodiu
 **C5's shots** (`dev_scene lit` and `lit_items`, sheets in `docs/images/port-c5/`; same three builds, style clock
 pinned), pixels over 8 of 255 against 1.21.1 without a pack: worn trims 0.01% by day and by night on both loaders;
 whole frames at most 0.14% (worn), 0.19% (frames, first person), and every icon slot is identical (the icon shot as a
-whole differs in the player preview and, on Forge, chat lines).
+whole differs in the player preview and, on Forge, chat lines). Under Complementary (1.21.1 NeoForge as reference;
+sheet `pack.jpg`) each trim's mean colour is within 4 of 255 by day and by night on both loaders (worst: the animated
+twinkle).
 
 - **In parallel:** after C2: S1, C3, C4a, C5 (worn part). After C3: C6a. After C4a: C4b, C7.
 - **Longest chain:** C1a, C1b, C1c, C2, C3, C6a, C6b, C8. No spike is needed before C1a.
