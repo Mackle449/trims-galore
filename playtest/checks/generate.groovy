@@ -1,4 +1,5 @@
 // Writes the trims_galore_checks datapack for one Minecraft version. Run by checks.gradle; bindings: root, out, mc,
+// loader (the project: fabric, forge, neoforge),
 // quick (true: one small room with the checks that differ most between loaders, plus modded armor, instead of all below).
 // The world it builds: a hub (results board, checks that are not world things), one room per check along a corridor,
 // and the playtest workshop and shader lab (their own packs, reused as rooms).
@@ -15,6 +16,10 @@ import groovy.transform.Field
 		rules: [advance_time: false, advance_weather: false, spawn_mobs: false, spawn_patrols: false, spawn_wandering_traders: false,
 			spawn_phantoms: false, spawn_wardens: false, mob_griefing: false, keep_inventory: true, command_block_output: false, respawn_radius: 0]],
 ]
+// 1.20.1: as 1.21.1, but item data is NBT (stackNbt), "functions" folders, no macros, no Flow or Bolt, and no older
+// version to upgrade a world from. Forge has no LambDynamicLights.
+VERSIONS['1.20.1'] = VERSIONS['1.21.1'] + [mcmeta: [pack_format: 15], other: '1.21.1', stackNbt: true, functionDir: 'functions',
+	macros: false, noPatterns: ['flow', 'bolt'], dropped: ['upgrade'], lightTodo: 'Fabric, LambDyn:']
 @Field Map V
 @Field Map functions = [:]
 @Field List checks = []
@@ -34,6 +39,7 @@ def snbt(v) {
 		return '[' + v.collect { snbt(it) }.join(',') + ']'
 	}
 	if (v instanceof Boolean) return v ? '1b' : '0b'
+	if (v instanceof Short) return "${v}s"
 	if (v instanceof BigDecimal || v instanceof Double) return "${v}d"
 	if (v instanceof Number) return v.toString()
 	return '"' + v.toString().replace('\\', '\\\\').replace('"', '\\"') + '"'
@@ -48,8 +54,25 @@ def itemName(Map component) {
 	ver.textAsString ? JsonOutput.toJson(component) : component
 }
 
+/** A stack's components as 1.20.1 item NBT: vanilla's under their tag names, ours under their own ids, as the game writes them. */
+def tag(Map components) {
+	def out = [:]
+	components.each { k, v ->
+		if (k == 'minecraft:trim') out.Trim = v
+		else if (k == 'minecraft:enchantments') out.Enchantments = v.collect { id, level -> [id: id, lvl: level as Short] }
+		else if (k == 'minecraft:dyed_color') out.display = [color: v]
+		else if (k == 'trimsgalore:trim') out[k] = v.findAll { it.key != 'glow' || it.value } // the game leaves an off glow out
+		else if (k == 'trimsgalore:dust') out[k] = v.toSorted { it.material } // stacking compares NBT: the codec's order
+		else if (k != 'minecraft:item_name') out[k] = v // a tuned dust names itself on 1.20.1
+	}
+	return out
+}
+
 /** One stack inside NBT. */
 def stack(Map s) {
+	if (ver.stackNbt) {
+		return "id:\"${s.id}\",Count:${s.count ?: 1}b" + (s.components ? ",tag:${snbt(tag(s.components))}" : '')
+	}
 	def out = "id:\"${s.id}\",count:${s.count ?: 1}"
 	if (s.components) out += ",components:${snbt(s.components)}"
 	return out
@@ -57,6 +80,9 @@ def stack(Map s) {
 
 /** One stack as a command argument (give, item replace). */
 def arg(Map s) {
+	if (ver.stackNbt) {
+		return s.id + (s.components ? snbt(tag(s.components)) : '') + (s.count && s.count > 1 ? " ${s.count}" : '')
+	}
 	def comps = s.components ? '[' + s.components.collect { k, v -> "${k}=${snbt(v)}" }.join(',') + ']' : ''
 	return "${s.id}${comps}" + (s.count && s.count > 1 ? " ${s.count}" : '')
 }
@@ -121,6 +147,7 @@ def gemDust(String style, int count = 16) {
 	echoing: 'amethyst', slime: 'emerald']
 @Field final List PATTERNS = ['sentry', 'dune', 'coast', 'wild', 'ward', 'eye', 'vex', 'tide', 'snout', 'rib', 'spire', 'silence', 'raiser',
 	'host', 'shaper', 'wayfinder', 'flow', 'bolt']
+PATTERNS.removeAll(ver.noPatterns ?: [])
 
 def templates() {
 	PATTERNS.collect { item("${it}_armor_trim_smithing_template", 16) }
@@ -134,6 +161,24 @@ def materials() {
 def additives() {
 	['echo_shard', 'nether_star', 'magma_cream', 'blaze_powder', 'slime_ball', 'glowstone_dust', 'dragon_breath', 'glow_ink_sac',
 		'trimsgalore:stylish_gem', 'trimsgalore:trim_shards'].collect { item(it, 64) }
+}
+
+/** A drawn trim: the dev scene's cross, band and stripes, packed as TrimDesign writes it (two 64x32 layers, 4 bits a cell). */
+def drawnTrim() {
+	byte[] packed = new byte[2048]
+	def draw = { int layer, int x, int y ->
+		int i = y * 64 + x, at = layer * 1024 + i.intdiv(2)
+		packed[at] = (byte) (packed[at] | (1 << (i % 2 * 4)))
+	}
+	(0..7).each { draw(0, 20 + it, 21 + it); draw(0, 27 - it, 21 + it); draw(0, 8 + it, 11) }
+	(20..31).each { draw(0, 5, it); draw(1, 6, it) }
+	def deflater = new java.util.zip.Deflater(java.util.zip.Deflater.BEST_COMPRESSION)
+	deflater.setInput(packed)
+	deflater.finish()
+	byte[] out = new byte[4096]
+	int length = deflater.deflate(out)
+	def cells = java.util.Arrays.copyOf(out, length).encodeBase64().toString()
+	return ['trimsgalore:trim': [pattern: [design: [name: 'scene', cells: cells]], palette: [type: 'ref', id: 'minecraft:trim/gold'], glow: false]]
 }
 
 // ---- text that must fit a sign: two lines of what to do, two of what should happen ----
@@ -382,7 +427,7 @@ rooms << [id: 'echo', title: 'Echoing range', side: -1, mode: 'survival', checks
 		[give(item('stone', 64))]),
 ], fill: { r ->
 	[3, 4, 5].each { u -> set(r.out, r.x(u), Y, r.z(4), 'minecraft:note_block') }
-	r.out << "summon minecraft:husk ${r.x(18) + 0.5d} ${Y} ${r.z(4) + 0.5d} {Tags:[\"checks\",\"${r.tag}\"],Rotation:[${r.yaw}f,0f],NoAI:1b,Silent:1b,PersistenceRequired:1b,active_effects:[{id:\"minecraft:resistance\",amplifier:4b,duration:-1}]}".toString()
+	r.out << "summon minecraft:husk ${r.x(18) + 0.5d} ${Y} ${r.z(4) + 0.5d} {Tags:[\"checks\",\"${r.tag}\"],Rotation:[${r.yaw}f,0f],NoAI:1b,Silent:1b,PersistenceRequired:1b,${ver.stackNbt ? 'ActiveEffects:[{Id:11,Amplifier:4b,Duration:-1}]' : 'active_effects:[{id:\"minecraft:resistance\",amplifier:4b,duration:-1}]'}}".toString()
 	label(r.out, r.x(18) + 0.5d, Y + 2.3d, r.z(4) + 0.5d, 'Hit me', r.tag)
 	set(r.out, r.x(13), Y - 2, r.z(4), "minecraft:command_block{Command:\"damage @p 1 minecraft:generic at ${r.x(14)} ${Y + 1} ${r.z(4)}\"}")
 	set(r.out, r.x(13), Y - 1, r.z(4), 'minecraft:red_concrete')
@@ -458,7 +503,7 @@ def labChecks = [
 		[give(item('netherite_chestplate', 1, trim(style: 'gateway'))),
 			give(item('netherite_chestplate', 1, ['minecraft:enchantments': ['minecraft:protection': 4]] + trim(style: 'magmatic'))),
 			give(item('item_frame', 4))]),
-	check('shader_light', ['Moving light'], ['With LambDyn:', 'walk at night'], ['Glow armor', 'lights ground'],
+	check('shader_light', ['Moving light'], [ver.lightTodo ?: 'With LambDyn:', 'walk at night'], ['Glow armor', 'lights ground'],
 		wear('netherite', trim(glow: true))),
 	check('shader_anchor', ['Voided on', 'armor'], ['Blue, F5,', 'walk about'], ['Stars ride', 'on the armor'],
 		wear('netherite', trim(style: 'voided', params: [anchor: 'armor']))),
@@ -483,6 +528,8 @@ def hubChecks = [
 	check('upgrade', ['Upgrade'], ['Open a 1.21.1', 'world on 26.3'], ['Journal, names,', 'rules are kept']),
 ]
 
+hubChecks.removeAll { it.id in (ver.dropped ?: []) }
+
 // ---- the quick world: one room, no hub, corridor or lab ----
 /** Other mods' sets, two rows: label to ids (head, chest, legs, feet). Only in NBT, read when the command runs: the pack loads without the mods. */
 def fullSet = { String base -> ['helmet', 'chestplate', 'leggings', 'boots'].collect { "${base}_${it}".toString() } }
@@ -497,6 +544,7 @@ def MODDED = [
 			["create:${it}_diving_helmet", "create:${it}_backtank", null, "create:${it}_diving_boots"]] },
 ]
 if (quick) {
+	def shareButton = hubChecks.find { it.id == 'share_code' }.setup
 	labChecks = []
 	hubChecks = []
 	rooms = [[id: 'quick', title: 'Quick checks', side: 1, mode: 'survival', depth: 16, checks: [
@@ -546,6 +594,52 @@ if (quick) {
 			label(r.out, r.x(0) + 0.5d, Y + 1.3d, r.z(3 + 2 * i) + 0.5d, c[0], r.tag)
 		}
 	}]]
+	// 1.20.1's own dozen: what differs most there is item data (NBT) and everything that reads it, not the loaders.
+	if (ver.stackNbt) {
+		if (loader == 'fabric') {
+			MODDED = MODDED.collect { row -> row.findAll { name, ids -> !(ids[0].split(':')[0] in ['undergarden', 'cataclysm']) } }
+		}
+		def enchanted = ['minecraft:enchantments': ['minecraft:protection': 4]]
+		def quickRoom = rooms[0]
+		quickRoom.checks = [
+			check('q_data', ['Item data'], ['Blue: drop,', 'anvil, copy'], ['Stacks again,', 'trim stays'],
+				['gamemode creative @p', give(item('iron_chestplate', 1, trim())), give(dust(['gold', 'diamond']))]),
+			check('q_trade', ['Trade'], ['Blue, then', 'trade: all 3'], ['It takes yours,', 'sells trimmed'],
+				[give(dust(['gold'])), give(item('iron_chestplate', 1, trim()))]),
+			check('q_smith', ['Smithing'], ['Blue: smith,', 'check back rows'], ['Mixed color,', 'mods trimmed'],
+				[give(dust(['gold', 'diamond'])), give(item('iron_chestplate')), give(item('coast_armor_trim_smithing_template'))] +
+					['deeperdarker:warden_helmet', 'undergarden:froststeel_chestplate', 'cataclysm:ignitium_leggings', 'immersive_armors:heavy_boots'].collect {
+						"execute at @p run summon minecraft:item ~ ~ ~ {Item:{id:\"${it}\",Count:1b}}".toString() }),
+			check('q_mortar', ['Mortar'], ['Blue: grind', 'both items'], ['A dust and an', 'advancement'],
+				['advancement revoke @p only trimsgalore:gem_slime', give(item(additiveOf('slime'))), give(item('trimsgalore:stylish_gem'))]),
+			check('q_tuner', ['Dust Tuner'], ['Fill Needs,', 'then Craft'], ['You get the', 'dust']),
+			check('q_station', ['Station'], ['Draw, write on', 'a blank'], ['New template', 'in offhand']),
+			check('q_journal', ['Journal,', 'share code'], ['Blue: copy,', 'Paste, rejoin'], ['The dust is', 'there and kept'],
+				[give(item('trimsgalore:trimming_journal'))] + shareButton),
+			check('q_grind', ['Grindstone'], ['Blue: put each', 'in, read hint'], ['Neat lines,', 'you get shards'],
+				[give(trimmed), give(item('iron_boots', 1, trim())), give(item('coast_armor_trim_smithing_template'))]),
+			check('q_drawn', ['Drawn trims'], ['Blue. Config:', 'drawn off, on'], ['Drawing goes,', 'then is back'],
+				wear('netherite', drawnTrim()) + [give(item('netherite_chestplate', 1, drawnTrim()))]),
+			check('q_glint', ['Glint'], ['Blue: F5,', 'open the bag'], ['Glint on top,', 'trim stays'],
+				wear('netherite', enchanted + trim(style: 'voided')) + [give(item('diamond_chestplate', 1, enchanted + trim(material: 'redstone')))]),
+			check('q_echo', ['Echoing'], ['Blue, then hit', 'note blocks'], ['Echo sounds,', 'blooms spread'],
+				wear('netherite', trim(material: 'amethyst', style: 'echoing'))),
+			check('q_shaders', ['Voided, glow,', 'shaders'], ['Pack on: Blue,', 'F5, walk'], ['Stars hold,', 'glow shines'],
+				wear('netherite', trim(style: 'voided')) + [give(item('netherite_chestplate', 1, trim(style: 'magmatic', glow: true)))]),
+		]
+		def rows = quickRoom.fill
+		quickRoom.fill = { r ->
+			rows.call(r)
+			set(r.out, r.x(28), Y, r.z(12), 'minecraft:anvil')
+			set(r.out, r.x(28), Y, r.z(14), 'minecraft:note_block')
+			// The trades compare item NBT: a dust and a trimmed piece in, a trimmed piece out.
+			def plate = item('iron_chestplate', 1, trim())
+			def offers = [[dust(['gold'], [count: 8]), item('emerald')], [item('emerald'), plate], [plate, item('emerald')]].collect { buy, sell ->
+				"{buy:{${stack(buy)}},sell:{${stack(sell)}},maxUses:999,rewardExp:0b}".toString() }
+			r.out << "summon minecraft:villager ${r.x(2) + 0.5d} ${Y} ${r.z(13) + 0.5d} {Tags:[\"checks\",\"${r.tag}\"],Rotation:[${r.yaw}f,0f],NoAI:1b,Silent:1b,Invulnerable:1b,PersistenceRequired:1b,VillagerData:{profession:\"minecraft:armorer\",level:5,type:\"minecraft:plains\"},Offers:{Recipes:[${offers.join(',')}]}}".toString()
+			label(r.out, r.x(2) + 0.5d, Y + 2.4d, r.z(13) + 0.5d, 'Trade', r.tag)
+		}
+	}
 }
 
 // ---- layout ----
@@ -751,10 +845,17 @@ functions['failed'] = ['scoreboard players set #failed checks 0', 'data modify s
 	checks.collect { "execute if score #${it.id} checks matches 2 run function checks:failed/${it.id}".toString() } +
 	["execute if score #failed checks matches 0 run tellraw @a ${JsonOutput.toJson([text: 'No check is marked as failed.'])}".toString(),
 		'execute if score #failed checks matches 1.. run function checks:copy_all with storage checks:out']
-// Macros ($ lines) build the one-click list. shortcut: 1.20.1 has none; drop these two there and keep the per-line copy.
+// Macros ($ lines) build the one-click list.
 functions['append'] = ['$data modify storage checks:out list set value "$(list)$(next)"']
 functions['copy_all'] = ['$tellraw @a ' + JsonOutput.toJson([text: '[Click to copy the failed list]', color: 'yellow', underlined: true,
 	(ver.click): [action: 'copy_to_clipboard', value: "Failed on ${mc}".toString() + '$(list)']])]
+
+// 1.20.1 has no macros: no one-click list there; each failed line is still a click to copy.
+if (ver.macros == false) {
+	functions.remove('append')
+	functions.remove('copy_all')
+	functions.findAll { it.key.startsWith('failed') }.values().each { lines -> lines.removeAll { it.contains('checks:out') } }
+}
 
 // ---- entering rooms ----
 List tick = ['execute as @a[tag=!checks_joined] run function checks:join']
@@ -795,6 +896,7 @@ def write = { String path, String content ->
 	file.setText(content, 'UTF-8')
 }
 write('pack.mcmeta', JsonOutput.prettyPrint(JsonOutput.toJson([pack: [description: 'Trims Galore: the by-hand check world'] + ver.mcmeta])))
-functions.each { name, lines -> write("data/checks/function/${name}.mcfunction", lines.join('\n') + '\n') }
-['load', 'tick'].each { write("data/minecraft/tags/function/${it}.json", JsonOutput.toJson([values: ["checks:${it}".toString()]])) }
+def folder = ver.functionDir ?: 'function'
+functions.each { name, lines -> write("data/checks/${folder}/${name}.mcfunction", lines.join('\n') + '\n') }
+['load', 'tick'].each { write("data/minecraft/tags/${folder}/${it}.json", JsonOutput.toJson([values: ["checks:${it}".toString()]])) }
 println "trims_galore_checks ${mc}: ${checks.size()} checks, ${functions.size()} functions"

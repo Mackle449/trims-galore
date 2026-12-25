@@ -1,11 +1,12 @@
 // The check world (generate.groovy). Applied by each loader's build.gradle:
 //   checksPack                  writes the datapack for this version into build/checks-pack/ (GameTests parse it)
 //   checksWorld                 boots a headless server, builds the world, zips it into build/checks-world/
-//   checksWorld -Pquick          the one-room world instead (its modded armor needs the 1.21.1 NeoForge client's -Parmors)
+//   checksWorld -Pquick          the one-room world instead (its modded armor needs the client's -Parmors)
 //   runChecksWorld -PchecksConsole   boots the built world again with your own stdin as its console, to test it
 def repo = rootProject.projectDir
 def mc = minecraft_version
 def quick = providers.gradleProperty('quick').present
+def loader = project.name
 def kind = quick ? 'quick' : 'checks'
 def packDir = layout.buildDirectory.dir("${kind}-pack").get().asFile
 def runDir = layout.buildDirectory.dir("${kind}-world/run").get().asFile
@@ -20,9 +21,10 @@ tasks.register('checksPack') {
 	inputs.dir(new File(repo, 'common/src/main/resources/data/trimsgalore/trimsgalore/trim_style'))
 	inputs.property('mc', mc)
 	inputs.property('quick', quick)
+	inputs.property('loader', loader)
 	outputs.dir(packDir)
 	doLast {
-		new GroovyShell(new Binding(root: repo, out: packDir, mc: mc, quick: quick)).evaluate(script)
+		new GroovyShell(new Binding(root: repo, out: packDir, mc: mc, loader: loader, quick: quick)).evaluate(script)
 	}
 }
 
@@ -66,7 +68,8 @@ tasks.matching { it.name == 'runChecksWorld' }.configureEach {
 					keyboard.flush()
 				}
 				typeAfter('Done (', 'function checks:build')
-				typeAfter('Running function checks:build', 'stop')
+				// The server says this once the function has run: 1.20.1 counts it, 1.21 names it.
+				typeAfter(mc.startsWith('1.20') ? "from function 'checks:build'" : 'Running function checks:build', 'stop')
 				keyboard.close()
 			}
 			standardInput = console

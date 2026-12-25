@@ -36,6 +36,11 @@ loom {
 			// Fixed dev name: a random one is a new player (new UUID) per launch, so first-join rewards repeat.
 			programArgs "--username", "Dev"
 		}
+		// The check world's headless server (playtest/checks/checks.gradle).
+		checksWorld {
+			server()
+			runDir "build/${providers.gradleProperty('quick').present ? 'quick' : 'checks'}-world/run"
+		}
 	}
 }
 
@@ -320,3 +325,5 @@ tasks.register("playtestPacks") {
 	description = "Zips the playtest datapacks into fabric/build/playtest/."
 	dependsOn playtestZips
 }
+
+apply from: rootProject.file('playtest/checks/checks.gradle')

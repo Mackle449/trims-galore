@@ -58,6 +58,13 @@ legacyForge {
 			programArgument '--nogui'
 			loadedMods = [legacyForge.mods.trimsgalore]
 		}
+		// The check world's headless server (playtest/checks/checks.gradle).
+		checksWorld {
+			server()
+			gameDirectory = layout.buildDirectory.dir(providers.gradleProperty('quick').present ? 'quick-world/run' : 'checks-world/run')
+			programArgument '--nogui'
+			loadedMods = [legacyForge.mods.trimsgalore]
+		}
 		// Only this run loads the test mod (its data conflicts with ours on purpose), as on Fabric.
 		gameTestServer {
 			type = "gameTestServer"
@@ -290,3 +297,5 @@ jar {
 		attributes 'MixinConfigs': 'trimsgalore.mixins.json,trimsgalore.client.mixins.json,trimsgalore.forge.client.mixins.json'
 	}
 }
+
+apply from: rootProject.file('playtest/checks/checks.gradle')
