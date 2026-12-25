@@ -4,5 +4,5 @@ import me.shedaniel.rei.forge.REIPluginClient;
 
 /** NeoForge finds REI plugins by this annotation, which only REI's NeoForge jar has. */
 @REIPluginClient
-public final class TrimsGaloreReiNeoForgePlugin extends TrimsGaloreReiPlugin {
+public final class TrimsGaloreReiForgePlugin extends TrimsGaloreReiPlugin {
 }

@@ -51,10 +51,10 @@ import net.neoforged.neoforge.network.registration.NetworkRegistry;
 import net.neoforged.neoforge.registries.NeoForgeRegistries;
 
 /** NeoForge's own glue; everything else is in the shared suite. */
-public class NeoForgeGameTests {
+public class ForgeGameTests {
 	@GameTestGenerator
 	public static Collection<TestFunction> neoForge() {
-		return TestFunctions.of(NeoForgeGameTests.class);
+		return TestFunctions.of(ForgeGameTests.class);
 	}
 
 	private static boolean exists(Registry<?> registry, ResourceLocation id) {

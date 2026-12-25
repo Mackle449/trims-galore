@@ -1,4 +1,4 @@
-package io.github.mackle449.trimsgalore.platform.neoforge;
+package io.github.mackle449.trimsgalore.platform.forge;
 
 import io.github.mackle449.trimsgalore.platform.Registered;
 import io.github.mackle449.trimsgalore.platform.RegistrationHooks;
@@ -8,43 +8,45 @@ import java.util.function.Supplier;
 import net.minecraft.core.Registry;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.resources.ResourceKey;
-import net.neoforged.neoforge.registries.DeferredHolder;
-import net.neoforged.neoforge.registries.DeferredRegister;
+import net.minecraftforge.registries.DeferredRegister;
+import net.minecraftforge.registries.RegistryObject;
 
 /** One {@link DeferredRegister} per registry, made on first use and registered on the mod bus then. */
-public final class NeoForgeRegistrationHooks implements RegistrationHooks {
+public final class ForgeRegistrationHooks implements RegistrationHooks {
 	private final Map<ResourceKey<?>, DeferredRegister<?>> registers = new HashMap<>();
 
-	public NeoForgeRegistrationHooks() {
+	public ForgeRegistrationHooks() {
 	}
 
 	@Override
 	@SuppressWarnings("unchecked")
 	public <T, V extends T> Registered<V> register(ResourceKey<? extends Registry<T>> registry, ResourceLocation id, Supplier<V> factory) {
-		var bus = NeoForgeBus.mod();
+		var bus = ForgeBus.mod();
 		DeferredRegister<T> register = (DeferredRegister<T>) registers.computeIfAbsent(registry, key -> {
 			DeferredRegister<T> created = DeferredRegister.create(registry, id.getNamespace());
 			created.register(bus);
 			return created;
 		});
-		if (!register.getNamespace().equals(id.getNamespace())) {
-			throw new IllegalArgumentException("One namespace per registry: " + id + " in " + register.getNamespace());
+		// Every id of ours is in our namespace; DeferredRegister takes only the path.
+		if (!id.getNamespace().equals("trimsgalore")) {
+			throw new IllegalArgumentException("Not our namespace: " + id);
 		}
 		return new Entry<>(register.register(id.getPath(), factory));
 	}
 
-	private record Entry<T, V extends T>(DeferredHolder<T, V> holder) implements Registered<V> {
+	private record Entry<V>(RegistryObject<V> holder) implements Registered<V> {
 		@Override
-		public V get() {
-			if (!holder.isBound()) {
-				throw new IllegalStateException(holder.getId() + " is not registered yet");
-			}
-			return holder.get();
+		@SuppressWarnings("unchecked")
+		public ResourceKey<? super V> key() {
+			return holder.getKey();
 		}
 
 		@Override
-		public ResourceKey<? super V> key() {
-			return holder.getKey();
+		public V get() {
+			if (!holder.isPresent()) {
+				throw new IllegalStateException(holder.getId() + " is not registered yet");
+			}
+			return holder.get();
 		}
 	}
 }

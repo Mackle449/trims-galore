@@ -1,4 +1,4 @@
-package io.github.mackle449.trimsgalore.neoforge.mixin.client;
+package io.github.mackle449.trimsgalore.forge.mixin.client;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;

@@ -1,15 +1,15 @@
-package io.github.mackle449.trimsgalore.platform.neoforge;
+package io.github.mackle449.trimsgalore.platform.forge;
 
 import io.github.mackle449.trimsgalore.platform.PlatformInfo;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Optional;
-import net.neoforged.fml.ModList;
-import net.neoforged.fml.loading.FMLEnvironment;
-import net.neoforged.fml.loading.FMLPaths;
+import net.minecraftforge.fml.ModList;
+import net.minecraftforge.fml.loading.FMLEnvironment;
+import net.minecraftforge.fml.loading.FMLPaths;
 
-public final class NeoForgePlatformInfo implements PlatformInfo {
-	public NeoForgePlatformInfo() {
+public final class ForgePlatformInfo implements PlatformInfo {
+	public ForgePlatformInfo() {
 	}
 
 	@Override
@@ -30,7 +30,7 @@ public final class NeoForgePlatformInfo implements PlatformInfo {
 	@Override
 	public Optional<byte[]> readModResource(String path) {
 		for (var info : ModList.get().getModFiles()) {
-			if (info.getMods().stream().anyMatch(m -> m.getModId().equals("minecraft") || m.getModId().equals("neoforge"))) {
+			if (info.getMods().stream().anyMatch(m -> m.getModId().equals("minecraft") || m.getModId().equals("forge"))) {
 				continue;
 			}
 			Path file = info.getFile().findResource(path.split("/"));

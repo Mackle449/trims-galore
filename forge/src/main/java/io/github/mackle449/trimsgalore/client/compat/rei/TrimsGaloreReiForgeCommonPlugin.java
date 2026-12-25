@@ -4,5 +4,5 @@ import me.shedaniel.rei.forge.REIPluginCommon;
 
 /** NeoForge finds REI's common plugins by this annotation. */
 @REIPluginCommon
-public final class TrimsGaloreReiNeoForgeCommonPlugin extends TrimsGaloreReiCommonPlugin {
+public final class TrimsGaloreReiForgeCommonPlugin extends TrimsGaloreReiCommonPlugin {
 }

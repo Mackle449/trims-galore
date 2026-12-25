@@ -1,10 +1,10 @@
-package io.github.mackle449.trimsgalore.neoforge;
+package io.github.mackle449.trimsgalore.forge;
 
 import io.github.mackle449.trimsgalore.TrimsGalore;
 import io.github.mackle449.trimsgalore.client.TrimsGaloreClient;
 import io.github.mackle449.trimsgalore.client.config.ClientEffectsCommand;
 import io.github.mackle449.trimsgalore.client.config.ConfigScreen;
-import io.github.mackle449.trimsgalore.platform.neoforge.NeoForgeBus;
+import io.github.mackle449.trimsgalore.platform.forge.ForgeBus;
 import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.client.resources.model.ModelResourceLocation;
 import net.neoforged.api.distmarker.Dist;
@@ -17,9 +17,9 @@ import net.neoforged.neoforge.client.model.BakedModelWrapper;
 
 /** The NeoForge client entrypoint: the shared client init, then NeoForge-only client registrations, while the mod bus is open. */
 @Mod(value = "trimsgalore", dist = Dist.CLIENT)
-public class TrimsGaloreNeoForgeClient {
-	public TrimsGaloreNeoForgeClient(IEventBus modBus, ModContainer container) {
-		NeoForgeBus.MOD = modBus;
+public class TrimsGaloreForgeClient {
+	public TrimsGaloreForgeClient(IEventBus modBus, ModContainer container) {
+		ForgeBus.MOD = modBus;
 		try {
 			TrimsGaloreClient.init();
 			ClientEffectsCommand.register();
@@ -31,7 +31,7 @@ public class TrimsGaloreNeoForgeClient {
 				ModelResourceLocation.inventory(TrimsGalore.id("trimming_dust")), (id, model) -> new BakedModelWrapper<BakedModel>(model) {
 				}));
 		} finally {
-			NeoForgeBus.MOD = null;
+			ForgeBus.MOD = null;
 		}
 	}
 }

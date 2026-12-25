@@ -1,4 +1,4 @@
-package io.github.mackle449.trimsgalore.platform.neoforge;
+package io.github.mackle449.trimsgalore.platform.forge;
 
 import io.github.mackle449.trimsgalore.platform.MenuHooks;
 import java.util.function.BiFunction;
@@ -10,8 +10,8 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
 
 /** Plain menu types: our menus carry no opening data. */
-public final class NeoForgeMenuHooks implements MenuHooks {
-	public NeoForgeMenuHooks() {
+public final class ForgeMenuHooks implements MenuHooks {
+	public ForgeMenuHooks() {
 	}
 
 	@Override

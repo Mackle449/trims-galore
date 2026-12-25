@@ -9,9 +9,9 @@ import net.neoforged.neoforge.network.registration.NetworkRegistry;
 import net.neoforged.neoforge.registries.RegisterEvent;
 
 /** Registers the shared suite, NeoForge's own tests and the test items. */
-@Mod(NeoForgeGameTestSetup.MOD_ID)
-@EventBusSubscriber(modid = NeoForgeGameTestSetup.MOD_ID, bus = EventBusSubscriber.Bus.MOD)
-public final class NeoForgeGameTestSetup {
+@Mod(ForgeGameTestSetup.MOD_ID)
+@EventBusSubscriber(modid = ForgeGameTestSetup.MOD_ID, bus = EventBusSubscriber.Bus.MOD)
+public final class ForgeGameTestSetup {
 	static final String MOD_ID = "trimsgalore_gametest";
 
 	@SubscribeEvent
@@ -26,6 +26,6 @@ public final class NeoForgeGameTestSetup {
 	public static void registerTests(RegisterGameTestsEvent event) {
 		Knows.connectionSetup = NetworkRegistry::configureMockConnection;
 		event.register(SharedGameTests.class);
-		event.register(NeoForgeGameTests.class);
+		event.register(ForgeGameTests.class);
 	}
 }

@@ -5,15 +5,16 @@ def client = mod + 'client/'
 def platform = mod + 'platform/'
 ext.notPorted = [
 	// C1c: not yet ported
-	mod + 'neoforge/**',
 	mod + 'gametest/**',
-	platform + 'neoforge/**',
 	// C2: client entry points and worn trims (removing this leaves the later client lines below)
 	client + '**',
 	platform + 'Client*.java',
 	mod + 'fabric/TrimsGaloreFabricClient.java',
+	mod + 'forge/TrimsGaloreForgeClient.java',
 	mod + 'fabric/mixin/**', // HumanoidArmorLayerMixin, GameRendererMixin
+	mod + 'forge/mixin/**', // HumanoidArmorLayerMixin
 	platform + 'fabric/Fabric*Client*Hooks.java', // also below platform/, which 'Client*.java' does not reach
+	platform + 'forge/Forge*Client*Hooks.java',
 	platform + 'fabric/FabricTooltips.java',
 	// C3: item icons, dust, mortar
 	client + 'mortar/**',

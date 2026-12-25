@@ -1,4 +1,4 @@
-package io.github.mackle449.trimsgalore.platform.neoforge;
+package io.github.mackle449.trimsgalore.platform.forge;
 
 import io.github.mackle449.trimsgalore.platform.ClientEventHooks;
 import java.util.ArrayList;
@@ -19,11 +19,11 @@ import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
 
-public final class NeoForgeClientEventHooks implements ClientEventHooks {
+public final class ForgeClientEventHooks implements ClientEventHooks {
 	/** Per screen instance, as Fabric's {@code ScreenEvents.afterExtract(screen)}; weak so closed screens drop out. */
 	private final Map<Screen, List<ScreenExtract>> screenExtracts = new WeakHashMap<>();
 
-	public NeoForgeClientEventHooks() {
+	public ForgeClientEventHooks() {
 		// Fabric resets a screen's events on each init (resize), so callers re-register in onScreenAfterInit.
 		NeoForge.EVENT_BUS.addListener((ScreenEvent.Init.Pre event) -> screenExtracts.remove(event.getScreen()));
 		NeoForge.EVENT_BUS.addListener((ScreenEvent.Render.Post event) -> {
@@ -39,7 +39,7 @@ public final class NeoForgeClientEventHooks implements ClientEventHooks {
 	@Override
 	public void onClientStarted(Consumer<Minecraft> listener) {
 		// 1.21.1 has no "started" event; client setup work runs on the client thread before the first screen.
-		NeoForgeBus.mod().addListener((FMLClientSetupEvent event) -> event.enqueueWork(() -> listener.accept(Minecraft.getInstance())));
+		ForgeBus.mod().addListener((FMLClientSetupEvent event) -> event.enqueueWork(() -> listener.accept(Minecraft.getInstance())));
 	}
 
 	@Override
