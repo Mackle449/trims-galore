@@ -1,6 +1,6 @@
 package io.github.mackle449.trimsgalore.gametest;
 
-import net.minecraft.world.entity.Entity;
+import net.minecraft.nbt.CompoundTag;
 import io.github.mackle449.trimsgalore.knowledge.Knowledge;
 import io.github.mackle449.trimsgalore.trim.PaletteIds;
 import io.github.mackle449.trimsgalore.TrimsGalore;
@@ -27,7 +27,6 @@ import java.util.Map;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
@@ -49,7 +48,7 @@ import net.minecraft.world.item.armortrim.TrimPatterns;
 public class JournalGameTests {
 	private static ItemStack dust(ResourceKey<TrimMaterial> material) {
 		ItemStack dust = new ItemStack(TrimsGaloreItems.TRIMMING_DUST.get());
-		dust.set(TrimsGaloreComponents.DUST.get(), DustComposition.of(material));
+		TrimsGaloreComponents.DUST.set(dust, DustComposition.of(material));
 		return dust;
 	}
 
@@ -59,7 +58,8 @@ public class JournalGameTests {
 		weights.put(TrimMaterials.GOLD, goldWeight);
 		weights.put(TrimMaterials.IRON, DustComposition.TOTAL - goldWeight);
 		ItemStack dust = new ItemStack(TrimsGaloreItems.TRIMMING_DUST.get());
-		dust.set(TrimsGaloreComponents.DUST.get(), DustComposition.create(weights).getOrThrow());
+		TrimsGaloreComponents.DUST.set(dust, DustComposition.create(weights).getOrThrow(false, e -> {
+		}));
 		return dust;
 	}
 
@@ -122,7 +122,7 @@ public class JournalGameTests {
 	public void savesTheOffhandDustAndConsumesNothing(GameTestHelper helper) {
 		ServerPlayer player = Knows.player(helper, 0);
 		ItemStack held = dust(TrimMaterials.GOLD);
-		held.set(TrimsGaloreComponents.STYLE.get(), new TrimStyleComponent(Optional.of(style(helper, "slime")), true));
+		TrimsGaloreComponents.STYLE.set(held, new TrimStyleComponent(Optional.of(style(helper, "slime")), true));
 		helper.assertTrue(save(player, held) == Result.SAVED, "not saved");
 		JournalData data = Journal.data(player);
 		helper.assertTrue(data.size() == 1, "size " + data.size());
@@ -146,21 +146,21 @@ public class JournalGameTests {
 		// Ours: a palette, a style and glow.
 		ItemStack ours = new ItemStack(Items.IRON_CHESTPLATE);
 		TrimPalette colors = TrimPalette.of(0xFF111111, 0xFF222222, 0xFF333333, 0xFF444444, 0xFF555555, 0xFF666666, 0xFF777777, 0xFF888888);
-		ours.set(TrimsGaloreComponents.TRIM.get(), new TrimsGaloreTrim(new PatternSource.Vanilla(registries.lookupOrThrow(Registries.TRIM_PATTERN).getOrThrow(TrimPatterns.COAST)),
+		TrimsGaloreComponents.TRIM.set(ours, new TrimsGaloreTrim(new PatternSource.Vanilla(registries.lookupOrThrow(Registries.TRIM_PATTERN).getOrThrow(TrimPatterns.COAST)),
 			new PaletteSource.Colors(colors), Optional.of(style(helper, "pulsing")), true));
 		helper.assertTrue(save(player, ours) == Result.SAVED, "our trim not saved");
 		JournalEntry e = Journal.data(player).entries().get(0);
 		helper.assertTrue(e.palette().equals(new PaletteSource.Colors(colors)) && e.style().equals(Optional.of(TrimsGalore.id("pulsing"))) && e.glow(), "entry " + e);
 		// Vanilla's: the material becomes a one-material blend.
 		ItemStack vanilla = new ItemStack(Items.IRON_CHESTPLATE);
-		vanilla.set(DataComponents.TRIM, new ArmorTrim(registries.lookupOrThrow(Registries.TRIM_MATERIAL).getOrThrow(TrimMaterials.EMERALD),
+		VanillaTrim.set(vanilla, new ArmorTrim(registries.lookupOrThrow(Registries.TRIM_MATERIAL).getOrThrow(TrimMaterials.EMERALD),
 			registries.lookupOrThrow(Registries.TRIM_PATTERN).getOrThrow(TrimPatterns.COAST)));
 		helper.assertTrue(save(player, vanilla) == Result.SAVED, "vanilla trim not saved");
 		helper.assertTrue(Journal.data(player).entries().get(1).palette().equals(new PaletteSource.Blend(DustComposition.of(TrimMaterials.EMERALD))),
 			"vanilla palette " + Journal.data(player).entries().get(1).palette());
 		// A Ref palette (a vanilla-style palette id) resolves to its material's blend.
 		ItemStack ref = new ItemStack(Items.IRON_CHESTPLATE);
-		ref.set(TrimsGaloreComponents.TRIM.get(), new TrimsGaloreTrim(new PatternSource.Vanilla(registries.lookupOrThrow(Registries.TRIM_PATTERN).getOrThrow(TrimPatterns.COAST)),
+		TrimsGaloreComponents.TRIM.set(ref, new TrimsGaloreTrim(new PatternSource.Vanilla(registries.lookupOrThrow(Registries.TRIM_PATTERN).getOrThrow(TrimPatterns.COAST)),
 			new PaletteSource.Ref(PaletteIds.of(registries.lookupOrThrow(Registries.TRIM_MATERIAL).getOrThrow(TrimMaterials.GOLD))), Optional.empty(), false));
 		helper.assertTrue(save(player, ref) == Result.SAVED, "ref trim not saved");
 		helper.assertTrue(Journal.data(player).entries().get(2).palette().equals(new PaletteSource.Blend(DustComposition.of(TrimMaterials.GOLD))), "ref palette");
@@ -176,7 +176,7 @@ public class JournalGameTests {
 		}
 		// Glow alone is not a dust look.
 		ItemStack glowOnly = new ItemStack(TrimsGaloreItems.TRIMMING_DUST.get());
-		glowOnly.set(TrimsGaloreComponents.STYLE.get(), new TrimStyleComponent(Optional.empty(), true));
+		TrimsGaloreComponents.STYLE.set(glowOnly, new TrimStyleComponent(Optional.empty(), true));
 		helper.assertTrue(save(player, glowOnly) == Result.NOTHING_HELD, "glow-only dust saved");
 		helper.assertTrue(Journal.data(player).size() == 0, "something was saved");
 		helper.succeed();
@@ -204,11 +204,11 @@ public class JournalGameTests {
 		helper.assertTrue(save(player, dust(TrimMaterials.GOLD)) == Result.SAVED, "first");
 		helper.assertTrue(save(player, dust(TrimMaterials.GOLD)) == Result.DUPLICATE, "same dust twice");
 		ItemStack slimy = dust(TrimMaterials.GOLD);
-		slimy.set(TrimsGaloreComponents.STYLE.get(), new TrimStyleComponent(style(helper, "slime")));
+		TrimsGaloreComponents.STYLE.set(slimy, new TrimStyleComponent(style(helper, "slime")));
 		helper.assertTrue(save(player, slimy) == Result.SAVED, "a styled variant is a different dust");
 		helper.assertTrue(save(player, slimy.copy()) == Result.DUPLICATE, "the styled variant twice");
 		ItemStack glowing = dust(TrimMaterials.GOLD);
-		glowing.set(TrimsGaloreComponents.STYLE.get(), new TrimStyleComponent(Optional.empty(), true));
+		TrimsGaloreComponents.STYLE.set(glowing, new TrimStyleComponent(Optional.empty(), true));
 		helper.assertTrue(save(player, glowing) == Result.SAVED, "glow is a different dust");
 		helper.assertTrue(Journal.data(player).size() == 3, "size " + Journal.data(player).size());
 		helper.succeed();
@@ -221,7 +221,7 @@ public class JournalGameTests {
 		save(old, dust(TrimMaterials.EMERALD));
 		helper.assertTrue(Journal.data(old).size() == 2 && Knowledge.level(old) > 0, "setup");
 		// The real respawn after a death, so each loader's own attachment copy runs.
-		ServerPlayer reborn = helper.getLevel().getServer().getPlayerList().respawn(old, false, Entity.RemovalReason.KILLED);
+		ServerPlayer reborn = helper.getLevel().getServer().getPlayerList().respawn(old, false);
 		helper.assertTrue(reborn != old, "no new player");
 		helper.assertTrue(Journal.data(reborn).equals(Journal.data(old)) && Journal.data(reborn).size() == 2,
 			"journal after death: " + Journal.data(reborn).size());
@@ -260,8 +260,7 @@ public class JournalGameTests {
 
 	private static ItemStack written(String name, int x, int y) {
 		ItemStack stack = new ItemStack(TrimsGaloreItems.WRITTEN_TRIM_TEMPLATE.get());
-		stack.set(TrimsGaloreComponents.DESIGN.get(),
-			new TrimDesign(Optional.ofNullable(name), Cells.empty().with(x, y, Cells.DRAWN), Cells.empty()));
+		TrimsGaloreComponents.DESIGN.set(stack, new TrimDesign(Optional.ofNullable(name), Cells.empty().with(x, y, Cells.DRAWN), Cells.empty()));
 		return stack;
 	}
 
@@ -303,13 +302,13 @@ public class JournalGameTests {
 
 	/** A pasted entry as the server gets it: through the payload's codec. */
 	private static void paste(GameTestHelper helper, ServerPlayer player, JournalEntry entry) {
-		var buffer = io.netty.buffer.Unpooled.buffer();
-		SaveSharedDustPayload.STREAM_CODEC.encode(buffer, new SaveSharedDustPayload(entry));
-		Journal.paste(player, SaveSharedDustPayload.STREAM_CODEC.decode(buffer).entry());
+		var buffer = new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
+		SaveSharedDustPayload.TYPE.write().accept(buffer, new SaveSharedDustPayload(entry));
+		Journal.paste(player, SaveSharedDustPayload.TYPE.read().apply(buffer).entry());
 	}
 
 	private static JournalEntry shared(int goldWeight) {
-		return new JournalEntry("Shared " + goldWeight, new PaletteSource.Blend(mix(goldWeight).get(TrimsGaloreComponents.DUST.get())),
+		return new JournalEntry("Shared " + goldWeight, new PaletteSource.Blend(TrimsGaloreComponents.DUST.get(mix(goldWeight))),
 			Optional.of(TrimsGalore.id("pulsing")), false, List.of(), Optional.empty(),
 			Optional.of(new StyleParams(Map.of("period_ticks", new StyleParams.Value.Num(80)))));
 	}
@@ -337,7 +336,7 @@ public class JournalGameTests {
 	public void aTamperedPasteIsRefused(GameTestHelper helper) {
 		ServerPlayer player = Knows.player(helper, 0);
 		JournalEntry good = shared(1);
-		ResourceLocation gone = ResourceLocation.fromNamespaceAndPath("nope", "gone");
+		ResourceLocation gone = new ResourceLocation("nope", "gone");
 		List<JournalEntry> tampered = List.of(
 			new JournalEntry("A", new PaletteSource.Blend(DustComposition.of(ResourceKey.create(Registries.TRIM_MATERIAL, gone))),
 				Optional.empty(), false, List.of(), Optional.empty()),
@@ -349,6 +348,29 @@ public class JournalGameTests {
 			helper.assertTrue(Journal.saveShared(player, entry) == Result.INVALID, "accepted " + entry);
 		}
 		helper.assertTrue(Journal.data(player).equals(JournalData.EMPTY), "journal changed");
+		helper.succeed();
+	}
+
+	private static void assertSameData(GameTestHelper helper, ServerPlayer from, ServerPlayer to, String after) {
+		helper.assertTrue(Journal.data(to).equals(Journal.data(from)) && Journal.data(to).size() == 1,
+			"journal after " + after + ": " + Journal.data(to).size());
+		helper.assertTrue(Knowledge.data(to).equals(Knowledge.data(from)) && Knowledge.level(to) == Knowledge.level(from),
+			"knowledge after " + after + ": " + Knowledge.level(to));
+	}
+
+	/** The save file, and both ways a loader hands data to a new player object ({@code restoreFrom}: death and End). */
+	@SharedTest
+	public void journalAndKnowledgeSurviveASaveAndANewPlayerObject(GameTestHelper helper) {
+		ServerPlayer old = Knows.player(helper, 3);
+		save(old, dust(TrimMaterials.GOLD));
+		ServerPlayer loaded = Knows.player(helper, 0);
+		loaded.load(old.saveWithoutId(new CompoundTag()));
+		assertSameData(helper, old, loaded, "save and load");
+		for (boolean fromTheEnd : new boolean[] {false, true}) {
+			ServerPlayer next = Knows.player(helper, 0);
+			next.restoreFrom(old, fromTheEnd);
+			assertSameData(helper, old, next, fromTheEnd ? "the End" : "death");
+		}
 		helper.succeed();
 	}
 }

@@ -4,7 +4,6 @@ import io.github.mackle449.trimsgalore.trim.TrimTooltips;
 import java.util.List;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 
@@ -17,10 +16,9 @@ final class Tooltips {
 	}
 
 	static List<Component> of(GameTestHelper helper, ItemStack stack) {
-		Item.TooltipContext context = Item.TooltipContext.of(helper.getLevel());
-		List<Component> lines = stack.getTooltipLines(context, null, TooltipFlag.NORMAL);
+		List<Component> lines = stack.getTooltipLines(null, TooltipFlag.NORMAL);
 		if (insertHere) {
-			TrimTooltips.insert(stack, context, lines, TooltipFlag.NORMAL);
+			TrimTooltips.insert(stack, helper.getLevel().registryAccess(), lines, TooltipFlag.NORMAL);
 		}
 		return lines;
 	}

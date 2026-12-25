@@ -1,11 +1,10 @@
 package io.github.mackle449.trimsgalore.gametest;
 
+import net.minecraft.resources.RegistryOps;
+import net.minecraft.nbt.CompoundTag;
 import com.google.gson.JsonElement;
-import com.google.gson.JsonParser;
-import com.mojang.serialization.JsonOps;
 import io.github.mackle449.trimsgalore.TrimsGalore;
 import io.github.mackle449.trimsgalore.item.TrimsGaloreItems;
-import io.github.mackle449.trimsgalore.journal.JournalEntry;
 import io.github.mackle449.trimsgalore.mortar.MortarRules;
 import io.github.mackle449.trimsgalore.tuner.DustTuner;
 import io.github.mackle449.trimsgalore.tuner.TunerSettings;
@@ -20,19 +19,16 @@ import io.github.mackle449.trimsgalore.trim.TrimStyle;
 import io.github.mackle449.trimsgalore.trim.TrimStyleComponent;
 import io.github.mackle449.trimsgalore.trim.TrimsGaloreComponents;
 import io.github.mackle449.trimsgalore.trim.TrimsGaloreTrim;
-import io.netty.buffer.Unpooled;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.RegistryAccess;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
-import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.resources.ResourceKey;
@@ -42,7 +38,7 @@ import net.minecraft.world.inventory.SmithingMenu;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.crafting.CraftingInput;
+import net.minecraft.world.inventory.CraftingContainer;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.armortrim.TrimMaterials;
 import net.minecraft.world.item.armortrim.TrimPattern;
@@ -50,7 +46,7 @@ import net.minecraft.world.item.armortrim.TrimPatterns;
 
 /**
  * A gem dust (stylish gem + additive in the mortar) is an ordinary tuned dust: both gem routes, the mortar's refusals,
- * smithing, save/load, and the conversion of v0.1.0's palette-less data.
+ * smithing and save/load.
  */
 public class GemDustGameTests {
 	private static final String[] STYLES = {"slime", "pulsing", "twinkling", "magmatic", "echoing", "gateway", "voided"};
@@ -86,23 +82,23 @@ public class GemDustGameTests {
 
 	private static ItemStack colored(GameTestHelper helper, String style) {
 		ItemStack dust = new ItemStack(TrimsGaloreItems.TRIMMING_DUST.get());
-		dust.set(TrimsGaloreComponents.DUST.get(), DustComposition.of(TrimMaterials.GOLD));
+		TrimsGaloreComponents.DUST.set(dust, DustComposition.of(TrimMaterials.GOLD));
 		if (style != null) {
-			dust.set(TrimsGaloreComponents.STYLE.get(), new TrimStyleComponent(style(helper, style)));
+			TrimsGaloreComponents.STYLE.set(dust, new TrimStyleComponent(style(helper, style)));
 		}
 		return dust;
 	}
 
-	private static CraftingInput grid(ItemStack... stacks) {
+	private static CraftingContainer grid(ItemStack... stacks) {
 		List<ItemStack> items = new ArrayList<>(List.of(stacks));
 		while (items.size() < 9) {
 			items.add(ItemStack.EMPTY);
 		}
-		return CraftingInput.of(3, 3, items);
+		return Stacks.grid(3, 3, items);
 	}
 
 	private static Holder<TrimPattern> pattern(RegistryAccess access) {
-		return access.lookupOrThrow(Registries.TRIM_PATTERN).getOrThrow(TrimPatterns.BOLT);
+		return access.lookupOrThrow(Registries.TRIM_PATTERN).getOrThrow(TrimPatterns.WILD);
 	}
 
 	private static String tooltip(GameTestHelper helper, ItemStack stack) {
@@ -111,13 +107,13 @@ public class GemDustGameTests {
 
 	private static TrimsGaloreTrim smith(GameTestHelper helper, ServerPlayer player, ItemStack dust) {
 		SmithingMenu menu = new SmithingMenu(1, player.getInventory(), ContainerLevelAccess.create(helper.getLevel(), BlockPos.ZERO));
-		menu.getSlot(SmithingMenu.TEMPLATE_SLOT).set(new ItemStack(Items.BOLT_ARMOR_TRIM_SMITHING_TEMPLATE));
+		menu.getSlot(SmithingMenu.TEMPLATE_SLOT).set(new ItemStack(Items.WILD_ARMOR_TRIM_SMITHING_TEMPLATE));
 		menu.getSlot(SmithingMenu.BASE_SLOT).set(new ItemStack(Items.DIAMOND_CHESTPLATE));
 		menu.getSlot(SmithingMenu.ADDITIONAL_SLOT).set(dust);
 		menu.slotsChanged(menu.getSlot(SmithingMenu.BASE_SLOT).container);
 		ItemStack result = menu.getSlot(SmithingMenu.RESULT_SLOT).getItem();
-		helper.assertTrue(result.get(DataComponents.TRIM) == null, "vanilla trim kept");
-		return result.get(TrimsGaloreComponents.TRIM.get());
+		helper.assertTrue(VanillaTrim.get(result) == null, "vanilla trim kept");
+		return TrimsGaloreComponents.TRIM.get(result);
 	}
 
 	@SharedTest
@@ -125,11 +121,11 @@ public class GemDustGameTests {
 		for (String name : STYLES) {
 			ItemStack out = gemDust(helper, name);
 			helper.assertTrue(out.is(TrimsGaloreItems.TRIMMING_DUST.get()) && out.getCount() == 1, name + " crafted " + out);
-			helper.assertTrue(!out.has(TrimsGaloreComponents.DUST.get()), name + ": composition on " + out);
-			TunedDust tuned = out.get(TrimsGaloreComponents.TUNED.get());
+			helper.assertTrue(!TrimsGaloreComponents.DUST.has(out), name + ": composition on " + out);
+			TunedDust tuned = TrimsGaloreComponents.TUNED.get(out);
 			helper.assertTrue(tuned != null && tuned.palette().equals(Optional.of(data(helper, name).palette()))
 				&& tuned.params().equals(params(helper, name)), name + ": " + tuned);
-			helper.assertTrue(out.get(TrimsGaloreComponents.STYLE.get()).equals(new TrimStyleComponent(style(helper, name))), name + " style");
+			helper.assertTrue(TrimsGaloreComponents.STYLE.get(out).equals(new TrimStyleComponent(style(helper, name))), name + " style");
 			helper.assertTrue(ItemStack.matches(out, craft(helper, colored(helper, name), gem())), name + ": gem + colored dust differs");
 		}
 		helper.assertTrue(craft(helper, new ItemStack(Items.MAGMA_CREAM), new ItemStack(Items.MAGMA_CREAM), gem(), gem()).getCount() == 2,
@@ -141,12 +137,12 @@ public class GemDustGameTests {
 	public void gemNeedsExactlyOneStyledColoredDust(GameTestHelper helper) {
 		helper.assertTrue(craft(helper, gem(), colored(helper, null)).isEmpty(), "gem + plain dust matched");
 		ItemStack glowOnly = colored(helper, null);
-		glowOnly.set(TrimsGaloreComponents.STYLE.get(), new TrimStyleComponent(java.util.Optional.empty(), true));
+		TrimsGaloreComponents.STYLE.set(glowOnly, new TrimStyleComponent(java.util.Optional.empty(), true));
 		helper.assertTrue(craft(helper, gem(), glowOnly).isEmpty(), "gem + glow-only dust matched");
 		helper.assertTrue(craft(helper, gem(), gemDust(helper, "magmatic")).isEmpty(), "gem + gem dust matched");
 		helper.assertTrue(craft(helper, gem(), colored(helper, "magmatic"), colored(helper, "magmatic")).isEmpty(), "gem + two dusts matched");
 		helper.assertTrue(craft(helper, gem(), colored(helper, "magmatic"), new ItemStack(Items.STICK)).isEmpty(), "extra item matched");
-		helper.assertTrue(craft(helper, colored(helper, "magmatic")).has(TrimsGaloreComponents.DUST.get()), "dust without gem became gem dust");
+		helper.assertTrue(TrimsGaloreComponents.DUST.has(craft(helper, colored(helper, "magmatic"))), "dust without gem became gem dust");
 		helper.assertTrue(craft(helper, new ItemStack(Items.WATER_BUCKET), colored(helper, "magmatic")).isEmpty(), "water as gem matched");
 		helper.assertTrue(craft(helper, gem()).isEmpty(), "gem alone matched");
 		helper.succeed();
@@ -165,15 +161,15 @@ public class GemDustGameTests {
 		ItemStack shards = new ItemStack(TrimsGaloreItems.TRIM_SHARDS.get());
 		ItemStack diamond = new ItemStack(Items.DIAMOND);
 		ItemStack e = ItemStack.EMPTY;
-		CraftingInput good = grid(e, diamond, e, shards, e, shards, e, diamond, e);
+		CraftingContainer good = grid(e, diamond, e, shards, e, shards, e, diamond, e);
 		var holder = helper.getLevel().getRecipeManager().getRecipeFor(RecipeType.CRAFTING, good, helper.getLevel()).orElse(null);
 		helper.assertTrue(holder != null, "gem recipe did not match");
-		ItemStack out = holder.value().assemble(good, helper.getLevel().registryAccess());
+		ItemStack out = holder.assemble(good, helper.getLevel().registryAccess());
 		helper.assertTrue(out.is(TrimsGaloreItems.STYLISH_GEM.get()) && out.getCount() == 1, "crafted " + out);
 		// The old diagonal and a swapped plus (shards top/bottom) do not craft.
-		CraftingInput diagonal = CraftingInput.of(2, 2, List.of(diamond, shards, shards, diamond));
+		CraftingContainer diagonal = Stacks.grid(2, 2, List.of(diamond, shards, shards, diamond));
 		helper.assertTrue(helper.getLevel().getRecipeManager().getRecipeFor(RecipeType.CRAFTING, diagonal, helper.getLevel()).isEmpty(), "old diagonal matched");
-		CraftingInput swapped = grid(e, shards, e, diamond, e, diamond, e, shards, e);
+		CraftingContainer swapped = grid(e, shards, e, diamond, e, diamond, e, shards, e);
 		helper.assertTrue(helper.getLevel().getRecipeManager().getRecipeFor(RecipeType.CRAFTING, swapped, helper.getLevel()).isEmpty(), "swapped plus matched");
 		helper.succeed();
 	}
@@ -184,8 +180,8 @@ public class GemDustGameTests {
 			helper.assertTrue(craft(helper, new ItemStack(additive)).isEmpty(), additive + " alone matched");
 		}
 		ItemStack gold = craft(helper, colored(helper, null), new ItemStack(Items.MAGMA_CREAM));
-		helper.assertTrue(DustComposition.of(TrimMaterials.GOLD).equals(gold.get(TrimsGaloreComponents.DUST.get()))
-			&& gold.get(TrimsGaloreComponents.STYLE.get()).style().get().is(TrimsGalore.id("magmatic")), "gold magmatic " + gold);
+		helper.assertTrue(DustComposition.of(TrimMaterials.GOLD).equals(TrimsGaloreComponents.DUST.get(gold))
+			&& TrimsGaloreComponents.STYLE.get(gold).style().get().is(TrimsGalore.id("magmatic")), "gold magmatic " + gold);
 		helper.succeed();
 	}
 
@@ -221,40 +217,34 @@ public class GemDustGameTests {
 	@SharedTest
 	public void gemDustAndTrimSurviveSaveLoadAndSync(GameTestHelper helper) {
 		RegistryAccess access = helper.getLevel().registryAccess();
-		var ops = access.createSerializationContext(NbtOps.INSTANCE);
+		var ops = RegistryOps.create(NbtOps.INSTANCE, access);
 		ItemStack dust = gemDust(helper, "magmatic");
-		Tag saved = ItemStack.CODEC.encodeStart(ops, dust).getOrThrow();
-		helper.assertTrue(ItemStack.matches(dust, ItemStack.CODEC.parse(ops, saved).getOrThrow()), "dust changed");
+		Tag saved = dust.save(new CompoundTag());
+		helper.assertTrue(ItemStack.matches(dust, ItemStack.of((CompoundTag) saved)), "dust changed");
 
 		ItemStack armor = new ItemStack(Items.IRON_CHESTPLATE);
-		armor.set(TrimsGaloreComponents.TRIM.get(), DustTrimRecipe.dustTrim(dust,
+		TrimsGaloreComponents.TRIM.set(armor, DustTrimRecipe.dustTrim(dust,
 			new io.github.mackle449.trimsgalore.trim.PatternSource.Vanilla(pattern(access))).orElseThrow());
-		Tag savedArmor = ItemStack.CODEC.encodeStart(ops, armor).getOrThrow();
-		helper.assertTrue(ItemStack.matches(armor, ItemStack.CODEC.parse(ops, savedArmor).getOrThrow()), "trim changed across save/load");
-		RegistryFriendlyByteBuf buf = new RegistryFriendlyByteBuf(Unpooled.buffer(), access);
-		ItemStack.STREAM_CODEC.encode(buf, armor);
-		helper.assertTrue(ItemStack.matches(armor, ItemStack.STREAM_CODEC.decode(buf)), "trim changed over the wire");
+		Tag savedArmor = armor.save(new CompoundTag());
+		helper.assertTrue(ItemStack.matches(armor, ItemStack.of((CompoundTag) savedArmor)), "trim changed across save/load");
+		helper.assertTrue(ItemStack.matches(armor, Stacks.sent(armor)), "trim changed over the wire");
 		helper.succeed();
 	}
 
+	/** 1.20.1 has no binary palette form (stacks travel as NBT), so what must stay is each kind's type name. */
 	@SharedTest
-	public void paletteWireIdsStayAndThreeIsRetired(GameTestHelper helper) {
-		RegistryAccess access = helper.getLevel().registryAccess();
-		PaletteSource[] sources = {new PaletteSource.Ref(ResourceLocation.parse("minecraft:trim/gold")),
+	public void paletteTypeNamesStayAndUnknownOnesAreRefused(GameTestHelper helper) {
+		PaletteSource[] sources = {new PaletteSource.Ref(new ResourceLocation("minecraft:trim/gold")),
 			new PaletteSource.Colors(TrimPalette.of(1, 2, 3, 4, 5, 6, 7, 8)), new PaletteSource.Blend(DustComposition.of(TrimMaterials.GOLD))};
+		String[] names = {"ref", "colors", "blend"};
 		for (int i = 0; i < sources.length; i++) {
-			RegistryFriendlyByteBuf buf = new RegistryFriendlyByteBuf(Unpooled.buffer(), access);
-			PaletteSource.STREAM_CODEC.encode(buf, sources[i]);
-			helper.assertTrue(buf.getByte(buf.readerIndex()) == i, sources[i] + " id changed");
+			Tag tag = PaletteSource.CODEC.encodeStart(NbtOps.INSTANCE, sources[i]).getOrThrow(false, e -> {
+			});
+			helper.assertTrue(tag instanceof CompoundTag c && c.getString("type").equals(names[i]), sources[i] + " written as " + tag);
 		}
-		RegistryFriendlyByteBuf three = new RegistryFriendlyByteBuf(Unpooled.wrappedBuffer(new byte[] {3}), access);
-		boolean refused = false;
-		try {
-			PaletteSource.STREAM_CODEC.decode(three);
-		} catch (io.netty.handler.codec.DecoderException expected) {
-			refused = true;
-		}
-		helper.assertTrue(refused, "wire id 3 decoded");
+		CompoundTag unknown = new CompoundTag();
+		unknown.putString("type", "gradient");
+		helper.assertTrue(PaletteSource.CODEC.parse(NbtOps.INSTANCE, unknown).result().isEmpty(), "an unknown palette type decoded");
 		helper.succeed();
 	}
 
@@ -272,12 +262,12 @@ public class GemDustGameTests {
 	private static void stylesAndSmiths(GameTestHelper helper, String name, StyleEffect effect) {
 		Item additive = ADDITIVES[List.of(STYLES).indexOf(name)];
 		ItemStack gold = craft(helper, colored(helper, null), new ItemStack(additive));
-		helper.assertTrue(craft(helper, new ItemStack(Items.GOLD_INGOT), new ItemStack(additive)).has(TrimsGaloreComponents.STYLE.get()),
+		helper.assertTrue(TrimsGaloreComponents.STYLE.has(craft(helper, new ItemStack(Items.GOLD_INGOT), new ItemStack(additive))),
 			"raw gold not styled");
 		ItemStack out = craft(helper, gem(), gold);
 		helper.assertTrue(ItemStack.matches(out, gemDust(helper, name)), name + " gem dust " + out);
-		helper.assertTrue(DustComposition.of(TrimMaterials.GOLD).equals(gold.get(TrimsGaloreComponents.DUST.get()))
-			&& gold.get(TrimsGaloreComponents.STYLE.get()).style().get().is(TrimsGalore.id(name)), "gold " + gold);
+		helper.assertTrue(DustComposition.of(TrimMaterials.GOLD).equals(TrimsGaloreComponents.DUST.get(gold))
+			&& TrimsGaloreComponents.STYLE.get(gold).style().get().is(TrimsGalore.id(name)), "gold " + gold);
 		helper.assertTrue(style(helper, name).value().effect().equals(effect), "effect " + style(helper, name).value().effect());
 		ServerPlayer player = Knows.player(helper);
 		for (ItemStack dust : new ItemStack[] {out, gold}) {
@@ -291,7 +281,7 @@ public class GemDustGameTests {
 	@SharedTest
 	public void netherStarStylesGatewayDustAndSmithingCopiesIt(GameTestHelper helper) {
 		stylesAndSmiths(helper, "gateway",
-			new StyleEffect.AnimatedTexture(ResourceLocation.withDefaultNamespace("block/nether_portal"), 1f, 11, 1, 6, true));
+			new StyleEffect.AnimatedTexture(new ResourceLocation("block/nether_portal"), 1f, 11, 1, 6, true));
 		helper.succeed();
 	}
 
@@ -310,42 +300,6 @@ public class GemDustGameTests {
 	@SharedTest
 	public void slimeBallStylesSlimeDustAndSmithingCopiesIt(GameTestHelper helper) {
 		stylesAndSmiths(helper, "slime", new StyleEffect.Slime(60, 24f, 0.3f));
-		helper.succeed();
-	}
-
-	// ---- v0.1.0 data, as that version wrote it ----
-
-	private static ItemStack load(GameTestHelper helper, String json) {
-		var ops = helper.getLevel().registryAccess().createSerializationContext(JsonOps.INSTANCE);
-		return ItemStack.CODEC.parse(ops, JsonParser.parseString(json)).getOrThrow();
-	}
-
-	@SharedTest
-	public void oldTrimmedArmorKeepsItsLook(GameTestHelper helper) {
-		ItemStack old = load(helper, "{\"id\":\"minecraft:iron_chestplate\",\"count\":1,\"components\":{\"trimsgalore:trim\":"
-			+ "{\"pattern\":\"minecraft:bolt\",\"palette\":{\"type\":\"none\"},\"style\":\"trimsgalore:magmatic\"}}}");
-		TrimsGaloreTrim trim = old.get(TrimsGaloreComponents.TRIM.get());
-		helper.assertTrue(trim.palette().equals(new PaletteSource.Colors(data(helper, "magmatic").palette()))
-			&& trim.styleParams().equals(params(helper, "magmatic")), "trim " + trim);
-		ItemStack plain = load(helper, "{\"id\":\"minecraft:iron_chestplate\",\"count\":1,\"components\":{\"trimsgalore:trim\":"
-			+ "{\"pattern\":\"minecraft:bolt\",\"palette\":{\"type\":\"none\"}}}}");
-		helper.assertTrue(plain.get(TrimsGaloreComponents.TRIM.get()).palette()
-			.equals(new PaletteSource.Ref(ResourceLocation.withDefaultNamespace("trim_base"))), "no style: " + plain.get(TrimsGaloreComponents.TRIM.get()));
-		helper.succeed();
-	}
-
-	@SharedTest
-	public void oldJournalEntryKeepsItsLook(GameTestHelper helper) {
-		var ops = helper.getLevel().registryAccess().createSerializationContext(NbtOps.INSTANCE);
-		net.minecraft.nbt.CompoundTag palette = new net.minecraft.nbt.CompoundTag();
-		palette.putString("type", "none");
-		net.minecraft.nbt.CompoundTag old = new net.minecraft.nbt.CompoundTag();
-		old.putString("name", "Old");
-		old.put("palette", palette);
-		old.putString("style", "trimsgalore:magmatic");
-		JournalEntry entry = JournalEntry.CODEC.parse(ops, old).getOrThrow();
-		helper.assertTrue(entry.palette().equals(new PaletteSource.Colors(data(helper, "magmatic").palette()))
-			&& entry.params().equals(data(helper, "magmatic").params()), "entry " + entry);
 		helper.succeed();
 	}
 }

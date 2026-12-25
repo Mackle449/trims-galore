@@ -38,7 +38,7 @@ public class ModdedPigmentGameTests {
 		Pigment pigment = PigmentTable.current().pigments().get(TestGems.JSON_GEM);
 		helper.assertTrue(pigment != null && pigment.shades().get(0).equals(new Pigment.Lab(0.1, 0.05, -0.05)), "the pack's JSON pigment is kept");
 		helper.assertTrue(!pigment.shades().equals(textureShades()), "not the extracted one");
-		helper.assertTrue(!PigmentTable.current().pigments().containsKey(ResourceLocation.withDefaultNamespace("netherite")), "no vanilla material is added");
+		helper.assertTrue(!PigmentTable.current().pigments().containsKey(new ResourceLocation("netherite")), "no vanilla material is added");
 		helper.succeed();
 	}
 
@@ -48,7 +48,7 @@ public class ModdedPigmentGameTests {
 		ItemStack dust = Grind.out(helper, new ItemStack(item));
 		helper.assertTrue(!dust.isEmpty(), "the mortar grinds the modded gem");
 		helper.assertTrue(DustComposition.of(ResourceKey.<TrimMaterial>create(Registries.TRIM_MATERIAL, TestGems.GEM))
-			.equals(dust.get(TrimsGaloreComponents.DUST.get())), "the dust is made of the modded material");
+			.equals(TrimsGaloreComponents.DUST.get(dust)), "the dust is made of the modded material");
 		helper.succeed();
 	}
 }

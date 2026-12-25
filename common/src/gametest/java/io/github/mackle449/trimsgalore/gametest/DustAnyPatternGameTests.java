@@ -24,7 +24,7 @@ import net.minecraft.world.inventory.SmithingMenu;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.SmithingTrimRecipe;
 import net.minecraft.world.item.armortrim.TrimMaterials;
 import net.minecraft.world.item.armortrim.TrimPattern;
@@ -33,11 +33,11 @@ import net.minecraft.world.item.armortrim.TrimPatterns;
 /** {@code trimsgalore:dust_trim} (DustTrimAnyRecipe): dust on any pattern found from the template's vanilla smithing recipe. */
 public class DustAnyPatternGameTests {
 	private static final ResourceKey<TrimPattern> TEST_PATTERN =
-		ResourceKey.create(Registries.TRIM_PATTERN, ResourceLocation.fromNamespaceAndPath("trimsgalore-gametest", "test_pattern"));
+		ResourceKey.create(Registries.TRIM_PATTERN, new ResourceLocation("trimsgalore-gametest", "test_pattern"));
 
 	private static ItemStack dust() {
 		ItemStack stack = new ItemStack(TrimsGaloreItems.TRIMMING_DUST.get());
-		stack.set(TrimsGaloreComponents.DUST.get(), DustComposition.of(TrimMaterials.GOLD));
+		TrimsGaloreComponents.DUST.set(stack, DustComposition.of(TrimMaterials.GOLD));
 		return stack;
 	}
 
@@ -52,7 +52,7 @@ public class DustAnyPatternGameTests {
 	}
 
 	private static void assertPattern(GameTestHelper helper, ItemStack result, ResourceKey<TrimPattern> expected, String what) {
-		TrimsGaloreTrim trim = result.get(TrimsGaloreComponents.TRIM.get());
+		TrimsGaloreTrim trim = TrimsGaloreComponents.TRIM.get(result);
 		helper.assertTrue(trim != null, what + ": no trimsgalore:trim on " + result);
 		helper.assertTrue(trim.pattern() instanceof PatternSource.Vanilla v && v.pattern().is(expected),
 			what + ": pattern was " + trim.pattern() + ", wanted " + expected.location());
@@ -62,7 +62,7 @@ public class DustAnyPatternGameTests {
 	public void dustOnModdedTemplateUsesItsPattern(GameTestHelper helper) {
 		ItemStack out = result(helper, GametestItems.TEMPLATE, new ItemStack(Items.IRON_CHESTPLATE), dust());
 		assertPattern(helper, out, TEST_PATTERN, "test template");
-		helper.assertTrue(out.get(TrimsGaloreComponents.TRIM.get()).palette() instanceof PaletteSource.Blend, "palette not blend");
+		helper.assertTrue(TrimsGaloreComponents.TRIM.get(out).palette() instanceof PaletteSource.Blend, "palette not blend");
 		helper.succeed();
 	}
 
@@ -82,9 +82,9 @@ public class DustAnyPatternGameTests {
 	public void everyVanillaTemplateGivesItsVanillaPattern(GameTestHelper helper) {
 		int seen = 0;
 		var registries = helper.getLevel().registryAccess();
-		for (RecipeHolder<?> holder : helper.getLevel().getRecipeManager().getRecipes()) {
-			// 1.21.1 smithing trim recipes name no pattern: the template item's is the registry's.
-			if (holder.value() instanceof SmithingTrimRecipe trim && holder.id().getNamespace().equals("minecraft")) {
+		for (Recipe<?> recipe : helper.getLevel().getRecipeManager().getRecipes()) {
+			// Before 26.3 smithing trim recipes name no pattern: the template item's is the registry's.
+			if (recipe instanceof SmithingTrimRecipe trim && recipe.getId().getNamespace().equals("minecraft")) {
 				Item template = trim.template.getItems()[0].getItem();
 				ResourceKey<TrimPattern> expected = TrimPatterns.getFromTemplate(registries, new ItemStack(template)).orElseThrow().unwrapKey().orElseThrow();
 				assertPattern(helper, result(helper, template, new ItemStack(Items.IRON_CHESTPLATE), dust()), expected,
@@ -92,7 +92,7 @@ public class DustAnyPatternGameTests {
 				seen++;
 			}
 		}
-		helper.assertTrue(seen == 18, "vanilla smithing trim recipes seen: " + seen);
+		helper.assertTrue(seen == 16, "vanilla smithing trim recipes seen: " + seen);
 		helper.succeed();
 	}
 
@@ -115,7 +115,7 @@ public class DustAnyPatternGameTests {
 		ItemStack made = Grind.out(helper, new ItemStack(Items.MAGMA_CREAM), new ItemStack(TrimsGaloreItems.STYLISH_GEM.get()));
 		ItemStack out = result(helper, GametestItems.TEMPLATE, new ItemStack(Items.IRON_CHESTPLATE), made);
 		assertPattern(helper, out, TEST_PATTERN, "gem dust");
-		helper.assertTrue(out.get(TrimsGaloreComponents.TRIM.get()).palette() instanceof PaletteSource.Colors, "gem dust palette");
+		helper.assertTrue(TrimsGaloreComponents.TRIM.get(out).palette() instanceof PaletteSource.Colors, "gem dust palette");
 		helper.succeed();
 	}
 

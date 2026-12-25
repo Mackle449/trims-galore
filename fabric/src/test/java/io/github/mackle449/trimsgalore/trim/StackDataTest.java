@@ -134,6 +134,20 @@ class StackDataTest {
 		assertSame(second, RegistryView.current(), "the server's view is gone");
 	}
 
+	/** One game session, two worlds: the second server's view must answer, with nothing left over from the first. */
+	@Test
+	void aViewSetAgainAfterAClearAnswersFromTheNewRegistries() {
+		RegistryView.client(() -> null);
+		ItemStack dust = new ItemStack(Items.IRON_INGOT);
+		RegistryView.server(() -> first);
+		TrimsGaloreComponents.STYLE.set(dust, new TrimStyleComponent(Optional.of(slime(first)), false));
+		assertSame(slime(first), TrimsGaloreComponents.STYLE.get(dust).style().orElseThrow());
+		RegistryView.clear();
+		assertNull(TrimsGaloreComponents.STYLE.get(dust), "no view, no value");
+		RegistryView.server(() -> second);
+		assertSame(slime(second), TrimsGaloreComponents.STYLE.get(dust).style().orElseThrow());
+	}
+
 	@Test
 	void setThenRemoveStacksWithAPlainOne() {
 		for (ItemStack plain : List.of(new ItemStack(Items.IRON_INGOT), new ItemStack(Items.IRON_CHESTPLATE))) {

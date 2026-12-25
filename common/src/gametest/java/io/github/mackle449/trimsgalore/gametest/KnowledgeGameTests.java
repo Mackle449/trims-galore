@@ -1,5 +1,6 @@
 package io.github.mackle449.trimsgalore.gametest;
 
+import net.minecraft.world.item.crafting.RecipeType;
 import io.github.mackle449.trimsgalore.TrimsGalore;
 import io.github.mackle449.trimsgalore.config.TrimsGaloreConfig;
 import io.github.mackle449.trimsgalore.item.TrimsGaloreItems;
@@ -37,13 +38,14 @@ import net.minecraft.world.level.block.Blocks;
 
 /** The knowledge slice: recording templates, the block gates, the ungated recipes and the config switch. */
 public class KnowledgeGameTests {
+	/** Every trim template 1.20.1 has (no flow or bolt). */
 	private static final List<Item> TEMPLATES = List.of(
 		Items.SENTRY_ARMOR_TRIM_SMITHING_TEMPLATE, Items.DUNE_ARMOR_TRIM_SMITHING_TEMPLATE, Items.COAST_ARMOR_TRIM_SMITHING_TEMPLATE,
 		Items.WILD_ARMOR_TRIM_SMITHING_TEMPLATE, Items.WARD_ARMOR_TRIM_SMITHING_TEMPLATE, Items.EYE_ARMOR_TRIM_SMITHING_TEMPLATE,
 		Items.VEX_ARMOR_TRIM_SMITHING_TEMPLATE, Items.TIDE_ARMOR_TRIM_SMITHING_TEMPLATE, Items.SNOUT_ARMOR_TRIM_SMITHING_TEMPLATE,
 		Items.RIB_ARMOR_TRIM_SMITHING_TEMPLATE, Items.SPIRE_ARMOR_TRIM_SMITHING_TEMPLATE, Items.SILENCE_ARMOR_TRIM_SMITHING_TEMPLATE,
 		Items.RAISER_ARMOR_TRIM_SMITHING_TEMPLATE, Items.HOST_ARMOR_TRIM_SMITHING_TEMPLATE, Items.SHAPER_ARMOR_TRIM_SMITHING_TEMPLATE,
-		Items.WAYFINDER_ARMOR_TRIM_SMITHING_TEMPLATE, Items.FLOW_ARMOR_TRIM_SMITHING_TEMPLATE, Items.BOLT_ARMOR_TRIM_SMITHING_TEMPLATE);
+		Items.WAYFINDER_ARMOR_TRIM_SMITHING_TEMPLATE);
 
 	private static CraftingMenu menu(GameTestHelper helper, ServerPlayer player) {
 		return new CraftingMenu(1, player.getInventory(), ContainerLevelAccess.create(helper.getLevel(), BlockPos.ZERO));
@@ -69,7 +71,7 @@ public class KnowledgeGameTests {
 
 	private static ItemStack goldDust() {
 		ItemStack dust = new ItemStack(TrimsGaloreItems.TRIMMING_DUST.get());
-		dust.set(TrimsGaloreComponents.DUST.get(), DustComposition.of(TrimMaterials.GOLD));
+		TrimsGaloreComponents.DUST.set(dust, DustComposition.of(TrimMaterials.GOLD));
 		return dust;
 	}
 
@@ -125,14 +127,14 @@ public class KnowledgeGameTests {
 			ItemStack out = craft(helper, Knows.player(helper, 0), null, o, null, o, template, o, null, o, null);
 			helper.assertTrue(out.is(TrimsGaloreItems.BLANK_TRIM_TEMPLATE.get()) && out.getCount() == 1, template + " gave " + out);
 		}
-		helper.assertTrue(craft(helper, Knows.player(helper, 100), o, o, o, o, TEMPLATES.getFirst(), o, o, o, o).isEmpty(), "filled corners still matched");
+		helper.assertTrue(craft(helper, Knows.player(helper, 100), o, o, o, o, TEMPLATES.get(0), o, o, o, o).isEmpty(), "filled corners still matched");
 		helper.succeed();
 	}
 
 	@SharedTest
 	public void theStationCraftsAtLevelZero(GameTestHelper helper) {
 		Item s = TrimsGaloreItems.TRIM_SHARDS.get();
-		Item t = TEMPLATES.getFirst();
+		Item t = TEMPLATES.get(0);
 		ItemStack out = craft(helper, Knows.player(helper, 0), s, t, s, t, Items.SMITHING_TABLE, t, s, t, s);
 		helper.assertTrue(out.is(TrimmingStations.BLOCK.get().asItem()), "gave " + out);
 		helper.succeed();
@@ -161,14 +163,14 @@ public class KnowledgeGameTests {
 
 	private static ItemStack written() {
 		ItemStack written = new ItemStack(TrimsGaloreItems.WRITTEN_TRIM_TEMPLATE.get());
-		written.set(TrimsGaloreComponents.DESIGN.get(), new TrimDesign(Optional.of("Test"),
+		TrimsGaloreComponents.DESIGN.set(written, new TrimDesign(Optional.of("Test"),
 			Cells.empty().with(22, 24, Cells.DRAWN), Cells.empty()));
 		return written;
 	}
 
 	private static ItemStack styledDust(GameTestHelper helper, String style) {
 		ItemStack dust = goldDust();
-		dust.set(TrimsGaloreComponents.STYLE.get(), new TrimStyleComponent(style(helper, style)));
+		TrimsGaloreComponents.STYLE.set(dust, new TrimStyleComponent(style(helper, style)));
 		return dust;
 	}
 
@@ -184,17 +186,18 @@ public class KnowledgeGameTests {
 	@SharedTest
 	public void smithingIsNeverGated(GameTestHelper helper) {
 		for (ItemStack template : List.of(new ItemStack(Items.COAST_ARMOR_TRIM_SMITHING_TEMPLATE), written())) {
-			TrimsGaloreTrim trim = smith(helper, Knows.player(helper, 0), template, styledDust(helper, "voided")).get(TrimsGaloreComponents.TRIM.get());
+			TrimsGaloreTrim trim = TrimsGaloreComponents.TRIM.get(smith(helper, Knows.player(helper, 0), template, styledDust(helper, "voided")));
 			helper.assertTrue(trim != null && trim.style().isPresent(), template + " + voided dust refused at 0: " + trim);
 		}
 		helper.succeed();
 	}
 
+	/** 1.20.1 has no Crafter; this is the lookup an autocrafter makes: no player, so nothing can gate it. */
 	@SharedTest
 	public void crafterCraftsAnyRecipe(GameTestHelper helper) {
 		ItemStack o = new ItemStack(Items.CRYING_OBSIDIAN);
-		var blank = net.minecraft.world.level.block.CrafterBlock.getPotentialResults(helper.getLevel(), net.minecraft.world.item.crafting.CraftingInput.of(3, 3,
-			List.of(ItemStack.EMPTY, o, ItemStack.EMPTY, o, new ItemStack(TEMPLATES.getFirst()), o, ItemStack.EMPTY, o, ItemStack.EMPTY)));
+		var blank = helper.getLevel().getRecipeManager().getRecipeFor(RecipeType.CRAFTING, Stacks.grid(3, 3,
+			List.of(ItemStack.EMPTY, o, ItemStack.EMPTY, o, new ItemStack(TEMPLATES.get(0)), o, ItemStack.EMPTY, o, ItemStack.EMPTY)), helper.getLevel());
 		helper.assertTrue(blank.isPresent(), "the blank template did not autocraft");
 		helper.succeed();
 	}
@@ -216,7 +219,7 @@ public class KnowledgeGameTests {
 	private static MortarRules.Result mortar(GameTestHelper helper, ServerPlayer player, Item additive) {
 		BlockPos pos = new BlockPos(1, 2, 1);
 		helper.setBlock(pos, Mortars.BLOCK.get());
-		MortarBlockEntity mortar = helper.getBlockEntity(pos);
+		MortarBlockEntity mortar = (MortarBlockEntity) helper.getBlockEntity(pos);
 		mortar.insert(goldDust(), player);
 		mortar.insert(new ItemStack(additive), player);
 		MortarRules.Result result = mortar.result(player);

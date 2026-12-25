@@ -1,5 +1,6 @@
 package io.github.mackle449.trimsgalore.gametest;
 
+import net.minecraft.world.level.storage.loot.LootDataType;
 import io.github.mackle449.trimsgalore.TrimsGalore;
 import io.github.mackle449.trimsgalore.pricing.PigmentTable;
 import io.github.mackle449.trimsgalore.trim.TrimStyle;
@@ -36,10 +37,10 @@ public class DataLoadGameTests {
 	@SharedTest
 	public void everyRecipeLootTableAndAdvancementLoaded(GameTestHelper helper) {
 		MinecraftServer server = helper.getLevel().getServer();
-		check(helper, "recipe", 30, NAMESPACES::contains, id -> server.getRecipeManager().byKey(id).isPresent());
-		check(helper, "loot_table", 6, NAMESPACES::contains,
-			id -> server.reloadableRegistries().getKeys(Registries.LOOT_TABLE).contains(id));
-		check(helper, "advancement", 30, NAMESPACES::contains, id -> server.getAdvancements().get(id) != null);
+		check(helper, "recipes", 29, NAMESPACES::contains, id -> server.getRecipeManager().byKey(id).isPresent());
+		check(helper, "loot_tables", 6, NAMESPACES::contains,
+			id -> server.getLootData().getKeys(LootDataType.TABLE).contains(id));
+		check(helper, "advancements", 30, NAMESPACES::contains, id -> server.getAdvancements().getAdvancement(id) != null);
 		helper.succeed();
 	}
 

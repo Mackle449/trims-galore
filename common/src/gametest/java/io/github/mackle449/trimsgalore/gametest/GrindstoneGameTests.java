@@ -16,21 +16,19 @@ import java.util.Objects;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.advancements.AdvancementHolder;
+import net.minecraft.advancements.Advancement;
 import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.inventory.GrindstoneMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
-import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.Enchantments;
-import net.minecraft.world.item.enchantment.ItemEnchantments;
 import net.minecraft.world.item.armortrim.ArmorTrim;
 import net.minecraft.world.item.armortrim.TrimMaterial;
 import net.minecraft.world.item.armortrim.TrimMaterials;
@@ -43,7 +41,7 @@ public class GrindstoneGameTests {
 		var access = helper.getLevel().registryAccess();
 		Holder<TrimMaterial> gold = access.lookupOrThrow(Registries.TRIM_MATERIAL).getOrThrow(TrimMaterials.GOLD);
 		Holder<TrimPattern> sentry = access.lookupOrThrow(Registries.TRIM_PATTERN).getOrThrow(TrimPatterns.SENTRY);
-		stack.set(DataComponents.TRIM, new ArmorTrim(gold, sentry));
+		VanillaTrim.set(stack, new ArmorTrim(gold, sentry));
 		return stack;
 	}
 
@@ -51,12 +49,12 @@ public class GrindstoneGameTests {
 		var access = helper.getLevel().registryAccess();
 		PatternSource pattern = design
 			? new PatternSource.Design(TrimDesign.of(Cells.empty().with(22, 24, Cells.DRAWN), Cells.empty()))
-			: new PatternSource.Vanilla(access.lookupOrThrow(Registries.TRIM_PATTERN).getOrThrow(TrimPatterns.BOLT));
+			: new PatternSource.Vanilla(access.lookupOrThrow(Registries.TRIM_PATTERN).getOrThrow(TrimPatterns.WILD));
 		Optional<Holder<TrimStyle>> style = styled
 			? Optional.of(access.lookupOrThrow(TrimStyle.KEY).getOrThrow(ResourceKey.create(TrimStyle.KEY, TrimsGalore.id("slime"))))
 			: Optional.empty();
 		PaletteSource palette = new PaletteSource.Blend(DustComposition.of(TrimMaterials.GOLD));
-		stack.set(TrimsGaloreComponents.TRIM.get(), new TrimsGaloreTrim(pattern, palette, style, glow));
+		TrimsGaloreComponents.TRIM.set(stack, new TrimsGaloreTrim(pattern, palette, style, glow));
 		return stack;
 	}
 
@@ -68,12 +66,18 @@ public class GrindstoneGameTests {
 	}
 
 	private static ItemStack enchanted(GameTestHelper helper, ItemStack stack) {
-		var enchantments = helper.getLevel().registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
-		Holder<Enchantment> protection = enchantments.getOrThrow(Enchantments.PROTECTION);
-		Holder<Enchantment> binding = enchantments.getOrThrow(Enchantments.BINDING_CURSE);
-		stack.enchant(protection, 2);
-		stack.enchant(binding, 1);
+		stack.enchant(Enchantments.ALL_DAMAGE_PROTECTION, 2);
+		stack.enchant(Enchantments.BINDING_CURSE, 1);
 		return stack;
+	}
+
+	/** A copy without {@code Damage:0}: before 1.21 an undamaged stack has the tag or not, and both mean the same. */
+	private static ItemStack undamaged(ItemStack stack) {
+		ItemStack copy = stack.copy();
+		if (copy.getDamageValue() == 0) {
+			copy.removeTagKey("Damage");
+		}
+		return copy;
 	}
 
 	private static int shards(ServerPlayer player) {
@@ -81,7 +85,7 @@ public class GrindstoneGameTests {
 	}
 
 	private static boolean trimless(ItemStack stack) {
-		return !stack.has(DataComponents.TRIM) && !stack.has(TrimsGaloreComponents.TRIM.get());
+		return !VanillaTrim.has(stack) && !TrimsGaloreComponents.TRIM.has(stack);
 	}
 
 	@SharedTest
@@ -125,20 +129,19 @@ public class GrindstoneGameTests {
 
 	@SharedTest
 	public void enchantedTrimmedPieceTakesTwoGrinds(GameTestHelper helper) {
-		var enchantments = helper.getLevel().registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
 		for (boolean custom : new boolean[] {false, true}) {
 			ServerPlayer player = Knows.player(helper, 0);
 			ItemStack piece = new ItemStack(Items.DIAMOND_CHESTPLATE);
-			piece.enchant(enchantments.getOrThrow(Enchantments.PROTECTION), 2);
+			piece.enchant(Enchantments.ALL_DAMAGE_PROTECTION, 2);
 			piece = custom ? customTrimmed(helper, piece, false, false, false) : vanillaTrimmed(helper, piece);
 
 			GrindstoneMenu first = menu(helper, player, piece.copy(), ItemStack.EMPTY);
 			first.clicked(GrindstoneMenu.RESULT_SLOT, 0, ClickType.PICKUP, player);
 			ItemStack once = first.getCarried().copy();
-			helper.assertTrue(once.is(Items.DIAMOND_CHESTPLATE) && once.getEnchantments().isEmpty(),
+			helper.assertTrue(once.is(Items.DIAMOND_CHESTPLATE) && EnchantmentHelper.getEnchantments(once).isEmpty(),
 				"custom=" + custom + " first grind gave " + once);
-			helper.assertTrue(Objects.equals(once.get(DataComponents.TRIM), piece.get(DataComponents.TRIM))
-				&& Objects.equals(once.get(TrimsGaloreComponents.TRIM.get()), piece.get(TrimsGaloreComponents.TRIM.get())),
+			helper.assertTrue(Objects.equals(VanillaTrim.get(once), VanillaTrim.get(piece))
+				&& Objects.equals(TrimsGaloreComponents.TRIM.get(once), TrimsGaloreComponents.TRIM.get(piece)),
 				"custom=" + custom + " first grind changed the trim: " + once);
 			helper.assertTrue(shards(player) == 0, "custom=" + custom + " first grind shards " + shards(player));
 
@@ -158,10 +161,11 @@ public class GrindstoneGameTests {
 		ItemStack vanilla = menu(helper, player, untrimmed.copy(), ItemStack.EMPTY).getSlot(GrindstoneMenu.RESULT_SLOT).getItem().copy();
 		GrindstoneMenu menu = menu(helper, player, vanillaTrimmed(helper, untrimmed.copy()), ItemStack.EMPTY);
 		ItemStack result = menu.getSlot(GrindstoneMenu.RESULT_SLOT).getItem();
-		helper.assertTrue(ItemStack.isSameItemSameComponents(result, vanillaTrimmed(helper, vanilla.copy())),
-			"result differs from vanilla's disenchant plus the trim: " + result);
-		ItemEnchantments kept = result.get(DataComponents.ENCHANTMENTS);
-		helper.assertTrue(kept != null && kept.size() == 1, "enchantments " + kept);
+		ItemStack expected = vanillaTrimmed(helper, vanilla.copy());
+		helper.assertTrue(ItemStack.isSameItemSameTags(undamaged(result), undamaged(expected)),
+			"result differs from vanilla's disenchant plus the trim: " + result.getTag() + " / " + expected.getTag());
+		var kept = EnchantmentHelper.getEnchantments(result);
+		helper.assertTrue(kept.size() == 1, "enchantments " + kept);
 		menu.clicked(GrindstoneMenu.RESULT_SLOT, 0, ClickType.PICKUP, player);
 		helper.assertTrue(shards(player) == 0, "shards " + shards(player));
 		helper.succeed();
@@ -169,15 +173,14 @@ public class GrindstoneGameTests {
 
 	@SharedTest
 	public void curseOnlyTrimmedPieceLosesTrimInOneGrind(GameTestHelper helper) {
-		var enchantments = helper.getLevel().registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
 		ServerPlayer player = Knows.player(helper, 0);
 		ItemStack piece = vanillaTrimmed(helper, new ItemStack(Items.DIAMOND_CHESTPLATE));
-		piece.enchant(enchantments.getOrThrow(Enchantments.BINDING_CURSE), 1);
+		piece.enchant(Enchantments.BINDING_CURSE, 1);
 		GrindstoneMenu menu = menu(helper, player, piece, ItemStack.EMPTY);
 		menu.clicked(GrindstoneMenu.RESULT_SLOT, 0, ClickType.PICKUP, player);
 		ItemStack result = menu.getCarried();
 		helper.assertTrue(result.is(Items.DIAMOND_CHESTPLATE) && trimless(result), "result was " + result);
-		helper.assertTrue(result.getEnchantments().size() == 1, "curse lost: " + result.getEnchantments());
+		helper.assertTrue(EnchantmentHelper.getEnchantments(result).size() == 1, "curse lost: " + EnchantmentHelper.getEnchantments(result));
 		helper.assertTrue(shards(player) == 1, "shards " + shards(player));
 		helper.succeed();
 	}
@@ -190,7 +193,7 @@ public class GrindstoneGameTests {
 
 		GrindstoneMenu disenchant = menu(helper, player, enchanted(helper, new ItemStack(Items.IRON_CHESTPLATE)), ItemStack.EMPTY);
 		ItemStack result = disenchant.getSlot(GrindstoneMenu.RESULT_SLOT).getItem();
-		helper.assertTrue(result.is(Items.IRON_CHESTPLATE) && result.get(DataComponents.ENCHANTMENTS).size() == 1, "disenchant gave " + result);
+		helper.assertTrue(result.is(Items.IRON_CHESTPLATE) && EnchantmentHelper.getEnchantments(result).size() == 1, "disenchant gave " + result);
 		disenchant.clicked(GrindstoneMenu.RESULT_SLOT, 0, ClickType.PICKUP, player);
 		helper.assertTrue(shards(player) == 0, "shards for an untrimmed item: " + shards(player));
 		helper.succeed();
@@ -205,7 +208,7 @@ public class GrindstoneGameTests {
 		b.setDamageValue(100);
 		GrindstoneMenu menu = menu(helper, player, a, b);
 		ItemStack result = menu.getSlot(GrindstoneMenu.RESULT_SLOT).getItem();
-		helper.assertTrue(result.is(Items.IRON_CHESTPLATE) && result.has(DataComponents.TRIM), "merge changed: " + result);
+		helper.assertTrue(result.is(Items.IRON_CHESTPLATE) && VanillaTrim.has(result), "merge changed: " + result);
 		menu.clicked(GrindstoneMenu.RESULT_SLOT, 0, ClickType.PICKUP, player);
 		helper.assertTrue(shards(player) == 0, "shards for a merge: " + shards(player));
 		helper.succeed();
@@ -232,7 +235,7 @@ public class GrindstoneGameTests {
 
 	private static ItemStack written(int count) {
 		ItemStack stack = new ItemStack(TrimsGaloreItems.WRITTEN_TRIM_TEMPLATE.get(), count);
-		stack.set(TrimsGaloreComponents.DESIGN.get(), TrimDesign.of(Cells.empty().with(22, 24, Cells.DRAWN), Cells.empty()));
+		TrimsGaloreComponents.DESIGN.set(stack, TrimDesign.of(Cells.empty().with(22, 24, Cells.DRAWN), Cells.empty()));
 		return stack;
 	}
 
@@ -249,7 +252,7 @@ public class GrindstoneGameTests {
 		ServerPlayer player = Knows.player(helper, 0);
 		player.setGameMode(GameType.SURVIVAL);
 		player.getAdvancements().reload(helper.getLevel().getServer().getAdvancements());
-		AdvancementHolder essence = helper.getLevel().getServer().getAdvancements().get(TrimsGalore.id("essence"));
+		Advancement essence = helper.getLevel().getServer().getAdvancements().getAdvancement(TrimsGalore.id("essence"));
 		helper.assertTrue(essence != null && !player.getAdvancements().getOrStartProgress(essence).isDone(), "essence already done");
 		GrindstoneMenu menu = placed(helper, player, template(1), ItemStack.EMPTY);
 		assertShards(helper, resultOf(menu), 1);
@@ -336,6 +339,38 @@ public class GrindstoneGameTests {
 			helper.assertTrue(shards(player) == 0, "no shards");
 		} finally {
 			TrimsGaloreConfig.setGrindstoneStripsTrims(true);
+		}
+		helper.succeed();
+	}
+
+	/** The clicks a player makes: pick the piece up, put it in the top slot, take the result. */
+	private static void grindByClicks(GameTestHelper helper, ItemStack piece) {
+		ServerPlayer player = Knows.player(helper, 0);
+		GrindstoneMenu menu = new GrindstoneMenu(1, player.getInventory(), ContainerLevelAccess.create(helper.getLevel(), BlockPos.ZERO));
+		player.containerMenu = menu;
+		menu.setCarried(piece.copy());
+		menu.clicked(GrindstoneMenu.INPUT_SLOT, 0, ClickType.PICKUP, player);
+		helper.assertTrue(menu.getCarried().isEmpty(), "the slot refused " + piece);
+		menu.clicked(GrindstoneMenu.RESULT_SLOT, 0, ClickType.PICKUP, player);
+		helper.assertTrue(menu.getCarried().is(piece.getItem()) && trimless(menu.getCarried()), "took " + menu.getCarried() + " " + menu.getCarried().getTag());
+		helper.assertTrue(menu.getSlot(GrindstoneMenu.INPUT_SLOT).getItem().isEmpty(), "input was kept");
+		helper.assertTrue(shards(player) == 1, "shards " + shards(player));
+	}
+
+	@SharedTest
+	public void aLoneUnenchantedTrimmedPieceIsGroundByClicks(GameTestHelper helper) {
+		grindByClicks(helper, vanillaTrimmed(helper, new ItemStack(Items.IRON_CHESTPLATE)));
+		grindByClicks(helper, customTrimmed(helper, new ItemStack(Items.IRON_CHESTPLATE), false, false, false));
+		helper.succeed();
+	}
+
+	@SharedTest
+	public void aTrimmedPieceWithOnlyACurseIsGroundByClicks(GameTestHelper helper) {
+		ItemStack vanilla = vanillaTrimmed(helper, new ItemStack(Items.IRON_CHESTPLATE));
+		ItemStack ours = customTrimmed(helper, new ItemStack(Items.IRON_CHESTPLATE), false, false, false);
+		for (ItemStack piece : new ItemStack[] {vanilla, ours}) {
+			piece.enchant(Enchantments.BINDING_CURSE, 1);
+			grindByClicks(helper, piece);
 		}
 		helper.succeed();
 	}

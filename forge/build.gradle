@@ -89,6 +89,10 @@ expectGameTests('runGameTestServer', file('build/run/gameTest'), [rootProject.fi
 tasks.named('check') {
 	dependsOn 'runGameTestServer'
 }
+// One headless server at a time: on 1.21.1 one hangs beside the other.
+tasks.matching { it.name == 'runGameTestServer' }.configureEach {
+	mustRunAfter ':fabric:runGameTest'
+}
 
 repositories {
 	exclusiveContent {

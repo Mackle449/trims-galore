@@ -1,5 +1,6 @@
 package io.github.mackle449.trimsgalore.tuner;
 
+import io.netty.handler.codec.DecoderException;
 import io.github.mackle449.trimsgalore.TrimsGalore;
 import io.github.mackle449.trimsgalore.platform.Payload;
 import io.github.mackle449.trimsgalore.trim.TrimPalette;
@@ -66,11 +67,17 @@ public final class TunerPayloads {
 	public record Layout(int containerId, List<Item> items) implements Payload {
 		public static final Type<Layout> TYPE = new Type<>(TrimsGalore.id("tuner_layout"), Layout.class,
 			buf -> new Layout(buf.readVarInt(), buf.readCollection(FriendlyByteBuf.limitValue(ArrayList::new, TunerBill.MAX_ROWS),
-				b -> b.readById(BuiltInRegistries.ITEM))),
+				Layout::readItem)),
 			(buf, p) -> {
 				buf.writeVarInt(p.containerId());
 				buf.writeCollection(p.items(), (b, item) -> b.writeId(BuiltInRegistries.ITEM, item));
 			});
+
+		/** An unknown id is refused, as on 26.3: {@code readById} would turn it into air. */
+		private static Item readItem(FriendlyByteBuf buf) {
+			int id = buf.readVarInt();
+			return BuiltInRegistries.ITEM.getHolder(id).orElseThrow(() -> new DecoderException("Unknown item id " + id)).value();
+		}
 
 		@Override
 		public Type<Layout> type() {

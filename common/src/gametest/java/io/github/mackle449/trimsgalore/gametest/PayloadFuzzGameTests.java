@@ -1,5 +1,25 @@
 package io.github.mackle449.trimsgalore.gametest;
 
+import net.minecraft.core.Holder;
+import net.minecraft.world.item.armortrim.TrimMaterial;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.nbt.Tag;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.CompoundTag;
+import java.util.Base64;
+import io.github.mackle449.trimsgalore.trim.TrimStyle;
+import io.github.mackle449.trimsgalore.trim.StyleParams;
+import io.github.mackle449.trimsgalore.trim.StyleParamSpec;
+import io.github.mackle449.trimsgalore.trim.PaletteSource;
+import io.github.mackle449.trimsgalore.platform.Payload;
+import io.github.mackle449.trimsgalore.journal.SaveSharedDustPayload;
+import io.github.mackle449.trimsgalore.journal.SaveHeldDustPayload;
+import io.github.mackle449.trimsgalore.journal.JournalEntry;
 import io.github.mackle449.trimsgalore.item.TrimsGaloreItems;
 import io.github.mackle449.trimsgalore.journal.DeleteJournalDesignPayload;
 import io.github.mackle449.trimsgalore.journal.DeleteJournalEntryPayload;
@@ -20,7 +40,6 @@ import io.github.mackle449.trimsgalore.tuner.DustTunerMenu;
 import io.github.mackle449.trimsgalore.tuner.DustTuners;
 import io.github.mackle449.trimsgalore.tuner.TunerPayloads;
 import io.github.mackle449.trimsgalore.tuner.TunerSettings;
-import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
 import java.util.ArrayList;
 import java.util.List;
@@ -32,9 +51,6 @@ import java.util.function.Function;
 import java.util.zip.Deflater;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.inventory.ContainerLevelAccess;
@@ -45,9 +61,9 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.armortrim.TrimMaterials;
 
 /**
- * Hostile client payloads (release hardening): every one of the nine client-to-server payloads is fed bad indices, names,
+ * Hostile client payloads (release hardening): every one of the ten client-to-server payloads is fed bad indices, names,
  * container ids, counts and bytes through the same server-side entry its network receiver calls, and through its
- * STREAM_CODEC. Each case asserts nothing escapes, nothing changes (journal, menu slots, inventory), and a bad buffer
+ * {@code Payload.Type} reader. Each case asserts nothing escapes, nothing changes (journal, menu slots, inventory), and a bad buffer
  * throws a clean {@link RuntimeException} quickly instead of allocating or hanging.
  */
 public class PayloadFuzzGameTests {
@@ -107,18 +123,18 @@ public class PayloadFuzzGameTests {
 
 	// ---- codec fuzzing ----
 
-	private static RegistryFriendlyByteBuf buf(GameTestHelper helper) {
-		return new RegistryFriendlyByteBuf(Unpooled.buffer(), helper.getLevel().registryAccess());
+	private static FriendlyByteBuf buf() {
+		return new FriendlyByteBuf(Unpooled.buffer());
 	}
 
-	/** The codec must throw a RuntimeException (never an Error, never slowly) on the bytes {@code writer} writes. */
-	private <T> void rejects(GameTestHelper helper, StreamCodec<RegistryFriendlyByteBuf, T> codec, String what, Consumer<RegistryFriendlyByteBuf> writer) {
-		RegistryFriendlyByteBuf in = buf(helper);
+	/** The reader must throw a RuntimeException (never an Error, never slowly) on the bytes {@code writer} writes. */
+	private void rejects(GameTestHelper helper, Payload.Type<?> type, String what, Consumer<FriendlyByteBuf> writer) {
+		FriendlyByteBuf in = buf();
 		writer.accept(in);
 		cases++;
 		long start = System.nanoTime();
 		try {
-			codec.decode(in);
+			type.read().apply(in);
 			helper.fail(what + ": decoded instead of throwing");
 		} catch (RuntimeException expected) {
 			// clean rejection
@@ -129,16 +145,21 @@ public class PayloadFuzzGameTests {
 	}
 
 	/** Random bytes: a RuntimeException or a decoded value are both fine; an Error or a hang is not. */
-	private <T> void garbage(GameTestHelper helper, StreamCodec<RegistryFriendlyByteBuf, T> codec, String what, int rounds) {
+	private void garbage(GameTestHelper helper, Payload.Type<?> type, String what, int rounds) {
 		Random random = new Random(what.hashCode());
 		for (int round = 0; round < rounds; round++) {
 			byte[] bytes = new byte[random.nextInt(300)];
 			random.nextBytes(bytes);
-			RegistryFriendlyByteBuf in = new RegistryFriendlyByteBuf(Unpooled.wrappedBuffer(bytes), helper.getLevel().registryAccess());
+			// Half start as a compound tag holding "v", so the NBT readers get past the first byte.
+			FriendlyByteBuf in = buf();
+			if (round % 2 == 0) {
+				in.writeBytes(new byte[] {Tag.TAG_COMPOUND, 0, 0, Tag.TAG_COMPOUND, 0, 1, 'v'});
+			}
+			in.writeBytes(bytes);
 			cases++;
 			long start = System.nanoTime();
 			try {
-				codec.decode(in);
+				type.read().apply(in);
 			} catch (RuntimeException expected) {
 				// clean rejection
 			} catch (Throwable t) {
@@ -149,14 +170,17 @@ public class PayloadFuzzGameTests {
 	}
 
 	/** A string as a hostile client writes it: no length cap on the writing side. */
-	private static void rawString(ByteBuf b, String text) {
+	private static void rawString(FriendlyByteBuf b, String text) {
 		byte[] bytes = text.getBytes(java.nio.charset.StandardCharsets.UTF_8);
-		varInt(b, bytes.length);
+		b.writeVarInt(bytes.length);
 		b.writeBytes(bytes);
 	}
 
-	private static void varInt(ByteBuf b, int value) {
-		ByteBufCodecs.VAR_INT.encode(b, value);
+	/** An NBT payload as {@code Payload.writeCodec} frames it: the value under "v" of a compound. */
+	private static void wrapped(FriendlyByteBuf b, Tag value) {
+		CompoundTag tag = new CompoundTag();
+		tag.put("v", value);
+		b.writeNbt(tag);
 	}
 
 	// ---- journal ----
@@ -165,12 +189,12 @@ public class PayloadFuzzGameTests {
 	private static JournalData journalPlayer(GameTestHelper helper, ServerPlayer player) {
 		for (var material : List.of(TrimMaterials.GOLD, TrimMaterials.IRON)) {
 			ItemStack dust = new ItemStack(TrimsGaloreItems.TRIMMING_DUST.get());
-			dust.set(TrimsGaloreComponents.DUST.get(), DustComposition.of(material));
+			TrimsGaloreComponents.DUST.set(dust, DustComposition.of(material));
 			player.setItemInHand(InteractionHand.OFF_HAND, dust);
 			helper.assertTrue(Journal.saveHeld(player) == Journal.Result.SAVED, "setup: dust not saved");
 		}
 		ItemStack template = new ItemStack(TrimsGaloreItems.WRITTEN_TRIM_TEMPLATE.get());
-		template.set(TrimsGaloreComponents.DESIGN.get(), new TrimDesign(Optional.of("Fuzz"), Cells.empty().with(22, 24, Cells.DRAWN), Cells.empty()));
+		TrimsGaloreComponents.DESIGN.set(template, new TrimDesign(Optional.of("Fuzz"), Cells.empty().with(22, 24, Cells.DRAWN), Cells.empty()));
 		player.setItemInHand(InteractionHand.OFF_HAND, template);
 		helper.assertTrue(Journal.saveHeld(player) == Journal.Result.SAVED, "setup: design not saved");
 		return Journal.data(player);
@@ -193,12 +217,12 @@ public class PayloadFuzzGameTests {
 		}
 		// A known dust is a duplicate: no change, and nothing consumed.
 		ItemStack gold = new ItemStack(TrimsGaloreItems.TRIMMING_DUST.get(), 5);
-		gold.set(TrimsGaloreComponents.DUST.get(), DustComposition.of(TrimMaterials.GOLD));
+		TrimsGaloreComponents.DUST.set(gold, DustComposition.of(TrimMaterials.GOLD));
 		player.setItemInHand(InteractionHand.OFF_HAND, gold);
 		run(helper, "saveHeld duplicate", () -> helper.assertTrue(Journal.saveHeld(player) == Journal.Result.DUPLICATE, "not a duplicate"));
 		helper.assertTrue(Journal.data(player).equals(before) && player.getItemInHand(InteractionHand.OFF_HAND).getCount() == 5, "duplicate changed state");
 		// The packet has no fields: any buffer decodes to the same unit.
-		garbage(helper, io.github.mackle449.trimsgalore.journal.SaveHeldDustPayload.STREAM_CODEC, "SaveHeldDust codec", 5);
+		garbage(helper, SaveHeldDustPayload.TYPE, "SaveHeldDust codec", 5);
 		done(helper, "SaveHeldDust");
 	}
 
@@ -212,14 +236,15 @@ public class PayloadFuzzGameTests {
 			Map<net.minecraft.resources.ResourceKey<net.minecraft.world.item.armortrim.TrimMaterial>, Integer> weights = new java.util.HashMap<>();
 			weights.put(TrimMaterials.GOLD, i);
 			weights.put(TrimMaterials.IRON, DustComposition.TOTAL - i);
-			dust.set(TrimsGaloreComponents.DUST.get(), DustComposition.create(weights).getOrThrow());
+			TrimsGaloreComponents.DUST.set(dust, DustComposition.create(weights).getOrThrow(false, e -> {
+			}));
 			player.setItemInHand(InteractionHand.OFF_HAND, dust);
 			Journal.saveHeld(player);
 		}
 		data = Journal.data(player);
 		helper.assertTrue(data.entries().size() == JournalData.MAX_ENTRIES, "setup: journal not full");
 		ItemStack extra = new ItemStack(TrimsGaloreItems.TRIMMING_DUST.get(), 3);
-		extra.set(TrimsGaloreComponents.DUST.get(), DustComposition.of(TrimMaterials.COPPER));
+		TrimsGaloreComponents.DUST.set(extra, DustComposition.of(TrimMaterials.COPPER));
 		player.setItemInHand(InteractionHand.OFF_HAND, extra);
 		JournalData full = data;
 		run(helper, "saveHeld full", () -> helper.assertTrue(Journal.saveHeld(player) == Journal.Result.FULL, "not refused"));
@@ -250,11 +275,11 @@ public class PayloadFuzzGameTests {
 			helper.assertTrue(Journal.data(player).entries().size() == before.entries().size() && Journal.data(player).designs().equals(before.designs()),
 				"odd name changed more than a name");
 		}
-		codecCases(helper, RenameJournalEntryPayload.STREAM_CODEC, "RenameJournalEntry");
-		garbage(helper, DeleteJournalEntryPayload.STREAM_CODEC, "DeleteJournalEntry codec", 40);
-		rejects(helper, DeleteJournalEntryPayload.STREAM_CODEC, "DeleteJournalEntry truncated varint", b -> b.writeByte(0x80));
-		rejects(helper, DeleteJournalEntryPayload.STREAM_CODEC, "DeleteJournalEntry overlong varint", b -> b.writeBytes(new byte[] {-1, -1, -1, -1, -1, -1, 1}));
-		rejects(helper, DeleteJournalEntryPayload.STREAM_CODEC, "DeleteJournalEntry empty", b -> { });
+		codecCases(helper, RenameJournalEntryPayload.TYPE, "RenameJournalEntry");
+		garbage(helper, DeleteJournalEntryPayload.TYPE, "DeleteJournalEntry codec", 40);
+		rejects(helper, DeleteJournalEntryPayload.TYPE, "DeleteJournalEntry truncated varint", b -> b.writeByte(0x80));
+		rejects(helper, DeleteJournalEntryPayload.TYPE, "DeleteJournalEntry overlong varint", b -> b.writeBytes(new byte[] {-1, -1, -1, -1, -1, -1, 1}));
+		rejects(helper, DeleteJournalEntryPayload.TYPE, "DeleteJournalEntry empty", b -> { });
 		done(helper, "RenameJournalEntry + DeleteJournalEntry");
 	}
 
@@ -279,22 +304,107 @@ public class PayloadFuzzGameTests {
 				&& stored.codePoints().noneMatch(Character::isISOControl), "stored design name not clean: " + stored);
 			helper.assertTrue(Journal.data(player).entries().equals(before.entries()), "odd name changed the dusts");
 		}
-		codecCases(helper, RenameJournalDesignPayload.STREAM_CODEC, "RenameJournalDesign");
-		garbage(helper, DeleteJournalDesignPayload.STREAM_CODEC, "DeleteJournalDesign codec", 40);
-		rejects(helper, DeleteJournalDesignPayload.STREAM_CODEC, "DeleteJournalDesign empty", b -> { });
+		codecCases(helper, RenameJournalDesignPayload.TYPE, "RenameJournalDesign");
+		garbage(helper, DeleteJournalDesignPayload.TYPE, "DeleteJournalDesign codec", 40);
+		rejects(helper, DeleteJournalDesignPayload.TYPE, "DeleteJournalDesign empty", b -> { });
 		done(helper, "RenameJournalDesign + DeleteJournalDesign");
 	}
 
-	/** The (int index, String name) codecs: oversized and malformed names and truncated buffers. */
-	private <T> void codecCases(GameTestHelper helper, StreamCodec<RegistryFriendlyByteBuf, T> codec, String what) {
-		rejects(helper, codec, what + " name 65 chars", b -> { varInt(b, 0); ByteBufCodecs.STRING_UTF8.encode(b, "x".repeat(65)); });
-		rejects(helper, codec, what + " name 100000 chars", b -> { varInt(b, 0); rawString(b, "x".repeat(100_000)); });
-		rejects(helper, codec, what + " declared length 2^30", b -> { varInt(b, 0); varInt(b, 1 << 30); b.writeBytes(new byte[8]); });
-		rejects(helper, codec, what + " negative length", b -> { varInt(b, 0); varInt(b, -5); });
-		rejects(helper, codec, what + " length past the buffer", b -> { varInt(b, 0); varInt(b, 40); b.writeBytes(new byte[3]); });
-		rejects(helper, codec, what + " no name", b -> varInt(b, 3));
-		rejects(helper, codec, what + " empty", b -> { });
-		garbage(helper, codec, what + " codec", 60);
+	/** The (int index, String name) readers: oversized and malformed names and truncated buffers. */
+	private void codecCases(GameTestHelper helper, Payload.Type<?> type, String what) {
+		rejects(helper, type, what + " name 65 chars", b -> { b.writeVarInt(0); b.writeUtf("x".repeat(65)); });
+		rejects(helper, type, what + " name 100000 chars", b -> { b.writeVarInt(0); rawString(b, "x".repeat(100_000)); });
+		rejects(helper, type, what + " declared length 2^30", b -> { b.writeVarInt(0); b.writeVarInt(1 << 30); b.writeBytes(new byte[8]); });
+		rejects(helper, type, what + " negative length", b -> { b.writeVarInt(0); b.writeVarInt(-5); });
+		rejects(helper, type, what + " length past the buffer", b -> { b.writeVarInt(0); b.writeVarInt(40); b.writeBytes(new byte[3]); });
+		rejects(helper, type, what + " no name", b -> b.writeVarInt(3));
+		rejects(helper, type, what + " empty", b -> { });
+		garbage(helper, type, what + " codec", 60);
+	}
+
+	// ---- journal paste: a whole entry as NBT ----
+
+	private static CompoundTag entryTag() {
+		return (CompoundTag) JournalEntry.CODEC.encodeStart(NbtOps.INSTANCE, new JournalEntry("A",
+			new PaletteSource.Blend(DustComposition.of(TrimMaterials.GOLD)), Optional.empty(), false, List.of(), Optional.empty()))
+			.getOrThrow(false, e -> {
+			});
+	}
+
+	private static ListTag mix(int materials) {
+		ListTag list = new ListTag();
+		for (int i = 0; i < materials; i++) {
+			CompoundTag entry = new CompoundTag();
+			entry.putString("material", "minecraft:m" + i);
+			entry.putInt("weight", 1);
+			list.add(entry);
+		}
+		return list;
+	}
+
+	private void rejectsEntry(GameTestHelper helper, String what, Consumer<CompoundTag> spoil) {
+		CompoundTag entry = entryTag();
+		spoil.accept(entry);
+		rejects(helper, SaveSharedDustPayload.TYPE, "journal_paste " + what, b -> wrapped(b, entry));
+	}
+
+	@SharedTest
+	public void journalPasteCodecRejectsHostileEntries(GameTestHelper helper) {
+		cases = 0;
+		FriendlyByteBuf good = buf();
+		wrapped(good, entryTag());
+		helper.assertTrue(SaveSharedDustPayload.TYPE.read().apply(good).entry().name().equals("A"), "setup: the good entry does not read");
+		rejects(helper, SaveSharedDustPayload.TYPE, "empty", b -> { });
+		rejects(helper, SaveSharedDustPayload.TYPE, "no tag", b -> b.writeByte(0));
+		rejects(helper, SaveSharedDustPayload.TYPE, "no v", b -> b.writeNbt(new CompoundTag()));
+		rejects(helper, SaveSharedDustPayload.TYPE, "v is a number", b -> wrapped(b, net.minecraft.nbt.IntTag.valueOf(3)));
+		rejectsEntry(helper, "33 char name", e -> e.putString("name", "x".repeat(33)));
+		rejectsEntry(helper, "control characters", e -> e.putString("name", "a\u0000b"));
+		rejectsEntry(helper, "no palette", e -> e.remove("palette"));
+		rejectsEntry(helper, "a palette reference", e -> e.putString("palette", "minecraft:trim/gold"));
+		rejectsEntry(helper, "0 materials", e -> e.getCompound("palette").put("composition", mix(0)));
+		rejectsEntry(helper, "17 materials", e -> e.getCompound("palette").put("composition", mix(DustComposition.MAX_MATERIALS + 1)));
+		rejectsEntry(helper, "9 parts", e -> {
+			ListTag parts = new ListTag();
+			for (int i = 0; i <= JournalEntry.MAX_PARTS; i++) {
+				parts.add(net.minecraft.nbt.StringTag.valueOf("minecraft:p" + i));
+			}
+			e.put("parts", parts);
+		});
+		rejectsEntry(helper, "65 params", e -> {
+			CompoundTag params = new CompoundTag();
+			for (int i = 0; i <= 64; i++) {
+				params.putDouble("p" + i, 1);
+			}
+			e.put("params", params);
+		});
+		// NBT that declares far more than it holds, and nesting past the reader's depth: refused before any allocation.
+		rejects(helper, SaveSharedDustPayload.TYPE, "list of 2^30", b -> {
+			b.writeBytes(new byte[] {Tag.TAG_COMPOUND, 0, 0, Tag.TAG_LIST, 0, 1, 'v', Tag.TAG_COMPOUND});
+			b.writeInt(1 << 30);
+		});
+		rejects(helper, SaveSharedDustPayload.TYPE, "byte array of 2^30", b -> {
+			b.writeBytes(new byte[] {Tag.TAG_COMPOUND, 0, 0, Tag.TAG_BYTE_ARRAY, 0, 1, 'v'});
+			b.writeInt(1 << 30);
+		});
+		rejects(helper, SaveSharedDustPayload.TYPE, "100000 nested compounds", b -> {
+			b.writeBytes(new byte[] {Tag.TAG_COMPOUND, 0, 0});
+			for (int i = 0; i < 100_000; i++) {
+				b.writeBytes(new byte[] {Tag.TAG_COMPOUND, 0, 1, 'v'});
+			}
+		});
+		cases++;
+		helper.assertTrue(DustComposition.create(many()).result().isEmpty(), "create took 17 materials");
+		garbage(helper, SaveSharedDustPayload.TYPE, "journal_paste codec", 100);
+		done(helper, "SaveSharedDust (codec) + dust mix");
+	}
+
+	private static Map<ResourceKey<TrimMaterial>, Integer> many() {
+		Map<ResourceKey<TrimMaterial>, Integer> many = new java.util.HashMap<>();
+		for (int i = 0; i <= DustComposition.MAX_MATERIALS; i++) {
+			many.put(ResourceKey.create(Registries.TRIM_MATERIAL, new ResourceLocation("m" + i)), 1);
+		}
+		return many;
 	}
 
 	// ---- station: WriteDesign ----
@@ -320,9 +430,14 @@ public class PayloadFuzzGameTests {
 		return java.util.Arrays.copyOf(out, length);
 	}
 
-	private static void writePayload(RegistryFriendlyByteBuf b, String name, byte[] compressed) {
-		ByteBufCodecs.optional(ByteBufCodecs.STRING_UTF8).encode(b, Optional.ofNullable(name));
-		ByteBufCodecs.BYTE_ARRAY.encode(b, compressed);
+	/** WriteDesign as its codec frames it: an optional name and the base64 of the compressed cells. */
+	private static void writePayload(FriendlyByteBuf b, String name, byte[] compressed) {
+		CompoundTag design = new CompoundTag();
+		if (name != null) {
+			design.putString("name", name);
+		}
+		design.putString("cells", Base64.getEncoder().encodeToString(compressed));
+		wrapped(b, design);
 	}
 
 	@SharedTest
@@ -344,7 +459,7 @@ public class PayloadFuzzGameTests {
 		ServerPlayer cleaner = Knows.player(helper);
 		TrimmingStationMenu cleanMenu = station(helper, cleaner, new ItemStack(TrimsGaloreItems.BLANK_TRIM_TEMPLATE.get(), 2));
 		run(helper, "write junk name", () -> DesignWriter.handle(cleaner, new TrimDesign(Optional.of("\u00a74A\u0000\nB"), good.layer1(), Cells.empty()), 100));
-		TrimDesign stored = cleanMenu.getOutput().get(TrimsGaloreComponents.DESIGN.get());
+		TrimDesign stored = TrimsGaloreComponents.DESIGN.get(cleanMenu.getOutput());
 		helper.assertTrue(stored != null && stored.name().orElse("").equals("4AB"), "stored name (section sign dropped, the 4 stays): " + (stored == null ? null : stored.name()));
 
 		// No station menu open (the player's own menu, a closed station, a wrong menu type).
@@ -388,23 +503,27 @@ public class PayloadFuzzGameTests {
 	@SharedTest
 	public void writeDesignCodecRejectsOversizedAndBombedBuffers(GameTestHelper helper) {
 		cases = 0;
-		StreamCodec<RegistryFriendlyByteBuf, WriteDesignPayload> codec = WriteDesignPayload.STREAM_CODEC;
+		Payload.Type<WriteDesignPayload> codec = WriteDesignPayload.TYPE;
 		byte[] valid = design().compress();
+		FriendlyByteBuf good = buf();
+		writePayload(good, "Fuzz", valid);
+		helper.assertTrue(codec.read().apply(good).design().name().equals(Optional.of("Fuzz")), "setup: the good design does not read");
 		rejects(helper, codec, "4097-byte payload", b -> writePayload(b, null, new byte[TrimDesign.MAX_COMPRESSED_BYTES + 1]));
-		rejects(helper, codec, "1 MiB payload", b -> writePayload(b, null, new byte[1 << 20]));
-		rejects(helper, codec, "declared length 2^30", b -> { b.writeBoolean(false); varInt(b, 1 << 30); b.writeBytes(new byte[16]); });
-		rejects(helper, codec, "declared length -1", b -> { b.writeBoolean(false); varInt(b, -1); });
+		rejects(helper, codec, "48 KiB payload", b -> writePayload(b, null, new byte[48_000])); // near NBT's string limit
+		rejects(helper, codec, "not base64", b -> { CompoundTag t = new CompoundTag(); t.putString("cells", "!!!"); wrapped(b, t); });
+		rejects(helper, codec, "no cells", b -> wrapped(b, new CompoundTag()));
 		rejects(helper, codec, "name 33 chars", b -> writePayload(b, "x".repeat(33), valid));
-		rejects(helper, codec, "name 100000 chars", b -> { b.writeBoolean(true); rawString(b, "x".repeat(100_000)); ByteBufCodecs.BYTE_ARRAY.encode(b, valid); });
+		rejects(helper, codec, "name 60000 chars", b -> writePayload(b, "x".repeat(60_000), valid));
 		rejects(helper, codec, "empty buffer", b -> { });
-		rejects(helper, codec, "name flag only", b -> b.writeBoolean(false));
+		rejects(helper, codec, "no tag", b -> b.writeByte(0));
+		rejects(helper, codec, "truncated tag", b -> b.writeByte(Tag.TAG_COMPOUND));
 		// Decompression bombs: small compressed, huge inflated (never inflated past the design's raw size).
 		byte[] bomb = deflate(new byte[3_000_000]);
 		helper.assertTrue(bomb.length <= TrimDesign.MAX_COMPRESSED_BYTES, "setup: bomb is " + bomb.length + " bytes, over the wire cap");
 		rejects(helper, codec, "3 MB zero bomb", b -> writePayload(b, null, bomb));
 		byte[] bigger = deflate(new byte[40_000_000]);
 		rejects(helper, codec, "40 MB zero bomb (" + bigger.length + " bytes)", b -> writePayload(b, null, bigger));
-		helper.assertTrue(TrimDesign.fromCompressed(Optional.empty(), bomb).isError(), "fromCompressed took the bomb");
+		helper.assertTrue(TrimDesign.fromCompressed(Optional.empty(), bomb).result().isEmpty(), "fromCompressed took the bomb");
 		// Truncated, garbled and padded streams.
 		rejects(helper, codec, "truncated deflate", b -> writePayload(b, null, java.util.Arrays.copyOf(valid, valid.length / 2)));
 		rejects(helper, codec, "one byte", b -> writePayload(b, null, new byte[] {0x78}));
@@ -441,7 +560,7 @@ public class PayloadFuzzGameTests {
 
 	private static ItemStack aDust() {
 		ItemStack dust = new ItemStack(TrimsGaloreItems.TRIMMING_DUST.get(), 3);
-		dust.set(TrimsGaloreComponents.DUST.get(), DustComposition.of(TrimMaterials.GOLD));
+		TrimsGaloreComponents.DUST.set(dust, DustComposition.of(TrimMaterials.GOLD));
 		return dust;
 	}
 
@@ -544,56 +663,151 @@ public class PayloadFuzzGameTests {
 		List<ItemStack> noneBefore = items(none);
 		run(helper, "layout with no menu", () -> DustTuner.handleLayout(none, 1, List.of(Items.DIAMOND)));
 		sameItems(helper, noneBefore, none, "layout with no menu");
-		StreamCodec<RegistryFriendlyByteBuf, TunerPayloads.Layout> codec = TunerPayloads.Layout.STREAM_CODEC;
-		rejects(helper, codec, "Layout list 10000", b -> { varInt(b, 1); varInt(b, 10_000); b.writeBytes(new byte[64]); });
-		rejects(helper, codec, "Layout list 2^30", b -> { varInt(b, 1); varInt(b, 1 << 30); });
-		rejects(helper, codec, "Layout list -1", b -> { varInt(b, 1); varInt(b, -1); });
-		rejects(helper, codec, "Layout unknown item id", b -> { varInt(b, 1); varInt(b, 1); varInt(b, 1_000_000); });
-		rejects(helper, codec, "Layout negative item id", b -> { varInt(b, 1); varInt(b, 1); varInt(b, -3); });
+		Payload.Type<TunerPayloads.Layout> codec = TunerPayloads.Layout.TYPE;
+		rejects(helper, codec, "Layout list 10000", b -> { b.writeVarInt(1); b.writeVarInt(10_000); b.writeBytes(new byte[64]); });
+		rejects(helper, codec, "Layout list 2^30", b -> { b.writeVarInt(1); b.writeVarInt(1 << 30); });
+		rejects(helper, codec, "Layout list -1", b -> { b.writeVarInt(1); b.writeVarInt(-1); });
+		rejects(helper, codec, "Layout unknown item id", b -> { b.writeVarInt(1); b.writeVarInt(1); b.writeVarInt(1_000_000); });
+		rejects(helper, codec, "Layout negative item id", b -> { b.writeVarInt(1); b.writeVarInt(1); b.writeVarInt(-3); });
 		rejects(helper, codec, "Layout empty", b -> { });
 		garbage(helper, codec, "Layout codec", 80);
 		done(helper, "TunerPayloads.Layout");
 	}
 
+	private static void shades(FriendlyByteBuf b) {
+		b.writeVarInt(1);
+		b.writeVarInt(8);
+		for (int i = 0; i < 8; i++) {
+			b.writeInt(0xFF000000);
+		}
+	}
+
 	@SharedTest
 	public void tunerCraftAndModifyCodecsRejectOversizedAndGarbageBuffers(GameTestHelper helper) {
 		cases = 0;
-		for (var codec : List.<StreamCodec<RegistryFriendlyByteBuf, ?>>of(TunerPayloads.Craft.STREAM_CODEC, TunerPayloads.Modify.STREAM_CODEC)) {
-			String what = codec == TunerPayloads.Craft.STREAM_CODEC ? "Craft" : "Modify";
-			rejects(helper, codec, what + " 9 shades", b -> { varInt(b, 1); varInt(b, 9); for (int i = 0; i < 9; i++) { b.writeInt(0xFF000000); } });
-			rejects(helper, codec, what + " shades 2^30", b -> { varInt(b, 1); varInt(b, 1 << 30); });
-			rejects(helper, codec, what + " shades -1", b -> { varInt(b, 1); varInt(b, -1); });
-			rejects(helper, codec, what + " truncated shades", b -> { varInt(b, 1); varInt(b, 8); b.writeInt(0xFF000000); });
+		for (Payload.Type<?> codec : List.of(TunerPayloads.Craft.TYPE, TunerPayloads.Modify.TYPE)) {
+			String what = codec == TunerPayloads.Craft.TYPE ? "Craft" : "Modify";
+			rejects(helper, codec, what + " 9 shades", b -> { b.writeVarInt(1); b.writeVarInt(9); for (int i = 0; i < 9; i++) { b.writeInt(0xFF000000); } });
+			rejects(helper, codec, what + " shades 2^30", b -> { b.writeVarInt(1); b.writeVarInt(1 << 30); });
+			rejects(helper, codec, what + " shades -1", b -> { b.writeVarInt(1); b.writeVarInt(-1); });
+			rejects(helper, codec, what + " truncated shades", b -> { b.writeVarInt(1); b.writeVarInt(8); b.writeInt(0xFF000000); });
 			rejects(helper, codec, what + " empty", b -> { });
-			rejects(helper, codec, what + " id only", b -> varInt(b, 1));
+			rejects(helper, codec, what + " id only", b -> b.writeVarInt(1));
 			garbage(helper, codec, what + " codec", 100);
 		}
-		// Valid shades but a bad settings tail (an unknown style, a too-long params list).
-		rejects(helper, TunerPayloads.Craft.STREAM_CODEC, "Craft unknown style", b -> {
-			varInt(b, 1); varInt(b, 8); for (int i = 0; i < 8; i++) { b.writeInt(0xFF000000); }
-			b.writeBoolean(true); varInt(b, 1_000_000); });
-		rejects(helper, TunerPayloads.Modify.STREAM_CODEC, "Modify no count/tail", b -> {
-			varInt(b, 1); varInt(b, 8); for (int i = 0; i < 8; i++) { b.writeInt(0xFF000000); } });
-		// Dust mixes over MAX_MATERIALS (the composition a dust or journal entry syncs).
-		rejects(helper, wrap(DustComposition.STREAM_CODEC), "mix of 17 materials", b -> {
-			varInt(b, DustComposition.MAX_MATERIALS + 1);
-			for (int i = 0; i < DustComposition.MAX_MATERIALS + 1; i++) { net.minecraft.resources.ResourceLocation.STREAM_CODEC.encode(b, net.minecraft.resources.ResourceLocation.withDefaultNamespace("m" + i)); varInt(b, 1); } });
-		rejects(helper, wrap(DustComposition.STREAM_CODEC), "mix of 2^30 materials", b -> varInt(b, 1 << 30));
-		rejects(helper, wrap(DustComposition.STREAM_CODEC), "mix of 0 materials", b -> varInt(b, 0));
-		rejects(helper, wrap(DustComposition.STREAM_CODEC), "mix of -1 materials", b -> varInt(b, -1));
-		Map<net.minecraft.resources.ResourceKey<net.minecraft.world.item.armortrim.TrimMaterial>, Integer> many = new java.util.HashMap<>();
-		for (int i = 0; i <= DustComposition.MAX_MATERIALS; i++) {
-			many.put(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.TRIM_MATERIAL,
-				net.minecraft.resources.ResourceLocation.withDefaultNamespace("m" + i)), 1);
-		}
-		cases++;
-		helper.assertTrue(DustComposition.create(many).isError(), "create took 17 materials");
-		garbage(helper, wrap(DustComposition.STREAM_CODEC), "DustComposition codec", 100);
-		done(helper, "TunerPayloads.Craft + Modify (codec) + dust mix");
+		// Valid shades but a bad settings tail (an unknown style, a params list that is not one).
+		rejects(helper, TunerPayloads.Craft.TYPE, "Craft unknown style", b -> {
+			shades(b); b.writeBoolean(true); b.writeResourceLocation(new ResourceLocation("nope", "gone")); b.writeBoolean(false); b.writeBoolean(false); b.writeVarInt(1); });
+		rejects(helper, TunerPayloads.Craft.TYPE, "Craft params that are no tag", b -> {
+			shades(b); b.writeBoolean(false); b.writeBoolean(false); b.writeBoolean(true); b.writeByte(0); b.writeVarInt(1); });
+		rejects(helper, TunerPayloads.Modify.TYPE, "Modify no tail", PayloadFuzzGameTests::shades);
+		done(helper, "TunerPayloads.Craft + Modify (codec)");
 	}
 
-	/** A ByteBuf codec as a registry-buf codec, for the shared helpers. */
-	private static <T> StreamCodec<RegistryFriendlyByteBuf, T> wrap(StreamCodec<ByteBuf, T> codec) {
-		return StreamCodec.of((b, v) -> codec.encode(b, v), codec::decode);
+	// ---- every type: framing and size ----
+
+	/** Every client-to-server payload, one small valid value each, in registration order. */
+	static List<Payload> everyServerbound() {
+		return List.of(new SaveHeldDustPayload(), new SaveSharedDustPayload(JournalEntry.CODEC.parse(NbtOps.INSTANCE, entryTag()).result().orElseThrow()),
+			new RenameJournalEntryPayload(0, "A"), new DeleteJournalEntryPayload(0), new RenameJournalDesignPayload(0, "A"),
+			new DeleteJournalDesignPayload(0), new WriteDesignPayload(design()), new TunerPayloads.Craft(1, SHADES, TunerSettings.NONE, 1),
+			new TunerPayloads.Modify(1, SHADES, TunerSettings.NONE), new TunerPayloads.Layout(1, List.of(Items.DIAMOND)));
+	}
+
+	@SuppressWarnings("unchecked")
+	static FriendlyByteBuf encoded(Payload payload) {
+		FriendlyByteBuf out = buf();
+		((Payload.Type<Payload>) payload.type()).write().accept(out, payload);
+		return out;
+	}
+
+	/** A byte too many: nothing applied, and the sender is disconnected, as a malformed payload does on 26.3. */
+	@SharedTest
+	public void trailingBytesApplyNothingAndDisconnect(GameTestHelper helper) {
+		cases = 0;
+		for (Payload payload : everyServerbound()) {
+			String what = payload.type().id().getPath();
+			ServerPlayer player = Knows.player(helper);
+			JournalData before = journalPlayer(helper, player);
+			boolean[] handled = {false};
+			receive(payload.type(), encoded(payload), player, handled);
+			helper.assertTrue(handled[0], what + ": the exact bytes were not handled");
+			handled[0] = false;
+			FriendlyByteBuf padded = encoded(payload);
+			padded.writeByte(0);
+			receive(payload.type(), padded, player, handled);
+			cases++;
+			helper.assertTrue(!handled[0], what + ": handled with a byte over");
+			helper.assertTrue(!player.connection.isAcceptingMessages(), what + ": not disconnected");
+			helper.assertTrue(padded.refCnt() == 0, what + ": the copy was not released");
+			helper.assertTrue(Journal.data(player).equals(before), what + ": journal changed");
+		}
+		done(helper, "framing");
+	}
+
+	private static <T extends Payload> void receive(Payload.Type<T> type, FriendlyByteBuf data, ServerPlayer player, boolean[] handled) {
+		Payload.receive(type, data, player, (payload, sender) -> handled[0] = true);
+	}
+
+	/** The largest the client can make of each fits vanilla's serverbound limit (Forge adds one id byte). */
+	@SharedTest
+	public void everyServerboundPayloadFitsItsPacket(GameTestHelper helper) {
+		cases = 0;
+		String longName = "\u4e00".repeat(TrimDesign.MAX_NAME_LENGTH);
+		ResourceLocation longId = new ResourceLocation("a".repeat(32), "b".repeat(64));
+		Map<ResourceKey<TrimMaterial>, Integer> weights = new java.util.HashMap<>();
+		for (int i = 0; i < DustComposition.MAX_MATERIALS; i++) {
+			weights.put(ResourceKey.create(Registries.TRIM_MATERIAL, new ResourceLocation(longId + "_" + i)),
+				i == 0 ? DustComposition.TOTAL - 52 * (DustComposition.MAX_MATERIALS - 1) : 52);
+		}
+		PaletteSource blend = new PaletteSource.Blend(DustComposition.create(weights).getOrThrow(false, e -> {
+		}));
+		Random random = new Random(1);
+		Cells l1 = Cells.empty();
+		Cells l2 = Cells.empty();
+		for (int x = 0; x < Cells.WIDTH; x++) {
+			for (int y = 0; y < Cells.HEIGHT; y++) {
+				l1 = l1.with(x, y, random.nextInt(Cells.MAX_VALUE + 1));
+				l2 = l2.with(x, y, random.nextInt(Cells.MAX_VALUE + 1));
+			}
+		}
+		List<Item> items = java.util.Collections.nCopies(io.github.mackle449.trimsgalore.tuner.TunerBill.MAX_ROWS,
+			BuiltInRegistries.ITEM.byId(BuiltInRegistries.ITEM.size() - 1));
+		List<Payload> worst = new ArrayList<>(List.of(new SaveHeldDustPayload(), new RenameJournalEntryPayload(Integer.MAX_VALUE, longName),
+			new DeleteJournalEntryPayload(Integer.MAX_VALUE), new RenameJournalDesignPayload(Integer.MAX_VALUE, longName),
+			new DeleteJournalDesignPayload(Integer.MAX_VALUE), new WriteDesignPayload(new TrimDesign(Optional.of(longName), l1, l2)),
+			new TunerPayloads.Layout(Integer.MAX_VALUE, items)));
+		var styles = helper.getLevel().registryAccess().registryOrThrow(TrimStyle.KEY);
+		styles.holders().forEach(style -> {
+			Map<String, StyleParams.Value> values = new java.util.TreeMap<>();
+			style.value().params().forEach((name, spec) -> values.put(name, largest(spec)));
+			Optional<StyleParams> params = values.isEmpty() ? Optional.empty() : Optional.of(new StyleParams(values));
+			TunerSettings settings = new TunerSettings(Optional.of(style), true, params);
+			worst.add(new TunerPayloads.Craft(Integer.MAX_VALUE, SHADES, settings, Integer.MAX_VALUE));
+			worst.add(new TunerPayloads.Modify(Integer.MAX_VALUE, SHADES, settings));
+			worst.add(new SaveSharedDustPayload(new JournalEntry(longName, blend, Optional.of(style.key().location()), true,
+				java.util.Collections.nCopies(JournalEntry.MAX_PARTS, longId), Optional.of(longId), params)));
+		});
+		java.util.Set<Object> types = new java.util.HashSet<>();
+		int largest = 0;
+		for (Payload payload : worst) {
+			int bytes = encoded(payload).readableBytes();
+			types.add(payload.type());
+			largest = Math.max(largest, bytes);
+			cases++;
+			helper.assertTrue(bytes + 1 <= 32767, payload.type().id() + " can take " + bytes + " bytes");
+		}
+		helper.assertTrue(types.size() == everyServerbound().size(), "types measured: " + types.size());
+		io.github.mackle449.trimsgalore.TrimsGalore.LOGGER.info("payload-fuzz: largest serverbound payload is {} bytes", largest);
+		done(helper, "sizes");
+	}
+
+	private static StyleParams.Value largest(StyleParamSpec spec) {
+		if (spec.type().pairs()) {
+			return spec.clampPairs(new StyleParams.Value.Pairs(java.util.Collections.nCopies((int) spec.max(), new StyleParams.Value.Pair(1.5, 1, 1.0, 1.0))));
+		}
+		return spec.type() == StyleParamSpec.Type.ENUM
+			? new StyleParams.Value.Text(spec.values().stream().max(java.util.Comparator.comparingInt(String::length)).orElseThrow())
+			: new StyleParams.Value.Num(spec.max());
 	}
 }

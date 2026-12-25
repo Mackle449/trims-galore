@@ -17,7 +17,7 @@ public final class GametestItems {
 	public static void register(BiConsumer<ResourceLocation, Item> registry) {
 		TEMPLATE = new Item(new Item.Properties());
 		TEMPLATE_EXPLICIT = new Item(new Item.Properties());
-		registry.accept(ResourceLocation.fromNamespaceAndPath(TestGems.NS, "test_template"), TEMPLATE);
-		registry.accept(ResourceLocation.fromNamespaceAndPath(TestGems.NS, "test_template_explicit"), TEMPLATE_EXPLICIT);
+		registry.accept(new ResourceLocation(TestGems.NS, "test_template"), TEMPLATE);
+		registry.accept(new ResourceLocation(TestGems.NS, "test_template_explicit"), TEMPLATE_EXPLICIT);
 	}
 }

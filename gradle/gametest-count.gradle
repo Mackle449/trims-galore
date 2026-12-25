@@ -1,7 +1,7 @@
 // A GameTest run fails unless it ran every @SharedTest in the given source folders: NeoForge reports success with zero
 // tests found, and a class missing from the suite's list would otherwise just not run.
 ext.expectGameTests = { String runTask, File runDir, List<File> sources ->
-	def files = sources.collect { fileTree(it) { include '**/*.java' } }
+	def files = sources.collect { fileTree(it) { include '**/*.java'; exclude notPorted } } // unported files are not compiled
 	def log = new File(runDir, 'logs/latest.log')
 	tasks.matching { it.name == runTask }.configureEach {
 		timeout = java.time.Duration.ofMinutes(10)

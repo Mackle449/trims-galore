@@ -7,7 +7,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.crafting.CraftingInput;
+import net.minecraft.world.inventory.CraftingContainer;
 import net.minecraft.world.item.crafting.RecipeType;
 
 /** Shaped template copy: template over its vanilla copy block, a trim shard in each bottom corner -> 2 templates. */
@@ -16,9 +16,9 @@ public class ShardTemplateCopyGameTests {
 	private static Optional<ItemStack> craft(GameTestHelper helper, Item... slots) {
 		ItemStack[] grid = new ItemStack[9];
 		Arrays.setAll(grid, i -> i < slots.length && slots[i] != null ? new ItemStack(slots[i]) : ItemStack.EMPTY);
-		CraftingInput input = CraftingInput.of(3, 3, Arrays.asList(grid));
+		CraftingContainer input = Stacks.grid(3, 3, Arrays.asList(grid));
 		return helper.getLevel().getRecipeManager().getRecipeFor(RecipeType.CRAFTING, input, helper.getLevel())
-			.map(h -> h.value().assemble(input, helper.getLevel().registryAccess()));
+			.map(h -> h.assemble(input, helper.getLevel().registryAccess()));
 	}
 
 	/** The recipe's layout, which fills the whole grid: " T " / " B " / "S S". */

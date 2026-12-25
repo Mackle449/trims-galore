@@ -30,8 +30,8 @@ import net.minecraft.world.level.storage.LevelResource;
  * saved and rename its attachments to the other loader's key, so each loader's run proves one direction.
  */
 public class SaveCarryOverGameTests {
-	private static final KnowledgeData KNOWLEDGE = new KnowledgeData(Set.of(ResourceLocation.parse("minecraft:coast"),
-		ResourceLocation.parse("minecraft:dune"), ResourceLocation.parse("minecraft:bolt")));
+	private static final KnowledgeData KNOWLEDGE = new KnowledgeData(Set.of(new ResourceLocation("minecraft:coast"),
+		new ResourceLocation("minecraft:dune"), new ResourceLocation("minecraft:wild")));
 	private static final JournalData JOURNAL = new JournalData(List.of(new JournalEntry("A",
 		new PaletteSource.Blend(DustComposition.of(TrimMaterials.GOLD)), Optional.empty(), false, List.of(), Optional.empty())), List.of());
 
@@ -52,9 +52,9 @@ public class SaveCarryOverGameTests {
 		CompoundTag saved = otherLoadersSave(helper);
 		Path file = helper.getLevel().getServer().getWorldPath(LevelResource.PLAYER_DATA_DIR).resolve(player.getStringUUID() + ".dat");
 		Files.createDirectories(file.getParent());
-		NbtIo.writeCompressed(saved, file);
+		NbtIo.writeCompressed(saved, file.toFile());
 		try {
-			CompoundTag loaded = helper.getLevel().getServer().getPlayerList().load(player).orElseThrow();
+			CompoundTag loaded = helper.getLevel().getServer().getPlayerList().load(player);
 			check(helper, player, loaded);
 		} finally {
 			Files.deleteIfExists(file);
@@ -69,21 +69,51 @@ public class SaveCarryOverGameTests {
 		Knowledge.DATA.set(source, KNOWLEDGE);
 		Journal.DATA.set(source, JOURNAL);
 		CompoundTag saved = source.saveWithoutId(new CompoundTag());
-		CompoundTag attachments = saved.getCompound(own.key());
+		CompoundTag attachments = compound(saved, own);
 		// The layout itself: the bare encoded value under each id, on both loaders.
-		helper.assertTrue(JournalData.CODEC.encodeStart(NbtOps.INSTANCE, JOURNAL).getOrThrow().equals(attachments.get(SaveCarryOver.IDS.get(0))),
+		helper.assertTrue(JournalData.CODEC.encodeStart(NbtOps.INSTANCE, JOURNAL).getOrThrow(false, e -> {
+		}).equals(attachments.get(SaveCarryOver.IDS.get(0))),
 			"journal not saved bare: " + attachments);
-		helper.assertTrue(KnowledgeData.CODEC.encodeStart(NbtOps.INSTANCE, KNOWLEDGE).getOrThrow().equals(attachments.get(SaveCarryOver.IDS.get(1))),
+		helper.assertTrue(KnowledgeData.CODEC.encodeStart(NbtOps.INSTANCE, KNOWLEDGE).getOrThrow(false, e -> {
+		}).equals(attachments.get(SaveCarryOver.IDS.get(1))),
 			"knowledge not saved bare: " + attachments);
-		saved.remove(own.key());
-		saved.put(SaveCarryOver.other(own).key(), attachments);
+		// Move them by hand (not with the code under test): take them out of this loader's place, put them in the other's.
+		saved.remove(own.path().get(0));
+		CompoundTag at = saved;
+		for (String key : SaveCarryOver.other(own).path()) {
+			CompoundTag next = new CompoundTag();
+			at.put(key, next);
+			at = next;
+		}
+		for (String id : SaveCarryOver.IDS) {
+			at.put(id, attachments.get(id).copy());
+		}
 		return saved;
 	}
 
+	/** The compound at the end of the layout's path; empty if it is not there. */
+	private static CompoundTag compound(CompoundTag player, SaveCarryOver.SaveLayout layout) {
+		CompoundTag at = player;
+		for (String key : layout.path()) {
+			at = at.getCompound(key);
+		}
+		return at;
+	}
+
 	private static void check(GameTestHelper helper, ServerPlayer player, CompoundTag loaded) {
-		helper.assertTrue(loaded.contains(Services.PLAYER_DATA.saveLayout().key()), "own layout missing: " + loaded);
-		helper.assertTrue(!loaded.contains(SaveCarryOver.other(Services.PLAYER_DATA.saveLayout()).key()), "other layout still present: " + loaded);
+		SaveCarryOver.SaveLayout own = Services.PLAYER_DATA.saveLayout();
+		SaveCarryOver.SaveLayout other = SaveCarryOver.other(own);
+		for (String id : SaveCarryOver.IDS) {
+			helper.assertTrue(compound(loaded, own).contains(id), id + " not in this loader's place: " + loaded);
+			helper.assertTrue(!compound(loaded, other).contains(id), id + " still in the other's place: " + loaded);
+		}
 		helper.assertTrue(Knowledge.DATA.get(player).equals(KNOWLEDGE), "knowledge " + Knowledge.DATA.get(player));
 		helper.assertTrue(Journal.DATA.get(player).equals(JOURNAL), "journal " + Journal.DATA.get(player));
+		// And back: what this loader saves next is what the other one's code would move to its own place.
+		CompoundTag back = player.saveWithoutId(new CompoundTag());
+		SaveCarryOver.migrate(back, other);
+		for (String id : SaveCarryOver.IDS) {
+			helper.assertTrue(compound(back, other).get(id).equals(compound(loaded, own).get(id)), id + " did not move back: " + back);
+		}
 	}
 }

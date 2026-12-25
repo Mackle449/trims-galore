@@ -1,16 +1,20 @@
 package io.github.mackle449.trimsgalore.gametest;
 
+import io.github.mackle449.trimsgalore.platform.Payload;
+import io.github.mackle449.trimsgalore.platform.forge.ForgeNetworkHooks;
+import java.lang.reflect.Field;
 import net.minecraft.core.registries.Registries;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.fml.common.Mod;
-import net.neoforged.neoforge.event.RegisterGameTestsEvent;
-import net.neoforged.neoforge.network.registration.NetworkRegistry;
-import net.neoforged.neoforge.registries.RegisterEvent;
+import net.minecraft.network.protocol.game.ServerboundCustomPayloadPacket;
+import net.minecraftforge.event.RegisterGameTestsEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.network.NetworkDirection;
+import net.minecraftforge.network.simple.SimpleChannel;
+import net.minecraftforge.registries.RegisterEvent;
 
-/** Registers the shared suite, NeoForge's own tests and the test items. */
+/** Registers the shared suite, Forge's own tests and the test items. */
 @Mod(ForgeGameTestSetup.MOD_ID)
-@EventBusSubscriber(modid = ForgeGameTestSetup.MOD_ID, bus = EventBusSubscriber.Bus.MOD)
+@Mod.EventBusSubscriber(modid = ForgeGameTestSetup.MOD_ID, bus = Mod.EventBusSubscriber.Bus.MOD)
 public final class ForgeGameTestSetup {
 	static final String MOD_ID = "trimsgalore_gametest";
 
@@ -24,8 +28,19 @@ public final class ForgeGameTestSetup {
 
 	@SubscribeEvent
 	public static void registerTests(RegisterGameTestsEvent event) {
-		Knows.connectionSetup = NetworkRegistry::configureMockConnection;
+		LoaderGlueGameTests.serverbound = ForgeGameTestSetup::packet;
 		event.register(SharedGameTests.class);
 		event.register(ForgeGameTests.class);
+	}
+
+	/** What a client's channel would send: ours, asked for the packet (no client here to send it). */
+	private static ServerboundCustomPayloadPacket packet(Payload payload) {
+		try {
+			Field channel = ForgeNetworkHooks.class.getDeclaredField("CHANNEL");
+			channel.setAccessible(true);
+			return (ServerboundCustomPayloadPacket) ((SimpleChannel) channel.get(null)).toVanillaPacket(payload, NetworkDirection.PLAY_TO_SERVER);
+		} catch (ReflectiveOperationException e) {
+			throw new IllegalStateException(e);
+		}
 	}
 }

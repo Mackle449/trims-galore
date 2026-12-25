@@ -17,11 +17,9 @@ import io.github.mackle449.trimsgalore.trim.PaletteSource;
 import io.github.mackle449.trimsgalore.trim.TrimStyle;
 import io.github.mackle449.trimsgalore.trim.TrimsGaloreComponents;
 import io.github.mackle449.trimsgalore.trim.TrimsGaloreTrim;
-import java.io.IOException;
 import java.util.Optional;
-import net.minecraft.advancements.AdvancementHolder;
+import net.minecraft.advancements.Advancement;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
@@ -36,11 +34,11 @@ import net.minecraft.world.level.GameType;
 
 /** The Trims Galore advancement tab: custom triggers fire from the real code paths and grant the advancements. */
 public class AdvancementGameTests {
-	private static final BlockPos POS = new BlockPos(1, 2, 1);
-	private static final String[] STYLES = {"slime", "pulsing", "twinkling", "magmatic", "echoing", "gateway", "voided"};
+	static final BlockPos POS = new BlockPos(1, 2, 1);
+	static final String[] STYLES = {"slime", "pulsing", "twinkling", "magmatic", "echoing", "gateway", "voided"};
 
 	/** A knowledgeable survival player whose advancements are listening (a mock player is not in the player list). */
-	private static ServerPlayer player(GameTestHelper helper, int knowledge) {
+	static ServerPlayer player(GameTestHelper helper, int knowledge) {
 		ServerPlayer player = Knows.player(helper, knowledge);
 		player.setGameMode(GameType.SURVIVAL);
 		var server = helper.getLevel().getServer();
@@ -48,13 +46,13 @@ public class AdvancementGameTests {
 		return player;
 	}
 
-	private static boolean done(GameTestHelper helper, ServerPlayer player, String id) {
-		AdvancementHolder holder = helper.getLevel().getServer().getAdvancements().get(TrimsGalore.id(id));
+	static boolean done(GameTestHelper helper, ServerPlayer player, String id) {
+		Advancement holder = helper.getLevel().getServer().getAdvancements().getAdvancement(TrimsGalore.id(id));
 		helper.assertTrue(holder != null, "advancement " + id + " is not loaded");
 		return player.getAdvancements().getOrStartProgress(holder).isDone();
 	}
 
-	private static void grind(GameTestHelper helper, ServerPlayer player, ItemStack... items) {
+	static void grind(GameTestHelper helper, ServerPlayer player, ItemStack... items) {
 		io.github.mackle449.trimsgalore.mortar.MortarBlock.forget(player); // a previous grind's grace window must not turn inserts into grinds
 		helper.setBlock(POS, Mortars.BLOCK.get());
 		MortarBlockEntity mortar = (MortarBlockEntity) helper.getBlockEntity(POS);
@@ -70,7 +68,7 @@ public class AdvancementGameTests {
 
 	private static ItemStack colored() {
 		ItemStack dust = new ItemStack(TrimsGaloreItems.TRIMMING_DUST.get());
-		dust.set(TrimsGaloreComponents.DUST.get(), DustComposition.of(TrimMaterials.GOLD));
+		TrimsGaloreComponents.DUST.set(dust, DustComposition.of(TrimMaterials.GOLD));
 		return dust;
 	}
 
@@ -98,7 +96,7 @@ public class AdvancementGameTests {
 	public void journalSavesGrantTheirOwnAdvancementByKind(GameTestHelper helper) {
 		ServerPlayer player = player(helper, 100);
 		ItemStack template = new ItemStack(TrimsGaloreItems.WRITTEN_TRIM_TEMPLATE.get());
-		template.set(TrimsGaloreComponents.DESIGN.get(), new io.github.mackle449.trimsgalore.trim.TrimDesign(Optional.of("Wing"),
+		TrimsGaloreComponents.DESIGN.set(template, new io.github.mackle449.trimsgalore.trim.TrimDesign(Optional.of("Wing"),
 			io.github.mackle449.trimsgalore.trim.Cells.empty().with(10, 10, io.github.mackle449.trimsgalore.trim.Cells.DRAWN),
 			io.github.mackle449.trimsgalore.trim.Cells.empty()));
 		player.setItemInHand(InteractionHand.OFF_HAND, template);
@@ -117,8 +115,8 @@ public class AdvancementGameTests {
 		ServerPlayer player = player(helper, 0);
 		io.github.mackle449.trimsgalore.knowledge.Knowledge.setLevel(player, 6);
 		helper.assertTrue(done(helper, player, "k6") && !done(helper, player, "k10"), "6 patterns: Apprentice only");
-		io.github.mackle449.trimsgalore.knowledge.Knowledge.setLevel(player, 18);
-		helper.assertTrue(done(helper, player, "k10") && done(helper, player, "k15") && done(helper, player, "k18"), "18 patterns: the whole ladder");
+		io.github.mackle449.trimsgalore.knowledge.Knowledge.setLevel(player, 16);
+		helper.assertTrue(done(helper, player, "k10") && done(helper, player, "k15") && done(helper, player, "k18"), "16 patterns: the whole ladder");
 		helper.succeed();
 	}
 
@@ -127,29 +125,6 @@ public class AdvancementGameTests {
 
 	private static ItemStack gem() {
 		return new ItemStack(TrimsGaloreItems.STYLISH_GEM.get());
-	}
-
-	/** Each gem check's blue button hands out what the mortar needs, and takes the advancement back for a second try. */
-	@SharedTest
-	public void checkWorldGemButtonsSupplyTheirAdvancement(GameTestHelper helper) throws IOException {
-		ServerPlayer player = player(helper, 18);
-		BlockPos at = helper.absolutePos(POS);
-		player.teleportTo(at.getX() + 0.5, at.getY() + 1, at.getZ() + 0.5);
-		for (String style : STYLES) {
-			player.getInventory().clearContent();
-			PlaytestPacksGameTests.runCheck(helper, "setup/gem_" + style, player);
-			ItemStack[] given = player.getInventory().items.stream().filter(s -> !s.isEmpty()).toArray(ItemStack[]::new);
-			helper.assertTrue(given.length == 2, style + ": the button gave " + given.length + " stacks");
-			grind(helper, player, given);
-			helper.assertTrue(done(helper, player, "gem_" + style), "no advancement gem_" + style);
-			PlaytestPacksGameTests.runCheck(helper, "setup/gem_" + style, player);
-			helper.assertTrue(!done(helper, player, "gem_" + style), "gem_" + style + " not revoked");
-		}
-		// The shader lab's armor-anchor button: the setting must survive onto the worn piece.
-		PlaytestPacksGameTests.runCheck(helper, "setup/shader_anchor", player);
-		var trim = player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST).get(TrimsGaloreComponents.TRIM.get());
-		helper.assertTrue(trim != null && trim.styleParams().map(p -> p.values().toString().contains("armor")).orElse(false), "anchor: " + trim);
-		helper.succeed();
 	}
 
 	@SharedTest
@@ -167,7 +142,7 @@ public class AdvancementGameTests {
 		grind(helper, other, colored(), new ItemStack(Items.MAGMA_CREAM));
 		helper.assertTrue(!done(helper, other, "gem_magmatic"), "styling colored dust is no gem dust");
 		ItemStack styled = colored();
-		styled.set(TrimsGaloreComponents.STYLE.get(), new TrimStyleComponent(style(helper, "magmatic")));
+		TrimsGaloreComponents.STYLE.set(styled, new TrimStyleComponent(style(helper, "magmatic")));
 		grind(helper, other, styled, gem());
 		helper.assertTrue(done(helper, other, "gem_magmatic"), "gem + magmatic dust");
 		helper.succeed();

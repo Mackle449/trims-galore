@@ -15,8 +15,6 @@ import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
-import net.minecraft.core.component.DataComponents;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
@@ -29,7 +27,7 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.crafting.CraftingInput;
+import net.minecraft.world.inventory.CraftingContainer;
 import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.armortrim.TrimMaterial;
 import net.minecraft.world.item.armortrim.TrimMaterials;
@@ -44,7 +42,7 @@ public class MortarGameTests {
 
 	private static ItemStack dust(ResourceKey<TrimMaterial> material) {
 		ItemStack stack = new ItemStack(TrimsGaloreItems.TRIMMING_DUST.get());
-		stack.set(TrimsGaloreComponents.DUST.get(), DustComposition.of(material));
+		TrimsGaloreComponents.DUST.set(stack, DustComposition.of(material));
 		return stack;
 	}
 
@@ -97,7 +95,7 @@ public class MortarGameTests {
 		player.setShiftKeyDown(true);
 		use(helper, player, ItemStack.EMPTY);
 		player.setShiftKeyDown(false);
-		helper.assertTrue(mortar.count() == 1 && mortar.contents().getFirst().is(Items.GOLD_INGOT), "take out left " + mortar.contents());
+		helper.assertTrue(mortar.count() == 1 && mortar.contents().get(0).is(Items.GOLD_INGOT), "take out left " + mortar.contents());
 		helper.assertTrue(player.getInventory().countItem(Items.DIAMOND) == 1, "the diamond did not come back");
 		// At most 8: the ninth stays in the hand.
 		for (int i = 0; i < 7; i++) {
@@ -141,8 +139,8 @@ public class MortarGameTests {
 		use(helper, player, ItemStack.EMPTY);
 		helper.assertTrue(mortar.count() == 0 && mortar.progress() == 0, "bowl not emptied");
 		List<ItemStack> out = drops(helper);
-		helper.assertTrue(out.size() == 1 && out.getFirst().is(TrimsGaloreItems.TRIMMING_DUST.get()) && out.getFirst().getCount() == 4, "dropped " + out);
-		DustComposition dust = out.getFirst().get(TrimsGaloreComponents.DUST.get());
+		helper.assertTrue(out.size() == 1 && out.get(0).is(TrimsGaloreItems.TRIMMING_DUST.get()) && out.get(0).getCount() == 4, "dropped " + out);
+		DustComposition dust = TrimsGaloreComponents.DUST.get(out.get(0));
 		helper.assertTrue(dust != null && dust.weight(TrimMaterials.GOLD) == 630 && dust.weight(TrimMaterials.DIAMOND) == 210, "weights " + dust);
 		helper.succeed();
 	}
@@ -165,8 +163,8 @@ public class MortarGameTests {
 				cream += stack.getCount();
 				continue;
 			}
-			DustComposition dust = stack.get(TrimsGaloreComponents.DUST.get());
-			TrimStyleComponent style = stack.get(TrimsGaloreComponents.STYLE.get());
+			DustComposition dust = TrimsGaloreComponents.DUST.get(stack);
+			TrimStyleComponent style = TrimsGaloreComponents.STYLE.get(stack);
 			helper.assertTrue(stack.is(TrimsGaloreItems.TRIMMING_DUST.get()) && dust != null && dust.weight(TrimMaterials.GOLD) == 420
 				&& dust.weight(TrimMaterials.IRON) == 420, "dropped " + out);
 			helper.assertTrue(style != null && style.style().get().is(TrimsGalore.id("magmatic")), "not magmatic: " + out);
@@ -222,7 +220,7 @@ public class MortarGameTests {
 			use(helper, enough, ItemStack.EMPTY);
 		}
 		List<ItemStack> out = drops(helper);
-		TrimStyleComponent style = out.isEmpty() ? null : out.getFirst().get(TrimsGaloreComponents.STYLE.get());
+		TrimStyleComponent style = out.isEmpty() ? null : TrimsGaloreComponents.STYLE.get(out.get(0));
 		helper.assertTrue(out.size() == 1 && style != null && style.style().get().is(TrimsGalore.id("slime")), "at 6 dropped " + out);
 		helper.succeed();
 	}
@@ -258,8 +256,8 @@ public class MortarGameTests {
 		helper.assertTrue(!item.isDamageableItem(), "the mortar still has durability");
 		var holder = level.getRecipeManager().byKey(TrimsGalore.id("mortar_and_pestle"));
 		helper.assertTrue(holder.isPresent(), "mortar_and_pestle recipe missing");
-		CraftingRecipe craft = (CraftingRecipe) holder.get().value();
-		CraftingInput pattern = CraftingInput.of(3, 3, List.of(
+		CraftingRecipe craft = (CraftingRecipe) holder.get();
+		CraftingContainer pattern = Stacks.grid(3, 3, List.of(
 			ItemStack.EMPTY, new ItemStack(Items.FLINT), ItemStack.EMPTY,
 			new ItemStack(Items.DEEPSLATE), new ItemStack(Items.BOWL), new ItemStack(Items.DEEPSLATE),
 			new ItemStack(Items.DEEPSLATE), new ItemStack(Items.DEEPSLATE), new ItemStack(Items.DEEPSLATE)));
@@ -286,7 +284,7 @@ public class MortarGameTests {
 			}
 			ItemStack out = Grind.out(helper, inputs);
 			helper.assertTrue(out.is(TrimsGaloreItems.TRIMMING_DUST.get()) && out.getCount() == n, n + " inputs gave " + out);
-			helper.assertTrue(DustComposition.blend(expected).equals(out.get(TrimsGaloreComponents.DUST.get())), n + " inputs blended wrongly");
+			helper.assertTrue(DustComposition.blend(expected).equals(TrimsGaloreComponents.DUST.get(out)), n + " inputs blended wrongly");
 		}
 		helper.succeed();
 	}
@@ -300,7 +298,7 @@ public class MortarGameTests {
 			var material = TrimMaterials.getFromIngredient(helper.getLevel().registryAccess(), stack).flatMap(Holder::unwrapKey);
 			helper.assertTrue(coal.equals(material.orElse(null)), item + " does not give coal");
 			ItemStack out = Grind.out(helper, stack, new ItemStack(Items.GOLD_INGOT));
-			DustComposition dust = out.get(TrimsGaloreComponents.DUST.get());
+			DustComposition dust = TrimsGaloreComponents.DUST.get(out);
 			helper.assertTrue(out.getCount() == 2 && dust != null && dust.weight(coal) == 420 && dust.weight(TrimMaterials.GOLD) == 420, item + " blend " + dust);
 		}
 		helper.succeed();
@@ -309,7 +307,7 @@ public class MortarGameTests {
 	@SharedTest
 	public void dustReblendsWithItem(GameTestHelper helper) {
 		ItemStack out = Grind.out(helper, dust(TrimMaterials.GOLD), new ItemStack(Items.DIAMOND));
-		DustComposition dust = out.get(TrimsGaloreComponents.DUST.get());
+		DustComposition dust = TrimsGaloreComponents.DUST.get(out);
 		helper.assertTrue(out.getCount() == 2 && dust != null, "no 2-dust output");
 		helper.assertTrue(dust.weight(TrimMaterials.GOLD) == 420 && dust.weight(TrimMaterials.DIAMOND) == 420, "weights " + dust);
 		helper.succeed();

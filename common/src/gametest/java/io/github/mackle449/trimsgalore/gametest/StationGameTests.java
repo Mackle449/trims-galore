@@ -40,7 +40,7 @@ public class StationGameTests {
 
 	private static ItemStack written() {
 		ItemStack stack = new ItemStack(TrimsGaloreItems.WRITTEN_TRIM_TEMPLATE.get());
-		stack.set(TrimsGaloreComponents.DESIGN.get(), design());
+		TrimsGaloreComponents.DESIGN.set(stack, design());
 		return stack;
 	}
 
@@ -73,7 +73,7 @@ public class StationGameTests {
 			"blanks left: " + menu.getInput());
 		ItemStack out = menu.getOutput();
 		helper.assertTrue(out.is(TrimsGaloreItems.WRITTEN_TRIM_TEMPLATE.get()) && out.getCount() == 1, "output was " + out);
-		helper.assertTrue(design().equals(out.get(TrimsGaloreComponents.DESIGN.get())), "output design differs");
+		helper.assertTrue(design().equals(TrimsGaloreComponents.DESIGN.get(out)), "output design differs");
 		// The output is take-only: nothing can be placed in it.
 		helper.assertTrue(!menu.getSlot(TrimmingStationMenu.OUTPUT_SLOT).mayPlace(written()), "output accepted an item");
 		helper.succeed();
@@ -96,7 +96,7 @@ public class StationGameTests {
 		TrimmingStationMenu menu = open(helper, player, blank(1));
 		helper.assertTrue(DesignWriter.handle(player, design(), 100) == Result.WRITTEN, "write was not accepted");
 		helper.assertTrue(menu.getInput().isEmpty(), "input should be empty, was " + menu.getInput());
-		helper.assertTrue(menu.getOutput().has(TrimsGaloreComponents.DESIGN.get()), "output has no design");
+		helper.assertTrue(TrimsGaloreComponents.DESIGN.has(menu.getOutput()), "output has no design");
 		helper.succeed();
 	}
 
@@ -108,8 +108,8 @@ public class StationGameTests {
 		helper.assertTrue(DesignWriter.handle(player, named, 100) == Result.WRITTEN, "named write refused");
 		ItemStack out = menu.getOutput();
 		helper.assertTrue(out.getHoverName().getString().equals("Sunburst"), "hover name: " + out.getHoverName().getString());
-		helper.assertTrue(!out.has(net.minecraft.core.component.DataComponents.CUSTOM_NAME), "name must not be CUSTOM_NAME");
-		helper.assertTrue(Boolean.TRUE.equals(out.get(net.minecraft.core.component.DataComponents.ENCHANTMENT_GLINT_OVERRIDE)), "no glint");
+		helper.assertTrue(!out.hasCustomHoverName(), "name must not be a custom name");
+		helper.assertTrue(out.hasFoil(), "no glint");
 		java.util.List<net.minecraft.network.chat.Component> lines = Tooltips.of(helper, out);
 		helper.assertTrue(lines.size() >= 2 && lines.get(1).getString().equals("Written Trim Template"), "tooltip: " + lines);
 		helper.assertTrue(lines.stream().noneMatch(l -> l.getString().contains("\"")), "name line not hidden: " + lines);
@@ -120,8 +120,8 @@ public class StationGameTests {
 		helper.assertTrue(DesignWriter.handle(player, blankName, 200) == Result.WRITTEN, "unnamed write refused");
 		ItemStack plain = menu.getOutput();
 		helper.assertTrue(plain.getHoverName().getString().equals("Design 1"), "default name: " + plain.getHoverName().getString());
-		helper.assertTrue(plain.get(TrimsGaloreComponents.DESIGN.get()).name().equals(Optional.of("Design 1")), "default name not stored");
-		helper.assertTrue(Boolean.TRUE.equals(plain.get(net.minecraft.core.component.DataComponents.ENCHANTMENT_GLINT_OVERRIDE)), "plain has no glint");
+		helper.assertTrue(TrimsGaloreComponents.DESIGN.get(plain).name().equals(Optional.of("Design 1")), "default name not stored");
+		helper.assertTrue(plain.hasFoil(), "plain has no glint");
 		helper.succeed();
 	}
 
@@ -151,13 +151,13 @@ public class StationGameTests {
 		TrimmingStationMenu menu = open(helper, player, written());
 		// A rejected rewrite leaves the written template and its design alone.
 		helper.assertTrue(DesignWriter.handle(player, malformed(), 100) == Result.INVALID, "malformed rewrite accepted");
-		helper.assertTrue(menu.getInput().getCount() == 1 && design().equals(menu.getInput().get(TrimsGaloreComponents.DESIGN.get()))
+		helper.assertTrue(menu.getInput().getCount() == 1 && design().equals(TrimsGaloreComponents.DESIGN.get(menu.getInput()))
 			&& menu.getOutput().isEmpty(), "rejected rewrite had side effects");
 		helper.assertTrue(DesignWriter.handle(player, edited(), 100) == Result.WRITTEN, "rewrite refused");
 		helper.assertTrue(menu.getInput().isEmpty(), "written input not consumed: " + menu.getInput());
 		ItemStack out = menu.getOutput();
 		helper.assertTrue(out.is(TrimsGaloreItems.WRITTEN_TRIM_TEMPLATE.get()) && out.getCount() == 1, "output was " + out);
-		helper.assertTrue(edited().equals(out.get(TrimsGaloreComponents.DESIGN.get())), "output does not carry the new design");
+		helper.assertTrue(edited().equals(TrimsGaloreComponents.DESIGN.get(out)), "output does not carry the new design");
 		helper.succeed();
 	}
 
@@ -168,9 +168,9 @@ public class StationGameTests {
 		stack.setCount(3);
 		TrimmingStationMenu menu = open(helper, player, stack);
 		helper.assertTrue(DesignWriter.handle(player, edited(), 100) == Result.WRITTEN, "rewrite refused");
-		helper.assertTrue(menu.getInput().getCount() == 2 && design().equals(menu.getInput().get(TrimsGaloreComponents.DESIGN.get())),
+		helper.assertTrue(menu.getInput().getCount() == 2 && design().equals(TrimsGaloreComponents.DESIGN.get(menu.getInput())),
 			"the rest of the stack changed: " + menu.getInput());
-		helper.assertTrue(menu.getOutput().getCount() == 1 && edited().equals(menu.getOutput().get(TrimsGaloreComponents.DESIGN.get())),
+		helper.assertTrue(menu.getOutput().getCount() == 1 && edited().equals(TrimsGaloreComponents.DESIGN.get(menu.getOutput())),
 			"output was " + menu.getOutput());
 		// Same cooldown as writing a blank.
 		menu.getSlot(TrimmingStationMenu.OUTPUT_SLOT).set(ItemStack.EMPTY);
@@ -249,7 +249,7 @@ public class StationGameTests {
 		ServerPlayer player = Knows.player(helper);
 		TrimmingStationMenu menu = open(helper, player, written());
 		// The editor reads the design straight from the input stack; the server never touches it.
-		helper.assertTrue(design().equals(menu.getInput().get(TrimsGaloreComponents.DESIGN.get())), "design not readable from the input");
+		helper.assertTrue(design().equals(TrimsGaloreComponents.DESIGN.get(menu.getInput())), "design not readable from the input");
 		menu.slotsChanged(menu.getSlot(TrimmingStationMenu.INPUT_SLOT).container);
 		menu.broadcastChanges();
 		helper.assertTrue(menu.getInput().is(TrimsGaloreItems.WRITTEN_TRIM_TEMPLATE.get()) && menu.getInput().getCount() == 1,

@@ -45,10 +45,9 @@ public final class TrimmedLoot {
 		vanilla("chests/shipwreck_supply"), vanilla("chests/shipwreck_treasure"), vanilla("chests/desert_pyramid"),
 		vanilla("chests/jungle_temple"), vanilla("chests/pillager_outpost"));
 
-	/** Rare chests (and trial vaults' rare reward tables) that may hold a stylish gem. */
+	/** Rare chests that may hold a stylish gem. */
 	public static final Set<ResourceLocation> RARE_CHESTS = Set.of(
-		vanilla("chests/ancient_city"), vanilla("chests/end_city_treasure"), vanilla("chests/bastion_treasure"),
-		vanilla("chests/trial_chambers/reward_rare"), vanilla("chests/trial_chambers/reward_ominous_rare"));
+		vanilla("chests/ancient_city"), vanilla("chests/end_city_treasure"), vanilla("chests/bastion_treasure"));
 
 	private TrimmedLoot() {
 	}

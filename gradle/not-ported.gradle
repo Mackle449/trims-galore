@@ -4,8 +4,6 @@ def mod = '**/trimsgalore/'
 def client = mod + 'client/'
 def platform = mod + 'platform/'
 ext.notPorted = [
-	// C1c: not yet ported
-	mod + 'gametest/**',
 	// C2: client entry points and worn trims (removing this leaves the later client lines below)
 	client + '**',
 	platform + 'Client*.java',
@@ -51,6 +49,7 @@ ext.notPorted = [
 	client + 'render/IrisCompat.java',
 	// C7: compat
 	mod + '**/compat/**',
+	mod + 'gametest/PlaytestPacksGameTests.java', // the playtest packs are 1.21.1 data
 ]
 // The JUnit of the code above (same slices).
 ext.notPortedTests = [
@@ -74,8 +73,3 @@ ext.notPortedTests = [
 	client + 'render/IrisCompatTest.java', // C6b
 	client + 'compat/**', // C7
 ]
-
-// C1c: GameTest runs and their count check are off until the loaders start.
-tasks.matching { it.name in ['runGameTest', 'runGameTestServer'] }.configureEach {
-	enabled = false
-}

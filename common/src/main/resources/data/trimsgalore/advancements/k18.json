@@ -16,7 +16,7 @@
 		"known": {
 			"trigger": "trimsgalore:knowledge_count",
 			"conditions": {
-				"min": 18
+				"min": 16
 			}
 		}
 	}

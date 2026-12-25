@@ -235,4 +235,27 @@ public class PlaytestPacksGameTests {
 		helper.assertTrue(journals == 1, "expected one journal, found " + journals);
 		helper.succeed();
 	}
+
+	/** Each gem check's blue button hands out what the mortar needs, and takes the advancement back for a second try. */
+	@SharedTest
+	public void checkWorldGemButtonsSupplyTheirAdvancement(GameTestHelper helper) throws IOException {
+		ServerPlayer player = AdvancementGameTests.player(helper, 18);
+		BlockPos at = helper.absolutePos(AdvancementGameTests.POS);
+		player.teleportTo(at.getX() + 0.5, at.getY() + 1, at.getZ() + 0.5);
+		for (String style : AdvancementGameTests.STYLES) {
+			player.getInventory().clearContent();
+			runCheck(helper, "setup/gem_" + style, player);
+			ItemStack[] given = player.getInventory().items.stream().filter(s -> !s.isEmpty()).toArray(ItemStack[]::new);
+			helper.assertTrue(given.length == 2, style + ": the button gave " + given.length + " stacks");
+			AdvancementGameTests.grind(helper, player, given);
+			helper.assertTrue(AdvancementGameTests.done(helper, player, "gem_" + style), "no advancement gem_" + style);
+			runCheck(helper, "setup/gem_" + style, player);
+			helper.assertTrue(!AdvancementGameTests.done(helper, player, "gem_" + style), "gem_" + style + " not revoked");
+		}
+		// The shader lab's armor-anchor button: the setting must survive onto the worn piece.
+		runCheck(helper, "setup/shader_anchor", player);
+		var trim = TrimsGaloreComponents.TRIM.get(player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST));
+		helper.assertTrue(trim != null && trim.styleParams().map(p -> p.values().toString().contains("armor")).orElse(false), "anchor: " + trim);
+		helper.succeed();
+	}
 }

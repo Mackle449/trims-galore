@@ -5,11 +5,8 @@ import io.github.mackle449.trimsgalore.item.TrimsGaloreItems;
 import io.github.mackle449.trimsgalore.trim.TrimsGaloreComponents;
 import java.util.List;
 import java.util.Set;
-import net.minecraft.core.component.DataComponents;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.ContainerLevelAccess;
@@ -26,9 +23,9 @@ public class TrimmedLootGameTests {
 	private static final Set<String> TIERS = Set.of("leather", "chainmail", "golden", "iron");
 	private static final Set<String> SLOTS = Set.of("helmet", "chestplate", "leggings", "boots");
 
-	private static List<ItemStack> roll(GameTestHelper helper, ResourceKey<LootTable> key, int times) {
+	private static List<ItemStack> roll(GameTestHelper helper, ResourceLocation key, int times) {
 		var level = helper.getLevel();
-		LootTable table = level.getServer().reloadableRegistries().getLootTable(key);
+		LootTable table = level.getServer().getLootData().getLootTable(key);
 		LootParams params = new LootParams.Builder(level).create(LootContextParamSets.EMPTY);
 		java.util.ArrayList<ItemStack> all = new java.util.ArrayList<>();
 		for (int i = 0; i < times; i++) {
@@ -45,7 +42,7 @@ public class TrimmedLootGameTests {
 
 	@SharedTest
 	public void trimmedArmorTableRollsPlainVanillaTrimmedLowTierArmor(GameTestHelper helper) {
-		ResourceKey<LootTable> key = ResourceKey.create(Registries.LOOT_TABLE, TrimsGalore.id("chests/trimmed_armor"));
+		ResourceLocation key = TrimsGalore.id("chests/trimmed_armor");
 		List<ItemStack> rolled = roll(helper, key, 400);
 		helper.assertTrue(rolled.size() == 400, "one piece per roll, got " + rolled.size());
 		Set<String> tiers = new java.util.HashSet<>();
@@ -53,9 +50,9 @@ public class TrimmedLootGameTests {
 		Set<ResourceLocation> materials = new java.util.HashSet<>();
 		for (ItemStack stack : rolled) {
 			helper.assertTrue(isLowTierArmor(stack), "not low-tier armor: " + stack);
-			var trim = stack.get(DataComponents.TRIM);
+			var trim = VanillaTrim.get(stack);
 			helper.assertTrue(trim != null, "no vanilla trim: " + stack);
-			helper.assertTrue(!stack.has(TrimsGaloreComponents.TRIM.get()), "has our trim component: " + stack);
+			helper.assertTrue(!TrimsGaloreComponents.TRIM.has(stack), "has our trim component: " + stack);
 			ResourceLocation pattern = trim.pattern().unwrapKey().orElseThrow().location();
 			ResourceLocation material = trim.material().unwrapKey().orElseThrow().location();
 			helper.assertTrue(pattern.getNamespace().equals("minecraft") && material.getNamespace().equals("minecraft"), "non-vanilla trim " + pattern + " " + material);
@@ -74,8 +71,8 @@ public class TrimmedLootGameTests {
 	@SharedTest
 	public void modifiedChestTablesGainTheTrimmedPool(GameTestHelper helper) {
 		for (String chest : new String[] {"chests/simple_dungeon", "chests/village/village_weaponsmith", "chests/pillager_outpost"}) {
-			ResourceKey<LootTable> key = ResourceKey.create(Registries.LOOT_TABLE, ResourceLocation.withDefaultNamespace(chest));
-			long trimmed = roll(helper, key, 600).stream().filter(s -> s.has(DataComponents.TRIM)).count();
+			ResourceLocation key = new ResourceLocation(chest);
+			long trimmed = roll(helper, key, 600).stream().filter(s -> VanillaTrim.has(s)).count();
 			// 20% per roll of 600 -> about 120
 			helper.assertTrue(trimmed > 60 && trimmed < 200, chest + " gave " + trimmed + " trimmed pieces in 600 rolls");
 		}
@@ -90,7 +87,7 @@ public class TrimmedLootGameTests {
 	@SharedTest
 	public void chestsGainTrimShardsAtAboutFifteenPercent(GameTestHelper helper) {
 		for (String chest : new String[] {"chests/simple_dungeon", "chests/village/village_weaponsmith", "chests/pillager_outpost"}) {
-			ResourceKey<LootTable> key = ResourceKey.create(Registries.LOOT_TABLE, ResourceLocation.withDefaultNamespace(chest));
+			ResourceLocation key = new ResourceLocation(chest);
 			List<ItemStack> rolled = roll(helper, key, 2000);
 			long shards = count(rolled, TrimsGaloreItems.TRIM_SHARDS.get());
 			// 15% of 2000 = 300 (sd ~16)
@@ -104,11 +101,11 @@ public class TrimmedLootGameTests {
 		helper.succeed();
 	}
 
-	/** One stylish gem in about 3% of the rare chests and trial vault reward tables; common chests never give one. */
+	/** One stylish gem in about 3% of the rare chests; common chests never give one. */
 	@SharedTest
 	public void rareChestsGainAStylishGemAtAboutThreePercent(GameTestHelper helper) {
 		for (ResourceLocation id : io.github.mackle449.trimsgalore.loot.TrimmedLoot.RARE_CHESTS) {
-			List<ItemStack> rolled = roll(helper, ResourceKey.create(Registries.LOOT_TABLE, id), 4000);
+			List<ItemStack> rolled = roll(helper, id, 4000);
 			long gems = count(rolled, TrimsGaloreItems.STYLISH_GEM.get());
 			// 3% of 4000 = 120 (sd ~11)
 			helper.assertTrue(gems > 70 && gems < 175, id + " gave " + gems + " gems in 4000 rolls");
@@ -118,16 +115,16 @@ public class TrimmedLootGameTests {
 				}
 			}
 		}
-		ResourceKey<LootTable> common = ResourceKey.create(Registries.LOOT_TABLE, ResourceLocation.withDefaultNamespace("chests/simple_dungeon"));
+		ResourceLocation common = new ResourceLocation("chests/simple_dungeon");
 		helper.assertTrue(count(roll(helper, common, 2000), TrimsGaloreItems.STYLISH_GEM.get()) == 0, "a common chest gave a stylish gem");
 		helper.succeed();
 	}
 
 	@SharedTest
 	public void grindingARolledPieceGivesOneShard(GameTestHelper helper) {
-		ResourceKey<LootTable> key = ResourceKey.create(Registries.LOOT_TABLE, TrimsGalore.id("chests/trimmed_armor"));
+		ResourceLocation key = TrimsGalore.id("chests/trimmed_armor");
 		ServerPlayer player = Knows.player(helper, 0);
-		ItemStack piece = roll(helper, key, 1).getFirst();
+		ItemStack piece = roll(helper, key, 1).get(0);
 		GrindstoneMenu menu = new GrindstoneMenu(1, player.getInventory(), ContainerLevelAccess.create(helper.getLevel(), BlockPos.ZERO));
 		menu.getSlot(GrindstoneMenu.INPUT_SLOT).set(piece);
 		menu.clicked(GrindstoneMenu.RESULT_SLOT, 0, ClickType.PICKUP, player);
