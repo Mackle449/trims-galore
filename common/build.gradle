@@ -9,9 +9,6 @@ legacyForge {
 	accessTransformers.from(file('src/main/resources/META-INF/accesstransformer.cfg').absolutePath)
 }
 
-apply from: rootProject.file('gradle/not-ported.gradle')
-sourceSets.main.java.exclude notPorted
-
 repositories {
 	exclusiveContent {
 		forRepository {

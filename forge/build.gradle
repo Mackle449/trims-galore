@@ -17,18 +17,12 @@ configurations {
 	}
 }
 
-apply from: rootProject.file('gradle/not-ported.gradle')
-tasks.named('compileJava', JavaCompile) {
-	exclude notPorted
-}
-
 // GameTests (shared with Fabric, plus a few Forge-only ones): on the runs' classpath, never in the jar.
 sourceSets {
 	gametest {
 		compileClasspath += sourceSets.main.compileClasspath + sourceSets.main.output
 		runtimeClasspath += sourceSets.main.runtimeClasspath + sourceSets.main.output
 		java.srcDir rootProject.file('common/src/gametest/java')
-		java.exclude notPorted
 		resources.srcDir rootProject.file('common/src/gametest/resources')
 	}
 }

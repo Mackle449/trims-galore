@@ -1,22 +1,22 @@
 package io.github.mackle449.trimsgalore.gametest;
 
 import com.google.gson.JsonParser;
-import com.mojang.serialization.JsonOps;
 import io.github.mackle449.trimsgalore.item.TrimsGaloreItems;
 import io.github.mackle449.trimsgalore.knowledge.Knowledge;
+import io.github.mackle449.trimsgalore.knowledge.TemplatePatterns;
+import io.github.mackle449.trimsgalore.trim.TrimsGaloreComponents;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.advancements.Advancement;
+import net.minecraft.advancements.critereon.DeserializationContext;
 import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.commands.functions.CommandFunction;
+import net.minecraft.commands.CommandFunction;
 import net.minecraft.core.BlockPos;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.resources.RegistryOps;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
@@ -27,7 +27,7 @@ import net.minecraft.world.phys.Vec3;
 /**
  * The playtest datapacks (playtest/datapacks, not in the mod jar). External packs are not loaded into the GameTest
  * server; instead each function file is parsed by the game's own function parser ({@code CommandFunction.fromLines})
- * and run on the server, and the advancement JSON is parsed with the game's advancement codec.
+ * and run on the server, and the advancement JSON is parsed with the game's advancement reader.
  */
 public class PlaytestPacksGameTests {
 	private static Path packs() {
@@ -43,7 +43,7 @@ public class PlaytestPacksGameTests {
 
 	private static List<String> lines(String pack, String name) {
 		try {
-			return Files.readAllLines(packs().resolve(pack + "/data/playtest/function/" + name + ".mcfunction"));
+			return Files.readAllLines(packs().resolve(pack + "/data/playtest/functions/" + name + ".mcfunction"));
 		} catch (IOException e) {
 			throw new IllegalStateException(e);
 		}
@@ -51,7 +51,7 @@ public class PlaytestPacksGameTests {
 
 	private static void run(GameTestHelper helper, String pack, String name, CommandSourceStack source) {
 		MinecraftServer server = helper.getLevel().getServer();
-		var function = CommandFunction.fromLines(ResourceLocation.fromNamespaceAndPath("playtest", name), server.getFunctions().getDispatcher(), source, lines(pack, name));
+		var function = CommandFunction.fromLines(new ResourceLocation("playtest", name), server.getFunctions().getDispatcher(), source, lines(pack, name));
 		server.getFunctions().execute(function, source);
 	}
 
@@ -86,7 +86,7 @@ public class PlaytestPacksGameTests {
 			helper.assertTrue(level.getBlockState(origin.offset(0, 0, 0)).isAir(), "doorway blocked");
 			helper.assertTrue(level.getBlockState(origin.offset(-7, 0, 5)).is(Blocks.STONE_BRICKS), "wall missing");
 			int templates = filled(helper, origin.offset(-6, 0, 2));
-			helper.assertTrue(templates == 18, "templates chest has " + templates + " stacks, expected 18");
+			helper.assertTrue(templates == 16, "templates chest has " + templates + " stacks, expected 16");
 			helper.assertTrue(filled(helper, origin.offset(-6, 0, 4)) == 12, "materials chest should hold 10 materials + coal + charcoal");
 			helper.assertTrue(filled(helper, origin.offset(-6, 0, 6)) == 15, "additives chest wrong size");
 			helper.assertTrue(filled(helper, origin.offset(-6, 0, 8)) == 20, "armor chest should hold 5 sets of 4");
@@ -94,9 +94,9 @@ public class PlaytestPacksGameTests {
 			// A ready dust really decodes: the first dust is a colored (composition) dust; the last is a gem dust.
 			Container dusts = (Container) level.getBlockEntity(origin.offset(6, 0, 2));
 			helper.assertTrue(dusts.getItem(0).is(TrimsGaloreItems.TRIMMING_DUST.get())
-				&& dusts.getItem(0).has(io.github.mackle449.trimsgalore.trim.TrimsGaloreComponents.DUST.get()), "colored dust lost its composition");
-			helper.assertTrue(dusts.getItem(16).has(io.github.mackle449.trimsgalore.trim.TrimsGaloreComponents.TUNED.get()), "last dust should be gem dust");
-			helper.assertTrue(dusts.getItem(10).has(io.github.mackle449.trimsgalore.trim.TrimsGaloreComponents.STYLE.get()), "styled dust lost its style");
+				&& TrimsGaloreComponents.DUST.has(dusts.getItem(0)), "colored dust lost its composition");
+			helper.assertTrue(TrimsGaloreComponents.TUNED.has(dusts.getItem(16)), "last dust should be gem dust");
+			helper.assertTrue(TrimsGaloreComponents.STYLE.has(dusts.getItem(10)), "styled dust lost its style");
 		}
 		helper.succeed();
 	}
@@ -109,7 +109,7 @@ public class PlaytestPacksGameTests {
 		String[] controls = {"midnight", "sunrise", "noon", "sunset", "clear", "rain", "thunder"};
 		// The control functions only need to parse (running them would change the shared test server's time/weather).
 		for (String control : controls) {
-			CommandFunction.fromLines(ResourceLocation.fromNamespaceAndPath("playtest", "lab_" + control), server.getFunctions().getDispatcher(), source, lines("trims_galore_shader_lab", "lab_" + control));
+			CommandFunction.fromLines(new ResourceLocation("playtest", "lab_" + control), server.getFunctions().getDispatcher(), source, lines("trims_galore_shader_lab", "lab_" + control));
 		}
 		// The lab reaches past the test's own chunks, and stands summoned where entities are not loaded yet appear some
 		// ticks later: hold the area loaded and wait for them.
@@ -128,7 +128,7 @@ public class PlaytestPacksGameTests {
 				assertShaderLab(helper, origin, controls, 1);
 				chunks.forEach(c -> level.setChunkForced(c.x, c.z, false));
 				// Back to the usual cycles so other tests see a normal server.
-				server.getFunctions().execute(CommandFunction.fromLines(ResourceLocation.fromNamespaceAndPath("playtest", "restore"),
+				server.getFunctions().execute(CommandFunction.fromLines(new ResourceLocation("playtest", "restore"),
 					server.getFunctions().getDispatcher(), source, List.of("gamerule doDaylightCycle true", "gamerule doWeatherCycle true")), source);
 			})
 			.thenSucceed();
@@ -136,16 +136,16 @@ public class PlaytestPacksGameTests {
 
 	private void assertShaderLab(GameTestHelper helper, BlockPos origin, String[] controls, int pass) {
 		var level = helper.getLevel();
-		var box = net.minecraft.world.phys.AABB.encapsulatingFullBlocks(origin.offset(-16, -1, -1), origin.offset(17, 13, 22));
+		var box = new net.minecraft.world.phys.AABB(origin.offset(-16, -1, -1), origin.offset(18, 14, 23));
 		var stands = level.getEntitiesOfClass(net.minecraft.world.entity.decoration.ArmorStand.class, box);
 		helper.assertTrue(stands.size() == 16, "expected 16 stands, found " + stands.size() + " (pass " + pass + ")");
 		java.util.Set<String> seen = new java.util.HashSet<>();
 		for (var stand : stands) {
 			for (var slot : List.of(net.minecraft.world.entity.EquipmentSlot.HEAD, net.minecraft.world.entity.EquipmentSlot.CHEST,
 				net.minecraft.world.entity.EquipmentSlot.LEGS, net.minecraft.world.entity.EquipmentSlot.FEET)) {
-				helper.assertTrue(stand.getItemBySlot(slot).has(io.github.mackle449.trimsgalore.trim.TrimsGaloreComponents.TRIM.get()), "stand piece without a trim in " + slot);
+				helper.assertTrue(TrimsGaloreComponents.TRIM.has(stand.getItemBySlot(slot)), "stand piece without a trim in " + slot);
 			}
-			var trim = stand.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST).get(io.github.mackle449.trimsgalore.trim.TrimsGaloreComponents.TRIM.get());
+			var trim = TrimsGaloreComponents.TRIM.get(stand.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST));
 			seen.add(trim.style().map(h -> h.unwrapKey().orElseThrow().location().getPath()).orElse("plain") + (trim.glow() ? "+glow" : ""));
 		}
 		for (String style : List.of("plain", "echoing", "gateway", "magmatic", "pulsing", "slime", "twinkling", "voided")) {
@@ -169,14 +169,14 @@ public class PlaytestPacksGameTests {
 		if (dir == null) {
 			throw new IllegalStateException("build/checks-pack not found: the checksPack task writes it");
 		}
-		return dir.resolve("checks-pack/trims_galore_checks/data/checks/function");
+		return dir.resolve("checks-pack/trims_galore_checks/data/checks/functions");
 	}
 
 	/** Runs one of the check pack's functions where {@code player} stands, so its {@code @p} is that player. */
 	static void runCheck(GameTestHelper helper, String name, ServerPlayer player) throws IOException {
 		MinecraftServer server = helper.getLevel().getServer();
 		var source = server.createCommandSourceStack().withLevel(helper.getLevel()).withPosition(player.position());
-		var function = CommandFunction.fromLines(ResourceLocation.fromNamespaceAndPath("checks", name), server.getFunctions().getDispatcher(),
+		var function = CommandFunction.fromLines(new ResourceLocation("checks", name), server.getFunctions().getDispatcher(),
 			source, Files.readAllLines(checkFunctions().resolve(name + ".mcfunction")));
 		server.getFunctions().execute(function, source);
 	}
@@ -186,9 +186,6 @@ public class PlaytestPacksGameTests {
 		Path functions = checkFunctions();
 		var dispatcher = helper.getLevel().getServer().getFunctions().getDispatcher();
 		var source = source(helper, helper.absolutePos(BlockPos.ZERO));
-		CompoundTag macroArguments = new CompoundTag();
-		macroArguments.putString("list", "");
-		macroArguments.putString("next", "");
 		List<String> broken = new ArrayList<>();
 		List<Path> files;
 		try (var walk = Files.walk(functions)) {
@@ -197,9 +194,7 @@ public class PlaytestPacksGameTests {
 		for (Path file : files) {
 			String name = functions.relativize(file).toString().replace('\\', '/').replace(".mcfunction", "");
 			try {
-				// Instantiating also parses the macro lines.
-				CommandFunction.fromLines(ResourceLocation.fromNamespaceAndPath("checks", name), dispatcher, source, Files.readAllLines(file))
-					.instantiate(macroArguments, dispatcher);
+				CommandFunction.fromLines(new ResourceLocation("checks", name), dispatcher, source, Files.readAllLines(file));
 			} catch (Exception e) {
 				broken.add(name + ": " + e.getMessage());
 			}
@@ -213,19 +208,22 @@ public class PlaytestPacksGameTests {
 	public void unlockSetsKnowledge(GameTestHelper helper) {
 		ServerPlayer player = Knows.player(helper, 0);
 		run(helper, "trims_galore_workshop", "unlock", source(helper, helper.absolutePos(BlockPos.ZERO)).withEntity(player));
-		helper.assertTrue(Knowledge.level(player) == 18, "knowledge " + Knowledge.level(player));
+		// 1.20.1 has 16 patterns (and the tests add one), below the 18 the function asks for: all of them.
+		int all = new java.util.HashSet<>(TemplatePatterns.of(helper.getLevel().getServer()).values()).size();
+		helper.assertTrue(all >= 16 && Knowledge.level(player) == all, "knowledge " + Knowledge.level(player) + " of " + all);
 		helper.succeed();
 	}
 
 	@SharedTest
 	public void journalPackGivesOneHiddenJournalAdvancement(GameTestHelper helper) throws IOException {
 		MinecraftServer server = helper.getLevel().getServer();
-		var json = JsonParser.parseString(Files.readString(packs().resolve("trims_galore_journal/data/playtest/advancement/first_join.json")));
-		Advancement advancement = Advancement.CODEC.parse(RegistryOps.create(JsonOps.INSTANCE, server.registryAccess()), json).getOrThrow();
-		helper.assertTrue(advancement.display().isEmpty(), "advancement must be hidden (no display, so no toast)");
-		helper.assertTrue(advancement.criteria().size() == 1 && advancement.criteria().containsKey("join"), "one tick criterion");
-		helper.assertTrue(advancement.rewards().function().isPresent()
-			&& advancement.rewards().function().get().getId().toString().equals("playtest:give_journal"), "rewards the give_journal function");
+		var json = JsonParser.parseString(Files.readString(packs().resolve("trims_galore_journal/data/playtest/advancements/first_join.json")));
+		ResourceLocation id = new ResourceLocation("playtest", "first_join");
+		Advancement advancement = Advancement.Builder.fromJson(json.getAsJsonObject(), new DeserializationContext(id, server.getLootData())).build(id);
+		helper.assertTrue(advancement.getDisplay() == null, "advancement must be hidden (no display, so no toast)");
+		helper.assertTrue(advancement.getCriteria().size() == 1 && advancement.getCriteria().containsKey("join"), "one tick criterion");
+		helper.assertTrue(advancement.getRewards().serializeToJson().getAsJsonObject().get("function").getAsString()
+			.equals("playtest:give_journal"), "rewards the give_journal function");
 		ServerPlayer player = Knows.player(helper, 0);
 		run(helper, "trims_galore_journal", "give_journal", source(helper, helper.absolutePos(BlockPos.ZERO)).withEntity(player));
 		int journals = 0;

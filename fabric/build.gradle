@@ -55,23 +55,17 @@ fabricApi {
 	}
 }
 
-apply from: rootProject.file('gradle/not-ported.gradle')
-
 // The server GameTests are shared with Forge (common/src/gametest); the client ones here wait for a harness.
 sourceSets.gametest {
 	java {
 		srcDir rootProject.file('common/src/gametest/java')
 		exclude '**/*ClientGameTest*.java', '**/GpuReadback.java', '**/GemLook.java'
-		exclude notPorted
 	}
 	resources.srcDir rootProject.file('common/src/gametest/resources')
 }
 apply from: rootProject.file('gradle/gametest-count.gradle')
 expectGameTests('runGameTest', file('build/run/gameTest'), [rootProject.file('common/src/gametest/java'), file('src/gametest/java')])
 
-tasks.named('compileJava', JavaCompile) {
-	exclude notPorted
-}
 // Dev only: -Pjei, -Prei, -Pemi, -Pjade, -Pwthit, -Pmodmenu, -Pldl make runClient also load that mod. Every one is
 // optional and never in the jar. -Pcompat loads popular mods beside ours.
 def dev = { String name -> providers.gradleProperty(name).present }
@@ -145,10 +139,6 @@ tasks.register("syncCompatMods", Sync) {
 }
 tasks.matching { it.name == "runClient" }.configureEach {
 	dependsOn "syncCompatMods"
-}
-
-tasks.named('compileTestJava', JavaCompile) {
-	exclude notPortedTests
 }
 
 // Dev only (-PsceneShots=<dir>): runClient builds the match scene, saves its shots to <dir> and quits (DevSceneCapture).
