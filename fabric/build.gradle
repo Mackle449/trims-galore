@@ -81,6 +81,63 @@ if (sceneShots.present) {
 	}
 }
 
+repositories {
+	mavenCentral()
+	exclusiveContent {
+		forRepository {
+			maven {
+				name = 'Modrinth'
+				url = 'https://api.modrinth.com/maven'
+			}
+		}
+		filter { includeGroup 'maven.modrinth' }
+	}
+}
+
+// Dev only (-Pshaders): the dev client also loads the loader's Sodium and Iris builds (never in the jar) and gets
+// Complementary Reimagined in fabric/run/shaderpacks/ (gitignored; the pack is never committed). DevSceneCapture
+// installs and enables it.
+def shaders = providers.gradleProperty("shaders").present
+def shaderpack = file("run/shaderpacks/ComplementaryReimagined_r5.10.zip")
+
+tasks.register("downloadShaderpack") {
+	description = "Downloads Complementary Reimagined into fabric/run/shaderpacks/."
+	def target = shaderpack
+	def source = "https://cdn.modrinth.com/data/HVnmMxH1/versions/RKfUB9VC/ComplementaryReimagined_r5.10.zip"
+	def sha1 = "ce5f303920c12f858c6b4c27a521fe7a1ba70aea"
+	outputs.file(target)
+	doLast {
+		byte[] bytes = new URI(source).toURL().bytes
+		def got = java.security.MessageDigest.getInstance("SHA-1").digest(bytes).encodeHex().toString()
+		if (got != sha1) {
+			throw new GradleException("Shader pack checksum mismatch: " + got)
+		}
+		target.parentFile.mkdirs()
+		target.bytes = bytes
+	}
+}
+
+if (shaders) {
+	tasks.matching { it.name == "runClient" }.configureEach {
+		dependsOn "downloadShaderpack"
+	}
+	loom.runs.matching { it.name == "client" }.configureEach {
+		vmArg "-Dtrimsgalore.shaderpack=${shaderpack.absolutePath}"
+		// Loom runs LWJGL 3.3.2 in dev, the game ships 3.3.1: Sodium would refuse to start.
+		vmArg "-Dsodium.checks.issue2561=false"
+	}
+	dependencies {
+		modRuntimeOnly "maven.modrinth:sodium:OihdIimA" // mc1.20.1-0.5.13-fabric
+		modRuntimeOnly "maven.modrinth:iris:s5eFLITc" // 1.7.6+1.20.1
+		// Loom drops Iris's nested jars: the same libraries, the versions it nests.
+		runtimeOnly "org.antlr:antlr4-runtime:4.13.1"
+		runtimeOnly("io.github.douira:glsl-transformer:2.0.1") {
+			transitive = false
+		}
+		runtimeOnly "org.anarres:jcpp:1.4.14"
+	}
+}
+
 dependencies {
 	// @Nullable as on 26.3, where Minecraft ships it; annotations only.
 	compileOnly "org.jspecify:jspecify:1.0.0"

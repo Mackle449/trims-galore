@@ -156,7 +156,21 @@ pipeline carry over (`pushMatrix` → `pushPose`). Exact: expected yes.
 | mod id `iris` | Oculus is `oculus`; its `provides=["iris"]` means nothing to Forge 1.20.1: **check both ids** |
 
 Iris tags the whole armor piece with the item's id; we override it with -1 around our trim, as now.
-Whether the look matches (override rules, three-pass order, offscreen stars) is **UNCHECKED**: spike S1. Fallback rule applies.
+
+**S1: Voided's route under packs works with Oculus and with Iris 1.7.6.** Probe: Voided's three passes over solid
+textures plus a `ShaderInstance` of our own, Complementary Reimagined r5.10; patch in `.git/lean/kept/port-s1/`.
+
+| Question | Both mods |
+|---|---|
+| Do marks and groups keep our pass order? | Yes: worn, item frames and first person (`BlendingStateHolder.setTransparencyType`; `Groupable.maybeStartGroup/startGroup/endGroup`, which the hand's `FullyBufferedMultiBufferSource$UnflushableWrapper` also implements). The shadow pass orders them differently |
+| Does a custom render type draw through the pack's programs? | Yes: `TrimOverlays.layered` types over `getPositionTexShader`, `getRendertypeArmorEntityGlintShader` and `RenderType.eyes` get `ExtendedShader` `textured`, `glint`, `entities_eyes` (`shadow_tex`, `shadow_entities_cutout` in the shadow pass) |
+| Does our own `ShaderInstance` draw with a pack on? | Offscreen (also mid-world) and in GUIs: yes. In the world: no, `MixinShaderInstance.iris$lockDepthColorState` masks colour and depth for a shader that is neither `ExtendedShader` nor `FallbackShader` while `IrisRenderingPipeline.shouldOverrideShaders` |
+
+**C6b must do differently:** in the first-person pass, 1.21.1's item offsets (material 1, clear 1.5, colour 2) are too
+small: the clear pass loses the depth test and the material pass stays on top. Clear 8 with colour 10 works (nothing
+in between was tried), so give the hand its own offsets. 1.21.1 has the same numbers; its hand was not tried here.
+The item id is already `CapturedRenderingState` (C5). The rest maps as on 1.21.1: vanilla shaders for the three passes,
+offscreen stars with our own shader.
 
 **Previews.** `renderEntityInInventory(g, x, y, scale, pose, camera, entity)` has no offset vector (translate first);
 `ScaledGuiItems` and `GuiGraphics.renderItem` carry over. Exact: yes.
@@ -243,7 +257,6 @@ S, M, L compare slices with each other. Unported files are excluded in Gradle an
 
 | Slice | Excluded |
 |---|---|
-| C5 | `client/mixin/LivingEntityDamageEventMixin`, Echoing's client classes (`EchoingTrims`, blooms' textures, sounds), `ShaderGlow` |
 | C6a | `client/render/voided/`, but not its color math (`VoidedColors`, `VoidedPackColor`, `VoidedProjection`, `VoidedShaderPatch`), which the style tests read |
 | C6b | `fabric/mixin/client/GameRendererMixin` (only Voided's offscreen stars use its hook) |
 | C7 | `compat/`, `PlaytestPacksGameTests` (its packs are 1.21.1 data); also the `playtest/checks` row and the dev `-P` mod flags, dropped from the build files |
@@ -253,9 +266,7 @@ blocks, poses and style clock): on every wearer at most 0.11% of the trim's pixe
 any two (the zombie, whose bare armor differs by as much). Outside the wearers Forge alone differs, in 0.1-0.5% of the
 frame: one-pixel seams between ground blocks. A new living entity faces 0-6 degrees off at random: shot scenes set it.
 
-Until their slice: the common client mixin config lists only `ItemRendererMixin` (the damage mixin is C5); and
-`client/render/LaterLooks` stands in for the calls worn trims make into Voided (C6a), Echoing, the overlays and the
-shader-pack glow (C5), which draw as the plain trim.
+Until their slice: `client/render/LaterLooks` stands in for the calls into Voided (C6a), which draws as the plain trim.
 
 **C3** (icons, dust, mortar). Same mixin and classes as 1.21.1. Differences: item data is read once per stack and tick
 (`ItemTrimLayers.read`, as `WornTrims.read`); the enchanted pass draws into `glintDirect` (what 1.20.1 draws the base
@@ -294,6 +305,19 @@ small 3D view, 0.9% (its panel buttons). Grindstone hint 0.00% (the template sho
 spreads: 0.00% on 25; the rest are 16 knowledge squares for 18, Twinkling, Echoing and Voided drawn plain until C5 and
 C6a, the enchantment glint, and what cycles with the wall clock (showcase piece, template slots).
 The `journal_designs` sheet's 1.21.1 column comes from a run that loaded Bolt, so its saved design has that name.
+
+**C5** (Twinkling, Echoing, glow, glow under packs). Same classes as 1.21.1; `LaterLooks` keeps only Voided's calls.
+`IrisCompat` checks both mod ids, `iris` and `oculus`, and takes the item id from `CapturedRenderingState`. `-Pshaders`
+starts either loader with its pinned shader mods and Complementary Reimagined r5.10, the 1.21.1 run's pack. Loom drops
+the libraries Iris nests (the build adds them) and runs LWJGL 3.3.2, which Sodium 0.5.13 refuses:
+`-Dsodium.checks.issue2561=false`, in dev only.
+
+**C5's shots** (`dev_scene lit` and `lit_items`, sheets in `docs/images/port-c5/`; same three builds, style clock
+pinned), pixels over 8 of 255 against 1.21.1 without a pack: worn trims 0.01% by day and by night on both loaders;
+whole frames at most 0.14% (worn), 0.19% (frames, first person), and every icon slot is identical (the icon shot as a
+whole differs in the player preview and, on Forge, chat lines). Under Complementary (1.21.1 NeoForge as reference;
+sheet `pack.jpg`) each trim's mean colour is within 4 of 255 by day and by night on both loaders (worst: the animated
+twinkle).
 
 - **In parallel:** after C2: S1, C3, C4a, C5 (worn part). After C3: C6a. After C4a: C4b, C7.
 - **Longest chain:** C1a, C1b, C1c, C2, C3, C6a, C6b, C8. No spike is needed before C1a.

@@ -9,6 +9,7 @@ import io.github.mackle449.trimsgalore.client.tuner.TunerClient;
 import io.github.mackle449.trimsgalore.client.render.CustomTrimTextures;
 import io.github.mackle449.trimsgalore.client.render.ItemTrimLayers;
 import io.github.mackle449.trimsgalore.client.render.WornTrims;
+import io.github.mackle449.trimsgalore.client.render.echoing.EchoingSounds;
 import io.github.mackle449.trimsgalore.config.ConfigSyncPayload;
 import io.github.mackle449.trimsgalore.config.TrimsGaloreConfig;
 import io.github.mackle449.trimsgalore.grindstone.ShardRules;
@@ -44,6 +45,7 @@ public final class TrimsGaloreClient {
 			CustomTrimTextures.releaseRetired();
 			WornTrims.tick();
 		});
+		EchoingSounds.register();
 		// Item icons of our trims keep their untrimmed base; the item renderer mixin draws our layer over it.
 		ClientServices.EVENTS.onClientStarted(client -> ItemTrimLayers.register());
 		MortarRenderer.init();

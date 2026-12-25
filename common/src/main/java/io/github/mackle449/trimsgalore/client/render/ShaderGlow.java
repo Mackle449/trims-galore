@@ -18,6 +18,7 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.Holder;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FastColor;
+import net.minecraft.util.Mth;
 import net.minecraft.world.item.ArmorMaterial;
 
 /**
@@ -64,7 +65,7 @@ public final class ShaderGlow {
 
 	/** Gateway's strength: glow's, scaled by the light it draws with (standard 11 of 15). */
 	public static float lightStrength(int light) {
-		return strength() * Math.clamp(light, 0, StyleRenderer.MAX_LIGHT) / StyleRenderer.MAX_LIGHT;
+		return strength() * Mth.clamp(light, 0, StyleRenderer.MAX_LIGHT) / StyleRenderer.MAX_LIGHT;
 	}
 
 	/**
@@ -75,17 +76,27 @@ public final class ShaderGlow {
 		if (glow) {
 			return new Pass(Part.TRIM, strength());
 		}
-		return effect.map(e -> switch (e) {
+		return effect.map(ShaderGlow::pass).orElse(Pass.NONE);
+	}
+
+	private static Pass pass(StyleEffect e) {
+		if (e instanceof StyleEffect.Twinkling twinkling) {
 			// Sparkles set to take world light (glow off) are not meant to shine.
-			case StyleEffect.Twinkling twinkling -> twinkling.glow() ? new Pass(Part.SPARKLES, strength()) : Pass.NONE;
-			case StyleEffect.AnimatedTexture texture -> texture.light() > 0
-				? new Pass(Part.TRIM, lightStrength(texture.light())) : Pass.NONE;
-			case StyleEffect.Magmatic magmatic -> new Pass(Part.HOT_SPOTS, strength());
-			case StyleEffect.Echoing echoing -> new Pass(Part.BLOOMS, strength());
-			case StyleEffect.Pulsing pulsing -> Pass.NONE;
-			case StyleEffect.Slime slime -> Pass.NONE;
-			case StyleEffect.EndPortal endPortal -> Pass.NONE;
-		}).orElse(Pass.NONE);
+			return twinkling.glow() ? new Pass(Part.SPARKLES, strength()) : Pass.NONE;
+		}
+		if (e instanceof StyleEffect.AnimatedTexture texture) {
+			return texture.light() > 0 ? new Pass(Part.TRIM, lightStrength(texture.light())) : Pass.NONE;
+		}
+		if (e instanceof StyleEffect.Magmatic) {
+			return new Pass(Part.HOT_SPOTS, strength());
+		}
+		if (e instanceof StyleEffect.Echoing) {
+			return new Pass(Part.BLOOMS, strength());
+		}
+		if (e instanceof StyleEffect.Pulsing || e instanceof StyleEffect.Slime || e instanceof StyleEffect.EndPortal) {
+			return Pass.NONE;
+		}
+		throw new IllegalStateException("Unknown style effect " + e);
 	}
 
 	/** Whether a worn trim layer that wants a pass gets it. */
@@ -118,7 +129,7 @@ public final class ShaderGlow {
 	 * their overlay. Does nothing unless {@link #passNow} says so.
 	 */
 	public static void submitTrim(MultiBufferSource buffers, Model model, PoseStack poseStack, ResolvedTrim trim,
-		ResourceLocation texture, ResourceLocation baseTexture, Optional<Holder<ArmorMaterial>> armor) {
+		ResourceLocation texture, ResourceLocation baseTexture, Optional<ArmorMaterial> armor) {
 		Pass pass = passNow(trim);
 		if (pass.part() == Part.TRIM) {
 			submit(pass, buffers, model, poseStack, texture, 0xFFFFFF);
@@ -139,7 +150,8 @@ public final class ShaderGlow {
 		}
 		submitted[pass.part().ordinal()]++;
 		model.renderToBuffer(poseStack, buffers.getBuffer(type(texture)), StyleRenderer.FULL_BRIGHT, OverlayTexture.NO_OVERLAY,
-			FastColor.ARGB32.color(Math.round(pass.strength() * 255), rgb));
+			FastColor.ARGB32.red(rgb) / 255f, FastColor.ARGB32.green(rgb) / 255f, FastColor.ARGB32.blue(rgb) / 255f,
+			Math.round(pass.strength() * 255) / 255f);
 	}
 
 	/** One type per texture: our bounded pools of runtime textures. */

@@ -9,15 +9,18 @@ import io.github.mackle449.trimsgalore.config.TrimsGaloreConfig;
 import io.github.mackle449.trimsgalore.client.station.TrimmingStationScreen;
 import io.github.mackle449.trimsgalore.client.journal.JournalScreen;
 import io.github.mackle449.trimsgalore.client.config.ConfigScreen;
+import io.github.mackle449.trimsgalore.client.render.IrisCompat;
 import io.github.mackle449.trimsgalore.client.tuner.DustTunerScreen;
 import io.github.mackle449.trimsgalore.item.TrimsGaloreItems;
 import io.github.mackle449.trimsgalore.client.render.StyleRenderer;
+import io.github.mackle449.trimsgalore.client.render.echoing.EchoingTrims;
 import io.github.mackle449.trimsgalore.command.DevSceneCommand;
 import io.github.mackle449.trimsgalore.platform.ClientServices;
 import io.github.mackle449.trimsgalore.trim.TrimResolver;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -62,10 +65,15 @@ import org.lwjgl.glfw.GLFW;
  * the glint moving ({@code extras_glint}, which depends on the wall clock). Then {@code dev_scene items}: the inventory
  * ({@code icons}, {@code icons_later}, {@code icons_glint}, {@code icons_hidden}), first person ({@code hand},
  * {@code hand_dust}), {@code frames}, {@code dropped} and the mortars ({@code mortar}, {@code mortar_grind}; the
- * latter's particles are random). Then the Dust Tuner and config screens ({@code tuner*.png}, {@code config.png}, and
+ * latter's particles are random). The {@code lit} page comes again at midnight ({@code lit_night}) and with a bloom on
+ * its Echoing wearer ({@code lit_night_bloom}), followed by {@code dev_scene lit_items} in the inventory
+ * ({@code lit_icons}), in frames and in hand, still at night. Then the Dust Tuner and config screens ({@code tuner*.png}, {@code config.png}, and
  * {@code small_*} in the smallest window). The same on every loader and version, so their shots compare pixel by pixel.
  * Last, the station ({@code station*.png}), the journal ({@code journal_*.png}, one {@code journal_pNN} per
  * spread) and {@code grindstone*.png}.
+ *
+ * <p>When {@code trimsgalore.shaderpack} also names a zip (dev {@code -Pshaders}), the run installs it, turns it on
+ * through Iris's API (by reflection; Oculus on Forge) and shoots only the {@code lit} scene, under the pack.
  */
 public final class DevSceneCapture {
 	private static final String WORLD = "a3b-scene";
@@ -90,8 +98,17 @@ public final class DevSceneCapture {
 	/** Where the mouse is held, in GUI pixels. */
 	private double[] cursor = OFF_SCREEN;
 
-	private DevSceneCapture(Path dir) {
+	private DevSceneCapture(Path dir, Path pack) {
 		this.dir = dir;
+		if (pack != null) {
+			steps.add(new Step(20, mc -> installPack(mc, pack)));
+			steps.add(new Step(200, this::checkPack));
+			steps.add(new Step(100, this::setUp));
+			shots("lit", "lit", CLOCK, false);
+			shots("lit", "lit", CLOCK, true);
+			litShots();
+			return;
+		}
 		// Spawn chunks render first.
 		steps.add(new Step(100, this::setUp));
 		for (String page : DevSceneCommand.WORN_PAGES) {
@@ -105,8 +122,83 @@ public final class DevSceneCapture {
 		// A frozen glint samples a dark corner of its texture: once more with it running, to see that it draws over the trim.
 		steps.add(new Step(5, mc -> mc.options.glintSpeed().set(0.5)));
 		shots("extras", "extras_glint", CLOCK, false);
+		// Before the items scene, whose frames and dropped items the worn pages leave standing.
+		litShots();
 		itemShots();
 		screenShots();
+	}
+
+	/** The {@code lit} page and its items at midnight. */
+	private void litShots() {
+		steps.add(new Step(5, mc -> {
+			StyleRenderer.overrideClock(CLOCK);
+			mc.options.glintSpeed().set(0.0);
+			mc.options.hideGui = true;
+			mc.player.connection.sendCommand("gamemode spectator");
+			mc.player.connection.sendCommand("time set 18000");
+		}));
+		// A pack's temporal filters settle after the time jump.
+		steps.add(new Step(40, mc -> { }));
+		// Bare first: the bloom then goes on the page left standing.
+		shots("lit", "lit_night", CLOCK, true);
+		shots("lit", "lit_night", CLOCK, false);
+		steps.add(new Step(5, mc -> {
+			// A hit 12 ticks old on the chest, whatever else was heard.
+			EchoingTrims.blooms().clear();
+			EchoingTrims.blooms().hit(DevSceneCommand.ECHO_WEARER_ID, CLOCK - 12, 24, 24);
+		}));
+		steps.add(new Step(SETTLE, mc -> shot(mc, "lit_night_bloom.png")));
+		steps.add(new Step(5, mc -> {
+			EchoingTrims.blooms().clear();
+			mc.options.guiScale().set(3);
+			mc.resizeDisplay();
+			pose(mc, 0.5, 0.5);
+			mc.player.connection.sendCommand("trimsgalore dev_scene lit_items");
+			mc.player.connection.sendCommand("gamemode survival");
+		}));
+		steps.add(new Step(20, mc -> mc.setScreen(new InventoryScreen(mc.player))));
+		steps.add(new Step(SETTLE, mc -> {
+			shot(mc, "lit_icons.png");
+			mc.player.closeContainer();
+			mc.player.connection.sendCommand("gamemode spectator");
+			pose(mc, DevSceneCommand.FRAMES_X + 3.5, 2.5, DevSceneCommand.FRAMES_Z + 0.5, 90);
+		}));
+		steps.add(new Step(SETTLE, mc -> {
+			shot(mc, "lit_frames.png");
+			mc.player.connection.sendCommand("gamemode creative");
+			mc.options.hideGui = false; // F1 hides the hand too
+			mc.player.getInventory().selected = 0;
+			pose(mc, 3.5, 0, 6.5, 0);
+		}));
+		steps.add(new Step(SETTLE, mc -> {
+			shot(mc, "lit_hand.png");
+			mc.options.hideGui = true;
+			mc.player.connection.sendCommand("time set 6000");
+		}));
+	}
+
+	/** Copies the pack into {@code shaderpacks/} and enables it through Iris. */
+	private void installPack(Minecraft mc, Path source) {
+		try {
+			Path target = mc.gameDirectory.toPath().resolve("shaderpacks").resolve(source.getFileName());
+			Files.createDirectories(target.getParent());
+			Files.copy(source, target, StandardCopyOption.REPLACE_EXISTING);
+			Object config = Class.forName("net.irisshaders.iris.Iris").getMethod("getIrisConfig").invoke(null);
+			config.getClass().getMethod("setShaderPackName", String.class).invoke(config, target.getFileName().toString());
+			Class<?> api = Class.forName("net.irisshaders.iris.api.v0.IrisApi");
+			Object apiConfig = api.getMethod("getConfig").invoke(api.getMethod("getInstance").invoke(null));
+			Class.forName("net.irisshaders.iris.api.v0.IrisApiConfig")
+				.getMethod("setShadersEnabledAndApply", boolean.class).invoke(apiConfig, true);
+		} catch (IOException | ReflectiveOperationException | RuntimeException e) {
+			fail(mc, "Could not install the shader pack " + source + ": " + e);
+		}
+	}
+
+	/** Fails the run unless Iris is drawing with a pack. */
+	private void checkPack(Minecraft mc) {
+		if (IrisCompat.state() != IrisCompat.State.PACK) {
+			fail(mc, "Iris state is " + IrisCompat.state() + ", not PACK, 200 ticks after enabling the pack");
+		}
 	}
 
 	/** Item icons, held, framed and dropped items and the mortar (see {@code dev_scene items}). */
@@ -697,7 +789,8 @@ public final class DevSceneCapture {
 	public static void registerIfRequested() {
 		String value = System.getProperty("trimsgalore.sceneShots");
 		if (value != null && !value.isBlank()) {
-			DevSceneCapture capture = new DevSceneCapture(Path.of(value));
+			String pack = System.getProperty("trimsgalore.shaderpack");
+			DevSceneCapture capture = new DevSceneCapture(Path.of(value), pack == null || pack.isBlank() ? null : Path.of(pack));
 			ClientServices.EVENTS.onClientTickEnd(capture::tick);
 		}
 	}

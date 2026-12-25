@@ -3,12 +3,6 @@
 def mod = '**/trimsgalore/'
 def client = mod + 'client/'
 ext.notPorted = [
-	// C5: overlays, Echoing, glow. Restore in TrimsGaloreClient: EchoingSounds.register; delete its LaterLooks stand-ins.
-	client + 'mixin/LivingEntityDamageEventMixin.java',
-	client + 'render/echoing/EchoBloomTextures.java',
-	client + 'render/echoing/EchoingSounds.java',
-	client + 'render/echoing/EchoingTrims.java',
-	client + 'render/ShaderGlow.java',
 	// C6a: Voided (its plain color math, which the style tests read, is already in). Delete its LaterLooks stand-ins.
 	client + 'render/voided/LeasePool.java',
 	client + 'render/voided/TrimTexelMesh.java',
@@ -27,8 +21,6 @@ ext.notPorted = [
 ]
 // The JUnit of the code above (same slices).
 ext.notPortedTests = [
-	client + 'render/echoing/EchoBloom*Test.java', // C5
-	client + 'render/ShaderGlow*Test.java', // C5
 	client + 'render/voided/TrimTexelMeshTest.java', // C6a
 	client + 'render/voided/VoidedGuiViewTest.java', // C6a
 	client + 'render/voided/VoidedPerfTest.java', // C6a
