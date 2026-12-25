@@ -48,7 +48,7 @@ class EchoBloomsTest {
 		assertFalse(blooms.sound(7, 109.9, 1, false));
 		assertTrue(blooms.sound(7, 110, 1, false));
 		blooms.attack(7, 112);
-		assertEquals(EchoBlooms.ATTACK, blooms.stored(7).getLast().strength());
+		assertEquals(EchoBlooms.ATTACK, blooms.stored(7).get(blooms.stored(7).size() - 1).strength());
 		assertFalse(blooms.sound(7, 115, 1, false), "an attack starts a rest too");
 		// Other wearers rest independently.
 		assertTrue(blooms.sound(8, 115, 1, false));
@@ -203,7 +203,7 @@ class EchoBloomsTest {
 		EchoBlooms blooms = new EchoBlooms();
 		assertTrue(blooms.sound(3, 50, 1, false));
 		blooms.hit(3, 52, 24, 25);
-		EchoBlooms.Bloom hit = blooms.stored(3).getLast();
+		EchoBlooms.Bloom hit = blooms.stored(3).get(blooms.stored(3).size() - 1);
 		assertEquals(EchoBlooms.HIT, hit.strength());
 		assertEquals(52, hit.tick());
 		assertFalse(blooms.sound(3, 55, 1, false), "a hit starts a rest too");

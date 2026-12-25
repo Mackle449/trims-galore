@@ -146,11 +146,11 @@ public final class VoidedPipeline {
 	private static ShaderInstance build() {
 		ResourceManager game = Minecraft.getInstance().getResourceManager();
 		try {
-			vanillaFragment = game.getResourceOrThrow(ResourceLocation.withDefaultNamespace(VANILLA + ".fsh"));
+			vanillaFragment = game.getResourceOrThrow(new ResourceLocation(VANILLA + ".fsh"));
 			String vanilla = read(vanillaFragment);
 			Optional<String> patched = VoidedShaderPatch.patch(vanilla);
 			Optional<String> vertex = VoidedShaderPatch.patchVertex(
-				read(game.getResourceOrThrow(ResourceLocation.withDefaultNamespace(VANILLA + ".vsh"))));
+				read(game.getResourceOrThrow(new ResourceLocation(VANILLA + ".vsh"))));
 			Optional<float[]> colors = VoidedShaderPatch.vanillaColors(vanilla);
 			if (patched.isEmpty() || vertex.isEmpty() || colors.isEmpty()) {
 				TrimsGalore.LOGGER.error("Voided: vanilla's end portal shader has an unexpected shape; Voided trims draw unstyled");

@@ -214,12 +214,13 @@ final class VoidedStarTargets {
 			RenderSystem.setShaderTexture(1, TheEndPortalRenderer.END_PORTAL_LOCATION);
 			RenderSystem.setShaderTexture(2, strip);
 			RenderSystem.setShaderTexture(3, LUT);
-			BufferBuilder quad = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION);
-			quad.addVertex(0, 0, 0);
-			quad.addVertex(1, 0, 0);
-			quad.addVertex(1, 1, 0);
-			quad.addVertex(0, 1, 0);
-			BufferUploader.drawWithShader(quad.buildOrThrow());
+			BufferBuilder quad = Tesselator.getInstance().getBuilder();
+			quad.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION);
+			quad.vertex(0, 0, 0).endVertex();
+			quad.vertex(1, 0, 0).endVertex();
+			quad.vertex(1, 1, 0).endVertex();
+			quad.vertex(0, 1, 0).endVertex();
+			BufferUploader.drawWithShader(quad.end());
 			target.drawn = true;
 			passes++;
 		}

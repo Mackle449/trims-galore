@@ -1,7 +1,9 @@
 package io.github.mackle449.trimsgalore.client.render;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import io.github.mackle449.trimsgalore.client.render.echoing.EchoingTrims;
 import io.github.mackle449.trimsgalore.client.render.slime.SlimeTrims;
+import io.github.mackle449.trimsgalore.client.render.voided.VoidedRenderer;
 import io.github.mackle449.trimsgalore.trim.PatternSource;
 import io.github.mackle449.trimsgalore.trim.ResolvedTrim;
 import io.github.mackle449.trimsgalore.trim.TrimPalette;
@@ -100,10 +102,10 @@ public final class WornTrims {
 	private static void layers(ResolvedTrim trim, ArmorMaterial armor, PoseStack poseStack, MultiBufferSource buffers,
 		int packedLight, Model model, boolean leggings, LivingEntity wearer) {
 		// Voided: the trim's texels become an end-portal mesh drawn instead of the trim layer (falls back if unavailable).
-		if (LaterLooks.isVoided(trim.style())) {
+		if (VoidedRenderer.isVoided(trim.style())) {
 			Optional<TrimPalette> palette = TrimOverlays.palette(trim, Optional.of(armor));
-			if (palette.isPresent() && LaterLooks.submitVoided(buffers, model, poseStack, palette.get(),
-				ArmorTrimTextures.baseTexture(trim, leggings))) {
+			if (palette.isPresent() && VoidedRenderer.submitWorn(buffers, model, poseStack, palette.get(),
+				VoidedRenderer.settings(trim.style(), trim.params()), ArmorTrimTextures.baseTexture(trim, leggings))) {
 				return;
 			}
 		}
@@ -119,9 +121,9 @@ public final class WornTrims {
 		ResourceLocation base = ArmorTrimTextures.baseTexture(trim, leggings);
 		// Under a shader pack the lightmap alone barely blooms: glowing, gateway and magmatic trims add an emissive pass
 		// (no pack: nothing; twinkling and echoing add theirs with their overlay).
-		LaterLooks.submitGlow(buffers, model, poseStack, trim, texture, base, Optional.of(armor));
+		ShaderGlow.submitTrim(buffers, model, poseStack, trim, texture, base, Optional.of(armor));
 		if (trim.style().isPresent()) {
-			LaterLooks.submitOverlay(buffers, model, wearer, poseStack, trim, base, Optional.of(armor));
+			TrimOverlays.submitWorn(buffers, model, wearer, poseStack, trim, base, Optional.of(armor));
 		}
 	}
 
@@ -135,7 +137,7 @@ public final class WornTrims {
 		Optional<TrimPalette> colors = trim.style().isPresent() || trim.pattern() instanceof PatternSource.Design
 			? TrimOverlays.palette(trim, on) : Optional.empty();
 		// Echoing: the lit sculk frame (ranks onto the palette).
-		Optional<CustomTrimTextureCache.Entry> styled = LaterLooks.wornBaseKey(trim, base, on)
+		Optional<CustomTrimTextureCache.Entry> styled = EchoingTrims.wornBaseKey(trim, base, on)
 			.flatMap(key -> cache.getOrBuild(resources, key));
 		// Slime: the trim texture recolored by the scrolling gradient.
 		if (styled.isEmpty()) {

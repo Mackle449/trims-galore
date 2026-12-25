@@ -9,9 +9,11 @@ import io.github.mackle449.trimsgalore.config.TrimsGaloreConfig;
 import io.github.mackle449.trimsgalore.client.station.TrimmingStationScreen;
 import io.github.mackle449.trimsgalore.client.journal.JournalScreen;
 import io.github.mackle449.trimsgalore.client.config.ConfigScreen;
+import io.github.mackle449.trimsgalore.client.render.IrisCompat;
 import io.github.mackle449.trimsgalore.client.tuner.DustTunerScreen;
 import io.github.mackle449.trimsgalore.item.TrimsGaloreItems;
 import io.github.mackle449.trimsgalore.client.render.StyleRenderer;
+import io.github.mackle449.trimsgalore.client.render.echoing.EchoingTrims;
 import io.github.mackle449.trimsgalore.command.DevSceneCommand;
 import io.github.mackle449.trimsgalore.platform.ClientServices;
 import io.github.mackle449.trimsgalore.platform.Services;
@@ -19,9 +21,11 @@ import io.github.mackle449.trimsgalore.trim.TrimResolver;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Optional;
 import java.util.Locale;
 import java.util.Map;
 import java.util.function.Consumer;
@@ -45,6 +49,7 @@ import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.armortrim.TrimMaterials;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
@@ -65,12 +70,20 @@ import org.lwjgl.glfw.GLFW;
  * the glint moving ({@code extras_glint}, which depends on the wall clock). Then {@code dev_scene items}: the inventory
  * ({@code icons}, {@code icons_later}, {@code icons_glint}, {@code icons_hidden}), first person ({@code hand},
  * {@code hand_dust}), {@code frames}, {@code dropped} and the mortars ({@code mortar}, {@code mortar_grind}; the
- * latter's particles are random). Then the Dust Tuner and config screens ({@code tuner*.png}, {@code config.png}, and
+ * latter's particles are random). The {@code lit} page comes again at midnight ({@code lit_night}) and with a bloom on
+ * its Echoing wearer ({@code lit_night_bloom}), followed by {@code dev_scene lit_items} in the inventory
+ * ({@code lit_icons}), in frames and in hand, still at night. Then the Dust Tuner and config screens ({@code tuner*.png}, {@code config.png}, and
  * {@code small_*} in the smallest window). The same on every loader and version, so their shots compare pixel by pixel.
  * Last, the station ({@code station*.png}), the journal ({@code journal_*.png}, one {@code journal_pNN} per
  * spread) and {@code grindstone*.png}. Then the compat shots: the mortar with the HUD on ({@code mortar_hud.png}, what a
  * tooltip mod shows), with LambDynamicLights a glow-trimmed and a plain stand at midnight ({@code ldl_night.png}), and
  * whatever {@link #EXTRA_SHOTS} the viewer plugins added. {@code trimsgalore.extraShotsOnly} skips everything before them.
+ * Voided's shots come with {@code lit}: {@code lit_sprint}, {@code lit_hand_voided}, {@code lit_dropped},
+ * {@code lit_tuner} and {@code lit_station}.
+ *
+ * <p>When {@code trimsgalore.shaderpack} also names a zip (dev {@code -Pshaders}), the run installs it, turns it on
+ * through Iris's API (by reflection; Oculus on Forge) and shoots only the {@code lit} scene, under the pack, then
+ * {@code pack_*.png} across a pack toggle, a resource reload and a window resize.
  */
 public final class DevSceneCapture {
 	private static final String WORLD = "a3b-scene";
@@ -95,11 +108,23 @@ public final class DevSceneCapture {
 	private BlockPos origin;
 	private int step;
 	private int wait;
+	/** Held sprinting: the player's own tick ends a sprint nobody is pressing forward in. */
+	private boolean sprinting;
 	/** Where the mouse is held, in GUI pixels. */
 	private double[] cursor = OFF_SCREEN;
 
-	private DevSceneCapture(Path dir) {
+	private DevSceneCapture(Path dir, Path pack) {
 		this.dir = dir;
+		if (pack != null) {
+			steps.add(new Step(20, mc -> installPack(mc, pack)));
+			steps.add(new Step(200, this::checkPack));
+			steps.add(new Step(100, this::setUp));
+			shots("lit", "lit", CLOCK, false);
+			shots("lit", "lit", CLOCK, true);
+			litShots();
+			packChangeShots();
+			return;
+		}
 		// Spawn chunks render first.
 		steps.add(new Step(100, this::setUp));
 		if (!Boolean.getBoolean("trimsgalore.extraShotsOnly")) {
@@ -120,6 +145,8 @@ public final class DevSceneCapture {
 		// A frozen glint samples a dark corner of its texture: once more with it running, to see that it draws over the trim.
 		steps.add(new Step(5, mc -> mc.options.glintSpeed().set(0.5)));
 		shots("extras", "extras_glint", CLOCK, false);
+		// Before the items scene, whose frames and dropped items the worn pages leave standing.
+		litShots();
 		itemShots();
 		screenShots();
 	}
@@ -201,6 +228,171 @@ public final class DevSceneCapture {
 				}
 			});
 			EXTRA_SHOTS.put(viewer + "_mortar_p" + (page + 1) + "_later.png", mc -> { });
+		}
+	}
+
+	/** The {@code lit} page while sprinting, then it and its items at midnight, then the tuner and station with Voided. */
+	private void litShots() {
+		// A frame FOV wider than the setting's (sprinting, and flying as a spectator): Voided's stars must not stripe.
+		steps.add(new Step(5, mc -> {
+			mc.options.fovEffectScale().set(1.0);
+			sprinting = true;
+		}));
+		shots("lit", "lit_sprint", CLOCK, false);
+		steps.add(new Step(5, mc -> {
+			sprinting = false;
+			mc.options.fovEffectScale().set(0.0);
+		}));
+		steps.add(new Step(5, mc -> {
+			StyleRenderer.overrideClock(CLOCK);
+			mc.options.glintSpeed().set(0.0);
+			mc.options.hideGui = true;
+			mc.player.connection.sendCommand("gamemode spectator");
+			mc.player.connection.sendCommand("time set 18000");
+		}));
+		// A pack's temporal filters settle after the time jump.
+		steps.add(new Step(40, mc -> { }));
+		// Bare first: the bloom then goes on the page left standing.
+		shots("lit", "lit_night", CLOCK, true);
+		shots("lit", "lit_night", CLOCK, false);
+		steps.add(new Step(5, mc -> {
+			// A hit 12 ticks old on the chest, whatever else was heard.
+			EchoingTrims.blooms().clear();
+			EchoingTrims.blooms().hit(DevSceneCommand.ECHO_WEARER_ID, CLOCK - 12, 24, 24);
+		}));
+		steps.add(new Step(SETTLE, mc -> shot(mc, "lit_night_bloom.png")));
+		steps.add(new Step(5, mc -> {
+			EchoingTrims.blooms().clear();
+			mc.options.guiScale().set(3);
+			mc.resizeDisplay();
+			pose(mc, 0.5, 0.5);
+			mc.player.connection.sendCommand("trimsgalore dev_scene lit_items");
+			mc.player.connection.sendCommand("gamemode survival");
+		}));
+		steps.add(new Step(20, mc -> mc.setScreen(new InventoryScreen(mc.player))));
+		steps.add(new Step(SETTLE, mc -> {
+			shot(mc, "lit_icons.png");
+			mc.player.closeContainer();
+			mc.player.connection.sendCommand("gamemode spectator");
+			pose(mc, DevSceneCommand.FRAMES_X + 3.5, 2.5, DevSceneCommand.FRAMES_Z + 0.5, 90);
+		}));
+		steps.add(new Step(SETTLE, mc -> {
+			shot(mc, "lit_frames.png");
+			mc.player.connection.sendCommand("gamemode creative");
+			mc.options.hideGui = false; // F1 hides the hand too
+			mc.player.getInventory().selected = 0;
+			pose(mc, 3.5, 0, 6.5, 0);
+		}));
+		steps.add(new Step(SETTLE, mc -> {
+			shot(mc, "lit_hand.png");
+			mc.player.getInventory().selected = 7;
+		}));
+		steps.add(new Step(SETTLE, mc -> {
+			shot(mc, "lit_hand_voided.png");
+			mc.options.hideGui = true;
+			mc.player.connection.sendCommand("gamemode spectator");
+			pose(mc, DevSceneCommand.DROPPED_X + 1, 0.3, DevSceneCommand.STANDS_Z + 2.5, 30);
+		}));
+		steps.add(new Step(SETTLE, mc -> {
+			shot(mc, "lit_dropped.png");
+			mc.player.connection.sendCommand("time set 6000");
+		}));
+		previewShots();
+	}
+
+	/** The tuner's 3D view with Voided selected, and the station's with a Voided dust as its preview material. */
+	private void previewShots() {
+		steps.add(new Step(5, mc -> {
+			GuiMemory.clear();
+			command(mc, "gamemode creative");
+			pose(mc, 0.5, 0.5);
+			command(mc, "trimsgalore dev_scene");
+			command(mc, "clear @s");
+			command(mc, "item replace entity @s hotbar.0 with trimsgalore:blank_trim_template");
+			command(mc, "item replace entity @s hotbar.1 with trimsgalore:trimming_dust{\"trimsgalore:dust\":"
+				+ "[{material:\"minecraft:diamond\",weight:840}],\"trimsgalore:style\":\"trimsgalore:voided\"}");
+			command(mc, "gamemode survival");
+			pose(mc, DevSceneCommand.TUNER.getX() + 0.5, 0, DevSceneCommand.TUNER.getZ() + 2.5, 30);
+		}));
+		steps.add(new Step(20, mc -> use(mc, DevSceneCommand.TUNER)));
+		steps.add(new Step(10, mc -> tuner(mc).testSelectStyle("voided")));
+		steps.add(new Step(10, DevSceneCapture::toggle3d));
+		steps.add(new Step(SETTLE, mc -> {
+			shot(mc, "lit_tuner.png");
+			mc.player.closeContainer();
+			pose(mc, DevSceneCommand.STATION.getX() + 0.5, 0, DevSceneCommand.STATION.getZ() + 2.5, 30);
+		}));
+		steps.add(new Step(20, mc -> use(mc, DevSceneCommand.STATION)));
+		steps.add(new Step(10, mc -> quickMove(mc, TrimsGaloreItems.BLANK_TRIM_TEMPLATE.get())));
+		steps.add(new Step(10, DevSceneCapture::loadButton));
+		steps.add(new Step(10, mc -> click(mc, stationLeft(mc) + 40, stationTop(mc) + 76, LEFT))); // the first pattern
+		steps.add(new Step(10, DevSceneCapture::stationToggle));
+		steps.add(new Step(10, mc -> mc.player.closeContainer()));
+		steps.add(new Step(10, mc -> {
+			// The station reopens as remembered: the same view, now previewing the Voided dust.
+			GuiMemory.Station last = GuiMemory.station().orElseThrow();
+			GuiMemory.rememberStation(new GuiMemory.Station(last.editor(), last.name(), true, false,
+				Optional.of(new GuiMemory.Preview(TrimMaterials.DIAMOND.location(), mc.player.getInventory().getItem(1),
+					"Voided", 0, last.preview().orElseThrow().armor()))));
+			use(mc, DevSceneCommand.STATION);
+		}));
+		steps.add(new Step(10, mc -> quickMove(mc, TrimsGaloreItems.BLANK_TRIM_TEMPLATE.get())));
+		steps.add(new Step(SETTLE, mc -> {
+			shot(mc, "lit_station.png");
+			mc.player.closeContainer();
+			GuiMemory.clear();
+		}));
+	}
+
+	/**
+	 * Under a pack: the {@code lit} page after the pack is turned off and on again, after a resource reload (F3+T) and after
+	 * a window resize, each through {@code VoidedStarTargets}' own release and rebuild.
+	 */
+	private void packChangeShots() {
+		shots("lit", "pack_start", CLOCK, false);
+		steps.add(new Step(5, mc -> setShaders(mc, false)));
+		steps.add(new Step(SETTLE, mc -> shot(mc, "pack_off.png")));
+		steps.add(new Step(5, mc -> setShaders(mc, true)));
+		steps.add(new Step(200, this::checkPack));
+		steps.add(new Step(SETTLE, mc -> shot(mc, "pack_on.png")));
+		steps.add(new Step(5, Minecraft::reloadResourcePacks));
+		steps.add(new Step(200, mc -> check(mc, mc.getOverlay() == null, "the reload is still running")));
+		steps.add(new Step(SETTLE, mc -> shot(mc, "pack_reload.png")));
+		window(960, 540);
+		steps.add(new Step(SETTLE, mc -> shot(mc, "pack_resized.png")));
+		window(1280, 720);
+	}
+
+	/** Iris's shaders on or off, by its API. */
+	private void setShaders(Minecraft mc, boolean on) {
+		try {
+			Class<?> api = Class.forName("net.irisshaders.iris.api.v0.IrisApi");
+			Object apiConfig = api.getMethod("getConfig").invoke(api.getMethod("getInstance").invoke(null));
+			Class.forName("net.irisshaders.iris.api.v0.IrisApiConfig")
+				.getMethod("setShadersEnabledAndApply", boolean.class).invoke(apiConfig, on);
+		} catch (ReflectiveOperationException | RuntimeException e) {
+			fail(mc, "Could not turn shaders " + (on ? "on: " : "off: ") + e);
+		}
+	}
+
+	/** Copies the pack into {@code shaderpacks/} and enables it through Iris. */
+	private void installPack(Minecraft mc, Path source) {
+		try {
+			Path target = mc.gameDirectory.toPath().resolve("shaderpacks").resolve(source.getFileName());
+			Files.createDirectories(target.getParent());
+			Files.copy(source, target, StandardCopyOption.REPLACE_EXISTING);
+			Object config = Class.forName("net.irisshaders.iris.Iris").getMethod("getIrisConfig").invoke(null);
+			config.getClass().getMethod("setShaderPackName", String.class).invoke(config, target.getFileName().toString());
+			setShaders(mc, true);
+		} catch (IOException | ReflectiveOperationException | RuntimeException e) {
+			fail(mc, "Could not install the shader pack " + source + ": " + e);
+		}
+	}
+
+	/** Fails the run unless Iris is drawing with a pack. */
+	private void checkPack(Minecraft mc) {
+		if (IrisCompat.state() != IrisCompat.State.PACK) {
+			fail(mc, "Iris state is " + IrisCompat.state() + ", not PACK, 200 ticks after enabling the pack");
 		}
 	}
 
@@ -792,7 +984,8 @@ public final class DevSceneCapture {
 	public static void registerIfRequested() {
 		String value = System.getProperty("trimsgalore.sceneShots");
 		if (value != null && !value.isBlank()) {
-			DevSceneCapture capture = new DevSceneCapture(Path.of(value));
+			String pack = System.getProperty("trimsgalore.shaderpack");
+			DevSceneCapture capture = new DevSceneCapture(Path.of(value), pack == null || pack.isBlank() ? null : Path.of(pack));
 			ClientServices.EVENTS.onClientTickEnd(capture::tick);
 		}
 	}
@@ -822,6 +1015,9 @@ public final class DevSceneCapture {
 			} else if (entity instanceof ItemEntity item) {
 				hold(item);
 			}
+		}
+		if (sprinting) {
+			mc.player.setSprinting(true);
 		}
 		if (step == steps.size() && !EXTRA_SHOTS.isEmpty()) {
 			EXTRA_SHOTS.forEach((name, open) -> {
