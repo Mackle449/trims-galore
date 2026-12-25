@@ -8,9 +8,13 @@ import io.github.mackle449.trimsgalore.config.TrimsGaloreConfig;
 import java.util.Optional;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.Holder;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.Bootstrap;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.equipment.trim.TrimPattern;
 import org.junit.jupiter.api.AfterEach;
@@ -65,5 +69,22 @@ class DrawnTrimSwitchTest {
 		assertTrue(TrimResolver.hidden(drawn(), CustomData.of(forged)));
 		flags(false, false);
 		assertTrue(TrimResolver.hidden(drawn(), TrimResolver.PREVIEW));
+	}
+
+	@Test
+	void aHiddenDrawingDoesNotShowItsName() {
+		TrimDesign design = new TrimDesign(Optional.of("Rude"), Cells.empty().with(22, 24, Cells.DRAWN), Cells.empty());
+		TrimsGaloreTrim trim = new TrimsGaloreTrim(new PatternSource.Design(design), new PaletteSource.Ref(TrimsGalore.id("any")), Optional.empty());
+		assertTrue(tooltip(trim).contains("Rude"));
+		flags(false, true);
+		assertFalse(tooltip(trim).contains("Rude"));
+		flags(true, false);
+		assertFalse(tooltip(trim).contains("Rude"));
+	}
+
+	private static String tooltip(TrimsGaloreTrim trim) {
+		StringBuilder out = new StringBuilder();
+		trim.addToTooltip(Item.TooltipContext.of(HolderLookup.Provider.create(java.util.stream.Stream.of())), line -> out.append(line.getString()), TooltipFlag.NORMAL, DataComponentMap.EMPTY);
+		return out.toString();
 	}
 }
