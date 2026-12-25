@@ -9,6 +9,7 @@ import io.github.mackle449.trimsgalore.journal.JournalEntry;
 import io.github.mackle449.trimsgalore.journal.SaveSharedDustPayload;
 import io.github.mackle449.trimsgalore.trim.Cells;
 import io.github.mackle449.trimsgalore.trim.DustComposition;
+import io.github.mackle449.trimsgalore.trim.PaletteIds;
 import io.github.mackle449.trimsgalore.trim.PaletteSource;
 import io.github.mackle449.trimsgalore.trim.PatternSource;
 import io.github.mackle449.trimsgalore.trim.StyleParams;
@@ -33,7 +34,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.inventory.ContainerInput;
+import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.inventory.CraftingMenu;
 import net.minecraft.world.item.Item;
@@ -92,7 +93,7 @@ public class JournalGameTests {
 				craft(menu, new ItemStack(Items.BOOK), new ItemStack(template, count));
 				ItemStack result = menu.getSlot(CraftingMenu.RESULT_SLOT).getItem();
 				helper.assertTrue(result.is(TrimsGaloreItems.TRIMMING_JOURNAL.get()), template + " x" + count + " gave " + result);
-				menu.clicked(CraftingMenu.RESULT_SLOT, 0, ContainerInput.PICKUP, player);
+				menu.clicked(CraftingMenu.RESULT_SLOT, 0, ClickType.PICKUP, player);
 				helper.assertTrue(menu.getCarried().is(TrimsGaloreItems.TRIMMING_JOURNAL.get()), "journal not taken: " + menu.getCarried());
 				helper.assertTrue(gridItem(menu, 0).isEmpty(), "the book was not used up: " + gridItem(menu, 0));
 				helper.assertTrue(gridItem(menu, 1).getCount() == count - 1,
@@ -160,7 +161,7 @@ public class JournalGameTests {
 		// A Ref palette (a vanilla-style palette id) resolves to its material's blend.
 		ItemStack ref = new ItemStack(Items.IRON_CHESTPLATE);
 		ref.set(TrimsGaloreComponents.TRIM.get(), new TrimsGaloreTrim(new PatternSource.Vanilla(registries.lookupOrThrow(Registries.TRIM_PATTERN).getOrThrow(TrimPatterns.COAST)),
-			new PaletteSource.Ref(registries.lookupOrThrow(Registries.TRIM_MATERIAL).getOrThrow(TrimMaterials.GOLD).value().paletteId()), Optional.empty(), false));
+			new PaletteSource.Ref(PaletteIds.of(registries.lookupOrThrow(Registries.TRIM_MATERIAL).getOrThrow(TrimMaterials.GOLD))), Optional.empty(), false));
 		helper.assertTrue(save(player, ref) == Result.SAVED, "ref trim not saved");
 		helper.assertTrue(Journal.data(player).entries().get(2).palette().equals(new PaletteSource.Blend(DustComposition.of(TrimMaterials.GOLD))), "ref palette");
 		helper.succeed();

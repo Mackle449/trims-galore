@@ -125,12 +125,12 @@ public class GalleryClientGameTest implements FabricClientGameTest {
 					mc.options.getSoundSourceOptionInstance(SoundSource.MASTER).set(0.1);
 					System.out.println("[Gallery] used options: " + options(mc));
 					mc.options.guiScale().set(GUI_SCALE);
-					if (!mc.gui.hud.isHidden()) {
-						mc.gui.hud.toggle();
+					if (!mc.options.hideGui) {
+						mc.options.hideGui = !mc.options.hideGui;
 					}
 				});
 				context.waitTicks(10);
-				context.runOnClient(mc -> mc.resizeGui());
+				context.runOnClient(mc -> mc.resizeDisplay());
 				ShaderGlowClientGameTest.installPack(context);
 				context.runOnClient(mc -> ShaderGlowClientGameTest.setShaders(true));
 				context.waitTicks(100);
@@ -176,7 +176,7 @@ public class GalleryClientGameTest implements FabricClientGameTest {
 		dust.set(TrimsGaloreComponents.TUNED.get(), new TunedDust(TrimPalette.of(
 			0xFFFFFFFF, 0xFFF4F4F4, 0xFFFFF0B0, 0xFFFFDC60, 0xFFF0C030, 0xFFD09818, 0xFFE8E8E8, 0xFF8A5A0C), Optional.empty()));
 		context.runOnClient(mc -> {
-			TrimmingStationScreen screen = (TrimmingStationScreen) mc.gui.screen();
+			TrimmingStationScreen screen = (TrimmingStationScreen) mc.screen;
 			try {
 				// The dust is picked from the journal tab in play; no test hook for it.
 				Method choose = TrimmingStationScreen.class.getDeclaredMethod("chooseDust", ItemStack.class, Component.class, int.class);
@@ -196,10 +196,10 @@ public class GalleryClientGameTest implements FabricClientGameTest {
 		open(context, world, DustTuners.BLOCK.get().defaultBlockState(), 2);
 		context.waitForScreen(DustTunerScreen.class);
 		context.waitTicks(5);
-		context.runOnClient(mc -> ((DustTunerScreen) mc.gui.screen()).tunerPalette().load(new int[] {
+		context.runOnClient(mc -> ((DustTunerScreen) mc.screen).tunerPalette().load(new int[] {
 			0xFFFFD0E4, 0xFFFF9CC4, 0xFFF0689E, 0xFFC84478, 0xFFC4F0B0, 0xFF84D070, 0xFF4CA044, 0xFF2C6C2C}));
 		context.clickScreenButton("3D: Off");
-		context.runOnClient(mc -> wearSilence(mc, (DustTunerScreen) mc.gui.screen()));
+		context.runOnClient(mc -> wearSilence(mc, (DustTunerScreen) mc.screen));
 		context.waitTicks(20);
 		screenShot(context, dir, "tuner");
 		close(context);
@@ -238,7 +238,7 @@ public class GalleryClientGameTest implements FabricClientGameTest {
 	private static void screenShot(ClientGameTestContext context, Path dir, String name) {
 		context.getInput().setCursorPos(2, 2);
 		context.waitTicks(30);
-		context.runOnClient(mc -> mc.gui.toastManager().clear());
+		context.runOnClient(mc -> mc.getToastManager().clear());
 		shot(context, dir, name);
 	}
 
@@ -291,7 +291,7 @@ public class GalleryClientGameTest implements FabricClientGameTest {
 		context.getInput().resizeWindow(STAND_W, STAND_H);
 		context.runOnClient(mc -> mc.options.fov().set(FOV));
 		context.waitTicks(10);
-		context.runOnClient(mc -> mc.resizeGui());
+		context.runOnClient(mc -> mc.resizeDisplay());
 		return base;
 	}
 
@@ -349,7 +349,7 @@ public class GalleryClientGameTest implements FabricClientGameTest {
 						.playSound(null, base.getX() + 2.5, base.getY() + 1.0, base.getZ() - 1.5, SoundEvents.NOTE_BLOCK_HARP,
 							SoundSource.RECORDS, 1f, 1f));
 				}
-				context.runOnClient(mc -> mc.gui.toastManager().clear());
+				context.runOnClient(mc -> mc.getToastManager().clear());
 				// Settle (textures, the pack's temporal filters; Echoing: reach a steady run of blooms).
 				for (int i = 0; i < (echoing ? 200 : 40); i++) {
 					if (echoing && i % 20 == 0) {
@@ -447,16 +447,16 @@ public class GalleryClientGameTest implements FabricClientGameTest {
 		world.getServer().runOnServer(server -> Knowledge.setLevel(server.getPlayerList().getPlayers().get(0), 100));
 		context.waitTicks(10);
 		context.runOnClient(mc -> {
-			mc.resizeGui();
+			mc.resizeDisplay();
 			TrimmingJournalItem.clientOpener.run();
 		});
 		context.waitForScreen(JournalScreen.class);
 		context.getInput().setCursorPos(2, 2);
 		for (Look look : LOOKS) {
-			if (!context.computeOnClient(mc -> ((JournalScreen) mc.gui.screen()).goEntry("styles", look.style()))) {
+			if (!context.computeOnClient(mc -> ((JournalScreen) mc.screen).goEntry("styles", look.style()))) {
 				throw new AssertionError("no journal entry for " + look.style());
 			}
-			context.runOnClient(mc -> mc.gui.toastManager().clear());
+			context.runOnClient(mc -> mc.getToastManager().clear());
 			for (int i = 0; i < 20; i++) {
 				step(context);
 			}

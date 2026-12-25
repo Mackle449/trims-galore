@@ -58,7 +58,7 @@ public final class KnowledgeGate {
 			return false; // repeated clicks
 		}
 		LAST_REFUSAL.put(player.getUUID(), now);
-		player.sendOverlayMessage(Component.translatable("trimsgalore.knowledge.needed", needed));
+		player.displayClientMessage(Component.translatable("trimsgalore.knowledge.needed", needed), true);
 		player.connection.send(new ClientboundSoundPacket(Holder.direct(SoundEvents.DISPENSER_FAIL), SoundSource.PLAYERS,
 			player.getX(), player.getY(), player.getZ(), 0.5F, 0.8F, player.getRandom().nextLong()));
 		return false;

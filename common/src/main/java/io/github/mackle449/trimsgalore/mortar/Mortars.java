@@ -3,7 +3,6 @@ package io.github.mackle449.trimsgalore.mortar;
 import io.github.mackle449.trimsgalore.platform.Services;
 import io.github.mackle449.trimsgalore.platform.Registered;
 import io.github.mackle449.trimsgalore.TrimsGalore;
-import java.util.Set;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.block.Block;
@@ -22,7 +21,7 @@ public final class Mortars {
 		() -> new MortarBlock(BlockBehaviour.Properties.of().mapColor(MapColor.DEEPSLATE).strength(1.0F, 6.0F)
 			.sound(SoundType.POLISHED_DEEPSLATE).noOcclusion().setId(BLOCK_KEY)));
 	public static final Registered<BlockEntityType<MortarBlockEntity>> BLOCK_ENTITY = Services.REGISTRATION.register(
-		Registries.BLOCK_ENTITY_TYPE, TrimsGalore.id(NAME), () -> new BlockEntityType<>(MortarBlockEntity::new, Set.of(BLOCK.get())));
+		Registries.BLOCK_ENTITY_TYPE, TrimsGalore.id(NAME), () -> Services.CONTENT.blockEntityType(MortarBlockEntity::new, BLOCK.get()));
 
 	private Mortars() {
 	}

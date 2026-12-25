@@ -1,5 +1,6 @@
 package io.github.mackle449.trimsgalore.mortar;
 
+import io.github.mackle449.trimsgalore.trim.PaletteIds;
 import io.github.mackle449.trimsgalore.item.TrimsGaloreItems;
 import io.github.mackle449.trimsgalore.knowledge.KnowledgeLevels;
 import io.github.mackle449.trimsgalore.trim.DustComposition;
@@ -185,10 +186,8 @@ public final class MortarRules {
 		if (stack.is(Items.GLOW_INK_SAC)) {
 			return new Part.GlowInk();
 		}
-		Holder<TrimMaterial> material = stack.get(DataComponents.PROVIDES_TRIM_MATERIAL);
-		if (material != null) {
-			Optional<ResourceKey<TrimMaterial>> key = material.unwrapKey();
-			return key.<Part>map(Part.Material::new).orElseGet(() -> new Part.Other(stack.getHoverName()));
+		if (stack.has(DataComponents.PROVIDES_TRIM_MATERIAL)) {
+			return PaletteIds.provided(stack).<Part>map(Part.Material::new).orElseGet(() -> new Part.Other(stack.getHoverName()));
 		}
 		if (registries != null) {
 			Optional<Holder<TrimStyle>> style = TrimStyles.byAdditive(registries, stack);

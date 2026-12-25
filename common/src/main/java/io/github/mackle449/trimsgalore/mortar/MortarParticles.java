@@ -15,7 +15,6 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.equipment.trim.TrimMaterial;
 
 /**
@@ -51,7 +50,7 @@ public final class MortarParticles {
 				return dust;
 			}
 		}
-		return new ItemParticleOption(ParticleTypes.ITEM, ItemStackTemplate.fromNonEmptyStack(stack));
+		return new ItemParticleOption(ParticleTypes.ITEM, stack.copyWithCount(1));
 	}
 
 	private static ParticleOptions dust(ItemStack stack, RandomSource random) {

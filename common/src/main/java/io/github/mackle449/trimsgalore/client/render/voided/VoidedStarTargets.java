@@ -3,12 +3,11 @@ package io.github.mackle449.trimsgalore.client.render.voided;
 import com.mojang.blaze3d.pipeline.TextureTarget;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.renderpearl.api.GpuFormat;
-import com.mojang.renderpearl.api.commands.CommandEncoder;
-import com.mojang.renderpearl.api.commands.RenderPass;
-import com.mojang.renderpearl.api.pipeline.CompiledRenderPipeline;
-import com.mojang.renderpearl.api.textures.FilterMode;
-import com.mojang.renderpearl.api.textures.GpuSampler;
+import com.mojang.blaze3d.systems.CommandEncoder;
+import com.mojang.blaze3d.systems.RenderPass;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.blaze3d.textures.FilterMode;
+import com.mojang.blaze3d.textures.GpuSampler;
 import io.github.mackle449.trimsgalore.TrimsGalore;
 import io.github.mackle449.trimsgalore.client.render.IrisCompat;
 import java.util.Arrays;
@@ -17,6 +16,7 @@ import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.concurrent.CompletableFuture;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.blockentity.AbstractEndPortalRenderer;
@@ -25,7 +25,6 @@ import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.client.renderer.texture.TextureManager;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Util;
-import org.joml.Vector4f;
 
 /**
  * Voided's stars for the shader pack route, drawn on the GPU by our real shader: once per frame per look in use, a
@@ -99,7 +98,7 @@ final class VoidedStarTargets {
 		private final TextureTarget target;
 
 		private Target(String label, int width, int height) {
-			target = new TextureTarget(label, width, height, GpuFormat.RGBA8_UNORM, null);
+			target = new TextureTarget(label, width, height, false);
 			sync();
 		}
 
@@ -120,7 +119,7 @@ final class VoidedStarTargets {
 		}
 
 		private void clear() {
-			RenderSystem.getDevice().createCommandEncoder().clearColorTexture(target.getColorTexture(), new Vector4f(0, 0, 0, 1));
+			RenderSystem.getDevice().createCommandEncoder().clearColorTexture(target.getColorTexture(), 0xFF000000);
 		}
 
 		@Override
@@ -189,7 +188,7 @@ final class VoidedStarTargets {
 		if (PENDING.isEmpty()) {
 			return;
 		}
-		Optional<CompiledRenderPipeline> pipeline = VoidedPipeline.stars();
+		Optional<RenderPipeline> pipeline = VoidedPipeline.stars();
 		DynamicTexture table = lut();
 		// Before the first frame's uniforms exist there is nothing to draw with.
 		if (pipeline.isEmpty() || table == null || RenderSystem.getGlobalSettingsUniform() == null || RenderSystem.getShaderFog() == null) {
@@ -206,15 +205,15 @@ final class VoidedStarTargets {
 			Look look = entry.getValue();
 			target.fit(width(look), height(look));
 			AbstractTexture strip = textures.getTexture(VoidedPipeline.strip(look.colors));
-			try (RenderPass pass = encoder.createRenderPass(() -> "Trims Galore Voided stars", target.getTextureView(), Optional.empty())) {
+			try (RenderPass pass = encoder.createRenderPass(() -> "Trims Galore Voided stars", target.getTextureView(), OptionalInt.empty())) {
 				pass.setPipeline(pipeline.get());
 				RenderSystem.bindDefaultUniforms(pass);
 				// The sky and star textures with their own samplers, as the real shader's render types bind them.
-				pass.setUniform("Sampler0", sky.getTextureView(), sky.getSampler());
-				pass.setUniform("Sampler1", stars.getTextureView(), stars.getSampler());
-				pass.setUniform(VoidedShaderPatch.COLORS_SAMPLER, strip.getTextureView(), nearest);
-				pass.setUniform(VoidedShaderPatch.PACK_LUT_SAMPLER, table.getTextureView(), nearest);
-				pass.draw(3, 1, 0, 0);
+				pass.bindTexture("Sampler0", sky.getTextureView(), sky.getSampler());
+				pass.bindTexture("Sampler1", stars.getTextureView(), stars.getSampler());
+				pass.bindTexture(VoidedShaderPatch.COLORS_SAMPLER, strip.getTextureView(), nearest);
+				pass.bindTexture(VoidedShaderPatch.PACK_LUT_SAMPLER, table.getTextureView(), nearest);
+				pass.draw(0, 3);
 			}
 			passes++;
 		}

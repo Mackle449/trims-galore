@@ -140,8 +140,8 @@ public class StyleClientGameTest implements FabricClientGameTest {
 			return BlockPos.containing(x, y, z);
 		});
 		context.runOnClient(mc -> {
-			if (!mc.gui.hud.isHidden()) {
-				mc.gui.hud.toggle();
+			if (!mc.options.hideGui) {
+				mc.options.hideGui = !mc.options.hideGui;
 			}
 		});
 		int blockLight = context.computeOnClient(mc -> mc.level.getBrightness(LightLayer.BLOCK, origin.offset(0, 1, 3)));
@@ -230,7 +230,7 @@ public class StyleClientGameTest implements FabricClientGameTest {
 		});
 		context.waitTicks(10);
 		// The horizon is in the compared region: let distant chunks finish rendering so it is the same in every shot.
-		world.getConnection().waitForChunksRender();
+		world.getClientWorld().waitForChunksRender();
 		return shot(context, dir, name);
 	}
 
@@ -240,7 +240,7 @@ public class StyleClientGameTest implements FabricClientGameTest {
 			player.level().getEntitiesOfClass(ItemFrame.class, player.getBoundingBox().inflate(8)).get(0).setItem(item.copy(), false);
 		});
 		context.waitTicks(10);
-		world.getConnection().waitForChunksRender();
+		world.getClientWorld().waitForChunksRender();
 		return shot(context, dir, name);
 	}
 

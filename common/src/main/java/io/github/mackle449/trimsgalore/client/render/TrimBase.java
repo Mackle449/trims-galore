@@ -10,9 +10,7 @@ import java.io.InputStream;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
-import net.minecraft.client.resources.metadata.texture.PaletteMetadataSection;
-import net.minecraft.client.resources.palette.Palette;
-import net.minecraft.client.resources.palette.PaletteMapping;
+import java.util.function.IntUnaryOperator;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
@@ -28,7 +26,7 @@ final class TrimBase {
 	final int height;
 	/** Row-major ARGB. */
 	final int[] argb;
-	/** The base palette named by the texture's {@code .mcmeta}; {@code trim_base} without one (designs included). */
+	/** The base palette file the atlas names for the texture; vanilla's gray key otherwise (designs included). */
 	final Identifier basePalette;
 	/** True for a drawn design's generated base. */
 	final boolean generated;
@@ -55,7 +53,7 @@ final class TrimBase {
 		Optional<int[]> design = DesignTextureCache.shared().pixels(baseTexture);
 		if (design.isPresent()) {
 			// A design's base is in the plain trim_base grayscale (the vanilla base palette).
-			return new TrimBase(Cells.WIDTH, Cells.HEIGHT, design.get().clone(), ArmorTrimTextures.BASE_PALETTE, true);
+			return new TrimBase(Cells.WIDTH, Cells.HEIGHT, design.get().clone(), TrimAtlas.paletteFile(resources, ArmorTrimTextures.BASE_PALETTE), true);
 		}
 		Resource resource = resources.getResourceOrThrow(baseTexture.withPath(p -> "textures/" + p + ".png"));
 		try (InputStream in = resource.open(); NativeImage image = NativeImage.read(in)) {
@@ -67,10 +65,7 @@ final class TrimBase {
 					argb[y * width + x] = image.getPixel(x, y);
 				}
 			}
-			Identifier basePalette = resource.metadata().getSection(PaletteMetadataSection.TYPE)
-				.map(PaletteMetadataSection::basePalette)
-				.orElse(ArmorTrimTextures.BASE_PALETTE);
-			return new TrimBase(width, height, argb, basePalette, false);
+			return new TrimBase(width, height, argb, TrimAtlas.keyFile(resources, baseTexture), false);
 		}
 	}
 
@@ -90,7 +85,7 @@ final class TrimBase {
 		if (colors == null) {
 			indexColors();
 		}
-		PaletteMapping mapping = TrimPixelMapper.mapping(from, to);
+		IntUnaryOperator mapping = TrimPixelMapper.mapping(from, to);
 		int[] mapped = TrimPixelMapper.mapPixels(colors, mapping);
 		int[] out = new int[argb.length];
 		for (int i = 0; i < out.length; i++) {

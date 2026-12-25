@@ -3,7 +3,7 @@ package io.github.mackle449.trimsgalore.platform;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
@@ -13,7 +13,7 @@ public interface ClientEventHooks {
 	/** Draws over a screen after it extracts its own render state. */
 	@FunctionalInterface
 	interface ScreenExtract {
-		void extract(Screen screen, GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta);
+		void extract(Screen screen, GuiGraphics graphics, int mouseX, int mouseY, float delta);
 	}
 
 	/** The client has finished starting. */

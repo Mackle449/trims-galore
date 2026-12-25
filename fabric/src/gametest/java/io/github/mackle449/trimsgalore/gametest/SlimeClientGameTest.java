@@ -112,8 +112,8 @@ public class SlimeClientGameTest implements FabricClientGameTest {
 			return BlockPos.containing(x, y, z);
 		});
 		context.runOnClient(mc -> {
-			if (!mc.gui.hud.isHidden()) {
-				mc.gui.hud.toggle();
+			if (!mc.options.hideGui) {
+				mc.options.hideGui = !mc.options.hideGui;
 			}
 		});
 
@@ -217,7 +217,7 @@ public class SlimeClientGameTest implements FabricClientGameTest {
 			stand.setItemSlot(EquipmentSlot.FEET, trim.apply(new ItemStack(Items.IRON_BOOTS)));
 		});
 		context.waitTicks(10);
-		world.getConnection().waitForChunksRender();
+		world.getClientWorld().waitForChunksRender();
 		return shot(context, dir, name);
 	}
 
@@ -227,7 +227,7 @@ public class SlimeClientGameTest implements FabricClientGameTest {
 			player.level().getEntitiesOfClass(ItemFrame.class, player.getBoundingBox().inflate(8)).get(0).setItem(item.copy(), false);
 		});
 		context.waitTicks(10);
-		world.getConnection().waitForChunksRender();
+		world.getClientWorld().waitForChunksRender();
 		return shot(context, dir, name);
 	}
 

@@ -14,6 +14,7 @@ import io.github.mackle449.trimsgalore.recipe.DesignTrimRecipe;
 import io.github.mackle449.trimsgalore.recipe.DustTrimRecipe;
 import io.github.mackle449.trimsgalore.station.TrimmingStations;
 import io.github.mackle449.trimsgalore.trim.DustComposition;
+import io.github.mackle449.trimsgalore.trim.PaletteIds;
 import io.github.mackle449.trimsgalore.trim.TrimDesign;
 import io.github.mackle449.trimsgalore.trim.TrimPalette;
 import io.github.mackle449.trimsgalore.trim.TrimStyle;
@@ -48,10 +49,10 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Ingredient;
-import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.SmithingRecipeInput;
 import net.minecraft.world.item.equipment.trim.ArmorTrim;
 import net.minecraft.world.item.equipment.trim.TrimMaterial;
+import net.minecraft.world.item.equipment.trim.TrimMaterials;
 import net.minecraft.world.item.equipment.trim.TrimPattern;
 import org.jspecify.annotations.Nullable;
 
@@ -362,25 +363,24 @@ public final class ViewerRecipes {
 		List<ItemStack> designed = List.of();
 		if (design.isPresent() && !armors.isEmpty()) {
 			List<ItemStack> materials = items(stack -> {
-				Holder<TrimMaterial> material = stack.get(DataComponents.PROVIDES_TRIM_MATERIAL);
-				return material != null && material.unwrapKey().filter(key -> key.identifier().getNamespace().equals("minecraft")).isPresent();
+				return PaletteIds.provided(stack).filter(key -> key.identifier().getNamespace().equals("minecraft")).isPresent();
 			});
-			DesignTrimRecipe recipe = new DesignTrimRecipe(new Recipe.CommonInfo(false), Ingredient.of(written.getItem()),
+			DesignTrimRecipe recipe = new DesignTrimRecipe(Ingredient.of(written.getItem()),
 				Ingredient.of(Items.IRON_CHESTPLATE), Ingredient.of(Items.GOLD_INGOT));
 			int n = Math.max(armors.size(), materials.size());
 			List<ItemStack> bases = cycle(armors, n);
 			List<ItemStack> additions = cycle(materials, n);
 			if (drawn) {
 				out.get(Category.DESIGN_TRIMMING).add(shown(IntStream.range(0, n).mapToObj(i -> new Row(List.of(written, bases.get(i), additions.get(i)),
-					recipe.assemble(new SmithingRecipeInput(written, bases.get(i), additions.get(i))))).toList()));
+					recipe.assemble(new SmithingRecipeInput(written, bases.get(i), additions.get(i)), registries))).toList()));
 				out.get(Category.TEMPLATE_COPY).add(copy(written));
 			}
 			ItemStack gold = new ItemStack(Items.GOLD_INGOT);
-			designed = armors.stream().map(armor -> recipe.assemble(new SmithingRecipeInput(written, armor, gold))).toList();
+			designed = armors.stream().map(armor -> recipe.assemble(new SmithingRecipeInput(written, armor, gold), registries)).toList();
 			out.get(Category.TEMPLATE_COPY).add(copy(blank));
 		}
 
-		Holder<TrimMaterial> gold = new ItemStack(Items.GOLD_INGOT).get(DataComponents.PROVIDES_TRIM_MATERIAL);
+		Holder<TrimMaterial> gold = TrimMaterials.getFromIngredient(registries, new ItemStack(Items.GOLD_INGOT)).orElse(null);
 		for (Shards ground : shards(ShardRules.synced())) {
 			List<ItemStack> inputs = switch (ground.ground()) {
 				case TRIMMED_ARMOR -> gold == null || sentry.isEmpty() ? List.of() : armors.stream().map(armor -> {
@@ -477,7 +477,6 @@ public final class ViewerRecipes {
 	}
 
 	private static boolean provides(ItemStack stack, ResourceKey<TrimMaterial> material) {
-		Holder<TrimMaterial> provided = stack.get(DataComponents.PROVIDES_TRIM_MATERIAL);
-		return provided != null && provided.is(material);
+		return PaletteIds.provided(stack).filter(material::equals).isPresent();
 	}
 }

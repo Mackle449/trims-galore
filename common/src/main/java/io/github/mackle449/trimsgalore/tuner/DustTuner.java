@@ -59,13 +59,13 @@ public final class DustTuner {
 		long now = player.level().getGameTime();
 		Long last = LAST_ACTION.get(player.getUUID());
 		if (last != null && now - last >= 0 && now - last < COOLDOWN_TICKS) {
-			player.sendOverlayMessage(Result.fail("cooldown").message());
+			player.displayClientMessage(Result.fail("cooldown").message(), true);
 			return;
 		}
 		LAST_ACTION.put(player.getUUID(), now);
 		Result result = action.apply(menu);
 		if (!result.ok() && !"knowledge".equals(result.key())) { // KnowledgeGate.allow already told the player what level is needed
-			player.sendOverlayMessage(result.message());
+			player.displayClientMessage(result.message(), true);
 		}
 		menu.broadcastChanges();
 	}

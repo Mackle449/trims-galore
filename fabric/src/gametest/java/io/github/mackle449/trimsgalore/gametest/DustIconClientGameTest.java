@@ -1,15 +1,17 @@
 package io.github.mackle449.trimsgalore.gametest;
 
 import com.mojang.blaze3d.platform.NativeImage;
-import com.mojang.renderpearl.api.textures.GpuTexture;
+import com.mojang.blaze3d.textures.GpuTexture;
 import io.github.mackle449.trimsgalore.client.render.DustIcons;
 import io.github.mackle449.trimsgalore.client.render.BlendPaletteResolver;
 import io.github.mackle449.trimsgalore.client.render.CustomTrimTextureCache;
 import io.github.mackle449.trimsgalore.client.render.CustomTrimTextures;
 import io.github.mackle449.trimsgalore.client.render.DustIconMapper;
+import io.github.mackle449.trimsgalore.client.render.Palette;
 import io.github.mackle449.trimsgalore.client.render.PixelImage;
 import io.github.mackle449.trimsgalore.item.TrimsGaloreItems;
 import io.github.mackle449.trimsgalore.trim.DustComposition;
+import io.github.mackle449.trimsgalore.trim.PaletteIds;
 import io.github.mackle449.trimsgalore.trim.TrimPalette;
 import io.github.mackle449.trimsgalore.trim.TrimsGaloreComponents;
 import java.io.IOException;
@@ -28,7 +30,6 @@ import net.fabricmc.fabric.api.client.gametest.v1.screenshot.TestScreenshotOptio
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
-import net.minecraft.client.resources.palette.Palette;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
@@ -99,7 +100,7 @@ public class DustIconClientGameTest implements FabricClientGameTest {
 		Setup setup = context.computeOnClient(mc -> {
 			TrimPalette vanillaGold;
 			try {
-				vanillaGold = PixelImage.toTrimPalette(Palette.load(mc.getResourceManager().getResourceOrThrow(Palette.ID_CONVERTER.idToFile(GOLD_PALETTE))));
+				vanillaGold = PixelImage.toTrimPalette(Palette.load(mc.getResourceManager().getResourceOrThrow(PaletteIds.texture(GOLD_PALETTE))));
 			} catch (IOException e) {
 				throw new IllegalStateException(e);
 			}
@@ -171,8 +172,8 @@ public class DustIconClientGameTest implements FabricClientGameTest {
 		Path dir = FabricLoader.getInstance().getGameDir().resolve("dust-icon-screenshots");
 		world.getServer().runCommand("gamemode survival @p");
 		context.runOnClient(mc -> {
-			if (!mc.gui.hud.isHidden()) {
-				mc.gui.hud.toggle();
+			if (!mc.options.hideGui) {
+				mc.options.hideGui = !mc.options.hideGui;
 			}
 		});
 		List<DustComposition> row = List.of(GOLD, LAPIS, HALF, MIX5);

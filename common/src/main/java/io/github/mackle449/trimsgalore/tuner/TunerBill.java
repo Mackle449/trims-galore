@@ -1,6 +1,7 @@
 package io.github.mackle449.trimsgalore.tuner;
 
 import io.github.mackle449.trimsgalore.TrimsGalore;
+import io.github.mackle449.trimsgalore.trim.PaletteIds;
 import io.github.mackle449.trimsgalore.pricing.DustBill;
 import io.github.mackle449.trimsgalore.pricing.DustDesign;
 import io.github.mackle449.trimsgalore.pricing.DustPricing;
@@ -23,7 +24,6 @@ import java.util.TreeSet;
 import java.util.function.Predicate;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
@@ -31,7 +31,6 @@ import net.minecraft.world.Container;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.equipment.trim.TrimMaterial;
 
 /**
  * The Dust Tuner's bill as item rows (pure; the server takes them from the ingredient slots, the screen lays the slots out by them): a {@link DustBill}
@@ -134,8 +133,7 @@ public final class TunerBill {
 
 	/** True if {@code stack} provides trim material {@code material} (its {@code provides_trim_material}). */
 	public static boolean providesMaterial(ItemStack stack, Identifier material) {
-		Holder<TrimMaterial> holder = stack.get(DataComponents.PROVIDES_TRIM_MATERIAL);
-		return holder != null && holder.unwrapKey().map(ResourceKey::identifier).filter(material::equals).isPresent();
+		return PaletteIds.provided(stack).map(ResourceKey::identifier).filter(material::equals).isPresent();
 	}
 
 	private static final Map<Identifier, Optional<Item>> MATERIAL_ITEMS = new LinkedHashMap<>();
@@ -186,8 +184,7 @@ public final class TunerBill {
 			return Optional.empty();
 		}
 		ItemStack stack = item.getDefaultInstance();
-		Holder<TrimMaterial> material = stack.get(DataComponents.PROVIDES_TRIM_MATERIAL);
-		Optional<Identifier> materialId = material == null ? Optional.empty() : material.unwrapKey().map(ResourceKey::identifier);
+		Optional<Identifier> materialId = PaletteIds.provided(stack).map(ResourceKey::identifier);
 		if (materialId.isPresent()) {
 			Identifier id = materialId.get();
 			return Optional.of(new Accepts("material:" + id, s -> providesMaterial(s, id)));

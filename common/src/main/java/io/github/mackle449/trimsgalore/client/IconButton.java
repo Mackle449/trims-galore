@@ -1,6 +1,6 @@
 package io.github.mackle449.trimsgalore.client;
 
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
@@ -18,8 +18,8 @@ public final class IconButton extends Button {
 	}
 
 	@Override
-	protected void extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
-		extractDefaultSprite(g);
-		g.item(icon, getX() + (getWidth() - 16) / 2, getY() + (getHeight() - 16) / 2);
+	protected void renderContents(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+		renderDefaultSprite(g);
+		g.renderItem(icon, getX() + (getWidth() - 16) / 2, getY() + (getHeight() - 16) / 2);
 	}
 }

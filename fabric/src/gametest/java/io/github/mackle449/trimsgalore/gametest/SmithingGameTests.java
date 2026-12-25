@@ -20,7 +20,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.inventory.ContainerInput;
+import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.inventory.SmithingMenu;
 import net.minecraft.world.item.Item;
@@ -102,7 +102,7 @@ public class SmithingGameTests {
 		ServerPlayer player = Knows.player(helper);
 		SmithingMenu menu = menu(helper, player, template().copyWithCount(3), new ItemStack(Items.IRON_CHESTPLATE),
 			dust(goldDiamond()).copyWithCount(5));
-		menu.clicked(SmithingMenu.RESULT_SLOT, 0, ContainerInput.PICKUP, player);
+		menu.clicked(SmithingMenu.RESULT_SLOT, 0, ClickType.PICKUP, player);
 		ItemStack crafted = menu.getCarried();
 		helper.assertTrue(crafted.has(TrimsGaloreComponents.TRIM.get()), "crafted " + crafted);
 		int dust = menu.getSlot(SmithingMenu.ADDITIONAL_SLOT).getItem().getCount();

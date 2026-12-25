@@ -83,8 +83,8 @@ public class JournalClientGameTest implements FabricClientGameTest {
 		Path dir = FabricLoader.getInstance().getGameDir().resolve("journal-screenshots");
 		world.getServer().runCommand("gamemode survival @p");
 		context.runOnClient(mc -> {
-			if (!mc.gui.hud.isHidden()) {
-				mc.gui.hud.toggle();
+			if (!mc.options.hideGui) {
+				mc.options.hideGui = !mc.options.hideGui;
 			}
 		});
 
@@ -117,9 +117,9 @@ public class JournalClientGameTest implements FabricClientGameTest {
 		context.getInput().resizeWindow(WINDOW_W, WINDOW_H);
 		context.runOnClient(mc -> mc.options.guiScale().set(GUI_SCALE));
 		context.waitTicks(10);
-		context.runOnClient(mc -> mc.resizeGui());
+		context.runOnClient(mc -> mc.resizeDisplay());
 		context.waitTicks(5);
-		if (!context.computeOnClient(mc -> mc.gui.screen() instanceof JournalScreen)) {
+		if (!context.computeOnClient(mc -> mc.screen instanceof JournalScreen)) {
 			failures.add("using the journal did not open a JournalScreen");
 			return;
 		}
@@ -166,7 +166,7 @@ public class JournalClientGameTest implements FabricClientGameTest {
 		PixelImage dusts = shot(context, dir, "journal_saved_dusts", s -> s.goDusts());
 		shot(context, dir, "journal_saved_designs", s -> s.goDesigns());
 		String lastView = context.computeOnClient(mc -> {
-			JournalScreen screen = (JournalScreen) mc.gui.screen();
+			JournalScreen screen = (JournalScreen) mc.screen;
 			screen.goSpread(screen.spreads() - 1);
 			return screen.view();
 		});
@@ -174,8 +174,8 @@ public class JournalClientGameTest implements FabricClientGameTest {
 			failures.add("the last page of the book should be the saved designs, got " + lastView);
 		}
 		String dustsView = context.computeOnClient(mc -> {
-			((JournalScreen) mc.gui.screen()).goDusts();
-			return ((JournalScreen) mc.gui.screen()).view();
+			((JournalScreen) mc.screen).goDusts();
+			return ((JournalScreen) mc.screen).view();
 		});
 		if (!dustsView.startsWith("DUSTS")) {
 			failures.add("goDusts did not reach the saved dusts: " + dustsView);
@@ -200,8 +200,8 @@ public class JournalClientGameTest implements FabricClientGameTest {
 		}
 
 		// "Save held dust" through the screen: the diamond dust in the offhand is saved on the server, nothing consumed.
-		context.runOnClient(mc -> ((JournalScreen) mc.gui.screen()).goDusts());
-		context.runOnClient(mc -> ((JournalScreen) mc.gui.screen()).pressSave());
+		context.runOnClient(mc -> ((JournalScreen) mc.screen).goDusts());
+		context.runOnClient(mc -> ((JournalScreen) mc.screen).pressSave());
 		context.waitTicks(10);
 		int serverSaved = world.getServer().computeOnServer(server -> Journal.data(server.getPlayerList().getPlayers().get(0)).size());
 		int offhand = world.getServer().computeOnServer(server -> server.getPlayerList().getPlayers().get(0).getItemInHand(InteractionHand.OFF_HAND).getCount());
@@ -212,7 +212,7 @@ public class JournalClientGameTest implements FabricClientGameTest {
 		shot(context, dir, "journal_saved_dusts_after_save", s -> s.goDusts());
 
 		// Real mouse input, through the whole book: next from home, a chapter's entry link, the saved-designs link, a page turn.
-		context.runOnClient(mc -> ((JournalScreen) mc.gui.screen()).goHome());
+		context.runOnClient(mc -> ((JournalScreen) mc.screen).goHome());
 		context.waitTicks(3);
 		click(context, 290, 194, InputConstants.MOUSE_BUTTON_LEFT);
 		String afterNext = view(context);
@@ -226,7 +226,7 @@ public class JournalClientGameTest implements FabricClientGameTest {
 		if (!afterEntryLink.startsWith("ENTRY ")) {
 			failures.add("clicking a chapter's entry link did not open the entry: " + afterEntryLink);
 		}
-		context.runOnClient(mc -> ((JournalScreen) mc.gui.screen()).goHome());
+		context.runOnClient(mc -> ((JournalScreen) mc.screen).goHome());
 		context.waitTicks(3);
 		click(context, 174 + 30, 34 + 7 * 16 + 4 + 16 + 6, InputConstants.MOUSE_BUTTON_LEFT);
 		String afterDesigns = view(context);
@@ -234,17 +234,17 @@ public class JournalClientGameTest implements FabricClientGameTest {
 		if (!afterDesigns.startsWith("DESIGNS")) {
 			failures.add("clicking the Saved designs link did not open the designs: " + afterDesigns);
 		}
-		context.runOnClient(mc -> ((JournalScreen) mc.gui.screen()).goEntry("station", "write"));
+		context.runOnClient(mc -> ((JournalScreen) mc.screen).goEntry("station", "write"));
 		context.waitTicks(3);
-		int before = context.computeOnClient(mc -> ((JournalScreen) mc.gui.screen()).position());
+		int before = context.computeOnClient(mc -> ((JournalScreen) mc.screen).position());
 		click(context, 290, 194, InputConstants.MOUSE_BUTTON_LEFT);
-		int after = context.computeOnClient(mc -> ((JournalScreen) mc.gui.screen()).position());
+		int after = context.computeOnClient(mc -> ((JournalScreen) mc.screen).position());
 		notes.add("next arrow: " + before + " -> " + after);
 		if (after != before + 1) {
 			failures.add("clicking the next-page arrow did not turn one page: " + before + " -> " + after);
 		}
 		click(context, 28, 194, InputConstants.MOUSE_BUTTON_LEFT);
-		int back = context.computeOnClient(mc -> ((JournalScreen) mc.gui.screen()).position());
+		int back = context.computeOnClient(mc -> ((JournalScreen) mc.screen).position());
 		if (back != before) {
 			failures.add("clicking the previous-page arrow did not turn back: " + after + " -> " + back);
 		}
@@ -252,13 +252,13 @@ public class JournalClientGameTest implements FabricClientGameTest {
 	}
 
 	private String view(ClientGameTestContext context) {
-		return context.computeOnClient(mc -> ((JournalScreen) mc.gui.screen()).view());
+		return context.computeOnClient(mc -> ((JournalScreen) mc.screen).view());
 	}
 
 	/** Moves the real cursor to book units (bx, by) and clicks {@code button} (an InputConstants.MOUSE_BUTTON_* id; 26.3 LEFT=1). */
 	private void click(ClientGameTestContext context, int bx, int by, int button) {
 		double[] p = context.computeOnClient(mc -> {
-			double[] s = ((JournalScreen) mc.gui.screen()).screenPos(bx, by);
+			double[] s = ((JournalScreen) mc.screen).screenPos(bx, by);
 			double g = mc.getWindow().getGuiScale();
 			return new double[] {s[0] * g, s[1] * g};
 		});
@@ -269,7 +269,7 @@ public class JournalClientGameTest implements FabricClientGameTest {
 	}
 
 	private PixelImage shot(ClientGameTestContext context, Path dir, String name, java.util.function.Consumer<JournalScreen> navigate) {
-		context.runOnClient(mc -> navigate.accept((JournalScreen) mc.gui.screen()));
+		context.runOnClient(mc -> navigate.accept((JournalScreen) mc.screen));
 		context.waitTicks(8);
 		Path file = context.takeScreenshot(TestScreenshotOptions.of(name).disableCounterPrefix().withDestinationDir(dir));
 		try (InputStream in = Files.newInputStream(file); NativeImage image = NativeImage.read(in)) {

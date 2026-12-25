@@ -129,7 +129,7 @@ public final class VoidedShaderPatch {
 	private static final Pattern SKY_SAMPLE = Pattern.compile("textureProj\\s*\\(\\s*Sampler0\\s*,\\s*texProj0\\s*\\)");
 	private static final Pattern STAR_SAMPLE = Pattern.compile("texProj0(\\s*\\*\\s*end_portal_layer)");
 
-	private static final Pattern POSITION_IN = Pattern.compile("layout\\s*\\(\\s*location\\s*=\\s*0\\s*\\)\\s*in\\s+vec3\\s+Position\\s*;");
+	private static final Pattern POSITION_IN = Pattern.compile("\\bin\\s+vec3\\s+Position\\s*;");
 	private static final Pattern TEX_PROJ = Pattern.compile("texProj0\\s*=\\s*projection_from_position\\s*\\(\\s*gl_Position\\s*\\)\\s*;");
 
 	private VoidedShaderPatch() {
@@ -186,7 +186,7 @@ public final class VoidedShaderPatch {
 			return Optional.empty();
 		}
 		String out = vanilla.substring(0, position.end())
-			+ "\nlayout(location = 1) in vec2 UV0;\nuniform sampler2D " + COLORS_SAMPLER + ";" + vanilla.substring(position.end());
+			+ "\nin vec2 UV0;\nuniform sampler2D " + COLORS_SAMPLER + ";" + vanilla.substring(position.end());
 		Matcher proj = TEX_PROJ.matcher(out);
 		proj.find();
 		String anchored = proj.group() + "\n    if (texelFetch(" + COLORS_SAMPLER + ", ivec2(" + VoidedColors.TEXELS
@@ -229,16 +229,15 @@ public final class VoidedShaderPatch {
 	public static String offscreenVertex() {
 		return """
 			#version 330
-			#extension GL_ARB_separate_shader_objects : require
 
 			uniform sampler2D %1$s;
 
-			layout(location = 0) out vec4 texProj0;
-			layout(location = 1) out float sphericalVertexDistance;
-			layout(location = 2) out float cylindricalVertexDistance;
+			out vec4 texProj0;
+			out float sphericalVertexDistance;
+			out float cylindricalVertexDistance;
 
 			void main() {
-			    vec2 uv = vec2((gl_VertexIndex << 1) & 2, gl_VertexIndex & 2);
+			    vec2 uv = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2);
 			    gl_Position = vec4(uv * 2.0 - 1.0, 0.0, 1.0);
 			    texProj0 = vec4(uv, 0.0, 1.0);
 			    if (texelFetch(%1$s, ivec2(%2$d, 0), 0).g > 0.5) {

@@ -5,12 +5,13 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.render.pip.PictureInPictureRenderer;
-import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.feature.FeatureRenderDispatcher;
 import net.minecraft.client.renderer.item.TrackingItemStackRenderState;
-import net.minecraft.client.renderer.state.gui.pip.PictureInPictureRenderState;
+import net.minecraft.client.gui.render.state.pip.PictureInPictureRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
@@ -56,7 +57,7 @@ public final class ScaledGuiItems {
 	 * Draws {@code icons} (absolute GUI coordinates; the current pose is ignored, as for vanilla's entity previews). At
 	 * most one call per screen frame: vanilla keeps one picture-in-picture renderer per state class.
 	 */
-	public static void draw(GuiGraphicsExtractor g, List<Icon> icons) {
+	public static void draw(GuiGraphics g, List<Icon> icons) {
 		Minecraft mc = Minecraft.getInstance();
 		List<Entry> entries = new ArrayList<>();
 		int x0 = Integer.MAX_VALUE, y0 = Integer.MAX_VALUE, x1 = Integer.MIN_VALUE, y1 = Integer.MIN_VALUE;
@@ -78,22 +79,27 @@ public final class ScaledGuiItems {
 			y1 = Math.max(y1, icon.y() + 16 * icon.scale());
 		}
 		if (!entries.isEmpty()) {
-			g.guiRenderState.addPicturesInPictureState(new State(List.copyOf(entries), x0, y0, x1, y1, null,
+			g.guiRenderState.submitPicturesInPictureState(new State(List.copyOf(entries), x0, y0, x1, y1, null,
 				PictureInPictureRenderState.getBounds(x0, y0, x1, y1, null)));
 		}
 	}
 
 	/** Renders a {@link State}: each icon at its offset from the region's center, scaled like vanilla's atlas slots. */
 	public static final class Renderer extends PictureInPictureRenderer<State> {
+		public Renderer(MultiBufferSource.BufferSource bufferSource) {
+			super(bufferSource);
+		}
+
 		@Override
 		public Class<State> getRenderStateClass() {
 			return State.class;
 		}
 
 		@Override
-		protected void renderToTexture(State state, PoseStack poseStack, SubmitNodeCollector collector) {
+		protected void renderToTexture(State state, PoseStack poseStack) {
+			FeatureRenderDispatcher features = Minecraft.getInstance().gameRenderer.getFeatureRenderDispatcher();
 			boolean flat = state.entries().stream().noneMatch(e -> e.item().usesBlockLight());
-			Minecraft.getInstance().gameRenderer.lighting().setupFor(flat ? Lighting.Entry.ITEMS_FLAT : Lighting.Entry.ITEMS_3D);
+			Minecraft.getInstance().gameRenderer.getLighting().setupFor(flat ? Lighting.Entry.ITEMS_FLAT : Lighting.Entry.ITEMS_3D);
 			float cx = (state.x0() + state.x1()) / 2f;
 			float cy = (state.y0() + state.y1()) / 2f;
 			for (Entry e : state.entries()) {
@@ -102,9 +108,10 @@ public final class ScaledGuiItems {
 				// Base pose is (gs, gs, -gs) in GUI px; this makes it vanilla's atlas slot transform (s, -s, s).
 				float s = 16f * e.scale();
 				poseStack.scale(s, -s, -s);
-				e.item().submit(poseStack, collector, 15728880, OverlayTexture.NO_OVERLAY, 0);
+				e.item().submit(poseStack, features.getSubmitNodeStorage(), 15728880, OverlayTexture.NO_OVERLAY, 0);
 				poseStack.popPose();
 			}
+			features.renderAllFeatures();
 		}
 
 		@Override

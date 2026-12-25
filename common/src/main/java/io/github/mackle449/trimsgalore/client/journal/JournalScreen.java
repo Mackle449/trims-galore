@@ -37,7 +37,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
@@ -168,7 +168,7 @@ public class JournalScreen extends Screen {
 
 	/** Opens the journal for the local player (the journal item's use). */
 	public static void open() {
-		Minecraft.getInstance().gui.setScreen(new JournalScreen());
+		Minecraft.getInstance().setScreen(new JournalScreen());
 	}
 
 	@Override
@@ -506,8 +506,8 @@ public class JournalScreen extends Screen {
 	// ---- drawing ------------------------------------------------------------------------------------------------
 
 	@Override
-	public void extractBackground(GuiGraphicsExtractor g, int mx, int my, float partialTick) {
-		extractTransparentBackground(g);
+	public void renderBackground(GuiGraphics g, int mx, int my, float partialTick) {
+		renderTransparentBackground(g);
 		mouseX = mx;
 		mouseY = my;
 		hits.clear();
@@ -557,7 +557,7 @@ public class JournalScreen extends Screen {
 	 * Drawing state for one frame: the graphics, the mouse in book units, the items drawn larger than a slot (collected
 	 * in screen coordinates) and the drawing that has to cover them.
 	 */
-	private record Ctx(GuiGraphicsExtractor g, int mx, int my, List<ScaledGuiItems.Icon> enlarged, List<Runnable> veils) {
+	private record Ctx(GuiGraphics g, int mx, int my, List<ScaledGuiItems.Icon> enlarged, List<Runnable> veils) {
 	}
 
 	private boolean hit(Ctx c, int x, int y, int w, int h, Runnable action) {
@@ -570,11 +570,11 @@ public class JournalScreen extends Screen {
 	}
 
 	private void text(Ctx c, Component t, int x, int y, int color) {
-		c.g.text(font, t, x, y, color, false);
+		c.g.drawString(font, t, x, y, color, false);
 	}
 
 	private void text(Ctx c, String t, int x, int y, int color) {
-		c.g.text(font, t, x, y, color, false);
+		c.g.drawString(font, t, x, y, color, false);
 	}
 
 	private void center(Ctx c, String t, int cx, int y, int color) {
@@ -592,7 +592,7 @@ public class JournalScreen extends Screen {
 			if (n >= maxLines) {
 				break;
 			}
-			c.g.text(font, line, x, y + n * step, color, false);
+			c.g.drawString(font, line, x, y + n * step, color, false);
 			n++;
 		}
 		return n;
@@ -601,7 +601,7 @@ public class JournalScreen extends Screen {
 	private void wrapCentered(Ctx c, Component t, int cx, int y, int w, int color) {
 		int n = 0;
 		for (FormattedCharSequence line : font.split(t, w)) {
-			c.g.text(font, line, cx - font.width(line) / 2, y + n * 10, color, false);
+			c.g.drawString(font, line, cx - font.width(line) / 2, y + n * 10, color, false);
 			n++;
 		}
 	}
@@ -670,7 +670,7 @@ public class JournalScreen extends Screen {
 			return;
 		}
 		if (size == 16) {
-			c.g.item(stack, x, y);
+			c.g.renderItem(stack, x, y);
 		} else {
 			c.enlarged.add(new ScaledGuiItems.Icon(stack, left + x * scale, top + y * scale, size / 16 * scale));
 		}

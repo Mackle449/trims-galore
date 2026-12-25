@@ -20,7 +20,7 @@ public final class FabricDataHooks implements DataHooks {
 
 	@Override
 	public void registerServerReloadListener(Identifier id, PreparableReloadListener listener) {
-		ResourceLoader.get(PackType.SERVER_DATA).registerReloadListener(id, listener);
+		ResourceLoader.get(PackType.SERVER_DATA).registerReloader(id, listener);
 	}
 
 	@Override

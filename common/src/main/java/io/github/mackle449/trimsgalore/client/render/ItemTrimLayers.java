@@ -23,7 +23,6 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.equipment.Equippable;
-import org.joml.Matrix4fc;
 
 /**
  * Loader-free half of the item-icon path: decides whether a stack needs our trim layer and appends it to an
@@ -100,20 +99,19 @@ public final class ItemTrimLayers {
 	 * item has no armor slot or the texture can't be built: the item then shows untrimmed rather than broken.
 	 */
 	public static void appendLayer(ItemStackRenderState state, ItemStack stack, TrimPalette palette,
-		ModelRenderProperties properties, Matrix4fc localTransform, ItemDisplayContext displayContext) {
-		appendLayer(state, stack, palette, StyleRenderer.Look.NONE, properties, localTransform, displayContext);
+		ModelRenderProperties properties, ItemDisplayContext displayContext) {
+		appendLayer(state, stack, palette, StyleRenderer.Look.NONE, properties, displayContext);
 	}
 
 	/** As above, with the trim style's look applied to the trim layer only. */
 	public static void appendLayer(ItemStackRenderState state, ItemStack stack, TrimPalette palette, StyleRenderer.Look look,
-		ModelRenderProperties properties, Matrix4fc localTransform, ItemDisplayContext displayContext) {
-		appendLayer(state, stack, TrimResolver.resolve(stack), palette, look, properties, localTransform, displayContext);
+		ModelRenderProperties properties, ItemDisplayContext displayContext) {
+		appendLayer(state, stack, TrimResolver.resolve(stack), palette, look, properties, displayContext);
 	}
 
 	/** As above with the stack's trim already resolved. */
 	public static void appendLayer(ItemStackRenderState state, ItemStack stack, Optional<ResolvedTrim> resolved,
-		TrimPalette palette, StyleRenderer.Look look, ModelRenderProperties properties, Matrix4fc localTransform,
-		ItemDisplayContext displayContext) {
+		TrimPalette palette, StyleRenderer.Look look, ModelRenderProperties properties, ItemDisplayContext displayContext) {
 		Equippable equippable = stack.get(DataComponents.EQUIPPABLE);
 		if (equippable == null) {
 			return;
@@ -125,7 +123,7 @@ public final class ItemTrimLayers {
 		// Every palette kind arrives as colors (see customPalette).
 		Optional<ResolvedTrim> voided = resolved.filter(t -> VoidedRenderer.isVoided(t.style()));
 		if (voided.isPresent() && VoidedRenderer.appendItemLayer(state, base.get(), palette,
-			VoidedRenderer.settings(voided.get().style(), voided.get().params()), properties, localTransform,
+			VoidedRenderer.settings(voided.get().style(), voided.get().params()), properties,
 			displayContext)) {
 			return;
 		}
@@ -142,7 +140,7 @@ public final class ItemTrimLayers {
 				.map(t -> StyleRenderer.paletteKey(base.get(), t.style(), t.params(), palette,
 					CustomTrimTextureCache.Kind.TRIM))
 				.orElseGet(() -> new CustomTrimTextureCache.Key(base.get(), palette)));
-		appendTexture(state, stack, key, look, properties, localTransform, displayContext);
+		appendTexture(state, stack, key, look, properties, displayContext);
 	}
 
 	/**
@@ -150,8 +148,8 @@ public final class ItemTrimLayers {
 	 * appended) if it can't be built. GUI renders are cached by model identity, so the key is appended to it.
 	 */
 	public static boolean appendTexture(ItemStackRenderState state, ItemStack stack, CustomTrimTextureCache.TextureKey key,
-		ModelRenderProperties properties, Matrix4fc localTransform, ItemDisplayContext displayContext) {
-		return appendTexture(state, stack, key, StyleRenderer.Look.NONE, properties, localTransform, displayContext);
+		ModelRenderProperties properties, ItemDisplayContext displayContext) {
+		return appendTexture(state, stack, key, StyleRenderer.Look.NONE, properties, displayContext);
 	}
 
 	/**
@@ -160,7 +158,7 @@ public final class ItemTrimLayers {
 	 * GUI item cache redraws it every frame.
 	 */
 	public static boolean appendTexture(ItemStackRenderState state, ItemStack stack, CustomTrimTextureCache.TextureKey key,
-		StyleRenderer.Look look, ModelRenderProperties properties, Matrix4fc localTransform, ItemDisplayContext displayContext) {
+		StyleRenderer.Look look, ModelRenderProperties properties, ItemDisplayContext displayContext) {
 		Minecraft minecraft = Minecraft.getInstance();
 		CustomTrimTextureCache cache = CustomTrimTextures.cache();
 		Optional<CustomTrimTextureCache.Entry> entry = cache.getOrBuild(minecraft.getResourceManager(), key);
@@ -184,15 +182,15 @@ public final class ItemTrimLayers {
 		}
 		ItemStackRenderState.LayerRenderState layer = state.newLayer();
 		if (variant.tinted()) {
-			layer.tintLayers().add(look.color());
+			layer.prepareTintLayers(1)[0] = look.color();
 		}
 		if (stack.hasFoil()) {
 			layer.setFoilType(ItemStackRenderState.FoilType.STANDARD);
 		}
 		layer.setExtents(baked.extents());
-		layer.setLocalTransform(localTransform);
 		properties.applyToLayer(layer, displayContext);
-		layer.setQuads(baked.quads());
+		layer.setRenderType(baked.renderType());
+		layer.prepareQuadList().addAll(baked.quads());
 		return true;
 	}
 
@@ -201,13 +199,13 @@ public final class ItemTrimLayers {
 	 * nothing if the style has no overlay.
 	 */
 	public static void appendTrimOverlay(ItemStackRenderState state, ItemStack stack, TrimPalette palette,
-		ModelRenderProperties properties, Matrix4fc localTransform, ItemDisplayContext displayContext) {
-		appendTrimOverlay(state, stack, TrimResolver.resolve(stack), palette, properties, localTransform, displayContext);
+		ModelRenderProperties properties, ItemDisplayContext displayContext) {
+		appendTrimOverlay(state, stack, TrimResolver.resolve(stack), palette, properties, displayContext);
 	}
 
 	/** As above with the stack's trim already resolved. */
 	public static void appendTrimOverlay(ItemStackRenderState state, ItemStack stack, Optional<ResolvedTrim> resolved,
-		TrimPalette palette, ModelRenderProperties properties, Matrix4fc localTransform, ItemDisplayContext displayContext) {
+		TrimPalette palette, ModelRenderProperties properties, ItemDisplayContext displayContext) {
 		Optional<OverlayMask> mask = resolved.flatMap(trim ->
 			StyleRenderer.overlay(trim.style(), trim.params(), Optional.of(palette)));
 		Equippable equippable = stack.get(DataComponents.EQUIPPABLE);
@@ -219,7 +217,7 @@ public final class ItemTrimLayers {
 		Optional<CustomTrimTextureCache.EchoKey> echo = resolved.flatMap(t -> echoBase.flatMap(b ->
 			EchoingTrims.key(b, t.style(), t.params(), Optional.of(palette), true)));
 		if (echo.isPresent()) {
-			appendOverlay(state, echoBase.get(), echo.get(), 0xFFFFFFFF, properties, localTransform, displayContext);
+			appendOverlay(state, echoBase.get(), echo.get(), 0xFFFFFFFF, properties, displayContext);
 			return;
 		}
 		if (mask.isEmpty()) {
@@ -228,7 +226,7 @@ public final class ItemTrimLayers {
 		baseTexture(equippable.slot()).ifPresent(base ->
 			appendOverlay(state, base, mask.get(),
 				TrimOverlays.color(mask.get(), resolved.flatMap(ResolvedTrim::style), resolved.flatMap(ResolvedTrim::params), palette),
-				properties, localTransform, displayContext));
+				properties, displayContext));
 	}
 
 	/**
@@ -237,9 +235,9 @@ public final class ItemTrimLayers {
 	 * joins the model identity, so GUI item caching redraws it every frame. False if a texture can't be built.
 	 */
 	public static boolean appendOverlay(ItemStackRenderState state, Identifier baseTexture, OverlayMask mask, int color,
-		ModelRenderProperties properties, Matrix4fc localTransform, ItemDisplayContext displayContext) {
+		ModelRenderProperties properties, ItemDisplayContext displayContext) {
 		return appendOverlay(state, baseTexture, new CustomTrimTextureCache.OverlayKey(baseTexture, mask, TrimOverlays.frameNow(mask)),
-			color, mask.fullBright(), properties, localTransform, displayContext);
+			color, mask.fullBright(), properties, displayContext);
 	}
 
 	/**
@@ -247,13 +245,13 @@ public final class ItemTrimLayers {
 	 * Echoing speck frame, full color with {@code color} white).
 	 */
 	public static boolean appendOverlay(ItemStackRenderState state, Identifier baseTexture, CustomTrimTextureCache.TextureKey key,
-		int color, ModelRenderProperties properties, Matrix4fc localTransform, ItemDisplayContext displayContext) {
-		return appendOverlay(state, baseTexture, key, color, true, properties, localTransform, displayContext);
+		int color, ModelRenderProperties properties, ItemDisplayContext displayContext) {
+		return appendOverlay(state, baseTexture, key, color, true, properties, displayContext);
 	}
 
 	/** As above; {@code fullBright} false draws the overlay with world light (twinkling {@code glow} off). */
 	public static boolean appendOverlay(ItemStackRenderState state, Identifier baseTexture, CustomTrimTextureCache.TextureKey key,
-		int color, boolean fullBright, ModelRenderProperties properties, Matrix4fc localTransform, ItemDisplayContext displayContext) {
+		int color, boolean fullBright, ModelRenderProperties properties, ItemDisplayContext displayContext) {
 		Minecraft minecraft = Minecraft.getInstance();
 		CustomTrimTextureCache cache = CustomTrimTextures.cache();
 		Optional<CustomTrimTextureCache.AlphaMask> geometry = cache.trimAlpha(minecraft.getResourceManager(), baseTexture);
@@ -272,11 +270,11 @@ public final class ItemTrimLayers {
 			state.setAnimated();
 		}
 		ItemStackRenderState.LayerRenderState layer = state.newLayer();
-		layer.tintLayers().add(color);
+		layer.prepareTintLayers(1)[0] = color;
 		layer.setExtents(baked.extents());
-		layer.setLocalTransform(localTransform);
 		properties.applyToLayer(layer, displayContext);
-		layer.setQuads(baked.quads());
+		layer.setRenderType(baked.renderType());
+		layer.prepareQuadList().addAll(baked.quads());
 		return true;
 	}
 

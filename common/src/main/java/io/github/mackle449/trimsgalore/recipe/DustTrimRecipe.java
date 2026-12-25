@@ -21,9 +21,9 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.PlacementInfo;
-import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeSerializer;
-import net.minecraft.world.item.crafting.SimpleSmithingRecipe;
+import net.minecraft.world.item.crafting.SmithingRecipe;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.world.item.crafting.SmithingRecipeInput;
 import net.minecraft.world.item.crafting.display.RecipeDisplay;
 import net.minecraft.world.item.crafting.display.SlotDisplay;
@@ -35,9 +35,8 @@ import net.minecraft.world.item.equipment.trim.TrimPattern;
  * (template, base, addition, pattern). The result carries {@code trimsgalore:trim} with a Blend palette of the
  * dust's composition (tuned dust: its own colors and settings) and never {@code minecraft:trim}.
  */
-public class DustTrimRecipe extends SimpleSmithingRecipe {
+public class DustTrimRecipe implements SmithingRecipe {
 	public static final MapCodec<DustTrimRecipe> MAP_CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
-		Recipe.CommonInfo.MAP_CODEC.forGetter(r -> r.commonInfo),
 		Ingredient.CODEC.fieldOf("template").forGetter(r -> r.template),
 		Ingredient.CODEC.fieldOf("base").forGetter(r -> r.base),
 		Ingredient.CODEC.fieldOf("addition").forGetter(r -> r.addition),
@@ -45,23 +44,21 @@ public class DustTrimRecipe extends SimpleSmithingRecipe {
 	).apply(i, DustTrimRecipe::new));
 
 	public static final StreamCodec<RegistryFriendlyByteBuf, DustTrimRecipe> STREAM_CODEC = StreamCodec.composite(
-		Recipe.CommonInfo.STREAM_CODEC, r -> r.commonInfo,
 		Ingredient.CONTENTS_STREAM_CODEC, r -> r.template,
 		Ingredient.CONTENTS_STREAM_CODEC, r -> r.base,
 		Ingredient.CONTENTS_STREAM_CODEC, r -> r.addition,
 		TrimPattern.STREAM_CODEC, r -> r.pattern,
 		DustTrimRecipe::new);
 
-	public static final RecipeSerializer<DustTrimRecipe> SERIALIZER = new RecipeSerializer<>(MAP_CODEC, STREAM_CODEC);
+	public static final RecipeSerializer<DustTrimRecipe> SERIALIZER = new TrimsGaloreRecipes.Serializer<>(MAP_CODEC, STREAM_CODEC);
 
 	private final Ingredient template;
 	private final Ingredient base;
 	private final Ingredient addition;
 	private final Holder<TrimPattern> pattern;
 
-	public DustTrimRecipe(Recipe.CommonInfo commonInfo, Ingredient template, Ingredient base, Ingredient addition,
+	public DustTrimRecipe(Ingredient template, Ingredient base, Ingredient addition,
 			Holder<TrimPattern> pattern) {
-		super(commonInfo);
 		this.template = template;
 		this.base = base;
 		this.addition = addition;
@@ -69,7 +66,7 @@ public class DustTrimRecipe extends SimpleSmithingRecipe {
 	}
 
 	@Override
-	public ItemStack assemble(SmithingRecipeInput input) {
+	public ItemStack assemble(SmithingRecipeInput input, HolderLookup.Provider registries) {
 		return applyDust(input.base(), input.addition(), pattern);
 	}
 
@@ -130,7 +127,7 @@ public class DustTrimRecipe extends SimpleSmithingRecipe {
 	}
 
 	@Override
-	protected PlacementInfo createPlacementInfo() {
+	public PlacementInfo placementInfo() {
 		return PlacementInfo.create(List.of(template, base, addition));
 	}
 

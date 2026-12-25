@@ -167,7 +167,7 @@ public class PerfClientGameTest implements FabricClientGameTest {
 			player.containerMenu.broadcastChanges();
 		});
 		context.waitTicks(40);
-		world.getConnection().waitForChunksRender();
+		world.getClientWorld().waitForChunksRender();
 		shot(context, dir, "stands");
 
 		context.waitTicks(200); // warm up: every stream is drawn at least once

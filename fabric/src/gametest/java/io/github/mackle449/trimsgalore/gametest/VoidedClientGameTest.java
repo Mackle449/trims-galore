@@ -214,7 +214,7 @@ public class VoidedClientGameTest implements FabricClientGameTest {
 			player.level().addFreshEntity(drop);
 		});
 		context.waitTicks(10);
-		world.getConnection().waitForChunksRender();
+		world.getClientWorld().waitForChunksRender();
 		shot(context, dir, "dropped_chestplate_red_voided");
 		world.getServer().runOnServer(server -> {
 			ServerPlayer player = server.getPlayerList().getPlayers().get(0);
@@ -302,7 +302,7 @@ public class VoidedClientGameTest implements FabricClientGameTest {
 		});
 		context.waitForScreen(DustTunerScreen.class);
 		context.runOnClient(mc -> {
-			DustTunerScreen s = (DustTunerScreen) mc.gui.screen();
+			DustTunerScreen s = (DustTunerScreen) mc.screen;
 			s.testSelectStyle("voided");
 			s.testOpenAdvanced();
 			s.testSetValue("star_blend", new StyleParams.Value.Text("mix"));
@@ -321,8 +321,8 @@ public class VoidedClientGameTest implements FabricClientGameTest {
 
 	private static void hud(ClientGameTestContext context, boolean shown) {
 		context.runOnClient(mc -> {
-			if (mc.gui.hud.isHidden() == shown) {
-				mc.gui.hud.toggle();
+			if (mc.options.hideGui == shown) {
+				mc.options.hideGui = !mc.options.hideGui;
 			}
 		});
 	}
@@ -354,7 +354,7 @@ public class VoidedClientGameTest implements FabricClientGameTest {
 			stand.setItemSlot(EquipmentSlot.FEET, trim.apply(new ItemStack(Items.IRON_BOOTS)));
 		});
 		context.waitTicks(10);
-		world.getConnection().waitForChunksRender();
+		world.getClientWorld().waitForChunksRender();
 		return shot(context, dir, name);
 	}
 
@@ -364,7 +364,7 @@ public class VoidedClientGameTest implements FabricClientGameTest {
 			player.level().getEntitiesOfClass(ItemFrame.class, player.getBoundingBox().inflate(8)).get(0).setItem(item.copy(), false);
 		});
 		context.waitTicks(10);
-		world.getConnection().waitForChunksRender();
+		world.getClientWorld().waitForChunksRender();
 		return shot(context, dir, name);
 	}
 

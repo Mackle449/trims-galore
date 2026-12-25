@@ -2,8 +2,8 @@ package io.github.mackle449.trimsgalore.platform.fabric;
 
 import io.github.mackle449.trimsgalore.platform.MenuHooks;
 import java.util.function.BiFunction;
-import net.fabricmc.fabric.api.menu.v1.ExtendedMenuProvider;
-import net.fabricmc.fabric.api.menu.v1.ExtendedMenuType;
+import net.fabricmc.fabric.api.screenhandler.v1.ExtendedScreenHandlerFactory;
+import net.fabricmc.fabric.api.screenhandler.v1.ExtendedScreenHandlerType;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Unit;
@@ -20,7 +20,7 @@ public final class FabricMenuHooks implements MenuHooks {
 
 	@Override
 	public <M extends AbstractContainerMenu> MenuType<M> menuType(BiFunction<Integer, Inventory, M> factory) {
-		return new ExtendedMenuType<M, Unit>((id, inventory, data) -> factory.apply(id, inventory), Unit.STREAM_CODEC);
+		return new ExtendedScreenHandlerType<M, Unit>((id, inventory, data) -> factory.apply(id, inventory), Unit.STREAM_CODEC);
 	}
 
 	@Override
@@ -28,7 +28,7 @@ public final class FabricMenuHooks implements MenuHooks {
 		player.openMenu(new UnitMenuProvider(provider));
 	}
 
-	private record UnitMenuProvider(MenuProvider delegate) implements ExtendedMenuProvider<Unit> {
+	private record UnitMenuProvider(MenuProvider delegate) implements ExtendedScreenHandlerFactory<Unit> {
 		@Override
 		public AbstractContainerMenu createMenu(int containerId, Inventory inventory, Player player) {
 			return delegate.createMenu(containerId, inventory, player);

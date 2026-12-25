@@ -141,8 +141,8 @@ public class DesignClientGameTest implements FabricClientGameTest {
 			return BlockPos.containing(x, y, z);
 		});
 		context.runOnClient(mc -> {
-			if (!mc.gui.hud.isHidden()) {
-				mc.gui.hud.toggle();
+			if (!mc.options.hideGui) {
+				mc.options.hideGui = !mc.options.hideGui;
 			}
 		});
 		int blockLight = context.computeOnClient(mc -> mc.level.getBrightness(LightLayer.BLOCK, origin.offset(0, 1, 3)));
@@ -259,7 +259,7 @@ public class DesignClientGameTest implements FabricClientGameTest {
 			}
 		});
 		context.waitTicks(10);
-		world.getConnection().waitForChunksRender();
+		world.getClientWorld().waitForChunksRender();
 		Path file = context.takeScreenshot(TestScreenshotOptions.of(name).disableCounterPrefix().withDestinationDir(dir));
 		try (InputStream in = Files.newInputStream(file); NativeImage image = NativeImage.read(in)) {
 			int[] argb = new int[image.getWidth() * image.getHeight()];

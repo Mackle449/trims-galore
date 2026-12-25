@@ -6,12 +6,13 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.ProvidesTrimMaterial;
 import net.minecraft.world.item.equipment.trim.TrimMaterial;
 
 /**
  * The coal trim material (user, 2026-11-20): {@code data/trimsgalore/trim_material/coal.json}; coal and charcoal
- * provide it. Vanilla gives items their material through a delayed component, so this uses Fabric's default item
- * component event (no mixin); the registry lookup is skipped (logged nowhere) when a pack removes the material.
+ * provide it, by key as vanilla's own ingredients do, so this uses the loader's default item component event (no
+ * mixin); a pack that removes the material leaves a key nothing resolves.
  */
 public final class CoalMaterial {
 	public static final ResourceKey<TrimMaterial> KEY = ResourceKey.create(Registries.TRIM_MATERIAL, TrimsGalore.id("coal"));
@@ -20,9 +21,7 @@ public final class CoalMaterial {
 	}
 
 	public static void register() {
-		Services.CONTENT.modifyDefaultComponents(
-			item -> item == Items.COAL || item == Items.CHARCOAL,
-			(builder, registries) -> registries.lookupOrThrow(Registries.TRIM_MATERIAL).get(KEY)
-				.ifPresent(holder -> builder.set(DataComponents.PROVIDES_TRIM_MATERIAL, holder)));
+		Services.CONTENT.setDefaultComponent(item -> item == Items.COAL || item == Items.CHARCOAL,
+			DataComponents.PROVIDES_TRIM_MATERIAL, new ProvidesTrimMaterial(KEY));
 	}
 }

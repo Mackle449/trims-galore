@@ -2,10 +2,8 @@ package io.github.mackle449.trimsgalore.mixin;
 
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import io.github.mackle449.trimsgalore.trim.TrimsGaloreComponents;
-import net.minecraft.core.Holder;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.SmithingTrimRecipe;
-import net.minecraft.world.item.equipment.trim.TrimPattern;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
@@ -17,7 +15,7 @@ import org.spongepowered.asm.mixin.injection.At;
 @Mixin(SmithingTrimRecipe.class)
 public class SmithingTrimRecipeMixin {
 	@ModifyReturnValue(method = "applyTrim", at = @At("RETURN"))
-	private static ItemStack trimsgalore$dropDustTrim(ItemStack result, ItemStack base, ItemStack addition, Holder<TrimPattern> pattern) {
+	private static ItemStack trimsgalore$dropDustTrim(ItemStack result) {
 		if (!result.isEmpty()) {
 			result.remove(TrimsGaloreComponents.TRIM.get());
 		}

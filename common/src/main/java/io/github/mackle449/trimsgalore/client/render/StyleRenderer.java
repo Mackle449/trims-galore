@@ -13,7 +13,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.core.Holder;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.ARGB;
-import net.minecraft.util.LightCoordsUtil;
+import net.minecraft.client.renderer.LightTexture;
 
 /**
  * How a trim style changes the trim layer, without shaders. Glow (a flag on the trim, not a style) only touches the layer's light ({@link Look#glowing});
@@ -29,7 +29,7 @@ import net.minecraft.util.LightCoordsUtil;
  */
 public final class StyleRenderer {
 	/** Full block and sky light: what trims with glow on draw with. */
-	public static final int FULL_BRIGHT = LightCoordsUtil.FULL_BRIGHT;
+	public static final int FULL_BRIGHT = LightTexture.FULL_BRIGHT;
 	/** The highest light level (and quad light emission). */
 	public static final int MAX_LIGHT = 15;
 
@@ -70,7 +70,7 @@ public final class StyleRenderer {
 		 */
 		public int light(int packedLight) {
 			if (blockFloor >= 0) {
-				return LightCoordsUtil.pack(Math.max(LightCoordsUtil.block(packedLight), blockFloor), LightCoordsUtil.sky(packedLight));
+				return LightTexture.pack(Math.max(LightTexture.block(packedLight), blockFloor), LightTexture.sky(packedLight));
 			}
 			return raiseLight(packedLight, glow);
 		}
@@ -214,9 +214,9 @@ public final class StyleRenderer {
 		if (glow <= 0f) {
 			return packedLight;
 		}
-		return LightCoordsUtil.pack(
-			raiseComponent(LightCoordsUtil.block(packedLight), glow),
-			raiseComponent(LightCoordsUtil.sky(packedLight), glow));
+		return LightTexture.pack(
+			raiseComponent(LightTexture.block(packedLight), glow),
+			raiseComponent(LightTexture.sky(packedLight), glow));
 	}
 
 	/**

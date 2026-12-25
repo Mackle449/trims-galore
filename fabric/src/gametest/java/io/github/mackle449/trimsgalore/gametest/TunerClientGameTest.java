@@ -112,9 +112,9 @@ public class TunerClientGameTest implements FabricClientGameTest {
 		context.getInput().resizeWindow(WINDOW_W, WINDOW_H);
 		context.runOnClient(mc -> mc.options.guiScale().set(GUI_SCALE));
 		context.waitTicks(10);
-		context.runOnClient(mc -> mc.resizeGui());
+		context.runOnClient(mc -> mc.resizeDisplay());
 		context.waitTicks(5);
-		String fresh = context.computeOnClient(mc -> ((DustTunerScreen) mc.gui.screen()).testStyleId().map(Object::toString).orElse("none"));
+		String fresh = context.computeOnClient(mc -> ((DustTunerScreen) mc.screen).testStyleId().map(Object::toString).orElse("none"));
 		notes.add("fresh style " + fresh);
 		if (!"none".equals(fresh)) {
 			failures.add("a fresh tuner should start on None, got " + fresh);
@@ -122,16 +122,16 @@ public class TunerClientGameTest implements FabricClientGameTest {
 
 		// Main page: Pulsing + glow, the two-material design (count 2); wait for the layout packet.
 		context.runOnClient(mc -> {
-			DustTunerScreen s = (DustTunerScreen) mc.gui.screen();
+			DustTunerScreen s = (DustTunerScreen) mc.screen;
 			s.testSelectStyle("pulsing");
 			s.tunerPalette().load(shades.stream().mapToInt(Integer::intValue).toArray());
 			s.tunerPalette().togglePin(0);
 			s.tunerPalette().togglePin(7);
 		});
-		context.runOnClient(mc -> ((DustTunerScreen) mc.gui.screen()).testSetGlow(true));
-		context.runOnClient(mc -> ((DustTunerScreen) mc.gui.screen()).testSetCount(2)); // materials need 2 each
+		context.runOnClient(mc -> ((DustTunerScreen) mc.screen).testSetGlow(true));
+		context.runOnClient(mc -> ((DustTunerScreen) mc.screen).testSetCount(2)); // materials need 2 each
 		context.waitTicks(20);
-		List<TunerBill.Row> billRows = context.computeOnClient(mc -> ((DustTunerScreen) mc.gui.screen()).testBillRows());
+		List<TunerBill.Row> billRows = context.computeOnClient(mc -> ((DustTunerScreen) mc.screen).testBillRows());
 		int rows = billRows.size();
 		notes.add("bill rows " + rows);
 		if (rows < 4) {
@@ -151,12 +151,12 @@ public class TunerClientGameTest implements FabricClientGameTest {
 		}
 		fill(world, partial, new ItemStack(net.minecraft.world.item.Items.DIRT, 3));
 		context.waitTicks(5);
-		boolean shortActive = context.computeOnClient(mc -> ((DustTunerScreen) mc.gui.screen()).testCraftActive());
+		boolean shortActive = context.computeOnClient(mc -> ((DustTunerScreen) mc.screen).testCraftActive());
 		if (shortActive) {
 			failures.add("Craft should be off while the bill slots are short");
 		}
 		int materialRow = context.computeOnClient(mc -> {
-			List<TunerBill.Row> r = ((DustTunerScreen) mc.gui.screen()).testBillRows();
+			List<TunerBill.Row> r = ((DustTunerScreen) mc.screen).testBillRows();
 			for (int i = 0; i < r.size(); i++) {
 				if (r.get(i).kind() == TunerBill.Kind.MATERIAL) {
 					return i;
@@ -164,13 +164,13 @@ public class TunerClientGameTest implements FabricClientGameTest {
 			}
 			return 0;
 		});
-		hover(context, mc -> ((DustTunerScreen) mc.gui.screen()).billRowCenter(Math.min(materialRow + 1, rows - 1)));
+		hover(context, mc -> ((DustTunerScreen) mc.screen).billRowCenter(Math.min(materialRow + 1, rows - 1)));
 		shot(context, dir, "tuner_main_bill_slots");
-		context.runOnClient(mc -> ((DustTunerScreen) mc.gui.screen()).testSetLoadOpen(true));
-		hover(context, mc -> ((DustTunerScreen) mc.gui.screen()).loadCellCenter(1)); // iron: its name as tooltip
+		context.runOnClient(mc -> ((DustTunerScreen) mc.screen).testSetLoadOpen(true));
+		hover(context, mc -> ((DustTunerScreen) mc.screen).loadCellCenter(1)); // iron: its name as tooltip
 		shot(context, dir, "tuner_load_popup");
-		context.runOnClient(mc -> ((DustTunerScreen) mc.gui.screen()).testSetLoadOpen(false));
-		hover(context, mc -> ((DustTunerScreen) mc.gui.screen()).swatchCenter(3));
+		context.runOnClient(mc -> ((DustTunerScreen) mc.screen).testSetLoadOpen(false));
+		hover(context, mc -> ((DustTunerScreen) mc.screen).swatchCenter(3));
 		shot(context, dir, "tuner_main_shade_hover");
 		// The whole bill, with two extra of the first material.
 		List<ItemStack> full = new ArrayList<>();
@@ -180,7 +180,7 @@ public class TunerClientGameTest implements FabricClientGameTest {
 		}
 		fill(world, full, ItemStack.EMPTY);
 		context.waitTicks(5);
-		boolean craftActive = context.computeOnClient(mc -> ((DustTunerScreen) mc.gui.screen()).testCraftActive());
+		boolean craftActive = context.computeOnClient(mc -> ((DustTunerScreen) mc.screen).testCraftActive());
 		notes.add("craft active " + craftActive);
 		if (!craftActive) {
 			failures.add("Craft should be enabled with the whole bill in the chest");
@@ -221,27 +221,27 @@ public class TunerClientGameTest implements FabricClientGameTest {
 			player.getInventory().setItem(9, chest);
 			player.getInventory().setItem(10, dust);
 		});
-		context.runOnClient(mc -> ((DustTunerScreen) mc.gui.screen()).testSelectStyle("voided"));
+		context.runOnClient(mc -> ((DustTunerScreen) mc.screen).testSelectStyle("voided"));
 		context.getInput().setCursorPos(2, 2);
 		shot(context, dir, "tuner_main_voided_icons");
-		context.runOnClient(mc -> ((DustTunerScreen) mc.gui.screen()).testSelectStyle("pulsing"));
+		context.runOnClient(mc -> ((DustTunerScreen) mc.screen).testSelectStyle("pulsing"));
 
 		// Tooltips and locked styles (knowledge 10 opens the tuner; Echoing needs 11).
-		hover(context, mc -> ((DustTunerScreen) mc.gui.screen()).blendButtonCenter());
+		hover(context, mc -> ((DustTunerScreen) mc.screen).blendButtonCenter());
 		shot(context, dir, "tuner_tooltip_blend");
 		world.getServer().runOnServer(server -> Knowledge.setLevel(server.getPlayerList().getPlayers().get(0), 10));
-		context.runOnClient(mc -> ((DustTunerScreen) mc.gui.screen()).testSelectStyle("echoing"));
+		context.runOnClient(mc -> ((DustTunerScreen) mc.screen).testSelectStyle("echoing"));
 		context.waitTicks(10);
-		hover(context, mc -> ((DustTunerScreen) mc.gui.screen()).styleButtonCenter());
+		hover(context, mc -> ((DustTunerScreen) mc.screen).styleButtonCenter());
 		shot(context, dir, "tuner_locked_style");
 		world.getServer().runOnServer(server -> Knowledge.setLevel(server.getPlayerList().getPlayers().get(0), 100));
-		context.runOnClient(mc -> ((DustTunerScreen) mc.gui.screen()).testSelectStyle("pulsing"));
+		context.runOnClient(mc -> ((DustTunerScreen) mc.screen).testSelectStyle("pulsing"));
 		context.waitTicks(10);
 		context.getInput().setCursorPos(2, 2);
 
 		// Advanced page: Pulsing, fading between three stops with an own curve.
 		context.runOnClient(mc -> {
-			DustTunerScreen s = (DustTunerScreen) mc.gui.screen();
+			DustTunerScreen s = (DustTunerScreen) mc.screen;
 			s.testOpenAdvanced();
 			s.testSetValue("mode", new Value.Text("fade"));
 			s.testSetValue("color_fade", new Value.Text("smooth"));
@@ -254,7 +254,7 @@ public class TunerClientGameTest implements FabricClientGameTest {
 
 		// Voided on the Advanced page's 3D stand (review against worn Voided: star size and drift, no z-fighting).
 		context.runOnClient(mc -> {
-			DustTunerScreen s = (DustTunerScreen) mc.gui.screen();
+			DustTunerScreen s = (DustTunerScreen) mc.screen;
 			s.testSelectStyle("voided");
 			s.testOpenAdvanced();
 		});

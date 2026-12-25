@@ -13,8 +13,7 @@ import java.util.Map;
 import java.util.WeakHashMap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.SubmitNodeCollector;
-import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
-import net.minecraft.client.renderer.block.dispatch.BlockStateModelPart;
+import net.minecraft.client.renderer.block.model.BlockStateModel;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
@@ -22,9 +21,8 @@ import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
 import net.minecraft.client.renderer.item.ItemModelResolver;
 import net.minecraft.client.renderer.item.ItemStackRenderState;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
-import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.client.renderer.state.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
@@ -59,7 +57,7 @@ public class MortarRenderer implements BlockEntityRenderer<MortarBlockEntity, Mo
 
 	public static class State extends BlockEntityRenderState {
 		public List<ItemStackRenderState> items = List.of();
-		public List<BlockStateModelPart> pestle = List.of();
+		public BlockStateModel pestle;
 		/** Whole pixels each item has sunk into the floor (0..3; 0 for a model that can't be cropped). */
 		public List<Integer> sunk = List.of();
 		public float spinDegrees;
@@ -90,15 +88,11 @@ public class MortarRenderer implements BlockEntityRenderer<MortarBlockEntity, Mo
 		state.sunk = sunk;
 
 		BlockStateModel model = PESTLE.get();
-		List<BlockStateModelPart> parts = new ArrayList<>();
-		if (model != null) {
-			model.collectParts(RandomSource.create(42L), parts);
-		}
-		if (parts.isEmpty() && !warnedNoPestle) {
+		if (model == null && !warnedNoPestle) {
 			warnedNoPestle = true;
 			TrimsGalore.LOGGER.warn("Mortar pestle model {} did not resolve; drawing no pestle", PESTLE_ID);
 		}
-		state.pestle = parts;
+		state.pestle = model;
 
 		MortarSpin spin = SPINS.computeIfAbsent(mortar, m -> new MortarSpin());
 		spin.observe(mortar.progress(), steps, contents.size());
@@ -110,11 +104,11 @@ public class MortarRenderer implements BlockEntityRenderer<MortarBlockEntity, Mo
 	public void submit(State state, PoseStack pose, SubmitNodeCollector collector, CameraRenderState camera) {
 		pose.pushPose();
 		pose.translate(0.5F, 0.0F, 0.5F);
-		pose.rotateDegrees(Axis.YP, state.spinDegrees);
-		if (!state.pestle.isEmpty()) {
+		pose.mulPose(Axis.YP.rotationDegrees(state.spinDegrees));
+		if (state.pestle != null) {
 			pose.pushPose();
 			pose.translate(-0.5F, 0.0F, -0.5F);
-			collector.submitBlockModel(pose, RenderTypes.cutoutMovingBlock(), state.pestle, new int[0], state.lightCoords,
+			collector.submitBlockModel(pose, RenderTypes.cutoutMovingBlock(), state.pestle, 1.0F, 1.0F, 1.0F, state.lightCoords,
 				OverlayTexture.NO_OVERLAY, 0);
 			pose.popPose();
 		}
@@ -126,7 +120,7 @@ public class MortarRenderer implements BlockEntityRenderer<MortarBlockEntity, Mo
 			}
 			pose.pushPose();
 			pose.translate(0.0F, FLOOR + SIZE / 2.0F - state.sunk.get(i) * PX, 0.0F);
-			pose.rotateDegrees(Axis.YP, i * 360.0F / n + 20.0F);
+			pose.mulPose(Axis.YP.rotationDegrees(i * 360.0F / n + 20.0F));
 			if (n > 1) {
 				pose.translate(OUT, 0.0F, 0.0F);
 			}

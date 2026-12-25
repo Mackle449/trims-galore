@@ -1,6 +1,7 @@
 package io.github.mackle449.trimsgalore.gametest;
 
 import com.mojang.blaze3d.platform.NativeImage;
+import com.mojang.blaze3d.textures.GpuTexture;
 import io.github.mackle449.trimsgalore.TrimsGalore;
 import io.github.mackle449.trimsgalore.client.config.TrimsGaloreClientConfig;
 import io.github.mackle449.trimsgalore.client.render.PixelImage;
@@ -28,7 +29,6 @@ import net.fabricmc.fabric.api.client.gametest.v1.screenshot.TestScreenshotOptio
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.render.GuiItemAtlas;
 import net.minecraft.client.gui.render.GuiRenderer;
 import net.minecraft.client.gui.screens.advancements.AdvancementTab;
 import net.minecraft.client.gui.screens.advancements.AdvancementWidget;
@@ -232,7 +232,7 @@ public class ReduceEffectsClientGameTest implements FabricClientGameTest {
 	/** The GUI position of gem_voided's icon in the open advancements screen's selected tab, scrolled into view. */
 	private static int[] setVoidedIcon(Minecraft mc) {
 		try {
-			AdvancementsScreen screen = (AdvancementsScreen) mc.gui.screen();
+			AdvancementsScreen screen = (AdvancementsScreen) mc.screen;
 			AdvancementTab tab = (AdvancementTab) field(AdvancementsScreen.class, "selectedTab").get(screen);
 			AdvancementWidget widget = tab.getWidget(mc.player.connection.getAdvancements().get(TrimsGalore.id("gem_voided")));
 			Field scrollX = field(AdvancementTab.class, "scrollX");
@@ -261,8 +261,8 @@ public class ReduceEffectsClientGameTest implements FabricClientGameTest {
 			for (Field f : mc.gameRenderer.getClass().getDeclaredFields()) {
 				if (f.getType() == GuiRenderer.class) {
 					f.setAccessible(true);
-					Object atlas = field(GuiRenderer.class, "itemAtlas").get(f.get(mc.gameRenderer));
-					return atlas == null ? 0 : ((GuiItemAtlas) atlas).textureSize();
+					Object atlas = field(GuiRenderer.class, "itemsAtlas").get(f.get(mc.gameRenderer));
+					return atlas == null ? 0 : ((GpuTexture) atlas).getWidth(0);
 				}
 			}
 		} catch (ReflectiveOperationException e) {
@@ -313,8 +313,8 @@ public class ReduceEffectsClientGameTest implements FabricClientGameTest {
 
 	private static void hud(ClientGameTestContext context, boolean shown) {
 		context.runOnClient(mc -> {
-			if (mc.gui.hud.isHidden() == shown) {
-				mc.gui.hud.toggle();
+			if (mc.options.hideGui == shown) {
+				mc.options.hideGui = !mc.options.hideGui;
 			}
 		});
 	}
@@ -330,13 +330,13 @@ public class ReduceEffectsClientGameTest implements FabricClientGameTest {
 			stand.setItemSlot(EquipmentSlot.FEET, trim.apply(new ItemStack(Items.IRON_BOOTS)));
 		});
 		context.waitTicks(10);
-		world.getConnection().waitForChunksRender();
+		world.getClientWorld().waitForChunksRender();
 		return shot(context, dir, name);
 	}
 
 	/** A screen shot with no toasts (the grant queues many; they would differ between shots). */
 	private static PixelImage screenShot(ClientGameTestContext context, Path dir, String name) {
-		context.runOnClient(mc -> mc.gui.toastManager().clear());
+		context.runOnClient(mc -> mc.getToastManager().clear());
 		context.waitTicks(1);
 		return shot(context, dir, name);
 	}

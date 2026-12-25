@@ -1,11 +1,10 @@
 package io.github.mackle449.trimsgalore.gametest;
 
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.renderpearl.api.GpuFormat;
-import com.mojang.renderpearl.api.buffers.GpuBuffer;
-import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
-import com.mojang.renderpearl.api.device.GpuDevice;
-import com.mojang.renderpearl.api.textures.GpuTexture;
+import com.mojang.blaze3d.buffers.GpuBuffer;
+import com.mojang.blaze3d.systems.GpuDevice;
+import com.mojang.blaze3d.textures.GpuTexture;
+import com.mojang.blaze3d.textures.TextureFormat;
 import io.github.mackle449.trimsgalore.client.render.PixelImage;
 import java.nio.ByteBuffer;
 
@@ -39,19 +38,19 @@ final class GpuReadback {
 	}
 
 	static Pending start(GpuTexture texture) {
-		if (texture.getFormat() != GpuFormat.RGBA8_UNORM) {
+		if (texture.getFormat() != TextureFormat.RGBA8) {
 			throw new IllegalStateException("Unsupported readback format " + texture.getFormat() + " for " + texture.getLabel());
 		}
 		int width = texture.getWidth(0);
 		int height = texture.getHeight(0);
-		int blockSize = texture.getFormat().blockSize();
+		int blockSize = texture.getFormat().pixelSize();
 		GpuDevice device = RenderSystem.getDevice();
 		Pending pending = new Pending();
 		GpuBuffer buffer = device.createBuffer(() -> "trimsgalore readback",
 			GpuBuffer.USAGE_MAP_READ | GpuBuffer.USAGE_COPY_DST, (long) width * height * blockSize);
 		try {
 			device.createCommandEncoder().copyTextureToBuffer(texture, buffer, 0L, () -> {
-				try (buffer; GpuBufferSlice.MappedView view = buffer.map(true, false)) {
+				try (buffer; GpuBuffer.MappedView view = device.createCommandEncoder().mapBuffer(buffer, true, false)) {
 					ByteBuffer data = view.data();
 					int[] argb = new int[width * height];
 					for (int i = 0; i < argb.length; i++) {

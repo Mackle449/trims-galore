@@ -56,7 +56,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.Tooltip;
@@ -259,7 +259,9 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 	private final PreviewViewer viewer = new PreviewViewer();
 
 	public DustTunerScreen(DustTunerMenu menu, Inventory inventory, Component title) {
-		super(menu, inventory, title, WIDTH, HEIGHT);
+		super(menu, inventory, title);
+		imageWidth = WIDTH;
+		imageHeight = HEIGHT;
 		palette = new TunerPalette(materialPalette("gold").orElse(new int[] {
 			0xFFDEB12D, 0xFFD5A42A, 0xFFB98F22, 0xFFA77E1B, 0xFF936F17, 0xFF846311, 0xFF6F520E, 0xFF5C430A}));
 		titleLabelX = 8;
@@ -911,7 +913,7 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 	 * The shared 3D panel. The stand is redressed only when what it wears changes (the styles animate on their own
 	 * clock, so a still look needs no new stacks).
 	 */
-	private void drawView(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+	private void drawView(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
 		viewer.dress(List.of(armorIndex, patternIndex, customDesign, shownPalette(), settings()), this::standPieces);
 		viewer.draw(g, mouseX, mouseY, partialTick, null, null);
 	}
@@ -919,8 +921,7 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 	// ---- drawing ----------------------------------------------------------------------------------------
 
 	@Override
-	public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
-		super.extractBackground(g, mouseX, mouseY, partialTick);
+	protected void renderBg(GuiGraphics g, float partialTick, int mouseX, int mouseY) {
 		syncWidgets();
 		g.fill(leftPos, topPos, leftPos + WIDTH, topPos + HEIGHT, 0xFFFFFFFF);
 		g.fill(leftPos + 1, topPos + 1, leftPos + WIDTH, topPos + HEIGHT, 0xFF555555);
@@ -945,12 +946,13 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
-		super.extractRenderState(g, mouseX, mouseY, partialTick);
+	public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+		super.render(g, mouseX, mouseY, partialTick);
 		if (viewer.overlays()) {
 			drawView(g, mouseX, mouseY, partialTick); // after the GUI it lies over
 		}
 		picker.extract(g, font, mouseX, mouseY);
+		renderTooltip(g, mouseX, mouseY);
 	}
 
 	/** The panel counts as inside the GUI, so a click there never drops the carried stack. */
@@ -960,28 +962,28 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 	}
 
 	@Override
-	protected void extractLabels(GuiGraphicsExtractor g, int mouseX, int mouseY) {
+	protected void renderLabels(GuiGraphics g, int mouseX, int mouseY) {
 		if (page == Page.ADVANCED) {
-			g.text(font, styleName(style()), 8, 6, TEXT, false);
+			g.drawString(font, styleName(style()), 8, 6, TEXT, false);
 			return;
 		}
-		g.text(font, title, titleLabelX, titleLabelY, TEXT, false);
-		g.text(font, playerInventoryTitle, inventoryLabelX, inventoryLabelY, TEXT, false);
+		g.drawString(font, title, titleLabelX, titleLabelY, TEXT, false);
+		g.drawString(font, playerInventoryTitle, inventoryLabelX, inventoryLabelY, TEXT, false);
 		boolean mod = modifyHover && showModify();
-		g.text(font, Component.translatable("screen.trimsgalore.tuner." + (mod ? "modify_needs" : "needs")), 180, 150, TEXT, false);
+		g.drawString(font, Component.translatable("screen.trimsgalore.tuner." + (mod ? "modify_needs" : "needs")), 180, 150, TEXT, false);
 		Optional<Component> shown = note != null && Util.getMillis() < noteUntil ? Optional.of(note) : status();
 		shown.ifPresent(line -> {
 			var lines = font.split(line, WIDTH - 184); // two tight lines fit between a two-row bill and Craft
 			for (int i = 0; i < lines.size(); i++) {
-				g.text(font, lines.get(i), 180, lines.size() == 1 ? 198 : 197 + i * 8, TEXT_GRAY, false);
+				g.drawString(font, lines.get(i), 180, lines.size() == 1 ? 198 : 197 + i * 8, TEXT_GRAY, false);
 			}
 		});
 		if (!showModify()) {
-			g.text(font, ">", 254, 217, TEXT, false);
+			g.drawString(font, ">", 254, 217, TEXT, false);
 		}
 		String[] labels = {"sat", "bri", "con", "hue"};
 		for (int n = 0; n < 4; n++) {
-			g.text(font, Component.translatable("screen.trimsgalore.tuner." + labels[n]), 108, 77 + n * 12, TEXT, false);
+			g.drawString(font, Component.translatable("screen.trimsgalore.tuner." + labels[n]), 108, 77 + n * 12, TEXT, false);
 		}
 		center(g, Component.literal("x" + count), 270, COUNT_Y + 2, TEXT, false);
 	}
@@ -996,9 +998,9 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 	 * leftover whose row went away) is tinted red with its count in red; otherwise a plain slot.
 	 */
 	@Override
-	protected void extractSlot(GuiGraphicsExtractor g, Slot slot, int mouseX, int mouseY) {
+	protected void renderSlot(GuiGraphics g, Slot slot, int mouseX, int mouseY) {
 		if (slot.container != menu.ingredients() || isQuickCrafting && quickCraftSlots.contains(slot)) {
-			super.extractSlot(g, slot, mouseX, mouseY);
+			super.renderSlot(g, slot, mouseX, mouseY);
 			return;
 		}
 		ItemStack held = slot.getItem();
@@ -1007,7 +1009,7 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 		int y = slot.y;
 		if (held.isEmpty()) {
 			if (!bs.icon().isEmpty()) {
-				g.item(bs.icon(), x, y);
+				g.renderItem(bs.icon(), x, y);
 				g.fill(x, y, x + 16, y + 16, GHOST_FADE);
 				if (bs.need() > 1) {
 					countText(g, String.valueOf(bs.need()), x, y, GHOST_COUNT);
@@ -1016,17 +1018,17 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 			return;
 		}
 		if (!bs.isShort()) {
-			super.extractSlot(g, slot, mouseX, mouseY);
+			super.renderSlot(g, slot, mouseX, mouseY);
 			return;
 		}
-		g.item(held, x, y);
+		g.renderItem(held, x, y);
 		g.fill(x, y, x + 16, y + 16, SHORT_TINT);
 		countText(g, String.valueOf(held.getCount()), x, y, SHORT_COUNT);
 	}
 
 	/** A stack count where vanilla draws it (bottom right of the 16 px item). */
-	private void countText(GuiGraphicsExtractor g, String text, int x, int y, int color) {
-		g.text(font, text, x + 19 - 2 - font.width(text), y + 6 + 3, color, true);
+	private void countText(GuiGraphics g, String text, int x, int y, int color) {
+		g.drawString(font, text, x + 19 - 2 - font.width(text), y + 6 + 3, color, true);
 	}
 
 	/** True for a player with infinite materials: tuner recipes are free (the server skips the bill too). */
@@ -1034,7 +1036,7 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 		return minecraft != null && minecraft.player != null && minecraft.player.hasInfiniteMaterials();
 	}
 
-	private void drawDesign(GuiGraphicsExtractor g, int mouseX, int mouseY) {
+	private void drawDesign(GuiGraphics g, int mouseX, int mouseY) {
 		List<TunerBill.Row> rows = shownRows();
 		Optional<Identifier> hoveredMaterial = Optional.empty();
 		int hoveredRow = billRowAt(mouseX, mouseY, rows.size());
@@ -1086,7 +1088,7 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 		return line;
 	}
 
-	private void drawSwatches(GuiGraphicsExtractor g, int[] colors, boolean interactive, Optional<Identifier> marking) {
+	private void drawSwatches(GuiGraphics g, int[] colors, boolean interactive, Optional<Identifier> marking) {
 		DustBill b = marking.isPresent() ? bill() : null;
 		for (int i = 0; i < TunerPalette.SIZE; i++) {
 			int x = leftPos + SW_X + i * SW_STEP;
@@ -1105,7 +1107,7 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 		}
 	}
 
-	private void drawPicker(GuiGraphicsExtractor g) {
+	private void drawPicker(GuiGraphics g) {
 		int c = palette.color(palette.selected());
 		if (hsv == null || TunerPalette.hsvToRgb(hsv[0], hsv[1], hsv[2]) != c) {
 			hsv = TunerPalette.rgbToHsv(c); // the color changed outside the picker (load, adjust, undo, hex)
@@ -1147,7 +1149,7 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 		}
 	}
 
-	private void drawGlow(GuiGraphicsExtractor g, int mouseX, int mouseY) {
+	private void drawGlow(GuiGraphics g, int mouseX, int mouseY) {
 		if (!TrimsGaloreConfig.syncedAllowGlow()) {
 			return;
 		}
@@ -1157,7 +1159,7 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 		Identifier sprite = glow ? (hover ? CHECKBOX_ON_HOVER : CHECKBOX_ON) : (hover ? CHECKBOX_HOVER : CHECKBOX);
 		g.blitSprite(RenderPipelines.GUI_TEXTURED, sprite, x, y, 20, 20);
 		int need = glowNeeds();
-		g.text(font, Component.translatable("screen.trimsgalore.tuner.glow"), x + 24, y + 6, need > 0 ? 0xFF808080 : TEXT, false);
+		g.drawString(font, Component.translatable("screen.trimsgalore.tuner.glow"), x + 24, y + 6, need > 0 ? 0xFF808080 : TEXT, false);
 		if (need > 0) {
 			g.fill(x, y, x + 20, y + 20, 0x80808080); // greyed
 		}
@@ -1216,7 +1218,7 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 		return rows.isEmpty() ? 0 : rows.getLast().y() + rows.getLast().h();
 	}
 
-	private void drawAdvanced(GuiGraphicsExtractor g, int mouseX, int mouseY) {
+	private void drawAdvanced(GuiGraphics g, int mouseX, int mouseY) {
 		List<Row> rows = advRows();
 		int content = contentHeight(rows);
 		advScroll = Math.clamp(advScroll, 0, Math.max(0, content - ADV_H));
@@ -1242,7 +1244,7 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 		}
 	}
 
-	private void drawAdvRow(GuiGraphicsExtractor g, Row row, int x, int y, int mouseX, int mouseY) {
+	private void drawAdvRow(GuiGraphics g, Row row, int x, int y, int mouseX, int mouseY) {
 		boolean hover = mouseX >= x && mouseX < x + ADV_W && mouseY >= y && mouseY < y + row.h()
 			&& mouseY >= topPos + ADV_Y && mouseY < topPos + ADV_Y + ADV_H;
 		switch (row.kind()) {
@@ -1256,7 +1258,7 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 				}
 			}
 			case String s when s.equals("stops") -> {
-				g.text(font, Component.translatable("screen.trimsgalore.tuner.stop_shade"), x, y + 3, TEXT, false);
+				g.drawString(font, Component.translatable("screen.trimsgalore.tuner.stop_shade"), x, y + 3, TEXT, false);
 				List<Value.Pair> stops = pairs("stops");
 				Value.Pair sel = selectedStop >= 0 && selectedStop < stops.size() ? stops.get(selectedStop) : null;
 				for (int i = 0; i < 8; i++) {
@@ -1270,7 +1272,7 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 				for (int k = 0; k < 2; k++) {
 					int ry = y + ADJUST_Y + k * ADJUST_ROW;
 					int v = sel == null ? 0 : (int) (k == 0 ? sel.c() : sel.d());
-					g.text(font, Component.translatable(k == 0 ? "screen.trimsgalore.tuner.stop_contrast" : "screen.trimsgalore.tuner.stop_brightness", v),
+					g.drawString(font, Component.translatable(k == 0 ? "screen.trimsgalore.tuner.stop_contrast" : "screen.trimsgalore.tuner.stop_brightness", v),
 						x, ry + 3, adjustable ? TEXT : 0xFF808080, false);
 					for (int sign = 0; sign < 2; sign++) {
 						int bx = x + ADJUST_BTN_X + sign * 18;
@@ -1302,7 +1304,7 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 					Component.translatable("screen.trimsgalore.tuner.ctl." + c.label() + "." + word)), true, hover);
 			}
 			case TunerControls.ShadeRow r -> {
-				g.text(font, label(r.label()), x, y + 5, TEXT, false);
+				g.drawString(font, label(r.label()), x, y + 5, TEXT, false);
 				int shade = (int) number(r.param());
 				for (int i = 0; i < 8; i++) {
 					int bx = x + 92 + i * 12;
@@ -1311,20 +1313,20 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 				}
 			}
 			case TunerControls.ShadePair p -> {
-				g.text(font, label(p.label()), x, y + 3, TEXT, false);
+				g.drawString(font, label(p.label()), x, y + 3, TEXT, false);
 				int bx = x + 92;
 				int a = (int) number(p.a());
 				int b = (int) number(p.b());
 				for (int i = 0; i < 8; i++) {
 					g.fill(bx + i * 8, y + 1, bx + i * 8 + 8, y + 12, palette.color(i));
 				}
-				g.outline(bx + a * 8, y + 1, 8, 11, 0xFFFFFFFF);
+				g.renderOutline(bx + a * 8, y + 1, 8, 11, 0xFFFFFFFF);
 				g.fill(bx + b * 8 + 2, y + 4, bx + b * 8 + 6, y + 9, 0xFF000000);
 				g.fill(bx + b * 8 + 3, y + 5, bx + b * 8 + 5, y + 8, 0xFFFFFFFF);
-				g.text(font, a + "/" + b, bx + 68, y + 3, TEXT, false);
+				g.drawString(font, a + "/" + b, bx + 68, y + 3, TEXT, false);
 			}
 			case TunerControls.Swatches s -> {
-				g.text(font, label(s.label()), x, y + 3, TEXT, false);
+				g.drawString(font, label(s.label()), x, y + 3, TEXT, false);
 				String chosen = values().get(s.param()) instanceof Value.Text t ? t.value() : "";
 				for (int i = 0; i < s.words().size(); i++) {
 					String word = s.words().get(i);
@@ -1342,7 +1344,7 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 				}
 			}
 			case TunerControls.Toggles t -> {
-				g.text(font, label(t.label()), x, y, TEXT, false);
+				g.drawString(font, label(t.label()), x, y, TEXT, false);
 				for (int i = 0; i < t.switches().size(); i++) {
 					int tx = x + (i % 2) * 94;
 					int ty = y + 10 + (i / 2) * 6;
@@ -1352,7 +1354,7 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 					g.pose().pushMatrix();
 					g.pose().translate(tx + 8, ty);
 					g.pose().scale(0.6f, 0.6f);
-					g.text(font, Component.translatable("screen.trimsgalore.tuner.ctl." + t.switches().get(i)), 0, 0, TEXT, false);
+					g.drawString(font, Component.translatable("screen.trimsgalore.tuner.ctl." + t.switches().get(i)), 0, 0, TEXT, false);
 					g.pose().popMatrix();
 				}
 			}
@@ -1361,7 +1363,7 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 		}
 	}
 
-	private void drawButton(GuiGraphicsExtractor g, int x, int y, int w, int h, Component text, boolean active, boolean hover) {
+	private void drawButton(GuiGraphics g, int x, int y, int w, int h, Component text, boolean active, boolean hover) {
 		g.blitSprite(RenderPipelines.GUI_TEXTURED, !active ? BUTTON_OFF : hover ? BUTTON_HOVER : BUTTON, x, y, w, h);
 		fitText(g, text, x, y, w, h, active ? 0xFFFFFFFF : 0xFFA0A0A0);
 	}
@@ -1370,12 +1372,12 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 	 * Button text centered in a {@code w} x {@code h} button; text wider than the button scrolls back and forth inside
 	 * it like vanilla's buttons (clipped to a 4 px inset, vanilla's period).
 	 */
-	private void fitText(GuiGraphicsExtractor g, Component text, int x, int y, int w, int h, int color) {
+	private void fitText(GuiGraphics g, Component text, int x, int y, int w, int h, int color) {
 		int width = font.width(text);
 		int ty = y + (h - 8) / 2;
 		int inner = w - 8;
 		if (width <= inner) {
-			g.text(font, text, x + (w - width) / 2, ty, color, true);
+			g.drawString(font, text, x + (w - width) / 2, ty, color, true);
 			return;
 		}
 		int overflow = width - inner;
@@ -1384,12 +1386,12 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 		double f = Math.sin(Math.PI / 2 * Math.cos(2 * Math.PI * seconds / period)) / 2 + 0.5;
 		int offset = (int) Math.round(f * overflow);
 		g.enableScissor(x + 4, y, x + w - 4, y + h);
-		g.text(font, text, x + 4 - offset, ty, color, true);
+		g.drawString(font, text, x + 4 - offset, ty, color, true);
 		g.disableScissor();
 	}
 
-	private void center(GuiGraphicsExtractor g, Component text, int cx, int y, int color, boolean shadow) {
-		g.text(font, text, cx - font.width(text) / 2, y, color, shadow);
+	private void center(GuiGraphics g, Component text, int cx, int y, int color, boolean shadow) {
+		g.drawString(font, text, cx - font.width(text) / 2, y, color, shadow);
 	}
 
 	private static int dim(int argb) {
@@ -1450,7 +1452,7 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 	}
 
 	/** Over a color stop or a curve point: how to remove it (what {@link #timelineClick}'s double click does there). */
-	private void timelineTooltip(GuiGraphicsExtractor g, int left, int top, int mouseX, int mouseY) {
+	private void timelineTooltip(GuiGraphics g, int left, int top, int mouseX, int mouseY) {
 		int x = mouseX - left;
 		int y = mouseY - top;
 		int xw = TL_W - 2 * TL_X0;
@@ -1464,7 +1466,7 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 		}
 	}
 
-	private void drawTimeline(GuiGraphicsExtractor g, int x, int y) {
+	private void drawTimeline(GuiGraphics g, int x, int y) {
 		StyleEffect.Pulsing e = pulsing();
 		g.fill(x, y, x + TL_W, y + TL_H, 0xFF1B1B1B);
 		if (e == null) {
@@ -1851,7 +1853,7 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 	}
 
 	/** One background cell: the top-left texels of vanilla's end sky ({@code gray}: as the {@code sky} background draws it). */
-	private void drawSkyCell(GuiGraphicsExtractor g, int x, int y, boolean gray) {
+	private void drawSkyCell(GuiGraphics g, int x, int y, boolean gray) {
 		if (skyCell == null) {
 			skyCell = new int[SWATCH_W * SWATCH_H];
 			try (InputStream in = minecraft.getResourceManager().open(AbstractEndPortalRenderer.END_SKY_LOCATION);

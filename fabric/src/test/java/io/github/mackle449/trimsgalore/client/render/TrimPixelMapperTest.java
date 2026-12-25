@@ -3,7 +3,6 @@ package io.github.mackle449.trimsgalore.client.render;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 
 import io.github.mackle449.trimsgalore.trim.TrimPalette;
-import net.minecraft.client.resources.palette.Palette;
 import org.junit.jupiter.api.Test;
 
 class TrimPixelMapperTest {

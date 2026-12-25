@@ -54,8 +54,8 @@ public class MortarClientGameTest implements FabricClientGameTest {
 			return p;
 		});
 		context.runOnClient(mc -> {
-			if (!mc.gui.hud.isHidden()) {
-				mc.gui.hud.toggle();
+			if (!mc.options.hideGui) {
+				mc.options.hideGui = !mc.options.hideGui;
 			}
 		});
 		Vec3 target = Vec3.atCenterOf(pos).add(0, -0.3, 0);
@@ -100,6 +100,6 @@ public class MortarClientGameTest implements FabricClientGameTest {
 
 	private static void settle(ClientGameTestContext context, TestSingleplayerContext world) {
 		context.waitTicks(10);
-		world.getConnection().waitForChunksRender();
+		world.getClientWorld().waitForChunksRender();
 	}
 }

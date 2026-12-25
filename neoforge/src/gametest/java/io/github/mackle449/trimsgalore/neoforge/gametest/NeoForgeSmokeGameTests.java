@@ -28,6 +28,7 @@ import io.github.mackle449.trimsgalore.platform.Services;
 import io.github.mackle449.trimsgalore.pricing.PricingDataPayload;
 import io.github.mackle449.trimsgalore.station.TrimmingStations;
 import io.github.mackle449.trimsgalore.station.WriteDesignPayload;
+import io.github.mackle449.trimsgalore.trim.PaletteIds;
 import io.github.mackle449.trimsgalore.trim.CoalMaterial;
 import io.github.mackle449.trimsgalore.trim.DustComposition;
 import io.github.mackle449.trimsgalore.trim.PaletteSource;
@@ -81,9 +82,9 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.players.NameAndId;
 import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.item.ItemEntity;
-import net.minecraft.world.inventory.ContainerInput;
+import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.inventory.GrindstoneMenu;
 import net.minecraft.world.inventory.SmithingMenu;
@@ -143,7 +144,7 @@ public final class NeoForgeSmokeGameTests {
 
 	@SubscribeEvent
 	public static void registerTests(RegisterGameTestsEvent event) {
-		Holder<TestEnvironmentDefinition<?>> environment = event.registerEnvironment(TrimsGalore.id("default"));
+		Holder<TestEnvironmentDefinition> environment = event.registerEnvironment(TrimsGalore.id("default"));
 		for (String name : TESTS.keySet()) {
 			event.registerTest(TrimsGalore.id(name), new FunctionGameTestInstance(ResourceKey.create(Registries.TEST_FUNCTION, TrimsGalore.id(name)),
 				new TestData<>(environment, TrimsGalore.id("empty"), 100, 0, true)));
@@ -301,7 +302,7 @@ public final class NeoForgeSmokeGameTests {
 		use.accept(ItemStack.EMPTY);
 		helper.assertTrue(mortar.count() == 0 && mortar.progress() == 0, "bowl not emptied");
 		List<ItemStack> out = new ArrayList<>();
-		for (ItemEntity entity : helper.getEntities(EntityTypes.ITEM, pos, 3)) {
+		for (ItemEntity entity : helper.getEntities(EntityType.ITEM, pos, 3)) {
 			out.add(entity.getItem());
 		}
 		helper.assertTrue(out.size() == 1 && out.getFirst().is(TrimsGaloreItems.TRIMMING_DUST.get()) && out.getFirst().getCount() == 4, "dropped " + out);
@@ -389,7 +390,7 @@ public final class NeoForgeSmokeGameTests {
 		for (Item item : new Item[] {Items.COAL, Items.CHARCOAL}) {
 			ItemStack stack = new ItemStack(item);
 			helper.assertTrue(stack.get(DataComponents.PROVIDES_TRIM_MATERIAL) != null
-				&& CoalMaterial.KEY.equals(stack.get(DataComponents.PROVIDES_TRIM_MATERIAL).unwrapKey().orElse(null)), item + " does not provide coal");
+				&& CoalMaterial.KEY.equals(PaletteIds.provided(stack).orElse(null)), item + " does not provide coal");
 		}
 		helper.succeed();
 	}
@@ -419,7 +420,7 @@ public final class NeoForgeSmokeGameTests {
 		helper.assertTrue(result.is(Items.IRON_CHESTPLATE) && !result.has(DataComponents.TRIM), "result was " + result);
 		int before = player.getInventory().countItem(TrimsGaloreItems.TRIM_SHARDS.get());
 		helper.assertTrue(before == 0, "shards before taking");
-		menu.clicked(GrindstoneMenu.RESULT_SLOT, 0, ContainerInput.PICKUP, player);
+		menu.clicked(GrindstoneMenu.RESULT_SLOT, 0, ClickType.PICKUP, player);
 		helper.assertTrue(menu.getCarried().is(Items.IRON_CHESTPLATE), "took " + menu.getCarried());
 		int shards = player.getInventory().countItem(TrimsGaloreItems.TRIM_SHARDS.get());
 		helper.assertTrue(shards == 1, "shards " + shards);

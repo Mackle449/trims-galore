@@ -8,30 +8,29 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Supplier;
-import net.minecraft.client.renderer.block.dispatch.BlockModelRotation;
-import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
-import net.minecraft.client.renderer.item.CuboidItemModelWrapper;
+import net.minecraft.client.resources.model.BlockModelRotation;
+import net.minecraft.client.renderer.item.BlockModelWrapper;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.SpriteContents;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.metadata.animation.FrameSize;
 import net.minecraft.client.resources.model.ModelBaker;
-import net.minecraft.client.resources.model.cuboid.CuboidFace;
-import net.minecraft.client.resources.model.cuboid.FaceBakery;
-import net.minecraft.client.resources.model.geometry.BakedQuad;
-import net.minecraft.client.resources.model.geometry.ItemQuads;
+import net.minecraft.client.renderer.block.model.BlockElementFace;
+import net.minecraft.client.renderer.block.model.FaceBakery;
+import net.minecraft.client.renderer.block.model.BakedQuad;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.resources.Identifier;
 import org.joml.Vector3fc;
 
 /**
  * Item-icon trim quads that sample a standalone runtime texture (a {@link CustomTrimTextureCache} entry)
- * instead of the items atlas. Each quad's {@link BakedQuad.MaterialInfo} carries
- * {@code RenderTypes.itemCutout(textureId)} (and the glint variants), and vanilla's item renderer picks the
- * render type per quad, so these draw through the normal item path with no mixin.
+ * instead of the items atlas. The layer's render type is vanilla's item
+ * one ({@code itemEntityTranslucentCull}) over that texture, so these draw through the normal item path (glint
+ * included) with no mixin.
  *
  * <p>A trim style needs two variants of the same geometry: tinted (tint index 0, so a layer tint can scale the
  * brightness) and emissive (full-bright light emission). Unstyled icons use {@link Variant#PLAIN}, exactly the
- * quads they always had. A style overlay frame ({@link #getOverlay}) is tinted, emissive and always translucent,
+ * quads they always had. A style overlay frame ({@link #getOverlay}) is tinted and emissive,
  * with the trim's geometry (its frames are mostly transparent, so their own alpha would give each frame other
  * quads). Quads are cached per texture id (and variant and shape) and dropped when the cache releases that id (ids are
  * reused, see {@link IdPool}). Render thread only.
@@ -40,19 +39,9 @@ public final class ItemTrimQuads {
 	/** Maps FaceBakery's sprite-relative UVs 1:1 onto a whole texture (u0 = v0 = 0, u1 = v1 = 1). */
 	private static TextureAtlasSprite unitSprite;
 
-	private static final ModelBaker.Interner NO_INTERNING = new ModelBaker.Interner() {
-		@Override
-		public Vector3fc vector(Vector3fc vector) {
-			return vector;
-		}
+	private static final ModelBaker.PartCache NO_INTERNING = vector -> vector;
 
-		@Override
-		public BakedQuad.MaterialInfo materialInfo(BakedQuad.MaterialInfo info) {
-			return info;
-		}
-	};
-
-	public record Baked(ItemQuads quads, Supplier<Vector3fc[]> extents) {
+	public record Baked(List<BakedQuad> quads, RenderType renderType, Supplier<Vector3fc[]> extents) {
 	}
 
 	/** How the quads take a style: tinted reads layer tint 0; {@code lightEmission} 15 is full-bright. */
@@ -101,7 +90,7 @@ public final class ItemTrimQuads {
 		return bake(textureId, image, Variant.PLAIN);
 	}
 
-	/** The tint index 0 / light emission 15 / translucent quads an overlay frame draws with, on the trim's shape. */
+	/** The tint index 0 / light emission 15 quads an overlay frame draws with, on the trim's shape. */
 	public static final Variant OVERLAY = new Variant(true, StyleRenderer.MAX_LIGHT);
 	/** The same quads taking world light (a twinkling overlay with glow off). */
 	public static final Variant OVERLAY_WORLD = new Variant(true, 0);
@@ -119,7 +108,7 @@ public final class ItemTrimQuads {
 		Variant variant = fullBright ? OVERLAY : OVERLAY_WORLD;
 		return overlays.computeIfAbsent(textureId, id -> new HashMap<>(2))
 			.computeIfAbsent(variant, v -> bake(textureId, geometry.width(), geometry.height(),
-				(x, y) -> geometry.alpha()[y * geometry.width() + x] == 0, true, v));
+				(x, y) -> geometry.alpha()[y * geometry.width() + x] == 0, v));
 	}
 
 	public static Baked bake(Identifier textureId, NativeImage image, Variant variant) {
@@ -128,7 +117,7 @@ public final class ItemTrimQuads {
 
 	private static Baked bake(Identifier textureId, TrimShape shape, Variant variant) {
 		return bake(textureId, shape.width(), shape.height(), (x, y) -> shape.transparent().get(y * shape.width() + x),
-			shape.translucent(), variant);
+			variant);
 	}
 
 	private static TrimShape shapeOf(NativeImage image) {
@@ -141,25 +130,17 @@ public final class ItemTrimQuads {
 	}
 
 	private static Baked bake(Identifier textureId, int width, int height, ItemTrimGeometry.AlphaMask transparent,
-		boolean translucent, Variant variant) {
-		BakedQuad.MaterialInfo material = new BakedQuad.MaterialInfo(
-			unitSprite(),
-			translucent ? ChunkSectionLayer.TRANSLUCENT : ChunkSectionLayer.CUTOUT,
-			translucent ? RenderTypes.itemTranslucent(textureId) : RenderTypes.itemCutout(textureId),
-			translucent ? RenderTypes.itemTranslucentGlint(textureId) : RenderTypes.itemCutoutGlint(textureId),
-			translucent ? RenderTypes.itemTranslucentGlintSpecial(textureId) : RenderTypes.itemCutoutGlintSpecial(textureId),
-			// The palette is already baked into the texture; a style's brightness comes in as layer tint 0.
-			variant.tinted() ? 0 : -1,
-			null,
-			variant.lightEmission());
+		Variant variant) {
 		List<BakedQuad> quads = new ArrayList<>();
 		for (ItemTrimGeometry.Face face : ItemTrimGeometry.faces(width, height, transparent)) {
-			quads.add(FaceBakery.bakeQuad(NO_INTERNING, face.from(), face.to(),
-				new CuboidFace.UVs(face.u0(), face.v0(), face.u1(), face.v1()), Quadrant.R0, material,
-				face.direction(), BlockModelRotation.IDENTITY, null));
+			// The palette is already baked into the texture; a style's brightness comes in as layer tint 0.
+			BlockElementFace element = new BlockElementFace(null, variant.tinted() ? 0 : -1, "",
+				new BlockElementFace.UVs(face.u0(), face.v0(), face.u1(), face.v1()), Quadrant.R0);
+			quads.add(FaceBakery.bakeQuad(NO_INTERNING, face.from(), face.to(), element, unitSprite(), face.direction(),
+				BlockModelRotation.IDENTITY, null, true, variant.lightEmission()));
 		}
-		Vector3fc[] extents = CuboidItemModelWrapper.computeExtents(quads);
-		return new Baked(ItemQuads.split(quads), () -> extents);
+		Vector3fc[] extents = BlockModelWrapper.computeExtents(quads);
+		return new Baked(List.copyOf(quads), RenderTypes.itemEntityTranslucentCull(textureId), () -> extents);
 	}
 
 	private static TextureAtlasSprite unitSprite() {

@@ -23,7 +23,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.advancements.AdvancementHolder;
-import net.minecraft.world.inventory.ContainerInput;
+import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.inventory.GrindstoneMenu;
 import net.minecraft.world.item.ItemStack;
@@ -92,7 +92,7 @@ public class GrindstoneGameTests {
 		ItemStack result = menu.getSlot(GrindstoneMenu.RESULT_SLOT).getItem();
 		helper.assertTrue(result.is(Items.IRON_CHESTPLATE) && trimless(result), "result was " + result);
 		helper.assertTrue(shards(player) == 0, "shards before taking");
-		menu.clicked(GrindstoneMenu.RESULT_SLOT, 0, ContainerInput.PICKUP, player);
+		menu.clicked(GrindstoneMenu.RESULT_SLOT, 0, ClickType.PICKUP, player);
 		helper.assertTrue(menu.getCarried().is(Items.IRON_CHESTPLATE) && trimless(menu.getCarried()), "took " + menu.getCarried());
 		helper.assertTrue(shards(player) == 1, "shards " + shards(player));
 		helper.assertTrue(menu.getSlot(GrindstoneMenu.INPUT_SLOT).getItem().isEmpty(), "input was kept");
@@ -105,7 +105,7 @@ public class GrindstoneGameTests {
 		ItemStack piece = customTrimmed(helper, new ItemStack(Items.DIAMOND_CHESTPLATE), true, true, true);
 		GrindstoneMenu menu = menu(helper, player, ItemStack.EMPTY, piece); // either input slot works
 		helper.assertTrue(trimless(menu.getSlot(GrindstoneMenu.RESULT_SLOT).getItem()), "trim kept: " + menu.getSlot(GrindstoneMenu.RESULT_SLOT).getItem());
-		menu.clicked(GrindstoneMenu.RESULT_SLOT, 0, ContainerInput.QUICK_MOVE, player);
+		menu.clicked(GrindstoneMenu.RESULT_SLOT, 0, ClickType.QUICK_MOVE, player);
 		helper.assertTrue(shards(player) == 2, "shards " + shards(player));
 		helper.assertTrue(player.getInventory().countItem(Items.DIAMOND_CHESTPLATE) == 1, "piece not moved to the inventory");
 		helper.succeed();
@@ -118,7 +118,7 @@ public class GrindstoneGameTests {
 		for (int i = 0; i < flags.length; i++) {
 			ServerPlayer player = Knows.player(helper, 0);
 			ItemStack piece = customTrimmed(helper, new ItemStack(Items.GOLDEN_HELMET), flags[i][0], flags[i][1], flags[i][2]);
-			menu(helper, player, piece, ItemStack.EMPTY).clicked(GrindstoneMenu.RESULT_SLOT, 0, ContainerInput.PICKUP, player);
+			menu(helper, player, piece, ItemStack.EMPTY).clicked(GrindstoneMenu.RESULT_SLOT, 0, ClickType.PICKUP, player);
 			helper.assertTrue(shards(player) == expected[i], "case " + i + " gave " + shards(player));
 		}
 		helper.succeed();
@@ -134,7 +134,7 @@ public class GrindstoneGameTests {
 			piece = custom ? customTrimmed(helper, piece, false, false, false) : vanillaTrimmed(helper, piece);
 
 			GrindstoneMenu first = menu(helper, player, piece.copy(), ItemStack.EMPTY);
-			first.clicked(GrindstoneMenu.RESULT_SLOT, 0, ContainerInput.PICKUP, player);
+			first.clicked(GrindstoneMenu.RESULT_SLOT, 0, ClickType.PICKUP, player);
 			ItemStack once = first.getCarried().copy();
 			helper.assertTrue(once.is(Items.DIAMOND_CHESTPLATE) && once.getEnchantments().isEmpty(),
 				"custom=" + custom + " first grind gave " + once);
@@ -144,7 +144,7 @@ public class GrindstoneGameTests {
 			helper.assertTrue(shards(player) == 0, "custom=" + custom + " first grind shards " + shards(player));
 
 			GrindstoneMenu second = menu(helper, player, once, ItemStack.EMPTY);
-			second.clicked(GrindstoneMenu.RESULT_SLOT, 0, ContainerInput.PICKUP, player);
+			second.clicked(GrindstoneMenu.RESULT_SLOT, 0, ClickType.PICKUP, player);
 			ItemStack twice = second.getCarried();
 			helper.assertTrue(twice.is(Items.DIAMOND_CHESTPLATE) && trimless(twice), "custom=" + custom + " second grind gave " + twice);
 			helper.assertTrue(shards(player) == 1, "custom=" + custom + " second grind shards " + shards(player));
@@ -163,7 +163,7 @@ public class GrindstoneGameTests {
 			"result differs from vanilla's disenchant plus the trim: " + result);
 		ItemEnchantments kept = result.get(DataComponents.ENCHANTMENTS);
 		helper.assertTrue(kept != null && kept.size() == 1, "enchantments " + kept);
-		menu.clicked(GrindstoneMenu.RESULT_SLOT, 0, ContainerInput.PICKUP, player);
+		menu.clicked(GrindstoneMenu.RESULT_SLOT, 0, ClickType.PICKUP, player);
 		helper.assertTrue(shards(player) == 0, "shards " + shards(player));
 		helper.succeed();
 	}
@@ -175,7 +175,7 @@ public class GrindstoneGameTests {
 		ItemStack piece = vanillaTrimmed(helper, new ItemStack(Items.DIAMOND_CHESTPLATE));
 		piece.enchant(enchantments.getOrThrow(Enchantments.BINDING_CURSE), 1);
 		GrindstoneMenu menu = menu(helper, player, piece, ItemStack.EMPTY);
-		menu.clicked(GrindstoneMenu.RESULT_SLOT, 0, ContainerInput.PICKUP, player);
+		menu.clicked(GrindstoneMenu.RESULT_SLOT, 0, ClickType.PICKUP, player);
 		ItemStack result = menu.getCarried();
 		helper.assertTrue(result.is(Items.DIAMOND_CHESTPLATE) && trimless(result), "result was " + result);
 		helper.assertTrue(result.getEnchantments().size() == 1, "curse lost: " + result.getEnchantments());
@@ -192,7 +192,7 @@ public class GrindstoneGameTests {
 		GrindstoneMenu disenchant = menu(helper, player, enchanted(helper, new ItemStack(Items.IRON_CHESTPLATE)), ItemStack.EMPTY);
 		ItemStack result = disenchant.getSlot(GrindstoneMenu.RESULT_SLOT).getItem();
 		helper.assertTrue(result.is(Items.IRON_CHESTPLATE) && result.get(DataComponents.ENCHANTMENTS).size() == 1, "disenchant gave " + result);
-		disenchant.clicked(GrindstoneMenu.RESULT_SLOT, 0, ContainerInput.PICKUP, player);
+		disenchant.clicked(GrindstoneMenu.RESULT_SLOT, 0, ClickType.PICKUP, player);
 		helper.assertTrue(shards(player) == 0, "shards for an untrimmed item: " + shards(player));
 		helper.succeed();
 	}
@@ -207,7 +207,7 @@ public class GrindstoneGameTests {
 		GrindstoneMenu menu = menu(helper, player, a, b);
 		ItemStack result = menu.getSlot(GrindstoneMenu.RESULT_SLOT).getItem();
 		helper.assertTrue(result.is(Items.IRON_CHESTPLATE) && result.has(DataComponents.TRIM), "merge changed: " + result);
-		menu.clicked(GrindstoneMenu.RESULT_SLOT, 0, ContainerInput.PICKUP, player);
+		menu.clicked(GrindstoneMenu.RESULT_SLOT, 0, ClickType.PICKUP, player);
 		helper.assertTrue(shards(player) == 0, "shards for a merge: " + shards(player));
 		helper.succeed();
 	}
@@ -254,7 +254,7 @@ public class GrindstoneGameTests {
 		helper.assertTrue(essence != null && !player.getAdvancements().getOrStartProgress(essence).isDone(), "essence already done");
 		GrindstoneMenu menu = placed(helper, player, template(1), ItemStack.EMPTY);
 		assertShards(helper, resultOf(menu), 1);
-		menu.clicked(GrindstoneMenu.RESULT_SLOT, 0, ContainerInput.PICKUP, player);
+		menu.clicked(GrindstoneMenu.RESULT_SLOT, 0, ClickType.PICKUP, player);
 		assertShards(helper, menu.getCarried(), 1);
 		helper.assertTrue(menu.getSlot(0).getItem().isEmpty() && menu.getSlot(1).getItem().isEmpty(), "inputs kept");
 		helper.assertTrue(player.getAdvancements().getOrStartProgress(essence).isDone(), "essence not granted");

@@ -3,6 +3,7 @@ package io.github.mackle449.trimsgalore.gametest;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.serialization.JsonOps;
+import io.github.mackle449.trimsgalore.trim.PaletteIds;
 import io.github.mackle449.trimsgalore.trim.PaletteSource;
 import io.github.mackle449.trimsgalore.trim.PatternSource;
 import io.github.mackle449.trimsgalore.trim.TrimsGaloreComponents;
@@ -13,7 +14,7 @@ import java.io.Reader;
 import java.nio.charset.StandardCharsets;
 import java.util.Optional;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
-import net.minecraft.advancements.predicates.ItemPredicate;
+import net.minecraft.advancements.criterion.ItemPredicate;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -43,7 +44,7 @@ public class DynamicLightGameTests {
 		ItemPredicate match = ItemPredicate.CODEC.parse(RegistryOps.create(JsonOps.INSTANCE, registries), source().get("match")).getOrThrow();
 		var pattern = registries.lookupOrThrow(Registries.TRIM_PATTERN).getOrThrow(TrimPatterns.COAST);
 		var material = registries.lookupOrThrow(Registries.TRIM_MATERIAL).getOrThrow(TrimMaterials.GOLD);
-		PaletteSource palette = new PaletteSource.Ref(material.value().paletteId());
+		PaletteSource palette = new PaletteSource.Ref(PaletteIds.of(material));
 
 		ItemStack glowing = new ItemStack(Items.IRON_CHESTPLATE);
 		glowing.set(TrimsGaloreComponents.TRIM.get(), new TrimsGaloreTrim(new PatternSource.Vanilla(pattern), palette, Optional.empty(), true));

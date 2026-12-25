@@ -52,9 +52,9 @@ class PigmentGeneratorTest {
 		return palette(Identifier.withDefaultNamespace(material));
 	}
 
-	/** The 8 opaque shades of a trim material palette ({@code assets/<ns>/textures/palettes/trim/<path>.png}). */
+	/** The 8 opaque shades of a trim material palette ({@code assets/<ns>/textures/trims/color_palettes/<path>.png}). */
 	static int[] palette(Identifier material) throws IOException {
-		String path = "/assets/" + material.getNamespace() + "/textures/palettes/trim/" + material.getPath() + ".png";
+		String path = "/assets/" + material.getNamespace() + "/textures/trims/color_palettes/" + material.getPath() + ".png";
 		try (InputStream in = PigmentGeneratorTest.class.getResourceAsStream(path)) {
 			assertNotNull(in, path + " is not on the test classpath");
 			BufferedImage image = ImageIO.read(in);

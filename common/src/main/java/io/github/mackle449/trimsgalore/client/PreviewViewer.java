@@ -9,7 +9,7 @@ import java.util.Objects;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.model.geom.ModelLayers;
@@ -71,7 +71,7 @@ public final class PreviewViewer {
 			pose.translate((x0 + x1) / 2.0f, (y0 + y1) / 2.0f, 0.0f);
 			pose.scale(size, size, -size);
 			pose.translate(translation.x, translation.y, translation.z);
-			pose.rotate(rotation);
+			pose.mulPose(new Quaternionf(rotation));
 			entityTransform(pose);
 			return pose;
 		}
@@ -80,7 +80,7 @@ public final class PreviewViewer {
 	/** A screen's extra drawing over the stand (the station's hover outline). */
 	@FunctionalInterface
 	public interface Overlay {
-		void draw(GuiGraphicsExtractor g, View view);
+		void draw(GuiGraphics g, View view);
 	}
 
 	private final PreviewStand stand = new PreviewStand();
@@ -328,7 +328,7 @@ public final class PreviewViewer {
 	 * stand), the {@code overlay} (may be null) and the Reset and Walk buttons. Call {@link #sync} and {@link #dress}
 	 * first.
 	 */
-	public void draw(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick, EquipmentSlot piece, Overlay overlay) {
+	public void draw(GuiGraphics g, int mouseX, int mouseY, float partialTick, EquipmentSlot piece, Overlay overlay) {
 		int x = panelX;
 		int y = top;
 		g.fill(x, y, x + panelW, y + imageHeight, PANEL_LIGHT);
@@ -343,13 +343,13 @@ public final class PreviewViewer {
 		drawStand(g, vx, vy, vx + viewW, vy + ViewerLayout.VIEW_H, piece, overlay, partialTick);
 		for (IconButton corner : cornerButtons) {
 			if (corner != null) {
-				corner.extractRenderState(g, mouseX, mouseY, partialTick); // over the model
+				corner.render(g, mouseX, mouseY, partialTick); // over the model
 			}
 		}
-		resetButton.extractRenderState(g, mouseX, mouseY, partialTick);
-		walkButton.extractRenderState(g, mouseX, mouseY, partialTick);
+		resetButton.render(g, mouseX, mouseY, partialTick);
+		walkButton.render(g, mouseX, mouseY, partialTick);
 		if (closeButton.visible) {
-			closeButton.extractRenderState(g, mouseX, mouseY, partialTick);
+			closeButton.render(g, mouseX, mouseY, partialTick);
 		}
 	}
 
@@ -371,7 +371,7 @@ public final class PreviewViewer {
 		pose.translate(0.0f, MODEL_Y, 0.0f);
 	}
 
-	private void drawStand(GuiGraphicsExtractor g, int x0, int y0, int x1, int y1, EquipmentSlot piece, Overlay overlay, float partialTick) {
+	private void drawStand(GuiGraphics g, int x0, int y0, int x1, int y1, EquipmentSlot piece, Overlay overlay, float partialTick) {
 		ArmorModelSet<ArmorStandArmorModel> set = models();
 		if (!framed || framedPiece != piece || framedW != x1 - x0 || framedH != y1 - y0) {
 			stand.limbs(0.0f, 0.0f); // frame the standing pose, whatever the walk's phase

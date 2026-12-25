@@ -3,6 +3,7 @@ package io.github.mackle449.trimsgalore.gametest;
 import com.mojang.blaze3d.platform.NativeImage;
 import io.github.mackle449.trimsgalore.client.station.VanillaDesigns;
 import io.github.mackle449.trimsgalore.client.render.PixelImage;
+import io.github.mackle449.trimsgalore.trim.PaletteIds;
 import io.github.mackle449.trimsgalore.trim.PaletteSource;
 import io.github.mackle449.trimsgalore.trim.PatternSource;
 import io.github.mackle449.trimsgalore.trim.TrimDesign;
@@ -99,8 +100,8 @@ public class VanillaMatchClientGameTest implements FabricClientGameTest {
 			return new double[] {x, y, z};
 		});
 		context.runOnClient(mc -> {
-			if (!mc.gui.hud.isHidden()) {
-				mc.gui.hud.toggle();
+			if (!mc.options.hideGui) {
+				mc.options.hideGui = !mc.options.hideGui;
 			}
 		});
 
@@ -182,7 +183,7 @@ public class VanillaMatchClientGameTest implements FabricClientGameTest {
 			}
 		});
 		context.waitTicks(10);
-		world.getConnection().waitForChunksRender();
+		world.getClientWorld().waitForChunksRender();
 		return shot(context, dir, name);
 	}
 
@@ -206,7 +207,7 @@ public class VanillaMatchClientGameTest implements FabricClientGameTest {
 			stack.set(DataComponents.TRIM, new ArmorTrim(material, pattern));
 		} else if (wear == Wear.DESIGN) {
 			stack.set(TrimsGaloreComponents.TRIM.get(), new TrimsGaloreTrim(new PatternSource.Design(design.partFor(slot).orElseThrow()),
-				new PaletteSource.Ref(material.value().paletteId()), Optional.empty()));
+				new PaletteSource.Ref(PaletteIds.of(material)), Optional.empty()));
 		}
 		return stack;
 	}

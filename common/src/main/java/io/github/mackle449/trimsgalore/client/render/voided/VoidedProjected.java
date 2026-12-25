@@ -1,15 +1,12 @@
 package io.github.mackle449.trimsgalore.client.render.voided;
 
 import com.mojang.blaze3d.platform.NativeImage;
-import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
+import com.mojang.blaze3d.buffers.GpuBufferSlice;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.renderpearl.api.pipeline.ColorTargetState;
-import com.mojang.renderpearl.api.pipeline.DepthStencilState;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
-import com.mojang.renderpearl.api.pipeline.ShaderType;
-import com.mojang.renderpearl.api.textures.FilterMode;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.blaze3d.textures.FilterMode;
 import io.github.mackle449.trimsgalore.TrimsGalore;
 import io.github.mackle449.trimsgalore.client.mixin.RenderTypeAccessor;
 import io.github.mackle449.trimsgalore.client.render.IrisCompat;
@@ -153,7 +150,7 @@ final class VoidedProjected {
 		return colors[VoidedColors.LAYERS * 3 + 1] > 0.5f;
 	}
 
-	/** A projection buffer was written ({@code ProjectionMatrixBufferMixin}). */
+	/** A projection buffer was written ({@code PerspectiveProjectionMixin}, {@code HudProjectionMixin}). */
 	static void projectionWritten(GpuBufferSlice slice, Matrix4fc matrix) {
 		PROJECTIONS.computeIfAbsent(slice, s -> new Matrix4f()).set(matrix);
 	}
@@ -165,7 +162,7 @@ final class VoidedProjected {
 	private static Matrix4fc projection() {
 		Matrix4f written = PROJECTIONS.get(RenderSystem.getProjectionMatrixBuffer());
 		return written != null ? written
-			: Minecraft.getInstance().gameRenderer.gameRenderState().levelRenderState.cameraRenderState.projectionMatrix;
+			: Minecraft.getInstance().gameRenderer.getProjectionMatrix(Minecraft.getInstance().options.fov().get());
 	}
 
 	/**
@@ -228,15 +225,13 @@ final class VoidedProjected {
 	private static RenderPipeline opaque(RenderPipeline from, Identifier location) {
 		RenderPipeline.Builder builder = RenderPipeline.builder()
 			.withLocation(location)
-			.withVertexShader(from.getShaders().get(ShaderType.VERTEX))
-			.withFragmentShader(from.getShaders().get(ShaderType.FRAGMENT))
-			.withVertexBinding(0, from.getVertexFormatBinding(0))
-			.withPrimitiveTopology(from.getPrimitiveTopology())
+			.withVertexShader(from.getVertexShader())
+			.withFragmentShader(from.getFragmentShader())
+			.withVertexFormat(from.getVertexFormat(), from.getVertexFormatMode())
 			.withPolygonMode(from.getPolygonMode())
-			.withCull(from.isCull())
-			.withDepthStencilState(DepthStencilState.DEFAULT)
-			.withColorTargetState(ColorTargetState.DEFAULT);
-		from.getBindGroupLayouts().forEach(builder::withBindGroupLayout);
+			.withCull(from.isCull());
+		from.getSamplers().forEach(builder::withSampler);
+		from.getUniforms().forEach(uniform -> builder.withUniform(uniform.name(), uniform.type()));
 		from.getShaderDefines().flags().forEach(builder::withShaderDefine);
 		return builder.build();
 	}
