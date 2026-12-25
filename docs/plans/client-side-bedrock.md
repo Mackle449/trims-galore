@@ -34,4 +34,4 @@ _Choices settled by the user 2026-12-24. No detailed specs yet. Data/resource pa
 1. Drawn-trims switch, then finish 1.21.1.
 2. Ports: 26.4, then 1.20.1, then 1.21.11.
 3. Client-side: server-joining test, rules and saving, screens, then checks on both loaders.
-4. Bedrock: run its test between ports, then iterate. Build the full add-on after client-side if the test goes well.
+4. Bedrock: parked until the ports are done (user 2026-12-24). Then its test, then iterate.
