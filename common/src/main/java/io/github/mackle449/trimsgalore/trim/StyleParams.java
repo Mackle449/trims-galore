@@ -3,6 +3,7 @@ package io.github.mackle449.trimsgalore.trim;
 import io.github.mackle449.trimsgalore.Codecs;
 import com.mojang.datafixers.util.Either;
 import com.mojang.serialization.Codec;
+import io.netty.handler.codec.DecoderException;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -66,6 +67,15 @@ public record StyleParams(Map<String, Value> values) {
 
 	public StyleParams {
 		values = Collections.unmodifiableMap(new TreeMap<>(values));
+	}
+
+	/** 1.21.1's wire limits, for a payload's read: throws {@link DecoderException} past them. */
+	public static StyleParams checkWire(StyleParams params) {
+		if (params.values.size() > 64 || params.values.keySet().stream().anyMatch(name -> name.length() > 64)
+				|| params.values.values().stream().anyMatch(v -> v instanceof Value.Text t && t.value().length() > 32767)) {
+			throw new DecoderException("Style params past their wire limits");
+		}
+		return params;
 	}
 
 	/** The number stored for {@code name}, if any. */

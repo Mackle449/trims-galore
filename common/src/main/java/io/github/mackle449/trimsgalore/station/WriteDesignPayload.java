@@ -1,19 +1,18 @@
 package io.github.mackle449.trimsgalore.station;
 
 import io.github.mackle449.trimsgalore.TrimsGalore;
+import io.github.mackle449.trimsgalore.platform.Payload;
 import io.github.mackle449.trimsgalore.trim.TrimDesign;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.nbt.NbtOps;
 
 /**
- * Client to server: the Write button. Carries the editor's whole design in {@link TrimDesign#STREAM_CODEC} (which
+ * Client to server: the Write button. Carries the editor's whole design in {@link TrimDesign#CODEC} (which
  * validates on both encode and decode); {@link DesignWriter} decides whether it is accepted.
  */
-public record WriteDesignPayload(TrimDesign design) implements CustomPacketPayload {
-	public static final Type<WriteDesignPayload> TYPE = new Type<>(TrimsGalore.id("write_design"));
-	public static final StreamCodec<RegistryFriendlyByteBuf, WriteDesignPayload> STREAM_CODEC =
-		StreamCodec.composite(TrimDesign.STREAM_CODEC, WriteDesignPayload::design, WriteDesignPayload::new);
+public record WriteDesignPayload(TrimDesign design) implements Payload {
+	public static final Type<WriteDesignPayload> TYPE = new Type<>(TrimsGalore.id("write_design"),
+		buf -> new WriteDesignPayload(Payload.readCodec(buf, NbtOps.INSTANCE, TrimDesign.CODEC)),
+		(buf, p) -> Payload.writeCodec(buf, NbtOps.INSTANCE, TrimDesign.CODEC, p.design()));
 
 	@Override
 	public Type<WriteDesignPayload> type() {

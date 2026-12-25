@@ -20,25 +20,18 @@ ext.notPorted = [
 	mod + 'recipe/**',
 	mod + 'station/**',
 	mod + 'tuner/**',
-	// C1c: loader services, payloads, commands, entry points, GameTests
-	mod + '**/*Payload.java',
-	mod + '**/*Payloads.java',
+	mod + 'grindstone/ShardRulesPayload.java',
+	mod + 'knowledge/KnowledgeLevelsPayload.java',
+	mod + 'pricing/PricingDataPayload.java',
+	mod + 'tuner/TunerPayloads.java',
 	mod + 'command/**',
+	// C1c: loader implementations, entry points, GameTests (ConfigFlagCondition is Fabric's condition class)
 	mod + 'config/ConfigFlagCondition.java',
 	mod + 'fabric/**',
 	mod + 'neoforge/**',
 	mod + 'gametest/**',
 	platform + 'fabric/**',
 	platform + 'neoforge/**',
-	platform + 'DataHooks.java',
-	platform + 'GameRuleListeners.java',
-	platform + 'LootModifier.java',
-	platform + 'MenuHooks.java',
-	platform + 'NetworkHooks.java',
-	platform + 'PlayerData*.java',
-	platform + 'Regist*.java',
-	platform + 'SaveCarryOver.java',
-	platform + 'ServerEventHooks.java',
 	// C2: client entry points and worn trims (removing this leaves the later client lines below)
 	client + '**',
 	platform + 'Client*.java',
@@ -86,7 +79,6 @@ ext.notPortedTests = [
 	mod + 'pricing/**', // C1b
 	mod + 'recipe/**', // C1b
 	mod + 'station/**', // C1b
-	platform + 'SaveCarryOverTest.java', // C1c
 	platform + 'ServicesTest.java', // C1c (loads every loader service)
 	platform + 'ClientServicesTest.java', // C2
 	client + '**', // C2

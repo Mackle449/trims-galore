@@ -1,19 +1,17 @@
 package io.github.mackle449.trimsgalore.journal;
 
 import io.github.mackle449.trimsgalore.TrimsGalore;
+import io.github.mackle449.trimsgalore.platform.Payload;
 import io.github.mackle449.trimsgalore.trim.TrimDesign;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 
 /** Client to server: rename saved dust {@code index}. The server cleans the name with {@code TrimDesign.cleanName}. */
-public record RenameJournalEntryPayload(int index, String name) implements CustomPacketPayload {
-	public static final Type<RenameJournalEntryPayload> TYPE = new Type<>(TrimsGalore.id("journal_rename"));
-	public static final StreamCodec<RegistryFriendlyByteBuf, RenameJournalEntryPayload> STREAM_CODEC = StreamCodec.composite(
-		ByteBufCodecs.VAR_INT, RenameJournalEntryPayload::index,
-		ByteBufCodecs.stringUtf8(TrimDesign.MAX_NAME_LENGTH * 2), RenameJournalEntryPayload::name,
-		RenameJournalEntryPayload::new);
+public record RenameJournalEntryPayload(int index, String name) implements Payload {
+	public static final Type<RenameJournalEntryPayload> TYPE = new Type<>(TrimsGalore.id("journal_rename"),
+		buf -> new RenameJournalEntryPayload(buf.readVarInt(), buf.readUtf(TrimDesign.MAX_NAME_LENGTH * 2)),
+		(buf, p) -> {
+			buf.writeVarInt(p.index());
+			buf.writeUtf(p.name(), TrimDesign.MAX_NAME_LENGTH * 2);
+		});
 
 	@Override
 	public Type<RenameJournalEntryPayload> type() {

@@ -1,16 +1,13 @@
 package io.github.mackle449.trimsgalore.journal;
 
 import io.github.mackle449.trimsgalore.TrimsGalore;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import io.github.mackle449.trimsgalore.platform.Payload;
 
 /** Client to server: delete saved dust {@code index}. */
-public record DeleteJournalEntryPayload(int index) implements CustomPacketPayload {
-	public static final Type<DeleteJournalEntryPayload> TYPE = new Type<>(TrimsGalore.id("journal_delete"));
-	public static final StreamCodec<RegistryFriendlyByteBuf, DeleteJournalEntryPayload> STREAM_CODEC =
-		StreamCodec.composite(ByteBufCodecs.VAR_INT, DeleteJournalEntryPayload::index, DeleteJournalEntryPayload::new);
+public record DeleteJournalEntryPayload(int index) implements Payload {
+	public static final Type<DeleteJournalEntryPayload> TYPE = new Type<>(TrimsGalore.id("journal_delete"),
+		buf -> new DeleteJournalEntryPayload(buf.readVarInt()),
+		(buf, p) -> buf.writeVarInt(p.index()));
 
 	@Override
 	public Type<DeleteJournalEntryPayload> type() {
