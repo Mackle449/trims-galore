@@ -98,6 +98,7 @@ public final class DevSceneCommand {
 		Holder<TrimPattern> silence = level.registryAccess().lookupOrThrow(Registries.TRIM_PATTERN).getOrThrow(TrimPatterns.SILENCE);
 		for (int i = 0; i < 2 + LOOKS.size(); i++) {
 			ArmorStand stand = new ArmorStand(level, origin.getX() + 2 * i + 0.5, origin.getY(), origin.getZ() + STANDS_Z + 0.5);
+			pin(stand, 9000 + i);
 			stand.setNoGravity(true);
 			for (int s = 0; s < SLOTS.length; s++) {
 				ItemStack armor = new ItemStack(DIAMOND[s]);
@@ -124,6 +125,7 @@ public final class DevSceneCommand {
 				dust.set(TrimsGaloreComponents.STYLE.get(), new TrimStyleComponent(Optional.of(style(level, look)), false));
 			}
 			ItemFrame frame = new ItemFrame(level, origin.offset(FRAMES_X + i, 0, FRAMES_Z), Direction.UP);
+			frame.setId(9150 + i);
 			frame.setItem(dust, false);
 			level.addFreshEntity(frame);
 		}
@@ -139,6 +141,14 @@ public final class DevSceneCommand {
 		}
 		source.sendSuccess(() -> Component.literal("Built the dev scene"), false);
 		return 1;
+	}
+
+	/** Faces south (a new living entity starts at a random yaw), with a fixed id (Echoing's idle phase follows it). */
+	private static void pin(ArmorStand stand, int id) {
+		stand.setYRot(0);
+		stand.setYHeadRot(0);
+		stand.setYBodyRot(0);
+		stand.setId(id);
 	}
 
 	private static Holder<TrimStyle> style(ServerLevel level, Look look) {
@@ -161,6 +171,7 @@ public final class DevSceneCommand {
 			new TrimsGaloreTrim(new PatternSource.Vanilla(silence), gold, Optional.of(voided), false, Optional.of(anchor))};
 		for (int i = 0; i < trims.length; i++) {
 			ArmorStand stand = new ArmorStand(level, origin.getX() + 18.5 + 2 * i, origin.getY(), origin.getZ() + STANDS_Z + 0.5);
+			pin(stand, 9100 + i);
 			stand.setNoGravity(true);
 			for (int s = 0; s < SLOTS.length; s++) {
 				ItemStack armor = new ItemStack(DIAMOND[s]);
