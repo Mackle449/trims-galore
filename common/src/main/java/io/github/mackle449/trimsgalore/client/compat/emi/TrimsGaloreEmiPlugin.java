@@ -77,7 +77,7 @@ public final class TrimsGaloreEmiPlugin implements EmiPlugin {
 
 	/** Dev only: with the scene capture running, shots of the pages after it. */
 	private static void addSceneShots(Map<Category, EmiRecipeCategory> tabs, Map<String, EmiRecipe> info) {
-		if (System.getProperty("trimsgalore.sceneShots") == null) {
+		if (DevSceneCapture.requestedDir() == null) {
 			return;
 		}
 		tabs.forEach((category, tab) -> shot("emi_" + category.path(), () -> EmiApi.displayRecipeCategory(tab)));

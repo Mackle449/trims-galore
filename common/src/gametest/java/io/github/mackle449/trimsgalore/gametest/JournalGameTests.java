@@ -321,7 +321,7 @@ public class JournalGameTests {
 		paste(helper, player, shared(2)); // same tick: the cooldown drops it
 		helper.assertTrue(Journal.data(player).entries().equals(List.of(shared(1))), "entries " + Journal.data(player).entries());
 		helper.assertTrue(Journal.saveShared(player, shared(1)) == Result.DUPLICATE, "duplicate");
-		helper.runAfterDelay(Journal.PASTE_COOLDOWN_TICKS, () -> {
+		helper.runAfterDelay(Journal.COOLDOWN_TICKS, () -> {
 			paste(helper, player, shared(2));
 			helper.assertTrue(Journal.data(player).size() == 2, "after the cooldown: " + Journal.data(player).size());
 			for (int i = 3; i <= JournalData.MAX_ENTRIES; i++) {
@@ -329,6 +329,26 @@ public class JournalGameTests {
 			}
 			helper.assertTrue(Journal.saveShared(player, shared(100)) == Result.FULL, "full");
 			helper.assertTrue(Journal.data(player).size() == JournalData.MAX_ENTRIES, "over the cap");
+			helper.succeed();
+		});
+	}
+
+	@SharedTest
+	public void savingAndRenamingPacketsAreRateLimited(GameTestHelper helper) {
+		ServerPlayer player = Knows.player(helper, 0);
+		player.setItemInHand(InteractionHand.OFF_HAND, mix(1));
+		Journal.saveHeldPacket(player);
+		player.setItemInHand(InteractionHand.OFF_HAND, mix(2));
+		Journal.saveHeldPacket(player); // same tick: dropped
+		helper.assertTrue(Journal.data(player).size() == 1, "saved " + Journal.data(player).size());
+		Journal.renamePacket(player, 0, "One"); // its own cooldown: a save doesn't block it
+		Journal.renamePacket(player, 0, "Two");
+		Journal.renameDesignPacket(player, 0, "Two"); // no design: nothing to do either way
+		helper.assertTrue(Journal.data(player).entries().get(0).name().equals("One"), "name " + Journal.data(player).entries().get(0).name());
+		helper.runAfterDelay(Journal.COOLDOWN_TICKS, () -> {
+			Journal.saveHeldPacket(player);
+			Journal.renamePacket(player, 0, "Two");
+			helper.assertTrue(Journal.data(player).size() == 2 && Journal.data(player).entries().get(0).name().equals("Two"), "after the cooldown");
 			helper.succeed();
 		});
 	}

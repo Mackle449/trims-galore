@@ -16,16 +16,23 @@ import io.github.mackle449.trimsgalore.trim.TrimStyleComponent;
 import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.Holder;
 import net.minecraft.core.MappedRegistry;
 import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.data.registries.VanillaRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.Bootstrap;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.armortrim.TrimMaterials;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.ItemLike;
@@ -143,6 +150,33 @@ class ViewerRecipesTest {
 	@Test
 	void designAddsAShard() {
 		assertEquals(List.of(1, 2, 1), ViewerRecipes.shards(new ShardRules(1, 1, 1)).stream().map(ViewerRecipes.Shards::count).toList());
+	}
+
+	/** The pages' item lists, read from one registry scan, are what a scan per slot gave. */
+	@Test
+	void oneItemScanGivesTheSameStacks() {
+		var registries = VanillaRegistries.createLookup();
+		AtomicInteger read = new AtomicInteger();
+		var scan = new ViewerRecipes.ItemScan(BuiltInRegistries.ITEM.stream().peek(item -> read.incrementAndGet()), registries);
+		int compared = 0;
+		for (ViewerRecipes.Mortar recipe : mortar(1)) {
+			for (Part part : recipe.inputs().stream().flatMap(List::stream).toList()) {
+				Predicate<ItemStack> old = switch (part) {
+					case Part.Material material -> stack -> TrimMaterials.getFromIngredient(registries, stack)
+						.filter(found -> found.is(material.material())).isPresent();
+					case Part.Additive additive -> additive.style().value().additive()::test;
+					default -> null;
+				};
+				if (old != null) {
+					List<Item> expected = BuiltInRegistries.ITEM.stream().filter(item -> old.test(new ItemStack(item))).toList();
+					assertTrue(!expected.isEmpty());
+					assertEquals(expected, scan.stacks(part).stream().map(ItemStack::getItem).toList());
+					compared++;
+				}
+			}
+		}
+		assertTrue(compared > 0);
+		assertEquals(BuiltInRegistries.ITEM.size(), read.get());
 	}
 
 	@Test

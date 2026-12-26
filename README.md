@@ -1,6 +1,6 @@
 # Trims Galore
 
-Armor trims in any color, with animated styles and patterns you draw yourself. A Fabric mod for Minecraft: Java Edition.
+Armor trims in any color, with animated styles and patterns you draw yourself. A Fabric and NeoForge mod for Minecraft: Java Edition 1.21.1.
 
 ## Features
 
@@ -33,12 +33,20 @@ and the Dust Tuner at 10.
 
 ## Install
 
-- Minecraft 26.3, Java 25, [Fabric Loader](https://fabricmc.net/use/) 0.20.1 or newer, and Fabric API.
+1. You need Minecraft 1.21.1 and Java 21 or newer.
+2. Install one loader:
+   - **Fabric:** [Fabric Loader](https://fabricmc.net/use/) 0.20.1 or newer, plus Fabric API 0.108.0 or newer.
+   - **NeoForge:** [NeoForge](https://neoforged.net/) 21.1.197 or newer. Nothing else.
+3. Put the Trims Galore jar for your loader in the game's `mods` folder.
+
 - Multiplayer needs the mod on **both the server and every client**.
-- Optional: LambDynamicLights 4.13.0 or newer, so glowing trims light up the world around you.
+- Optional: LambDynamicLights 4.8.12 or newer, so glowing trims light up the world around you.
 - Shader packs work through Iris (tested with Complementary Reimagined).
 
 ## Options
+
+Most of these are also on the in-game settings screen: open it from Mod Menu (Fabric, optional) or the Config button in
+NeoForge's mod list.
 
 | Where | Option | Default | What it does |
 |---|---|---|---|
@@ -53,7 +61,7 @@ Restart the game after editing `trimsgalore.json`.
 
 ## Building
 
-With JDK 25: `./gradlew build`. The jar lands in `fabric/build/libs/`.
+With JDK 25: `./gradlew build`. The jars land in `fabric/build/libs/` and `neoforge/build/libs/`.
 
 ## License
 
