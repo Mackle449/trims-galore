@@ -10,7 +10,7 @@ branch_prefix = "Mackle449/"
 real_checkout = 'C:\Users\dowellmw\Desktop\trims-galore'
 after_merge = '.\gradlew.bat build'      # one shell command run in the real checkout (cmd.exe); "" = none
 after_merge_skip = ["*.md", "docs/**"] # skip after_merge when every changed file matches
-worker_model = "claude-sonnet-5-5"     # Orca workers always run Claude Code
+worker_model = "claude-sonnet-5-6"     # Orca workers always run Claude Code
 worker_effort = "medium"
 release_cmd = '.\gradlew.bat clean build -Pversion=%LEAN_VERSION:~1%'
 release_assets = ["fabric/build/libs/trimsgalore-*[0-9].jar"]
@@ -43,3 +43,13 @@ Verified passing there on 2026-11-08.
 - First release only: create both pages (description, icon, gallery, license MIT, trailer link).
 - User: creates the pages and approves publishing. Claude: drafts the text and changelog, checks the jar
   (name, version inside `fabric.mod.json`, not the sources jar).
+
+## Plugins and skills
+Members: none beyond the lean-project ones. Searched 2026-12-25 (Anthropic Directory + skills registry); look again only for a new kind of work.
+Looked at, not taken (vetted only, none was run):
+- `minecraft-dev-mcp` (MCDxAI; decompile and compare Minecraft versions): fits the costliest job (lookups were 23-41% of calls in the
+  new-version ports), but downloads and runs jars at run time and ships prebuilt ones.
+- `minecraft-modding` (wyatt-redmond): clean, but unverified, 2 stars, and its method is the `javap` loop workers already use.
+- `minecraft-modding` skill (jahrome907, 1.4K installs): beginner registration patterns; little on 26.x differences.
+- `jdtls-lsp` (official): needs a separate jdtls install and one Java server per worker; at most ~6 builds per session failed on API errors.
+- Video (Remotion, ffmpeg skills): `trailer/shorts/RELEASE-PROTOCOL.md` and its scripts already do this.
