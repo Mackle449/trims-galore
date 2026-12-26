@@ -38,6 +38,10 @@ Start the client, then Singleplayer > "Trims Galore checks 1.20.1":
     ./gradlew :fabric:runClient -Pshaders          # shader pack run: in game press O, pick Complementary (K: off and on)
     ./gradlew :forge:runClient -Pshaders           # the same through Oculus
 
+Lineup, the one for the user (`checksWorld -Plineup`, zip in `<loader>/build/lineup-world/`, world "Trims Galore lineup
+<version>"): one hall of numbered, labelled armor, icons and a dark room for glow. Nothing to craft: say which numbers look
+wrong. It opens with the released jar as well as in a dev run; `-Parmors` adds the other mods' sets down the middle.
+
 Quick version, one room with 12 checks (`./gradlew :fabric:checksWorld -Pquick` or `:forge:`, zip in
 `<loader>/build/quick-world/`, world "Trims Galore quick 1.20.1"): what differs most on 1.20.1 (item data in NBT and
 everything that reads it). Its two back rows need the armor mods:
