@@ -60,8 +60,8 @@ public class ReadabilityClientGameTest implements FabricClientGameTest {
 			context.takeScreenshot(TestScreenshotOptions.of("grindstone_warning").disableCounterPrefix().withDestinationDir(dir));
 			int[] slot = context.computeOnClient(mc -> {
 				double scale = mc.getWindow().getGuiScale();
-				int left = (mc.gui.screen().width - 176) / 2;
-				int top = (mc.gui.screen().height - 166) / 2;
+				int left = (mc.screen.width - 176) / 2;
+				int top = (mc.screen.height - 166) / 2;
 				return new int[] {(int) ((left + 49 + 8) * scale), (int) ((top + 19 + 8) * scale)};
 			});
 			context.getInput().setCursorPos(slot[0], slot[1]);
@@ -69,11 +69,11 @@ public class ReadabilityClientGameTest implements FabricClientGameTest {
 			context.takeScreenshot(TestScreenshotOptions.of("tuned_trim_tooltip").disableCounterPrefix().withDestinationDir(dir));
 			// The hint's lines are the same ones drawn: enchanted = only that; unenchanted = shards and the lost design.
 			var lines = context.computeOnClient(mc -> {
-				var menu = ((GrindstoneScreen) mc.gui.screen()).getMenu();
+				var menu = ((GrindstoneScreen) mc.screen).getMenu();
 				return GrindstoneHint.lines(menu.getSlot(0).getItem(), menu.getSlot(1).getItem());
 			});
 			var unenchanted = context.computeOnClient(mc -> {
-				ItemStack piece = ((GrindstoneScreen) mc.gui.screen()).getMenu().getSlot(0).getItem().copy();
+				ItemStack piece = ((GrindstoneScreen) mc.screen).getMenu().getSlot(0).getItem().copy();
 				piece.remove(DataComponents.ENCHANTMENTS);
 				return GrindstoneHint.lines(piece, ItemStack.EMPTY);
 			});

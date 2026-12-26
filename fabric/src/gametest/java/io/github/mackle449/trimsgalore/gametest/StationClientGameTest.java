@@ -75,8 +75,8 @@ public class StationClientGameTest implements FabricClientGameTest {
 			return p;
 		});
 		context.runOnClient(mc -> {
-			if (!mc.gui.hud.isHidden()) {
-				mc.gui.hud.toggle();
+			if (!mc.options.hideGui) {
+				mc.options.hideGui = !mc.options.hideGui;
 			}
 		});
 
@@ -114,9 +114,9 @@ public class StationClientGameTest implements FabricClientGameTest {
 		context.getInput().resizeWindow(WINDOW_W, WINDOW_H);
 		context.runOnClient(mc -> mc.options.guiScale().set(GUI_SCALE));
 		context.waitTicks(10);
-		context.runOnClient(mc -> mc.resizeGui());
+		context.runOnClient(mc -> mc.resizeDisplay());
 		context.waitTicks(5);
-		boolean isStation = context.computeOnClient(mc -> mc.gui.screen() instanceof TrimmingStationScreen);
+		boolean isStation = context.computeOnClient(mc -> mc.screen instanceof TrimmingStationScreen);
 		if (!isStation) {
 			failures.add("the opened screen is not a TrimmingStationScreen");
 			return;
@@ -131,7 +131,7 @@ public class StationClientGameTest implements FabricClientGameTest {
 		draw(context, EquipmentSlot.HEAD);
 		screen(context, dir, "station_net_head");
 
-		int[] rect = context.computeOnClient(mc -> ((TrimmingStationScreen) mc.gui.screen()).netRect());
+		int[] rect = context.computeOnClient(mc -> ((TrimmingStationScreen) mc.screen).netRect());
 		double scale = (double) chest.width() / context.computeOnClient(mc -> mc.getWindow().getGuiScaledWidth());
 		int rx = (int) (rect[0] * scale);
 		int ry = (int) (rect[1] * scale);
@@ -163,7 +163,7 @@ public class StationClientGameTest implements FabricClientGameTest {
 		PieceRegions.Region r = PieceRegions.regions(slot).get(3);
 		int layer = r.layer();
 		context.runOnClient(mc -> {
-			TrimmingStationScreen s = (TrimmingStationScreen) mc.gui.screen();
+			TrimmingStationScreen s = (TrimmingStationScreen) mc.screen;
 			for (int i = 0; i < 4; i++) {
 				stroke(s, InputConstants.MOUSE_BUTTON_LEFT, s.netCellCenter(layer, r.x() + 1, r.y() + 1 + i), s.netCellCenter(layer, r.x() + 4, r.y() + 1 + i));
 			}
@@ -181,12 +181,12 @@ public class StationClientGameTest implements FabricClientGameTest {
 	/** Opens the armor picker with its corner button and clicks entry {@code index}, through the screen's mouse handler. */
 	private static void pickArmor(ClientGameTestContext context, int index) {
 		context.runOnClient(mc -> {
-			TrimmingStationScreen s = (TrimmingStationScreen) mc.gui.screen();
+			TrimmingStationScreen s = (TrimmingStationScreen) mc.screen;
 			click(s, InputConstants.MOUSE_BUTTON_LEFT, s.armorButtonCenter());
 		});
 		context.waitTicks(3);
 		context.runOnClient(mc -> {
-			TrimmingStationScreen s = (TrimmingStationScreen) mc.gui.screen();
+			TrimmingStationScreen s = (TrimmingStationScreen) mc.screen;
 			click(s, InputConstants.MOUSE_BUTTON_LEFT, s.pickerCellCenter(index));
 		});
 		context.waitTicks(3);
@@ -244,6 +244,6 @@ public class StationClientGameTest implements FabricClientGameTest {
 
 	private void settle(ClientGameTestContext context, TestSingleplayerContext world) {
 		context.waitTicks(10);
-		world.getConnection().waitForChunksRender();
+		world.getClientWorld().waitForChunksRender();
 	}
 }

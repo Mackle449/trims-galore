@@ -3,15 +3,15 @@ package io.github.mackle449.trimsgalore.client.station;
 import com.mojang.blaze3d.platform.NativeImage;
 import io.github.mackle449.trimsgalore.TrimsGalore;
 import io.github.mackle449.trimsgalore.client.render.ArmorTrimTextures;
+import io.github.mackle449.trimsgalore.client.render.Palette;
+import io.github.mackle449.trimsgalore.client.render.TrimAtlas;
 import io.github.mackle449.trimsgalore.trim.Cells;
 import io.github.mackle449.trimsgalore.trim.PieceRegions;
 import io.github.mackle449.trimsgalore.trim.TrimDesign;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.Optional;
-import net.minecraft.client.resources.metadata.texture.PaletteMetadataSection;
 import net.minecraft.client.resources.model.EquipmentClientInfo;
-import net.minecraft.client.resources.palette.Palette;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
@@ -20,8 +20,8 @@ import net.minecraft.world.item.equipment.trim.TrimPattern;
 
 /**
  * A registered trim pattern (vanilla or datapack) read back as a design: each opaque pixel of its humanoid and
- * leggings textures becomes the pinned shade whose palette key color it has (the texture's own
- * {@code palette.base_palette}, vanilla's {@code trim_base}), so the design draws like the pattern in any palette.
+ * leggings textures becomes the pinned shade whose palette key color it has (the palette key the
+ * trim atlas names for it, vanilla's {@code trim_palette}), so the design draws like the pattern in any palette.
  * The textures are read from the client's resources at runtime, never copied.
  */
 public final class VanillaDesigns {
@@ -98,10 +98,8 @@ public final class VanillaDesigns {
 		Identifier file = ArmorTrimTextures.baseTexture(assetId, type.trimAssetPrefix()).withPath(p -> "textures/" + p + ".png");
 		try {
 			Resource resource = resources.getResourceOrThrow(file);
-			Identifier keyId = resource.metadata().getSection(PaletteMetadataSection.TYPE)
-				.map(PaletteMetadataSection::basePalette)
-				.orElse(ArmorTrimTextures.BASE_PALETTE);
-			Palette palette = Palette.load(resources.getResourceOrThrow(Palette.ID_CONVERTER.idToFile(keyId)));
+			Identifier baseTexture = ArmorTrimTextures.baseTexture(assetId, type.trimAssetPrefix());
+			Palette palette = Palette.load(resources.getResourceOrThrow(TrimAtlas.keyFile(resources, baseTexture)));
 			int[] keys = new int[palette.size()];
 			for (int i = 0; i < keys.length; i++) {
 				keys[i] = palette.get(i);

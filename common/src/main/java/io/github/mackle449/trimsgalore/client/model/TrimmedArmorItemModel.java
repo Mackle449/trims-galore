@@ -16,7 +16,6 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.entity.ItemOwner;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
-import org.joml.Matrix4fc;
 
 /**
  * Wraps a trimmable armor item's baked model. Vanilla and {@code Ref} trims fall straight through to the
@@ -25,17 +24,14 @@ import org.joml.Matrix4fc;
  */
 public final class TrimmedArmorItemModel extends DelegatingItemModel {
 	private final ModelRenderProperties baseProperties;
-	private final Matrix4fc baseTransform;
 
 	/**
 	 * @param baseProperties render properties (display transforms, lighting) of the untrimmed base model, so
 	 *                       the trim layer lines up with it exactly
-	 * @param baseTransform  the base model's composed local transform
 	 */
-	public TrimmedArmorItemModel(ItemModel wrapped, ModelRenderProperties baseProperties, Matrix4fc baseTransform) {
+	public TrimmedArmorItemModel(ItemModel wrapped, ModelRenderProperties baseProperties) {
 		super(wrapped);
 		this.baseProperties = baseProperties;
-		this.baseTransform = baseTransform;
 	}
 
 	@Override
@@ -57,9 +53,9 @@ public final class TrimmedArmorItemModel extends DelegatingItemModel {
 			return;
 		}
 		// A trim style (pulsing palette shift, glow) changes only this trim layer, never the armor base.
-		ItemTrimLayers.appendLayer(state, stack, trim, palette.get(), ItemTrimLayers.trimLook(trim), baseProperties, baseTransform,
+		ItemTrimLayers.appendLayer(state, stack, trim, palette.get(), ItemTrimLayers.trimLook(trim), baseProperties,
 			displayContext);
 		// Twinkling draws its sparkle frames as one more layer over the trim.
-		ItemTrimLayers.appendTrimOverlay(state, stack, trim, palette.get(), baseProperties, baseTransform, displayContext);
+		ItemTrimLayers.appendTrimOverlay(state, stack, trim, palette.get(), baseProperties, displayContext);
 	}
 }

@@ -1,6 +1,6 @@
 package io.github.mackle449.trimsgalore.client.render;
 
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import io.github.mackle449.trimsgalore.TrimsGalore;
 import io.github.mackle449.trimsgalore.platform.Services;
 import java.lang.reflect.Method;
@@ -95,9 +95,10 @@ public final class IrisCompat {
 	}
 
 	/**
-	 * Tells Iris to draw {@code pipeline} with the pack's emissive entity program ({@code gbuffers_spidereyes}), and with
-	 * its entity program in the shadow pass ({@code assignPipeline} / {@code assignPipelineShadow}). Iris refuses a second
-	 * assignment, so call once per pipeline. False (logged) if Iris is absent or refuses.
+	 * Tells Iris to draw {@code pipeline} with the pack's emissive entity program ({@code gbuffers_spidereyes}). Iris for
+	 * 1.21.11 has no shadow-pass assignment; none is needed, as nothing draws these pipelines there ({@link ShaderGlow},
+	 * {@code VoidedRoute.NONE}). Iris refuses a second assignment, so call once per pipeline. False (logged) if Iris is
+	 * absent or refuses.
 	 */
 	public static boolean assignEmissiveEntities(RenderPipeline pipeline) {
 		resolve();
@@ -106,7 +107,6 @@ public final class IrisCompat {
 		}
 		try {
 			assign("assignPipeline", "net.irisshaders.iris.api.v0.IrisProgram", "EMISSIVE_ENTITIES", pipeline);
-			assign("assignPipelineShadow", "net.irisshaders.iris.api.v0.IrisShadowProgram", "SHADOW_ENTITIES", pipeline);
 			return true;
 		} catch (ReflectiveOperationException | RuntimeException e) {
 			TrimsGalore.LOGGER.warn("Iris would not take {}; what it draws is left out under shader packs", pipeline, e);

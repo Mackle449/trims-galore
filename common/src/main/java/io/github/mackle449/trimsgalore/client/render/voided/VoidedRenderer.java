@@ -1,11 +1,12 @@
 package io.github.mackle449.trimsgalore.client.render.voided;
 
+import io.github.mackle449.trimsgalore.client.render.ItemTrimQuads;
 import io.github.mackle449.trimsgalore.client.config.TrimsGaloreClientConfig;
 import com.mojang.blaze3d.ProjectionType;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
+import com.mojang.blaze3d.buffers.GpuBufferSlice;
 import io.github.mackle449.trimsgalore.client.render.CustomTrimTextures;
 import io.github.mackle449.trimsgalore.client.render.IrisCompat;
 import io.github.mackle449.trimsgalore.client.render.LruCache;
@@ -54,7 +55,8 @@ public final class VoidedRenderer {
 	/** Base textures with cached meshes (vanilla patterns x 2 layers fit; designs come and go). */
 	private static final int MAX_BASE_TEXTURES = 96;
 	/** Generated items are 1/16 block thick, centered: the layer slab spans z 7.5/16 to 8.5/16. */
-	private static final float ITEM_Z_BACK = 7.5f / 16, ITEM_Z_FRONT = 8.5f / 16;
+	// shortcut: only front and back are lifted (see ItemTrimQuads.LIFT); lift the slab's sides too if its edges show the base
+	private static final float ITEM_Z_BACK = (7.5f - ItemTrimQuads.LIFT) / 16, ITEM_Z_FRONT = (8.5f + ItemTrimQuads.LIFT) / 16;
 
 	private static final LruCache<Identifier, Map<ModelPart.Cube, CubeMesh>> WORN_MESHES = new LruCache<>(MAX_BASE_TEXTURES, m -> { });
 	private static final LruCache<Identifier, float[]> ITEM_MESHES = new LruCache<>(MAX_BASE_TEXTURES, m -> { });
@@ -338,8 +340,8 @@ public final class VoidedRenderer {
 	/** Draws an item's Voided layer in item model space, after the layer's item and local transforms. */
 	public static final SpecialModelRenderer<ItemArgument> ITEM_RENDERER = new SpecialModelRenderer<>() {
 		@Override
-		public void submit(ItemArgument argument, PoseStack poseStack, SubmitNodeCollector collector, int light, int overlay,
-			boolean foil, int outlineColor) {
+		public void submit(ItemArgument argument, ItemDisplayContext context, PoseStack poseStack, SubmitNodeCollector collector,
+			int light, int overlay, boolean foil, int outlineColor) {
 			VoidedRoute route = route(argument.gui() || RenderSystem.getProjectionType() == ProjectionType.ORTHOGRAPHIC);
 			if (route == VoidedRoute.NONE || route == VoidedRoute.PROJECTED && !VoidedProjected.available()) {
 				return;
@@ -397,7 +399,7 @@ public final class VoidedRenderer {
 	 * False (nothing appended) if the pipeline or texture isn't available.
 	 */
 	public static boolean appendItemLayer(ItemStackRenderState state, Identifier baseTexture, TrimPalette palette,
-		StyleEffect.EndPortal settings, ModelRenderProperties properties, Matrix4fc localTransform, ItemDisplayContext displayContext) {
+		StyleEffect.EndPortal settings, ModelRenderProperties properties, ItemDisplayContext displayContext) {
 		boolean armorAnchor = settings.anchor() == StyleEffect.EndPortal.Anchor.ARMOR;
 		// A GUI icon feeds screen-anchored stars the slot grain's coordinate via the anchor UV: vanilla's item atlas grows
 		// past 512 px when a screen shows many items (the advancements screen at a large GUI scale), and the screen
@@ -416,7 +418,6 @@ public final class VoidedRenderer {
 		state.appendModelIdentityElement(Arrays.hashCode(colors.get()));
 		state.setAnimated();
 		ItemStackRenderState.LayerRenderState layer = state.newLayer();
-		layer.setLocalTransform(localTransform);
 		properties.applyToLayer(layer, displayContext);
 		layer.setExtents(() -> new Vector3fc[] {new Vector3f(0, 0, ITEM_Z_BACK), new Vector3f(1, 1, ITEM_Z_FRONT)});
 		layer.setupSpecialModel(ITEM_RENDERER, new ItemArgument(mesh, colors.get(), gui, guiScreen));

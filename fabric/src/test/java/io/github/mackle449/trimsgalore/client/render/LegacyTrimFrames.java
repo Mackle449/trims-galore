@@ -17,8 +17,6 @@ import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
-import net.minecraft.client.resources.metadata.texture.PaletteMetadataSection;
-import net.minecraft.client.resources.palette.Palette;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
@@ -87,7 +85,7 @@ final class LegacyTrimFrames {
 		Optional<NativeImage> generated = generatedBase(baseTexture);
 		if (generated.isPresent()) {
 			try (NativeImage base = generated.get()) {
-				Palette basePalette = Palette.load(resources.getResourceOrThrow(Palette.ID_CONVERTER.idToFile(ArmorTrimTextures.BASE_PALETTE)));
+				Palette basePalette = Palette.load(resources.getResourceOrThrow(TrimAtlas.paletteFile(resources, ArmorTrimTextures.BASE_PALETTE)));
 				try (NativeImage out = base.mappedCopy(TrimPixelMapper.mapping(basePalette, palette))) {
 					return read(out);
 				}
@@ -98,10 +96,7 @@ final class LegacyTrimFrames {
 			if (dustIcon) {
 				return new Pixels(base.getWidth(), base.getHeight(), DustIconMapper.remap(base.getPixels(), palette));
 			}
-			Identifier basePaletteId = resource.metadata().getSection(PaletteMetadataSection.TYPE)
-				.map(PaletteMetadataSection::basePalette)
-				.orElse(ArmorTrimTextures.BASE_PALETTE);
-			Palette basePalette = Palette.load(resources.getResourceOrThrow(Palette.ID_CONVERTER.idToFile(basePaletteId)));
+			Palette basePalette = Palette.load(resources.getResourceOrThrow(TrimAtlas.keyFile(resources, baseTexture)));
 			try (NativeImage out = base.mappedCopy(TrimPixelMapper.mapping(basePalette, palette))) {
 				return read(out);
 			}
@@ -177,7 +172,7 @@ final class LegacyTrimFrames {
 
 	/** The old {@code slimeFrame} with the old per-pixel {@code SlimeShading.paint}. */
 	Pixels slime(Identifier baseTexture, TrimPalette palette, StyleEffect.Slime effect, int step, boolean dustIcon) throws IOException {
-		Identifier basePaletteId = ArmorTrimTextures.BASE_PALETTE;
+		Identifier basePaletteFile = TrimAtlas.paletteFile(resources, ArmorTrimTextures.BASE_PALETTE);
 		NativeImage base;
 		Optional<NativeImage> generated = generatedBase(baseTexture);
 		if (generated.isPresent()) {
@@ -187,8 +182,7 @@ final class LegacyTrimFrames {
 			try (InputStream in = resource.open()) {
 				base = NativeImage.read(in);
 			}
-			basePaletteId = resource.metadata().getSection(PaletteMetadataSection.TYPE)
-				.map(PaletteMetadataSection::basePalette).orElse(basePaletteId);
+			basePaletteFile = TrimAtlas.keyFile(resources, baseTexture);
 		}
 		try (base) {
 			int[] argb = base.getPixels();
@@ -196,7 +190,7 @@ final class LegacyTrimFrames {
 			if (dustIcon) {
 				shades = SlimeShading.dustShades(argb);
 			} else {
-				Palette basePalette = Palette.load(resources.getResourceOrThrow(Palette.ID_CONVERTER.idToFile(basePaletteId)));
+				Palette basePalette = Palette.load(resources.getResourceOrThrow(basePaletteFile));
 				int[] colors = new int[basePalette.size()];
 				for (int i = 0; i < colors.length; i++) {
 					colors[i] = basePalette.get(i);

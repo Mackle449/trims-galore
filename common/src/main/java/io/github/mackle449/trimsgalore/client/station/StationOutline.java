@@ -2,7 +2,7 @@ package io.github.mackle449.trimsgalore.client.station;
 
 import io.github.mackle449.trimsgalore.client.PreviewStand;
 import io.github.mackle449.trimsgalore.client.PreviewViewer;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.entity.state.ArmorStandRenderState;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
@@ -29,7 +29,7 @@ final class StationOutline {
 	 * helmet, chestplate, boots; layer 2 = leggings), projected as the stand is drawn; faces turned away are skipped.
 	 * {@code cell} = {layer, x, y}.
 	 */
-	static void draw(GuiGraphicsExtractor g, PreviewViewer.View view, int[] cell) {
+	static void draw(GuiGraphics g, PreviewViewer.View view, int[] cell) {
 		g.enableScissor(view.x0(), view.y0(), view.x1(), view.y1());
 		for (EquipmentSlot slot : PreviewStand.PIECES) {
 			boolean leggings = slot == EquipmentSlot.LEGS;
@@ -59,7 +59,7 @@ final class StationOutline {
 	}
 
 	/** A line {@link #OUTLINE_WIDTH} thick from (ax, ay) to (bx, by), extended at both ends so corners close. */
-	private static void line(GuiGraphicsExtractor g, float ax, float ay, float bx, float by) {
+	private static void line(GuiGraphics g, float ax, float ay, float bx, float by) {
 		float len = (float) Math.hypot(bx - ax, by - ay);
 		Matrix3x2fStack pose = g.pose();
 		pose.pushMatrix();

@@ -19,7 +19,7 @@ public class ShardTemplateCopyGameTests {
 		Arrays.setAll(grid, i -> i < slots.length && slots[i] != null ? new ItemStack(slots[i]) : ItemStack.EMPTY);
 		CraftingInput input = CraftingInput.of(3, 3, Arrays.asList(grid));
 		return helper.getLevel().recipeAccess().getRecipeFor(RecipeType.CRAFTING, input, helper.getLevel())
-			.map(h -> h.value().assemble(input));
+			.map(h -> h.value().assemble(input, helper.getLevel().registryAccess()));
 	}
 
 	/** The recipe's layout, which fills the whole grid: " T " / " B " / "S S". */

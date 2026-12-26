@@ -96,7 +96,7 @@ public final class GrindstoneHint {
 						g.pose().pushMatrix();
 						g.pose().translate(left, top + i * 9);
 						g.pose().scale(scale, scale);
-						g.text(font, line.text(), 0, 0, line.color(), false);
+						g.drawString(font, line.text(), 0, 0, line.color(), false);
 						g.pose().popMatrix();
 					}
 				});

@@ -4,8 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.model.geom.builders.UVPair;
 import net.minecraft.client.renderer.item.ItemStackRenderState;
-import net.minecraft.client.resources.model.geometry.BakedQuad;
-import net.minecraft.client.resources.model.geometry.ItemQuads;
+import net.minecraft.client.renderer.block.model.BakedQuad;
 import org.joml.Vector3f;
 
 /**
@@ -120,7 +119,7 @@ public final class FloorCrop {
 		}
 		for (int i = 0; i < count; i++) {
 			ItemStackRenderState.LayerRenderState layer = state.layers[i];
-			List<BakedQuad> all = layer.quads.all();
+			List<BakedQuad> all = layer.quads;
 			float low = Float.MAX_VALUE;
 			float high = -Float.MAX_VALUE;
 			for (BakedQuad q : all) {
@@ -134,7 +133,8 @@ public final class FloorCrop {
 			for (BakedQuad q : all) {
 				cropQuad(q, cut, out);
 			}
-			layer.setQuads(ItemQuads.split(out));
+			all.clear();
+			all.addAll(out);
 		}
 		return true;
 	}
@@ -152,7 +152,8 @@ public final class FloorCrop {
 		}
 		for (Poly part : toQuads(poly)) {
 			out.add(new BakedQuad(vec(part, 0), vec(part, 1), vec(part, 2), vec(part, 3),
-				uvAt(part, 0), uvAt(part, 1), uvAt(part, 2), uvAt(part, 3), q.direction(), q.materialInfo()));
+				uvAt(part, 0), uvAt(part, 1), uvAt(part, 2), uvAt(part, 3), q.tintIndex(), q.direction(), q.sprite(), q.shade(),
+				q.lightEmission()));
 		}
 	}
 

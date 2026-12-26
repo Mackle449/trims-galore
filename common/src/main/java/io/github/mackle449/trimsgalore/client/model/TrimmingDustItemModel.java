@@ -28,7 +28,6 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.ItemOwner;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
-import org.joml.Matrix4fc;
 
 /**
  * Wraps the {@code trimming_dust} item model: a dust with a resolvable composition draws vanilla's redstone
@@ -38,12 +37,10 @@ import org.joml.Matrix4fc;
  */
 public final class TrimmingDustItemModel extends DelegatingItemModel {
 	private final ModelRenderProperties baseProperties;
-	private final Matrix4fc baseTransform;
 
-	public TrimmingDustItemModel(ItemModel wrapped, ModelRenderProperties baseProperties, Matrix4fc baseTransform) {
+	public TrimmingDustItemModel(ItemModel wrapped, ModelRenderProperties baseProperties) {
 		super(wrapped);
 		this.baseProperties = baseProperties;
-		this.baseTransform = baseTransform;
 	}
 
 	@Override
@@ -59,19 +56,19 @@ public final class TrimmingDustItemModel extends DelegatingItemModel {
 		Optional<StyleParams> params = DustIcons.params(stack);
 		// Voided: the redstone shape's texels show the end portal sky in palette shades.
 		if (VoidedRenderer.isVoided(style) && VoidedRenderer.appendItemLayer(state, DustIcons.SOURCE_TEXTURE, colors,
-			VoidedRenderer.settings(style, params), baseProperties, baseTransform, displayContext)) {
+			VoidedRenderer.settings(style, params), baseProperties, displayContext)) {
 			return;
 		}
 		// Echoing: the redstone shape shows the lit sculk frame plus its full-bright specks.
 		Optional<CustomTrimTextureCache.EchoKey> echoBase = EchoingTrims.key(DustIcons.SOURCE_TEXTURE, style, params, palette, false);
-		if (echoBase.isPresent() && ItemTrimLayers.appendTexture(state, stack, echoBase.get(), DustIcons.iconLook(stack), baseProperties, baseTransform, displayContext)) {
+		if (echoBase.isPresent() && ItemTrimLayers.appendTexture(state, stack, echoBase.get(), DustIcons.iconLook(stack), baseProperties, displayContext)) {
 			EchoingTrims.key(DustIcons.SOURCE_TEXTURE, style, params, palette, true).ifPresent(glow ->
-				ItemTrimLayers.appendOverlay(state, DustIcons.SOURCE_TEXTURE, glow, 0xFFFFFFFF, baseProperties, baseTransform, displayContext));
+				ItemTrimLayers.appendOverlay(state, DustIcons.SOURCE_TEXTURE, glow, 0xFFFFFFFF, baseProperties, displayContext));
 			return;
 		}
 		// Slime: the redstone shape recolored by the scrolling gradient.
 		Optional<CustomTrimTextureCache.SlimeKey> slime = SlimeTrims.key(DustIcons.SOURCE_TEXTURE, style, params, palette, CustomTrimTextureCache.Kind.DUST_ICON);
-		if (slime.isPresent() && ItemTrimLayers.appendTexture(state, stack, slime.get(), DustIcons.iconLook(stack), baseProperties, baseTransform, displayContext)) {
+		if (slime.isPresent() && ItemTrimLayers.appendTexture(state, stack, slime.get(), DustIcons.iconLook(stack), baseProperties, displayContext)) {
 			return;
 		}
 		// Magmatic / gateway: the icon's pixels are recolored from this frame (alpha of the vanilla icon = the shape);
@@ -79,9 +76,9 @@ public final class TrimmingDustItemModel extends DelegatingItemModel {
 		CustomTrimTextureCache.TextureKey key = LavaTrims.animated(style, params)
 			.<CustomTrimTextureCache.TextureKey>flatMap(effect -> LavaTrims.key(DustIcons.SOURCE_TEXTURE, colors, LavaTrims.range(effect), effect).map(k -> k))
 			.orElseGet(() -> StyleRenderer.paletteKey(DustIcons.SOURCE_TEXTURE, style, params, colors, CustomTrimTextureCache.Kind.DUST_ICON));
-		if (ItemTrimLayers.appendTexture(state, stack, key, DustIcons.iconLook(stack), baseProperties, baseTransform, displayContext)) {
+		if (ItemTrimLayers.appendTexture(state, stack, key, DustIcons.iconLook(stack), baseProperties, displayContext)) {
 			DustIcons.iconOverlay(stack, colors).ifPresent(mask -> ItemTrimLayers.appendOverlay(state, DustIcons.SOURCE_TEXTURE, mask,
-				TrimOverlays.color(mask, style, params, colors), baseProperties, baseTransform, displayContext));
+				TrimOverlays.color(mask, style, params, colors), baseProperties, displayContext));
 			return;
 		}
 		wrapped.update(state, stack, resolver, displayContext, level, owner, seed);

@@ -1,5 +1,5 @@
 plugins {
-	id 'net.fabricmc.fabric-loom' version "${loom_version}"
+	id 'net.fabricmc.fabric-loom-remap' version "${loom_version}"
 }
 
 base {
@@ -48,7 +48,7 @@ def shaderpack = file("run/shaderpacks/ComplementaryReimagined_r5.10.zip")
 def ldl = providers.gradleProperty("ldl").present
 
 // Dev only (-Pcompat): the dev client/server also loads popular mods next to ours (never in the jar, never required).
-// Combines with -Pshaders and -PsceneShots. Versions pinned from Modrinth 2026-12-22 (26.3 builds); results in docs/plans/compat.md.
+// Combines with -Pshaders and -PsceneShots. Versions pinned from Modrinth 2026-12-25 (1.21.11 builds); nobody has run them here.
 def compat = providers.gradleProperty("compat").present
 // Dev only for running (-Pmodmenu): Mod Menu loads in the dev client; it always compiles (compileOnly), never in the jar.
 def modmenu = providers.gradleProperty("modmenu").present
@@ -153,73 +153,75 @@ def jei = providers.gradleProperty("jei").present
 def rei = providers.gradleProperty("rei").present
 
 dependencies {
-	compileOnly "mezz.jei:jei-26.3-common-api:${jei_version}"
-	compileOnly "mezz.jei:jei-26.3-fabric-api:${jei_version}"
+	modCompileOnly "mezz.jei:jei-${minecraft_version}-fabric-api:${jei_version}"
 	if (jei) {
-		runtimeOnly "mezz.jei:jei-26.3-fabric:${jei_version}"
+		modRuntimeOnly "mezz.jei:jei-${minecraft_version}-fabric:${jei_version}"
 	}
 
-	compileOnly "maven.modrinth:nfn13YXA:${rei_fabric}"
+	modCompileOnly "maven.modrinth:nfn13YXA:${rei_fabric}"
 	// The NeoForge jar: the Fabric one nests me.shedaniel.math (Point, Rectangle), which javac cannot see.
 	compileOnly "maven.modrinth:9s6osm5g:${cloth_config_neoforge}"
-	compileOnly "maven.modrinth:lhGA9TYQ:${architectury_fabric}"
+	modCompileOnly "maven.modrinth:lhGA9TYQ:${architectury_fabric}"
 	if (rei) {
-		runtimeOnly "maven.modrinth:nfn13YXA:${rei_fabric}"
-		runtimeOnly "maven.modrinth:9s6osm5g:${cloth_config_fabric}"
-		runtimeOnly "maven.modrinth:lhGA9TYQ:${architectury_fabric}"
+		modRuntimeOnly "maven.modrinth:nfn13YXA:${rei_fabric}"
+		modRuntimeOnly "maven.modrinth:9s6osm5g:${cloth_config_fabric}"
+		modRuntimeOnly "maven.modrinth:lhGA9TYQ:${architectury_fabric}"
 	}
 
 	commonJava project(path: ':common', configuration: 'commonJava')
 	commonResources project(path: ':common', configuration: 'commonResources')
 
 	if (compat) {
-		// Version ids: more-armor-trims 1.5.4.1-26.3, elytra-trims 4.9.8 (needs Fabric Language Kotlin), ETF 7.2.11, EMF 3.3.17,
-		// immediatelyfast 1.17.2+26.3, entityculling 1.12.3, armor-trim-item-fix 2.1.6, trim-patcher 2.1-mc26.3, geckolib 5.5.7,
-		// ferrite-core 9.0.0, glowing-trims-mod 1.1.26.3.x, immersive-armors 1.8.3+26.3 (armor mod with its own equipment assets).
-		runtimeOnly "maven.modrinth:more-armor-trims:n9w7jzCV"
-		runtimeOnly "maven.modrinth:elytra-trims:sII0Ecot"
-		runtimeOnly "maven.modrinth:fabric-language-kotlin:5gm6MHc3" // 1.14.4+kotlin.2.5.0, Elytra Trims requires it
-		runtimeOnly "maven.modrinth:entitytexturefeatures:Zr5HBjAL"
-		runtimeOnly "maven.modrinth:entity-model-features:UUP6jAsn"
-		runtimeOnly "maven.modrinth:immediatelyfast:T5V2fmpY"
-		runtimeOnly "maven.modrinth:entityculling:GhNW7PQ9"
-		runtimeOnly "maven.modrinth:armor-trim-item-fix:VV0B4wzF"
-		runtimeOnly "maven.modrinth:trim-patcher:WyGnSVQW"
-		runtimeOnly "maven.modrinth:geckolib:kSxHvs99"
-		runtimeOnly "maven.modrinth:ferrite-core:d5ddUdiB"
-		runtimeOnly "maven.modrinth:glowing-trims-mod:Vg7gL2OC"
-		runtimeOnly "maven.modrinth:immersive-armors:tHoXDaqe"
+		// Version ids: more-armor-trims 1.5.4-1.21.11, elytra-trims 4.9.8 (needs Fabric Language Kotlin), ETF 7.2.11, EMF 3.3.17,
+		// immediatelyfast 1.14.4+1.21.11, entityculling 1.12.3, armor-trim-item-fix 2.1.5, trim-patcher 1.0, geckolib 5.4.7,
+		// ferrite-core 8.2.0, glowing-trims-mod 1.1.9-11.
+		modRuntimeOnly "maven.modrinth:more-armor-trims:1qe73TYq"
+		modRuntimeOnly "maven.modrinth:elytra-trims:gp9XMeTS"
+		modRuntimeOnly "maven.modrinth:fabric-language-kotlin:5gm6MHc3" // 1.14.4+kotlin.2.5.0, Elytra Trims requires it
+		modRuntimeOnly "maven.modrinth:entitytexturefeatures:DnMtulv7"
+		modRuntimeOnly "maven.modrinth:entity-model-features:jf3O5VUC"
+		modRuntimeOnly "maven.modrinth:immediatelyfast:H6kGSQ5g"
+		modRuntimeOnly "maven.modrinth:entityculling:TEVSrwME"
+		modRuntimeOnly "maven.modrinth:armor-trim-item-fix:amzwgtkI"
+		modRuntimeOnly "maven.modrinth:trim-patcher:BtqdMGcn"
+		modRuntimeOnly "maven.modrinth:geckolib:gza1A6u9"
+		modRuntimeOnly "maven.modrinth:ferrite-core:Ii0gP3D8"
+		modRuntimeOnly "maven.modrinth:glowing-trims-mod:MDf8OZn9"
+		// No 1.21.11 build: immersive-armors.
+		// modRuntimeOnly "maven.modrinth:immersive-armors:tHoXDaqe"
 	}
 
 	if (shaders) {
-		runtimeOnly "maven.modrinth:sodium:bAZQdGpg" // mc26.3-0.9.2-fabric, what this Iris requires
-		runtimeOnly "maven.modrinth:iris:vTN4NRGW" // 1.11.7+26.3-fabric
+		modRuntimeOnly "maven.modrinth:sodium:YDluZZCl" // mc1.21.11-0.8.15-fabric
+		modRuntimeOnly "maven.modrinth:iris:ka9PDlsN" // 1.10.8+1.21.11-fabric
 	}
 
-	compileOnly "com.terraformersmc:modmenu:${project.modmenu_version}"
+	modCompileOnly "com.terraformersmc:modmenu:${project.modmenu_version}"
 	if (modmenu) {
-		runtimeOnly "com.terraformersmc:modmenu:${project.modmenu_version}"
+		modRuntimeOnly "com.terraformersmc:modmenu:${project.modmenu_version}"
 	}
 
 	if (ldl) {
-		runtimeOnly "dev.lambdaurora.lambdynamiclights:lambdynamiclights-runtime:${project.ldl_version}"
+		modRuntimeOnly "dev.lambdaurora.lambdynamiclights:lambdynamiclights-runtime:${project.ldl_version}"
 	}
 
 	// Optional tooltip mods, never in the jar.
-	compileOnly "maven.modrinth:jade:${project.jade_fabric_version}"
-	compileOnly "maven.modrinth:wthit:${project.wthit_fabric_version}"
+	modCompileOnly "maven.modrinth:jade:${project.jade_fabric_version}"
+	modCompileOnly "maven.modrinth:wthit:${project.wthit_fabric_version}"
 	if (providers.gradleProperty("jade").present) {
-		runtimeOnly "maven.modrinth:jade:${project.jade_fabric_version}"
+		modRuntimeOnly "maven.modrinth:jade:${project.jade_fabric_version}"
 	}
 	if (providers.gradleProperty("wthit").present) {
-		runtimeOnly "maven.modrinth:wthit:${project.wthit_fabric_version}"
-		runtimeOnly "maven.modrinth:badpackets:${project.badpackets_fabric_version}"
+		modRuntimeOnly "maven.modrinth:wthit:${project.wthit_fabric_version}"
+		modRuntimeOnly "maven.modrinth:badpackets:${project.badpackets_fabric_version}"
 	}
 
 	minecraft "com.mojang:minecraft:${project.minecraft_version}"
-	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
-	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+	mappings loom.officialMojangMappings()
+	modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+	modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
 
+	testImplementation "net.fabricmc:fabric-loader-junit:${project.loader_version}"
 	testImplementation platform('org.junit:junit-bom:5.11.4')
 	testImplementation 'org.junit.jupiter:junit-jupiter'
 	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
@@ -249,14 +251,18 @@ tasks.matching { it.name == 'sourcesJar' }.configureEach {
 }
 
 tasks.withType(JavaCompile).configureEach {
-	it.options.release = 25
+	it.options.release = 21
 }
 
 java {
 	withSourcesJar()
 
-	sourceCompatibility = JavaVersion.VERSION_25
-	targetCompatibility = JavaVersion.VERSION_25
+	toolchain {
+		languageVersion = JavaLanguageVersion.of(21)
+	}
+
+	sourceCompatibility = JavaVersion.VERSION_21
+	targetCompatibility = JavaVersion.VERSION_21
 }
 
 test {

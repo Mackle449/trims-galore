@@ -171,7 +171,7 @@ public class GemDustGameTests {
 		CraftingInput good = grid(e, diamond, e, shards, e, shards, e, diamond, e);
 		var holder = helper.getLevel().recipeAccess().getRecipeFor(RecipeType.CRAFTING, good, helper.getLevel()).orElse(null);
 		helper.assertTrue(holder != null, "gem recipe did not match");
-		ItemStack out = holder.value().assemble(good);
+		ItemStack out = holder.value().assemble(good, helper.getLevel().registryAccess());
 		helper.assertTrue(out.is(TrimsGaloreItems.STYLISH_GEM.get()) && out.getCount() == 1, "crafted " + out);
 		// The old diagonal and a swapped plus (shards top/bottom) do not craft.
 		CraftingInput diagonal = CraftingInput.of(2, 2, List.of(diamond, shards, shards, diamond));

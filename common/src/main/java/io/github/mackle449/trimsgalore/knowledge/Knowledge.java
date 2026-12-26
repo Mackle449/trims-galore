@@ -101,8 +101,8 @@ public final class Knowledge {
 			.get(ResourceKey.create(Registries.TRIM_PATTERN, pattern))
 			.<Component>map(h -> h.value().description())
 			.orElse(Component.literal(pattern.toString()));
-		player.sendOverlayMessage(Component.translatable("trimsgalore.knowledge.recorded", name, level(player),
-			Math.max(level(player), TemplatePatterns.total(templates))));
+		player.displayClientMessage(Component.translatable("trimsgalore.knowledge.recorded", name, level(player),
+			Math.max(level(player), TemplatePatterns.total(templates))), true);
 		return true;
 	}
 

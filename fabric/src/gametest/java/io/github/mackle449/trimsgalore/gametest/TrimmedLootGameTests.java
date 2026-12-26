@@ -12,7 +12,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.inventory.ContainerInput;
+import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.inventory.GrindstoneMenu;
 import net.minecraft.world.item.ItemStack;
@@ -131,7 +131,7 @@ public class TrimmedLootGameTests {
 		ItemStack piece = roll(helper, key, 1).getFirst();
 		GrindstoneMenu menu = new GrindstoneMenu(1, player.getInventory(), ContainerLevelAccess.create(helper.getLevel(), BlockPos.ZERO));
 		menu.getSlot(GrindstoneMenu.INPUT_SLOT).set(piece);
-		menu.clicked(GrindstoneMenu.RESULT_SLOT, 0, ContainerInput.PICKUP, player);
+		menu.clicked(GrindstoneMenu.RESULT_SLOT, 0, ClickType.PICKUP, player);
 		helper.assertTrue(player.getInventory().countItem(TrimsGaloreItems.TRIM_SHARDS.get()) == 1, "shards " + player.getInventory().countItem(TrimsGaloreItems.TRIM_SHARDS.get()));
 		helper.succeed();
 	}

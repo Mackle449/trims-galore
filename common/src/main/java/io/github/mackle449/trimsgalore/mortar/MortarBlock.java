@@ -91,7 +91,7 @@ public class MortarBlock extends Block implements EntityBlock {
 			if (mortar.insert(stack, player)) {
 				level.playSound(null, pos, SoundEvents.ITEM_FRAME_ADD_ITEM, SoundSource.BLOCKS, 0.6F, 1.2F);
 			} else {
-				player.sendOverlayMessage(net.minecraft.network.chat.Component.translatable(MortarRules.FULL));
+				player.displayClientMessage(net.minecraft.network.chat.Component.translatable(MortarRules.FULL), true);
 			}
 		}
 		return InteractionResult.SUCCESS;
@@ -105,14 +105,14 @@ public class MortarBlock extends Block implements EntityBlock {
 		if (player.isShiftKeyDown()) {
 			ItemStack out = mortar.removeLast();
 			if (!out.isEmpty()) {
-				player.getInventory().placeItemBackInInventory(out, net.minecraft.util.Prediction.SERVER_ONLY); // drops it if full
+				player.getInventory().placeItemBackInInventory(out); // drops it if full
 				level.playSound(null, pos, SoundEvents.ITEM_FRAME_REMOVE_ITEM, SoundSource.BLOCKS, 0.6F, 1.2F);
 			}
 			return InteractionResult.SUCCESS;
 		}
 		LAST_GRIND.put(player.getUUID(), server.getGameTime());
 		if (mortar.grind(server, player) instanceof MortarRules.Result.Refused refused && mayRefuse(player, server.getGameTime())) {
-			player.sendOverlayMessage(refused.message());
+			player.displayClientMessage(refused.message(), true);
 		}
 		return InteractionResult.SUCCESS;
 	}

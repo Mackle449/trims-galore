@@ -13,6 +13,11 @@ pluginManagement {
 	}
 }
 
+plugins {
+	// Downloads the Java 21 toolchain 1.21.11 needs, so JDK 25 stays the only manual install.
+	id 'org.gradle.toolchains.foojay-resolver-convention' version '1.0.0'
+}
+
 rootProject.name = 'trimsgalore'
 include 'common'
 include 'fabric'

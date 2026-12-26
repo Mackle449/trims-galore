@@ -1,5 +1,6 @@
 package io.github.mackle449.trimsgalore.loot;
 
+import io.github.mackle449.trimsgalore.platform.Registered;
 import io.github.mackle449.trimsgalore.platform.Services;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -20,6 +21,7 @@ import net.minecraft.world.item.equipment.trim.TrimMaterial;
 import net.minecraft.world.item.equipment.trim.TrimPattern;
 import net.minecraft.world.level.storage.loot.LootContext;
 import net.minecraft.world.level.storage.loot.functions.LootItemConditionalFunction;
+import net.minecraft.world.level.storage.loot.functions.LootItemFunctionType;
 import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
 
 /**
@@ -39,20 +41,22 @@ public class RandomTrimFunction extends LootItemConditionalFunction {
 	private final Optional<TagKey<TrimPattern>> patterns;
 	private final Optional<TagKey<TrimMaterial>> materials;
 
-	private RandomTrimFunction(Optional<Holder<LootItemCondition>> conditions, Optional<TagKey<TrimPattern>> patterns,
+	private RandomTrimFunction(List<LootItemCondition> conditions, Optional<TagKey<TrimPattern>> patterns,
 		Optional<TagKey<TrimMaterial>> materials) {
 		super(conditions);
 		this.patterns = patterns;
 		this.materials = materials;
 	}
 
+	private static Registered<LootItemFunctionType<RandomTrimFunction>> type;
+
 	public static void register() {
-		Services.REGISTRATION.register(Registries.LOOT_FUNCTION_TYPE, TrimsGalore.id("random_trim"), () -> MAP_CODEC);
+		type = Services.REGISTRATION.register(Registries.LOOT_FUNCTION_TYPE, TrimsGalore.id("random_trim"), () -> new LootItemFunctionType<>(MAP_CODEC));
 	}
 
 	@Override
-	public MapCodec<RandomTrimFunction> codec() {
-		return MAP_CODEC;
+	public LootItemFunctionType<RandomTrimFunction> getType() {
+		return type.get();
 	}
 
 	@Override

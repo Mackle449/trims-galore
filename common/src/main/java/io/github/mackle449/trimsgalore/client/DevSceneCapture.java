@@ -22,7 +22,10 @@ import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.Difficulty;
+import net.minecraft.world.flag.FeatureFlags;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.LevelSettings;
 import net.minecraft.world.level.WorldDataConfiguration;
 import net.minecraft.world.level.levelgen.WorldOptions;
@@ -100,13 +103,13 @@ public final class DevSceneCapture {
 		}
 		steps.addAll(List.of(
 			new Step(5, mc -> mc.player.closeContainer()),
-			new Step(5, mc -> mc.gui.setScreen(new ConfigScreen(new TitleScreen()))),
+			new Step(5, mc -> mc.setScreen(new ConfigScreen(new TitleScreen()))),
 			new Step(SETTLE, mc -> shot(mc, "config.png"))));
 		// The filled mortar, HUD on: what a tooltip mod (dev -Pjade / -Pwthit) shows for it.
 		steps.addAll(List.of(
 			new Step(5, mc -> {
 				mc.player.closeContainer(); // the tuner screen is still open without night shots
-				mc.gui.hud.toggle();
+				mc.options.hideGui = !mc.options.hideGui;
 				pose(mc, "creative", DevSceneCommand.MORTAR.getX() + 0.5, 0, DevSceneCommand.MORTAR.getZ() + 2.0, 180, 43);
 				fillMortar(mc);
 			}),
@@ -124,7 +127,7 @@ public final class DevSceneCapture {
 			EXTRA_SHOTS.put(viewer + "_mortar_p" + (page + 1) + ".png", mc -> {
 				open.accept(mc);
 				for (int i = 0; i < turns; i++) {
-					mc.gui.screen().mouseScrolled(mc.getWindow().getGuiScaledWidth() / 2.0, mc.getWindow().getGuiScaledHeight() / 2.0, 0, -1);
+					mc.screen.mouseScrolled(mc.getWindow().getGuiScaledWidth() / 2.0, mc.getWindow().getGuiScaledHeight() / 2.0, 0, -1);
 				}
 			});
 			EXTRA_SHOTS.put(viewer + "_mortar_p" + (page + 1) + "_later.png", mc -> { });
@@ -145,7 +148,7 @@ public final class DevSceneCapture {
 		neverGrabMouse(mc);
 		if (mc.player == null || mc.level == null) {
 			// The first screen once loading ends: the title, or on a first launch the accessibility onboarding.
-			if (!worldRequested && mc.gui.screen() != null && mc.gui.overlay() == null) {
+			if (!worldRequested && mc.screen != null && mc.getOverlay() == null) {
 				worldRequested = true;
 				openWorld(mc);
 			}
@@ -173,16 +176,10 @@ public final class DevSceneCapture {
 		steps.get(step++).action().accept(mc);
 	}
 
-	/** An automated client must not lock the user's mouse: the focus flag starts true and NeoForge's early window misses losing it. */
+	/** An automated client must not lock the user's mouse: grabbing asks whether the window is active. */
 	private static void neverGrabMouse(Minecraft mc) {
-		mc.options.pauseOnLostFocus = false; // never focused, so it must not stop at the pause menu
-		try {
-			var field = com.mojang.blaze3d.platform.Window.class.getDeclaredField("focused");
-			field.setAccessible(true);
-			field.setBoolean(mc.getWindow(), false);
-		} catch (ReflectiveOperationException e) {
-			TrimsGalore.LOGGER.error("Scene capture: cannot mark the window unfocused", e);
-		}
+		mc.options.pauseOnLostFocus = false; // never active, so it must not stop at the pause menu
+		mc.setWindowActive(false);
 	}
 
 	/** Copies the pack into {@code shaderpacks/} and enables it, as {@code ShaderGlowClientGameTest.installPack/setShaders}. */
@@ -232,16 +229,17 @@ public final class DevSceneCapture {
 		}
 		// Flat and seeded, so every loader's scene has the same surroundings.
 		mc.createWorldOpenFlows().createFreshLevel(WORLD,
-			new LevelSettings(WORLD, GameType.CREATIVE, LevelSettings.DifficultySettings.DEFAULT, true, WorldDataConfiguration.DEFAULT),
-			new WorldOptions(0L, false, false), WorldPresets::createTestWorldDimensions, new TitleScreen());
+			new LevelSettings(WORLD, GameType.CREATIVE, false, Difficulty.NORMAL, true,
+				new GameRules(FeatureFlags.DEFAULT_FLAGS), WorldDataConfiguration.DEFAULT),
+			new WorldOptions(0L, false, false), WorldPresets::createFlatWorldDimensions, new TitleScreen());
 	}
 
 	private void buildScene(Minecraft mc) {
 		mc.options.fov().set(70);
 		mc.options.guiScale().set(2);
-		mc.resizeGui();
-		if (!mc.gui.hud.isHidden()) {
-			mc.gui.hud.toggle();
+		mc.resizeDisplay();
+		if (!mc.options.hideGui) {
+			mc.options.hideGui = !mc.options.hideGui;
 		}
 		origin = mc.player.blockPosition();
 		mc.player.connection.sendCommand(shaders ? "trimsgalore dev_scene shaders" : "trimsgalore dev_scene");
@@ -272,9 +270,9 @@ public final class DevSceneCapture {
 	}
 
 	private void shot(Minecraft mc, String name) {
-		mc.gui.toastManager().clear();
+		mc.getToastManager().clear();
 		writing.incrementAndGet();
-		Screenshot.takeScreenshot(mc.gameRenderer.mainRenderTarget(), image -> {
+		Screenshot.takeScreenshot(mc.getMainRenderTarget(), image -> {
 			try (NativeImage owned = image) {
 				Files.createDirectories(dir);
 				owned.writeToFile(dir.resolve(name));

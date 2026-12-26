@@ -10,6 +10,7 @@ import io.github.mackle449.trimsgalore.client.render.StyleRenderer;
 import io.github.mackle449.trimsgalore.client.render.echoing.EchoingTrims;
 import io.github.mackle449.trimsgalore.client.render.voided.VoidedPipeline;
 import io.github.mackle449.trimsgalore.client.render.voided.VoidedRenderer;
+import io.github.mackle449.trimsgalore.trim.PaletteIds;
 import io.github.mackle449.trimsgalore.trim.PaletteSource;
 import io.github.mackle449.trimsgalore.trim.PatternSource;
 import io.github.mackle449.trimsgalore.trim.StyleParams;
@@ -180,8 +181,8 @@ public class ShaderGlowClientGameTest implements FabricClientGameTest {
 		context.getInput().resizeWindow(1600, 900);
 		context.runOnClient(mc -> {
 			mc.options.cloudStatus().set(CloudStatus.OFF);
-			if (!mc.gui.hud.isHidden()) {
-				mc.gui.hud.toggle();
+			if (!mc.options.hideGui) {
+				mc.options.hideGui = !mc.options.hideGui;
 			}
 		});
 		world.getServer().runCommand("time set midnight");
@@ -192,10 +193,10 @@ public class ShaderGlowClientGameTest implements FabricClientGameTest {
 			BlockPos at = BlockPos.containing(player.getX(), player.getY(), player.getZ());
 			for (int x = -9; x <= 9; x++) {
 				for (int y = 0; y <= 5; y++) {
-					player.level().setBlockAndUpdate(at.offset(x, y, 5), Blocks.CONCRETE.black().defaultBlockState());
+					player.level().setBlockAndUpdate(at.offset(x, y, 5), Blocks.BLACK_CONCRETE.defaultBlockState());
 				}
 				for (int z = -1; z <= 4; z++) {
-					player.level().setBlockAndUpdate(at.offset(x, -1, z), Blocks.CONCRETE.black().defaultBlockState());
+					player.level().setBlockAndUpdate(at.offset(x, -1, z), Blocks.BLACK_CONCRETE.defaultBlockState());
 				}
 			}
 			for (int i = 0; i < GROUP_A.size(); i++) {
@@ -329,7 +330,7 @@ public class ShaderGlowClientGameTest implements FabricClientGameTest {
 		int echoing = world.getServer().computeOnServer(server -> {
 			ServerPlayer player = server.getPlayerList().getPlayers().get(0);
 			return player.level().getEntitiesOfClass(ArmorStand.class, player.getBoundingBox().inflate(12),
-				stand -> stand.entityTags().contains("shader_glow_" + ECHOING_STAND)).get(0).getId();
+				stand -> stand.getTags().contains("shader_glow_" + ECHOING_STAND)).get(0).getId();
 		});
 		context.runOnClient(mc -> {
 			EchoingTrims.blooms().clear();
@@ -423,7 +424,7 @@ public class ShaderGlowClientGameTest implements FabricClientGameTest {
 			player.setItemSlot(EquipmentSlot.CHEST, chestplate.copy());
 		});
 		wideCamera(world, origin);
-		context.runOnClient(mc -> mc.gui.hud.toggle());
+		context.runOnClient(mc -> mc.options.hideGui = !mc.options.hideGui);
 		context.waitTicks(40);
 		shot(context, dir, "pack_voided_hand");
 		context.setScreen(() -> new InventoryScreen(Minecraft.getInstance().player));
@@ -431,7 +432,7 @@ public class ShaderGlowClientGameTest implements FabricClientGameTest {
 		context.waitTicks(20);
 		shot(context, dir, "pack_voided_inventory");
 		context.setScreen(() -> null);
-		context.runOnClient(mc -> mc.gui.hud.toggle());
+		context.runOnClient(mc -> mc.options.hideGui = !mc.options.hideGui);
 		world.getServer().runOnServer(server -> server.getPlayerList().getPlayers().get(0).getInventory().clearContent());
 		world.getServer().runCommand("gamemode spectator @p");
 	}
@@ -470,11 +471,11 @@ public class ShaderGlowClientGameTest implements FabricClientGameTest {
 			var silence = registries.lookupOrThrow(Registries.TRIM_PATTERN).getOrThrow(TrimPatterns.SILENCE);
 			for (ArmorStand stand : player.level().getEntitiesOfClass(ArmorStand.class, player.getBoundingBox().inflate(12))) {
 				for (int i = 0; i < looks.size(); i++) {
-					if (!stand.entityTags().contains("shader_glow_" + i)) {
+					if (!stand.getTags().contains("shader_glow_" + i)) {
 						continue;
 					}
 					Look look = looks.get(i);
-					var material = registries.lookupOrThrow(Registries.TRIM_MATERIAL).getOrThrow(look.material()).value();
+					var material = registries.lookupOrThrow(Registries.TRIM_MATERIAL).getOrThrow(look.material());
 					var style = Optional.ofNullable(look.style()).map(s -> (net.minecraft.core.Holder<TrimStyle>) registries
 						.lookupOrThrow(TrimStyle.KEY).getOrThrow(ResourceKey.create(TrimStyle.KEY, TrimsGalore.id(s))));
 					for (EquipmentSlot slot : SLOTS) {
@@ -486,7 +487,7 @@ public class ShaderGlowClientGameTest implements FabricClientGameTest {
 						});
 						PatternSource pattern = look.design()
 							? new PatternSource.Design(design.partFor(slot).orElseThrow()) : new PatternSource.Vanilla(silence);
-						PaletteSource palette = look.palette() != null ? look.palette() : new PaletteSource.Ref(material.paletteId());
+						PaletteSource palette = look.palette() != null ? look.palette() : new PaletteSource.Ref(PaletteIds.of(material));
 						Optional<StyleParams> params = Optional.ofNullable(look.params());
 						if (look.name().equals("voided_gem")) { // the gem look's colors and params, the still shot's on top
 							var gem = style.orElseThrow().value().gemDust().orElseThrow();

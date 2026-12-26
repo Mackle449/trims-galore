@@ -126,8 +126,8 @@ public class EchoingClientGameTest implements FabricClientGameTest {
 			return BlockPos.containing(x, y, z);
 		});
 		context.runOnClient(mc -> {
-			if (!mc.gui.hud.isHidden()) {
-				mc.gui.hud.toggle();
+			if (!mc.options.hideGui) {
+				mc.options.hideGui = !mc.options.hideGui;
 			}
 		});
 
@@ -234,7 +234,7 @@ public class EchoingClientGameTest implements FabricClientGameTest {
 			stand.setItemSlot(EquipmentSlot.LEGS, trim.apply(new ItemStack(Items.IRON_LEGGINGS)));
 		});
 		context.waitTicks(10);
-		world.getConnection().waitForChunksRender();
+		world.getClientWorld().waitForChunksRender();
 		return shot(context, dir, name);
 	}
 
@@ -244,7 +244,7 @@ public class EchoingClientGameTest implements FabricClientGameTest {
 			player.level().getEntitiesOfClass(ItemFrame.class, player.getBoundingBox().inflate(8)).get(0).setItem(item.copy(), false);
 		});
 		context.waitTicks(10);
-		world.getConnection().waitForChunksRender();
+		world.getClientWorld().waitForChunksRender();
 		return shot(context, dir, name);
 	}
 

@@ -1,10 +1,13 @@
 package io.github.mackle449.trimsgalore.platform;
 
 import java.util.function.Supplier;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.gui.render.state.pip.PictureInPictureRenderState;
+import java.util.function.Function;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.MenuAccess;
 import net.minecraft.client.gui.render.pip.PictureInPictureRenderer;
-import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
+import net.minecraft.client.renderer.block.model.BlockStateModel;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
 import net.minecraft.resources.Identifier;
@@ -35,8 +38,9 @@ public interface ClientRenderHooks {
 	<E extends BlockEntity, S extends BlockEntityRenderState> void registerBlockEntityRenderer(
 			Supplier<BlockEntityType<E>> type, BlockEntityRendererProvider<? super E, ? super S> provider);
 
-	/** Registers a picture-in-picture GUI renderer. */
-	void registerPictureInPictureRenderer(Supplier<PictureInPictureRenderer<?>> factory);
+	/** Registers a picture-in-picture GUI renderer for {@code stateClass}. */
+	<S extends PictureInPictureRenderState> void registerPictureInPictureRenderer(Class<S> stateClass,
+			Function<MultiBufferSource.BufferSource, PictureInPictureRenderer<S>> factory);
 
 	/**
 	 * Registers a standalone block model baked with the others. The supplier returns it, or null if it did not

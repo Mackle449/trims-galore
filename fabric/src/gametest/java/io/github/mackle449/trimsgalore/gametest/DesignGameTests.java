@@ -5,6 +5,7 @@ import io.github.mackle449.trimsgalore.config.TrimsGaloreConfig;
 import io.github.mackle449.trimsgalore.item.TrimsGaloreItems;
 import io.github.mackle449.trimsgalore.trim.Cells;
 import io.github.mackle449.trimsgalore.trim.DustComposition;
+import io.github.mackle449.trimsgalore.trim.PaletteIds;
 import io.github.mackle449.trimsgalore.trim.PaletteSource;
 import io.github.mackle449.trimsgalore.trim.PatternSource;
 import io.github.mackle449.trimsgalore.trim.TrimDesign;
@@ -27,7 +28,7 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.inventory.ContainerInput;
+import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.inventory.CraftingMenu;
 import net.minecraft.world.inventory.Slot;
@@ -102,7 +103,7 @@ public class DesignGameTests {
 		RecipeHolder<CraftingRecipe> holder = helper.getLevel().recipeAccess()
 			.getRecipeFor(RecipeType.CRAFTING, input, helper.getLevel()).orElse(null);
 		helper.assertTrue(holder != null, "blank recipe did not match");
-		ItemStack out = holder.value().assemble(input);
+		ItemStack out = holder.value().assemble(input, helper.getLevel().registryAccess());
 		helper.assertTrue(out.is(TrimsGaloreItems.BLANK_TRIM_TEMPLATE.get()) && out.getCount() == 1, "crafted " + out);
 		// A swapped corner/edge does not match.
 		List<ItemStack> wrong = new ArrayList<>(items);
@@ -119,7 +120,7 @@ public class DesignGameTests {
 		for (int i = 0; i < 9; i++) {
 			setGrid(menu, i, i == 1 ? written() : i == 4 ? new ItemStack(Items.CRYING_OBSIDIAN) : new ItemStack(Items.DIAMOND));
 		}
-		menu.clicked(CraftingMenu.RESULT_SLOT, 0, ContainerInput.PICKUP, player);
+		menu.clicked(CraftingMenu.RESULT_SLOT, 0, ClickType.PICKUP, player);
 		ItemStack crafted = menu.getCarried();
 		helper.assertTrue(crafted.is(TrimsGaloreItems.WRITTEN_TRIM_TEMPLATE.get()) && crafted.getCount() == 2, "crafted " + crafted);
 		helper.assertTrue(design().equals(crafted.get(TrimsGaloreComponents.DESIGN.get())), "design changed by copy");
@@ -151,7 +152,7 @@ public class DesignGameTests {
 		for (int i = 0; i < 9; i++) {
 			setGrid(menu, i, grid.get(i));
 		}
-		menu.clicked(CraftingMenu.RESULT_SLOT, 0, ContainerInput.PICKUP, player);
+		menu.clicked(CraftingMenu.RESULT_SLOT, 0, ClickType.PICKUP, player);
 		ItemStack crafted = menu.getCarried();
 		helper.assertTrue(crafted.is(TrimsGaloreItems.BLANK_TRIM_TEMPLATE.get()) && crafted.getCount() == 2, "crafted " + crafted);
 		for (int i = 0; i < 9; i++) {
@@ -204,7 +205,7 @@ public class DesignGameTests {
 			ItemStack stack = i == 4 ? table.copy() : i % 2 == 0 ? shards.copy() : templates[i / 2].copy();
 			setGrid(menu, i, stack);
 		}
-		menu.clicked(CraftingMenu.RESULT_SLOT, 0, ContainerInput.PICKUP, player);
+		menu.clicked(CraftingMenu.RESULT_SLOT, 0, ClickType.PICKUP, player);
 		ItemStack crafted = menu.getCarried();
 		helper.assertTrue(crafted.is(net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(TrimsGalore.id("trimming_station"))), "crafted " + crafted);
 		// A non-template in a T slot, or a missing shard, does not match.
@@ -235,7 +236,7 @@ public class DesignGameTests {
 		helper.assertTrue(trim.pattern().equals(new PatternSource.Design(part)), "pattern was " + trim.pattern());
 		// The chest part carries the chest cell only, not the helmet's.
 		helper.assertTrue(part.layer1().get(12, 10) == 0 && part.layer1().get(22, 24) == Cells.DRAWN, "part cells wrong");
-		menu.clicked(SmithingMenu.RESULT_SLOT, 0, ContainerInput.PICKUP, player);
+		menu.clicked(SmithingMenu.RESULT_SLOT, 0, ClickType.PICKUP, player);
 		helper.assertTrue(menu.getCarried().has(TrimsGaloreComponents.TRIM.get()), "taken stack lost the trim");
 		int templates = menu.getSlot(SmithingMenu.TEMPLATE_SLOT).getItem().getCount();
 		helper.assertTrue(templates == 1, "templates left: " + templates);
@@ -251,8 +252,8 @@ public class DesignGameTests {
 		helper.assertTrue(!result.isEmpty(), "no result for design + helmet + gold");
 		TrimsGaloreTrim trim = result.get(TrimsGaloreComponents.TRIM.get());
 		RegistryAccess access = helper.getLevel().registryAccess();
-		var gold = access.lookupOrThrow(Registries.TRIM_MATERIAL).getOrThrow(TrimMaterials.GOLD).value().paletteId();
-		helper.assertTrue(trim != null && trim.palette().equals(new PaletteSource.Ref(gold)), "trim was " + trim);
+		var gold = access.lookupOrThrow(Registries.TRIM_MATERIAL).getOrThrow(TrimMaterials.GOLD);
+		helper.assertTrue(trim != null && trim.palette().equals(new PaletteSource.Ref(PaletteIds.of(gold))), "trim was " + trim);
 		helper.assertTrue(trim.pattern() instanceof PatternSource.Design, "pattern was " + trim.pattern());
 		helper.assertTrue(!result.has(DataComponents.TRIM), "kept minecraft:trim");
 		helper.succeed();

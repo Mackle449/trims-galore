@@ -9,6 +9,6 @@ public final class TrimmedArmorModels {
 
 	public static void register() {
 		ModelLoadingPlugin.register(context -> context.modifyItemModelAfterBake().register((model, ctx) ->
-			ItemModelWrapping.wrap(ctx.itemId(), model, ctx.sourceModel(), ctx.transformation(), ctx.bakingContext())));
+			ItemModelWrapping.wrap(ctx.itemId(), model, ctx.sourceModel(), ctx.bakeContext())));
 	}
 }

@@ -8,6 +8,7 @@ import io.github.mackle449.trimsgalore.mortar.MortarRules;
 import io.github.mackle449.trimsgalore.mortar.Mortars;
 import io.github.mackle449.trimsgalore.trim.CoalMaterial;
 import io.github.mackle449.trimsgalore.trim.DustComposition;
+import io.github.mackle449.trimsgalore.trim.PaletteIds;
 import io.github.mackle449.trimsgalore.trim.TrimStyleComponent;
 import io.github.mackle449.trimsgalore.trim.TrimsGaloreComponents;
 import java.util.ArrayList;
@@ -23,15 +24,17 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.ProvidesTrimMaterial;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.Recipe;
+import net.minecraft.world.item.equipment.trim.MaterialAssetGroup;
 import net.minecraft.world.item.equipment.trim.TrimMaterial;
 import net.minecraft.world.item.equipment.trim.TrimMaterials;
 import net.minecraft.world.level.GameType;
@@ -76,7 +79,7 @@ public class MortarGameTests {
 
 	private static List<ItemStack> drops(GameTestHelper helper) {
 		List<ItemStack> out = new ArrayList<>();
-		for (ItemEntity entity : helper.getEntities(EntityTypes.ITEM, POS, 3)) {
+		for (ItemEntity entity : helper.getEntities(EntityType.ITEM, POS, 3)) {
 			out.add(entity.getItem());
 		}
 		return out;
@@ -265,7 +268,7 @@ public class MortarGameTests {
 			new ItemStack(Items.DEEPSLATE), new ItemStack(Items.BOWL), new ItemStack(Items.DEEPSLATE),
 			new ItemStack(Items.DEEPSLATE), new ItemStack(Items.DEEPSLATE), new ItemStack(Items.DEEPSLATE)));
 		helper.assertTrue(craft.matches(pattern, level), "mortar recipe does not match its pattern");
-		helper.assertTrue(craft.assemble(pattern).is(TrimsGaloreItems.MORTAR_AND_PESTLE.get()), "mortar recipe made the wrong item");
+		helper.assertTrue(craft.assemble(pattern, helper.getLevel().registryAccess()).is(TrimsGaloreItems.MORTAR_AND_PESTLE.get()), "mortar recipe made the wrong item");
 		// The crafting-grid mortar recipes are gone.
 		for (String id : List.of("mortar_blend", "style_dust", "glow_dust", "special_dust")) {
 			ResourceKey<Recipe<?>> key = ResourceKey.create(Registries.RECIPE, TrimsGalore.id(id));
@@ -283,7 +286,7 @@ public class MortarGameTests {
 			List<DustComposition> expected = new ArrayList<>();
 			for (int i = 0; i < n; i++) {
 				inputs[i] = new ItemStack(MATERIAL_ITEMS[i]);
-				expected.add(DustComposition.of(inputs[i].get(DataComponents.PROVIDES_TRIM_MATERIAL).unwrapKey().orElseThrow()));
+				expected.add(DustComposition.of(PaletteIds.provided(inputs[i]).orElseThrow()));
 			}
 			ItemStack out = Grind.out(helper, inputs);
 			helper.assertTrue(out.is(TrimsGaloreItems.TRIMMING_DUST.get()) && out.getCount() == n, n + " inputs gave " + out);
@@ -299,7 +302,7 @@ public class MortarGameTests {
 		for (Item item : new Item[] {Items.COAL, Items.CHARCOAL}) {
 			ItemStack stack = new ItemStack(item);
 			helper.assertTrue(stack.get(DataComponents.PROVIDES_TRIM_MATERIAL) != null
-				&& coal.equals(stack.get(DataComponents.PROVIDES_TRIM_MATERIAL).unwrapKey().orElse(null)), item + " does not provide coal");
+				&& coal.equals(PaletteIds.provided(stack).orElse(null)), item + " does not provide coal");
 			ItemStack out = Grind.out(helper, stack, new ItemStack(Items.GOLD_INGOT));
 			DustComposition dust = out.get(TrimsGaloreComponents.DUST.get());
 			helper.assertTrue(out.getCount() == 2 && dust != null && dust.weight(coal) == 420 && dust.weight(TrimMaterials.GOLD) == 420, item + " blend " + dust);
@@ -324,7 +327,8 @@ public class MortarGameTests {
 		helper.assertTrue(MortarRules.CANNOT_GRIND.equals(Grind.refusal(helper, new ItemStack(TrimsGaloreItems.TRIMMING_DUST.get()))), "dust without component");
 		helper.assertTrue(MortarRules.CANNOT_GRIND.equals(Grind.refusal(helper, new ItemStack(TrimsGaloreItems.TRIM_SHARDS.get()))), "shards");
 		ItemStack direct = new ItemStack(Items.AMETHYST_SHARD);
-		direct.set(DataComponents.PROVIDES_TRIM_MATERIAL, Holder.direct(new TrimMaterial(TrimsGalore.id("direct"), Component.empty())));
+		direct.set(DataComponents.PROVIDES_TRIM_MATERIAL, new ProvidesTrimMaterial(
+			Holder.direct(new TrimMaterial(MaterialAssetGroup.create("direct"), Component.empty()))));
 		helper.assertTrue(!Grind.matches(helper, direct), "direct-holder material matched");
 		helper.succeed();
 	}

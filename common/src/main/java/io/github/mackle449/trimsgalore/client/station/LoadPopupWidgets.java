@@ -3,7 +3,7 @@ package io.github.mackle449.trimsgalore.client.station;
 import java.util.function.BooleanSupplier;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.ActiveTextCollector;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractButton;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
@@ -33,12 +33,12 @@ final class LoadPopupWidgets {
 		}
 
 		@Override
-		protected void extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
-			extractDefaultSprite(g);
+		protected void renderContents(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+			renderDefaultSprite(g);
 			if (!icon.isEmpty()) {
-				g.item(icon, getX() - ICON_SPACE, getY() + (getHeight() - 16) / 2);
+				g.renderItem(icon, getX() - ICON_SPACE, getY() + (getHeight() - 16) / 2);
 			}
-			ActiveTextCollector text = g.textRendererForWidget(this, GuiGraphicsExtractor.HoveredTextEffects.NONE);
+			ActiveTextCollector text = g.textRendererForWidget(this, GuiGraphics.HoveredTextEffects.NONE);
 			text.acceptScrollingWithDefaultCenter(getMessage(), getX() + 3, getX() + getWidth() - 3, getY(), getY() + getHeight());
 		}
 	}
@@ -67,10 +67,10 @@ final class LoadPopupWidgets {
 		}
 
 		@Override
-		protected void extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+		protected void renderContents(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
 			String sprite = "widget/checkbox" + (selected.getAsBoolean() ? "_selected" : "") + (isHoveredOrFocused() ? "_highlighted" : "");
 			g.blitSprite(RenderPipelines.GUI_TEXTURED, Identifier.withDefaultNamespace(sprite), getX(), getY(), BOX, BOX);
-			g.text(Minecraft.getInstance().font, getMessage(), getX() + BOX + GAP, getY() + 2, 0xFFFFFFFF, false);
+			g.drawString(Minecraft.getInstance().font, getMessage(), getX() + BOX + GAP, getY() + 2, 0xFFFFFFFF, false);
 		}
 
 		@Override

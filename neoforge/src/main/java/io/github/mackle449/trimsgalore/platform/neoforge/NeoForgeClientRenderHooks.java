@@ -2,14 +2,16 @@ package io.github.mackle449.trimsgalore.platform.neoforge;
 
 import io.github.mackle449.trimsgalore.platform.ClientRenderHooks;
 import java.util.function.Supplier;
+import net.minecraft.client.renderer.MultiBufferSource;
+import java.util.function.Function;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.render.pip.PictureInPictureRenderer;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.MenuAccess;
-import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
+import net.minecraft.client.renderer.block.model.BlockStateModel;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
-import net.minecraft.client.renderer.state.gui.pip.PictureInPictureRenderState;
+import net.minecraft.client.gui.render.state.pip.PictureInPictureRenderState;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.PreparableReloadListener;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -44,21 +46,10 @@ public final class NeoForgeClientRenderHooks implements ClientRenderHooks {
 			event.registerBlockEntityRenderer(type.get(), provider));
 	}
 
-	/** NeoForge keys PiP renderers by their state class; one throwaway renderer reports it. */
 	@Override
-	public void registerPictureInPictureRenderer(Supplier<PictureInPictureRenderer<?>> factory) {
-		NeoForgeBus.mod().addListener((RegisterPictureInPictureRenderersEvent event) -> {
-			PictureInPictureRenderer<?> probe = factory.get();
-			Class<?> stateClass = probe.getRenderStateClass();
-			probe.close();
-			register(event, stateClass, factory);
-		});
-	}
-
-	@SuppressWarnings("unchecked")
-	private static <T extends PictureInPictureRenderState> void register(RegisterPictureInPictureRenderersEvent event,
-			Class<?> stateClass, Supplier<PictureInPictureRenderer<?>> factory) {
-		event.register((Class<T>) stateClass, () -> (PictureInPictureRenderer<T>) factory.get());
+	public <S extends PictureInPictureRenderState> void registerPictureInPictureRenderer(Class<S> stateClass,
+			Function<MultiBufferSource.BufferSource, PictureInPictureRenderer<S>> factory) {
+		NeoForgeBus.mod().addListener((RegisterPictureInPictureRenderersEvent event) -> event.register(stateClass, factory::apply));
 	}
 
 	@Override

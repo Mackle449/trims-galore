@@ -115,8 +115,8 @@ public class TunerStep2bClientGameTest implements FabricClientGameTest {
 			player.teleportTo(player.level(), x, player.getY(), z, Set.of(), 0f, 0f, false);
 		});
 		context.runOnClient(mc -> {
-			if (!mc.gui.hud.isHidden()) {
-				mc.gui.hud.toggle();
+			if (!mc.options.hideGui) {
+				mc.options.hideGui = !mc.options.hideGui;
 			}
 			mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
 		});
@@ -125,13 +125,13 @@ public class TunerStep2bClientGameTest implements FabricClientGameTest {
 		equip(world, new ItemStack(Items.IRON_HELMET), new ItemStack(Items.IRON_CHESTPLATE), new ItemStack(Items.IRON_LEGGINGS),
 			new ItemStack(Items.IRON_BOOTS));
 		context.waitTicks(10);
-		world.getConnection().waitForChunksRender();
+		world.getClientWorld().waitForChunksRender();
 		StyleRenderer.overrideClock(30.0);
 		PixelImage plain = shot(context, dir, "worn_four_plain");
 
 		equip(world, helmet, chest, legs, boots);
 		context.waitTicks(10);
-		world.getConnection().waitForChunksRender();
+		world.getClientWorld().waitForChunksRender();
 		StyleRenderer.overrideClock(30.0);
 		PixelImage styled = shot(context, dir, "worn_four_styles");
 		StyleRenderer.overrideClock(47.0);

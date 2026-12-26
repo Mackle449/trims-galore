@@ -4,7 +4,7 @@ import io.github.mackle449.trimsgalore.trim.TrimResolver;
 import io.github.mackle449.trimsgalore.trim.TrimsGaloreComponents;
 import io.github.mackle449.trimsgalore.trim.TrimsGaloreTrim;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.state.ArmorStandRenderState;
 import net.minecraft.core.Rotations;
@@ -12,6 +12,8 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
 import org.joml.Quaternionfc;
 import org.joml.Vector3fc;
 
@@ -89,8 +91,8 @@ public final class PreviewStand {
 	 * Draws {@code state} in the GUI box: {@code size} GUI pixels per block, posed as vanilla's GUI entity renderer
 	 * does ({@code translation}, then {@code rotation}, both in its y-down space; see {@code GuiEntityRenderer}).
 	 */
-	public static void draw(GuiGraphicsExtractor g, ArmorStandRenderState state, float size, Vector3fc translation, Quaternionfc rotation,
+	public static void draw(GuiGraphics g, ArmorStandRenderState state, float size, Vector3fc translation, Quaternionfc rotation,
 		int x0, int y0, int x1, int y1) {
-		g.entity(state, size, translation, rotation, null, x0, y0, x1, y1);
+		g.submitEntityRenderState(state, size, new Vector3f(translation), new Quaternionf(rotation), null, x0, y0, x1, y1);
 	}
 }

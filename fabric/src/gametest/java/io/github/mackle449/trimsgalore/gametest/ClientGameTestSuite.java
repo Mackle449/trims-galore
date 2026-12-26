@@ -93,7 +93,7 @@ public final class ClientGameTestSuite {
 	 */
 	private static void backToTitle(ClientGameTestContext context) {
 		boolean strayScreen = context.computeOnClient(
-			mc -> mc.level == null && mc.getSingleplayerServer() == null && !(mc.gui.screen() instanceof TitleScreen));
+			mc -> mc.level == null && mc.getSingleplayerServer() == null && !(mc.screen instanceof TitleScreen));
 		if (strayScreen) {
 			context.setScreen(TitleScreen::new);
 		}

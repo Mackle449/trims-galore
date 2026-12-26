@@ -73,14 +73,14 @@ public class TrimsGaloreReiPlugin implements REIClientPlugin {
 			mc -> open(mc, ViewSearchBuilder.builder().addUsagesFor(EntryStacks.of(Items.BLAZE_POWDER))
 				.setPreferredOpenedCategory(id(Category.MORTAR))));
 		DevSceneCapture.EXTRA_SHOTS.put("rei_list.png", mc -> {
-			mc.gui.setScreen(new InventoryScreen(mc.player));
+			mc.setScreen(new InventoryScreen(mc.player));
 			REIRuntime.getInstance().getSearchTextField().setText("@trimsgalore");
 		});
 	}
 
 	/** REI opens its view over a container screen. */
 	private static void open(Minecraft mc, ViewSearchBuilder view) {
-		mc.gui.setScreen(new InventoryScreen(mc.player));
+		mc.setScreen(new InventoryScreen(mc.player));
 		view.open();
 	}
 }

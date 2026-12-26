@@ -85,13 +85,12 @@ class KnowledgeTest {
 
 	@Test
 	void templateMapsToItsPatternFromVanillaAndDustRecipes() {
-		Recipe.CommonInfo info = new Recipe.CommonInfo(true);
 		Ingredient base = Ingredient.of(Items.IRON_CHESTPLATE);
 		Ingredient addition = Ingredient.of(Items.GOLD_INGOT);
 		List<RecipeHolder<?>> recipes = List.of(
-			holder("vanilla_coast", new SmithingTrimRecipe(info, Ingredient.of(Items.COAST_ARMOR_TRIM_SMITHING_TEMPLATE), base, addition, pattern(TrimPatterns.COAST))),
-			holder("dust_dune", new DustTrimRecipe(info, Ingredient.of(Items.DUNE_ARMOR_TRIM_SMITHING_TEMPLATE), base, addition, pattern(TrimPatterns.DUNE))),
-			holder("dust_coast", new DustTrimRecipe(info, Ingredient.of(Items.COAST_ARMOR_TRIM_SMITHING_TEMPLATE), base, addition, pattern(TrimPatterns.COAST))));
+			holder("vanilla_coast", new SmithingTrimRecipe(Ingredient.of(Items.COAST_ARMOR_TRIM_SMITHING_TEMPLATE), base, addition, pattern(TrimPatterns.COAST))),
+			holder("dust_dune", new DustTrimRecipe(Ingredient.of(Items.DUNE_ARMOR_TRIM_SMITHING_TEMPLATE), base, addition, pattern(TrimPatterns.DUNE))),
+			holder("dust_coast", new DustTrimRecipe(Ingredient.of(Items.COAST_ARMOR_TRIM_SMITHING_TEMPLATE), base, addition, pattern(TrimPatterns.COAST))));
 		Map<Item, Identifier> map = TemplatePatterns.build(recipes);
 		assertEquals(Identifier.withDefaultNamespace("coast"), map.get(Items.COAST_ARMOR_TRIM_SMITHING_TEMPLATE));
 		assertEquals(Identifier.withDefaultNamespace("dune"), map.get(Items.DUNE_ARMOR_TRIM_SMITHING_TEMPLATE));

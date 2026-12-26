@@ -11,6 +11,9 @@ import groovy.transform.Field
 	'1.21.1': [mcmeta: [pack_format: 48], textAsString: true, click: 'clickEvent', armorLists: true, spawnAngle: '-90', other: '26.3',
 		rules: [doDaylightCycle: false, doWeatherCycle: false, doMobSpawning: false, doPatrolSpawning: false, doTraderSpawning: false,
 			doInsomnia: false, doWardenSpawning: false, mobGriefing: false, keepInventory: true, commandBlockOutput: false, spawnRadius: 0]],
+	'1.21.11': [mcmeta: [min_format: 94, max_format: 94], textAsString: false, click: 'click_event', armorLists: false, spawnAngle: '-90 0', other: '26.3',
+		rules: [advance_time: false, advance_weather: false, spawn_mobs: false, spawn_patrols: false, spawn_wandering_traders: false,
+			spawn_phantoms: false, spawn_wardens: false, mob_griefing: false, keep_inventory: true, command_block_output: false, respawn_radius: 0]],
 	'26.3': [mcmeta: [min_format: 121, max_format: 121], textAsString: false, click: 'click_event', armorLists: false, spawnAngle: '-90 0', other: '1.21.1',
 		rules: [advance_time: false, advance_weather: false, spawn_mobs: false, spawn_patrols: false, spawn_wandering_traders: false,
 			spawn_phantoms: false, spawn_wardens: false, mob_griefing: false, keep_inventory: true, command_block_output: false, respawn_radius: 0]],
@@ -480,7 +483,7 @@ def hubChecks = [
 	check('share_code', ['Share code'], ['Blue: copy a', "${ver.other} code".toString(), ], ['Journal Paste', 'gives the dust'],
 		["tellraw @p ${JsonOutput.toJson([text: "[Click to copy the ${ver.other} code]".toString(), color: 'yellow', underlined: true, (ver.click): [action: 'copy_to_clipboard', value: otherCode]])}".toString()]),
 	check('modpack', ['Modpack'], ['Play in your', 'usual pack'], ['No crash, trims', 'look right']),
-	check('upgrade', ['Upgrade'], ['Open a 1.21.1', 'world on 26.3'], ['Journal, names,', 'rules are kept']),
+	check('upgrade', ['Upgrade'], ['Open a 1.21.1', "world on ${mc}".toString()], ['Journal, names,', 'rules are kept']),
 ]
 
 // ---- the quick world: one room, no hub, corridor or lab ----

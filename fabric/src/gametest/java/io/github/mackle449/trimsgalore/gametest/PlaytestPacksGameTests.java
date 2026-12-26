@@ -116,18 +116,18 @@ public class PlaytestPacksGameTests {
 		// ticks later: hold the area loaded and wait for them.
 		var level = helper.getLevel();
 		List<net.minecraft.world.level.ChunkPos> chunks = net.minecraft.world.level.ChunkPos.rangeClosed(
-			net.minecraft.world.level.ChunkPos.containing(origin.offset(-16, 0, -1)),
-			net.minecraft.world.level.ChunkPos.containing(origin.offset(17, 0, 22))).toList();
-		chunks.forEach(c -> level.setChunkForced(c.x(), c.z(), true));
+			new net.minecraft.world.level.ChunkPos(origin.offset(-16, 0, -1)),
+			new net.minecraft.world.level.ChunkPos(origin.offset(17, 0, 22))).toList();
+		chunks.forEach(c -> level.setChunkForced(c.x, c.z, true));
 		helper.startSequence()
-			.thenWaitUntil(() -> helper.assertTrue(chunks.stream().allMatch(c -> level.areEntitiesLoaded(c.pack())), "lab chunks still loading"))
+			.thenWaitUntil(() -> helper.assertTrue(chunks.stream().allMatch(c -> level.areEntitiesLoaded(c.toLong())), "lab chunks still loading"))
 			.thenExecute(() -> run(helper, "trims_galore_shader_lab", "shaderlab", source))
 			.thenWaitUntil(() -> assertShaderLab(helper, origin, controls, 0))
 			.thenExecute(() -> run(helper, "trims_galore_shader_lab", "shaderlab", source)) // twice: rebuilds in place (no duplicate stands)
 			.thenIdle(5) // a duplicate from the second run must have had time to show up
 			.thenExecute(() -> {
 				assertShaderLab(helper, origin, controls, 1);
-				chunks.forEach(c -> level.setChunkForced(c.x(), c.z(), false));
+				chunks.forEach(c -> level.setChunkForced(c.x, c.z, false));
 				// Back to the usual cycles so other tests see a normal server.
 				server.getFunctions().execute(CommandFunction.fromLines(Identifier.fromNamespaceAndPath("playtest", "restore"),
 					server.getFunctions().getDispatcher(), source, List.of("gamerule advance_time true", "gamerule advance_weather true")), source);

@@ -141,8 +141,8 @@ public class TwinklingClientGameTest implements FabricClientGameTest {
 			return BlockPos.containing(x, y, z);
 		});
 		context.runOnClient(mc -> {
-			if (!mc.gui.hud.isHidden()) {
-				mc.gui.hud.toggle();
+			if (!mc.options.hideGui) {
+				mc.options.hideGui = !mc.options.hideGui;
 			}
 		});
 
@@ -314,7 +314,7 @@ public class TwinklingClientGameTest implements FabricClientGameTest {
 			mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
 		});
 		context.waitTicks(40);
-		world.getConnection().waitForChunksRender();
+		world.getClientWorld().waitForChunksRender();
 		shot(context, dir, "crash_report_stand_only");
 		context.getInput().pressKey(options -> options.keyUse); // put the helmet on
 		context.waitTicks(20);
@@ -388,7 +388,7 @@ public class TwinklingClientGameTest implements FabricClientGameTest {
 			stand.setItemSlot(EquipmentSlot.LEGS, trim.apply(new ItemStack(Items.IRON_LEGGINGS)));
 		});
 		context.waitTicks(10);
-		world.getConnection().waitForChunksRender();
+		world.getClientWorld().waitForChunksRender();
 		return shot(context, dir, name);
 	}
 
@@ -398,7 +398,7 @@ public class TwinklingClientGameTest implements FabricClientGameTest {
 			player.level().getEntitiesOfClass(ItemFrame.class, player.getBoundingBox().inflate(8)).get(0).setItem(item.copy(), false);
 		});
 		context.waitTicks(10);
-		world.getConnection().waitForChunksRender();
+		world.getClientWorld().waitForChunksRender();
 		return shot(context, dir, name);
 	}
 

@@ -274,8 +274,8 @@ public class TunerGameTests {
 		player.getInventory().setItem(0, new ItemStack(Items.GOLD_INGOT, 3));
 		player.getInventory().setItem(1, new ItemStack(Items.DIRT, 4));
 		int inv0 = DustTunerMenu.INGREDIENT_START + DustTunerMenu.INGREDIENT_SLOTS + 27; // hotbar slot 0
-		menu.clicked(inv0, 0, net.minecraft.world.inventory.ContainerInput.QUICK_MOVE, player);
-		menu.clicked(inv0 + 1, 0, net.minecraft.world.inventory.ContainerInput.QUICK_MOVE, player);
+		menu.clicked(inv0, 0, net.minecraft.world.inventory.ClickType.QUICK_MOVE, player);
+		menu.clicked(inv0 + 1, 0, net.minecraft.world.inventory.ClickType.QUICK_MOVE, player);
 		helper.assertTrue(goldSlot.getItem().is(Items.GOLD_INGOT) && goldSlot.getItem().getCount() == 3, "shift-click gold: " + goldSlot.getItem());
 		helper.assertTrue(count(menu, Items.DIRT) == 0, "dirt went into a bill slot");
 		// A design without gold: the gold moves after the new rows (take-only) and stays until taken.

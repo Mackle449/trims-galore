@@ -30,13 +30,12 @@ public final class TrimsGaloreClient {
 		io.github.mackle449.trimsgalore.client.config.TrimsGaloreClientConfig.load();
 		ClientServices.RENDER.registerReloadListener(TrimsGalore.id("custom_trim_textures"), CustomTrimTextures.reloadListener());
 		// Blend palettes honor equipment trim_overrides; vanilla's equipment assets aren't reachable, so we load a copy.
-		ClientServices.RENDER.registerReloadListener(TrimsGalore.id("blend_equipment_assets"), BlendPaletteResolver.overrideAssets());
 		// Runtime trim textures retired during a frame close between frames, once nothing submitted can still draw them.
 		ClientServices.EVENTS.onClientTickEnd(client -> CustomTrimTextures.releaseRetired());
 		// Voided under shader packs: stars drawn offscreen by our shader before the world pass (Iris swaps programs only in it).
 		ClientServices.EVENTS.onLevelExtractionEnd(VoidedRenderer::drawPackStars);
 		// Enlarged GUI icons render at their drawn size (vanilla's item atlas would blow up Voided's stars).
-		ClientServices.RENDER.registerPictureInPictureRenderer(ScaledGuiItems.Renderer::new);
+		ClientServices.RENDER.registerPictureInPictureRenderer(ScaledGuiItems.State.class, ScaledGuiItems.Renderer::new);
 		MortarRenderer.init();
 		ClientServices.RENDER.registerBlockEntityRenderer(Mortars.BLOCK_ENTITY, MortarRenderer::new);
 		// Echoing blooms: client sound listener, local attack input, hits, per-tick pruning (looks only, no packets).

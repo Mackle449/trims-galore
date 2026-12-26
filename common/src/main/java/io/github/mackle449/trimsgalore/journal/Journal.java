@@ -5,6 +5,7 @@ import io.github.mackle449.trimsgalore.item.TrimsGaloreItems;
 import io.github.mackle449.trimsgalore.platform.PlayerData;
 import io.github.mackle449.trimsgalore.platform.Services;
 import io.github.mackle449.trimsgalore.trim.DustComposition;
+import io.github.mackle449.trimsgalore.trim.PaletteIds;
 import io.github.mackle449.trimsgalore.trim.PaletteSource;
 import io.github.mackle449.trimsgalore.trim.TrimDesign;
 import io.github.mackle449.trimsgalore.trim.TrimPalette;
@@ -109,7 +110,7 @@ public final class Journal {
 			io.github.mackle449.trimsgalore.advancement.TrimsGaloreTriggers.JOURNAL_SAVE.get().trigger(player, "dust");
 			result = Result.SAVED;
 		}
-		player.sendOverlayMessage(message(result, read.orElse(null), data));
+		player.displayClientMessage(message(result, read.orElse(null), data), true);
 		return result;
 	}
 
@@ -143,7 +144,7 @@ public final class Journal {
 			io.github.mackle449.trimsgalore.advancement.TrimsGaloreTriggers.JOURNAL_SAVE.get().trigger(player, "dust");
 			result = Result.SAVED;
 		}
-		player.sendOverlayMessage(message(result, entry, data));
+		player.displayClientMessage(message(result, entry, data), true);
 		return result;
 	}
 
@@ -185,7 +186,7 @@ public final class Journal {
 		Component message = result == Result.SAVED
 			? Component.translatable("trimsgalore.journal.design_saved", named.name().orElse(""), data.designs().size() + 1, JournalData.MAX_DESIGNS)
 			: Component.translatable("trimsgalore.journal.design_" + result.key, JournalData.MAX_DESIGNS);
-		player.sendOverlayMessage(message);
+		player.displayClientMessage(message, true);
 		return result;
 	}
 
@@ -281,7 +282,7 @@ public final class Journal {
 	/** The material whose palette id is {@code paletteId} (a vanilla-style trim names its palette, not its material). */
 	private static Optional<ResourceKey<TrimMaterial>> material(RegistryAccess registries, Identifier paletteId) {
 		return registries.lookupOrThrow(Registries.TRIM_MATERIAL).listElements()
-			.filter(h -> h.value().paletteId().equals(paletteId))
+			.filter(h -> PaletteIds.of(h).equals(paletteId))
 			.findFirst().flatMap(h -> h.unwrapKey());
 	}
 }

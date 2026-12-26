@@ -4,9 +4,11 @@ import com.mojang.serialization.MapCodec;
 import io.github.mackle449.trimsgalore.item.TrimsGaloreItems;
 import io.github.mackle449.trimsgalore.trim.TrimsGaloreComponents;
 import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.CraftingBookCategory;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.CustomRecipe;
 import net.minecraft.world.item.crafting.RecipeSerializer;
@@ -28,10 +30,14 @@ public class CopyTemplateRecipe extends CustomRecipe {
 	public static final MapCodec<CopyTemplateRecipe> MAP_CODEC = MapCodec.unit(INSTANCE);
 	public static final StreamCodec<RegistryFriendlyByteBuf, CopyTemplateRecipe> STREAM_CODEC =
 		StreamCodec.unit(INSTANCE);
-	public static final RecipeSerializer<CopyTemplateRecipe> SERIALIZER = new RecipeSerializer<>(MAP_CODEC, STREAM_CODEC);
+	public static final RecipeSerializer<CopyTemplateRecipe> SERIALIZER = new TrimsGaloreRecipes.Serializer<>(MAP_CODEC, STREAM_CODEC);
 
 	public static final int TEMPLATE_SLOT = 1;
 	public static final int OBSIDIAN_SLOT = 4;
+
+	private CopyTemplateRecipe() {
+		super(CraftingBookCategory.MISC);
+	}
 
 	private static boolean isCopyable(ItemStack stack) {
 		return stack.is(TrimsGaloreItems.BLANK_TRIM_TEMPLATE.get())
@@ -59,7 +65,7 @@ public class CopyTemplateRecipe extends CustomRecipe {
 	}
 
 	@Override
-	public ItemStack assemble(CraftingInput input) {
+	public ItemStack assemble(CraftingInput input, HolderLookup.Provider registries) {
 		return input.getItem(TEMPLATE_SLOT).copyWithCount(2);
 	}
 
