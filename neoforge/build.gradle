@@ -133,6 +133,13 @@ tasks.register("downloadShaderpack") {
 if (shaders) {
 	tasks.matching { it.name == "runClient" }.configureEach {
 		dependsOn "downloadShaderpack"
+		def config = file("run/config/neoforge-client.toml")
+		doFirst {
+			// NeoForge's dev-time Blaze3D validation wraps the GPU device, and Iris 1.10.8 then crashes at startup.
+			config.parentFile.mkdirs()
+			def text = config.exists() ? config.text : "enableB3DValidationLayer = true\n"
+			config.text = text.replace("enableB3DValidationLayer = true", "enableB3DValidationLayer = false")
+		}
 	}
 	neoForge.runs.matching { it.name == 'client' }.configureEach {
 		systemProperty 'trimsgalore.shaderpack', shaderpack.absolutePath

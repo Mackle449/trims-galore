@@ -1,7 +1,7 @@
 # Port to Minecraft 1.21.11 (from 26.3)
 
-Ordered 2026-12-24. Every feature must look as on 26.3. Done (D1): builds, tests and servers run on both loaders.
-Next: D2 compares every look with 26.3 by screenshots, then the user's by-hand checks.
+Ordered 2026-12-24. Every feature must look as on 26.3. Done: builds, tests and servers run on both loaders (D1);
+every look compared with 26.3 by screenshots (D2). Next: the user's by-hand checks.
 
 ## Versions
 Minecraft exactly 1.21.11, Java 21, Mojang mappings (Fabric jar remapped to intermediary by Loom). NeoForm
@@ -40,8 +40,21 @@ LambDynamicLights 4.9.1, Iris 1.10.8, Sodium 0.8.15.
 
 ## Known gaps
 - No effect falls back to the plain trim.
-- Not yet compared with 26.3 by screenshots (D2). Shader packs were not run in game.
+- With a shader pack, items in item frames are darker than on 26.3 (a held dust slightly), vanilla pixels too; framed
+  diamond armor reads 156 red against 197. The pack is the same (Complementary r5.10); Iris is 1.10.8, 26.3 has 1.11.7.
+- No armor mod we test with has a working 1.21.11 build: no `-Parmors`, and the quick check world has 10 checks
+  instead of 12.
+- The full check world still has its EMI check; this line has no EMI.
 - Client GameTests compile but were not run (milestone runs only).
+
+## Looks compared with 26.3 (D2)
+Sheets: `docs/images/port-1.21.11/`. Without a pack every subject matches (under 1% of pixels over 8 of 255). Under the
+pack a trim's mean color is within 1 of 26.3's; larger pixel counts are the pack's frame-to-frame noise (Fabric and
+NeoForge 1.21.11 differ from each other by up to 3.5%) and the frame lighting above.
+- Fixed: the tuner's and station's 3D preview was black wherever block 0,0,0 is unlit -> `PreviewStand` draws at full
+  light, as 1.21.11's inventory does.
+- Fixed: `-Pshaders` loaded no pack on Fabric (Iris's nested libraries are missing from the dev classpath) and crashed
+  NeoForge (its Blaze3D validation is turned off in the run folder's config).
 
 ## Checked for changed behaviour
 | Item | Result | How |
@@ -69,10 +82,9 @@ LambDynamicLights 4.9.1, Iris 1.10.8, Sodium 0.8.15.
 | Worlds from our 1.21.1 build | OK | `OldSaveGameTests` (1.21.1 fixtures) |
 
 ## Tests
-JUnit 521 (26.3: 520, plus one for the icon lift), Fabric GameTests 204 (204), NeoForge GameTests 13 (13). Changed tests, all because
-1.21.11's API differs. Both servers start with the built jars with no WARN or ERROR naming us. One client start per
-loader (`-PsceneShots`) reaches every scene. The Fabric run came before the icon lift and is where the missing trim
-showed; NeoForge's, after it, draws the tuner preview's trim (same common code; Fabric was not shot again).
+JUnit 522 (26.3: 520, plus the icon lift and the preview light), Fabric GameTests 204 (204), NeoForge GameTests 13
+(13). Changed tests, all because 1.21.11's API differs. Both servers start with the built jars with no WARN or ERROR
+naming us. `-PsceneShots` reaches every scene on both loaders, with and without the shader pack.
 - `BlendPaletteResolverTest`: materials carry asset names and per-armor overrides. 26.3's pattern-specific and
   texture-only overrides don't exist here; an override for another armor is checked instead.
 - `ArmorTrimTexturesTest`: textures are ids; a `Ref` looks up colors, then the texture.

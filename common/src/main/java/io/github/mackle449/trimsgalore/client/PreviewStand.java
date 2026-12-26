@@ -5,6 +5,7 @@ import io.github.mackle449.trimsgalore.trim.TrimsGaloreComponents;
 import io.github.mackle449.trimsgalore.trim.TrimsGaloreTrim;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.state.ArmorStandRenderState;
 import net.minecraft.core.Rotations;
@@ -78,7 +79,12 @@ public final class PreviewStand {
 	public ArmorStandRenderState renderState() {
 		@SuppressWarnings("unchecked")
 		EntityRenderer<? super ArmorStand, ?> renderer = Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(stand);
-		ArmorStandRenderState state = (ArmorStandRenderState) renderer.createRenderState(stand, 1.0f);
+		return forGui((ArmorStandRenderState) renderer.createRenderState(stand, 1.0f));
+	}
+
+	static ArmorStandRenderState forGui(ArmorStandRenderState state) {
+		// As vanilla's inventory preview: else the stand has the world's light at 0,0,0, often underground (black).
+		state.lightCoords = LightTexture.FULL_BRIGHT;
 		state.shadowPieces.clear();
 		state.outlineColor = 0;
 		state.bodyRot = 180.0f;

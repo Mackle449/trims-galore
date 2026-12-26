@@ -11,7 +11,9 @@ import groovy.transform.Field
 	'1.21.1': [mcmeta: [pack_format: 48], textAsString: true, click: 'clickEvent', armorLists: true, spawnAngle: '-90', other: '26.3',
 		rules: [doDaylightCycle: false, doWeatherCycle: false, doMobSpawning: false, doPatrolSpawning: false, doTraderSpawning: false,
 			doInsomnia: false, doWardenSpawning: false, mobGriefing: false, keepInventory: true, commandBlockOutput: false, spawnRadius: 0]],
+	// noArmorMods: none of the quick world's armor mods has a 1.21.11 build, so it has no modded armor checks.
 	'1.21.11': [mcmeta: [min_format: 94, max_format: 94], textAsString: false, click: 'click_event', armorLists: false, spawnAngle: '-90 0', other: '26.3',
+		noArmorMods: true,
 		rules: [advance_time: false, advance_weather: false, spawn_mobs: false, spawn_patrols: false, spawn_wandering_traders: false,
 			spawn_phantoms: false, spawn_wardens: false, mob_griefing: false, keep_inventory: true, command_block_output: false, respawn_radius: 0]],
 	'26.3': [mcmeta: [min_format: 121, max_format: 121], textAsString: false, click: 'click_event', armorLists: false, spawnAngle: '-90 0', other: '1.21.1',
@@ -549,6 +551,10 @@ if (quick) {
 			label(r.out, r.x(0) + 0.5d, Y + 1.3d, r.z(3 + 2 * i) + 0.5d, c[0], r.tag)
 		}
 	}]]
+	if (ver.noArmorMods) {
+		MODDED = []
+		rooms[0].checks.removeAll { it.id.startsWith('q_modded') }
+	}
 }
 
 // ---- layout ----
