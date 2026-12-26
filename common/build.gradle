@@ -47,7 +47,7 @@ dependencies {
 	compileOnly "maven.modrinth:9s6osm5g:${cloth_config_neoforge}"
 	compileOnly "maven.modrinth:lhGA9TYQ:${architectury_neoforge}"
 	// Compile only: each loader provides Mixin at runtime.
-	compileOnly "mezz.jei:jei-26.3-common-api:${jei_version}"
+	compileOnly "mezz.jei:jei-${minecraft_version}-common-api:${jei_version}"
 	compileOnly "org.spongepowered:mixin:${mixin_version}"
 	compileOnly "io.github.llamalad7:mixinextras-common:${mixinextras_version}"
 	compileOnly "maven.modrinth:jade:${jade_fabric_version}" // API only; the same on both loaders

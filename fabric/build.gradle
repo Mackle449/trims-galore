@@ -153,10 +153,10 @@ def jei = providers.gradleProperty("jei").present
 def rei = providers.gradleProperty("rei").present
 
 dependencies {
-	compileOnly "mezz.jei:jei-26.3-common-api:${jei_version}"
-	compileOnly "mezz.jei:jei-26.3-fabric-api:${jei_version}"
+	compileOnly "mezz.jei:jei-${minecraft_version}-common-api:${jei_version}"
+	compileOnly "mezz.jei:jei-${minecraft_version}-fabric-api:${jei_version}"
 	if (jei) {
-		runtimeOnly "mezz.jei:jei-26.3-fabric:${jei_version}"
+		runtimeOnly "mezz.jei:jei-${minecraft_version}-fabric:${jei_version}"
 	}
 
 	compileOnly "maven.modrinth:nfn13YXA:${rei_fabric}"
