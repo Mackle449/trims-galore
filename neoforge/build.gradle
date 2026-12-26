@@ -81,6 +81,14 @@ neoForge {
 	}
 }
 
+// The 26.3 save check and its fixtures are shared with the Fabric tests (vanilla and common code only).
+tasks.named('compileGametestJava') {
+	source rootProject.file('fabric/src/gametest/java/io/github/mackle449/trimsgalore/gametest/OldSaves.java')
+}
+tasks.named('processGametestResources') {
+	from(rootProject.file('fabric/src/gametest/resources')) { include 'old-saves/26.3/**' }
+}
+
 // Dev only (-PsceneShots=<dir>): runClient builds the A3b match scene, saves its shots to <dir> and quits (DevSceneCapture).
 def sceneShots = providers.gradleProperty("sceneShots")
 if (sceneShots.present) {
@@ -93,10 +101,10 @@ if (sceneShots.present) {
 // Dev only (-Pshaders): the dev client also loads Sodium + Iris (never in the jar) and gets Complementary Reimagined in
 // neoforge/run/shaderpacks/ (gitignored; the pack is never committed). DevSceneCapture installs and enables it.
 def shaders = providers.gradleProperty("shaders").present
-def shaderpack = file("run/shaderpacks/ComplementaryReimagined_r5.10.zip")
+def shaderpack = file("run/shaderpacks/ComplementaryReimagined_r5.10.1.zip")
 
 // Dev only (-Pcompat): the dev client/server also loads popular mods next to ours (never in the jar, never required).
-// Combines with -Pshaders and -PsceneShots. Versions pinned from Modrinth 2026-12-22 (26.3 builds); results in docs/plans/compat.md.
+// Combines with -Pshaders and -PsceneShots. Versions pinned from Modrinth 2026-12-24 (26.4 builds); results in docs/plans/compat.md.
 def compat = providers.gradleProperty("compat").present
 // Dev only (-Pldl): the dev client also loads LambDynamicLights (never in the jar; we only ship data for it).
 def ldl = providers.gradleProperty("ldl").present
@@ -116,8 +124,8 @@ repositories {
 tasks.register("downloadShaderpack") {
 	description = "Downloads Complementary Reimagined into neoforge/run/shaderpacks/."
 	def target = shaderpack
-	def source = "https://cdn.modrinth.com/data/HVnmMxH1/versions/RKfUB9VC/ComplementaryReimagined_r5.10.zip"
-	def sha1 = "ce5f303920c12f858c6b4c27a521fe7a1ba70aea"
+	def source = "https://cdn.modrinth.com/data/HVnmMxH1/versions/fokAwHpM/ComplementaryReimagined_r5.10.1.zip"
+	def sha1 = "7fc947d1e7032616e39d6adf8a7c5e6fc171b807"
 	outputs.file(target)
 	doLast {
 		byte[] bytes = new URI(source).toURL().bytes
@@ -151,10 +159,10 @@ def jei = providers.gradleProperty("jei").present
 def rei = providers.gradleProperty("rei").present
 
 dependencies {
-	compileOnly "mezz.jei:jei-26.3-common-api:${jei_version}"
-	compileOnly "mezz.jei:jei-26.3-neoforge-api:${jei_version}"
+	compileOnly "mezz.jei:jei-26.4.1-common-api:${jei_version}"
+	compileOnly "mezz.jei:jei-26.4.1-neoforge-api:${jei_version}"
 	if (jei) {
-		runtimeOnly "mezz.jei:jei-26.3-neoforge:${jei_version}"
+		runtimeOnly "mezz.jei:jei-26.4.1-neoforge:${jei_version}"
 	}
 
 	compileOnly "maven.modrinth:nfn13YXA:${rei_neoforge}"
@@ -170,20 +178,20 @@ dependencies {
 	commonResources project(path: ':common', configuration: 'commonResources')
 
 	if (compat) {
-		// Version ids: elytra-trims 4.9.8, ETF 7.2.11, EMF 3.3.17, immediatelyfast 1.17.2+26.3, entityculling 1.12.3,
-		// armor-trim-item-fix 2.1.6, trim-patcher 2.1-mc26.3, geckolib 5.5.7, ferrite-core 9.0.0,
-		// show-me-your-skin-neoforge-port 2.1.0+26.3, immersive-armors 1.8.3+26.3. More Armor Trims, Glowing Trims: no NeoForge 26.3 build.
-		runtimeOnly "maven.modrinth:elytra-trims:vm53lYhv"
-		runtimeOnly "maven.modrinth:entitytexturefeatures:yyIRk23q"
-		runtimeOnly "maven.modrinth:entity-model-features:NBPxAebQ"
-		runtimeOnly "maven.modrinth:immediatelyfast:IatdXLZk"
-		runtimeOnly "maven.modrinth:entityculling:uGQoxx7y"
-		runtimeOnly "maven.modrinth:armor-trim-item-fix:Mlpyq22g"
-		runtimeOnly "maven.modrinth:trim-patcher:bQHUxbO4"
-		runtimeOnly "maven.modrinth:geckolib:2s1O42FX"
+		// Version ids: elytra-trims 4.9.8, ETF 7.2.11, EMF 3.3.17, immediatelyfast 1.18.1+26.4.1, entityculling 1.12.3,
+		// geckolib 5.6, ferrite-core 9.0.0. No NeoForge 26.4 build, commented out: armor-trim-item-fix, trim-patcher,
+		// show-me-your-skin, immersive-armors (26.3 pins kept). More Armor Trims, Glowing Trims: none for NeoForge.
+		runtimeOnly "maven.modrinth:elytra-trims:a4Ckh1Z7"
+		runtimeOnly "maven.modrinth:entitytexturefeatures:XZ9B3Tl7"
+		runtimeOnly "maven.modrinth:entity-model-features:V7Wmlu3R"
+		runtimeOnly "maven.modrinth:immediatelyfast:DB76inz7"
+		runtimeOnly "maven.modrinth:entityculling:fmToN1Hw"
+		// runtimeOnly "maven.modrinth:armor-trim-item-fix:Mlpyq22g"
+		// runtimeOnly "maven.modrinth:trim-patcher:bQHUxbO4"
+		runtimeOnly "maven.modrinth:geckolib:3V1iuSrS"
 		runtimeOnly "maven.modrinth:ferrite-core:LtVvw4uS"
-		runtimeOnly "maven.modrinth:show-me-your-skin-neoforge-port:H4EIhCsN"
-		runtimeOnly "maven.modrinth:immersive-armors:4Ws89tS3"
+		// runtimeOnly "maven.modrinth:show-me-your-skin-neoforge-port:H4EIhCsN"
+		// runtimeOnly "maven.modrinth:immersive-armors:4Ws89tS3"
 	}
 
 	compileOnly "maven.modrinth:jade:${project.jade_neoforge_version}"
@@ -192,12 +200,12 @@ dependencies {
 	}
 
 	if (shaders) {
-		runtimeOnly "maven.modrinth:sodium:2R9btaY6" // mc26.3-0.9.3-neoforge, what this Iris requires
-		runtimeOnly "maven.modrinth:iris:FXnlSFOS" // 1.12.3+26.3-neoforge
+		runtimeOnly "maven.modrinth:sodium:dlZOrj9H" // mc26.4-0.9.4-neoforge, what this Iris requires
+		runtimeOnly "maven.modrinth:iris:dTgx1HLS" // 1.12.5+26.4.1-neoforge
 	}
 
 	if (ldl) {
-		runtimeOnly "maven.modrinth:lambdynamiclights:psn1Sf1S" // 4.13.1+26.3, one jar for Fabric and NeoForge
+		runtimeOnly "maven.modrinth:lambdynamiclights:i3VUuG4o" // 4.14.1+26.4, one jar for Fabric and NeoForge
 	}
 }
 

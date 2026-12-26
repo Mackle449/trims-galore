@@ -19,6 +19,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.Optional;
+import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
@@ -83,7 +84,7 @@ public final class DevSceneCommand {
 	}
 
 	static LiteralArgumentBuilder<CommandSourceStack> node() {
-		return Commands.literal("dev_scene").requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS)).executes(c -> build(c.getSource(), false))
+		return Commands.literal("dev_scene").requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS)).executes(c -> build(c.getSource(), false))
 			.then(Commands.literal("shaders").executes(c -> build(c.getSource(), true)));
 	}
 
@@ -98,6 +99,7 @@ public final class DevSceneCommand {
 		Holder<TrimPattern> silence = level.registryAccess().lookupOrThrow(Registries.TRIM_PATTERN).getOrThrow(TrimPatterns.SILENCE);
 		for (int i = 0; i < 2 + LOOKS.size(); i++) {
 			ArmorStand stand = new ArmorStand(level, origin.getX() + 2 * i + 0.5, origin.getY(), origin.getZ() + STANDS_Z + 0.5);
+			stand.setYRot(0); // 26.4 starts new entities at a random yaw
 			stand.setNoGravity(true);
 			for (int s = 0; s < SLOTS.length; s++) {
 				ItemStack armor = new ItemStack(DIAMOND[s]);
@@ -161,6 +163,7 @@ public final class DevSceneCommand {
 			new TrimsGaloreTrim(new PatternSource.Vanilla(silence), gold, Optional.of(voided), false, Optional.of(anchor))};
 		for (int i = 0; i < trims.length; i++) {
 			ArmorStand stand = new ArmorStand(level, origin.getX() + 18.5 + 2 * i, origin.getY(), origin.getZ() + STANDS_Z + 0.5);
+			stand.setYRot(0); // 26.4 starts new entities at a random yaw
 			stand.setNoGravity(true);
 			for (int s = 0; s < SLOTS.length; s++) {
 				ItemStack armor = new ItemStack(DIAMOND[s]);

@@ -12,7 +12,9 @@ import java.util.List;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.advancements.Advancement;
 import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.ParseContext;
 import net.minecraft.commands.functions.CommandFunction;
+import net.minecraft.commands.functions.CommandParser;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -50,9 +52,16 @@ public class PlaytestPacksGameTests {
 		}
 	}
 
+	/** The parser the game's function loader uses, for {@code source}'s permissions and registries. */
+	private static CommandParser.Provider<CommandSourceStack> parser(CommandSourceStack source) {
+		var parseBox = source.getServer().getCommands().parseBox();
+		ParseContext context = ParseContext.of(source);
+		return id -> input -> parseBox.parse(input, context).unpack();
+	}
+
 	private static void run(GameTestHelper helper, String pack, String name, CommandSourceStack source) {
 		MinecraftServer server = helper.getLevel().getServer();
-		var function = CommandFunction.fromLines(Identifier.fromNamespaceAndPath("playtest", name), server.getFunctions().getDispatcher(), source, lines(pack, name));
+		var function = CommandFunction.fromLines(Identifier.fromNamespaceAndPath("playtest", name), parser(source), lines(pack, name));
 		server.getFunctions().execute(function, source);
 	}
 
@@ -110,7 +119,7 @@ public class PlaytestPacksGameTests {
 		String[] controls = {"midnight", "sunrise", "noon", "sunset", "clear", "rain", "thunder"};
 		// The control functions only need to parse (running them would change the shared test server's time/weather).
 		for (String control : controls) {
-			CommandFunction.fromLines(Identifier.fromNamespaceAndPath("playtest", "lab_" + control), server.getFunctions().getDispatcher(), source, lines("trims_galore_shader_lab", "lab_" + control));
+			CommandFunction.fromLines(Identifier.fromNamespaceAndPath("playtest", "lab_" + control), parser(source), lines("trims_galore_shader_lab", "lab_" + control));
 		}
 		// The lab reaches past the test's own chunks, and stands summoned where entities are not loaded yet appear some
 		// ticks later: hold the area loaded and wait for them.
@@ -130,7 +139,7 @@ public class PlaytestPacksGameTests {
 				chunks.forEach(c -> level.setChunkForced(c.x(), c.z(), false));
 				// Back to the usual cycles so other tests see a normal server.
 				server.getFunctions().execute(CommandFunction.fromLines(Identifier.fromNamespaceAndPath("playtest", "restore"),
-					server.getFunctions().getDispatcher(), source, List.of("gamerule advance_time true", "gamerule advance_weather true")), source);
+					parser(source), List.of("gamerule advance_time true", "gamerule advance_weather true")), source);
 			})
 			.thenSucceed();
 	}
@@ -177,16 +186,15 @@ public class PlaytestPacksGameTests {
 	static void runCheck(GameTestHelper helper, String name, ServerPlayer player) throws IOException {
 		MinecraftServer server = helper.getLevel().getServer();
 		var source = server.createCommandSourceStack().withLevel(helper.getLevel()).withPosition(player.position());
-		var function = CommandFunction.fromLines(Identifier.fromNamespaceAndPath("checks", name), server.getFunctions().getDispatcher(),
-			source, Files.readAllLines(checkFunctions().resolve(name + ".mcfunction")));
+		var function = CommandFunction.fromLines(Identifier.fromNamespaceAndPath("checks", name), parser(source),
+			Files.readAllLines(checkFunctions().resolve(name + ".mcfunction")));
 		server.getFunctions().execute(function, source);
 	}
 
 	@GameTest
 	public void checkWorldFunctionsAllParse(GameTestHelper helper) throws IOException {
 		Path functions = checkFunctions();
-		var dispatcher = helper.getLevel().getServer().getFunctions().getDispatcher();
-		var source = source(helper, helper.absolutePos(BlockPos.ZERO));
+		var parser = parser(source(helper, helper.absolutePos(BlockPos.ZERO)));
 		CompoundTag macroArguments = new CompoundTag();
 		macroArguments.putString("list", "");
 		macroArguments.putString("next", "");
@@ -199,8 +207,8 @@ public class PlaytestPacksGameTests {
 			String name = functions.relativize(file).toString().replace('\\', '/').replace(".mcfunction", "");
 			try {
 				// Instantiating also parses the macro lines.
-				CommandFunction.fromLines(Identifier.fromNamespaceAndPath("checks", name), dispatcher, source, Files.readAllLines(file))
-					.instantiate(macroArguments, dispatcher);
+				CommandFunction.fromLines(Identifier.fromNamespaceAndPath("checks", name), parser, Files.readAllLines(file))
+					.instantiate(macroArguments);
 			} catch (Exception e) {
 				broken.add(name + ": " + e.getMessage());
 			}

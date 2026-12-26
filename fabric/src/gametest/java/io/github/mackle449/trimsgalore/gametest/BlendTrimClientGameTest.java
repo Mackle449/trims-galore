@@ -205,7 +205,7 @@ public class BlendTrimClientGameTest implements FabricClientGameTest {
 		List<Identifier> atlasIds = combos.stream()
 			.flatMap(c -> Stream.of(c.expected(), c.otherA(), c.otherB()))
 			.filter(h -> h != null).map(PalettedTextureManager.Handle::textureLocation).distinct().toList();
-		List<PixelImage> atlasImages = readAll(context, mc -> atlasIds.stream().map(id -> mc.getTextureManager().getTexture(id).getTexture()).toList());
+		List<PixelImage> atlasImages = readAll(context, mc -> atlasIds.stream().map(id -> mc.getTextureManager().getTexture(id).textureView().texture()).toList());
 		Map<Identifier, PixelImage> atlases = new TreeMap<>();
 		for (int i = 0; i < atlasIds.size(); i++) {
 			atlases.put(atlasIds.get(i), atlasImages.get(i));
@@ -224,7 +224,7 @@ public class BlendTrimClientGameTest implements FabricClientGameTest {
 						composition -> BlendPaletteResolver.resolve(composition, Optional.of(combo.asset())),
 						() -> null);
 					textures.add(handle instanceof CustomTrimTextureCache.Entry entry
-						? mc.getTextureManager().getTexture(entry.textureLocation()).getTexture() : null);
+						? mc.getTextureManager().getTexture(entry.textureLocation()).textureView().texture() : null);
 				}
 				return textures;
 			});
@@ -321,13 +321,13 @@ public class BlendTrimClientGameTest implements FabricClientGameTest {
 			return list;
 		});
 		failures.addAll(setup);
-		PixelImage atlas = readAll(context, mc -> List.of(mc.getTextureManager().getTexture(TextureAtlas.LOCATION_ITEMS).getTexture())).get(0);
+		PixelImage atlas = readAll(context, mc -> List.of(mc.getTextureManager().getTexture(TextureAtlas.LOCATION_ITEMS).textureView().texture())).get(0);
 		List<PixelImage> ours = readAll(context, mc -> {
 			List<GpuTexture> textures = new ArrayList<>();
 			for (IconCombo combo : combos) {
 				Optional<CustomTrimTextureCache.Entry> entry = combo.palette() == null ? Optional.empty()
 					: CustomTrimTextures.cache().getOrBuild(mc.getResourceManager(), combo.base(), combo.palette());
-				textures.add(entry.map(e -> mc.getTextureManager().getTexture(e.textureLocation()).getTexture()).orElse(null));
+				textures.add(entry.map(e -> mc.getTextureManager().getTexture(e.textureLocation()).textureView().texture()).orElse(null));
 			}
 			return textures;
 		});
@@ -434,6 +434,7 @@ public class BlendTrimClientGameTest implements FabricClientGameTest {
 			double z = Math.floor(player.getZ()) + 0.5;
 			player.teleportTo(player.level(), x, y, z, Set.of(), 0f, 8f, false);
 			ArmorStand stand = new ArmorStand(player.level(), x, y, z + 3.0);
+			stand.setYRot(0); // 26.4 starts new entities at a random yaw
 			stand.setNoGravity(true);
 			stand.setYRot(180f);
 			player.level().addFreshEntity(stand);

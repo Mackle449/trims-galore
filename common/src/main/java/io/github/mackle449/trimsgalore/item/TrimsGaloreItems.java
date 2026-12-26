@@ -47,7 +47,7 @@ public final class TrimsGaloreItems {
 			.component(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true)
 			// The name is the title and the item type is the subtitle, so the design's own name line is hidden here.
 			.component(DataComponents.TOOLTIP_DISPLAY,
-				new TooltipDisplay(false, new LinkedHashSet<>(List.of(TrimsGaloreComponents.DESIGN.get())))));
+				new TooltipDisplay(true, false, new LinkedHashSet<>(List.of(TrimsGaloreComponents.DESIGN.get())))));
 
 	/** A view of the player's knowledge and saved dusts (never carried state); using it opens the screen on the client. */
 	public static final Registered<Item> TRIMMING_JOURNAL = register("trimming_journal", TrimmingJournalItem::new, () -> new Item.Properties().stacksTo(1));

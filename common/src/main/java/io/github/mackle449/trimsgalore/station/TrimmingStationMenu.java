@@ -52,13 +52,13 @@ public class TrimmingStationMenu extends AbstractContainerMenu {
 	public TrimmingStationMenu(int containerId, Inventory inventory, ContainerLevelAccess access) {
 		super(TrimmingStations.MENU.get(), containerId);
 		this.access = access;
-		addSlot(new Slot(input, 0, INPUT_X, INPUT_Y) {
+		addSlot(new Slot(input, 0, INPUT_X, INPUT_Y, Slot.Section.INPUT) {
 			@Override
 			public boolean mayPlace(ItemStack stack) {
 				return isInput(stack);
 			}
 		});
-		addSlot(new Slot(output, 0, OUTPUT_X, OUTPUT_Y) {
+		addSlot(new Slot(output, 0, OUTPUT_X, OUTPUT_Y, Slot.Section.RESULT) {
 			@Override
 			public boolean mayPlace(ItemStack stack) {
 				return false;

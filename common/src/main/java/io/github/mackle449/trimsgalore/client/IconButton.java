@@ -18,7 +18,7 @@ public final class IconButton extends Button {
 	}
 
 	@Override
-	protected void extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+	protected void extractContents(GuiGraphicsExtractor g) {
 		extractDefaultSprite(g);
 		g.item(icon, getX() + (getWidth() - 16) / 2, getY() + (getHeight() - 16) / 2);
 	}

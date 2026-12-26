@@ -41,14 +41,14 @@ loom {
 // Dev only (-Pshaders): the dev client also loads Sodium + Iris (never in the jar) and gets Complementary Reimagined in
 // fabric/run/shaderpacks/ (gitignored; the pack is never committed). runClientGameTest -Pshaders runs only the shader check.
 def shaders = providers.gradleProperty("shaders").present
-def shaderpack = file("run/shaderpacks/ComplementaryReimagined_r5.10.zip")
+def shaderpack = file("run/shaderpacks/ComplementaryReimagined_r5.10.1.zip")
 
 // Dev only (-Pldl): the game also loads LambDynamicLights (never in the jar). We only ship data for it
 // (assets/trimsgalore/dynamiclights/), so nothing compiles against it.
 def ldl = providers.gradleProperty("ldl").present
 
 // Dev only (-Pcompat): the dev client/server also loads popular mods next to ours (never in the jar, never required).
-// Combines with -Pshaders and -PsceneShots. Versions pinned from Modrinth 2026-12-22 (26.3 builds); results in docs/plans/compat.md.
+// Combines with -Pshaders and -PsceneShots. Versions pinned from Modrinth 2026-12-24 (26.4 builds); results in docs/plans/compat.md.
 def compat = providers.gradleProperty("compat").present
 // Dev only for running (-Pmodmenu): Mod Menu loads in the dev client; it always compiles (compileOnly), never in the jar.
 def modmenu = providers.gradleProperty("modmenu").present
@@ -101,8 +101,8 @@ repositories {
 tasks.register("downloadShaderpack") {
 	description = "Downloads Complementary Reimagined into fabric/run/shaderpacks/."
 	def target = shaderpack
-	def source = "https://cdn.modrinth.com/data/HVnmMxH1/versions/RKfUB9VC/ComplementaryReimagined_r5.10.zip"
-	def sha1 = "ce5f303920c12f858c6b4c27a521fe7a1ba70aea"
+	def source = "https://cdn.modrinth.com/data/HVnmMxH1/versions/fokAwHpM/ComplementaryReimagined_r5.10.1.zip"
+	def sha1 = "7fc947d1e7032616e39d6adf8a7c5e6fc171b807"
 	outputs.file(target)
 	doLast {
 		byte[] bytes = new URI(source).toURL().bytes
@@ -153,10 +153,10 @@ def jei = providers.gradleProperty("jei").present
 def rei = providers.gradleProperty("rei").present
 
 dependencies {
-	compileOnly "mezz.jei:jei-26.3-common-api:${jei_version}"
-	compileOnly "mezz.jei:jei-26.3-fabric-api:${jei_version}"
+	compileOnly "mezz.jei:jei-26.4.1-common-api:${jei_version}"
+	compileOnly "mezz.jei:jei-26.4.1-fabric-api:${jei_version}"
 	if (jei) {
-		runtimeOnly "mezz.jei:jei-26.3-fabric:${jei_version}"
+		runtimeOnly "mezz.jei:jei-26.4.1-fabric:${jei_version}"
 	}
 
 	compileOnly "maven.modrinth:nfn13YXA:${rei_fabric}"
@@ -173,27 +173,27 @@ dependencies {
 	commonResources project(path: ':common', configuration: 'commonResources')
 
 	if (compat) {
-		// Version ids: more-armor-trims 1.5.4.1-26.3, elytra-trims 4.9.8 (needs Fabric Language Kotlin), ETF 7.2.11, EMF 3.3.17,
-		// immediatelyfast 1.17.2+26.3, entityculling 1.12.3, armor-trim-item-fix 2.1.6, trim-patcher 2.1-mc26.3, geckolib 5.5.7,
-		// ferrite-core 9.0.0, glowing-trims-mod 1.1.26.3.x, immersive-armors 1.8.3+26.3 (armor mod with its own equipment assets).
+		// Version ids: more-armor-trims 1.5.4.1, elytra-trims 4.9.8 (needs Fabric Language Kotlin), ETF 7.2.11, EMF 3.3.17,
+		// immediatelyfast 1.18.1+26.4.1, entityculling 1.12.3, geckolib 5.6, ferrite-core 9.0.0, glowing-trims-mod 1.1.26.4.x.
+		// No 26.4 build, commented out: armor-trim-item-fix, trim-patcher, immersive-armors (26.3 pins kept).
 		runtimeOnly "maven.modrinth:more-armor-trims:n9w7jzCV"
-		runtimeOnly "maven.modrinth:elytra-trims:sII0Ecot"
+		runtimeOnly "maven.modrinth:elytra-trims:gEGNVmMP"
 		runtimeOnly "maven.modrinth:fabric-language-kotlin:5gm6MHc3" // 1.14.4+kotlin.2.5.0, Elytra Trims requires it
-		runtimeOnly "maven.modrinth:entitytexturefeatures:Zr5HBjAL"
-		runtimeOnly "maven.modrinth:entity-model-features:UUP6jAsn"
-		runtimeOnly "maven.modrinth:immediatelyfast:T5V2fmpY"
-		runtimeOnly "maven.modrinth:entityculling:GhNW7PQ9"
-		runtimeOnly "maven.modrinth:armor-trim-item-fix:VV0B4wzF"
-		runtimeOnly "maven.modrinth:trim-patcher:WyGnSVQW"
-		runtimeOnly "maven.modrinth:geckolib:kSxHvs99"
+		runtimeOnly "maven.modrinth:entitytexturefeatures:swntgaHk"
+		runtimeOnly "maven.modrinth:entity-model-features:wSFU6tGo"
+		runtimeOnly "maven.modrinth:immediatelyfast:kzVmBemv"
+		runtimeOnly "maven.modrinth:entityculling:kPeEL9g4"
+		// runtimeOnly "maven.modrinth:armor-trim-item-fix:VV0B4wzF"
+		// runtimeOnly "maven.modrinth:trim-patcher:WyGnSVQW"
+		runtimeOnly "maven.modrinth:geckolib:bIvIVKMZ"
 		runtimeOnly "maven.modrinth:ferrite-core:d5ddUdiB"
-		runtimeOnly "maven.modrinth:glowing-trims-mod:Vg7gL2OC"
-		runtimeOnly "maven.modrinth:immersive-armors:tHoXDaqe"
+		runtimeOnly "maven.modrinth:glowing-trims-mod:5C1GGVsL"
+		// runtimeOnly "maven.modrinth:immersive-armors:tHoXDaqe"
 	}
 
 	if (shaders) {
-		runtimeOnly "maven.modrinth:sodium:bAZQdGpg" // mc26.3-0.9.2-fabric, what this Iris requires
-		runtimeOnly "maven.modrinth:iris:vTN4NRGW" // 1.11.7+26.3-fabric
+		runtimeOnly "maven.modrinth:sodium:Q5eO2uNw" // mc26.4-0.9.4-fabric, what this Iris requires
+		runtimeOnly "maven.modrinth:iris:nBF8yX1c" // 1.12.5+26.4.1-fabric
 	}
 
 	compileOnly "com.terraformersmc:modmenu:${project.modmenu_version}"

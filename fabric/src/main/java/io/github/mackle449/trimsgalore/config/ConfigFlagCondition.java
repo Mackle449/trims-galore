@@ -6,7 +6,7 @@ import io.github.mackle449.trimsgalore.TrimsGalore;
 import net.fabricmc.fabric.api.resource.conditions.v1.ResourceCondition;
 import net.fabricmc.fabric.api.resource.conditions.v1.ResourceConditionType;
 import net.fabricmc.fabric.api.resource.conditions.v1.ResourceConditions;
-import net.minecraft.resources.RegistryOps;
+import net.minecraft.core.HolderGetter;
 
 /** {@code trimsgalore:config_flag}: loads a resource only when {@code useObsidianInsteadOfCryingObsidian} equals {@code value}. */
 public record ConfigFlagCondition(boolean value) implements ResourceCondition {
@@ -24,7 +24,7 @@ public record ConfigFlagCondition(boolean value) implements ResourceCondition {
 	}
 
 	@Override
-	public boolean test(RegistryOps.RegistryInfoLookup registryInfo) {
+	public boolean test(HolderGetter.Provider registryInfo) {
 		return TrimsGaloreConfig.useObsidian() == value;
 	}
 }

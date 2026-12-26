@@ -6,7 +6,7 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.renderpearl.api.pipeline.BlendFunction;
 import com.mojang.renderpearl.api.pipeline.ColorTargetState;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.renderpearl.api.pipeline.ShaderType;
 import io.github.mackle449.trimsgalore.TrimsGalore;
 import io.github.mackle449.trimsgalore.client.mixin.RenderTypeAccessor;
@@ -18,7 +18,8 @@ import java.util.Optional;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.Model;
 import net.minecraft.client.renderer.OrderedSubmitNodeCollector;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.pipeline.RenderPipelines;
+import net.minecraft.client.renderer.pipeline.variant.EntityRenderPipelineVariant;
 import net.minecraft.client.renderer.rendertype.LayeringTransform;
 import net.minecraft.client.renderer.rendertype.RenderSetup;
 import net.minecraft.client.renderer.rendertype.RenderType;
@@ -175,7 +176,8 @@ public final class ShaderGlow {
 
 	/** Built and assigned on first use, so only a game with a shader pack in use ever creates it. */
 	private static final class Pipeline {
-		private static final RenderPipeline PIPELINE = additive(RenderPipelines.EYES);
+		private static final RenderPipeline PIPELINE = additive(
+			RenderPipelines.entity(new RenderPipelines.EntityParameters(EntityRenderPipelineVariant.EYES, null)));
 		private static final boolean ASSIGNED = IrisCompat.assignEmissiveEntities(PIPELINE);
 		/** One type per texture: vanilla's atlas and our bounded pools of runtime textures. */
 		private static final Map<Identifier, RenderType> TYPES = new HashMap<>();
@@ -185,7 +187,7 @@ public final class ShaderGlow {
 
 		static RenderType type(Identifier texture) {
 			return TYPES.computeIfAbsent(texture, id -> RenderTypeAccessor.trimsgalore$create("trimsgalore_shader_glow",
-				RenderSetup.builder(PIPELINE)
+				RenderSetup.nonOitBuilder(PIPELINE)
 					.withTexture("Sampler0", id)
 					.setLayeringTransform(LAYERING)
 					.sortOnUpload()

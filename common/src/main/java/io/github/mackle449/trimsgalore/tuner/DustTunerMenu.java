@@ -79,13 +79,13 @@ public class DustTunerMenu extends AbstractContainerMenu {
 		super(DustTuners.MENU.get(), containerId);
 		this.access = access;
 		this.player = inventory.player;
-		addSlot(new PageSlot(slots2, DUST_SLOT, DUST_X, DUST_Y) {
+		addSlot(new PageSlot(slots2, DUST_SLOT, DUST_X, DUST_Y, Slot.Section.INPUT) {
 			@Override
 			public boolean mayPlace(ItemStack stack) {
 				return isDust(stack);
 			}
 		});
-		addSlot(new PageSlot(slots2, OUTPUT_SLOT, OUTPUT_X, OUTPUT_Y) {
+		addSlot(new PageSlot(slots2, OUTPUT_SLOT, OUTPUT_X, OUTPUT_Y, Slot.Section.RESULT) {
 			@Override
 			public boolean mayPlace(ItemStack stack) {
 				return false;
@@ -96,18 +96,18 @@ public class DustTunerMenu extends AbstractContainerMenu {
 		}
 		for (int row = 0; row < 3; row++) {
 			for (int col = 0; col < 9; col++) {
-				addSlot(new InventorySlot(inventory, col + row * 9 + 9, INVENTORY_X + col * 18, INVENTORY_Y + row * 18));
+				addSlot(new InventorySlot(inventory, col + row * 9 + 9, INVENTORY_X + col * 18, INVENTORY_Y + row * 18, Slot.Section.INVENTORY));
 			}
 		}
 		for (int col = 0; col < 9; col++) {
-			addSlot(new InventorySlot(inventory, col, INVENTORY_X + col * 18, INVENTORY_Y + 58));
+			addSlot(new InventorySlot(inventory, col, INVENTORY_X + col * 18, INVENTORY_Y + 58, Slot.Section.HOTBAR));
 		}
 	}
 
 	/** A tuner slot, hidden on the Advanced page. */
 	private class PageSlot extends Slot {
-		PageSlot(Container container, int index, int x, int y) {
-			super(container, index, x, y);
+		PageSlot(Container container, int index, int x, int y, Section section) {
+			super(container, index, x, y, section);
 		}
 
 		@Override
@@ -124,7 +124,7 @@ public class DustTunerMenu extends AbstractContainerMenu {
 		private final int row;
 
 		IngredientSlot(int row, int x, int y) {
-			super(ingredients, row, x, y);
+			super(ingredients, row, x, y, Section.SECOND_INPUT);
 			this.row = row;
 		}
 
@@ -140,8 +140,8 @@ public class DustTunerMenu extends AbstractContainerMenu {
 	}
 
 	private class InventorySlot extends Slot {
-		InventorySlot(Container container, int index, int x, int y) {
-			super(container, index, x, y);
+		InventorySlot(Container container, int index, int x, int y, Section section) {
+			super(container, index, x, y, section);
 		}
 
 		@Override

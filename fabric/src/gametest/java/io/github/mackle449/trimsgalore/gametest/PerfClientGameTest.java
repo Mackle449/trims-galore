@@ -132,6 +132,7 @@ public class PerfClientGameTest implements FabricClientGameTest {
 			for (int row = 0; row < 2; row++) {
 				for (int i = 0; i < styles.size(); i++) {
 					ArmorStand stand = new ArmorStand(player.level(), x + (i - 3) * 1.2, y, z + 4.5 + row * 2.0);
+					stand.setYRot(0); // 26.4 starts new entities at a random yaw
 					stand.setNoGravity(true);
 					stand.setYRot(180f);
 					for (EquipmentSlot slot : SLOTS) {
@@ -147,6 +148,7 @@ public class PerfClientGameTest implements FabricClientGameTest {
 				}
 			}
 			ArmorStand drawn = new ArmorStand(player.level(), x + 5.0, y, z + 4.5);
+			drawn.setYRot(0); // 26.4 starts new entities at a random yaw
 			drawn.setNoGravity(true);
 			drawn.setYRot(180f);
 			for (EquipmentSlot slot : SLOTS) {

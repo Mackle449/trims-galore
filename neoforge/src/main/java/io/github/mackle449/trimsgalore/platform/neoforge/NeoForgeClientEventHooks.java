@@ -30,7 +30,7 @@ public final class NeoForgeClientEventHooks implements ClientEventHooks {
 			List<ScreenExtract> callbacks = screenExtracts.get(event.getScreen());
 			if (callbacks != null) {
 				for (ScreenExtract callback : callbacks) {
-					callback.extract(event.getScreen(), event.getGuiGraphics(), event.getMouseX(), event.getMouseY(), event.getPartialTick());
+					callback.extract(event.getScreen(), event.getGuiGraphics());
 				}
 			}
 		});

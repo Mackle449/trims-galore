@@ -1,0 +1,28 @@
+package io.github.mackle449.trimsgalore.client.mixin;
+
+import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
+import io.github.mackle449.trimsgalore.client.render.voided.VoidedRenderer;
+import net.minecraft.client.renderer.ProjectionMatrixBuffer;
+import org.joml.Matrix4f;
+import org.spongepowered.asm.mixin.Final;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+
+/**
+ * Why: the pass's projection exists on the CPU only while it is uploaded ({@code RenderSystem} keeps the GPU slice; the
+ * hand's, vanilla's or Iris's, is a temporary), and Voided under a shader pack needs it for the screen position.
+ */
+@Mixin(ProjectionMatrixBuffer.class)
+abstract class ProjectionMatrixBufferMixin {
+	@Shadow
+	@Final
+	private GpuBufferSlice bufferSlice;
+
+	@Inject(method = "writeBuffer", at = @At("HEAD"))
+	private void trimsgalore$remember(Matrix4f matrix, CallbackInfoReturnable<GpuBufferSlice> cir) {
+		VoidedRenderer.projectionWritten(bufferSlice, matrix);
+	}
+}

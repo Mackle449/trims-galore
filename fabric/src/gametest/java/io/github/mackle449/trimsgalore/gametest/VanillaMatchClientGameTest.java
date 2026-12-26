@@ -158,6 +158,7 @@ public class VanillaMatchClientGameTest implements FabricClientGameTest {
 			}
 			for (double offset : offsets) {
 				ArmorStand stand = new ArmorStand(player.level(), origin[0] + offset, origin[1], origin[2] + 3.0);
+				stand.setYRot(0); // 26.4 starts new entities at a random yaw
 				stand.setNoGravity(true);
 				stand.setYRot(180f);
 				player.level().addFreshEntity(stand);

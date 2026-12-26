@@ -112,8 +112,8 @@ public class ConfigScreen extends Screen {
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
-		super.extractRenderState(g, mouseX, mouseY, partialTick);
+	public void extractRenderState(GuiGraphicsExtractor g) {
+		super.extractRenderState(g);
 		g.centeredText(font, title, width / 2, 10, 0xFFFFFFFF);
 		g.centeredText(font, Component.translatable("config.trimsgalore.server"), left + columnWidth / 2, TOP - 12, 0xFFFFFFFF);
 		g.centeredText(font, Component.translatable("config.trimsgalore.client"), right + columnWidth / 2, TOP - 12, 0xFFFFFFFF);

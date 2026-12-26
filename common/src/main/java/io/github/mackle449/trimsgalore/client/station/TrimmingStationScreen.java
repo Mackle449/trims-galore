@@ -50,7 +50,7 @@ import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -233,6 +233,7 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 	protected void init() {
 		super.init();
 		leftPos = viewer.init(width, leftPos, imageWidth, topPos, imageHeight, this::addWidget);
+		updateScreenPositions(); // the slot widgets were placed at the old leftPos
 		// The picker buttons live in the 3D well's bottom corners: armor left, preview material right (hidden with the panel).
 		viewer.corners(
 			new PreviewViewer.Corner(() -> armorIcon(armor()),
@@ -575,10 +576,10 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 		String armor = armor();
 		boolean leather = "leather".equals(armor);
 		String name = "turtle".equals(armor) ? "turtle_scute" : armor;
-		g.blit(RenderPipelines.GUI_TEXTURED, armorSheet(name, r.layer()), x, y, r.x(), r.y(), r.w() * scale, r.h() * scale,
+		g.blit(GuiPipeline.TEXTURED, armorSheet(name, r.layer()), x, y, r.x(), r.y(), r.w() * scale, r.h() * scale,
 			r.w(), r.h(), SHEET_W, SHEET_H, leather ? LEATHER_TINT : 0xFFFFFFFF);
 		if (leather) {
-			g.blit(RenderPipelines.GUI_TEXTURED, armorSheet("leather_overlay", r.layer()), x, y, r.x(), r.y(), r.w() * scale, r.h() * scale,
+			g.blit(GuiPipeline.TEXTURED, armorSheet("leather_overlay", r.layer()), x, y, r.x(), r.y(), r.w() * scale, r.h() * scale,
 				r.w(), r.h(), SHEET_W, SHEET_H);
 		}
 	}
@@ -650,12 +651,12 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 		}
 		advancedButton.setMessage(Component.translatable("screen.trimsgalore.station." + (editor.advanced() ? "advanced.on" : "advanced.off")));
 		// These lie under the popup.
-		pageButton.visible = popupOpen;
+		pageButton.setVisible(popupOpen);
 		pageButton.setMessage(designPage.switchLabel());
-		advancedButton.visible = !popupOpen;
-		undoButton.visible = !popupOpen;
-		redoButton.visible = !popupOpen;
-		clearButton.visible = !popupOpen;
+		advancedButton.setVisible(!popupOpen);
+		undoButton.setVisible(!popupOpen);
+		redoButton.setVisible(!popupOpen);
+		clearButton.setVisible(!popupOpen);
 		if (!viewer.open()) {
 			picker.close(); // the picker buttons live in the 3D panel
 		}
@@ -664,14 +665,14 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 		writeButton.active = canWrite();
 		viewer.sync();
 		for (LoadPopupWidgets.TickBox box : tickBoxes) {
-			box.visible = popupOpen;
+			box.setVisible(popupOpen);
 		}
 		List<TrimDesign> designs = saved();
 		for (int i = 0; i < popupButtons.length; i++) {
 			int index = popupScroll * 2 + i;
-			popupButtons[i].visible = popupOpen && index < entryCount();
-			popupButtons[i].active = popupButtons[i].visible && !loadPieces.isEmpty();
-			if (!popupButtons[i].visible) {
+			popupButtons[i].setVisible(popupOpen && index < entryCount());
+			popupButtons[i].active = popupButtons[i].isVisible() && !loadPieces.isEmpty();
+			if (!popupButtons[i].isVisible()) {
 				continue;
 			}
 			if (designPage == DesignPage.JOURNAL) {
@@ -814,8 +815,8 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 
 	/** The panel counts as inside the GUI, so a click there never drops the carried stack. */
 	@Override
-	protected boolean hasClickedOutside(double mx, double my, int xo, int yo) {
-		return super.hasClickedOutside(mx, my, xo, yo) && !viewer.inPanel(mx, my);
+	protected boolean hasClickedOutside(double mx, double my) {
+		return super.hasClickedOutside(mx, my) && !viewer.inPanel(mx, my);
 	}
 
 	/** Paints every cell along the segment (a fast drag would otherwise skip cells). */
@@ -883,8 +884,11 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 	// ---- drawing ----------------------------------------------------------------------------------------
 
 	@Override
-	public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
-		super.extractBackground(g, mouseX, mouseY, partialTick);
+	public void extractBackground(GuiGraphicsExtractor g) {
+		int mouseX = g.mouseX();
+		int mouseY = g.mouseY();
+		float partialTick = net.minecraft.client.Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaTicks();
+		super.extractBackground(g);
 		syncWidgets();
 		drawPanel(g);
 		drawNet(g, mouseX, mouseY);
@@ -904,8 +908,11 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
-		super.extractRenderState(g, mouseX, mouseY, partialTick);
+	public void extractRenderState(GuiGraphicsExtractor g) {
+		int mouseX = g.mouseX();
+		int mouseY = g.mouseY();
+		float partialTick = net.minecraft.client.Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaTicks();
+		super.extractRenderState(g);
 		if (viewer.overlays()) {
 			drawView(g, mouseX, mouseY, partialTick); // after the GUI it lies over
 		}

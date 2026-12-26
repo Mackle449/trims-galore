@@ -16,7 +16,8 @@ import java.util.Optional;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.Model;
 import net.minecraft.client.renderer.OrderedSubmitNodeCollector;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.pipeline.RenderPipelines;
+import net.minecraft.client.renderer.pipeline.variant.EntityRenderPipelineVariant;
 import net.minecraft.client.renderer.rendertype.LayeringTransform;
 import net.minecraft.client.renderer.rendertype.RenderSetup;
 import net.minecraft.client.renderer.rendertype.RenderType;
@@ -51,8 +52,8 @@ public final class TrimOverlays {
 	/** {@code entity_translucent} with armor's view-offset layering, sampling {@code texture}. */
 	public static RenderType wornRenderType(Identifier texture) {
 		return WORN_RENDER_TYPES.computeIfAbsent(texture, id -> RenderTypeAccessor.trimsgalore$create("trimsgalore_trim_overlay",
-			RenderSetup.builder(RenderPipelines.ENTITY_TRANSLUCENT)
-				.setOitPipelines(RenderPipelines.OIT_ENTITY)
+			RenderSetup.builder(stage -> RenderPipelines.entity(
+					new RenderPipelines.EntityParameters(EntityRenderPipelineVariant.TRANSLUCENT, stage)))
 				.withTexture("Sampler0", id)
 				.useLightmap()
 				.useOverlay()

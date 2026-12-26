@@ -35,8 +35,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.screenshot.TestScreenshotOptio
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
-import net.minecraft.client.renderer.texture.AbstractTexture;
-import net.minecraft.client.renderer.texture.DynamicTexture;
+import io.github.mackle449.trimsgalore.client.render.DynamicTexture;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
@@ -140,6 +139,7 @@ public class SpecialClientGameTest implements FabricClientGameTest {
 			double z = Math.floor(player.getZ()) + 0.5;
 			player.teleportTo(player.level(), x, y, z, Set.of(), 0f, 8f, false);
 			ArmorStand stand = new ArmorStand(player.level(), x, y, z + 3.0);
+			stand.setYRot(0); // 26.4 starts new entities at a random yaw
 			stand.setNoGravity(true);
 			stand.setYRot(180f);
 			player.level().addFreshEntity(stand);

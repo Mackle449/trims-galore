@@ -423,6 +423,7 @@ public class GalleryClientGameTest implements FabricClientGameTest {
 			EquipmentSlot[] slots = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
 			Item[] iron = {Items.IRON_HELMET, Items.IRON_CHESTPLATE, Items.IRON_LEGGINGS, Items.IRON_BOOTS};
 			ArmorStand stand = new ArmorStand(player.level(), base.getX() + 0.5, base.getY(), base.getZ() + 0.5);
+			stand.setYRot(0); // 26.4 starts new entities at a random yaw
 			stand.setNoGravity(true);
 			stand.setYRot(180f);
 			for (int s = 0; s < slots.length; s++) {

@@ -15,7 +15,7 @@ public final class UiSounds {
 	}
 
 	public static void click() {
-		Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
+		Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F, 0.25F));
 	}
 
 	/** A quiet hat tick for dragging a picker; y01 is the pointer height in its widget (0 top .. 1 bottom). */
@@ -25,7 +25,7 @@ public final class UiSounds {
 			return;
 		}
 		lastTick = now;
-		Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_HAT.value(), tickPitch(y01), 0.25F));
+		Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_HAT, tickPitch(y01), 0.25F));
 	}
 
 	/** Top of a widget is the high note (1.6), bottom the low one (0.8). */

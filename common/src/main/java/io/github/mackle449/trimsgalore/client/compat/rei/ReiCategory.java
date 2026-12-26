@@ -75,7 +75,7 @@ record ReiCategory(CategoryIdentifier<ReiDisplay> getCategoryIdentifier, Categor
 			widgets.add(output(new Point(left + 61, y + 9), output).disableBackground());
 			List<FormattedText> lines = text();
 			for (int i = 0; i < lines.size(); i++) {
-				widgets.add(Widgets.createLabel(new Point(x, y + CUT_HEIGHT + i * LINE), Component.literal(lines.get(i).getString()))
+				widgets.add(Widgets.createLabel(new Point(x, y + CUT_HEIGHT + i * LINE), Component.literal(lines.get(i).getString(Integer.MAX_VALUE)))
 					.leftAligned().noShadow().color(0xFF404040, 0xFFBBBBBB));
 			}
 			return widgets;

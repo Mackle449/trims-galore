@@ -6,12 +6,15 @@ import groovy.json.JsonOutput
 import groovy.json.JsonSlurper
 import groovy.transform.Field
 
-// ---- everything that differs between versions. A new version (26.4, 1.20.1) adds a row here. ----
+// ---- everything that differs between versions. A new version (1.20.1) adds a row here. ----
 @Field Map VERSIONS = [
 	'1.21.1': [mcmeta: [pack_format: 48], textAsString: true, click: 'clickEvent', armorLists: true, spawnAngle: '-90', other: '26.3',
 		rules: [doDaylightCycle: false, doWeatherCycle: false, doMobSpawning: false, doPatrolSpawning: false, doTraderSpawning: false,
 			doInsomnia: false, doWardenSpawning: false, mobGriefing: false, keepInventory: true, commandBlockOutput: false, spawnRadius: 0]],
 	'26.3': [mcmeta: [min_format: 121, max_format: 121], textAsString: false, click: 'click_event', armorLists: false, spawnAngle: '-90 0', other: '1.21.1',
+		rules: [advance_time: false, advance_weather: false, spawn_mobs: false, spawn_patrols: false, spawn_wandering_traders: false,
+			spawn_phantoms: false, spawn_wardens: false, mob_griefing: false, keep_inventory: true, command_block_output: false, respawn_radius: 0]],
+	'26.4.1': [mcmeta: [min_format: 129, max_format: 129], textAsString: false, click: 'click_event', armorLists: false, spawnAngle: '-90 0', other: '1.21.1',
 		rules: [advance_time: false, advance_weather: false, spawn_mobs: false, spawn_patrols: false, spawn_wandering_traders: false,
 			spawn_phantoms: false, spawn_wardens: false, mob_griefing: false, keep_inventory: true, command_block_output: false, respawn_radius: 0]],
 ]
@@ -71,7 +74,7 @@ def equipment(Map e) {
 	if (ver.armorLists) {
 		return "ArmorItems:[${['feet', 'legs', 'chest', 'head'].collect(one).join(',')}],HandItems:[${one('mainhand')},${one('offhand')}]"
 	}
-	return 'equipment:{' + e.collect { slot, s -> "${slot}:{${stack(s)}}" }.join(',') + '}'
+	return 'equipment:{' + e.findAll { it.value }.collect { slot, s -> "${slot}:{${stack(s)}}" }.join(',') + '}' // a set may miss a piece
 }
 
 // ---- items ----
@@ -480,7 +483,7 @@ def hubChecks = [
 	check('share_code', ['Share code'], ['Blue: copy a', "${ver.other} code".toString(), ], ['Journal Paste', 'gives the dust'],
 		["tellraw @p ${JsonOutput.toJson([text: "[Click to copy the ${ver.other} code]".toString(), color: 'yellow', underlined: true, (ver.click): [action: 'copy_to_clipboard', value: otherCode]])}".toString()]),
 	check('modpack', ['Modpack'], ['Play in your', 'usual pack'], ['No crash, trims', 'look right']),
-	check('upgrade', ['Upgrade'], ['Open a 1.21.1', 'world on 26.3'], ['Journal, names,', 'rules are kept']),
+	check('upgrade', ['Upgrade'], ['Open a 1.21.1', "world on ${mc == '26.3' ? '26.3' : '26.4'}".toString()], ['Journal, names,', 'rules are kept']),
 ]
 
 // ---- the quick world: one room, no hub, corridor or lab ----

@@ -8,7 +8,7 @@ import net.minecraft.client.gui.components.AbstractButton;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.input.InputWithModifiers;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
@@ -33,7 +33,7 @@ final class LoadPopupWidgets {
 		}
 
 		@Override
-		protected void extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+		protected void extractContents(GuiGraphicsExtractor g) {
 			extractDefaultSprite(g);
 			if (!icon.isEmpty()) {
 				g.item(icon, getX() - ICON_SPACE, getY() + (getHeight() - 16) / 2);
@@ -67,9 +67,9 @@ final class LoadPopupWidgets {
 		}
 
 		@Override
-		protected void extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
-			String sprite = "widget/checkbox" + (selected.getAsBoolean() ? "_selected" : "") + (isHoveredOrFocused() ? "_highlighted" : "");
-			g.blitSprite(RenderPipelines.GUI_TEXTURED, Identifier.withDefaultNamespace(sprite), getX(), getY(), BOX, BOX);
+		protected void extractContents(GuiGraphicsExtractor g) {
+			String sprite = "widget/checkbox" + (selected.getAsBoolean() ? "_selected" : "") + (isHighlighted() ? "_highlighted" : "");
+			g.blitSprite(GuiPipeline.TEXTURED, Identifier.withDefaultNamespace(sprite), getX(), getY(), BOX, BOX);
 			g.text(Minecraft.getInstance().font, getMessage(), getX() + BOX + GAP, getY() + 2, 0xFFFFFFFF, false);
 		}
 

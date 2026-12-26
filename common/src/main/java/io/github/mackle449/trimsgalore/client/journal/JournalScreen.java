@@ -42,7 +42,7 @@ import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.core.Holder;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -175,7 +175,7 @@ public class JournalScreen extends Screen {
 	protected void init() {
 		nameBox = addRenderableWidget(new EditBox(font, 0, 0, 118, 12, Component.translatable("screen.trimsgalore.journal.rename")));
 		nameBox.setMaxLength(io.github.mackle449.trimsgalore.trim.TrimDesign.MAX_NAME_LENGTH);
-		nameBox.visible = false;
+		nameBox.setVisible(false);
 		renaming = false;
 		scale = Math.max(1, Math.min(width / (W + 20), height / (H + 20)));
 		left = (width - W * scale) / 2;
@@ -229,7 +229,7 @@ public class JournalScreen extends Screen {
 	/** Splits {@code s} into lines of at most {@link JournalLayout#TEXT_WIDTH} px. */
 	private List<String> wrapLines(String s) {
 		List<String> out = new ArrayList<>();
-		font.getSplitter().splitLines(s, JournalLayout.TEXT_WIDTH, Style.EMPTY).forEach(t -> out.add(t.getString()));
+		font.getSplitter().splitLines(s, JournalLayout.TEXT_WIDTH, Style.EMPTY).forEach(t -> out.add(t.getString(Integer.MAX_VALUE)));
 		return out;
 	}
 
@@ -445,7 +445,7 @@ public class JournalScreen extends Screen {
 		note = null;
 		renaming = false;
 		if (nameBox != null) {
-			nameBox.visible = false;
+			nameBox.setVisible(false);
 			nameBox.setFocused(false);
 		}
 	}
@@ -498,7 +498,7 @@ public class JournalScreen extends Screen {
 		nameBox.setX(left + 26 * scale);
 		nameBox.setY(top + 17 * scale);
 		nameBox.setWidth(118 * scale);
-		nameBox.visible = true;
+		nameBox.setVisible(true);
 		setFocused(nameBox);
 		nameBox.setFocused(true);
 	}
@@ -506,7 +506,9 @@ public class JournalScreen extends Screen {
 	// ---- drawing ------------------------------------------------------------------------------------------------
 
 	@Override
-	public void extractBackground(GuiGraphicsExtractor g, int mx, int my, float partialTick) {
+	public void extractBackground(GuiGraphicsExtractor g) {
+		int mx = g.mouseX();
+		int my = g.mouseY();
 		extractTransparentBackground(g);
 		mouseX = mx;
 		mouseY = my;
@@ -656,7 +658,7 @@ public class JournalScreen extends Screen {
 	}
 
 	private void book(Ctx c) {
-		c.g.blit(RenderPipelines.GUI_TEXTURED, SPREAD, 14, 5, 0, 0, 292, 204, 292, 204, 292, 204);
+		c.g.blit(GuiPipeline.TEXTURED, SPREAD, 14, 5, 0, 0, 292, 204, 292, 204, 292, 204);
 	}
 
 	// ---- item and dust drawing ------------------------------------------------------------------------------------

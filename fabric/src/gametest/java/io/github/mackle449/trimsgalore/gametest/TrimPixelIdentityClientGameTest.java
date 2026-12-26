@@ -170,7 +170,7 @@ public class TrimPixelIdentityClientGameTest implements FabricClientGameTest {
 		}
 		List<Identifier> atlasIds = combos.stream().map(c -> c.handle().textureLocation()).distinct().toList();
 		List<PixelImage> atlasImages = readAll(context,
-			mc -> atlasIds.stream().map(id -> mc.getTextureManager().getTexture(id).getTexture()).toList());
+			mc -> atlasIds.stream().map(id -> mc.getTextureManager().getTexture(id).textureView().texture()).toList());
 		Map<Identifier, PixelImage> atlases = new TreeMap<>();
 		for (int i = 0; i < atlasIds.size(); i++) {
 			atlases.put(atlasIds.get(i), atlasImages.get(i));
@@ -222,7 +222,7 @@ public class TrimPixelIdentityClientGameTest implements FabricClientGameTest {
 			return list;
 		});
 		PixelImage atlas = readAll(context,
-			mc -> List.of(mc.getTextureManager().getTexture(TextureAtlas.LOCATION_ITEMS).getTexture())).get(0);
+			mc -> List.of(mc.getTextureManager().getTexture(TextureAtlas.LOCATION_ITEMS).textureView().texture())).get(0);
 		for (int from = 0; from < combos.size(); from += BATCH) {
 			List<IconCombo> batch = combos.subList(from, Math.min(combos.size(), from + BATCH));
 			List<PixelImage> ours = readAll(context,
@@ -256,7 +256,7 @@ public class TrimPixelIdentityClientGameTest implements FabricClientGameTest {
 		List<GpuTexture> textures = new ArrayList<>();
 		for (Key key : keys) {
 			Optional<CustomTrimTextureCache.Entry> entry = cache.getOrBuild(mc.getResourceManager(), key.base(), key.palette());
-			textures.add(entry.map(e -> mc.getTextureManager().getTexture(e.textureLocation()).getTexture()).orElse(null));
+			textures.add(entry.map(e -> mc.getTextureManager().getTexture(e.textureLocation()).textureView().texture()).orElse(null));
 		}
 		return textures;
 	}
@@ -333,6 +333,7 @@ public class TrimPixelIdentityClientGameTest implements FabricClientGameTest {
 				double z = Math.floor(player.getZ()) + 0.5;
 				player.teleportTo(player.level(), x, y, z, Set.of(), 0f, 8f, false);
 				ArmorStand stand = new ArmorStand(player.level(), x, y, z + 3.0);
+				stand.setYRot(0); // 26.4 starts new entities at a random yaw
 				stand.setNoGravity(true);
 				stand.setYRot(180f);
 				player.level().addFreshEntity(stand);

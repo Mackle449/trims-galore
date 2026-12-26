@@ -21,7 +21,6 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.LongSupplier;
-import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.client.renderer.texture.TextureManager;
 import net.minecraft.client.resources.palette.Palette;
 import net.minecraft.client.resources.palette.PalettedTextureManager;
@@ -255,7 +254,7 @@ public final class CustomTrimTextureCache {
 						throw e;
 					}
 					try {
-						textureManager.register(id, texture);
+						texture.register(textureManager, id);
 					} catch (RuntimeException e) {
 						texture.close();
 						throw e;
@@ -275,7 +274,7 @@ public final class CustomTrimTextureCache {
 
 				@Override
 				public void release(Identifier id) {
-					textureManager.release(id);
+					DynamicTexture.release(textureManager, id);
 				}
 			};
 		}
