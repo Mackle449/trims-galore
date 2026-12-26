@@ -25,6 +25,8 @@ import io.github.mackle449.trimsgalore.tuner.TunerSettings;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumMap;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -329,19 +331,20 @@ public final class ViewerRecipes {
 		PigmentTable pigments = PigmentTable.synced();
 		DustTuning tuning = DustTuning.synced();
 		boolean glow = TrimsGaloreConfig.syncedAllowGlow();
+		ItemScan scan = new ItemScan(BuiltInRegistries.ITEM.stream(), registries);
 
 		for (Mortar recipe : mortar(pigments, styles, tuning.perCraft() ? MortarRules.CAPACITY : 1, glow, random)) {
 			List<Row> rows = new ArrayList<>();
 			for (int i = 0; i < recipe.outputs().size(); i++) {
 				int index = i;
-				expand(rows, recipe.inputs().stream().map(slot -> stacks(slot.get(index), registries)).toList(), recipe.outputs().get(i).toStack());
+				expand(rows, recipe.inputs().stream().map(slot -> scan.stacks(slot.get(index))).toList(), recipe.outputs().get(i).toStack());
 			}
 			out.get(Category.MORTAR).add(shown(rows));
 		}
 
 		List<Holder.Reference<TrimPattern>> patterns = registries.lookupOrThrow(Registries.TRIM_PATTERN).listElements()
 			.filter(pattern -> pattern.key().location().getNamespace().equals("minecraft")).toList();
-		List<ItemStack> armors = items(stack -> stack.is(ItemTags.TRIMMABLE_ARMOR)
+		List<ItemStack> armors = scan.items(stack -> stack.is(ItemTags.TRIMMABLE_ARMOR)
 			&& BuiltInRegistries.ITEM.getKey(stack.getItem()).getNamespace().equals("minecraft"));
 		List<ItemStack> templates = patterns.stream()
 			.map(pattern -> new ItemStack(pattern.value().templateItem()))
@@ -361,8 +364,7 @@ public final class ViewerRecipes {
 
 		List<ItemStack> designed = List.of();
 		if (design.isPresent() && !armors.isEmpty()) {
-			List<ItemStack> materials = items(stack -> material(registries, stack)
-				.filter(material -> material.key().location().getNamespace().equals("minecraft")).isPresent());
+			List<ItemStack> materials = scan.materialItems(key -> key.location().getNamespace().equals("minecraft"));
 			DesignTrimRecipe recipe = new DesignTrimRecipe(Ingredient.of(written.getItem()),
 				Ingredient.of(Items.IRON_CHESTPLATE), Ingredient.of(Items.GOLD_INGOT));
 			int n = Math.max(armors.size(), materials.size());
@@ -458,20 +460,37 @@ public final class ViewerRecipes {
 		return shown(template.copyWithCount(2), grid);
 	}
 
-	private static List<ItemStack> items(Predicate<ItemStack> matches) {
-		return BuiltInRegistries.ITEM.stream().map(ItemStack::new).filter(matches).toList();
-	}
+	/** The item registry as the pages use it, read once per {@link #recipes} call: a scan per slot stalls big modpacks. */
+	static final class ItemScan {
+		private final List<ItemStack> all;
+		/** The items that are a trim material, in registry order. */
+		private final Map<ItemStack, ResourceKey<TrimMaterial>> materials = new LinkedHashMap<>();
+		private final Map<Holder<TrimStyle>, List<ItemStack>> additives = new HashMap<>();
 
-	/** The items that stand for one bowl part. */
-	private static List<ItemStack> stacks(Part part, HolderLookup.Provider registries) {
-		return switch (part) {
-			case Part.Material material -> items(stack -> material(registries, stack).filter(found -> found.is(material.material())).isPresent());
-			case Part.Dust dust -> List.of(new MortarRules.Product(1, dust.composition(), dust.style(), dust.glow()).toStack());
-			case Part.Additive additive -> items(additive.style().value().additive()::test);
-			case Part.GlowInk sac -> List.of(new ItemStack(Items.GLOW_INK_SAC));
-			case Part.Gem gem -> List.of(new ItemStack(TrimsGaloreItems.STYLISH_GEM.get()));
-			case Part.Other other -> List.of();
-		};
+		ItemScan(Stream<Item> items, HolderLookup.Provider registries) {
+			all = items.map(ItemStack::new).toList();
+			all.forEach(stack -> material(registries, stack).ifPresent(material -> materials.put(stack, material.key())));
+		}
+
+		List<ItemStack> items(Predicate<ItemStack> matches) {
+			return all.stream().filter(matches).toList();
+		}
+
+		List<ItemStack> materialItems(Predicate<ResourceKey<TrimMaterial>> matches) {
+			return materials.entrySet().stream().filter(entry -> matches.test(entry.getValue())).map(Map.Entry::getKey).toList();
+		}
+
+		/** The items that stand for one bowl part. */
+		List<ItemStack> stacks(Part part) {
+			return switch (part) {
+				case Part.Material material -> materialItems(material.material()::equals);
+				case Part.Dust dust -> List.of(new MortarRules.Product(1, dust.composition(), dust.style(), dust.glow()).toStack());
+				case Part.Additive additive -> additives.computeIfAbsent(additive.style(), style -> items(style.value().additive()::test));
+				case Part.GlowInk sac -> List.of(new ItemStack(Items.GLOW_INK_SAC));
+				case Part.Gem gem -> List.of(new ItemStack(TrimsGaloreItems.STYLISH_GEM.get()));
+				case Part.Other other -> List.of();
+			};
+		}
 	}
 
 	/** As the mortar and smithing table read an item (charcoal is coal too, by mixin). */
