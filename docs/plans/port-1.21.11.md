@@ -19,6 +19,10 @@ LambDynamicLights 4.9.1, Iris 1.10.8, Sodium 0.8.15.
   model of its own here -> `ItemModelBakeMixin` only wraps vanilla's.
 - Render pipelines: the 1.21.11 builder; shaders are GLSL 330 and our source resolves its own `#moj_import`s.
   Two projection buffer classes -> `PerspectiveProjectionMixin` (world) and `HudProjectionMixin` (hand).
+- Item icons: vanilla draws the base item from a fixed buffer after other render types, so a coplanar trim was
+  painted over (found in the client shots: the tuner preview had no trim) -> our icon quads stand 0.02/16 off the
+  base (`ItemTrimQuads.LIFT`; the Voided icon's front and back too, not its slab's sides).
+- Dev captures mark the window inactive with `Minecraft.setWindowActive` (26.3's `Window` field is gone).
 - GUI: `GuiGraphics`; screens draw their own tooltips; picture-in-picture renderers draw through the feature
   dispatcher.
 - Recipes: `assemble(input, registries)`, no `CommonInfo`; trim material ingredients use `ProvidesTrimMaterial`.
@@ -52,6 +56,7 @@ LambDynamicLights 4.9.1, Iris 1.10.8, Sodium 0.8.15.
 | Grindstone menu/input, player data, block entity schema, game rule fix, damage event, render type mixins | OK | GameTests, client start |
 | Render pipelines and Voided shaders | changed | source, client start and log |
 | Item model wrappers | changed | source, client start |
+| Item icon draw order | changed: quads lifted | client shot, source, JUnit |
 | Iris 1.10.8: no `assignPipelineShadow` | changed: main assignment only (nothing draws in the shadow pass) | `javap` on the Iris jar |
 | Smithing | changed: recipe API | JUnit, GameTests |
 | Grindstone | OK | GameTests |
@@ -64,8 +69,10 @@ LambDynamicLights 4.9.1, Iris 1.10.8, Sodium 0.8.15.
 | Worlds from our 1.21.1 build | OK | `OldSaveGameTests` (1.21.1 fixtures) |
 
 ## Tests
-JUnit 520 (26.3: 520), Fabric GameTests 204 (204), NeoForge GameTests 13 (13). Changed tests, all because
-1.21.11's API differs:
+JUnit 521 (26.3: 520, plus one for the icon lift), Fabric GameTests 204 (204), NeoForge GameTests 13 (13). Changed tests, all because
+1.21.11's API differs. Both servers start with the built jars with no WARN or ERROR naming us. One client start per
+loader (`-PsceneShots`) reaches every scene. The Fabric run came before the icon lift and is where the missing trim
+showed; NeoForge's, after it, draws the tuner preview's trim (same common code; Fabric was not shot again).
 - `BlendPaletteResolverTest`: materials carry asset names and per-armor overrides. 26.3's pattern-specific and
   texture-only overrides don't exist here; an override for another armor is checked instead.
 - `ArmorTrimTexturesTest`: textures are ids; a `Ref` looks up colors, then the texture.
