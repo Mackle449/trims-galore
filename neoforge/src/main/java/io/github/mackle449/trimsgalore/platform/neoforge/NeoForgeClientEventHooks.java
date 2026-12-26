@@ -13,9 +13,9 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.client.event.ExtractLevelRenderStateEvent;
+import net.neoforged.neoforge.client.event.RenderFrameEvent;
 import net.neoforged.neoforge.client.event.ScreenEvent;
-import net.neoforged.neoforge.client.event.lifecycle.ClientStartedEvent;
+import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
 
@@ -38,7 +38,8 @@ public final class NeoForgeClientEventHooks implements ClientEventHooks {
 
 	@Override
 	public void onClientStarted(Consumer<Minecraft> listener) {
-		NeoForge.EVENT_BUS.addListener((ClientStartedEvent event) -> listener.accept(event.getClient()));
+		// 1.21.1 has no "started" event; client setup work runs on the client thread before the first screen.
+		NeoForgeBus.mod().addListener((FMLClientSetupEvent event) -> event.enqueueWork(() -> listener.accept(Minecraft.getInstance())));
 	}
 
 	@Override
@@ -73,6 +74,6 @@ public final class NeoForgeClientEventHooks implements ClientEventHooks {
 
 	@Override
 	public void onLevelExtractionEnd(Runnable listener) {
-		NeoForge.EVENT_BUS.addListener((ExtractLevelRenderStateEvent event) -> listener.run());
+		NeoForge.EVENT_BUS.addListener((RenderFrameEvent.Pre event) -> listener.run());
 	}
 }

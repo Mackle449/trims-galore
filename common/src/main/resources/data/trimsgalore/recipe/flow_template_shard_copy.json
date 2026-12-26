@@ -7,9 +7,15 @@
 		"S S"
 	],
 	"key": {
-		"T": "minecraft:flow_armor_trim_smithing_template",
-		"B": "minecraft:breeze_rod",
-		"S": "trimsgalore:trim_shards"
+		"T": {
+			"item": "minecraft:flow_armor_trim_smithing_template"
+		},
+		"B": {
+			"item": "minecraft:breeze_rod"
+		},
+		"S": {
+			"item": "trimsgalore:trim_shards"
+		}
 	},
 	"result": {
 		"id": "minecraft:flow_armor_trim_smithing_template",

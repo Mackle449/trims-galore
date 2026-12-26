@@ -42,23 +42,23 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.ItemTags;
-import net.minecraft.util.ARGB;
+import net.minecraft.util.FastColor;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Ingredient;
-import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.SmithingRecipeInput;
-import net.minecraft.world.item.equipment.trim.ArmorTrim;
-import net.minecraft.world.item.equipment.trim.TrimMaterial;
-import net.minecraft.world.item.equipment.trim.TrimPattern;
+import net.minecraft.world.item.armortrim.ArmorTrim;
+import net.minecraft.world.item.armortrim.TrimMaterial;
+import net.minecraft.world.item.armortrim.TrimMaterials;
+import net.minecraft.world.item.armortrim.TrimPattern;
 import org.jspecify.annotations.Nullable;
 
 /**
  * The recipes a recipe viewer (JEI, REI) lists; the viewers only draw them. The mortar, example and shards lists
  * are free of item stacks (testable); {@link #recipes} turns them into stacks. Knowledge gates are ignored, but
- * special dusts and the stylish gem that makes them are left out: finding them is the player's.
+ * the stylish gem recipes are left out: finding them is the player's.
  */
 public final class ViewerRecipes {
 	/** Alternating draws of one mortar recipe. */
@@ -134,7 +134,7 @@ public final class ViewerRecipes {
 		int dark = random.nextInt(0x1000000) & 0x5F5F5F;
 		int[] shades = new int[TrimPalette.SIZE];
 		for (int i = 0; i < shades.length; i++) {
-			shades[i] = ARGB.srgbLerp(i / (shades.length - 1f), 0xFF000000 | light, 0xFF000000 | dark);
+			shades[i] = FastColor.ARGB32.lerp(i / (shades.length - 1f), 0xFF000000 | light, 0xFF000000 | dark);
 		}
 		return TrimPalette.of(shades);
 	}
@@ -255,7 +255,7 @@ public final class ViewerRecipes {
 		public Component title() {
 			return switch (this) {
 				case MORTAR, TRIMMING_STATION -> Component.translatable("block.trimsgalore." + station().builtInRegistryHolder()
-					.key().identifier().getPath());
+					.key().location().getPath());
 				default -> Component.translatable("jei.trimsgalore." + path());
 			};
 		}
@@ -294,7 +294,7 @@ public final class ViewerRecipes {
 	/** The example dusts for a viewer's item list; modded materials' dusts stay out of it. */
 	public static List<ItemStack> exampleDusts(RandomSource random) {
 		return Minecraft.getInstance().level == null ? List.of()
-			: examples(materials(PigmentTable.synced()).stream().filter(key -> PigmentTable.isPricingMaterial(key.identifier())).toList(),
+			: examples(materials(PigmentTable.synced()).stream().filter(key -> PigmentTable.isPricingMaterial(key.location())).toList(),
 				styles(), TrimsGaloreConfig.syncedAllowGlow(), random).stream().map(Example::toStack).toList();
 	}
 
@@ -334,47 +334,51 @@ public final class ViewerRecipes {
 			List<Row> rows = new ArrayList<>();
 			for (int i = 0; i < recipe.outputs().size(); i++) {
 				int index = i;
-				expand(rows, recipe.inputs().stream().map(slot -> stacks(slot.get(index))).toList(), recipe.outputs().get(i).toStack());
+				expand(rows, recipe.inputs().stream().map(slot -> stacks(slot.get(index), registries)).toList(), recipe.outputs().get(i).toStack());
 			}
 			out.get(Category.MORTAR).add(shown(rows));
 		}
 
 		List<Holder.Reference<TrimPattern>> patterns = registries.lookupOrThrow(Registries.TRIM_PATTERN).listElements()
-			.filter(pattern -> pattern.key().identifier().getNamespace().equals("minecraft")).toList();
+			.filter(pattern -> pattern.key().location().getNamespace().equals("minecraft")).toList();
 		List<ItemStack> armors = items(stack -> stack.is(ItemTags.TRIMMABLE_ARMOR)
 			&& BuiltInRegistries.ITEM.getKey(stack.getItem()).getNamespace().equals("minecraft"));
 		List<ItemStack> templates = patterns.stream()
-			.map(pattern -> new ItemStack(BuiltInRegistries.ITEM.getValue(VanillaDesigns.templateItemId(pattern.key().identifier()))))
+			.map(pattern -> new ItemStack(pattern.value().templateItem()))
 			.filter(stack -> !stack.isEmpty()).toList();
 		Optional<Holder.Reference<TrimPattern>> sentry = patterns.stream()
-			.filter(pattern -> pattern.key().identifier().getPath().equals("sentry")).findFirst();
+			.filter(pattern -> pattern.key().location().getPath().equals("sentry")).findFirst();
 		Optional<TrimDesign> design = sentry
 			.flatMap(pattern -> VanillaDesigns.load(Minecraft.getInstance().getResourceManager(), pattern.value()));
 
 		ItemStack blank = new ItemStack(TrimsGaloreItems.BLANK_TRIM_TEMPLATE.get());
 		ItemStack written = new ItemStack(TrimsGaloreItems.WRITTEN_TRIM_TEMPLATE.get());
 		design.ifPresent(d -> written.set(TrimsGaloreComponents.DESIGN.get(), d));
-		out.get(Category.TRIMMING_STATION).add(shown(written, blank));
+		boolean drawn = TrimsGaloreConfig.syncedAllowDrawnTrims(); // off: no writing, applying or written-copy pages
+		if (drawn) {
+			out.get(Category.TRIMMING_STATION).add(shown(written, blank));
+		}
 
 		List<ItemStack> designed = List.of();
 		if (design.isPresent() && !armors.isEmpty()) {
-			List<ItemStack> materials = items(stack -> {
-				Holder<TrimMaterial> material = stack.get(DataComponents.PROVIDES_TRIM_MATERIAL);
-				return material != null && material.unwrapKey().filter(key -> key.identifier().getNamespace().equals("minecraft")).isPresent();
-			});
-			DesignTrimRecipe recipe = new DesignTrimRecipe(new Recipe.CommonInfo(false), Ingredient.of(written.getItem()),
+			List<ItemStack> materials = items(stack -> material(registries, stack)
+				.filter(material -> material.key().location().getNamespace().equals("minecraft")).isPresent());
+			DesignTrimRecipe recipe = new DesignTrimRecipe(Ingredient.of(written.getItem()),
 				Ingredient.of(Items.IRON_CHESTPLATE), Ingredient.of(Items.GOLD_INGOT));
 			int n = Math.max(armors.size(), materials.size());
 			List<ItemStack> bases = cycle(armors, n);
 			List<ItemStack> additions = cycle(materials, n);
-			out.get(Category.DESIGN_TRIMMING).add(shown(IntStream.range(0, n).mapToObj(i -> new Row(List.of(written, bases.get(i), additions.get(i)),
-				recipe.assemble(new SmithingRecipeInput(written, bases.get(i), additions.get(i))))).toList()));
+			if (drawn) {
+				out.get(Category.DESIGN_TRIMMING).add(shown(IntStream.range(0, n).mapToObj(i -> new Row(List.of(written, bases.get(i), additions.get(i)),
+					recipe.assemble(new SmithingRecipeInput(written, bases.get(i), additions.get(i)), registries))).toList()));
+				out.get(Category.TEMPLATE_COPY).add(copy(written));
+			}
 			ItemStack gold = new ItemStack(Items.GOLD_INGOT);
-			designed = armors.stream().map(armor -> recipe.assemble(new SmithingRecipeInput(written, armor, gold))).toList();
-			out.get(Category.TEMPLATE_COPY).addAll(List.of(copy(written), copy(blank)));
+			designed = armors.stream().map(armor -> recipe.assemble(new SmithingRecipeInput(written, armor, gold), registries)).toList();
+			out.get(Category.TEMPLATE_COPY).add(copy(blank));
 		}
 
-		Holder<TrimMaterial> gold = new ItemStack(Items.GOLD_INGOT).get(DataComponents.PROVIDES_TRIM_MATERIAL);
+		Holder<TrimMaterial> gold = material(registries, new ItemStack(Items.GOLD_INGOT)).orElse(null);
 		for (Shards ground : shards(ShardRules.synced())) {
 			List<ItemStack> inputs = switch (ground.ground()) {
 				case TRIMMED_ARMOR -> gold == null || sentry.isEmpty() ? List.of() : armors.stream().map(armor -> {
@@ -397,7 +401,7 @@ public final class ViewerRecipes {
 			List<ItemStack> bases = cycle(armors, n);
 			List<ItemStack> additions = cycle(dusts, n);
 			for (Holder.Reference<TrimPattern> pattern : patterns) {
-				Item template = BuiltInRegistries.ITEM.getValue(VanillaDesigns.templateItemId(pattern.key().identifier()));
+				Item template = pattern.value().templateItem().value();
 				if (template == Items.AIR) {
 					continue;
 				}
@@ -459,9 +463,9 @@ public final class ViewerRecipes {
 	}
 
 	/** The items that stand for one bowl part. */
-	private static List<ItemStack> stacks(Part part) {
+	private static List<ItemStack> stacks(Part part, HolderLookup.Provider registries) {
 		return switch (part) {
-			case Part.Material material -> items(stack -> provides(stack, material.material()));
+			case Part.Material material -> items(stack -> material(registries, stack).filter(found -> found.is(material.material())).isPresent());
 			case Part.Dust dust -> List.of(new MortarRules.Product(1, dust.composition(), dust.style(), dust.glow()).toStack());
 			case Part.Additive additive -> items(additive.style().value().additive()::test);
 			case Part.GlowInk sac -> List.of(new ItemStack(Items.GLOW_INK_SAC));
@@ -470,8 +474,8 @@ public final class ViewerRecipes {
 		};
 	}
 
-	private static boolean provides(ItemStack stack, ResourceKey<TrimMaterial> material) {
-		Holder<TrimMaterial> provided = stack.get(DataComponents.PROVIDES_TRIM_MATERIAL);
-		return provided != null && provided.is(material);
+	/** As the mortar and smithing table read an item (charcoal is coal too, by mixin). */
+	private static Optional<Holder.Reference<TrimMaterial>> material(HolderLookup.Provider registries, ItemStack stack) {
+		return TrimMaterials.getFromIngredient(registries, stack);
 	}
 }

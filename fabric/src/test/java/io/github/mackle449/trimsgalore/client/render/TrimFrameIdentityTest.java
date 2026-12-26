@@ -6,7 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -40,7 +40,7 @@ class TrimFrameIdentityTest {
 		List<Double> times = times();
 		for (double time : times) {
 			for (TrimStyleScenarios.Scenario scenario : scenarios) {
-				Identifier texture = cache.getOrBuild(resources, scenario.ask().key(time))
+				ResourceLocation texture = cache.getOrBuild(resources, scenario.ask().key(time))
 					.orElseThrow(() -> new AssertionError("no texture: " + scenario.name())).textureLocation();
 				LegacyTrimFrames.Pixels expected = scenario.legacy().pixels(time);
 				assertArrayEquals(expected.argb(), store.live.get(texture), scenario.name() + " at t=" + time);
@@ -59,7 +59,7 @@ class TrimFrameIdentityTest {
 			FakeTextureStore freshStore = new FakeTextureStore();
 			CustomTrimTextureCache fresh = new CustomTrimTextureCache(freshStore, CustomTrimTextureCache.DEFAULT_MAX_BYTES, () -> 0);
 			for (TrimStyleScenarios.Scenario scenario : scenarios) {
-				Identifier texture = fresh.getOrBuild(resources, scenario.ask().key(time)).orElseThrow().textureLocation();
+				ResourceLocation texture = fresh.getOrBuild(resources, scenario.ask().key(time)).orElseThrow().textureLocation();
 				assertArrayEquals(scenario.legacy().pixels(time).argb(), freshStore.live.get(texture),
 					"fresh " + scenario.name() + " at t=" + time);
 				compared++;

@@ -1,6 +1,7 @@
 package io.github.mackle449.trimsgalore.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.platform.InputConstants;
 import io.github.mackle449.trimsgalore.client.station.WalkCycle;
 import java.util.ArrayList;
@@ -9,15 +10,14 @@ import java.util.Objects;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.model.ArmorStandArmorModel;
 import net.minecraft.client.model.geom.ModelLayers;
-import net.minecraft.client.model.object.armorstand.ArmorStandArmorModel;
-import net.minecraft.client.renderer.entity.ArmorModelSet;
-import net.minecraft.client.renderer.entity.state.ArmorStandRenderState;
+import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import org.joml.Quaternionf;
@@ -35,8 +35,8 @@ import org.joml.Vector3f;
  * the drawn texels. Space names: "entity" = after the living-entity transform (feet at the origin, y up, blocks);
  * the view rotates entity space about {@link #focus}, the framed center.
  *
- * <p>Walk: the stand's limbs follow {@link WalkCycle} from smooth time. The poses go on the stand, so one render state
- * per frame poses both the drawn stand and the armor models an overlay reads. The stand is redressed only when the
+ * <p>Walk: the stand's limbs follow {@link WalkCycle} from smooth time. The poses go on the stand, so they pose both the
+ * drawn stand and the armor models an overlay reads. The stand is redressed only when the
  * screen's key changes.
  */
 public final class PreviewViewer {
@@ -61,17 +61,31 @@ public final class PreviewViewer {
 	/** The entity renderer's model offset ({@code LivingEntityRenderer}: models hang 1.501 blocks above the feet). */
 	private static final float MODEL_Y = -1.501f;
 
+	/** The armor stand's two armor models, as vanilla's armor layer uses them. */
+	public record ArmorModels(ArmorStandArmorModel inner, ArmorStandArmorModel outer) {
+		/** {@code slot}'s model with only that piece's parts shown. Shared between slots: use it before the next call. */
+		public ArmorStandArmorModel get(EquipmentSlot slot) {
+			ArmorStandArmorModel model = slot == EquipmentSlot.LEGS ? inner : outer;
+			model.setAllVisible(false);
+			model.head.visible = model.hat.visible = slot == EquipmentSlot.HEAD;
+			model.body.visible = slot == EquipmentSlot.CHEST || slot == EquipmentSlot.LEGS;
+			model.rightArm.visible = model.leftArm.visible = slot == EquipmentSlot.CHEST;
+			model.rightLeg.visible = model.leftLeg.visible = slot == EquipmentSlot.LEGS || slot == EquipmentSlot.FEET;
+			return model;
+		}
+	}
+
 	/** What an {@link Overlay} gets: the posed stand and the exact view it was drawn with. */
-	public record View(ArmorStandRenderState state, ArmorModelSet<ArmorStandArmorModel> models, int x0, int y0, int x1, int y1,
+	public record View(ArmorStand stand, ArmorModels models, int x0, int y0, int x1, int y1,
 		float size, Vector3f translation, Quaternionf rotation) {
 		/** The pose that maps a piece model's own space to the GUI, as the stand is drawn. */
 		public PoseStack modelPose() {
 			PoseStack pose = new PoseStack();
 			// GUI entity renderer: box center, size per block (z flipped), its translation and rotation, then the entity.
-			pose.translate((x0 + x1) / 2.0f, (y0 + y1) / 2.0f, 0.0f);
+			pose.translate((x0 + x1) / 2.0f, (y0 + y1) / 2.0f, 50.0f);
 			pose.scale(size, size, -size);
 			pose.translate(translation.x, translation.y, translation.z);
-			pose.rotate(rotation);
+			pose.mulPose(rotation);
 			entityTransform(pose);
 			return pose;
 		}
@@ -80,11 +94,11 @@ public final class PreviewViewer {
 	/** A screen's extra drawing over the stand (the station's hover outline). */
 	@FunctionalInterface
 	public interface Overlay {
-		void draw(GuiGraphicsExtractor g, View view);
+		void draw(GuiGraphics g, View view);
 	}
 
 	private final PreviewStand stand = new PreviewStand();
-	private ArmorModelSet<ArmorStandArmorModel> models;
+	private ArmorModels models;
 	private Object dressedKey;
 	private Object dressedLevel;
 
@@ -263,20 +277,20 @@ public final class PreviewViewer {
 	// ---- input ------------------------------------------------------------------------------------------
 
 	/** A click in the panel: the Reset and Walk buttons, or the start of a drag in the well. True = consumed. */
-	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-		if (!inPanel(event.x(), event.y())) {
+	public boolean mouseClicked(double mx, double my, int button) {
+		if (!inPanel(mx, my)) {
 			return false;
 		}
-		if (resetButton.mouseClicked(event, doubleClick) || walkButton.mouseClicked(event, doubleClick)
-			|| closeButton.mouseClicked(event, doubleClick)) {
+		if (resetButton.mouseClicked(mx, my, button) || walkButton.mouseClicked(mx, my, button)
+			|| closeButton.mouseClicked(mx, my, button)) {
 			return true;
 		}
 		for (IconButton corner : cornerButtons) {
-			if (corner != null && corner.mouseClicked(event, doubleClick)) {
+			if (corner != null && corner.mouseClicked(mx, my, button)) {
 				return true;
 			}
 		}
-		if (event.button() == InputConstants.MOUSE_BUTTON_LEFT && ViewerLayout.inView(event.x(), event.y(), panelX, panelW, top)) {
+		if (button == InputConstants.MOUSE_BUTTON_LEFT && ViewerLayout.inView(mx, my, panelX, panelW, top)) {
 			dragging = true;
 		}
 		return true; // the panel may lie over the GUI: nothing under it gets the click
@@ -328,7 +342,7 @@ public final class PreviewViewer {
 	 * stand), the {@code overlay} (may be null) and the Reset and Walk buttons. Call {@link #sync} and {@link #dress}
 	 * first.
 	 */
-	public void draw(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick, EquipmentSlot piece, Overlay overlay) {
+	public void draw(GuiGraphics g, int mouseX, int mouseY, float partialTick, EquipmentSlot piece, Overlay overlay) {
 		int x = panelX;
 		int y = top;
 		g.fill(x, y, x + panelW, y + imageHeight, PANEL_LIGHT);
@@ -343,21 +357,27 @@ public final class PreviewViewer {
 		drawStand(g, vx, vy, vx + viewW, vy + ViewerLayout.VIEW_H, piece, overlay, partialTick);
 		for (IconButton corner : cornerButtons) {
 			if (corner != null) {
-				corner.extractRenderState(g, mouseX, mouseY, partialTick); // over the model
+				corner.render(g, mouseX, mouseY, partialTick); // over the model
 			}
 		}
-		resetButton.extractRenderState(g, mouseX, mouseY, partialTick);
-		walkButton.extractRenderState(g, mouseX, mouseY, partialTick);
+		resetButton.render(g, mouseX, mouseY, partialTick);
+		walkButton.render(g, mouseX, mouseY, partialTick);
 		if (closeButton.visible) {
-			closeButton.extractRenderState(g, mouseX, mouseY, partialTick);
+			closeButton.render(g, mouseX, mouseY, partialTick);
 		}
 	}
 
-	private ArmorModelSet<ArmorStandArmorModel> models() {
+	private ArmorModels models() {
 		if (models == null) {
-			models = ArmorModelSet.bake(ModelLayers.ARMOR_STAND_ARMOR, Minecraft.getInstance().getEntityModels(), ArmorStandArmorModel::new);
+			models = new ArmorModels(bake(ModelLayers.ARMOR_STAND_INNER_ARMOR), bake(ModelLayers.ARMOR_STAND_OUTER_ARMOR));
 		}
 		return models;
+	}
+
+	private static ArmorStandArmorModel bake(net.minecraft.client.model.geom.ModelLayerLocation layer) {
+		ArmorStandArmorModel model = new ArmorStandArmorModel(Minecraft.getInstance().getEntityModels().bakeLayer(layer));
+		model.young = false; // EntityModel defaults to a baby
+		return model;
 	}
 
 	/** The view rotation in the GUI entity renderer's space: its y-down flip, then pitch, then yaw about entity up. */
@@ -371,11 +391,11 @@ public final class PreviewViewer {
 		pose.translate(0.0f, MODEL_Y, 0.0f);
 	}
 
-	private void drawStand(GuiGraphicsExtractor g, int x0, int y0, int x1, int y1, EquipmentSlot piece, Overlay overlay, float partialTick) {
-		ArmorModelSet<ArmorStandArmorModel> set = models();
+	private void drawStand(GuiGraphics g, int x0, int y0, int x1, int y1, EquipmentSlot piece, Overlay overlay, float partialTick) {
+		ArmorModels set = models();
 		if (!framed || framedPiece != piece || framedW != x1 - x0 || framedH != y1 - y0) {
 			stand.limbs(0.0f, 0.0f); // frame the standing pose, whatever the walk's phase
-			pose(set, stand.renderState());
+			pose(set, stand.facingViewer());
 			frame(set, piece, x1 - x0, y1 - y0);
 			framed = true;
 			framedPiece = piece;
@@ -389,40 +409,34 @@ public final class PreviewViewer {
 		} else {
 			stand.limbs(0.0f, 0.0f);
 		}
-		ArmorStandRenderState state = stand.renderState();
-		pose(set, state); // an overlay uses these same per-part poses
+		ArmorStand posed = stand.facingViewer();
+		pose(set, posed); // an overlay uses these same per-part poses
 		Quaternionf rotation = rotation(yaw, pitch);
 		Vector3f translation = rotation.transform(new Vector3f(focus)).negate();
 		float size = baseSize * zoom;
-		PreviewStand.draw(g, state, size, translation, rotation, x0, y0, x1, y1);
+		PreviewStand.draw(g, posed, size, translation, rotation, x0, y0, x1, y1);
 		if (overlay != null) {
-			overlay.draw(g, new View(state, set, x0, y0, x1, y1, size, translation, rotation));
+			overlay.draw(g, new View(posed, set, x0, y0, x1, y1, size, translation, rotation));
 		}
 	}
 
-	/** Poses the armor models exactly as the stand's render will: the renderer runs the same setupAnim on its state. */
-	private static void pose(ArmorModelSet<ArmorStandArmorModel> set, ArmorStandRenderState state) {
-		for (EquipmentSlot slot : PreviewStand.PIECES) {
-			ArmorStandArmorModel model = set.get(slot);
-			model.resetPose();
-			model.setupAnim(state);
-		}
+	/** Poses the armor models exactly as the stand's render will: the renderer runs the same setupAnim on the stand. */
+	private static void pose(ArmorModels set, ArmorStand stand) {
+		set.inner().setupAnim(stand, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f);
+		set.outer().setupAnim(stand, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f);
 	}
 
 	/**
 	 * Centers the view on the piece's model (null = all four pieces) and sizes it so that fills {@link #FILL} of the box
 	 * at the default angles.
 	 */
-	private void frame(ArmorModelSet<ArmorStandArmorModel> set, EquipmentSlot piece, int w, int h) {
+	private void frame(ArmorModels set, EquipmentSlot piece, int w, int h) {
 		PoseStack pose = new PoseStack();
 		entityTransform(pose);
 		Vector3f min = new Vector3f(Float.MAX_VALUE);
 		Vector3f max = new Vector3f(-Float.MAX_VALUE);
 		for (EquipmentSlot slot : piece == null ? PreviewStand.PIECES : new EquipmentSlot[] {piece}) {
-			set.get(slot).root().getExtentsForGui(pose, p -> {
-				min.min(p);
-				max.max(p);
-			});
+			widen(pose, set.get(slot), min, max);
 		}
 		if (min.x > max.x) {
 			focus.set(0.0f, 1.0f, 0.0f);
@@ -443,5 +457,27 @@ public final class PreviewViewer {
 			ey = Math.max(ey, Math.abs(c.y));
 		}
 		baseSize = Math.min(w * FILL / (2.0f * Math.max(ex, 1.0e-3f)), h * FILL / (2.0f * Math.max(ey, 1.0e-3f)));
+	}
+
+	/**
+	 * Widens {@code min}/{@code max} to the model's visible cubes; 1.21.1 models can't report their extents. Read off
+	 * the cubes, not drawn into a recording {@code VertexConsumer}: Sodium warns about one it has no fast path for.
+	 */
+	private static void widen(PoseStack pose, ArmorStandArmorModel model, Vector3f min, Vector3f max) {
+		for (ModelPart part : new ModelPart[] {model.head, model.hat, model.body, model.rightArm, model.leftArm,
+			model.rightLeg, model.leftLeg}) {
+			if (!part.visible || part.skipDraw) {
+				continue;
+			}
+			part.visit(pose, (at, path, index, cube) -> {
+				for (ModelPart.Polygon polygon : cube.polygons) {
+					for (ModelPart.Vertex v : polygon.vertices) {
+						Vector3f p = at.pose().transformPosition(v.pos.x() / 16f, v.pos.y() / 16f, v.pos.z() / 16f, new Vector3f());
+						min.min(p);
+						max.max(p);
+					}
+				}
+			});
+		}
 	}
 }

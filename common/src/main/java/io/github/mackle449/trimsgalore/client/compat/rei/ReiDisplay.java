@@ -5,12 +5,11 @@ import java.util.List;
 import java.util.Optional;
 import me.shedaniel.rei.api.common.category.CategoryIdentifier;
 import me.shedaniel.rei.api.common.display.Display;
-import me.shedaniel.rei.api.common.display.DisplaySerializer;
 import me.shedaniel.rei.api.common.entry.EntryIngredient;
 import me.shedaniel.rei.api.common.util.EntryIngredients;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 
-/** One {@link Shown} recipe. Client-only, so it has no serializer. */
+/** One {@link Shown} recipe. */
 record ReiDisplay(CategoryIdentifier<ReiDisplay> category, Shown recipe) implements Display {
 	@Override
 	public List<EntryIngredient> getInputEntries() {
@@ -28,12 +27,7 @@ record ReiDisplay(CategoryIdentifier<ReiDisplay> category, Shown recipe) impleme
 	}
 
 	@Override
-	public Optional<Identifier> getDisplayLocation() {
+	public Optional<ResourceLocation> getDisplayLocation() {
 		return Optional.empty();
-	}
-
-	@Override
-	public DisplaySerializer<? extends Display> getSerializer() {
-		return null;
 	}
 }

@@ -8,6 +8,12 @@ the mod in general". Mostly future work (built so far: below). Decisions at the 
 |---|---|---|
 | `useObsidianInsteadOfCryingObsidian` | false | the mod's recipes use obsidian |
 | `requireKnowledge` | true | false = every knowledge gate passes (station, tuner, styles, glow, special) and every journal chapter is open; knowledge is still counted and advancements work (user, 2026-11-28; replaces the `knowledge.enabled` candidate) |
+| `allowDrawnTrims` | true | false = no drawing is written, applied or copied, and drawn trims render as plain armor (nothing is deleted; the grindstone still cleans them) |
+
+`config/trimsgalore-client.json` (client side, applies at once):
+| Key | Default | Effect |
+|---|---|---|
+| `showDrawnTrims` | true | false = drawn trims render as plain armor on this screen; the station and tuner previews still show them |
 
 A file written before a key existed keeps that key's default; add the line to change it.
 

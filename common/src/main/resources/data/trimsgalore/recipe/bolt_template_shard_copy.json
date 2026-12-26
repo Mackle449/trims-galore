@@ -7,12 +7,20 @@
 		"S S"
 	],
 	"key": {
-		"T": "minecraft:bolt_armor_trim_smithing_template",
+		"T": {
+			"item": "minecraft:bolt_armor_trim_smithing_template"
+		},
 		"B": [
-			"minecraft:copper_block",
-			"minecraft:waxed_copper_block"
+			{
+				"item": "minecraft:copper_block"
+			},
+			{
+				"item": "minecraft:waxed_copper_block"
+			}
 		],
-		"S": "trimsgalore:trim_shards"
+		"S": {
+			"item": "trimsgalore:trim_shards"
+		}
 	},
 	"result": {
 		"id": "minecraft:bolt_armor_trim_smithing_template",

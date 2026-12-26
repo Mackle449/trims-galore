@@ -7,9 +7,15 @@
 		"S S"
 	],
 	"key": {
-		"T": "minecraft:snout_armor_trim_smithing_template",
-		"B": "minecraft:blackstone",
-		"S": "trimsgalore:trim_shards"
+		"T": {
+			"item": "minecraft:snout_armor_trim_smithing_template"
+		},
+		"B": {
+			"item": "minecraft:blackstone"
+		},
+		"S": {
+			"item": "trimsgalore:trim_shards"
+		}
 	},
 	"result": {
 		"id": "minecraft:snout_armor_trim_smithing_template",

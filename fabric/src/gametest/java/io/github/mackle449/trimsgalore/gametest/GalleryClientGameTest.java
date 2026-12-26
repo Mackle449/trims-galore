@@ -4,7 +4,6 @@ import com.mojang.blaze3d.platform.NativeImage;
 import io.github.mackle449.trimsgalore.client.journal.JournalScreen;
 import io.github.mackle449.trimsgalore.client.render.IrisCompat;
 import io.github.mackle449.trimsgalore.client.render.LavaAnimations;
-import io.github.mackle449.trimsgalore.client.render.SpecialPresets;
 import io.github.mackle449.trimsgalore.client.render.StyleRenderer;
 import io.github.mackle449.trimsgalore.client.render.echoing.EchoingTrims;
 import io.github.mackle449.trimsgalore.item.TrimmingJournalItem;
@@ -71,7 +70,7 @@ import net.minecraft.world.phys.Vec3;
 /**
  * Captures for the mod page gallery, run by {@code ./gradlew runClientGameTest -Pshaders} with the look of the real game
  * (Complementary Reimagined, player video settings, a dim room): the station and tuner screens, one close armor stand
- * per style (plain and special dust) over one loop of its animation, and each style's journal recipe page likewise.
+ * per style (plain and gem dust) over one loop of its animation, and each style's journal recipe page likewise.
  * The style clock is pinned to one tick per frame (50 ms, 20 fps) and the world advances one tick with it (Voided's
  * stars follow game time). Written to {@code build/run/clientGameTest/gallery}. Local only.
  */
@@ -340,8 +339,8 @@ public class GalleryClientGameTest implements FabricClientGameTest {
 	private void stands(ClientGameTestContext context, TestSingleplayerContext world, Path dir, BlockPos base) {
 		calibrate(context, world, dir, base);
 		for (Look look : LOOKS) {
-			for (boolean special : new boolean[] {false, true}) {
-				int id = spawn(world, base, look, special);
+			for (boolean gem : new boolean[] {false, true}) {
+				int id = spawn(world, base, look, gem);
 				boolean echoing = "echoing".equals(look.style());
 				Runnable[] sound = {null};
 				if (echoing) {
@@ -358,20 +357,20 @@ public class GalleryClientGameTest implements FabricClientGameTest {
 					}
 					step(context);
 				}
-				int frames = period(context, look.style(), special);
-				frames(context, dir, look.style() + "_" + (special ? "special" : "plain"), frames, sound[0]);
+				int frames = period(context, look.style(), gem);
+				frames(context, dir, look.style() + "_" + (gem ? "gem" : "plain"), frames, sound[0]);
 				if (echoing) {
 					int heard = context.computeOnClient(mc -> EchoingTrims.blooms().stored(id).size());
-					System.out.println("[Gallery] echoing " + (special ? "special" : "plain") + ": " + heard + " blooms from sounds");
+					System.out.println("[Gallery] echoing " + (gem ? "gem" : "plain") + ": " + heard + " blooms from sounds");
 				}
 			}
 		}
 	}
 
-	private static int period(ClientGameTestContext context, String style, boolean special) {
+	private static int period(ClientGameTestContext context, String style, boolean gem) {
 		return switch (style) {
 			case "slime" -> 60;
-			case "pulsing" -> special ? SpecialPresets.SPECIAL_PULSING_TICKS : 40;
+			case "pulsing" -> gem ? 280 : 40;
 			case "magmatic" -> loop(context, "block/lava_flow");
 			case "gateway" -> loop(context, "block/nether_portal");
 			default -> NO_PERIOD;
@@ -416,7 +415,7 @@ public class GalleryClientGameTest implements FabricClientGameTest {
 	}
 
 	/** One full iron stand; {@code look} null = untrimmed. Returns its entity id. */
-	private int spawn(TestSingleplayerContext world, BlockPos base, Look look, boolean special) {
+	private int spawn(TestSingleplayerContext world, BlockPos base, Look look, boolean gem) {
 		return world.getServer().computeOnServer(server -> {
 			ServerPlayer player = server.getPlayerList().getPlayers().get(0);
 			player.level().getEntitiesOfClass(ArmorStand.class, player.getBoundingBox().inflate(32)).forEach(ArmorStand::discard);
@@ -431,8 +430,8 @@ public class GalleryClientGameTest implements FabricClientGameTest {
 				if (look != null) {
 					Holder<TrimStyle> style = server.registryAccess().lookupOrThrow(TrimStyle.KEY)
 						.getOrThrow(ResourceKey.create(TrimStyle.KEY, TrimsGalore.id(look.style())));
-					PaletteSource palette = special ? new PaletteSource.None() : new PaletteSource.Blend(DustComposition.of(look.material()));
-					armor.set(TrimsGaloreComponents.TRIM.get(), new TrimsGaloreTrim(pattern, palette, Optional.of(style)));
+					armor.set(TrimsGaloreComponents.TRIM.get(), gem ? GemLook.trim(pattern, style)
+						: new TrimsGaloreTrim(pattern, new PaletteSource.Blend(DustComposition.of(look.material())), Optional.of(style)));
 				}
 				stand.setItemSlot(slots[s], armor);
 			}

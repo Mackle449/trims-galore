@@ -8,7 +8,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1")), "..");
-const dataDir = path.join(root, "fabric/src/main/resources/data");
+const dataDir = path.join(root, "common/src/main/resources/data");
 
 // ---- the game's pigments, points ordered by material id ("namespace:path" text) then shade
 const mats = [];

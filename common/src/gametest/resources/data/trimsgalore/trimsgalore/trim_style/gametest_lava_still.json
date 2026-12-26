@@ -1,0 +1,11 @@
+{
+	"additive": {
+		"item": "minecraft:fire_charge"
+	},
+	"effect": {
+		"type": "trimsgalore:magmatic",
+		"source": "still",
+		"speed": 2
+	},
+	"description": "Test Lava Still"
+}

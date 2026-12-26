@@ -2,8 +2,12 @@
 	"type": "minecraft:crafting_shapeless",
 	"category": "misc",
 	"ingredients": [
-		"minecraft:book",
-		"#trimsgalore:trim_templates"
+		{
+			"item": "minecraft:book"
+		},
+		{
+			"tag": "trimsgalore:trim_templates"
+		}
 	],
 	"result": {
 		"id": "trimsgalore:trimming_journal"

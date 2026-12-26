@@ -7,9 +7,15 @@
 		"S S"
 	],
 	"key": {
-		"T": "minecraft:dune_armor_trim_smithing_template",
-		"B": "minecraft:sandstone",
-		"S": "trimsgalore:trim_shards"
+		"T": {
+			"item": "minecraft:dune_armor_trim_smithing_template"
+		},
+		"B": {
+			"item": "minecraft:sandstone"
+		},
+		"S": {
+			"item": "trimsgalore:trim_shards"
+		}
 	},
 	"result": {
 		"id": "minecraft:dune_armor_trim_smithing_template",

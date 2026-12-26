@@ -1,15 +1,14 @@
 package io.github.mackle449.trimsgalore.platform.neoforge;
 
+import io.github.mackle449.trimsgalore.platform.GameRuleListeners;
 import io.github.mackle449.trimsgalore.platform.ServerEventHooks;
 import java.util.function.Consumer;
-import java.util.function.Supplier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.level.gamerules.GameRule;
+import net.minecraft.world.level.GameRules;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.OnDatapackSyncEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import net.neoforged.neoforge.event.level.GameRuleChangedEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
@@ -53,7 +52,7 @@ public final class NeoForgeServerEventHooks implements ServerEventHooks {
 	}
 
 	@Override
-	public void onGameRuleChange(Supplier<GameRule<Boolean>> rule, Consumer<MinecraftServer> handler) {
-		NeoForge.EVENT_BUS.addListener((GameRuleChangedEvent event) -> event.runIfMatching(rule.get(), value -> handler.accept(event.getServer())));
+	public void onGameRuleChange(GameRules.Key<GameRules.BooleanValue> rule, Consumer<MinecraftServer> handler) {
+		GameRuleListeners.add(rule.getId(), handler);
 	}
 }

@@ -73,7 +73,7 @@ class LavaShadingTest {
 		LavaShading.Range gateway = LavaShading.Range.FULL;
 		assertEquals(LavaShading.Range.MAGMATIC, LavaShading.Range.of(new io.github.mackle449.trimsgalore.trim.StyleEffect.Magmatic()));
 		assertEquals(gateway, LavaShading.Range.of(new io.github.mackle449.trimsgalore.trim.StyleEffect.AnimatedTexture(
-			net.minecraft.resources.Identifier.withDefaultNamespace("block/nether_portal"), 1f, 11)));
+			net.minecraft.resources.ResourceLocation.withDefaultNamespace("block/nether_portal"), 1f, 11)));
 		for (double v : new double[] {0, 0.25, 0.5, 0.8, 1}) {
 			assertEquals((1 - v) * 5, LavaShading.shadeIndex(v, M), 1e-12, "magmatic v=" + v);
 			assertEquals((1 - v) * 7, LavaShading.shadeIndex(v, gateway), 1e-12, "gateway v=" + v);

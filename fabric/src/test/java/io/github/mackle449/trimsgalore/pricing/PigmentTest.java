@@ -9,7 +9,7 @@ import com.google.gson.JsonParser;
 import com.mojang.serialization.JsonOps;
 import java.util.List;
 import java.util.stream.IntStream;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.Test;
 
 class PigmentTest {
@@ -19,7 +19,7 @@ class PigmentTest {
 	@Test
 	void decodesAndRoundTrips() {
 		Pigment gold = Pigment.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString(GOLD_JSON)).getOrThrow();
-		assertEquals(Identifier.parse("minecraft:gold"), gold.material());
+		assertEquals(ResourceLocation.parse("minecraft:gold"), gold.material());
 		assertEquals(8, gold.shades().size());
 		assertEquals(new Pigment.Lab(0.9, 0.0, 0.1), gold.shades().get(0));
 		JsonElement written = Pigment.CODEC.encodeStart(JsonOps.INSTANCE, gold).getOrThrow();
@@ -39,8 +39,8 @@ class PigmentTest {
 
 	@Test
 	void tableIsInIdOrderAndLaterEntryReplaces() {
-		Pigment b = new Pigment(Identifier.parse("b:b"), java.util.Collections.nCopies(8, new Pigment.Lab(0.5, 0, 0)));
-		Pigment a = new Pigment(Identifier.parse("a:a"), java.util.Collections.nCopies(8, new Pigment.Lab(0.5, 0.1, 0)));
+		Pigment b = new Pigment(ResourceLocation.parse("b:b"), java.util.Collections.nCopies(8, new Pigment.Lab(0.5, 0, 0)));
+		Pigment a = new Pigment(ResourceLocation.parse("a:a"), java.util.Collections.nCopies(8, new Pigment.Lab(0.5, 0.1, 0)));
 		PigmentTable table = PigmentTable.of(List.of(b, a));
 		assertEquals(List.of(a.material(), b.material()), List.copyOf(table.pigments().keySet()));
 	}
@@ -52,7 +52,7 @@ class PigmentTest {
 			assertEquals(DustTuning.DEFAULT, DustTuning.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow());
 		}
 		assertEquals(1, DustTuning.DEFAULT.baseCount());
-		assertEquals(Identifier.parse("trimsgalore:stylish_gem"), DustTuning.DEFAULT.baseItem());
+		assertEquals(ResourceLocation.parse("trimsgalore:stylish_gem"), DustTuning.DEFAULT.baseItem());
 		assertEquals(0.01, DustTuning.DEFAULT.mixTolerance());
 		// old fields are ignored
 		assertEquals(DustTuning.DEFAULT, DustTuning.CODEC.parse(JsonOps.INSTANCE,

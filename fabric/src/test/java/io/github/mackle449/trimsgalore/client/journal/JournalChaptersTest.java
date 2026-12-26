@@ -39,14 +39,15 @@ class JournalChaptersTest {
 			assertEquals(List.of(" T ", " B ", "S S"), pattern.asList().stream().map(JsonElement::getAsString).toList(),
 				"the page draws this layout: " + e.getKey());
 			JsonObject key = recipe.getAsJsonObject("key");
-			assertEquals("minecraft:" + e.getKey() + "_armor_trim_smithing_template", key.get("T").getAsString());
-			assertEquals("minecraft:" + e.getValue(), first(key.get("B")), "block of " + e.getKey());
-			assertEquals("trimsgalore:trim_shards", key.get("S").getAsString(), e.getKey());
+			assertEquals("minecraft:" + e.getKey() + "_armor_trim_smithing_template", item(key.get("T")));
+			assertEquals("minecraft:" + e.getValue(), item(key.get("B")), "block of " + e.getKey());
+			assertEquals("trimsgalore:trim_shards", item(key.get("S")), e.getKey());
 			assertEquals(2, recipe.getAsJsonObject("result").get("count").getAsInt());
 		}
 	}
 
-	private static String first(JsonElement e) {
-		return e.isJsonArray() ? e.getAsJsonArray().get(0).getAsString() : e.getAsString();
+	/** The item of a 1.21.1 ingredient ({@code {"item": ...}}), the first one of a list. */
+	private static String item(JsonElement e) {
+		return (e.isJsonArray() ? e.getAsJsonArray().get(0) : e).getAsJsonObject().get("item").getAsString();
 	}
 }

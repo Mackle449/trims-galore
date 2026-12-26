@@ -76,7 +76,7 @@ class PulseTimelineTest {
 
 	@Test
 	void timelineMatchesTheWorkbench() throws IOException {
-		RainbowPulse pulse = new RainbowPulse(SpecialPresets.MATERIALS, SpecialPresetsTest.vanillaMaterials());
+		RainbowPulse pulse = GemLooks.pulse();
 		JsonObject fixtures;
 		try (InputStream in = PulseTimelineTest.class.getResourceAsStream("/pulse/workbench_timeline.json")) {
 			fixtures = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject();
@@ -117,7 +117,7 @@ class PulseTimelineTest {
 	}
 
 	private static TrimPalette palette(String material) throws IOException {
-		try (InputStream in = PulseTimelineTest.class.getResourceAsStream("/assets/minecraft/textures/palettes/trim/" + material + ".png")) {
+		try (InputStream in = PulseTimelineTest.class.getResourceAsStream("/assets/minecraft/textures/trims/color_palettes/" + material + ".png")) {
 			BufferedImage image = ImageIO.read(in);
 			int[] colors = new int[8];
 			for (int i = 0; i < 8; i++) {

@@ -4,7 +4,7 @@ A Minecraft: Java Edition mod that overhauls armor trims: new patterns and mater
 how trims render, and more trim functionality (scope being designed; see HANDOFF.md).
 
 ## Run & test
-- Setup: JDK 25, nothing else (the Gradle wrapper fetches the rest; first run is slow).
+- Setup: JDK 25, nothing else (Gradle fetches Java 21 for 1.21.1 and the rest; first run is slow).
 - Build: `./gradlew build` (also runs unit tests and GameTests).
 - Tests: `./gradlew test` (JUnit); GameTests: `./gradlew runGameTest` (headless).
 - Test policy: workers run few JUnit + one `./gradlew build`; client GameTests (`./gradlew runClientGameTest`) only
@@ -15,6 +15,8 @@ how trims render, and more trim functionality (scope being designed; see HANDOFF
 ## Non-negotiables
 - Data-driven first: new patterns/materials go through vanilla registries and datapack/resource-pack JSON
   where possible; mixins only when no data or API route exists, and each mixin is minimal and documented.
+- No special dust: a stylish-gem dust is an ordinary tuned dust (palette + params); no flag, branch or rule may
+  single it out (user).
 - Never ship untouched copies of Mojang assets or textures. Textures edited from vanilla ones are allowed
   (user, 2026-11-17: common modding practice); runtime reads of vanilla assets stay preferred where they fit.
 - Workflow (HANDOFF, delegation, shipping): lean-project skill; this project's values are in

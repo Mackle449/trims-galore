@@ -1,6 +1,20 @@
 {
-	"additive": "minecraft:glowstone_dust",
-	"special": true,
+	"additive": {
+		"item": "minecraft:glowstone_dust"
+	},
+	"gem_dust": {
+		"palette": ["#FFE3DC", "#F0DBB9", "#C2D5B3", "#9BC9C1", "#90B4C9", "#9B9ABD", "#A4849A", "#9C756F"],
+		"params": {
+			"color": "random",
+			"color_shade": 0,
+			"glow": 1,
+			"peak": 1,
+			"shape": "smooth",
+			"size": "halo",
+			"sparkle_ticks": 8,
+			"sparkles_per_tick": 10.666666666666666
+		}
+	},
 	"effect": {
 		"type": "trimsgalore:twinkling"
 	},

@@ -1,5 +1,6 @@
 package io.github.mackle449.trimsgalore.loot;
 
+import net.minecraft.world.level.storage.loot.functions.LootItemFunctionType;
 import io.github.mackle449.trimsgalore.platform.Services;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -15,9 +16,9 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.equipment.trim.ArmorTrim;
-import net.minecraft.world.item.equipment.trim.TrimMaterial;
-import net.minecraft.world.item.equipment.trim.TrimPattern;
+import net.minecraft.world.item.armortrim.ArmorTrim;
+import net.minecraft.world.item.armortrim.TrimMaterial;
+import net.minecraft.world.item.armortrim.TrimPattern;
 import net.minecraft.world.level.storage.loot.LootContext;
 import net.minecraft.world.level.storage.loot.functions.LootItemConditionalFunction;
 import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
@@ -36,10 +37,12 @@ public class RandomTrimFunction extends LootItemConditionalFunction {
 		TagKey.hashedCodec(Registries.TRIM_MATERIAL).optionalFieldOf("materials").forGetter(f -> f.materials)
 	)).apply(i, RandomTrimFunction::new));
 
+	private static final LootItemFunctionType<RandomTrimFunction> TYPE = new LootItemFunctionType<>(MAP_CODEC);
+
 	private final Optional<TagKey<TrimPattern>> patterns;
 	private final Optional<TagKey<TrimMaterial>> materials;
 
-	private RandomTrimFunction(Optional<Holder<LootItemCondition>> conditions, Optional<TagKey<TrimPattern>> patterns,
+	private RandomTrimFunction(List<LootItemCondition> conditions, Optional<TagKey<TrimPattern>> patterns,
 		Optional<TagKey<TrimMaterial>> materials) {
 		super(conditions);
 		this.patterns = patterns;
@@ -47,12 +50,12 @@ public class RandomTrimFunction extends LootItemConditionalFunction {
 	}
 
 	public static void register() {
-		Services.REGISTRATION.register(Registries.LOOT_FUNCTION_TYPE, TrimsGalore.id("random_trim"), () -> MAP_CODEC);
+		Services.REGISTRATION.register(Registries.LOOT_FUNCTION_TYPE, TrimsGalore.id("random_trim"), () -> TYPE);
 	}
 
 	@Override
-	public MapCodec<RandomTrimFunction> codec() {
-		return MAP_CODEC;
+	public LootItemFunctionType<RandomTrimFunction> getType() {
+		return TYPE;
 	}
 
 	@Override
@@ -73,7 +76,7 @@ public class RandomTrimFunction extends LootItemConditionalFunction {
 		Stream<Holder<T>> stream = tag.isPresent()
 			? registry.get(tag.get()).map(set -> set.stream().map(h -> (Holder<T>) h)).orElseGet(Stream::empty)
 			: registry.listElements().map(h -> (Holder<T>) h)
-				.filter(h -> h.unwrapKey().map(k -> k.identifier().getNamespace().equals("minecraft")).orElse(false));
-		return stream.sorted(Comparator.comparing(h -> h.unwrapKey().map(ResourceKey::identifier).map(Object::toString).orElse(""))).toList();
+				.filter(h -> h.unwrapKey().map(k -> k.location().getNamespace().equals("minecraft")).orElse(false));
+		return stream.sorted(Comparator.comparing(h -> h.unwrapKey().map(ResourceKey::location).map(Object::toString).orElse(""))).toList();
 	}
 }

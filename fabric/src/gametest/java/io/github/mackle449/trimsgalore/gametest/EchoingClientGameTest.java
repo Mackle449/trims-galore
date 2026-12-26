@@ -92,8 +92,8 @@ public class EchoingClientGameTest implements FabricClientGameTest {
 		Holder<TrimStyle> echoing = world.getServer().computeOnServer(s ->
 			s.registryAccess().lookupOrThrow(TrimStyle.KEY).getOrThrow(ResourceKey.create(TrimStyle.KEY, TrimsGalore.id("echoing"))));
 		if (!(echoing.value().effect() instanceof StyleEffect.Echoing effect)
-			|| !effect.source().equals(Identifier.withDefaultNamespace("block/sculk")) || !echoing.value().special()) {
-			failures.add("trimsgalore:echoing is not a special echoing style on block/sculk: " + echoing.value());
+			|| !effect.source().equals(Identifier.withDefaultNamespace("block/sculk")) || !echoing.value().gemDust().isPresent()) {
+			failures.add("trimsgalore:echoing is not a echoing style with a gem look on block/sculk: " + echoing.value());
 		}
 		EchoingAnimation sculk = context.computeOnClient(mc ->
 			LavaAnimations.echoing(Identifier.withDefaultNamespace("block/sculk")).orElseThrow());
@@ -108,7 +108,7 @@ public class EchoingClientGameTest implements FabricClientGameTest {
 			return stack;
 		};
 		PaletteSource colored = new PaletteSource.Colors(RED);
-		PaletteSource special = new PaletteSource.None();
+		Function<Optional<Holder<TrimStyle>>, Function<ItemStack, ItemStack>> gem = st -> GemLook.armor(sentry, st.orElseThrow());
 
 		world.getServer().runCommand("time set midnight");
 		world.getServer().runCommand("weather clear");
@@ -149,9 +149,9 @@ public class EchoingClientGameTest implements FabricClientGameTest {
 
 		// ---- worn: special (the sculk's own colors) ----
 		StyleRenderer.overrideClock(0.0);
-		PixelImage raw0 = wornShot(context, world, dir, "worn_special_echoing_night_t00", trim.apply(special).apply(style));
+		PixelImage raw0 = wornShot(context, world, dir, "worn_special_echoing_night_t00", gem.apply(style));
 		StyleRenderer.overrideClock(10.0);
-		PixelImage raw10 = wornShot(context, world, dir, "worn_special_echoing_night_t10", trim.apply(special).apply(style));
+		PixelImage raw10 = wornShot(context, world, dir, "worn_special_echoing_night_t10", gem.apply(style));
 		requireDiffers("worn: special echoing t=0 vs t=10", stand, raw0, raw10);
 		requireDiffers("worn: special vs colored echoing at t=10", stand, raw10, red10);
 		requireOnlyOnTrim("worn: special echoing t=0 vs unstyled", stand, trimMask, plain, raw0);

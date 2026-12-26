@@ -3,7 +3,6 @@ package io.github.mackle449.trimsgalore.client.render;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 
 import io.github.mackle449.trimsgalore.trim.TrimPalette;
-import net.minecraft.client.resources.palette.Palette;
 import org.junit.jupiter.api.Test;
 
 class TrimPixelMapperTest {
@@ -21,21 +20,21 @@ class TrimPixelMapperTest {
 		int[] pixels = {BASE[0], BASE[7], unmapped, transparent, BASE[3], BASE[3]};
 		int[] expected = {TARGET[0], TARGET[7], unmapped, transparent, TARGET[3], TARGET[3]};
 		int[] out = TrimPixelMapper.mapPixels(pixels,
-			TrimPixelMapper.mapping(Palette.of(BASE), TrimPalette.of(TARGET)));
+			TrimPixelMapper.mapping(BASE, TrimPalette.of(TARGET)));
 		assertArrayEquals(expected, out);
 	}
 
 	@Test
 	void everyBaseColorMapsToItsIndexedTargetColor() {
 		int[] out = TrimPixelMapper.mapPixels(BASE,
-			TrimPixelMapper.mapping(Palette.of(BASE), TrimPalette.of(TARGET)));
+			TrimPixelMapper.mapping(BASE, TrimPalette.of(TARGET)));
 		assertArrayEquals(TARGET, out);
 	}
 
 	@Test
 	void originalPixelsAreNotModified() {
 		int[] pixels = {BASE[2]};
-		TrimPixelMapper.mapPixels(pixels, TrimPixelMapper.mapping(Palette.of(BASE), TrimPalette.of(TARGET)));
+		TrimPixelMapper.mapPixels(pixels, TrimPixelMapper.mapping(BASE, TrimPalette.of(TARGET)));
 		assertArrayEquals(new int[] {BASE[2]}, pixels);
 	}
 }

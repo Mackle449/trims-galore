@@ -5,8 +5,8 @@ import static org.junit.jupiter.api.Assertions.*;
 import io.github.mackle449.trimsgalore.client.render.StyleRenderer;
 import io.github.mackle449.trimsgalore.trim.StyleEffect;
 import io.github.mackle449.trimsgalore.trim.TrimPalette;
-import net.minecraft.resources.Identifier;
-import net.minecraft.util.LightCoordsUtil;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.client.renderer.LightTexture;
 import org.junit.jupiter.api.Test;
 
 /** Gateway (animated_texture): portal luminance -> palette shade in OKLab over the whole palette (0 to 7), no hot spot. */
@@ -17,8 +17,7 @@ class GatewayShadingTest {
 
 	/** 2x2 portal-ish frame pair: luminance 0..3 stretches to v = 0, 1/3, 2/3, 1. */
 	private static LavaAnimation portal() {
-		int[][] colors = {{0xFF200040, 0xFF400080, 0xFF6000C0, 0xFF8000FF}, {0xFF200040, 0xFF400080, 0xFF6000C0, 0xFF8000FF}};
-		return new LavaAnimation(2, 2, new float[][] {{0, 1, 2, 3}, {0, 1, 2, 3}}, colors, new int[] {0, 1}, new int[] {4, 4});
+		return new LavaAnimation(2, 2, new float[][] {{0, 1, 2, 3}, {0, 1, 2, 3}}, new int[] {0, 1}, new int[] {4, 4});
 	}
 
 	@Test
@@ -60,7 +59,7 @@ class GatewayShadingTest {
 	@Test
 	void framesCrossFadeInQuarterSubStepsLikeTheWorkbenchPortalAt() {
 		// portalAt (smooth on): fr = floor((ft - f0) * 4) / 4, v = src[f] * (1 - fr) + src[f + 1] * fr, 1 tick per frame.
-		LavaAnimation a = new LavaAnimation(2, 2, new float[][] {{0, 1, 2, 3}, {3, 2, 1, 0}}, null, new int[] {0, 1}, new int[] {1, 1});
+		LavaAnimation a = new LavaAnimation(2, 2, new float[][] {{0, 1, 2, 3}, {3, 2, 1, 0}}, new int[] {0, 1}, new int[] {1, 1});
 		for (double t : new double[] {0, 0.3, 0.5, 0.99, 1.25, 1.8}) {
 			int f0 = (int) Math.floor(t);
 			double fr = Math.floor((t - f0) * 4) / 4;
@@ -75,30 +74,29 @@ class GatewayShadingTest {
 
 	@Test
 	void gatewayEffectGlowsAtBlockLightEleven() {
-		StyleEffect.AnimatedTexture gateway = new StyleEffect.AnimatedTexture(Identifier.withDefaultNamespace("block/nether_portal"), 1f, 11);
-		assertTrue(gateway.supportsSpecial());
+		StyleEffect.AnimatedTexture gateway = new StyleEffect.AnimatedTexture(ResourceLocation.withDefaultNamespace("block/nether_portal"), 1f, 11);
 		StyleRenderer.Look look = StyleRenderer.designedLook(gateway);
 		assertTrue(look.animated());
 		assertEquals(11, look.lightEmission());
 		// Armor: block light is a floor at 11, sky light is not touched, in dark and lit areas alike.
-		int dark = LightCoordsUtil.pack(0, 3);
-		assertEquals(LightCoordsUtil.pack(11, 3), look.light(dark));
-		int lit = LightCoordsUtil.pack(13, 14);
+		int dark = LightTexture.pack(0, 3);
+		assertEquals(LightTexture.pack(11, 3), look.light(dark));
+		int lit = LightTexture.pack(13, 14);
 		assertEquals(lit, look.light(lit));
-		assertEquals(LightCoordsUtil.pack(11, 15), look.light(LightCoordsUtil.pack(5, 15)));
+		assertEquals(LightTexture.pack(11, 15), look.light(LightTexture.pack(5, 15)));
 		// Magmatic stays full-bright.
-		assertEquals(LightCoordsUtil.FULL_BRIGHT, StyleRenderer.look(new StyleEffect.Magmatic()).light(dark));
+		assertEquals(LightTexture.FULL_BRIGHT, StyleRenderer.look(new StyleEffect.Magmatic()).light(dark));
 	}
 
 	@Test
 	void glowRaisesGatewayFromBlockLight11To15() {
-		StyleEffect.AnimatedTexture gateway = new StyleEffect.AnimatedTexture(Identifier.withDefaultNamespace("block/nether_portal"), 1f, 11);
+		StyleEffect.AnimatedTexture gateway = new StyleEffect.AnimatedTexture(ResourceLocation.withDefaultNamespace("block/nether_portal"), 1f, 11);
 		StyleRenderer.Look glowing = StyleRenderer.designedLook(gateway).glowing();
 		assertTrue(glowing.animated()); // still animated
 		assertEquals(15, glowing.lightEmission());
-		int dark = LightCoordsUtil.pack(0, 3);
-		assertEquals(LightCoordsUtil.FULL_BRIGHT, glowing.light(dark));
-		assertEquals(15, LightCoordsUtil.block(glowing.light(dark)));
-		assertEquals(LightCoordsUtil.FULL_BRIGHT, glowing.light(LightCoordsUtil.pack(11, 3)));
+		int dark = LightTexture.pack(0, 3);
+		assertEquals(LightTexture.FULL_BRIGHT, glowing.light(dark));
+		assertEquals(15, LightTexture.block(glowing.light(dark)));
+		assertEquals(LightTexture.FULL_BRIGHT, glowing.light(LightTexture.pack(11, 3)));
 	}
 }

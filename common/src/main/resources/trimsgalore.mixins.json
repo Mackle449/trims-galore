@@ -1,13 +1,14 @@
 {
 	"required": true,
 	"package": "io.github.mackle449.trimsgalore.mixin",
-	"compatibilityLevel": "JAVA_25",
+	"compatibilityLevel": "JAVA_21",
 	"mixins": [
+		"EntityLoadMixin",
 		"GrindstoneMenuMixin",
 		"GrindstoneInputSlotMixin",
-		"PlayerDataStorageMixin",
 		"GrindstoneResultSlotMixin",
-		"SmithingTrimRecipeMixin"
+		"SmithingTrimRecipeMixin",
+		"TrimMaterialsMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

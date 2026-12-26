@@ -1,0 +1,13 @@
+{
+	"type": "trimsgalore:smithing_dust_trim",
+	"template": {
+		"item": "trimsgalore-gametest:test_template_explicit"
+	},
+	"base": {
+		"tag": "minecraft:trimmable_armor"
+	},
+	"addition": {
+		"item": "trimsgalore:trimming_dust"
+	},
+	"pattern": "minecraft:coast"
+}

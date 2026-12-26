@@ -100,7 +100,7 @@ public class GatewayClientGameTest implements FabricClientGameTest {
 			return stack;
 		};
 		PaletteSource colored = new PaletteSource.Colors(RED);
-		PaletteSource special = new PaletteSource.None();
+		Function<Optional<Holder<TrimStyle>>, Function<ItemStack, ItemStack>> gem = st -> GemLook.armor(sentry, st.orElseThrow());
 
 		world.getServer().runCommand("time set midnight");
 		world.getServer().runCommand("weather clear");
@@ -141,9 +141,9 @@ public class GatewayClientGameTest implements FabricClientGameTest {
 
 		// ---- worn: special (the preset: the portal's own colors as a palette) ----
 		StyleRenderer.overrideClock(0.0);
-		PixelImage raw0 = wornShot(context, world, dir, "worn_special_gateway_night_t00", trim.apply(special).apply(style));
+		PixelImage raw0 = wornShot(context, world, dir, "worn_special_gateway_night_t00", gem.apply(style));
 		StyleRenderer.overrideClock(5.0);
-		PixelImage raw5 = wornShot(context, world, dir, "worn_special_gateway_night_t05", trim.apply(special).apply(style));
+		PixelImage raw5 = wornShot(context, world, dir, "worn_special_gateway_night_t05", gem.apply(style));
 		requireDiffers("worn: special gateway t=0 vs t=5", stand, raw0, raw5);
 		requireDiffers("worn: special vs colored gateway at t=5", stand, raw5, red5);
 		requireOnlyOnTrim("worn: special gateway t=0 vs unstyled", stand, trimMask, plain, raw0);

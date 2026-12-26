@@ -5,8 +5,6 @@ import io.github.mackle449.trimsgalore.platform.Registered;
 import io.github.mackle449.trimsgalore.TrimsGalore;
 import io.github.mackle449.trimsgalore.mortar.Mortars;
 import io.github.mackle449.trimsgalore.platform.Services;
-import io.github.mackle449.trimsgalore.trim.TrimsGaloreComponents;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.function.Function;
 import net.minecraft.ChatFormatting;
@@ -14,13 +12,12 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.component.ItemLore;
-import net.minecraft.world.item.component.TooltipDisplay;
 
 public final class TrimsGaloreItems {
 	public static final Registered<Item> TRIMMING_DUST = register("trimming_dust", Item::new, () -> new Item.Properties());
@@ -33,7 +30,7 @@ public final class TrimsGaloreItems {
 	/** Only source: grinding a trim off armor at a grindstone (see {@code Grinding}). */
 	public static final Registered<Item> TRIM_SHARDS = register("trim_shards", Item::new, () -> new Item.Properties());
 
-	/** Diamond + 4 shards; a gem + an additive (or a styled colored dust) makes special dust (see {@code MortarRules}). */
+	/** A gem + an additive (or a styled colored dust) makes the style's gem dust (see {@code MortarRules}). */
 	public static final Registered<Item> STYLISH_GEM = register("stylish_gem", Item::new, () -> new Item.Properties());
 
 	/** Crafted from a netherite upgrade template and later-game materials; the trimming station (step 3) writes it. */
@@ -43,11 +40,7 @@ public final class TrimsGaloreItems {
 	 * written book); its item name is the design's name (see {@link WrittenTrimTemplateItem}).
 	 */
 	public static final Registered<Item> WRITTEN_TRIM_TEMPLATE = register("written_trim_template", WrittenTrimTemplateItem::new,
-		() -> new Item.Properties()
-			.component(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true)
-			// The name is the title and the item type is the subtitle, so the design's own name line is hidden here.
-			.component(DataComponents.TOOLTIP_DISPLAY,
-				new TooltipDisplay(false, new LinkedHashSet<>(List.of(TrimsGaloreComponents.DESIGN.get())))));
+		() -> new Item.Properties().component(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true));
 
 	/** A view of the player's knowledge and saved dusts (never carried state); using it opens the screen on the client. */
 	public static final Registered<Item> TRIMMING_JOURNAL = register("trimming_journal", TrimmingJournalItem::new, () -> new Item.Properties().stacksTo(1));
@@ -56,17 +49,16 @@ public final class TrimsGaloreItems {
 	}
 
 	private static Registered<Item> register(String name, Function<Item.Properties, Item> factory, Supplier<Item.Properties> properties) {
-		ResourceKey<Item> key = ResourceKey.create(Registries.ITEM, TrimsGalore.id(name));
-		return Services.REGISTRATION.register(Registries.ITEM, key.identifier(), () -> factory.apply(properties.get().setId(key)));
+		return Services.REGISTRATION.register(Registries.ITEM, TrimsGalore.id(name), () -> factory.apply(properties.get()));
 	}
 
 	/** Forces class initialization, which registers the items, and adds them to the creative tabs. */
 	public static void register() {
 		Services.CONTENT.addToCreativeTab(
-			ResourceKey.create(Registries.CREATIVE_MODE_TAB, Identifier.withDefaultNamespace("ingredients")),
+			ResourceKey.create(Registries.CREATIVE_MODE_TAB, ResourceLocation.withDefaultNamespace("ingredients")),
 			List.of(TRIMMING_DUST, BLANK_TRIM_TEMPLATE, TRIM_SHARDS, STYLISH_GEM));
 		Services.CONTENT.addToCreativeTab(
-			ResourceKey.create(Registries.CREATIVE_MODE_TAB, Identifier.withDefaultNamespace("tools_and_utilities")),
+			ResourceKey.create(Registries.CREATIVE_MODE_TAB, ResourceLocation.withDefaultNamespace("tools_and_utilities")),
 			List.of(MORTAR_AND_PESTLE, TRIMMING_JOURNAL));
 	}
 }

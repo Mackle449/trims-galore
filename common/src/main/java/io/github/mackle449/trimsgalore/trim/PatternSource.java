@@ -6,7 +6,7 @@ import io.netty.handler.codec.DecoderException;
 import net.minecraft.core.Holder;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.world.item.equipment.trim.TrimPattern;
+import net.minecraft.world.item.armortrim.TrimPattern;
 
 /** Where a trim's shape comes from: a vanilla/datapack pattern, or a player-drawn design. */
 public sealed interface PatternSource {

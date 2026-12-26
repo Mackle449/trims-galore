@@ -161,7 +161,7 @@ public class ReduceEffectsClientGameTest implements FabricClientGameTest {
 	private static final int SLOT = 4;
 
 	/**
-	 * The special Voided dust icon (set_voided) on the advancements screen at a large GUI scale, where vanilla's item atlas
+	 * The Voided gem dust icon (gem_voided) on the advancements screen at a large GUI scale, where vanilla's item atlas
 	 * outgrows 512 px, next to the same dust in a hotbar slot: the advancement icon animates while paused, and the shots
 	 * plus a side-by-side crop ({@code voided_icon_adv_t0_adv_t1_slot.png}) show grain and colors. Mean colors of the
 	 * animated (Voided) pixels go to the notes.
@@ -186,7 +186,7 @@ public class ReduceEffectsClientGameTest implements FabricClientGameTest {
 		context.computeOnClient(ReduceEffectsClientGameTest::setVoidedIcon);
 		context.waitTicks(2);
 		int[] at = context.computeOnClient(ReduceEffectsClientGameTest::setVoidedIcon);
-		notes.add("set_voided icon at GUI " + at[0] + "," + at[1] + "; item atlas "
+		notes.add("gem_voided icon at GUI " + at[0] + "," + at[1] + "; item atlas "
 			+ context.computeOnClient(ReduceEffectsClientGameTest::atlasSize) + " px");
 		PixelImage advA = screenShot(context, dir, "voided_adv_large_t0");
 		context.waitTicks(23);
@@ -229,12 +229,12 @@ public class ReduceEffectsClientGameTest implements FabricClientGameTest {
 		context.waitTicks(2);
 	}
 
-	/** The GUI position of set_voided's icon in the open advancements screen's selected tab, scrolled into view. */
+	/** The GUI position of gem_voided's icon in the open advancements screen's selected tab, scrolled into view. */
 	private static int[] setVoidedIcon(Minecraft mc) {
 		try {
 			AdvancementsScreen screen = (AdvancementsScreen) mc.gui.screen();
 			AdvancementTab tab = (AdvancementTab) field(AdvancementsScreen.class, "selectedTab").get(screen);
-			AdvancementWidget widget = tab.getWidget(mc.player.connection.getAdvancements().get(TrimsGalore.id("set_voided")));
+			AdvancementWidget widget = tab.getWidget(mc.player.connection.getAdvancements().get(TrimsGalore.id("gem_voided")));
 			Field scrollX = field(AdvancementTab.class, "scrollX");
 			Field scrollY = field(AdvancementTab.class, "scrollY");
 			// Center the widget's icon in the 234 x 113 tab area (scroll clamps).

@@ -17,7 +17,7 @@ import java.io.InputStreamReader;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.Test;
 
 /** One "shade range" picker for Magmatic, Gateway and Voided (user, 2026-11-26): any 0..7 pair, in either order. */
@@ -33,7 +33,7 @@ class ShadeRangeTest {
 	void eachStyleHasOneShadeRangePicker() throws IOException {
 		Map<String, StyleEffect> styles = Map.of(
 			"magmatic", new StyleEffect.Magmatic(),
-			"gateway", new StyleEffect.AnimatedTexture(Identifier.withDefaultNamespace("block/nether_portal"), 1f, 11),
+			"gateway", new StyleEffect.AnimatedTexture(ResourceLocation.withDefaultNamespace("block/nether_portal"), 1f, 11),
 			"voided", new StyleEffect.EndPortal());
 		for (Map.Entry<String, StyleEffect> style : styles.entrySet()) {
 			List<TunerControls.Ctl> rows = TunerControls.of(style.getValue(), shipped(style.getKey()));
@@ -49,16 +49,14 @@ class ShadeRangeTest {
 	}
 
 	@Test
-	void invertedMagmaticPairSurvivesCodecAndPresets() throws IOException {
+	void invertedMagmaticPairSurvivesCodecAndParams() throws IOException {
 		Map<String, StyleParamSpec> specs = shipped("magmatic");
 		for (int[] pair : new int[][] {{7, 1}, {7, 0}, {6, 7}, {1, 0}}) {
 			StyleEffect.Magmatic inverted = new StyleEffect.Magmatic(StyleEffect.Magmatic.Source.FLOW, 1f, pair[0], pair[1]);
 			JsonElement json = StyleEffect.Magmatic.CODEC.codec().encodeStart(JsonOps.INSTANCE, inverted).getOrThrow();
 			assertEquals(inverted, StyleEffect.Magmatic.CODEC.codec().parse(JsonOps.INSTANCE, json).getOrThrow());
 
-			Map<String, Value> params = TunerPresets.params(inverted, specs);
-			assertEquals(new Value.Num(pair[0]), params.get("lightest_shade"));
-			assertEquals(new Value.Num(pair[1]), params.get("darkest_shade"));
+			Map<String, Value> params = Map.of("lightest_shade", new Value.Num(pair[0]), "darkest_shade", new Value.Num(pair[1]));
 			StyleEffect.Magmatic applied = (StyleEffect.Magmatic) StyleSettings.apply(new StyleEffect.Magmatic(),
 				StyleParams.sanitize(Optional.of(new StyleParams(params)), specs));
 			assertEquals(inverted, applied);

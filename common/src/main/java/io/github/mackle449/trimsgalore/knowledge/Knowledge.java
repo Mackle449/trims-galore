@@ -13,14 +13,14 @@ import java.util.Map;
 import java.util.Set;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.equipment.trim.TrimPattern;
+import net.minecraft.world.item.armortrim.TrimPattern;
 
 /**
  * Player knowledge: how many distinct trim patterns they have recorded (0-18 for vanilla). A player data attachment
@@ -89,20 +89,20 @@ public final class Knowledge {
 	}
 
 	/** Records {@code pattern}; false if already known. Shows "Recorded: ..." in the action bar for a new one. */
-	public static boolean record(ServerPlayer player, Identifier pattern) {
+	public static boolean record(ServerPlayer player, ResourceLocation pattern) {
 		KnowledgeData data = data(player);
 		if (data.has(pattern)) {
 			return false;
 		}
 		DATA.set(player, data.with(pattern));
 		TrimsGaloreTriggers.KNOWLEDGE_COUNT.get().trigger(player, level(player));
-		Map<Item, Identifier> templates = TemplatePatterns.of(player.level().getServer());
+		Map<Item, ResourceLocation> templates = TemplatePatterns.of(player.level().getServer());
 		Component name = player.registryAccess().lookupOrThrow(Registries.TRIM_PATTERN)
 			.get(ResourceKey.create(Registries.TRIM_PATTERN, pattern))
 			.<Component>map(h -> h.value().description())
 			.orElse(Component.literal(pattern.toString()));
-		player.sendOverlayMessage(Component.translatable("trimsgalore.knowledge.recorded", name, level(player),
-			Math.max(level(player), TemplatePatterns.total(templates))));
+		player.displayClientMessage(Component.translatable("trimsgalore.knowledge.recorded", name, level(player),
+			Math.max(level(player), TemplatePatterns.total(templates))), true);
 		return true;
 	}
 
@@ -113,16 +113,16 @@ public final class Knowledge {
 
 	/** Knowledge n = the first n known patterns by id (capped at what exists); returns the level set. For testing. */
 	public static int setLevel(ServerPlayer player, int n) {
-		List<Identifier> ids = new ArrayList<>(new LinkedHashSet<>(TemplatePatterns.of(player.level().getServer()).values()));
-		ids.sort(Comparator.comparing(Identifier::toString));
-		Set<Identifier> chosen = new LinkedHashSet<>(ids.subList(0, Math.min(Math.max(n, 0), ids.size())));
+		List<ResourceLocation> ids = new ArrayList<>(new LinkedHashSet<>(TemplatePatterns.of(player.level().getServer()).values()));
+		ids.sort(Comparator.comparing(ResourceLocation::toString));
+		Set<ResourceLocation> chosen = new LinkedHashSet<>(ids.subList(0, Math.min(Math.max(n, 0), ids.size())));
 		set(player, new KnowledgeData(chosen));
 		return chosen.size();
 	}
 
 	/** Records the pattern of every template in the player's inventory and cursor; returns how many were new. */
 	public static int scan(ServerPlayer player) {
-		Map<Item, Identifier> templates = TemplatePatterns.of(player.level().getServer());
+		Map<Item, ResourceLocation> templates = TemplatePatterns.of(player.level().getServer());
 		int recorded = 0;
 		Inventory inventory = player.getInventory();
 		for (int i = 0; i < inventory.getContainerSize(); i++) {
@@ -133,11 +133,11 @@ public final class Knowledge {
 		return recorded;
 	}
 
-	private static int scanStack(ServerPlayer player, Map<Item, Identifier> templates, ItemStack stack) {
+	private static int scanStack(ServerPlayer player, Map<Item, ResourceLocation> templates, ItemStack stack) {
 		if (stack.isEmpty()) {
 			return 0;
 		}
-		Identifier pattern = templates.get(stack.getItem());
+		ResourceLocation pattern = templates.get(stack.getItem());
 		return pattern != null && record(player, pattern) ? 1 : 0;
 	}
 }

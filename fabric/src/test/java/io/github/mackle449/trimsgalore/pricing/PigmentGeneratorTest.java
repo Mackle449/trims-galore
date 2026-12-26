@@ -17,7 +17,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import javax.imageio.ImageIO;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -32,29 +32,29 @@ import org.junit.jupiter.api.Test;
 class PigmentGeneratorTest {
 	/** The vanilla trim materials that are pigments (names = palettes). Not netherite: coal is the only dark neutral (user, 2026-11-20). */
 	static final List<String> MATERIALS =
-		List.of("quartz", "iron", "redstone", "copper", "gold", "emerald", "diamond", "lapis", "amethyst", "resin");
+		List.of("quartz", "iron", "redstone", "copper", "gold", "emerald", "diamond", "lapis", "amethyst");
 
 	/** Every material with a committed pigment file: the vanilla ones and our coal (palette in this mod's assets). */
-	static final List<Identifier> ALL;
+	static final List<ResourceLocation> ALL;
 
 	static {
-		List<Identifier> all = new ArrayList<>(MATERIALS.stream().map(Identifier::withDefaultNamespace).toList());
-		all.add(Identifier.fromNamespaceAndPath("trimsgalore", "coal"));
+		List<ResourceLocation> all = new ArrayList<>(MATERIALS.stream().map(ResourceLocation::withDefaultNamespace).toList());
+		all.add(ResourceLocation.fromNamespaceAndPath("trimsgalore", "coal"));
 		ALL = List.copyOf(all);
 	}
 
-	static String resourceDir(Identifier material) {
+	static String resourceDir(ResourceLocation material) {
 		return "/data/" + material.getNamespace() + "/trimsgalore/pigment/";
 	}
 
 	/** The 8 opaque shades of a vanilla material palette, as the game's jar has them. */
 	static int[] vanillaPalette(String material) throws IOException {
-		return palette(Identifier.withDefaultNamespace(material));
+		return palette(ResourceLocation.withDefaultNamespace(material));
 	}
 
-	/** The 8 opaque shades of a trim material palette ({@code assets/<ns>/textures/palettes/trim/<path>.png}). */
-	static int[] palette(Identifier material) throws IOException {
-		String path = "/assets/" + material.getNamespace() + "/textures/palettes/trim/" + material.getPath() + ".png";
+	/** The 8 opaque shades of a trim material palette ({@code assets/<ns>/textures/trims/color_palettes/<path>.png}). */
+	static int[] palette(ResourceLocation material) throws IOException {
+		String path = "/assets/" + material.getNamespace() + "/textures/trims/color_palettes/" + material.getPath() + ".png";
 		try (InputStream in = PigmentGeneratorTest.class.getResourceAsStream(path)) {
 			assertNotNull(in, path + " is not on the test classpath");
 			BufferedImage image = ImageIO.read(in);
@@ -66,7 +66,7 @@ class PigmentGeneratorTest {
 		}
 	}
 
-	static Pigment generate(Identifier material) throws IOException {
+	static Pigment generate(ResourceLocation material) throws IOException {
 		List<Pigment.Lab> shades = new ArrayList<>();
 		for (int argb : palette(material)) {
 			double[] lab = Oklab.fromArgb(argb);
@@ -92,7 +92,7 @@ class PigmentGeneratorTest {
 	@Test
 	void committedPigmentFilesMatchTheJar() throws IOException {
 		boolean regenerate = System.getenv("TRIMSGALORE_REGEN_PIGMENTS") != null;
-		for (Identifier material : ALL) {
+		for (ResourceLocation material : ALL) {
 			Pigment expected = generate(material);
 			if (regenerate) {
 				Path dir = Path.of("../common/src/main/resources" + resourceDir(material));

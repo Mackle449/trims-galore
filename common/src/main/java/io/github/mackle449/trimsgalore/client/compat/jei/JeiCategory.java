@@ -12,7 +12,7 @@ import mezz.jei.api.gui.widgets.IRecipeExtrasBuilder;
 import mezz.jei.api.helpers.IGuiHelper;
 import mezz.jei.api.recipe.IFocusGroup;
 import mezz.jei.api.recipe.category.IRecipeCategory;
-import mezz.jei.api.recipe.types.IRecipeType;
+import mezz.jei.api.recipe.RecipeType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 
@@ -27,18 +27,18 @@ final class JeiCategory implements IRecipeCategory<Shown> {
 	private static final int CUT_WIDTH = 82;
 	private static final int CUT_HEIGHT = 34;
 
-	private final IRecipeType<Shown> type;
+	private final RecipeType<Shown> type;
 	private final Category category;
 	private final IDrawable icon;
 
-	JeiCategory(IRecipeType<Shown> type, IGuiHelper gui, Category category) {
+	JeiCategory(RecipeType<Shown> type, IGuiHelper gui, Category category) {
 		this.type = type;
 		this.category = category;
 		this.icon = gui.createDrawableItemLike(category.icon());
 	}
 
 	@Override
-	public IRecipeType<Shown> getRecipeType() {
+	public RecipeType<Shown> getRecipeType() {
 		return type;
 	}
 

@@ -3,12 +3,11 @@ package io.github.mackle449.trimsgalore.client;
 import io.github.mackle449.trimsgalore.TrimsGalore;
 import io.github.mackle449.trimsgalore.client.journal.JournalScreen;
 import io.github.mackle449.trimsgalore.client.mortar.MortarRenderer;
-import io.github.mackle449.trimsgalore.client.render.BlendPaletteResolver;
+import io.github.mackle449.trimsgalore.client.station.TrimmingStationScreen;
 import io.github.mackle449.trimsgalore.client.render.CustomTrimTextures;
-import io.github.mackle449.trimsgalore.client.render.ScaledGuiItems;
+import io.github.mackle449.trimsgalore.client.render.ItemTrimLayers;
 import io.github.mackle449.trimsgalore.client.render.echoing.EchoingSounds;
 import io.github.mackle449.trimsgalore.client.render.voided.VoidedRenderer;
-import io.github.mackle449.trimsgalore.client.station.TrimmingStationScreen;
 import io.github.mackle449.trimsgalore.config.ConfigSyncPayload;
 import io.github.mackle449.trimsgalore.config.TrimsGaloreConfig;
 import io.github.mackle449.trimsgalore.grindstone.ShardRules;
@@ -29,18 +28,15 @@ public final class TrimsGaloreClient {
 		// Client options (config/trimsgalore-client.json): reduce trim effects, toggled by /trimsgalore_client effects.
 		io.github.mackle449.trimsgalore.client.config.TrimsGaloreClientConfig.load();
 		ClientServices.RENDER.registerReloadListener(TrimsGalore.id("custom_trim_textures"), CustomTrimTextures.reloadListener());
-		// Blend palettes honor equipment trim_overrides; vanilla's equipment assets aren't reachable, so we load a copy.
-		ClientServices.RENDER.registerReloadListener(TrimsGalore.id("blend_equipment_assets"), BlendPaletteResolver.overrideAssets());
 		// Runtime trim textures retired during a frame close between frames, once nothing submitted can still draw them.
 		ClientServices.EVENTS.onClientTickEnd(client -> CustomTrimTextures.releaseRetired());
-		// Voided under shader packs: stars drawn offscreen by our shader before the world pass (Iris swaps programs only in it).
+		// Item icons of our trims keep their untrimmed base; the item renderer mixin draws our layer over it.
+		ClientServices.EVENTS.onClientStarted(client -> ItemTrimLayers.register());
+		// Voided under shader packs: its stars are drawn offscreen before the world (Iris won't run our shader inside it).
 		ClientServices.EVENTS.onLevelExtractionEnd(VoidedRenderer::drawPackStars);
-		// Enlarged GUI icons render at their drawn size (vanilla's item atlas would blow up Voided's stars).
-		ClientServices.RENDER.registerPictureInPictureRenderer(ScaledGuiItems.Renderer::new);
+		EchoingSounds.register();
 		MortarRenderer.init();
 		ClientServices.RENDER.registerBlockEntityRenderer(Mortars.BLOCK_ENTITY, MortarRenderer::new);
-		// Echoing blooms: client sound listener, local attack input, hits, per-tick pruning (looks only, no packets).
-		EchoingSounds.register();
 		ClientServices.RENDER.registerMenuScreen(TrimmingStations.MENU, TrimmingStationScreen::new);
 		io.github.mackle449.trimsgalore.client.tuner.TunerClient.register();
 		io.github.mackle449.trimsgalore.client.grindstone.GrindstoneHint.register();
@@ -50,8 +46,8 @@ public final class TrimsGaloreClient {
 		ClientServices.NETWORK.registerReceiver(ShardRulesPayload.TYPE, payload -> ShardRules.setSynced(payload.rules()));
 		ClientServices.NETWORK.registerReceiver(ConfigSyncPayload.TYPE,
 			payload -> TrimsGaloreConfig.setSynced(payload.useObsidian(), payload.requireKnowledge(),
-				payload.allowGlow(), payload.grindstoneStripsTrims()));
-		ClientServices.EVENTS.onDisconnect(client -> TrimsGaloreConfig.setSynced(false, true, true, true));
+				payload.allowGlow(), payload.grindstoneStripsTrims(), payload.allowDrawnTrims()));
+		ClientServices.EVENTS.onDisconnect(client -> TrimsGaloreConfig.setSynced(false, true, true, true, true));
 		// GUI memory is per session: forget it when the player leaves the world.
 		ClientServices.EVENTS.onDisconnect(client -> GuiMemory.clear());
 		// A screen open at disconnect can re-fill the holder in removed() after the clear above, so clear on join too.

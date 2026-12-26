@@ -4,7 +4,7 @@ import io.github.mackle449.trimsgalore.client.render.BlendPaletteResolver;
 import io.github.mackle449.trimsgalore.trim.StyleEffect.EndPortal.Background;
 import io.github.mackle449.trimsgalore.trim.StyleEffect.EndPortal.StarBlend;
 import io.github.mackle449.trimsgalore.trim.TrimPalette;
-import net.minecraft.util.ARGB;
+import net.minecraft.util.FastColor;
 
 /**
  * Voided's 16 end-portal layer colors from a trim palette (user, 2026-11-10, "option A"; the workbench mockup's
@@ -13,8 +13,7 @@ import net.minecraft.util.ARGB;
  * layer, times the style's {@code brightness}. (v29 matched luminance, which over-drove red palettes.) Vanilla's colors
  * give a trim its intensity only, never its hue (user, 2026-11-26): a black shade is black, and on the standard
  * {@code sky} background the shader draws the sky texture in gray ({@link #skyGray}); {@code end_sky} keeps vanilla's
- * purple. Special trims are plain settings: the preset palette (vanilla's colors normalized,
- * {@code SpecialPresets.voidedPalette}) on {@code end_sky}. Pure.
+ * purple. Pure.
  */
 public final class VoidedColors {
 	/** Layer colors in vanilla's shader (the sky plus 15 star layers share 16 colors). */
@@ -99,9 +98,9 @@ public final class VoidedColors {
 		float[] out = new float[LAYERS * 3];
 		for (int i = 0; i < LAYERS; i++) {
 			int argb = palette.color(shadeIndex(i, nearest, farthest));
-			double r = BlendPaletteResolver.srgbToLinear(ARGB.red(argb));
-			double g = BlendPaletteResolver.srgbToLinear(ARGB.green(argb));
-			double b = BlendPaletteResolver.srgbToLinear(ARGB.blue(argb));
+			double r = BlendPaletteResolver.srgbToLinear(FastColor.ARGB32.red(argb));
+			double g = BlendPaletteResolver.srgbToLinear(FastColor.ARGB32.green(argb));
+			double b = BlendPaletteResolver.srgbToLinear(FastColor.ARGB32.blue(argb));
 			double peak = Math.max(r, Math.max(g, b));
 			if (peak <= 1e-6) {
 				continue; // a black shade stays black (zero)
@@ -128,8 +127,8 @@ public final class VoidedColors {
 				hi[c] = q >> 8;
 				lo[c] = q & 0xFF;
 			}
-			out[i * 2] = ARGB.color(255, hi[0], hi[1], hi[2]);
-			out[i * 2 + 1] = ARGB.color(255, lo[0], lo[1], lo[2]);
+			out[i * 2] = FastColor.ARGB32.color(255, hi[0], hi[1], hi[2]);
+			out[i * 2 + 1] = FastColor.ARGB32.color(255, lo[0], lo[1], lo[2]);
 		}
 		float speed = colors.length >= WITH_SPEED_ANCHOR ? colors[LAYERS * 3] : 1f;
 		boolean armor = colors.length >= WITH_SPEED_ANCHOR && colors[LAYERS * 3 + 1] > 0.5f;
@@ -138,19 +137,19 @@ public final class VoidedColors {
 		int min = full ? Math.clamp(Math.round(colors[LAYERS * 3 + 3]), 1, STAR_LAYERS) : 1;
 		int max = full ? Math.clamp(Math.round(colors[LAYERS * 3 + 4]), 1, STAR_LAYERS) : STAR_LAYERS;
 		int q = (int) Math.round(Math.clamp(speed * SPEED_SCALE, 0.0, 65535.0));
-		out[TEXELS] = ARGB.color(255, q >> 8, armor ? 255 : 0, 0);
-		out[TEXELS + 1] = ARGB.color(255, q & 0xFF, min - 1, STAR_LAYERS - max);
+		out[TEXELS] = FastColor.ARGB32.color(255, q >> 8, armor ? 255 : 0, 0);
+		out[TEXELS + 1] = FastColor.ARGB32.color(255, q & 0xFF, min - 1, STAR_LAYERS - max);
 		int s = (int) Math.round(Math.clamp(scale * SCALE_SCALE, 0.0, 65535.0));
 		int background = full ? Math.clamp(Math.round(colors[LAYERS * 3 + 5]), 0, Background.values().length - 1) : 0;
-		out[TEXELS + 2] = ARGB.color(255, s >> 8, s & 0xFF, background);
+		out[TEXELS + 2] = FastColor.ARGB32.color(255, s >> 8, s & 0xFF, background);
 		out[TIME_TEXEL] = timeTexel(0);
 		boolean blended = colors.length >= WITH_BLEND;
 		int blend = blended ? Math.clamp(Math.round(colors[WITH_SETTINGS]), 0, StarBlend.values().length - 1) : 0;
 		int k = blended ? (int) Math.round(Math.clamp(colors[WITH_SETTINGS + 1], 0.0, 1.0) * 65535.0) : 65535;
-		out[BLEND_TEXEL] = ARGB.color(255, blend, k >> 8, k & 0xFF);
+		out[BLEND_TEXEL] = FastColor.ARGB32.color(255, blend, k >> 8, k & 0xFF);
 		out[SHADE_TEXEL] = blended
-			? ARGB.color(255, Math.round(colors[WITH_SETTINGS + 2] * 255), Math.round(colors[WITH_SETTINGS + 3] * 255), Math.round(colors[WITH_SETTINGS + 4] * 255))
-			: ARGB.color(255, 0, 0, 0);
+			? FastColor.ARGB32.color(255, Math.round(colors[WITH_SETTINGS + 2] * 255), Math.round(colors[WITH_SETTINGS + 3] * 255), Math.round(colors[WITH_SETTINGS + 4] * 255))
+			: FastColor.ARGB32.color(255, 0, 0, 0);
 		return out;
 	}
 
@@ -163,32 +162,32 @@ public final class VoidedColors {
 		double days = offsetTicks / DAY_TICKS;
 		days -= Math.floor(days);
 		int q = (int) Math.round(days * TIME_STEPS) & (TIME_STEPS - 1);
-		return ARGB.color(255, q >> 16, (q >> 8) & 0xFF, q & 0xFF);
+		return FastColor.ARGB32.color(255, q >> 16, (q >> 8) & 0xFF, q & 0xFF);
 	}
 
 	/** What the shader decodes from a {@link #timeTexel}: the offset as a fraction of {@link #DAY_TICKS}, in [0, 1). */
 	public static double decodeTimeOffset(int texel) {
-		return ((ARGB.red(texel) << 16) | (ARGB.green(texel) << 8) | ARGB.blue(texel)) / (double) TIME_STEPS;
+		return ((FastColor.ARGB32.red(texel) << 16) | (FastColor.ARGB32.green(texel) << 8) | FastColor.ARGB32.blue(texel)) / (double) TIME_STEPS;
 	}
 
 	/** The star scale a strip carries (for tests; what the shader decodes from texel 34). */
 	public static float decodeScale(int[] texels) {
-		return (float) ((ARGB.red(texels[TEXELS + 2]) * 256 + ARGB.green(texels[TEXELS + 2])) / SCALE_SCALE);
+		return (float) ((FastColor.ARGB32.red(texels[TEXELS + 2]) * 256 + FastColor.ARGB32.green(texels[TEXELS + 2])) / SCALE_SCALE);
 	}
 
 	/** The background a strip carries (what the shader reads from texel 34's blue). */
 	public static Background decodeBackground(int[] texels) {
-		return Background.values()[ARGB.blue(texels[TEXELS + 2])];
+		return Background.values()[FastColor.ARGB32.blue(texels[TEXELS + 2])];
 	}
 
 	/** The star blend a strip carries (texel 36, red). */
 	public static StarBlend decodeBlend(int[] texels) {
-		return StarBlend.values()[ARGB.red(texels[BLEND_TEXEL])];
+		return StarBlend.values()[FastColor.ARGB32.red(texels[BLEND_TEXEL])];
 	}
 
 	/** The blend strength a strip carries (texel 36, green and blue). */
 	public static double decodeStrength(int[] texels) {
-		return (ARGB.green(texels[BLEND_TEXEL]) * 256 + ARGB.blue(texels[BLEND_TEXEL])) / 65535.0;
+		return (FastColor.ARGB32.green(texels[BLEND_TEXEL]) * 256 + FastColor.ARGB32.blue(texels[BLEND_TEXEL])) / 65535.0;
 	}
 
 	/** The background shade color a strip carries (texel 37), as opaque ARGB. */
@@ -224,22 +223,22 @@ public final class VoidedColors {
 
 	/** The first star layer (1-based) a strip draws. */
 	public static int decodeLayerMin(int[] texels) {
-		return ARGB.green(texels[TEXELS + 1]) + 1;
+		return FastColor.ARGB32.green(texels[TEXELS + 1]) + 1;
 	}
 
 	/** The last star layer (1-based) a strip draws. */
 	public static int decodeLayerMax(int[] texels) {
-		return STAR_LAYERS - ARGB.blue(texels[TEXELS + 1]);
+		return STAR_LAYERS - FastColor.ARGB32.blue(texels[TEXELS + 1]);
 	}
 
 	/** The star speed a strip carries (for tests; what the shader decodes from texels 32 and 33). */
 	public static float decodeSpeed(int[] texels) {
-		return (float) ((ARGB.red(texels[TEXELS]) * 256 + ARGB.red(texels[TEXELS + 1])) / SPEED_SCALE);
+		return (float) ((FastColor.ARGB32.red(texels[TEXELS]) * 256 + FastColor.ARGB32.red(texels[TEXELS + 1])) / SPEED_SCALE);
 	}
 
 	/** True if a strip is anchored to the armor (the flag the vertex shader reads). */
 	public static boolean decodeArmor(int[] texels) {
-		return ARGB.green(texels[TEXELS]) > 127;
+		return FastColor.ARGB32.green(texels[TEXELS]) > 127;
 	}
 
 	/** {@code colors} (48 floats) with the settings appended at the defaults for scale and layer range. */
@@ -274,9 +273,9 @@ public final class VoidedColors {
 		out[WITH_SETTINGS] = blend.ordinal();
 		out[WITH_SETTINGS + 1] = strength;
 		boolean flat = background.shadeIndex() >= 0;
-		out[WITH_SETTINGS + 2] = flat ? ARGB.red(shade) / 255f : 0f;
-		out[WITH_SETTINGS + 3] = flat ? ARGB.green(shade) / 255f : 0f;
-		out[WITH_SETTINGS + 4] = flat ? ARGB.blue(shade) / 255f : 0f;
+		out[WITH_SETTINGS + 2] = flat ? FastColor.ARGB32.red(shade) / 255f : 0f;
+		out[WITH_SETTINGS + 3] = flat ? FastColor.ARGB32.green(shade) / 255f : 0f;
+		out[WITH_SETTINGS + 4] = flat ? FastColor.ARGB32.blue(shade) / 255f : 0f;
 		return out;
 	}
 
@@ -286,8 +285,8 @@ public final class VoidedColors {
 		for (int i = 0; i < LAYERS; i++) {
 			int hi = texels[i * 2];
 			int lo = texels[i * 2 + 1];
-			int[] his = {ARGB.red(hi), ARGB.green(hi), ARGB.blue(hi)};
-			int[] los = {ARGB.red(lo), ARGB.green(lo), ARGB.blue(lo)};
+			int[] his = {FastColor.ARGB32.red(hi), FastColor.ARGB32.green(hi), FastColor.ARGB32.blue(hi)};
+			int[] los = {FastColor.ARGB32.red(lo), FastColor.ARGB32.green(lo), FastColor.ARGB32.blue(lo)};
 			for (int c = 0; c < 3; c++) {
 				out[i * 3 + c] = (float) ((his[c] * 256 + los[c]) / 65535.0 * RANGE);
 			}

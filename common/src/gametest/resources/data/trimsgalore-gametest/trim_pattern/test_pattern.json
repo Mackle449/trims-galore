@@ -1,0 +1,8 @@
+{
+	"asset_id": "trimsgalore-gametest:test_pattern",
+	"template_item": "trimsgalore-gametest:test_template",
+	"description": {
+		"translate": "trim_pattern.trimsgalore-gametest.test_pattern"
+	},
+	"decal": false
+}

@@ -12,7 +12,6 @@ import io.github.mackle449.trimsgalore.pricing.DustTuning;
 import io.github.mackle449.trimsgalore.pricing.PigmentTable;
 import io.github.mackle449.trimsgalore.trim.TrimPalette;
 import io.github.mackle449.trimsgalore.trim.TrimStyleComponent;
-import io.github.mackle449.trimsgalore.trim.TrimStyles;
 import io.github.mackle449.trimsgalore.trim.TrimsGaloreComponents;
 import io.github.mackle449.trimsgalore.trim.TunedDust;
 import java.util.List;
@@ -60,13 +59,13 @@ public final class DustTuner {
 		long now = player.level().getGameTime();
 		Long last = LAST_ACTION.get(player.getUUID());
 		if (last != null && now - last >= 0 && now - last < COOLDOWN_TICKS) {
-			player.sendOverlayMessage(Result.fail("cooldown").message());
+			player.displayClientMessage(Result.fail("cooldown").message(), true);
 			return;
 		}
 		LAST_ACTION.put(player.getUUID(), now);
 		Result result = action.apply(menu);
 		if (!result.ok() && !"knowledge".equals(result.key())) { // KnowledgeGate.allow already told the player what level is needed
-			player.sendOverlayMessage(result.message());
+			player.displayClientMessage(result.message(), true);
 		}
 		menu.broadcastChanges();
 	}
@@ -93,7 +92,7 @@ public final class DustTuner {
 	/** Craft {@code count} tuned dusts of the design into the output slot, paying the server's own bill. */
 	public static Result craft(ServerPlayer player, DustTunerMenu menu, List<Integer> shades, TunerSettings sent, int count) {
 		TunerSettings settings = withAllowedGlow(sent.sanitized(), false);
-		DustTuning tuning = DustTuning.current().withPerCraft(player.level().getGameRules().get(EasierRecipes.RULE.get()));
+		DustTuning tuning = DustTuning.current().withPerCraft(player.level().getGameRules().getBoolean(EasierRecipes.RULE));
 		PigmentTable table = PigmentTable.current();
 		Optional<DustDesign> design = design(shades, settings);
 		if (design.isEmpty()) {
@@ -115,7 +114,7 @@ public final class DustTuner {
 			return Result.fail("knowledge");
 		}
 		if (!player.hasInfiniteMaterials() // creative: free, nothing needed in the slots
-			&& !TunerBill.consume(menu.ingredients(), TunerBill.craft(bill, tuning, settings.style()))) {
+			&& !TunerBill.consume(menu.ingredients(), TunerBill.craft(bill, tuning, settings.style(), player.registryAccess()))) {
 			return Result.fail("missing");
 		}
 		menu.setSlotItem(DustTunerMenu.OUTPUT_SLOT, output.isEmpty() ? result : output.copyWithCount(output.getCount() + count));
@@ -132,7 +131,7 @@ public final class DustTuner {
 	/** Rewrite the dust in the dust slot with the design, paying only for what the design adds. */
 	public static Result modify(ServerPlayer player, DustTunerMenu menu, List<Integer> shades, TunerSettings sent) {
 		TunerSettings settings = sent.sanitized();
-		DustTuning tuning = DustTuning.current().withPerCraft(player.level().getGameRules().get(EasierRecipes.RULE.get()));
+		DustTuning tuning = DustTuning.current().withPerCraft(player.level().getGameRules().getBoolean(EasierRecipes.RULE));
 		PigmentTable table = PigmentTable.current();
 		ItemStack dust = menu.getSlotItem(DustTunerMenu.DUST_SLOT);
 		if (!DustTunerMenu.isDust(dust)) {
@@ -147,16 +146,12 @@ public final class DustTuner {
 		if (table.isEmpty()) {
 			return Result.fail("no_pigments");
 		}
-		if (!modifyAllowed(dust, settings)) {
-			return Result.fail("style_locked");
-		}
 		DustBill bill = DustPricing.price(design.get(), 1, table, tuning);
-		ItemStack result = TunedDust.isSpecial(dust) ? specialDust(dust, settings)
-			: tunedDust(TrimPalette.of(design.get().shades().stream().mapToInt(Integer::intValue).toArray()), settings, dust.getCount());
+		ItemStack result = tunedDust(TrimPalette.of(design.get().shades().stream().mapToInt(Integer::intValue).toArray()), settings, dust.getCount());
 		if (!KnowledgeGate.allow(player, KnowledgeGate.dustLevel(result))) {
 			return Result.fail("knowledge");
 		}
-		List<TunerBill.Row> rows = TunerBill.modify(dust, bill, settings, table, tuning);
+		List<TunerBill.Row> rows = TunerBill.modify(dust, bill, settings, table, tuning, player.registryAccess());
 		if (!player.hasInfiniteMaterials() && !TunerBill.consume(menu.ingredients(), rows)) { // creative: free
 			return Result.fail("missing");
 		}
@@ -171,27 +166,6 @@ public final class DustTuner {
 			TrimsGaloreSounds.playAt(player.level(), pos, TrimsGaloreSounds.TUNER_CRAFT.get());
 			TrimsGaloreSounds.playAt(player.level(), pos, TrimsGaloreSounds.TUNER_CRAFT_CHIME.get());
 		});
-	}
-
-	/**
-	 * True if Modify may write {@code settings} onto {@code dust}: a special dust stays special, so it keeps its own
-	 * style (its preset's settings and glow may change); any other dust takes any settings.
-	 */
-	public static boolean modifyAllowed(ItemStack dust, TunerSettings settings) {
-		if (!TunedDust.isSpecial(dust)) {
-			return true;
-		}
-		TrimStyleComponent own = dust.get(TrimsGaloreComponents.STYLE.get());
-		return settings.style().isPresent() && TrimStyles.same(own.style().get(), settings.style().get());
-	}
-
-	/** A special dust after Modify: still palette None and its style; the new glow and params (on {@code tuned}). */
-	static ItemStack specialDust(ItemStack dust, TunerSettings settings) {
-		ItemStack out = dust.copy();
-		TrimStyleComponent own = dust.get(TrimsGaloreComponents.STYLE.get());
-		out.set(TrimsGaloreComponents.STYLE.get(), new TrimStyleComponent(own.style(), settings.glow()));
-		out.set(TrimsGaloreComponents.TUNED.get(), new TunedDust(Optional.empty(), settings.params()));
-		return out;
 	}
 
 	/** {@code count} tuned dusts: these colors and settings, named "Tuned Dust". */

@@ -17,7 +17,7 @@ import io.github.mackle449.trimsgalore.trim.TrimPalette;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 
 /**
  * Every animated style (standard, variants, special preset) over a worn sheet, a leggings sheet, an item icon, the dust
@@ -26,7 +26,7 @@ import net.minecraft.resources.Identifier;
  */
 final class TrimStyleScenarios {
 	/** One base texture; {@code dust}: the trimming-dust icon (shades ranked by luminance). */
-	record Base(String name, Identifier id, boolean dust) {
+	record Base(String name, ResourceLocation id, boolean dust) {
 		Kind kind() {
 			return dust ? Kind.DUST_ICON : Kind.TRIM;
 		}
@@ -63,7 +63,7 @@ final class TrimStyleScenarios {
 		still = VanillaResources.lava("block/lava_still", 2);
 		portal = VanillaResources.lava("block/nether_portal", 1);
 		sculk = VanillaResources.sculk();
-		rainbow = new RainbowPulse(SpecialPresets.MATERIALS, SpecialPresetsTest.vanillaMaterials());
+		rainbow = GemLooks.pulse();
 		gold = VanillaResources.palette("trim/gold");
 	}
 
@@ -77,10 +77,10 @@ final class TrimStyleScenarios {
 			}
 		}
 		return List.of(
-			new Base("sentry humanoid", Identifier.withDefaultNamespace("trims/entity/humanoid/sentry"), false),
-			new Base("sentry leggings", Identifier.withDefaultNamespace("trims/entity/humanoid_leggings/sentry"), false),
-			new Base("chestplate icon", Identifier.withDefaultNamespace("trims/items/chestplate_trim"), false),
-			new Base("dust icon", Identifier.withDefaultNamespace("item/redstone"), true),
+			new Base("sentry humanoid", ResourceLocation.withDefaultNamespace("trims/models/armor/sentry"), false),
+			new Base("sentry leggings", ResourceLocation.withDefaultNamespace("trims/models/armor/sentry_leggings"), false),
+			new Base("chestplate icon", ResourceLocation.withDefaultNamespace("trims/items/chestplate_trim"), false),
+			new Base("dust icon", ResourceLocation.withDefaultNamespace("item/redstone"), true),
 			new Base("design", DesignTextureCache.shared().base(cells, 1), false));
 	}
 
@@ -93,7 +93,7 @@ final class TrimStyleScenarios {
 	}
 
 	private void add(List<Scenario> out, Base base, LegacyTrimFrames legacy) {
-		Identifier id = base.id();
+		ResourceLocation id = base.id();
 		// Static trims, through the same cache.
 		for (TrimPalette palette : new TrimPalette[] {gold, GLASS}) {
 			out.add(new Scenario("static " + (palette == gold ? "gold" : "glass"), base,
@@ -106,32 +106,32 @@ final class TrimStyleScenarios {
 			List.of(new StyleEffect.Pulsing.Stop(0.1, 0, 2, 0), new StyleEffect.Pulsing.Stop(0.55, 5, -3, 1)),
 			List.of(new StyleEffect.Pulsing.Point(0.0, 0), new StyleEffect.Pulsing.Point(0.3, -0.8), new StyleEffect.Pulsing.Point(0.7, -0.2)),
 			StyleEffect.Pulsing.Interp.LINEAR));
-		pulsing(out, base, legacy, "pulsing special", SpecialPresets.SPECIAL_PULSING,
-			SpecialPresets.specialPulsing(new StyleEffect.Pulsing(40, 7f)));
+		pulsing(out, base, legacy, "pulsing special", GemLooks.palette("pulsing"),
+			GemLooks.apply("pulsing", new StyleEffect.Pulsing(40, 7f)));
 
 		lava(out, base, legacy, "magmatic", gold, flow, LavaShading.Range.MAGMATIC, 1f, true);
 		lava(out, base, legacy, "magmatic still fast", GLASS, still, new LavaShading.Range(6f, 1f), 3.5f, true);
-		lava(out, base, legacy, "magmatic special", flow.texturePalette(), flow, LavaShading.Range.FULL, 1f, true);
+		lava(out, base, legacy, "magmatic special", GemLooks.palette("magmatic"), flow, LavaShading.Range.FULL, 1f, true);
 		lava(out, base, legacy, "gateway", gold, portal, new LavaShading.Range(1f, 6f), 1f, true);
 		lava(out, base, legacy, "gateway unsmoothed", GLASS, portal, LavaShading.Range.FULL, 0.7f, false);
-		lava(out, base, legacy, "gateway special", portal.texturePalette(), portal, LavaShading.Range.FULL, 1f, true);
+		lava(out, base, legacy, "gateway special", GemLooks.palette("gateway"), portal, LavaShading.Range.FULL, 1f, true);
 
 		echo(out, base, legacy, "echoing", gold, 2);
 		echo(out, base, legacy, "echoing fast glass", GLASS, 5.5);
-		echo(out, base, legacy, "echoing special", sculk.palette(), 2);
+		echo(out, base, legacy, "echoing special", GemLooks.palette("echoing"), 2);
 		for (int group = 0; group < 4; group++) {
-			passive(out, base, legacy, "echoing idle group " + group, group % 2 == 0 ? gold : sculk.palette(), 2 + group, group);
+			passive(out, base, legacy, "echoing idle group " + group, group % 2 == 0 ? gold : GemLooks.palette("echoing"), 2 + group, group);
 		}
 
 		slime(out, base, legacy, "slime", gold, new StyleEffect.Slime(60, 24f, 0.3f, StyleEffect.Slime.Shape.TRI, 0f,
 			StyleEffect.Slime.Direction.DOWN));
 		slime(out, base, legacy, "slime sine up", GLASS, new StyleEffect.Slime(23, 9f, 0.6f, StyleEffect.Slime.Shape.SINE, 0.4f,
 			StyleEffect.Slime.Direction.UP));
-		slime(out, base, legacy, "slime special", SpecialPresets.RAINBOW8, SpecialPresets.slime(new StyleEffect.Slime()));
+		slime(out, base, legacy, "slime special", GemLooks.palette("slime"), GemLooks.apply("slime", new StyleEffect.Slime()));
 
 		TwinklingParams params = TwinklingParams.of(32, 8);
 		twinkling(out, base, legacy, "twinkling", new TwinklingMask(params));
-		twinkling(out, base, legacy, "twinkling special", new TwinklingMask(params, StyleRenderer.liftedPalette(SpecialPresets.OPAL)));
+		twinkling(out, base, legacy, "twinkling special", new TwinklingMask(params, StyleRenderer.liftedPalette(GemLooks.palette("twinkling"))));
 		twinkling(out, base, legacy, "twinkling under", TwinklingMask.under(params, StyleRenderer.liftedPalette(gold)));
 	}
 

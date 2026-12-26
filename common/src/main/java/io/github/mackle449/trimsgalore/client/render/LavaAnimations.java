@@ -6,15 +6,15 @@ import io.github.mackle449.trimsgalore.client.render.echoing.EchoingAnimation;
 import io.github.mackle449.trimsgalore.client.render.lava.LavaAnimation;
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.resources.metadata.animation.AnimationFrame;
 import net.minecraft.client.resources.metadata.animation.AnimationMetadataSection;
 import net.minecraft.client.resources.metadata.animation.FrameSize;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
 
@@ -32,8 +32,8 @@ import net.minecraft.server.packs.resources.ResourceManager;
  * draws unstyled. Render thread only.
  */
 public final class LavaAnimations {
-	private static final Map<Identifier, Optional<LavaAnimation>> LOADED = new HashMap<>();
-	private static final Map<Identifier, Optional<EchoingAnimation>> ECHOING = new HashMap<>();
+	private static final Map<ResourceLocation, Optional<LavaAnimation>> LOADED = new HashMap<>();
+	private static final Map<ResourceLocation, Optional<EchoingAnimation>> ECHOING = new HashMap<>();
 
 	/** A texture's frames as read: per-frame luminance and opaque ARGB, play order and per-entry ticks. */
 	private record Frames(int width, int height, float[][] luma, int[][] colors, int[] order, int[] durations) {
@@ -43,18 +43,18 @@ public final class LavaAnimations {
 	}
 
 	/** The animation for an animated texture id (lava, nether portal), loading it on first use. */
-	public static synchronized Optional<LavaAnimation> get(Identifier source) {
+	public static synchronized Optional<LavaAnimation> get(ResourceLocation source) {
 		Optional<LavaAnimation> known = LOADED.get(source);
 		if (known == null) {
 			known = read(Minecraft.getInstance().getResourceManager(), source)
-				.map(f -> new LavaAnimation(f.width(), f.height(), f.luma(), f.colors(), f.order(), f.durations()));
+				.map(f -> new LavaAnimation(f.width(), f.height(), f.luma(), f.order(), f.durations()));
 			LOADED.put(source, known);
 		}
 		return known;
 	}
 
 	/** The Echoing animation (color ranks) for an animated texture id ({@code block/sculk}), loading it on first use. */
-	public static synchronized Optional<EchoingAnimation> echoing(Identifier source) {
+	public static synchronized Optional<EchoingAnimation> echoing(ResourceLocation source) {
 		Optional<EchoingAnimation> known = ECHOING.get(source);
 		if (known == null) {
 			known = read(Minecraft.getInstance().getResourceManager(), source)
@@ -70,11 +70,11 @@ public final class LavaAnimations {
 		ECHOING.clear();
 	}
 
-	private static Optional<Frames> read(ResourceManager resources, Identifier texture) {
-		Identifier file = texture.withPath(p -> "textures/" + p + ".png");
+	private static Optional<Frames> read(ResourceManager resources, ResourceLocation texture) {
+		ResourceLocation file = texture.withPath(p -> "textures/" + p + ".png");
 		try {
 			Resource resource = resources.getResourceOrThrow(file);
-			Optional<AnimationMetadataSection> meta = resource.metadata().getSection(AnimationMetadataSection.TYPE);
+			Optional<AnimationMetadataSection> meta = resource.metadata().getSection(AnimationMetadataSection.SERIALIZER);
 			try (InputStream in = resource.open(); NativeImage image = NativeImage.read(in)) {
 				FrameSize size = meta.map(m -> m.calculateFrameSize(image.getWidth(), image.getHeight()))
 					.orElse(new FrameSize(image.getWidth(), image.getWidth()));
@@ -89,20 +89,22 @@ public final class LavaAnimations {
 					int oy = (f / columns) * fh;
 					for (int y = 0; y < fh; y++) {
 						for (int x = 0; x < fw; x++) {
-							int argb = image.getPixel(ox + x, oy + y);
+							int argb = PixelImage.abgrToArgb(image.getPixelRGBA(ox + x, oy + y));
 							colors[f][y * fw + x] = argb | 0xFF000000;
 							luma[f][y * fw + x] = 0.2126f * ((argb >> 16) & 0xFF) + 0.7152f * ((argb >> 8) & 0xFF) + 0.0722f * (argb & 0xFF);
 						}
 					}
 				}
-				int defaultTime = Math.max(1, meta.map(AnimationMetadataSection::defaultFrameTime).orElse(1));
-				List<AnimationFrame> listed = meta.flatMap(AnimationMetadataSection::frames).orElse(List.of());
+				// {index, ticks} per listed frame, ticks already defaulted to the frametime; no list = strip order.
+				List<int[]> listed = new ArrayList<>();
+				meta.ifPresent(m -> m.forEachFrame((index, time) -> listed.add(new int[] {index, time})));
+				int defaultTime = Math.max(1, meta.map(AnimationMetadataSection::getDefaultFrameTime).orElse(1));
 				int n = listed.isEmpty() ? count : listed.size();
 				int[] order = new int[n];
 				int[] durations = new int[n];
 				for (int i = 0; i < n; i++) {
-					order[i] = listed.isEmpty() ? i : listed.get(i).index();
-					durations[i] = Math.max(1, listed.isEmpty() ? defaultTime : listed.get(i).timeOr(defaultTime));
+					order[i] = listed.isEmpty() ? i : listed.get(i)[0];
+					durations[i] = Math.max(1, listed.isEmpty() ? defaultTime : listed.get(i)[1]);
 				}
 				return Optional.of(new Frames(fw, fh, luma, colors, order, durations));
 			}

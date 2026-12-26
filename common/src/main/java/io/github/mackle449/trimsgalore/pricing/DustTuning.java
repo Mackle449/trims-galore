@@ -7,7 +7,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.mackle449.trimsgalore.TrimsGalore;
 import io.github.mackle449.trimsgalore.platform.Services;
 import java.io.Reader;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimplePreparableReloadListener;
 import net.minecraft.util.GsonHelper;
@@ -30,10 +30,10 @@ import net.minecraft.util.profiling.ProfilerFiller;
  * @param perCraft         materials and additive are charged once a craft ({@code trimsgalore:easier_recipes}); not in the JSON
  */
 public record DustTuning(int itemsPerMaterial, double mixTolerance, int maxPigments, int maxCount, int additiveCount,
-		Identifier glowItem, int glowCount, Identifier baseItem, int baseCount, double mixLightness, boolean perCraft) {
+		ResourceLocation glowItem, int glowCount, ResourceLocation baseItem, int baseCount, double mixLightness, boolean perCraft) {
 	/** The JSON's numbers: charged per dust. */
 	public DustTuning(int itemsPerMaterial, double mixTolerance, int maxPigments, int maxCount, int additiveCount,
-			Identifier glowItem, int glowCount, Identifier baseItem, int baseCount, double mixLightness) {
+			ResourceLocation glowItem, int glowCount, ResourceLocation baseItem, int baseCount, double mixLightness) {
 		this(itemsPerMaterial, mixTolerance, maxPigments, maxCount, additiveCount, glowItem, glowCount, baseItem, baseCount, mixLightness, false);
 	}
 
@@ -53,8 +53,8 @@ public record DustTuning(int itemsPerMaterial, double mixTolerance, int maxPigme
 		return additiveCount * (perCraft ? 1 : dusts);
 	}
 
-	public static final Identifier ID = TrimsGalore.id("dust_tuning");
-	private static final Identifier FILE = TrimsGalore.id("trimsgalore/dust_tuning.json");
+	public static final ResourceLocation ID = TrimsGalore.id("dust_tuning");
+	private static final ResourceLocation FILE = TrimsGalore.id("trimsgalore/dust_tuning.json");
 
 	public static final Codec<DustTuning> CODEC = RecordCodecBuilder.create(i -> i.group(
 		Codec.intRange(1, 64).optionalFieldOf("items_per_material", 1).forGetter(DustTuning::itemsPerMaterial),
@@ -62,9 +62,9 @@ public record DustTuning(int itemsPerMaterial, double mixTolerance, int maxPigme
 		Codec.intRange(1, 3).optionalFieldOf("max_pigments", 3).forGetter(DustTuning::maxPigments),
 		Codec.intRange(1, 64).optionalFieldOf("max_count", 8).forGetter(DustTuning::maxCount),
 		Codec.intRange(0, 64).optionalFieldOf("additive_count", 1).forGetter(DustTuning::additiveCount),
-		Identifier.CODEC.optionalFieldOf("glow_item", Identifier.withDefaultNamespace("glow_ink_sac")).forGetter(DustTuning::glowItem),
+		ResourceLocation.CODEC.optionalFieldOf("glow_item", ResourceLocation.withDefaultNamespace("glow_ink_sac")).forGetter(DustTuning::glowItem),
 		Codec.intRange(0, 64).optionalFieldOf("glow_count", 1).forGetter(DustTuning::glowCount),
-		Identifier.CODEC.optionalFieldOf("base_item", TrimsGalore.id("stylish_gem")).forGetter(DustTuning::baseItem),
+		ResourceLocation.CODEC.optionalFieldOf("base_item", TrimsGalore.id("stylish_gem")).forGetter(DustTuning::baseItem),
 		Codec.intRange(0, 64).optionalFieldOf("base_count", 1).forGetter(DustTuning::baseCount),
 		Codec.doubleRange(0, 4).optionalFieldOf("mix_lightness", 1.0).forGetter(DustTuning::mixLightness)
 	).apply(i, DustTuning::new));

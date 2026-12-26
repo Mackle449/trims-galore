@@ -1,5 +1,6 @@
 package io.github.mackle449.trimsgalore.pricing;
 
+import net.minecraft.core.HolderLookup;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -21,21 +22,21 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 
 /**
  * Fallback pigments for modded trim materials that ship no pigment JSON: the palette of the material item's texture
  * ({@link PigmentExtractor}), read from the mod's jar so a dedicated server has it. Only registered trim materials
- * whose item uses a plain {@code minecraft:model} definition; a pack's JSON always wins.
+ * is read from the ingredient item's model; a pack's JSON always wins.
  */
 public final class ModdedPigments {
 	private static final int MAX_PARENTS = 5;
-	private record Key(Identifier material, int hash) {
+	private record Key(ResourceLocation material, int hash) {
 	}
 
 	private static final Map<Key, Optional<Pigment>> CACHE = new ConcurrentHashMap<>();
-	private static final Set<Identifier> LOGGED = ConcurrentHashMap.newKeySet();
+	private static final Set<ResourceLocation> LOGGED = ConcurrentHashMap.newKeySet();
 
 	private static volatile List<Pigment> extracted = List.of();
 
@@ -52,10 +53,10 @@ public final class ModdedPigments {
 		List<Pigment> extra = new ArrayList<>();
 		PigmentTable current = PigmentTable.current();
 		server.registryAccess().lookupOrThrow(Registries.TRIM_MATERIAL).listElementIds().forEach(key -> {
-			Identifier material = key.identifier();
+			ResourceLocation material = key.location();
 			if (needsFallback(material, current)) {
 				try {
-					pigment(material).ifPresent(extra::add);
+					pigment(server.registryAccess(), material).ifPresent(extra::add);
 				} catch (RuntimeException | LinkageError e) { // one bad mod (or a server without java.desktop) skips only its material
 					if (LOGGED.add(material)) {
 						TrimsGalore.LOGGER.warn("Could not take a pigment for trim material {}: {}", material, e.toString());
@@ -71,13 +72,13 @@ public final class ModdedPigments {
 		}
 	}
 
-	static boolean needsFallback(Identifier material, PigmentTable current) {
+	static boolean needsFallback(ResourceLocation material, PigmentTable current) {
 		return TrimsGaloreConfig.moddedMaterialsInDust() && !material.getNamespace().equals("minecraft")
 			&& !current.pigments().containsKey(material);
 	}
 
-	private static Optional<Pigment> pigment(Identifier material) {
-		Optional<byte[]> png = TunerBill.materialItem(material).flatMap(item -> texture(BuiltInRegistries.ITEM.getKey(item), Services.PLATFORM::readModResource));
+	private static Optional<Pigment> pigment(HolderLookup.Provider registries, ResourceLocation material) {
+		Optional<byte[]> png = TunerBill.materialItem(registries, material).flatMap(item -> texture(BuiltInRegistries.ITEM.getKey(item), Services.PLATFORM::readModResource));
 		if (png.isEmpty()) {
 			if (LOGGED.add(material)) {
 				TrimsGalore.LOGGER.info("No texture to take a pigment for trim material {} from; it stays out of dust", material);
@@ -88,16 +89,11 @@ public final class ModdedPigments {
 			PigmentExtractor.extract(png.get()).map(shades -> new Pigment(material, shades)));
 	}
 
-	/** The PNG of the item's model {@code layer0}: item definition, model parent chain, texture. */
-	static Optional<byte[]> texture(Identifier item, Function<String, Optional<byte[]>> reader) {
-		JsonObject definition = json(reader, "assets/" + item.getNamespace() + "/items/" + item.getPath() + ".json");
-		JsonObject model = definition != null && definition.get("model") instanceof JsonObject m ? m : null;
-		if (model == null || !"minecraft:model".equals(string(model.get("type")))) {
-			return Optional.empty(); // select / condition / composite: unresolvable
-		}
+	/** The PNG of the item's model {@code layer0}: model parent chain, texture. */
+	static Optional<byte[]> texture(ResourceLocation item, Function<String, Optional<byte[]>> reader) {
 		Map<String, String> textures = new LinkedHashMap<>();
-		Set<Identifier> seen = new HashSet<>();
-		Identifier next = id(model.get("model"));
+		Set<ResourceLocation> seen = new HashSet<>();
+		ResourceLocation next = item.withPrefix("item/"); // 1.21.1: an item's model is models/item/<id>.json
 		for (int depth = 0; next != null && depth < MAX_PARENTS && seen.add(next); depth++) {
 			JsonObject json = json(reader, "assets/" + next.getNamespace() + "/models/" + next.getPath() + ".json");
 			if (json == null) {
@@ -117,7 +113,7 @@ public final class ModdedPigments {
 		for (int i = 0; ref != null && ref.startsWith("#") && i < MAX_PARENTS; i++) {
 			ref = textures.get(ref.substring(1));
 		}
-		Identifier texture = ref == null || ref.startsWith("#") ? null : Identifier.tryParse(ref);
+		ResourceLocation texture = ref == null || ref.startsWith("#") ? null : ResourceLocation.tryParse(ref);
 		return texture == null ? Optional.empty()
 			: reader.apply("assets/" + texture.getNamespace() + "/textures/" + texture.getPath() + ".png");
 	}
@@ -127,9 +123,9 @@ public final class ModdedPigments {
 		return e instanceof JsonPrimitive p && p.isString() ? p.getAsString() : null;
 	}
 
-	private static Identifier id(JsonElement e) {
+	private static ResourceLocation id(JsonElement e) {
 		String s = string(e);
-		return s == null ? null : Identifier.tryParse(s);
+		return s == null ? null : ResourceLocation.tryParse(s);
 	}
 
 	private static JsonObject json(Function<String, Optional<byte[]>> reader, String path) {

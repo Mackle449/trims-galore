@@ -5,7 +5,7 @@ import io.github.mackle449.trimsgalore.TrimsGalore;
 import io.github.mackle449.trimsgalore.platform.Services;
 import java.util.Set;
 import java.util.function.Consumer;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.resources.RegistryOps;
 import net.minecraft.util.GsonHelper;
 import net.minecraft.world.level.storage.loot.LootPool;
@@ -36,7 +36,7 @@ public final class TrimmedLoot {
 	/** 3%: weight 3 against 97. */
 	private static final String GEM_POOL = pool("trimsgalore:chests/stylish_gem", 3, 97);
 
-	public static final Set<Identifier> CHESTS = Set.of(
+	public static final Set<ResourceLocation> CHESTS = Set.of(
 		vanilla("chests/village/village_armorer"), vanilla("chests/village/village_butcher"),
 		vanilla("chests/village/village_cartographer"), vanilla("chests/village/village_desert_house"),
 		vanilla("chests/village/village_fisher"), vanilla("chests/village/village_fletcher"),
@@ -50,26 +50,26 @@ public final class TrimmedLoot {
 		vanilla("chests/jungle_temple"), vanilla("chests/pillager_outpost"));
 
 	/** Rare chests (and trial vaults' rare reward tables) that may hold a stylish gem. */
-	public static final Set<Identifier> RARE_CHESTS = Set.of(
+	public static final Set<ResourceLocation> RARE_CHESTS = Set.of(
 		vanilla("chests/ancient_city"), vanilla("chests/end_city_treasure"), vanilla("chests/bastion_treasure"),
 		vanilla("chests/trial_chambers/reward_rare"), vanilla("chests/trial_chambers/reward_ominous_rare"));
 
 	private TrimmedLoot() {
 	}
 
-	private static Identifier vanilla(String path) {
-		return Identifier.withDefaultNamespace(path);
+	private static ResourceLocation vanilla(String path) {
+		return ResourceLocation.withDefaultNamespace(path);
 	}
 
 	public static void register() {
 		RandomTrimFunction.register();
 		Services.DATA.modifyLootTables((key, addPool, registries) -> {
 			var ops = RegistryOps.create(JsonOps.INSTANCE, registries);
-			if (CHESTS.contains(key.identifier())) {
+			if (CHESTS.contains(key.location())) {
 				add(addPool, ops, ARMOR_POOL);
 				add(addPool, ops, SHARDS_POOL);
 			}
-			if (RARE_CHESTS.contains(key.identifier())) {
+			if (RARE_CHESTS.contains(key.location())) {
 				add(addPool, ops, GEM_POOL);
 			}
 		});

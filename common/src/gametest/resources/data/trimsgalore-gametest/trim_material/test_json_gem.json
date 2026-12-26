@@ -1,0 +1,9 @@
+{
+	"asset_name": "test_json_gem",
+	"ingredient": "trimsgalore-gametest:test_json_gem",
+	"item_model_index": 0.05,
+	"description": {
+		"color": "#C83C3C",
+		"translate": "trim_material.trimsgalore-gametest.test_json_gem"
+	}
+}

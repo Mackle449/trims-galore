@@ -9,7 +9,6 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.tags.EnchantmentTags;
 import net.minecraft.tags.TagKey;
-import net.minecraft.util.Prediction;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
@@ -130,7 +129,7 @@ public final class Grinding {
 			amount -= shards.getCount();
 			player.getInventory().add(shards);
 			if (!shards.isEmpty()) {
-				player.drop(shards, false, Prediction.SERVER_ONLY);
+				player.drop(shards, false);
 			}
 		}
 	}

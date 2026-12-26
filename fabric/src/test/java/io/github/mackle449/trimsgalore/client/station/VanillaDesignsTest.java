@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.mojang.blaze3d.platform.NativeImage;
 import io.github.mackle449.trimsgalore.client.render.CustomTrimTextureCache;
+import io.github.mackle449.trimsgalore.client.render.PixelImage;
 import io.github.mackle449.trimsgalore.client.render.design.DesignShader;
 import io.github.mackle449.trimsgalore.client.render.design.DesignTextureCache;
 import io.github.mackle449.trimsgalore.trim.Cells;
@@ -58,11 +59,11 @@ class VanillaDesignsTest {
 	@Test
 	void aLoadedVanillaDesignValidatesAndDrawsLikeThePattern() throws IOException {
 		DesignTextureCache bases = new DesignTextureCache(CustomTrimTextureCache.DEFAULT_MAX_BYTES);
-		int[][] chainmail = {texture("entity/equipment/humanoid/chainmail"), texture("entity/equipment/humanoid_leggings/chainmail")};
+		int[][] chainmail = {texture("models/armor/chainmail_layer_1"), texture("models/armor/chainmail_layer_2")};
 		int overHoles = 0;
 		for (String pattern : PATTERNS) {
-			int[] source1 = texture("trims/entity/humanoid/" + pattern);
-			int[] source2 = texture("trims/entity/humanoid_leggings/" + pattern);
+			int[] source1 = texture("trims/models/armor/" + pattern);
+			int[] source2 = texture("trims/models/armor/" + pattern + "_leggings");
 			TrimDesign design = new TrimDesign(Optional.of(pattern),
 				VanillaDesigns.convert(Cells.WIDTH, Cells.HEIGHT, source1, KEYS, 1),
 				VanillaDesigns.convert(Cells.WIDTH, Cells.HEIGHT, source2, KEYS, 2));
@@ -96,7 +97,7 @@ class VanillaDesignsTest {
 			try (NativeImage image = NativeImage.read(in)) {
 				int[] argb = new int[Cells.COUNT];
 				for (int i = 0; i < argb.length; i++) {
-					argb[i] = image.getPixel(i % Cells.WIDTH, i / Cells.WIDTH);
+					argb[i] = PixelImage.abgrToArgb(image.getPixelRGBA(i % Cells.WIDTH, i / Cells.WIDTH));
 				}
 				return argb;
 			}

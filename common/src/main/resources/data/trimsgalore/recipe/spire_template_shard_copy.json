@@ -7,9 +7,15 @@
 		"S S"
 	],
 	"key": {
-		"T": "minecraft:spire_armor_trim_smithing_template",
-		"B": "minecraft:purpur_block",
-		"S": "trimsgalore:trim_shards"
+		"T": {
+			"item": "minecraft:spire_armor_trim_smithing_template"
+		},
+		"B": {
+			"item": "minecraft:purpur_block"
+		},
+		"S": {
+			"item": "trimsgalore:trim_shards"
+		}
 	},
 	"result": {
 		"id": "minecraft:spire_armor_trim_smithing_template",

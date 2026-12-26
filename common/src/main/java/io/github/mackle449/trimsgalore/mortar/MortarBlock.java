@@ -1,5 +1,6 @@
 package io.github.mackle449.trimsgalore.mortar;
 
+import net.minecraft.world.ItemInteractionResult;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -69,32 +70,40 @@ public class MortarBlock extends Block implements EntityBlock {
 	}
 
 	@Override
+	protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moved) {
+		if (!state.is(newState.getBlock()) && level.getBlockEntity(pos) instanceof MortarBlockEntity mortar) {
+			mortar.dropContents();
+		}
+		super.onRemove(state, level, pos, newState, moved);
+	}
+
+	@Override
 	public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
 		return new MortarBlockEntity(pos, state);
 	}
 
 	@Override
-	protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
+	protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
 			InteractionHand hand, BlockHitResult hit) {
 		if (stack.isEmpty()) {
-			return InteractionResult.TRY_WITH_EMPTY_HAND;
+			return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
 		}
 		if (!(level.getBlockEntity(pos) instanceof MortarBlockEntity mortar) || !MortarRules.accepts(stack, level.registryAccess())) {
-			return InteractionResult.PASS; // not a mortar ingredient: place it or use it as usual
+			return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION; // not a mortar ingredient: place it or use it as usual
 		}
 		// Spam-clicking: the product pops into the (now empty) hand, so right after a grind a click keeps grinding.
 		// Server-only (the client can't know); the client predicts SUCCESS either way, as before.
 		if (level instanceof ServerLevel && inGrindGrace(player, level.getGameTime())) {
-			return InteractionResult.TRY_WITH_EMPTY_HAND;
+			return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
 		}
 		if (level instanceof ServerLevel) {
 			if (mortar.insert(stack, player)) {
 				level.playSound(null, pos, SoundEvents.ITEM_FRAME_ADD_ITEM, SoundSource.BLOCKS, 0.6F, 1.2F);
 			} else {
-				player.sendOverlayMessage(net.minecraft.network.chat.Component.translatable(MortarRules.FULL));
+				player.displayClientMessage(net.minecraft.network.chat.Component.translatable(MortarRules.FULL), true);
 			}
 		}
-		return InteractionResult.SUCCESS;
+		return ItemInteractionResult.SUCCESS;
 	}
 
 	@Override
@@ -105,14 +114,14 @@ public class MortarBlock extends Block implements EntityBlock {
 		if (player.isShiftKeyDown()) {
 			ItemStack out = mortar.removeLast();
 			if (!out.isEmpty()) {
-				player.getInventory().placeItemBackInInventory(out, net.minecraft.util.Prediction.SERVER_ONLY); // drops it if full
+				player.getInventory().placeItemBackInInventory(out); // drops it if full
 				level.playSound(null, pos, SoundEvents.ITEM_FRAME_REMOVE_ITEM, SoundSource.BLOCKS, 0.6F, 1.2F);
 			}
 			return InteractionResult.SUCCESS;
 		}
 		LAST_GRIND.put(player.getUUID(), server.getGameTime());
 		if (mortar.grind(server, player) instanceof MortarRules.Result.Refused refused && mayRefuse(player, server.getGameTime())) {
-			player.sendOverlayMessage(refused.message());
+			player.displayClientMessage(refused.message(), true);
 		}
 		return InteractionResult.SUCCESS;
 	}

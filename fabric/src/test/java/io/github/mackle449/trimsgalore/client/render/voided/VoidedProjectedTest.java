@@ -8,6 +8,7 @@ import io.github.mackle449.trimsgalore.client.render.IrisCompat;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.Arrays;
+import org.joml.Matrix4f;
 import org.junit.jupiter.api.Test;
 
 /** Voided under a shader pack: which draws take the projected route, where it samples, and the offscreen star pass's math. */
@@ -27,19 +28,27 @@ class VoidedProjectedTest {
 	}
 
 	@Test
-	void screenCoordinateIsTheShadersProjection() {
-		float tan = (float) Math.tan(Math.toRadians(70) / 2);
+	void screenCoordinateIsTheFramesProjection() {
 		float aspect = 16f / 9f;
 		float[] uv = new float[2];
-		VoidedProjection.screenUv(0, 0, -4, tan, aspect, uv);
-		assertArrayEquals(new float[] {0.5f, 0.5f}, uv, 1e-6f);
-		// The top right corner of the view at any depth is (1, 1).
-		for (float depth : new float[] {1, 7}) {
-			VoidedProjection.screenUv(depth * tan * aspect, depth * tan, -depth, tan, aspect, uv);
+		// A frame wider (flying, speed) or narrower (spyglass) than any setting: its own corner is (1, 1) at any depth.
+		for (float fov : new float[] {7, 70, 100}) {
+			float tan = (float) Math.tan(Math.toRadians(fov) / 2);
+			// Reversed depth, as the game's (near and far swapped).
+			Matrix4f frame = new Matrix4f().setPerspective((float) Math.toRadians(fov), aspect, 1000f, 0.05f, true);
+			VoidedProjection.screenUv(frame, 0, 0, -4, uv);
+			assertArrayEquals(new float[] {0.5f, 0.5f}, uv, 1e-6f);
+			for (float depth : new float[] {1, 7}) {
+				VoidedProjection.screenUv(frame, depth * tan * aspect, depth * tan, -depth, uv);
+				assertArrayEquals(new float[] {1f, 1f}, uv, 1e-5f);
+			}
+			// Iris's hand: depth squeezed in front of the projection moves no pixel.
+			Matrix4f hand = new Matrix4f().m22(0.125f).m32(0.4375f).mul(frame);
+			VoidedProjection.screenUv(hand, tan * aspect, tan, -1, uv);
 			assertArrayEquals(new float[] {1f, 1f}, uv, 1e-5f);
+			VoidedProjection.screenUv(frame, 1, 1, 2, uv);
+			assertTrue(Float.isFinite(uv[0]) && uv[0] > 0.5f && uv[1] > 0.5f, "behind the camera stays finite and unflipped");
 		}
-		VoidedProjection.screenUv(1, 1, 2, tan, aspect, uv);
-		assertTrue(Float.isFinite(uv[0]) && uv[0] > 0.5f && uv[1] > 0.5f, "behind the camera stays finite and unflipped");
 	}
 
 	@Test
@@ -117,9 +126,8 @@ class VoidedProjectedTest {
 		assertTrue(offscreen.contains("void trimsgalore_portal()"), offscreen);
 		assertTrue(offscreen.contains("fragColor = trimsgalore_packColor(fragColor.rgb);"), offscreen);
 		assertTrue(offscreen.contains("uniform sampler2D " + VoidedShaderPatch.PACK_LUT_SAMPLER + ";"));
-		// Fog off: the macro comes after fog.glsl's include (its definition stays intact) and before the call.
-		int macro = offscreen.indexOf("#define apply_fog(");
-		assertTrue(macro > offscreen.indexOf("#include <minecraft:fog.glsl>") && macro < offscreen.indexOf("fragColor = apply_fog("), offscreen);
+		// 1.21.1's end portal shader has no fog, so none is turned off; if it ever gains some, this pass must drop it.
+		assertTrue(!offscreen.contains("fog"), offscreen);
 		// Everything else is the patched shader: strip colors, scale, range, sky.
 		assertTrue(offscreen.contains("trimsgalore_layerColor(int(i))") && offscreen.contains("trimsgalore_scaled(texProj0)"));
 		assertTrue(VoidedShaderPatch.patchOffscreen("void f() {}").isEmpty());

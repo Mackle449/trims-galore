@@ -5,7 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import io.github.mackle449.trimsgalore.client.render.SpecialPresets;
+import io.github.mackle449.trimsgalore.client.render.GemLooks;
 import io.github.mackle449.trimsgalore.trim.StyleEffect;
 import io.github.mackle449.trimsgalore.trim.TrimPalette;
 import java.io.IOException;
@@ -28,10 +28,10 @@ class VoidedPerfTest {
 		float[] vanilla = vanilla();
 		VoidedColorMemo memo = new VoidedColorMemo();
 		StyleEffect.EndPortal standard = new StyleEffect.EndPortal();
-		StyleEffect.EndPortal special = (StyleEffect.EndPortal) SpecialPresets.presetSettings(standard);
-		TrimPalette preset = SpecialPresets.voidedPalette(vanilla);
-		for (StyleEffect.EndPortal settings : new StyleEffect.EndPortal[] {standard, special}) {
-			for (TrimPalette palette : new TrimPalette[] {preset, SpecialPresets.RAINBOW8, SpecialPresets.OPAL}) {
+		StyleEffect.EndPortal gem = GemLooks.apply("voided", standard);
+		TrimPalette preset = GemLooks.palette("voided");
+		for (StyleEffect.EndPortal settings : new StyleEffect.EndPortal[] {standard, gem}) {
+			for (TrimPalette palette : new TrimPalette[] {preset, GemLooks.palette("slime"), GemLooks.palette("twinkling")}) {
 				for (boolean uv : new boolean[] {false, true}) {
 					float[] expected = VoidedColors.withSettings(
 						VoidedColors.layerColors(palette, vanilla, settings.brightness(), settings.nearestShade(), settings.farthestShade()),

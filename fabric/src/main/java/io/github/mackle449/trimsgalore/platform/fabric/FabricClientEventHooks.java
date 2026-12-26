@@ -1,12 +1,13 @@
 package io.github.mackle449.trimsgalore.platform.fabric;
 
 import io.github.mackle449.trimsgalore.platform.ClientEventHooks;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelExtractionEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
 import net.minecraft.client.Minecraft;
@@ -16,6 +17,18 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 
 public final class FabricClientEventHooks implements ClientEventHooks {
+	private static final List<Runnable> FRAME_STARTS = new ArrayList<>();
+
+	/** The start of a frame, from {@code GameRendererMixin}. */
+	public static void frameStart() {
+		FRAME_STARTS.forEach(Runnable::run);
+	}
+
+	@Override
+	public void onLevelExtractionEnd(Runnable listener) {
+		FRAME_STARTS.add(listener);
+	}
+
 	@Override
 	public void onClientStarted(Consumer<Minecraft> listener) {
 		ClientLifecycleEvents.CLIENT_STARTED.register(listener::accept);
@@ -51,11 +64,6 @@ public final class FabricClientEventHooks implements ClientEventHooks {
 
 	@Override
 	public void afterScreenExtract(Screen screen, ScreenExtract callback) {
-		ScreenEvents.afterExtract(screen).register(callback::extract);
-	}
-
-	@Override
-	public void onLevelExtractionEnd(Runnable listener) {
-		LevelExtractionEvents.END_EXTRACTION.register(context -> listener.run());
+		ScreenEvents.afterRender(screen).register(callback::extract);
 	}
 }

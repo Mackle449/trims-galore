@@ -12,7 +12,7 @@ import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
 import org.junit.jupiter.api.Test;
 
-/** Fixtures use the shapes the loaders really save: Fabric stores the value, NeoForge stores {@code {v: value}}. */
+/** Fixtures use the shapes the loaders really save on 1.21.1: both store the bare value, under their own key. */
 class SaveCarryOverTest {
 	private static final String JOURNAL = "trimsgalore:journal";
 	private static final String KNOWLEDGE = "trimsgalore:knowledge";
@@ -30,23 +30,17 @@ class SaveCarryOverTest {
 		return value;
 	}
 
-	private static CompoundTag wrap(Tag value) {
-		CompoundTag wrapped = new CompoundTag();
-		wrapped.put("v", value);
-		return wrapped;
-	}
-
-	private static CompoundTag attachments(SaveCarryOver.SaveLayout layout, Tag journal, Tag knowledge) {
+	private static CompoundTag attachments(Tag journal, Tag knowledge) {
 		CompoundTag compound = new CompoundTag();
-		compound.put(JOURNAL, layout.wrapped() ? wrap(journal) : journal);
-		compound.put(KNOWLEDGE, layout.wrapped() ? wrap(knowledge) : knowledge);
+		compound.put(JOURNAL, journal);
+		compound.put(KNOWLEDGE, knowledge);
 		return compound;
 	}
 
 	private static CompoundTag player(SaveCarryOver.SaveLayout layout) {
 		CompoundTag player = new CompoundTag();
 		player.putInt("XpLevel", 4);
-		player.put(layout.key(), attachments(layout, journal(), knowledge()));
+		player.put(layout.key(), attachments(journal(), knowledge()));
 		return player;
 	}
 
@@ -69,10 +63,10 @@ class SaveCarryOverTest {
 	@Test
 	void bothPresentKeepsOwnAndDropsOther() {
 		CompoundTag tag = player(FABRIC);
-		CompoundTag own = attachments(NEOFORGE, new CompoundTag(), new ListTag());
+		CompoundTag own = attachments(new CompoundTag(), new ListTag());
 		tag.put(NEOFORGE.key(), own);
 		SaveCarryOver.migrate(tag, NEOFORGE);
-		assertEquals(attachments(NEOFORGE, new CompoundTag(), new ListTag()), tag.get(NEOFORGE.key()));
+		assertEquals(attachments(new CompoundTag(), new ListTag()), tag.get(NEOFORGE.key()));
 		assertFalse(tag.contains(FABRIC.key()));
 	}
 
@@ -96,15 +90,15 @@ class SaveCarryOverTest {
 	@Test
 	void foreignIdsAreNeverTouched() {
 		CompoundTag tag = player(FABRIC);
-		CompoundTag fabric = tag.getCompound(FABRIC.key()).orElseThrow();
+		CompoundTag fabric = tag.getCompound(FABRIC.key());
 		fabric.putInt("othermod:thing", 7);
 		CompoundTag own = new CompoundTag();
 		own.putInt("othermod:own", 1);
 		tag.put(NEOFORGE.key(), own);
 		SaveCarryOver.migrate(tag, NEOFORGE);
-		assertEquals(7, tag.getCompound(FABRIC.key()).orElseThrow().getInt("othermod:thing").orElseThrow());
-		assertEquals(1, tag.getCompound(NEOFORGE.key()).orElseThrow().getInt("othermod:own").orElseThrow());
-		assertFalse(tag.getCompound(FABRIC.key()).orElseThrow().contains(JOURNAL));
+		assertEquals(7, tag.getCompound(FABRIC.key()).getInt("othermod:thing"));
+		assertEquals(1, tag.getCompound(NEOFORGE.key()).getInt("othermod:own"));
+		assertFalse(tag.getCompound(FABRIC.key()).contains(JOURNAL));
 	}
 
 	@Test
@@ -115,16 +109,14 @@ class SaveCarryOverTest {
 	}
 
 	@Test
-	void malformedWrappedEntryIsLeftAsIs() {
+	void malformedAttachmentsAreLeftAsIs() {
 		CompoundTag tag = player(NEOFORGE);
-		CompoundTag neo = tag.getCompound(NEOFORGE.key()).orElseThrow();
-		neo.put(JOURNAL, StringTag.valueOf("junk"));
-		SaveCarryOver.migrate(tag, FABRIC);
-		assertEquals(StringTag.valueOf("junk"), tag.getCompound(NEOFORGE.key()).orElseThrow().get(JOURNAL));
-		assertEquals(knowledge(), tag.getCompound(FABRIC.key()).orElseThrow().get(KNOWLEDGE));
 		tag.put(FABRIC.key(), StringTag.valueOf("junk"));
+		CompoundTag before = tag.copy();
 		SaveCarryOver.migrate(tag, FABRIC);
-		assertEquals(StringTag.valueOf("junk"), tag.get(FABRIC.key()));
+		assertEquals(before, tag);
+		SaveCarryOver.migrate(tag, NEOFORGE);
+		assertEquals(before, tag);
 	}
 
 	@Test

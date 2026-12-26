@@ -55,15 +55,10 @@ public final class TrimsGaloreComponents {
 	}
 
 	/**
-	 * Forces class initialization, which registers the components, registers the trim item predicate, and adds the dust,
-	 * style and trim tooltips (vanilla's list is fixed).
+	 * Forces class initialization, which registers the components and registers the trim item predicate. Their tooltip lines
+	 * are {@link TrimTooltips}.
 	 */
 	public static void register() {
 		TrimsGaloreTrimPredicate.register();
-		Services.CONTENT.addTooltipProvider(DUST);
-		Services.CONTENT.addTooltipProvider(TUNED);
-		Services.CONTENT.addTooltipProvider(STYLE);
-		Services.CONTENT.addTooltipProvider(TRIM);
-		Services.CONTENT.addTooltipProvider(DESIGN);
 	}
 }

@@ -7,9 +7,15 @@
 		"S S"
 	],
 	"key": {
-		"T": "minecraft:vex_armor_trim_smithing_template",
-		"B": "minecraft:cobblestone",
-		"S": "trimsgalore:trim_shards"
+		"T": {
+			"item": "minecraft:vex_armor_trim_smithing_template"
+		},
+		"B": {
+			"item": "minecraft:cobblestone"
+		},
+		"S": {
+			"item": "trimsgalore:trim_shards"
+		}
 	},
 	"result": {
 		"id": "minecraft:vex_armor_trim_smithing_template",

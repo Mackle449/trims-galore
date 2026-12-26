@@ -1,7 +1,6 @@
 package io.github.mackle449.trimsgalore.client.render;
 
 import io.github.mackle449.trimsgalore.trim.TrimPalette;
-import net.minecraft.client.resources.palette.Palette;
 
 /**
  * A plain ARGB pixel grid plus exact region comparison, with no GL or NativeImage dependency so it can be
@@ -93,21 +92,20 @@ public record PixelImage(int width, int height, int[] argb) {
 		return compareRegion(expected, 0, 0, actual, 0, 0, expected.width, expected.height);
 	}
 
-	/** Converts an RGBA8 readback word ({@code 0xAABBGGRR}, as {@code NativeImage.getPixelABGR}) to ARGB. */
+	/**
+	 * Swaps red and blue: {@code NativeImage.getPixelRGBA/setPixelRGBA} are {@code 0xAABBGGRR} on 1.21.1, ours is ARGB.
+	 * The same swap converts both ways; every NativeImage pixel goes through here.
+	 */
 	public static int abgrToArgb(int abgr) {
 		return (abgr & 0xFF00FF00) | ((abgr & 0xFF) << 16) | ((abgr >>> 16) & 0xFF);
 	}
 
-	/** A {@link TrimPalette} holding a loaded palette's exact colors (vanilla palettes are 8x1 ARGB). */
-	public static TrimPalette toTrimPalette(Palette palette) {
-		if (palette.size() != TrimPalette.SIZE) {
-			throw new IllegalArgumentException("Expected an " + TrimPalette.SIZE + "-color palette, got " + palette.size());
+	/** A {@link TrimPalette} holding a loaded palette's exact colors (vanilla palettes are 8x1; ARGB here). */
+	public static TrimPalette toTrimPalette(int[] argb) {
+		if (argb.length != TrimPalette.SIZE) {
+			throw new IllegalArgumentException("Expected an " + TrimPalette.SIZE + "-color palette, got " + argb.length);
 		}
-		int[] colors = new int[TrimPalette.SIZE];
-		for (int i = 0; i < colors.length; i++) {
-			colors[i] = palette.get(i);
-		}
-		return TrimPalette.of(colors);
+		return TrimPalette.of(argb);
 	}
 
 	public static String hex(int argb) {

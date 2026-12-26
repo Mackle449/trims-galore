@@ -4,7 +4,7 @@ import io.github.mackle449.trimsgalore.platform.Services;
 import io.github.mackle449.trimsgalore.platform.Registered;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.level.Level;
@@ -19,7 +19,7 @@ public final class TrimsGaloreSounds {
 	}
 
 	private static Registered<SoundEvent> register(String path) {
-		Identifier id = TrimsGalore.id(path);
+		ResourceLocation id = TrimsGalore.id(path);
 		return Services.REGISTRATION.register(Registries.SOUND_EVENT, id, () -> SoundEvent.createVariableRangeEvent(id));
 	}
 

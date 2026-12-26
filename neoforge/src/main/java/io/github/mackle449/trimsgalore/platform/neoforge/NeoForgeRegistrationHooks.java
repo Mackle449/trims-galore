@@ -6,7 +6,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.function.Supplier;
 import net.minecraft.core.Registry;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.resources.ResourceKey;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -20,7 +20,7 @@ public final class NeoForgeRegistrationHooks implements RegistrationHooks {
 
 	@Override
 	@SuppressWarnings("unchecked")
-	public <T, V extends T> Registered<V> register(ResourceKey<? extends Registry<T>> registry, Identifier id, Supplier<V> factory) {
+	public <T, V extends T> Registered<V> register(ResourceKey<? extends Registry<T>> registry, ResourceLocation id, Supplier<V> factory) {
 		var bus = NeoForgeBus.mod();
 		DeferredRegister<T> register = (DeferredRegister<T>) registers.computeIfAbsent(registry, key -> {
 			DeferredRegister<T> created = DeferredRegister.create(registry, id.getNamespace());
@@ -44,7 +44,7 @@ public final class NeoForgeRegistrationHooks implements RegistrationHooks {
 
 		@Override
 		public ResourceKey<? super V> key() {
-			return holder.key();
+			return holder.getKey();
 		}
 	}
 }

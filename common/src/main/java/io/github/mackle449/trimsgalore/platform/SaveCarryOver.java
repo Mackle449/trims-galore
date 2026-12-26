@@ -12,17 +12,16 @@ import net.minecraft.nbt.Tag;
  * loader reads the tag. Never throws: a malformed entry is left as it is.
  */
 public final class SaveCarryOver {
-	/** Where a loader keeps attachments in the player tag, and whether it wraps each value as {@code {v: value}}. */
-	public record SaveLayout(String key, boolean wrapped) {
+	/** Where a loader keeps attachments in the player tag. 1.21.1 stores the bare value on both (26.3 NeoForge wraps it). */
+	public record SaveLayout(String key) {
 	}
 
-	public static final SaveLayout FABRIC = new SaveLayout("fabric:attachments", false);
-	public static final SaveLayout NEOFORGE = new SaveLayout("neoforge:attachments", true);
+	public static final SaveLayout FABRIC = new SaveLayout("fabric:attachments");
+	public static final SaveLayout NEOFORGE = new SaveLayout("neoforge:attachments");
 
 	/** Our two attachment ids (static: the mixin may run before {@code Journal} and {@code Knowledge} load). */
 	public static final List<String> IDS = List.of("trimsgalore:journal", "trimsgalore:knowledge");
 
-	private static final String VALUE = "v";
 	private static final AtomicBoolean WARNED = new AtomicBoolean();
 
 	private SaveCarryOver() {
@@ -54,34 +53,16 @@ public final class SaveCarryOver {
 				otherAttachments.remove(id);
 				continue;
 			}
-			Tag converted = convert(value, other.wrapped(), own.wrapped());
-			if (converted == null) {
-				warn();
-				continue;
-			}
 			if (ownAttachments == null) {
 				ownAttachments = new CompoundTag();
 				player.put(own.key(), ownAttachments);
 			}
-			ownAttachments.put(id, converted);
+			ownAttachments.put(id, value);
 			otherAttachments.remove(id);
 		}
 		if (otherAttachments.isEmpty()) {
 			player.remove(other.key());
 		}
-	}
-
-	/** The value in the target layout, or null when a wrapped source is not {@code {v: ...}}. */
-	private static Tag convert(Tag value, boolean fromWrapped, boolean toWrapped) {
-		if (fromWrapped == toWrapped) {
-			return value;
-		}
-		if (toWrapped) {
-			CompoundTag wrapped = new CompoundTag();
-			wrapped.put(VALUE, value);
-			return wrapped;
-		}
-		return value instanceof CompoundTag compound ? compound.get(VALUE) : null;
 	}
 
 	private static void warn() {

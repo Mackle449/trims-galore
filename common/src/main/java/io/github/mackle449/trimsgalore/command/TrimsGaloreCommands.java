@@ -10,13 +10,13 @@ import java.util.Optional;
 import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.commands.arguments.IdentifierArgument;
+import net.minecraft.commands.arguments.ResourceLocationArgument;
 import net.minecraft.commands.arguments.ResourceArgument;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.equipment.trim.TrimPattern;
+import net.minecraft.world.item.armortrim.TrimPattern;
 
 /**
  * {@code /trimsgalore knowledge get|set <n>|record <pattern>|reset [player]} (op level 2; for testing), and the dev-only
@@ -44,9 +44,9 @@ public final class TrimsGaloreCommands {
 					.then(Commands.literal("test").executes(c -> run(c.getSource(),
 						ResourceArgument.getResource(c, "pattern", Registries.TRIM_PATTERN),
 						new PaletteSource.Colors(TrimsGaloreTestPalettes.HOT_PINK))))
-					.then(Commands.argument("palette", IdentifierArgument.id()).executes(c -> run(c.getSource(),
+					.then(Commands.argument("palette", ResourceLocationArgument.id()).executes(c -> run(c.getSource(),
 						ResourceArgument.getResource(c, "pattern", Registries.TRIM_PATTERN),
-						new PaletteSource.Ref(IdentifierArgument.getId(c, "palette"))))))));
+						new PaletteSource.Ref(ResourceLocationArgument.getId(c, "palette"))))))));
 	}
 
 	private static int run(CommandSourceStack source, Holder<TrimPattern> pattern, PaletteSource palette) {

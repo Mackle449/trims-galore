@@ -6,9 +6,10 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.mackle449.trimsgalore.TrimsGalore;
 import java.util.Optional;
-import net.minecraft.advancements.predicates.SingleComponentItemPredicate;
+import net.minecraft.advancements.critereon.ItemSubPredicate;
+import net.minecraft.advancements.critereon.SingleComponentItemPredicate;
 import net.minecraft.core.component.DataComponentType;
-import net.minecraft.core.component.predicates.DataComponentPredicate;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.core.registries.Registries;
 
 /**
@@ -21,10 +22,10 @@ public record TrimsGaloreTrimPredicate(Optional<Boolean> glow) implements Single
 		Codec.BOOL.optionalFieldOf("glow").forGetter(TrimsGaloreTrimPredicate::glow)
 	).apply(i, TrimsGaloreTrimPredicate::new));
 
-	public static final Registered<DataComponentPredicate.Type<TrimsGaloreTrimPredicate>> TYPE = Services.REGISTRATION.register(
-		Registries.DATA_COMPONENT_PREDICATE_TYPE,
+	public static final Registered<ItemSubPredicate.Type<TrimsGaloreTrimPredicate>> TYPE = Services.REGISTRATION.register(
+		Registries.ITEM_SUB_PREDICATE_TYPE,
 		TrimsGalore.id("trim"),
-		() -> new DataComponentPredicate.ConcreteType<>(CODEC));
+		() -> new ItemSubPredicate.Type<>(CODEC));
 
 	@Override
 	public DataComponentType<TrimsGaloreTrim> componentType() {
@@ -32,7 +33,7 @@ public record TrimsGaloreTrimPredicate(Optional<Boolean> glow) implements Single
 	}
 
 	@Override
-	public boolean matches(TrimsGaloreTrim trim) {
+	public boolean matches(ItemStack stack, TrimsGaloreTrim trim) {
 		return glow.isEmpty() || glow.get() == trim.glow();
 	}
 

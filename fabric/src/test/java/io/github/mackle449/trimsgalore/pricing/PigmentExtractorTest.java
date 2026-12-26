@@ -11,7 +11,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import javax.imageio.ImageIO;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.Test;
 
 class PigmentExtractorTest {
@@ -32,7 +32,7 @@ class PigmentExtractorTest {
 
 	@Test
 	void moddedMaterialsOffTakesNoModdedPigments() {
-		Identifier modded = Identifier.fromNamespaceAndPath("somemod", "tin");
+		ResourceLocation modded = ResourceLocation.fromNamespaceAndPath("somemod", "tin");
 		PigmentTable empty = PigmentTable.of(java.util.List.of());
 		org.junit.jupiter.api.Assertions.assertTrue(ModdedPigments.needsFallback(modded, empty));
 		io.github.mackle449.trimsgalore.config.TrimsGaloreConfig.setModdedMaterialsInDust(false);
@@ -103,7 +103,7 @@ class PigmentExtractorTest {
 		java.util.Map<String, String> files = java.util.Map.of(
 			"assets/m/items/x.json", "{\"model\":{\"type\":\"minecraft:model\",\"model\":\"m:item/x\"}}",
 			"assets/m/models/item/x.json", "{\"parent\":null,\"textures\":{\"layer0\":{\"a\":1}}}");
-		var item = net.minecraft.resources.Identifier.fromNamespaceAndPath("m", "x");
+		var item = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("m", "x");
 		assertTrue(ModdedPigments.texture(item, path -> java.util.Optional.ofNullable(files.get(path)).map(String::getBytes)).isEmpty());
 		assertTrue(ModdedPigments.texture(item, path -> java.util.Optional.of("{\"model\":{\"type\":5,\"model\":[]}}".getBytes())).isEmpty());
 	}

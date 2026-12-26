@@ -1,5 +1,8 @@
 package io.github.mackle449.trimsgalore.tuner;
 
+import net.minecraft.world.item.armortrim.TrimMaterials;
+import net.minecraft.core.registries.Registries;
+import java.util.Arrays;
 import io.github.mackle449.trimsgalore.TrimsGalore;
 import io.github.mackle449.trimsgalore.pricing.DustBill;
 import io.github.mackle449.trimsgalore.pricing.DustDesign;
@@ -14,7 +17,6 @@ import io.github.mackle449.trimsgalore.trim.TrimStyles;
 import io.github.mackle449.trimsgalore.trim.TrimsGaloreComponents;
 import io.github.mackle449.trimsgalore.trim.TunedDust;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -23,15 +25,13 @@ import java.util.TreeSet;
 import java.util.function.Predicate;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.Container;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.equipment.trim.TrimMaterial;
 
 /**
  * The Dust Tuner's bill as item rows (pure; the server takes them from the ingredient slots, the screen lays the slots out by them): a {@link DustBill}
@@ -52,17 +52,18 @@ public final class TunerBill {
 	 * One row: {@code count} items matching {@code matches}; {@code material} set for a material row (the swatch
 	 * hover marks the shades whose pick uses it).
 	 */
-	public record Row(Kind kind, Optional<Identifier> material, int count, ItemStack icon, Predicate<ItemStack> matches) {
+	public record Row(Kind kind, Optional<ResourceLocation> material, int count, ItemStack icon, Predicate<ItemStack> matches) {
 	}
 
 	/** The rows of a craft of {@code bill} (count already in it). */
-	public static List<Row> craft(DustBill bill, DustTuning tuning, Optional<Holder<TrimStyle>> style) {
+	public static List<Row> craft(DustBill bill, DustTuning tuning, Optional<Holder<TrimStyle>> style,
+			HolderLookup.Provider registries) {
 		List<Row> rows = new ArrayList<>();
 		if (bill.base() > 0) {
 			Item item = costItem(tuning.baseItem(), DustTuning.DEFAULT.baseItem());
 			rows.add(new Row(Kind.BASE, Optional.empty(), bill.base(), new ItemStack(item), s -> s.is(item)));
 		}
-		bill.materials().forEach((material, count) -> rows.add(material(material, count)));
+		bill.materials().forEach((material, count) -> rows.add(material(registries, material, count)));
 		style.ifPresent(s -> {
 			if (bill.additive() > 0) {
 				rows.add(additive(s, bill.additive()));
@@ -80,14 +81,14 @@ public final class TunerBill {
 	 * the new design's price uses that the dust lacked ({@link #dustMaterials}), the style's additive if the style is
 	 * new, a glow ink sac if glow is new. No base cost.
 	 */
-	public static List<Row> modify(ItemStack dust, DustBill newBill, TunerSettings settings, PigmentTable table, DustTuning tuning) {
+	public static List<Row> modify(ItemStack dust, DustBill newBill, TunerSettings settings, PigmentTable table, DustTuning tuning,
+			HolderLookup.Provider registries) {
 		int n = dust.getCount();
-		Set<Identifier> had = dustMaterials(dust, table, tuning);
+		Set<ResourceLocation> had = dustMaterials(dust, table, tuning);
 		List<Row> rows = new ArrayList<>();
-		boolean special = TunedDust.isSpecial(dust); // stays special: its palette is the preset, no materials
-		for (Identifier material : special ? Set.<Identifier>of() : newBill.materials().keySet()) {
+		for (ResourceLocation material : newBill.materials().keySet()) {
 			if (!had.contains(material)) {
-				rows.add(material(material, tuning.materialItems(n)));
+				rows.add(material(registries, material, tuning.materialItems(n)));
 			}
 		}
 		TrimStyleComponent old = dust.get(TrimsGaloreComponents.STYLE.get());
@@ -107,13 +108,13 @@ public final class TunerBill {
 
 	/**
 	 * The materials a dust already holds, which Modify does not charge again: a mortar dust's composition, a tuned
-	 * dust's own price picks (its palette priced as a design), none for special dust (the server has no preset palette).
+	 * dust's own price picks (its palette priced as a design).
 	 */
-	public static Set<Identifier> dustMaterials(ItemStack dust, PigmentTable table, DustTuning tuning) {
-		Set<Identifier> out = new TreeSet<>();
+	public static Set<ResourceLocation> dustMaterials(ItemStack dust, PigmentTable table, DustTuning tuning) {
+		Set<ResourceLocation> out = new TreeSet<>();
 		DustComposition composition = dust.get(TrimsGaloreComponents.DUST.get());
 		if (composition != null) {
-			composition.weights().keySet().forEach(k -> out.add(k.identifier()));
+			composition.weights().keySet().forEach(k -> out.add(k.location()));
 		}
 		TunedDust tuned = dust.get(TrimsGaloreComponents.TUNED.get());
 		if (tuned != null && tuned.palette().isPresent() && !table.isEmpty()) {
@@ -124,36 +125,37 @@ public final class TunerBill {
 
 	/** An additive whose ingredient lists no item can't be paid (never free): its row shows a barrier and stays missing. */
 	private static Row additive(Holder<TrimStyle> style, int count) {
-		ItemStack icon = style.value().additive().items().findFirst().map(h -> new ItemStack(h.value())).orElse(new ItemStack(Items.BARRIER));
+		ItemStack icon = Arrays.stream(style.value().additive().getItems()).findFirst().orElse(new ItemStack(Items.BARRIER));
 		return new Row(Kind.ADDITIVE, Optional.empty(), count, icon, s -> style.value().additive().test(s));
 	}
 
-	private static Row material(Identifier material, int count) {
-		Item item = materialItem(material).orElse(Items.BARRIER);
-		return new Row(Kind.MATERIAL, Optional.of(material), count, new ItemStack(item), s -> providesMaterial(s, material));
+	private static Row material(HolderLookup.Provider registries, ResourceLocation material, int count) {
+		Item item = materialItem(registries, material).orElse(Items.BARRIER);
+		return new Row(Kind.MATERIAL, Optional.of(material), count, new ItemStack(item), s -> providesMaterial(registries, s, material));
 	}
 
-	/** True if {@code stack} provides trim material {@code material} (its {@code provides_trim_material}). */
-	public static boolean providesMaterial(ItemStack stack, Identifier material) {
-		Holder<TrimMaterial> holder = stack.get(DataComponents.PROVIDES_TRIM_MATERIAL);
-		return holder != null && holder.unwrapKey().map(ResourceKey::identifier).filter(material::equals).isPresent();
+	/** True if {@code stack} provides trim material {@code material} (its ingredient; charcoal also gives coal). */
+	public static boolean providesMaterial(HolderLookup.Provider registries, ItemStack stack, ResourceLocation material) {
+		return materialOf(registries, stack).filter(material::equals).isPresent();
 	}
 
-	private static final Map<Identifier, Optional<Item>> MATERIAL_ITEMS = new LinkedHashMap<>();
-
-	/** The first registered item providing {@code material} by default (its row's icon and name). */
-	public static synchronized Optional<Item> materialItem(Identifier material) {
-		return MATERIAL_ITEMS.computeIfAbsent(material, m -> BuiltInRegistries.ITEM.stream()
-			.filter(item -> providesMaterial(item.getDefaultInstance(), m)).findFirst());
+	private static Optional<ResourceLocation> materialOf(HolderLookup.Provider registries, ItemStack stack) {
+		return TrimMaterials.getFromIngredient(registries, stack).map(h -> h.key().location());
 	}
 
-	private static final Set<Identifier> WARNED = java.util.concurrent.ConcurrentHashMap.newKeySet();
+	/** The item {@code material} names as its ingredient (its row's icon and name). */
+	public static Optional<Item> materialItem(HolderLookup.Provider registries, ResourceLocation material) {
+		return registries.lookupOrThrow(Registries.TRIM_MATERIAL).get(ResourceKey.create(Registries.TRIM_MATERIAL, material))
+			.map(h -> h.value().ingredient().value());
+	}
+
+	private static final Set<ResourceLocation> WARNED = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
 	/**
 	 * The item {@code id} names; an id that doesn't resolve (a pack typo, a removed mod) must not make the cost free:
 	 * warns once and uses the built-in {@code fallback} instead.
 	 */
-	static Item costItem(Identifier id, Identifier fallback) {
+	static Item costItem(ResourceLocation id, ResourceLocation fallback) {
 		Optional<Item> item = BuiltInRegistries.ITEM.getOptional(id).filter(i -> i != Items.AIR);
 		if (item.isPresent()) {
 			return item.get();
@@ -161,7 +163,7 @@ public final class TunerBill {
 		if (WARNED.add(id)) {
 			TrimsGalore.LOGGER.warn("dust_tuning names unknown item {}; charging {} instead", id, fallback);
 		}
-		return BuiltInRegistries.ITEM.getValue(fallback);
+		return BuiltInRegistries.ITEM.get(fallback);
 	}
 
 	/** Most points one shade's price mixes (scheme C: 1-2 points; {@link DustPricing}). */
@@ -187,16 +189,15 @@ public final class TunerBill {
 			return Optional.empty();
 		}
 		ItemStack stack = item.getDefaultInstance();
-		Holder<TrimMaterial> material = stack.get(DataComponents.PROVIDES_TRIM_MATERIAL);
-		Optional<Identifier> materialId = material == null ? Optional.empty() : material.unwrapKey().map(ResourceKey::identifier);
+		Optional<ResourceLocation> materialId = materialOf(registries, stack);
 		if (materialId.isPresent()) {
-			Identifier id = materialId.get();
-			return Optional.of(new Accepts("material:" + id, s -> providesMaterial(s, id)));
+			ResourceLocation id = materialId.get();
+			return Optional.of(new Accepts("material:" + id, s -> providesMaterial(registries, s, id)));
 		}
 		Optional<Holder<TrimStyle>> style = TrimStyles.byAdditive(registries, stack);
 		if (style.isPresent()) {
 			Holder<TrimStyle> s0 = style.get();
-			return Optional.of(new Accepts("additive:" + s0.unwrapKey().map(k -> k.identifier().toString()).orElse(item.toString()),
+			return Optional.of(new Accepts("additive:" + s0.unwrapKey().map(k -> k.location().toString()).orElse(item.toString()),
 				s -> s0.value().additive().test(s)));
 		}
 		return Optional.of(new Accepts("item:" + BuiltInRegistries.ITEM.getKey(item), s -> s.is(item)));

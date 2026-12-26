@@ -46,26 +46,6 @@
 				},
 				{
 					"type": "minecraft:item",
-					"name": "minecraft:copper_helmet",
-					"weight": 3
-				},
-				{
-					"type": "minecraft:item",
-					"name": "minecraft:copper_chestplate",
-					"weight": 3
-				},
-				{
-					"type": "minecraft:item",
-					"name": "minecraft:copper_leggings",
-					"weight": 3
-				},
-				{
-					"type": "minecraft:item",
-					"name": "minecraft:copper_boots",
-					"weight": 3
-				},
-				{
-					"type": "minecraft:item",
 					"name": "minecraft:golden_helmet",
 					"weight": 2
 				},
@@ -105,9 +85,9 @@
 					"weight": 1
 				}
 			],
-			"modifier": [
+			"functions": [
 				{
-					"type": "minecraft:set_damage",
+					"function": "minecraft:set_damage",
 					"damage": {
 						"type": "minecraft:uniform",
 						"min": 0.1,
@@ -115,7 +95,7 @@
 					}
 				},
 				{
-					"type": "trimsgalore:random_trim"
+					"function": "trimsgalore:random_trim"
 				}
 			]
 		}

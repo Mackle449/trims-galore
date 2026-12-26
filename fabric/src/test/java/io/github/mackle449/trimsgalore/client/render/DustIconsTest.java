@@ -18,8 +18,8 @@ class DustIconsTest {
 	void plainDustIsTheGrayscaleTrimKeyRamp() throws IOException {
 		TrimPalette own = TrimPalette.of(1, 2, 3, 4, 5, 6, 7, 8);
 		TrimPalette base;
-		try (InputStream in = DustIconsTest.class.getResourceAsStream("/assets/minecraft/textures/palettes/trim_base.png")) {
-			assertNotNull(in, "vanilla trim_base palette not on the test classpath");
+		try (InputStream in = DustIconsTest.class.getResourceAsStream("/assets/minecraft/textures/trims/color_palettes/trim_palette.png")) {
+			assertNotNull(in, "vanilla trim_palette palette not on the test classpath");
 			BufferedImage image = ImageIO.read(in);
 			int[] colors = new int[TrimPalette.SIZE];
 			for (int i = 0; i < colors.length; i++) {

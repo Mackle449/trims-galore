@@ -42,14 +42,14 @@ public final class TexelFaces {
 			}
 			Matrix4f matrix = p.pose();
 			for (ModelPart.Polygon polygon : cube.polygons) {
-				Vector3f[] corners = texelQuad(polygon.vertices(), texW, texH, x, y);
+				Vector3f[] corners = texelQuad(polygon.vertices, texW, texH, x, y);
 				if (corners == null) {
 					continue;
 				}
 				for (Vector3f c : corners) {
 					matrix.transformPosition(c);
 				}
-				out.add(new Hit(path, corners, p.transformNormal(polygon.normal(), new Vector3f())));
+				out.add(new Hit(path, corners, p.transformNormal(polygon.normal, new Vector3f())));
 			}
 		});
 		return out;
@@ -88,10 +88,10 @@ public final class TexelFaces {
 		float vMin = Float.MAX_VALUE;
 		float vMax = -Float.MAX_VALUE;
 		for (ModelPart.Vertex v : vertices) {
-			uMin = Math.min(uMin, v.u() * texW);
-			uMax = Math.max(uMax, v.u() * texW);
-			vMin = Math.min(vMin, v.v() * texH);
-			vMax = Math.max(vMax, v.v() * texH);
+			uMin = Math.min(uMin, v.u * texW);
+			uMax = Math.max(uMax, v.u * texW);
+			vMin = Math.min(vMin, v.v * texH);
+			vMax = Math.max(vMax, v.v * texH);
 		}
 		if (uMax - uMin < EPS || vMax - vMin < EPS || x < uMin - EPS || x + 1 > uMax + EPS || y < vMin - EPS || y + 1 > vMax + EPS) {
 			return null;
@@ -118,8 +118,8 @@ public final class TexelFaces {
 	/** The position (model units) of the vertex at UV ({@code u}, {@code v}) in texels. */
 	private static Vector3f corner(ModelPart.Vertex[] vertices, int texW, int texH, float u, float v) {
 		for (ModelPart.Vertex vertex : vertices) {
-			if (Math.abs(vertex.u() * texW - u) < EPS && Math.abs(vertex.v() * texH - v) < EPS) {
-				return new Vector3f(vertex.worldX(), vertex.worldY(), vertex.worldZ());
+			if (Math.abs(vertex.u * texW - u) < EPS && Math.abs(vertex.v * texH - v) < EPS) {
+				return new Vector3f(vertex.pos).div(16.0f);
 			}
 		}
 		return null;

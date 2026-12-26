@@ -1,0 +1,13 @@
+modLoader = "javafml"
+loaderVersion = "[4,)"
+license = "MIT"
+
+[[mods]]
+modId = "trimsgalore_gametest"
+version = "1.0.0"
+displayName = "Trims Galore GameTests"
+
+[[dependencies.trimsgalore_gametest]]
+modId = "trimsgalore"
+type = "required"
+ordering = "AFTER"

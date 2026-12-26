@@ -150,7 +150,7 @@ public class DustTunerMenu extends AbstractContainerMenu {
 		}
 	}
 
-	/** What the dust slot takes: any trimming dust (mortar, tuned or special). */
+	/** What the dust slot takes: any trimming dust (mortar or tuned). */
 	public static boolean isDust(ItemStack stack) {
 		return stack.is(TrimsGaloreItems.TRIMMING_DUST.get());
 	}
@@ -250,7 +250,7 @@ public class DustTunerMenu extends AbstractContainerMenu {
 			if (free >= 0) {
 				placed[free] = s;
 			} else {
-				player.getInventory().placeItemBackInInventory(s, net.minecraft.util.Prediction.SERVER_ONLY); // no room at all: back to the player (drops if full)
+				player.getInventory().placeItemBackInInventory(s); // no room at all: back to the player (drops if full)
 			}
 		}
 		for (int i = 0; i < INGREDIENT_SLOTS; i++) {
@@ -322,7 +322,7 @@ public class DustTunerMenu extends AbstractContainerMenu {
 
 	/** Ignores clicks on slots the Advanced page hides (a hacked or stale client can't use them). */
 	@Override
-	public void clicked(int slotId, int button, net.minecraft.world.inventory.ContainerInput input, Player player) {
+	public void clicked(int slotId, int button, net.minecraft.world.inventory.ClickType input, Player player) {
 		if (slotId >= 0 && slotId < INVENTORY_START && !slots.get(slotId).isActive()) {
 			return;
 		}

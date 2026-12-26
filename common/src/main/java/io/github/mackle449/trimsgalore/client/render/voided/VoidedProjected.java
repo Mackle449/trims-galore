@@ -2,29 +2,25 @@ package io.github.mackle449.trimsgalore.client.render.voided;
 
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.renderpearl.api.pipeline.ColorTargetState;
-import com.mojang.renderpearl.api.pipeline.DepthStencilState;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
-import com.mojang.renderpearl.api.pipeline.ShaderType;
-import com.mojang.renderpearl.api.textures.FilterMode;
 import io.github.mackle449.trimsgalore.TrimsGalore;
-import io.github.mackle449.trimsgalore.client.mixin.RenderTypeAccessor;
 import io.github.mackle449.trimsgalore.client.render.IrisCompat;
+import io.github.mackle449.trimsgalore.client.render.PixelImage;
 import io.github.mackle449.trimsgalore.client.render.StyleRenderer;
+import io.github.mackle449.trimsgalore.client.render.TrimOverlays;
 import java.util.EnumMap;
 import java.util.HashMap;
-import java.util.Locale;
 import java.util.Map;
+import java.util.function.Supplier;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.RenderPipelines;
-import net.minecraft.client.renderer.rendertype.LayeringTransform;
-import net.minecraft.client.renderer.rendertype.RenderSetup;
-import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
@@ -33,6 +29,11 @@ import org.joml.Vector3f;
  * format, textured with the stars our real shader drew offscreen this frame ({@link VoidedStarTargets}, one target per
  * look) at the place that shader would sample (the screen position, or for the armor anchor the piece's own coordinates
  * in the anchored domain; the star scale is the offscreen pass's business).
+ *
+ * <p>1.21.1's Iris picks the pack's program by the vanilla shader a render type asks for, so the passes are render types
+ * over vanilla's shaders. Iris draws those marked opaque first (the underlays, {@link IrisCompat#asOpaque}) and the color
+ * pass, transparent, after them; material before clear follows the order asked for: always ask for material, clear,
+ * color, in that order, in one go.
  *
  * <p>The mesh draws three times, so the pack treats its pixels as a flat void with nothing of the armor left in them.
  * First the {@link Underlay} passes, each nearer than the one before and than the armor (so it also keeps the armor's
@@ -53,34 +54,29 @@ final class VoidedProjected {
 	 * View-offset layering strengths. Each pass is nearer than the one before so it always wins the depth test against it
 	 * (two programs need not agree to the last bit), and all are nearer than the armor or item layer below.
 	 */
-	private static final LayeringTransform WORN_COLOR_LAYERING = layering("trimsgalore_voided_projected_worn", 3f);
-	private static final LayeringTransform ITEM_COLOR_LAYERING = layering("trimsgalore_voided_projected_item", 2f);
-	private static final Identifier BLACK_TEXTURE = TrimsGalore.id("voided_black");
+	private static final float WORN_COLOR_LAYERING = 3f, ITEM_COLOR_LAYERING = 2f;
+	private static final ResourceLocation BLACK_TEXTURE = TrimsGalore.id("voided_black");
 
-	/** A pass under the color pass. All are opaque, so submit order decides which draws first. */
+	/** A pass under the color pass, in the order to draw them. */
 	enum Underlay {
-		/** Writes the pack's surface data; submitted before the clear. */
-		MATERIAL(-2, "TEXTURED", 2f, 1f),
-		/** Writes black over the color; submitted before everything at the usual orders (0 and up). */
-		CLEAR(-1, "ARMOR_GLINT", 2.5f, 1.5f);
+		/** Writes the pack's surface data: the position-texture shader (Iris {@code TEXTURED}). */
+		MATERIAL(GameRenderer::getPositionTexShader, 2f, 1f),
+		/** Writes black over the color: the armor glint shader (Iris {@code GLINT}, the pack's armor glint program). */
+		CLEAR(GameRenderer::getRendertypeArmorEntityGlintShader, 2.5f, 1.5f);
 
-		/** The submit order. */
-		final int order;
-		private final String program;
-		private final LayeringTransform worn;
-		private final LayeringTransform item;
+		private final Supplier<ShaderInstance> shader;
+		private final float worn;
+		private final float item;
 
-		Underlay(int order, String program, float wornStrength, float itemStrength) {
-			this.order = order;
-			this.program = program;
-			String name = "trimsgalore_voided_" + program.toLowerCase(Locale.ROOT);
-			this.worn = layering(name + "_worn", wornStrength);
-			this.item = layering(name + "_item", itemStrength);
+		Underlay(Supplier<ShaderInstance> shader, float worn, float item) {
+			this.shader = shader;
+			this.worn = worn;
+			this.item = item;
 		}
 	}
 
 	/** Color pass render types by star texture and whether it is anchored (an id changes looks; the sampler follows). */
-	private record TypeKey(Identifier texture, boolean anchored) {
+	private record TypeKey(ResourceLocation texture, boolean anchored) {
 	}
 
 	private static final Map<TypeKey, RenderType> WORN_TYPES = new HashMap<>();
@@ -92,48 +88,44 @@ final class VoidedProjected {
 	private VoidedProjected() {
 	}
 
-	/** Whether this route can draw: Iris took the pipelines and the offscreen star pass can be built. */
+	/** Whether this route can draw: the offscreen star pass's shader can be built. */
 	static boolean available() {
-		return Pipeline.ASSIGNED && Under.ASSIGNED && VoidedStarTargets.available();
+		return VoidedStarTargets.available();
 	}
 
 	/**
 	 * The color pass's worn or item render type for {@code colors} (a full Voided color array). Screen stars: the target's
-	 * texels are the screen's pixels, so nearest; anchored stars: linear, repeating outside the domain.
+	 * texels are the screen's pixels, so nearest; anchored stars: linear (the target repeats outside the domain).
 	 */
 	static RenderType colorType(float[] colors, boolean worn) {
 		TypeKey key = new TypeKey(VoidedStarTargets.texture(colors), anchored(colors));
-		return (worn ? WORN_TYPES : ITEM_TYPES).computeIfAbsent(key, k -> RenderTypeAccessor.trimsgalore$create(
-			worn ? "trimsgalore_voided_projected_worn" : "trimsgalore_voided_projected_item",
-			RenderSetup.builder(Pipeline.PIPELINE)
-				.withTexture("Sampler0", k.texture(), () -> k.anchored()
-					? RenderSystem.getSamplerCache().getRepeat(FilterMode.LINEAR)
-					: RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST))
-				.setLayeringTransform(worn ? WORN_COLOR_LAYERING : ITEM_COLOR_LAYERING)
-				.setOutline(RenderSetup.OutlineProperty.AFFECTS_OUTLINE)
-				.createRenderSetup()));
+		return (worn ? WORN_TYPES : ITEM_TYPES).computeIfAbsent(key, k -> TrimOverlays.layered("trimsgalore_voided_projected",
+			DefaultVertexFormat.NEW_ENTITY, RenderType.eyes(k.texture()), false, worn ? WORN_COLOR_LAYERING : ITEM_COLOR_LAYERING,
+			() -> {
+				Minecraft.getInstance().getTextureManager().getTexture(k.texture()).setFilter(k.anchored(), false);
+				RenderSystem.depthMask(true);
+			}));
 	}
 
-	/** An underlay pass's worn or item render type, to submit at its {@link Underlay#order}. */
+	/** An underlay pass's worn or item render type. */
 	static RenderType underlayType(Underlay pass, boolean worn) {
+		return (worn ? WORN_UNDERLAYS : ITEM_UNDERLAYS).computeIfAbsent(pass,
+			p -> IrisCompat.asOpaque(TrimOverlays.layered("trimsgalore_voided_underlay", DefaultVertexFormat.POSITION_TEX,
+				RenderType.endPortal(), false, worn ? p.worn : p.item, () -> {
+					RenderSystem.setShader(p.shader);
+					RenderSystem.setShaderTexture(0, black());
+				})));
+	}
+
+	/** A 1x1 opaque black texture: the underlays', and a look's stars before its first pass (additive black = nothing). */
+	static ResourceLocation black() {
 		if (!blackRegistered) {
 			NativeImage black = new NativeImage(1, 1, false);
-			black.setPixel(0, 0, 0xFF000000);
-			DynamicTexture texture = new DynamicTexture(BLACK_TEXTURE::toString, black);
-			Minecraft.getInstance().getTextureManager().register(BLACK_TEXTURE, texture);
+			black.setPixelRGBA(0, 0, PixelImage.abgrToArgb(0xFF000000));
+			Minecraft.getInstance().getTextureManager().register(BLACK_TEXTURE, new DynamicTexture(black));
 			blackRegistered = true;
 		}
-		return (worn ? WORN_UNDERLAYS : ITEM_UNDERLAYS).computeIfAbsent(pass, p -> RenderTypeAccessor.trimsgalore$create(
-			"trimsgalore_voided_underlay",
-			RenderSetup.builder(p == Underlay.MATERIAL ? Under.MATERIAL : Under.CLEAR)
-				.withTexture("Sampler0", BLACK_TEXTURE)
-				.setLayeringTransform(worn ? p.worn : p.item)
-				.createRenderSetup()));
-	}
-
-	private static LayeringTransform layering(String name, float strength) {
-		return new LayeringTransform(name + "_layering",
-			matrix -> RenderSystem.getProjectionType().applyLayeringTransform(matrix, strength));
+		return BLACK_TEXTURE;
 	}
 
 	/** Emits a quad mesh for an underlay pass: positions as {@code mesh * scale}, on the black texture. */
@@ -155,9 +147,8 @@ final class VoidedProjected {
 	 */
 	static void emit(PoseStack.Pose pose, VertexConsumer consumer, float[] mesh, float scale, float uvScale, float[] colors) {
 		boolean armor = anchored(colors);
-		Minecraft mc = Minecraft.getInstance();
-		float aspect = (float) mc.getWindow().getWidth() / Math.max(1, mc.getWindow().getHeight());
-		float tanHalfFov = (float) Math.tan(Math.toRadians(mc.options.fov().get()) / 2);
+		// The pass's own: the world's with the frame's real FOV, or the hand's.
+		Matrix4f projection = RenderSystem.getProjectionMatrix();
 		Matrix4f matrix = pose.pose();
 		// While vertices are built the model view stack holds the camera's rotation, in the world and for the hand.
 		Matrix4f toView = new Matrix4f(RenderSystem.getModelViewStack()).mul(matrix);
@@ -169,7 +160,7 @@ final class VoidedProjected {
 				VoidedProjection.anchorUv(mesh[i] * uvScale, mesh[i + 1] * uvScale, mesh[i + 2] * uvScale, uv);
 			} else {
 				toView.transformPosition(x, y, z, view);
-				VoidedProjection.screenUv(view.x, view.y, view.z, tanHalfFov, aspect, uv);
+				VoidedProjection.screenUv(projection, view.x, view.y, view.z, uv);
 			}
 			consumer.addVertex(matrix, x, y, z)
 				.setColor(-1)
@@ -193,39 +184,5 @@ final class VoidedProjected {
 	/** How many offscreen star passes have been drawn (for the client GameTest). */
 	static long paints() {
 		return VoidedStarTargets.passes();
-	}
-
-	/** The underlay passes' pipelines: vanilla's position-texture shader (the sun and moon's), opaque, for Iris. */
-	private static final class Under {
-		private static final RenderPipeline MATERIAL =
-			opaque(RenderPipelines.CELESTIAL, TrimsGalore.id("pipeline/voided_material"));
-		private static final RenderPipeline CLEAR =
-			opaque(RenderPipelines.CELESTIAL, TrimsGalore.id("pipeline/voided_clear"));
-		private static final boolean ASSIGNED = IrisCompat.assignMain(MATERIAL, Underlay.MATERIAL.program)
-			& IrisCompat.assignMain(CLEAR, Underlay.CLEAR.program);
-	}
-
-	/** A vanilla pipeline's shaders and inputs, drawn opaque and writing depth: the mesh replaces the trim. */
-	private static RenderPipeline opaque(RenderPipeline from, Identifier location) {
-		RenderPipeline.Builder builder = RenderPipeline.builder()
-			.withLocation(location)
-			.withVertexShader(from.getShaders().get(ShaderType.VERTEX))
-			.withFragmentShader(from.getShaders().get(ShaderType.FRAGMENT))
-			.withVertexBinding(0, from.getVertexFormatBinding(0))
-			.withPrimitiveTopology(from.getPrimitiveTopology())
-			.withPolygonMode(from.getPolygonMode())
-			.withCull(from.isCull())
-			.withDepthStencilState(DepthStencilState.DEFAULT)
-			.withColorTargetState(ColorTargetState.DEFAULT);
-		from.getBindGroupLayouts().forEach(builder::withBindGroupLayout);
-		from.getShaderDefines().flags().forEach(builder::withShaderDefine);
-		return builder.build();
-	}
-
-	/** Built and assigned on first use, so only a game with a shader pack in use ever creates it. */
-	private static final class Pipeline {
-		private static final RenderPipeline PIPELINE =
-			opaque(RenderPipelines.EYES, TrimsGalore.id("pipeline/voided_projected"));
-		private static final boolean ASSIGNED = IrisCompat.assignEmissiveEntities(PIPELINE);
 	}
 }

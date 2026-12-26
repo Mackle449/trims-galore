@@ -1,5 +1,6 @@
 package io.github.mackle449.trimsgalore.trim;
 
+import net.minecraft.world.item.armortrim.TrimMaterials;
 import io.github.mackle449.trimsgalore.TrimsGalore;
 import io.github.mackle449.trimsgalore.platform.Services;
 import java.util.Comparator;
@@ -9,7 +10,6 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.ItemStack;
 
 /** Registration of the style registry and additive lookup. */
@@ -30,7 +30,7 @@ public final class TrimStyles {
 	 * item and the first style by id is used.
 	 */
 	public static Optional<Holder<TrimStyle>> byAdditive(HolderLookup.Provider registries, ItemStack stack) {
-		if (stack.isEmpty() || stack.get(DataComponents.PROVIDES_TRIM_MATERIAL) != null) {
+		if (stack.isEmpty() || TrimMaterials.getFromIngredient(registries, stack).isPresent()) {
 			return Optional.empty();
 		}
 		Optional<? extends HolderLookup.RegistryLookup<TrimStyle>> lookup = registries.lookup(TrimStyle.KEY);
@@ -39,12 +39,12 @@ public final class TrimStyles {
 		}
 		List<Holder.Reference<TrimStyle>> matches = lookup.get().listElements()
 			.filter(h -> h.value().additive().test(stack))
-			.sorted(Comparator.comparing(h -> h.key().identifier()))
+			.sorted(Comparator.comparing(h -> h.key().location()))
 			.map(h -> (Holder.Reference<TrimStyle>) h)
 			.toList();
 		if (matches.size() > 1 && WARNED.add(stack.getItem().toString())) {
 			TrimsGalore.LOGGER.warn("{} is the additive of {} trim styles ({}); using {}", stack.getItem(), matches.size(),
-				matches.stream().map(h -> h.key().identifier().toString()).toList(), matches.getFirst().key().identifier());
+				matches.stream().map(h -> h.key().location().toString()).toList(), matches.getFirst().key().location());
 		}
 		return matches.isEmpty() ? Optional.empty() : Optional.of(matches.getFirst());
 	}

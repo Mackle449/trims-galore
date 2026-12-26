@@ -24,7 +24,7 @@ public final class CustomTrimTextures {
 
 	/**
 	 * End of a client tick, between frames: closes the trim textures retired since the last one (the cache's and
-	 * Echoing's per-wearer ones) and ages Voided's color strips.
+	 * Echoing's per-wearer ones).
 	 */
 	public static synchronized void releaseRetired() {
 		if (instance != null) {
@@ -36,7 +36,7 @@ public final class CustomTrimTextures {
 
 	/**
 	 * Reload listener: drops every runtime texture (and memoized blend palette) so rebuilt resources are picked up,
-	 * forgets the loaded lava and Voided's meshes.
+	 * forgets the loaded lava.
 	 */
 	public static ResourceManagerReloadListener reloadListener() {
 		return (ResourceManager manager) -> {
@@ -48,7 +48,7 @@ public final class CustomTrimTextures {
 			DesignTextureCache.shared().clear();
 			BlendPaletteResolver.clear();
 			LavaAnimations.reload();
-			SpecialPresets.reload();
+			RainbowPulse.reload();
 			VoidedRenderer.clearCaches();
 			EchoingTrims.reset(Minecraft.getInstance());
 		};

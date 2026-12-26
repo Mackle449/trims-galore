@@ -1,18 +1,18 @@
 package io.github.mackle449.trimsgalore.client.render;
 
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import io.github.mackle449.trimsgalore.TrimsGalore;
 import io.github.mackle449.trimsgalore.platform.Services;
 import java.lang.reflect.Method;
-import net.minecraft.util.Util;
+import net.minecraft.Util;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
 
 /**
  * The only door to Iris, without depending on it: its public v0 API ({@code IrisApi.getInstance()}) is looked up by
  * reflection once. Everything answers "no Iris" when Iris is absent or the API can't be reached.
  *
- * <p>Who asks: Voided draws a flat portal mesh in the world under a shader pack (Iris replaces mod core shaders
- * there), and the lit parts of worn trims add an emissive pass ({@link ShaderGlow}); both hand their pipeline to the
- * pack here.
+ * <p>Who asks: the lit parts of worn trims add an emissive pass ({@link ShaderGlow}); Voided routes its world draws ({@code VoidedRoute}).
+ * 1.21.1's Iris has no {@code assignPipeline}: it swaps vanilla's shader getters for the pack's programs by itself.
  *
  * <p>{@link #shaderPackInUse} is cached for {@link #RECHECK_NANOS} (about a frame): renderers ask per piece and per
  * item every frame, and a reflective call each time added up with several Voided wearers in view. A pack change reloads
@@ -57,6 +57,12 @@ public final class IrisCompat {
 		}
 	}
 
+	/** Iris is loaded but can't be asked: what needs to know whether a pack draws falls back to the plain trim. */
+	public static boolean unreachable() {
+		resolve();
+		return inUse == null && Services.PLATFORM.isModLoaded("iris");
+	}
+
 	public static State state() {
 		boolean pack = shaderPackInUse();
 		return inUse == null ? State.ABSENT : pack ? State.PACK : State.NO_PACK;
@@ -81,6 +87,170 @@ public final class IrisCompat {
 		return cached;
 	}
 
+	/**
+	 * Iris batches entity draws and reorders them by type. It keeps vanilla's trim sheet after the armor under it by
+	 * marking it a decal; our per-texture trim types need the same mark, or a trim is drawn first and painted over.
+	 * Call once per type. Returns {@code type}.
+	 */
+	public static RenderType asDecal(RenderType type) {
+		return mark(type, "OPAQUE_DECAL");
+	}
+
+	/**
+	 * A type built with {@code RenderType}'s constructor is transparent to Iris's batching; this one draws with the opaque
+	 * types, before every transparent one. Call once per type. Returns {@code type}.
+	 */
+	public static RenderType asOpaque(RenderType type) {
+		return mark(type, "OPAQUE");
+	}
+
+	private static RenderType mark(RenderType type, String order) {
+		if (Services.PLATFORM.isModLoaded("iris")) {
+			try {
+				Class<?> holder = Class.forName("net.irisshaders.batchedentityrendering.impl.BlendingStateHolder");
+				Class<?> kind = Class.forName("net.irisshaders.batchedentityrendering.impl.TransparencyType");
+				holder.getMethod("setTransparencyType", kind).invoke(type, kind.getField(order).get(null));
+			} catch (ReflectiveOperationException | RuntimeException e) {
+				TrimsGalore.LOGGER.warn("Could not mark a trim render type for Iris; shaders may hide some trims", e);
+			}
+		}
+		return type;
+	}
+
+	/**
+	 * Iris orders a frame's render types itself, keeping the request order only inside a "group". Its hand pass has none
+	 * (and ignores {@code endBatch}), and an entity's one group also records layer -> the next item's base, a cycle it may
+	 * break the wrong way; either draws a layer before its own base, which then paints over it. Gives this item a group
+	 * of its own with {@code base} first, so what is requested next draws after it; run the result when done. Does
+	 * nothing without Iris, or once Iris's internals have turned out to differ.
+	 */
+	public static Runnable inOrder(MultiBufferSource buffers, RenderType base) {
+		if (!groupsResolved) {
+			groupsResolved = true;
+			if (Services.PLATFORM.isModLoaded("iris")) {
+				groups = Groups.find("net.irisshaders.batchedentityrendering.impl.Groupable");
+			}
+		}
+		return groups == null ? NOTHING : groups.open(buffers, () -> buffers.getBuffer(base));
+	}
+
+	private static final Runnable NOTHING = () -> { };
+	private static Groups groups;
+	private static boolean groupsResolved;
+
+	/** Iris's {@code Groupable}, looked up once. A failure anywhere is logged once and turns grouping off. */
+	static final class Groups {
+		private final Class<?> type;
+		private final Method start;
+		private final Method end;
+		private final Method maybeStart;
+		private boolean off;
+
+		private Groups(Class<?> type) throws NoSuchMethodException {
+			this.type = type;
+			start = type.getMethod("startGroup");
+			end = type.getMethod("endGroup");
+			maybeStart = type.getMethod("maybeStartGroup");
+		}
+
+		/** Null (with one warning) if {@code name} or one of its methods is not there. */
+		static Groups find(String name) {
+			try {
+				return new Groups(Class.forName(name));
+			} catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+				warn(e);
+				return null;
+			}
+		}
+
+		/** Starts {@code buffers}' own group and runs {@code first} in it; run the result to end it. */
+		Runnable open(Object buffers, Runnable first) {
+			if (off || !type.isInstance(buffers)) {
+				return NOTHING;
+			}
+			boolean outer;
+			try {
+				outer = !(boolean) maybeStart.invoke(buffers);
+				if (outer) {
+					end.invoke(buffers);
+					start.invoke(buffers);
+				}
+			} catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+				fail(e);
+				return NOTHING;
+			}
+			first.run();
+			return () -> {
+				try {
+					end.invoke(buffers);
+					if (outer) {
+						start.invoke(buffers);
+					}
+				} catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+					fail(e);
+				}
+			};
+		}
+
+		boolean off() {
+			return off;
+		}
+
+		private void fail(Throwable e) {
+			off = true;
+			warn(e);
+		}
+
+		private static void warn(Throwable e) {
+			TrimsGalore.LOGGER.warn("Could not group an item's draws for Iris; shaders may hide some held trims", e);
+		}
+	}
+
+	private static Method setItemId;
+	private static Method restoreItemId;
+	private static boolean itemIdResolved;
+
+	/**
+	 * Iris tells a pack what it draws by item id, and gives a worn trim its own inside vanilla's {@code renderTrim}, which
+	 * we replace: our trim would keep the armor's id and be shaded as it (glossy diamond). Gives what is drawn next the
+	 * unmapped-trim id our trims get on 26.3; run the result when done. Does nothing without Iris.
+	 */
+	public static Runnable asTrim() {
+		if (!itemIdResolved) {
+			itemIdResolved = true;
+			if (Services.PLATFORM.isModLoaded("iris")) {
+				try {
+					Class<?> state = Class.forName("net.irisshaders.iris.helpers.EntityState");
+					restoreItemId = state.getMethod("restoreItemId");
+					setItemId = state.getMethod("interposeItemId", int.class);
+				} catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+					itemIdFailed(e);
+				}
+			}
+		}
+		if (setItemId == null) {
+			return NOTHING;
+		}
+		try {
+			setItemId.invoke(null, -1);
+		} catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+			itemIdFailed(e);
+			return NOTHING;
+		}
+		return () -> {
+			try {
+				restoreItemId.invoke(null);
+			} catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+				itemIdFailed(e);
+			}
+		};
+	}
+
+	private static void itemIdFailed(Throwable e) {
+		setItemId = null;
+		TrimsGalore.LOGGER.warn("Could not tell Iris a trim is being drawn; shaders may shade trims like the armor", e);
+	}
+
 	/** Whether Iris is drawing its shadow map now (never cached: it flips within a frame). */
 	public static boolean renderingShadowPass() {
 		resolve();
@@ -92,58 +262,5 @@ public final class IrisCompat {
 		} catch (ReflectiveOperationException | RuntimeException e) {
 			return false;
 		}
-	}
-
-	/**
-	 * Tells Iris to draw {@code pipeline} with the pack's emissive entity program ({@code gbuffers_spidereyes}), and with
-	 * its entity program in the shadow pass ({@code assignPipeline} / {@code assignPipelineShadow}). Iris refuses a second
-	 * assignment, so call once per pipeline. False (logged) if Iris is absent or refuses.
-	 */
-	public static boolean assignEmissiveEntities(RenderPipeline pipeline) {
-		resolve();
-		if (inUse == null) {
-			return false;
-		}
-		try {
-			assign("assignPipeline", "net.irisshaders.iris.api.v0.IrisProgram", "EMISSIVE_ENTITIES", pipeline);
-			assign("assignPipelineShadow", "net.irisshaders.iris.api.v0.IrisShadowProgram", "SHADOW_ENTITIES", pipeline);
-			return true;
-		} catch (ReflectiveOperationException | RuntimeException e) {
-			TrimsGalore.LOGGER.warn("Iris would not take {}; what it draws is left out under shader packs", pipeline, e);
-			return false;
-		}
-	}
-
-	/**
-	 * Tells Iris to draw {@code pipeline} with the pack's {@code program} (an {@code IrisProgram} name), outside the
-	 * shadow pass; once per pipeline. False (logged) if Iris is absent or refuses.
-	 */
-	public static boolean assignMain(RenderPipeline pipeline, String program) {
-		resolve();
-		if (inUse == null) {
-			return false;
-		}
-		try {
-			assign("assignPipeline", "net.irisshaders.iris.api.v0.IrisProgram", program, pipeline);
-			return true;
-		} catch (ReflectiveOperationException | RuntimeException e) {
-			TrimsGalore.LOGGER.warn("Iris would not take {}; what it draws is left out under shader packs", pipeline, e);
-			return false;
-		}
-	}
-
-	private static void assign(String method, String programType, String program, RenderPipeline pipeline)
-		throws ReflectiveOperationException {
-		Class<?> programs = Class.forName(programType);
-		Object value = null;
-		for (Object constant : programs.getEnumConstants()) {
-			if (((Enum<?>) constant).name().equals(program)) {
-				value = constant;
-			}
-		}
-		if (value == null) {
-			throw new NoSuchFieldException(programType + "." + program);
-		}
-		type.getMethod(method, RenderPipeline.class, programs).invoke(api, pipeline, value);
 	}
 }

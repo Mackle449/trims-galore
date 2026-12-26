@@ -7,9 +7,15 @@
 		"S S"
 	],
 	"key": {
-		"T": "minecraft:host_armor_trim_smithing_template",
-		"B": "minecraft:terracotta",
-		"S": "trimsgalore:trim_shards"
+		"T": {
+			"item": "minecraft:host_armor_trim_smithing_template"
+		},
+		"B": {
+			"item": "minecraft:terracotta"
+		},
+		"S": {
+			"item": "trimsgalore:trim_shards"
+		}
 	},
 	"result": {
 		"id": "minecraft:host_armor_trim_smithing_template",

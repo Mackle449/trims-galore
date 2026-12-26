@@ -7,9 +7,15 @@
 		"S S"
 	],
 	"key": {
-		"T": "minecraft:ward_armor_trim_smithing_template",
-		"B": "minecraft:cobbled_deepslate",
-		"S": "trimsgalore:trim_shards"
+		"T": {
+			"item": "minecraft:ward_armor_trim_smithing_template"
+		},
+		"B": {
+			"item": "minecraft:cobbled_deepslate"
+		},
+		"S": {
+			"item": "trimsgalore:trim_shards"
+		}
 	},
 	"result": {
 		"id": "minecraft:ward_armor_trim_smithing_template",

@@ -2,15 +2,16 @@ package io.github.mackle449.trimsgalore.client.journal;
 
 import io.github.mackle449.trimsgalore.platform.ClientServices;
 import com.mojang.blaze3d.platform.InputConstants;
+import com.mojang.blaze3d.vertex.PoseStack;
 import com.google.gson.JsonParser;
 import io.github.mackle449.trimsgalore.TrimsGalore;
+import io.github.mackle449.trimsgalore.client.DustCodes;
 import io.github.mackle449.trimsgalore.client.UiSounds;
 import io.github.mackle449.trimsgalore.client.journal.JournalLayout.Laid;
 import io.github.mackle449.trimsgalore.client.journal.JournalChapters.Recipe;
 import io.github.mackle449.trimsgalore.client.journal.JournalChapters.Slot;
 import io.github.mackle449.trimsgalore.client.render.BlendPaletteResolver;
 import io.github.mackle449.trimsgalore.client.render.ScaledGuiItems;
-import io.github.mackle449.trimsgalore.client.render.SpecialPresets;
 import io.github.mackle449.trimsgalore.item.TrimsGaloreItems;
 import io.github.mackle449.trimsgalore.journal.DeleteJournalDesignPayload;
 import io.github.mackle449.trimsgalore.journal.DeleteJournalEntryPayload;
@@ -20,6 +21,7 @@ import io.github.mackle449.trimsgalore.journal.JournalEntry;
 import io.github.mackle449.trimsgalore.journal.RenameJournalDesignPayload;
 import io.github.mackle449.trimsgalore.journal.RenameJournalEntryPayload;
 import io.github.mackle449.trimsgalore.journal.SaveHeldDustPayload;
+import io.github.mackle449.trimsgalore.journal.SaveSharedDustPayload;
 import io.github.mackle449.trimsgalore.knowledge.Knowledge;
 import io.github.mackle449.trimsgalore.knowledge.KnowledgeLevels;
 import io.github.mackle449.trimsgalore.trim.PaletteSource;
@@ -36,19 +38,17 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.input.KeyEvent;
-import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.core.Holder;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.InteractionHand;
@@ -72,7 +72,7 @@ public class JournalScreen extends Screen {
 	private static final int PER_PAGE = 6;
 	/** Saved designs per page (one row each). */
 	private static final int DESIGNS_PER_PAGE = 9;
-	private static final Identifier SPREAD = TrimsGalore.id("textures/gui/journal_spread.png");
+	private static final ResourceLocation SPREAD = TrimsGalore.id("textures/gui/journal_spread.png");
 
 	private static final int INK = 0xFF000000;
 	private static final int TITLE = 0xFF3A2A14;
@@ -141,6 +141,9 @@ public class JournalScreen extends Screen {
 	private EditBox nameBox;
 	private final List<Hit> hits = new ArrayList<>();
 	private Component tip;
+	/** A Copy or Paste result, shown on the page until {@link #noteUntil}. */
+	private Component note;
+	private long noteUntil;
 	private int scale = 1;
 	private int left;
 	private int top;
@@ -164,7 +167,7 @@ public class JournalScreen extends Screen {
 
 	/** Opens the journal for the local player (the journal item's use). */
 	public static void open() {
-		Minecraft.getInstance().gui.setScreen(new JournalScreen());
+		Minecraft.getInstance().setScreen(new JournalScreen());
 	}
 
 	@Override
@@ -406,7 +409,39 @@ public class JournalScreen extends Screen {
 		ClientServices.NETWORK.sendToServer(new SaveHeldDustPayload());
 	}
 
+	/** Same as pressing "Paste code": the clipboard's dust into the saved dusts (the server checks it again). */
+	public void pressPaste() {
+		DustCodes.Pasted pasted = DustCodes.paste();
+		if (pasted.entry().isEmpty()) {
+			note(pasted.note().orElseThrow());
+			return;
+		}
+		JournalEntry entry = pasted.entry().get();
+		if (data().isFull()) {
+			note(Component.translatable("trimsgalore.journal.full", JournalData.MAX_ENTRIES));
+		} else if (data().hasLook(entry)) {
+			note(Component.translatable("trimsgalore.journal.duplicate"));
+		} else {
+			ClientServices.NETWORK.sendToServer(new SaveSharedDustPayload(entry));
+			note(pasted.note().orElseGet(() -> Component.translatable("trimsgalore.journal.saved", entry.name(), data().size() + 1,
+				JournalData.MAX_ENTRIES)));
+		}
+	}
+
+	private void note(Component line) {
+		note = line;
+		noteUntil = System.currentTimeMillis() + 4000;
+	}
+
+	private void drawNote(Ctx c, int y) {
+		if (note != null && System.currentTimeMillis() < noteUntil) {
+			wrap(c, note, 174, y, 118, MUTED, 10, 3);
+		}
+	}
+
+	/** Every page turn comes through here, so a Copy/Paste line doesn't follow the reader. */
 	private void cancelRename() {
+		note = null;
 		renaming = false;
 		if (nameBox != null) {
 			nameBox.visible = false;
@@ -417,11 +452,10 @@ public class JournalScreen extends Screen {
 	// ---- input --------------------------------------------------------------------------------------------------
 
 	@Override
-	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-		// 26.3 numbers mouse buttons LEFT=1, RIGHT=3 (not GLFW's 0/1): always use the InputConstants names
-		if (event.button() == InputConstants.MOUSE_BUTTON_LEFT && !renaming) {
-			double bx = (event.x() - left) / scale;
-			double by = (event.y() - top) / scale;
+	public boolean mouseClicked(double x, double y, int button) {
+		if (button == InputConstants.MOUSE_BUTTON_LEFT && !renaming) {
+			double bx = (x - left) / scale;
+			double by = (y - top) / scale;
 			for (int i = hits.size() - 1; i >= 0; i--) {
 				Hit h = hits.get(i);
 				if (bx >= h.x && bx < h.x + h.w && by >= h.y && by < h.y + h.h) {
@@ -431,29 +465,29 @@ public class JournalScreen extends Screen {
 				}
 			}
 		}
-		return super.mouseClicked(event, doubleClick);
+		return super.mouseClicked(x, y, button);
 	}
 
 	@Override
-	public boolean keyPressed(KeyEvent event) {
+	public boolean keyPressed(int key, int scanCode, int modifiers) {
 		if (renaming) {
-			if (event.key() == 256) { // escape: cancel
+			if (key == 256) { // escape: cancel
 				cancelRename();
 				return true;
 			}
-			if (event.key() == 257 || event.key() == 335) { // enter: send
+			if (key == 257 || key == 335) { // enter: send
 				String name = nameBox.getValue();
 				ClientServices.NETWORK.sendToServer(selectedDesign ? new RenameJournalDesignPayload(selected, name) : new RenameJournalEntryPayload(selected, name));
 				cancelRename();
 				return true;
 			}
-			return nameBox.keyPressed(event) || nameBox.canConsumeInput() || super.keyPressed(event);
+			return nameBox.keyPressed(key, scanCode, modifiers) || nameBox.canConsumeInput() || super.keyPressed(key, scanCode, modifiers);
 		}
-		if (mc().options.keyInventory.matches(event)) {
+		if (mc().options.keyInventory.matches(key, scanCode)) {
 			onClose();
 			return true;
 		}
-		return super.keyPressed(event);
+		return super.keyPressed(key, scanCode, modifiers);
 	}
 
 	private void startRename() {
@@ -470,8 +504,8 @@ public class JournalScreen extends Screen {
 	// ---- drawing ------------------------------------------------------------------------------------------------
 
 	@Override
-	public void extractBackground(GuiGraphicsExtractor g, int mx, int my, float partialTick) {
-		extractTransparentBackground(g);
+	public void renderBackground(GuiGraphics g, int mx, int my, float partialTick) {
+		renderTransparentBackground(g); // no blur, as on 26.3
 		mouseX = mx;
 		mouseY = my;
 		hits.clear();
@@ -479,12 +513,10 @@ public class JournalScreen extends Screen {
 		if (selected >= (selectedDesign ? data().designs().size() : data().size())) {
 			selected = -1;
 		}
-		g.pose().pushMatrix();
-		g.pose().translate(left, top);
-		g.pose().scale(scale, scale);
+		pushBook(g);
 		int bx = (mx - left) / scale;
 		int by = (my - top) / scale;
-		Ctx c = new Ctx(g, bx, by, new ArrayList<>(), new ArrayList<>());
+		Ctx c = new Ctx(g, bx, by);
 		book(c);
 		int count = views().size();
 		View view = current();
@@ -508,20 +540,22 @@ public class JournalScreen extends Screen {
 				arrow(c, 284, 190, 1, hit(c, 282, 188, 16, 12, () -> goSpread(pos + 1)));
 			}
 		}
-		// The frame's one call for the enlarged items (see ScaledGuiItems), then whatever lies on top of them.
-		ScaledGuiItems.draw(g, c.enlarged);
-		c.veils.forEach(Runnable::run);
-		g.pose().popMatrix();
+		g.pose().popPose();
 		if (tip != null) {
-			g.setTooltipForNextFrame(tip, mx, my);
+			setTooltipForNextRenderPass(tip);
 		}
 	}
 
-	/**
-	 * Drawing state for one frame: the graphics, the mouse in book units, the items drawn larger than a slot (collected
-	 * in screen coordinates) and the drawing that has to cover them.
-	 */
-	private record Ctx(GuiGraphicsExtractor g, int mx, int my, List<ScaledGuiItems.Icon> enlarged, List<Runnable> veils) {
+	/** Book units from here on: the page's corner, {@link #scale} GUI px per unit. */
+	private void pushBook(GuiGraphics g) {
+		PoseStack pose = g.pose();
+		pose.pushPose();
+		pose.translate(left, top, 0);
+		pose.scale(scale, scale, 1);
+	}
+
+	/** Drawing state for one frame: the graphics and the mouse in book units. */
+	private record Ctx(GuiGraphics g, int mx, int my) {
 	}
 
 	private boolean hit(Ctx c, int x, int y, int w, int h, Runnable action) {
@@ -533,12 +567,17 @@ public class JournalScreen extends Screen {
 		c.g.fill(x, y, x + w, y + h, color);
 	}
 
+	/** A fill over an item drawn under it (1.21.1 layers the GUI by depth). */
+	private static void veil(Ctx c, int x, int y, int w, int h, int color) {
+		c.g.fill(RenderType.guiOverlay(), x, y, x + w, y + h, color);
+	}
+
 	private void text(Ctx c, Component t, int x, int y, int color) {
-		c.g.text(font, t, x, y, color, false);
+		c.g.drawString(font, t, x, y, color, false);
 	}
 
 	private void text(Ctx c, String t, int x, int y, int color) {
-		c.g.text(font, t, x, y, color, false);
+		c.g.drawString(font, t, x, y, color, false);
 	}
 
 	private void center(Ctx c, String t, int cx, int y, int color) {
@@ -556,7 +595,7 @@ public class JournalScreen extends Screen {
 			if (n >= maxLines) {
 				break;
 			}
-			c.g.text(font, line, x, y + n * step, color, false);
+			c.g.drawString(font, line, x, y + n * step, color, false);
 			n++;
 		}
 		return n;
@@ -565,7 +604,7 @@ public class JournalScreen extends Screen {
 	private void wrapCentered(Ctx c, Component t, int cx, int y, int w, int color) {
 		int n = 0;
 		for (FormattedCharSequence line : font.split(t, w)) {
-			c.g.text(font, line, cx - font.width(line) / 2, y + n * 10, color, false);
+			c.g.drawString(font, line, cx - font.width(line) / 2, y + n * 10, color, false);
 			n++;
 		}
 	}
@@ -620,24 +659,22 @@ public class JournalScreen extends Screen {
 	}
 
 	private void book(Ctx c) {
-		c.g.blit(RenderPipelines.GUI_TEXTURED, SPREAD, 14, 5, 0, 0, 292, 204, 292, 204, 292, 204);
+		c.g.blit(SPREAD, 14, 5, 0, 0, 292, 204, 292, 204);
 	}
 
 	// ---- item and dust drawing ------------------------------------------------------------------------------------
 
 	/**
-	 * An item {@code size} book units square: 16, or a larger multiple of 16, which is rendered at its drawn size at the
-	 * end of the frame (vanilla's item atlas blown up would show Voided's stars as blocks).
+	 * An item {@code size} book units square: 16 or a larger multiple of it. Drawn in screen coordinates: 1.21.1 items
+	 * have depth, and under the book's flat scale a block item's shading would be skewed.
 	 */
 	private void item(Ctx c, ItemStack stack, int x, int y, int size) {
 		if (stack.isEmpty()) {
 			return;
 		}
-		if (size == 16) {
-			c.g.item(stack, x, y);
-		} else {
-			c.enlarged.add(new ScaledGuiItems.Icon(stack, left + x * scale, top + y * scale, size / 16 * scale));
-		}
+		c.g.pose().popPose();
+		ScaledGuiItems.draw(c.g, List.of(new ScaledGuiItems.Icon(stack, left + x * scale, top + y * scale, size / 16 * scale)));
+		pushBook(c.g);
 	}
 
 	private void slotBg(Ctx c, int x, int y, int size) {
@@ -658,10 +695,13 @@ public class JournalScreen extends Screen {
 		if (!stack.isEmpty()) {
 			if (stack.getCount() > 1) {
 				String n = String.valueOf(stack.getCount());
+				c.g.pose().pushPose();
+				c.g.pose().translate(0, 0, 200); // over the item, where vanilla draws counts
 				text(c, n, x + inset + 17 - font.width(n), y + inset + 8, 0xFFFFFFFF);
+				c.g.pose().popPose();
 			}
 			if (c.mx >= x && c.mx < x + size && c.my >= y && c.my < y + size) {
-				fill(c, x + inset, y + inset, 16, 16, 0x73FFFFFF);
+				veil(c, x + inset, y + inset, 16, 16, 0x73FFFFFF);
 				tip = stack.getHoverName();
 			}
 		}
@@ -673,11 +713,11 @@ public class JournalScreen extends Screen {
 		center(c, "?", x + size / 2, y + size / 2 - 4, 0xFF5A5A5A);
 	}
 
-	private Optional<Holder<TrimStyle>> styleHolder(Identifier id) {
+	private Optional<Holder<TrimStyle>> styleHolder(ResourceLocation id) {
 		return JournalChapters.styleHolder(registries(), id);
 	}
 
-	private Component styleName(Identifier id) {
+	private Component styleName(ResourceLocation id) {
 		return styleHolder(id).<Component>map(h -> h.value().description()).orElse(Component.literal(id.getPath()));
 	}
 
@@ -686,11 +726,6 @@ public class JournalScreen extends Screen {
 		ItemStack stack = new ItemStack(TrimsGaloreItems.TRIMMING_DUST.get());
 		switch (entry.palette()) {
 			case PaletteSource.Blend blend -> stack.set(TrimsGaloreComponents.DUST.get(), blend.composition());
-			case PaletteSource.None none -> {
-				if (!styled) {
-					return Optional.empty();
-				}
-			}
 			default -> {
 				return Optional.empty();
 			}
@@ -709,7 +744,6 @@ public class JournalScreen extends Screen {
 		return switch (entry.palette()) {
 			case PaletteSource.Blend b -> BlendPaletteResolver.resolve(b.composition(), Optional.empty());
 			case PaletteSource.Colors colors -> Optional.of(colors.palette());
-			case PaletteSource.None n -> SpecialPresets.palette(n, entry.style().flatMap(this::styleHolder));
 			default -> Optional.empty();
 		};
 	}
@@ -738,15 +772,12 @@ public class JournalScreen extends Screen {
 		}
 	}
 
-	/** Knowledge an entry needs: its style, glow, special-ness or (for a tuned palette) the Dust Tuner. */
+	/** Knowledge an entry needs: its style, glow or (for a tuned palette) the Dust Tuner. */
 	private int need(JournalEntry entry) {
 		KnowledgeLevels levels = levels();
 		int need = entry.style().isPresent() ? levels.styleLevel() : 0;
 		if (entry.glow()) {
 			need = Math.max(need, levels.glowLevel());
-		}
-		if (entry.special()) {
-			need = Math.max(need, levels.specialLevel());
 		}
 		if (entry.palette() instanceof PaletteSource.Colors) {
 			need = Math.max(need, levels.feature(TrimsGalore.id("dust_tuner")));
@@ -771,7 +802,7 @@ public class JournalScreen extends Screen {
 	/** Showcase armor, cycled alongside the colorations so the material changes too. */
 	private static final List<net.minecraft.world.item.Item> SAMPLE_ARMOR = List.of(net.minecraft.world.item.Items.IRON_CHESTPLATE,
 		net.minecraft.world.item.Items.GOLDEN_CHESTPLATE, net.minecraft.world.item.Items.DIAMOND_CHESTPLATE, net.minecraft.world.item.Items.NETHERITE_CHESTPLATE,
-		net.minecraft.world.item.Items.CHAINMAIL_CHESTPLATE, net.minecraft.world.item.Items.COPPER_CHESTPLATE, net.minecraft.world.item.Items.LEATHER_CHESTPLATE);
+		net.minecraft.world.item.Items.CHAINMAIL_CHESTPLATE, net.minecraft.world.item.Items.LEATHER_CHESTPLATE);
 	private static final List<String> SAMPLE_STYLES = List.of("slime", "pulsing", "twinkling", "magmatic", "echoing", "gateway", "voided");
 
 	/**
@@ -873,9 +904,9 @@ public class JournalScreen extends Screen {
 	private ItemStack iconStack(JournalBook.Icon icon) {
 		recipes();
 		return icons.computeIfAbsent(icon, i -> {
-			Item item = BuiltInRegistries.ITEM.getValue(i.item());
+			Item item = BuiltInRegistries.ITEM.get(i.item());
 			if (item == Items.AIR && i.fallback().isPresent()) {
-				item = BuiltInRegistries.ITEM.getValue(i.fallback().get());
+				item = BuiltInRegistries.ITEM.get(i.fallback().get());
 			}
 			return new ItemStack(item);
 		});
@@ -967,7 +998,7 @@ public class JournalScreen extends Screen {
 			return;
 		}
 		ItemStack stack = pics.computeIfAbsent(pic, p -> switch (p.kind()) {
-			case ITEM -> new ItemStack(BuiltInRegistries.ITEM.getValue(p.item().get()));
+			case ITEM -> new ItemStack(BuiltInRegistries.ITEM.get(p.item().get()));
 			case DUST -> JournalChapters.dust(registries(), p.materials(), p.style().orElse(null), p.glow());
 			case ARMOR -> JournalChapters.armor(registries(), p.materials(), p.palette(), p.style().orElse(null), p.glow());
 		});
@@ -1070,7 +1101,7 @@ public class JournalScreen extends Screen {
 			fill(c, x, y + 47, 58, 1, RULE);
 			dustPreview(c, e, x + 13, y + 3, 32);
 			if (locked) {
-				c.veils.add(() -> fill(c, x + 13, y + 3, 32, 32, 0x99ECE1C4));
+				veil(c, x + 13, y + 3, 32, 32, 0x99ECE1C4);
 				lock(c, x + 49, y + 3, 0xFF6B4426);
 			}
 			String name = e.name();
@@ -1080,6 +1111,16 @@ public class JournalScreen extends Screen {
 			center(c, name, x + 29, y + 37, locked ? LOCKED : INK);
 		}
 		savePanel(c, data);
+		codeButton(c, "paste", 146, this::pressPaste);
+		drawNote(c, 165);
+	}
+
+	/** A "Copy code" / "Paste code" button under the save button, with its tooltip. */
+	private void codeButton(Ctx c, String key, int y, Runnable action) {
+		button(c, DustCodes.line(key), 174, y, 90, action, false);
+		if (c.mx >= 174 && c.mx < 264 && c.my >= y && c.my < y + 16) {
+			tip = DustCodes.line(key + ".tooltip");
+		}
 	}
 
 	private void designPages(Ctx c, int page) {
@@ -1101,7 +1142,7 @@ public class JournalScreen extends Screen {
 			});
 			fill(c, 24, y, 120, 16, hot ? 0xFFE8DAB0 : 0xFFECE1C4);
 			item(c, new ItemStack(TrimsGaloreItems.WRITTEN_TRIM_TEMPLATE.get()), 25, y, 16);
-			fill(c, 24, y + 15, 120, 1, RULE);
+			veil(c, 24, y + 15, 120, 1, RULE);
 			String name = data.designs().get(index).name().orElse("");
 			while (font.width(name) > 96 && name.length() > 2) {
 				name = name.substring(0, name.length() - 2) + ".";
@@ -1201,21 +1242,21 @@ public class JournalScreen extends Screen {
 			text(c, Component.translatable("screen.trimsgalore.journal.glow"), 174, y, INK);
 			y += 11;
 		}
-		if (e.special()) {
-			text(c, Component.translatable("screen.trimsgalore.journal.special"), 174, y, INK);
-		}
+		codeButton(c, "copy", 126, () -> paletteOf(e).ifPresentOrElse(colors -> note(DustCodes.copy(e, colors)),
+			() -> note(DustCodes.line("no_colors"))));
+		drawNote(c, 146);
 	}
 
 	/** The crafting tree of a dust made at the mortar: parts -> mortar -> dust, then + additive -> mortar -> styled dust. */
 	private void tree(Ctx c, JournalEntry e) {
 		int cx = 87;
 		int y0 = 32;
-		Map<Identifier, Integer> counts = new LinkedHashMap<>();
-		for (Identifier id : e.parts()) {
+		Map<ResourceLocation, Integer> counts = new LinkedHashMap<>();
+		for (ResourceLocation id : e.parts()) {
 			counts.merge(id, 1, Integer::sum);
 		}
 		List<Slot> parts = new ArrayList<>();
-		counts.forEach((id, count) -> parts.add(Slot.of(new ItemStack(BuiltInRegistries.ITEM.getValue(id), count))));
+		counts.forEach((id, count) -> parts.add(Slot.of(new ItemStack(BuiltInRegistries.ITEM.get(id), count))));
 		tree(c, cx, y0, parts, cx - parts.size() * 10 + 1, false, false);
 		Optional<ItemStack> plain = dustStack(e, false);
 		boolean styled = e.style().isPresent() || e.glow();
@@ -1227,8 +1268,8 @@ public class JournalScreen extends Screen {
 		fill(c, cx, 80, 1, 5, FAINT);
 		fill(c, 75, 85, 13, 1, FAINT);
 		fill(c, 75, 85, 1, 5, FAINT);
-		Slot additive = e.additive().map(id -> Slot.of(new ItemStack(BuiltInRegistries.ITEM.getValue(id)))).orElse(
-			e.style().flatMap(this::styleHolder).map(h -> new Slot(h.value().additive().items().map(ItemStack::new).toList())).orElse(Slot.EMPTY));
+		Slot additive = e.additive().map(id -> Slot.of(new ItemStack(BuiltInRegistries.ITEM.get(id)))).orElse(
+			e.style().flatMap(this::styleHolder).map(h -> new Slot(List.of(h.value().additive().getItems()))).orElse(Slot.EMPTY));
 		tree(c, cx, 90, List.of(Slot.of(plain.get()), additive), cx - 21, true, false);
 		fill(c, cx, 138, 1, 6, FAINT);
 		dustPreview(c, e, cx - 16, 146, 32);

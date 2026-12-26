@@ -7,7 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonParser;
 import com.mojang.serialization.JsonOps;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.Test;
 
 class StyleEffectTest {
@@ -29,7 +29,7 @@ class StyleEffectTest {
 
 	@Test
 	void animatedTextureTakesSourceSpeedAndLight() {
-		Identifier portal = Identifier.withDefaultNamespace("block/nether_portal");
+		ResourceLocation portal = ResourceLocation.withDefaultNamespace("block/nether_portal");
 		assertEquals(new StyleEffect.AnimatedTexture(portal, 1f, 15),
 			ok("{\"type\":\"trimsgalore:animated_texture\",\"source\":\"minecraft:block/nether_portal\"}"));
 		assertEquals(new StyleEffect.AnimatedTexture(portal, 2f, 11),
@@ -47,7 +47,6 @@ class StyleEffectTest {
 		assertEquals(new StyleEffect.EndPortal(2f, 0, 7, StyleEffect.EndPortal.Background.END_SKY),
 			ok("{\"type\":\"trimsgalore:end_portal\",\"background\":\"end_sky\"}"));
 		assertTrue(parse("{\"type\":\"trimsgalore:end_portal\",\"background\":\"shade\"}").error().isPresent());
-		assertTrue(new StyleEffect.EndPortal().supportsSpecial());
 	}
 
 	@Test

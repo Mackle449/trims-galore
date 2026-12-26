@@ -125,11 +125,11 @@ public final class VoidedShaderPatch {
 	private static final Pattern STAR_STATEMENT = Pattern.compile(
 		"color\\s*\\+=\\s*(textureProj\\s*\\(\\s*Sampler1\\b[^;]*?\\.\\s*rgb)\\s*\\*\\s*(COLORS\\s*\\[\\s*i\\s*\\])\\s*;");
 
-	private static final Pattern STAR_LOOP = Pattern.compile("for\\s*\\(\\s*int\\s+i\\s*=\\s*0\\s*;\\s*i\\s*<\\s*PORTAL_LAYERS\\s*;\\s*i\\s*\\+\\+\\s*\\)\\s*\\{");
+	private static final Pattern STAR_LOOP = Pattern.compile("for\\s*\\(\\s*int\\s+i\\s*=\\s*0\\s*;\\s*i\\s*<\\s*EndPortalLayers\\s*;\\s*i\\s*\\+\\+\\s*\\)\\s*\\{");
 	private static final Pattern SKY_SAMPLE = Pattern.compile("textureProj\\s*\\(\\s*Sampler0\\s*,\\s*texProj0\\s*\\)");
 	private static final Pattern STAR_SAMPLE = Pattern.compile("texProj0(\\s*\\*\\s*end_portal_layer)");
 
-	private static final Pattern POSITION_IN = Pattern.compile("layout\\s*\\(\\s*location\\s*=\\s*0\\s*\\)\\s*in\\s+vec3\\s+Position\\s*;");
+	private static final Pattern POSITION_IN = Pattern.compile("in\\s+vec3\\s+Position\\s*;");
 	private static final Pattern TEX_PROJ = Pattern.compile("texProj0\\s*=\\s*projection_from_position\\s*\\(\\s*gl_Position\\s*\\)\\s*;");
 
 	private VoidedShaderPatch() {
@@ -141,7 +141,10 @@ public final class VoidedShaderPatch {
 		if (!constant.find() || !LAST_SAMPLER.matcher(vanilla).find()) {
 			return Optional.empty();
 		}
-		String out = vanilla.substring(0, constant.start()) + vanilla.substring(constant.end());
+		// 1.21.1 declares "uniform float GameTime;" between Sampler1 and COLORS: only the code after COLORS is patched, and our
+		// functions go where COLORS was, so they see the declaration and it is not rewritten.
+		String head = vanilla.substring(0, constant.start());
+		String out = vanilla.substring(constant.end());
 		if (!COLORS_USE.matcher(out).find()) {
 			return Optional.empty();
 		}
@@ -170,9 +173,7 @@ public final class VoidedShaderPatch {
 		out = COLORS_USE.matcher(out).replaceAll("trimsgalore_layerColor(");
 		// COLORS[x] -> trimsgalore_layerColor(x]: close the call where the subscript closed.
 		out = out.replaceAll("trimsgalore_layerColor\\(([^\\]]*)\\]", "trimsgalore_layerColor(int($1))");
-		Matcher sampler = LAST_SAMPLER.matcher(out);
-		sampler.find();
-		return Optional.of(out.substring(0, sampler.end()) + "\n" + LOOKUP + TIME_FUNCTION + SPEED_FUNCTION + SETTINGS_FUNCTIONS + SKY_FUNCTION + START_FUNCTION + BLEND_FUNCTION + out.substring(sampler.end()));
+		return Optional.of(head + LOOKUP + TIME_FUNCTION + SPEED_FUNCTION + SETTINGS_FUNCTIONS + SKY_FUNCTION + START_FUNCTION + BLEND_FUNCTION + out);
 	}
 
 	/**
@@ -186,7 +187,7 @@ public final class VoidedShaderPatch {
 			return Optional.empty();
 		}
 		String out = vanilla.substring(0, position.end())
-			+ "\nlayout(location = 1) in vec2 UV0;\nuniform sampler2D " + COLORS_SAMPLER + ";" + vanilla.substring(position.end());
+			+ "\nin vec2 UV0;\nuniform sampler2D " + COLORS_SAMPLER + ";" + vanilla.substring(position.end());
 		Matcher proj = TEX_PROJ.matcher(out);
 		proj.find();
 		String anchored = proj.group() + "\n    if (texelFetch(" + COLORS_SAMPLER + ", ivec2(" + VoidedColors.TEXELS
@@ -199,10 +200,9 @@ public final class VoidedShaderPatch {
 	private static final Pattern MAIN = Pattern.compile("void\\s+main\\s*\\(\\s*\\)");
 
 	/**
-	 * The offscreen star pass's fragment ({@link VoidedStarTargets}) from {@link #patch}'s output: no fog (a function-like
-	 * macro ahead of {@code main} makes {@code apply_fog} return its color; the pack fogs the drawn void itself), and
-	 * {@code main} wrapped so its color goes through the shader pack's inverse ({@link VoidedPackColor#glsl}). Empty
-	 * unless there is exactly one {@code main}.
+	 * The offscreen star pass's fragment ({@link VoidedStarTargets}) from {@link #patch}'s output: {@code main} wrapped so
+	 * its color goes through the shader pack's inverse ({@link VoidedPackColor#glsl}); 1.21.1's end portal has no fog to
+	 * turn off. Empty unless there is exactly one {@code main}.
 	 */
 	public static Optional<String> patchOffscreen(String patched) {
 		Matcher main = MAIN.matcher(patched);
@@ -215,37 +215,34 @@ public final class VoidedShaderPatch {
 		}
 		return Optional.of(patched.substring(0, start)
 			+ "uniform sampler2D " + PACK_LUT_SAMPLER + ";\n" + VoidedPackColor.glsl(PACK_LUT_SAMPLER)
-			+ "\n#define apply_fog(color, spherical, cylindrical, environmentalStart, environmentalEnd, renderStart, renderEnd, fogColor) (color)\n\n"
+			+ "\n"
 			+ "void trimsgalore_portal()" + patched.substring(end)
 			+ "\nvoid main() {\n    trimsgalore_portal();\n    fragColor = trimsgalore_packColor(fragColor.rgb);\n}\n");
 	}
 
 	/**
-	 * The offscreen star pass's vertex shader (ours, no vanilla source): one triangle over the target, star coordinate =
+	 * The offscreen star pass's vertex shader (ours, no vanilla source): a unit quad over the target, star coordinate =
 	 * the target's uv (0-1, what vanilla's {@code projection_from_position} gives at that screen point), or with the armor
 	 * anchor (strip texel 32, green) the anchored domain {@link VoidedProjection#ANCHOR_MIN} + uv *
-	 * {@link VoidedProjection#ANCHOR_SPAN}. No fog distances (the fragment ignores them).
+	 * {@link VoidedProjection#ANCHOR_SPAN}.
 	 */
 	public static String offscreenVertex() {
 		return """
-			#version 330
-			#extension GL_ARB_separate_shader_objects : require
+			#version 150
+
+			in vec3 Position;
 
 			uniform sampler2D %1$s;
 
-			layout(location = 0) out vec4 texProj0;
-			layout(location = 1) out float sphericalVertexDistance;
-			layout(location = 2) out float cylindricalVertexDistance;
+			out vec4 texProj0;
 
 			void main() {
-			    vec2 uv = vec2((gl_VertexIndex << 1) & 2, gl_VertexIndex & 2);
+			    vec2 uv = Position.xy;
 			    gl_Position = vec4(uv * 2.0 - 1.0, 0.0, 1.0);
 			    texProj0 = vec4(uv, 0.0, 1.0);
 			    if (texelFetch(%1$s, ivec2(%2$d, 0), 0).g > 0.5) {
 			        texProj0.xy = %3$s + uv * %4$s;
 			    }
-			    sphericalVertexDistance = 0.0;
-			    cylindricalVertexDistance = 0.0;
 			}
 			""".formatted(COLORS_SAMPLER, VoidedColors.TEXELS, glslFloat(VoidedProjection.ANCHOR_MIN), glslFloat(VoidedProjection.ANCHOR_SPAN));
 	}

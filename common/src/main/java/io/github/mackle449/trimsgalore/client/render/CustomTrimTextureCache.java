@@ -23,16 +23,13 @@ import java.util.function.Consumer;
 import java.util.function.LongSupplier;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.client.renderer.texture.TextureManager;
-import net.minecraft.client.resources.palette.Palette;
-import net.minecraft.client.resources.palette.PalettedTextureManager;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
 
 /**
  * LRU cache of runtime trim textures: custom ({@code PaletteSource.Colors}) palettes, dust icons and every animated
  * style ({@link PulseKey}, {@link OverlayKey}, {@link LavaKey}, {@link EchoKey}, {@link EchoPassiveKey},
- * {@link SlimeKey}; under a shader pack also the pass masks {@link LavaGlowKey} and {@link EchoPassiveGlowKey}). Vanilla's {@link PalettedTextureManager} only knows resource-pack palettes and never frees atlas
- * slots, so each gets a {@link DynamicTexture}, retired on eviction or {@link #clear()} and released by the next
+ * {@link SlimeKey}; under a shader pack also the pass masks {@link LavaGlowKey} and {@link EchoPassiveGlowKey}). Vanilla's armor trim atlas only knows resource-pack palettes and is stitched once, so each gets a {@link DynamicTexture}, retired on eviction or {@link #clear()} and released by the next
  * {@link #releaseRetired()}: a draw submitted earlier in the frame still names its id, so a texture is never closed,
  * nor its id reused, until the frame is over.
  *
@@ -49,10 +46,8 @@ import net.minecraft.server.packs.resources.ResourceManager;
  * {@link #clear()}.
  *
  * <p>Render thread only. Base image/palette are resolved the way vanilla does: the base texture at
- * {@code textures/<id>.png} with its {@code .mcmeta} palette section naming the base palette under
- * {@code textures/palettes/}. Textures without that section (the item-icon trims, which vanilla palettes via
- * the items atlas {@code paletted_permutations} source keyed on {@code trim_base}) use
- * {@link ArmorTrimTextures#BASE_PALETTE}.
+ * {@code textures/<id>.png} with the base palette its {@code armor_trims} atlas source names ({@link TrimAtlas}).
+ * Textures no source lists (the item-icon trims) use {@link TrimAtlas#BASE_KEY}.
  *
  * <p>Texture ids come from a bounded {@link IdPool} and are reused once released (see {@link IdPool} for why).
  * Render types resolve their texture by id at draw time, so a reused id simply shows the new texture.
@@ -69,7 +64,7 @@ public final class CustomTrimTextureCache {
 	/** Anything the cache can build a texture for; every key names the base texture it is derived from. */
 	public sealed interface TextureKey permits Key, PulseKey, OverlayKey, LavaKey, LavaGlowKey, EchoKey, EchoPassiveKey,
 		EchoPassiveGlowKey, SlimeKey {
-		Identifier baseTexture();
+		ResourceLocation baseTexture();
 
 		/**
 		 * The key this one's texture is cached under: this key without what changes from step to step. Keys of one stream
@@ -80,8 +75,8 @@ public final class CustomTrimTextureCache {
 		}
 	}
 
-	public record Key(Identifier baseTexture, TrimPalette palette, Kind kind) implements TextureKey {
-		public Key(Identifier baseTexture, TrimPalette palette) {
+	public record Key(ResourceLocation baseTexture, TrimPalette palette, Kind kind) implements TextureKey {
+		public Key(ResourceLocation baseTexture, TrimPalette palette) {
 			this(baseTexture, palette, Kind.TRIM);
 		}
 	}
@@ -90,7 +85,7 @@ public final class CustomTrimTextureCache {
 	 * A pulsing trim (or dust icon) now: {@code baseTexture} in {@code palette}, which {@code effect} made from
 	 * {@code source} at this moment. One stream per (base, source, effect, kind).
 	 */
-	public record PulseKey(Identifier baseTexture, TrimPalette source, StyleEffect.Pulsing effect, Kind kind, TrimPalette palette)
+	public record PulseKey(ResourceLocation baseTexture, TrimPalette source, StyleEffect.Pulsing effect, Kind kind, TrimPalette palette)
 		implements TextureKey {
 		@Override
 		public PulseKey stream() {
@@ -103,7 +98,7 @@ public final class CustomTrimTextureCache {
 	 * the base's trim pixels. Keyed by the mask's own equality (value equality for records, as {@code TwinklingMask}).
 	 * {@code frame} is a step that grows without bound.
 	 */
-	public record OverlayKey(Identifier baseTexture, OverlayMask mask, long frame) implements TextureKey {
+	public record OverlayKey(ResourceLocation baseTexture, OverlayMask mask, long frame) implements TextureKey {
 		@Override
 		public OverlayKey stream() {
 			return new OverlayKey(baseTexture, mask, 0);
@@ -115,10 +110,10 @@ public final class CustomTrimTextureCache {
 	 * the animation by {@link LavaShading#recolor} over {@code range}. Keyed by the animation instance (one per source per
 	 * reload). {@code speed} and {@code smoothing} are what picked the frame: trims at another pace are another stream.
 	 */
-	public record LavaKey(Identifier baseTexture, TrimPalette palette, LavaShading.Range range, LavaAnimation animation, int frame,
+	public record LavaKey(ResourceLocation baseTexture, TrimPalette palette, LavaShading.Range range, LavaAnimation animation, int frame,
 		float speed, boolean smoothing) implements TextureKey {
 		/** At vanilla's pace with cross-fading. */
-		public LavaKey(Identifier baseTexture, TrimPalette palette, LavaShading.Range range, LavaAnimation animation, int frame) {
+		public LavaKey(ResourceLocation baseTexture, TrimPalette palette, LavaShading.Range range, LavaAnimation animation, int frame) {
 			this(baseTexture, palette, range, animation, frame, 1f, true);
 		}
 
@@ -131,7 +126,7 @@ public final class CustomTrimTextureCache {
 	/** The hot spots of one lava frame, for the shader-pack pass ({@link LavaShading#hotSpots} of {@code lava}'s picture). */
 	public record LavaGlowKey(LavaKey lava) implements TextureKey {
 		@Override
-		public Identifier baseTexture() {
+		public ResourceLocation baseTexture() {
 			return lava.baseTexture();
 		}
 
@@ -144,13 +139,13 @@ public final class CustomTrimTextureCache {
 	/**
 	 * One frame of an Echoing trim over {@code baseTexture}'s trim pixels: the lit base ({@code glow} false: the sculk
 	 * ranks mapped onto {@code palette}, base alpha kept) or the shared full-bright speck overlay ({@code glow} true:
-	 * color and alpha from {@link EchoingShading#overlay} with no bloom). Special trims pass the sculk's own palette.
+	 * color and alpha from {@link EchoingShading#overlay} with no bloom).
 	 * {@code speed} is the breathing speed that picked the frame.
 	 */
-	public record EchoKey(Identifier baseTexture, TrimPalette palette, EchoingAnimation animation, int frame, boolean glow,
+	public record EchoKey(ResourceLocation baseTexture, TrimPalette palette, EchoingAnimation animation, int frame, boolean glow,
 		double speed) implements TextureKey {
 		/** At the standard breathing speed. */
-		public EchoKey(Identifier baseTexture, TrimPalette palette, EchoingAnimation animation, int frame, boolean glow) {
+		public EchoKey(ResourceLocation baseTexture, TrimPalette palette, EchoingAnimation animation, int frame, boolean glow) {
 			this(baseTexture, palette, animation, frame, glow, StyleEffect.Echoing.DEFAULT_BREATHING_SPEED);
 		}
 
@@ -165,10 +160,10 @@ public final class CustomTrimTextureCache {
 	 * the group's passive echoes, for every wearer of that group with no trigger of its own. {@code frame} is the sculk
 	 * frame at that tick, at breathing speed {@code speed}.
 	 */
-	public record EchoPassiveKey(Identifier baseTexture, TrimPalette palette, EchoingAnimation animation, int frame, int group, long tick,
+	public record EchoPassiveKey(ResourceLocation baseTexture, TrimPalette palette, EchoingAnimation animation, int frame, int group, long tick,
 		EchoBlooms.Timing timing, double speed) implements TextureKey {
 		/** At the standard breathing speed. */
-		public EchoPassiveKey(Identifier baseTexture, TrimPalette palette, EchoingAnimation animation, int frame, int group, long tick,
+		public EchoPassiveKey(ResourceLocation baseTexture, TrimPalette palette, EchoingAnimation animation, int frame, int group, long tick,
 			EchoBlooms.Timing timing) {
 			this(baseTexture, palette, animation, frame, group, tick, timing, StyleEffect.Echoing.DEFAULT_BREATHING_SPEED);
 		}
@@ -182,7 +177,7 @@ public final class CustomTrimTextureCache {
 	/** The echoes alone of one passive group frame, for the shader-pack pass ({@link EchoingShading#paintBloomGlow}). */
 	public record EchoPassiveGlowKey(EchoPassiveKey echo) implements TextureKey {
 		@Override
-		public Identifier baseTexture() {
+		public ResourceLocation baseTexture() {
 			return echo.baseTexture();
 		}
 
@@ -195,9 +190,9 @@ public final class CustomTrimTextureCache {
 	/**
 	 * One frame of a Slime trim: {@code baseTexture} (a trim texture, or the dust icon with {@code kind} DUST_ICON)
 	 * recolored by {@link SlimeShading#paint} at the tick step {@code phase} (0..period-1) with {@code palette}
-	 * (a special trim's preset palette and settings). The effect's numbers are part of the key.
+	 * and settings. The effect's numbers are part of the key.
 	 */
-	public record SlimeKey(Identifier baseTexture, TrimPalette palette, StyleEffect.Slime effect, int phase, Kind kind)
+	public record SlimeKey(ResourceLocation baseTexture, TrimPalette palette, StyleEffect.Slime effect, int phase, Kind kind)
 		implements TextureKey {
 		@Override
 		public SlimeKey stream() {
@@ -215,41 +210,31 @@ public final class CustomTrimTextureCache {
 	}
 
 	/**
-	 * Full-texture handle (identity UVs): what step 3's mixin returns where vanilla returns a Handle.
-	 * The backing texture is released soon after the entry is evicted or the cache is cleared, so never retain
+	 * A cached texture. The backing texture is released soon after the entry is evicted or the cache is cleared, so never retain
 	 * an Entry across frames or resource reloads; call {@link CustomTrimTextureCache#getOrBuild} each time.
 	 */
-	public record Entry(Identifier textureLocation, long bytes) implements PalettedTextureManager.Handle {
-		@Override
-		public float getU(float u) {
-			return u;
-		}
-
-		@Override
-		public float getV(float v) {
-			return v;
-		}
+	public record Entry(ResourceLocation textureLocation, long bytes) {
 	}
 
 	/** The GPU side of the cache: registers, repaints and closes its textures. */
 	public interface TextureStore {
 		/** Registers a new texture holding {@code image}, which it owns from now on (and closes if this throws). */
-		void create(Identifier id, NativeImage image);
+		void create(ResourceLocation id, NativeImage image);
 
 		/** Rewrites a registered texture in place with row-major ARGB {@code pixels} of its own size and uploads it. */
-		void update(Identifier id, int[] pixels);
+		void update(ResourceLocation id, int[] pixels);
 
 		/** Unregisters and closes a texture. */
-		void release(Identifier id);
+		void release(ResourceLocation id);
 
 		/** The store backed by the game's texture manager. */
 		static TextureStore of(TextureManager textureManager) {
 			return new TextureStore() {
 				@Override
-				public void create(Identifier id, NativeImage image) {
+				public void create(ResourceLocation id, NativeImage image) {
 					DynamicTexture texture;
 					try {
-						texture = new DynamicTexture(id::toString, image);
+						texture = new DynamicTexture(image);
 					} catch (RuntimeException e) {
 						image.close();
 						throw e;
@@ -263,18 +248,18 @@ public final class CustomTrimTextureCache {
 				}
 
 				@Override
-				public void update(Identifier id, int[] pixels) {
+				public void update(ResourceLocation id, int[] pixels) {
 					DynamicTexture texture = (DynamicTexture) textureManager.getTexture(id);
 					NativeImage image = texture.getPixels();
 					int width = image.getWidth();
 					for (int i = 0; i < pixels.length; i++) {
-						image.setPixel(i % width, i / width, pixels[i]);
+						image.setPixelRGBA(i % width, i / width, PixelImage.abgrToArgb(pixels[i]));
 					}
 					texture.upload();
 				}
 
 				@Override
-				public void release(Identifier id) {
+				public void release(ResourceLocation id) {
 					textureManager.release(id);
 				}
 			};
@@ -284,22 +269,22 @@ public final class CustomTrimTextureCache {
 	private final TextureStore textures;
 	private final LruCache<TextureKey, Entry> cache;
 	/** Decoded base textures; a failed read is retried like a build. */
-	private final LruCache<Identifier, TrimBase> bases;
-	private final LruCache<Identifier, Palette> basePalettes;
+	private final LruCache<ResourceLocation, TrimBase> bases;
+	private final LruCache<ResourceLocation, int[]> basePalettes;
 	/** The key whose picture each texture holds now, by texture id. */
-	private final Map<Identifier, TextureKey> painted = new HashMap<>();
+	private final Map<ResourceLocation, TextureKey> painted = new HashMap<>();
 	/** Each texture's shape now (what item quads depend on), by texture id. */
-	private final Map<Identifier, TrimShape> shapes = new HashMap<>();
+	private final Map<ResourceLocation, TrimShape> shapes = new HashMap<>();
 	/** Entries dropped from the cache whose textures and ids wait for {@link #releaseRetired()}. */
 	private final List<Entry> retired = new ArrayList<>();
 	/** Base textures whose failure has been logged. */
-	private final Set<Identifier> loggedFailures = new HashSet<>();
+	private final Set<ResourceLocation> loggedFailures = new HashSet<>();
 	private long textureBuilds;
 	private long textureRepaints;
 	private long failureLogs;
 	private final IdPool ids = new IdPool();
-	private final Map<Identifier, Integer> slots = new HashMap<>();
-	private final List<Consumer<Identifier>> releaseListeners = new ArrayList<>();
+	private final Map<ResourceLocation, Integer> slots = new HashMap<>();
+	private final List<Consumer<ResourceLocation>> releaseListeners = new ArrayList<>();
 
 	public CustomTrimTextureCache(TextureManager textureManager, long maxBytes) {
 		this(TextureStore.of(textureManager), maxBytes, System::nanoTime);
@@ -322,12 +307,12 @@ public final class CustomTrimTextureCache {
 	 * (tried again after {@link LruCache#RETRY_NANOS}). A later eviction or {@link #clear()} retires the entry and its
 	 * texture closes at the end of that tick: use it immediately and do not keep it across frames or reloads.
 	 */
-	public Optional<Entry> getOrBuild(ResourceManager resources, Identifier baseTexture, TrimPalette palette) {
+	public Optional<Entry> getOrBuild(ResourceManager resources, ResourceLocation baseTexture, TrimPalette palette) {
 		return getOrBuild(resources, new Key(baseTexture, palette));
 	}
 
 	/**
-	 * As {@link #getOrBuild(ResourceManager, Identifier, TrimPalette)} for an explicit key. An animated key gets its
+	 * As {@link #getOrBuild(ResourceManager, ResourceLocation, TrimPalette)} for an explicit key. An animated key gets its
 	 * stream's texture, which holds this key's picture until another key of the stream is asked for.
 	 */
 	public Optional<Entry> getOrBuild(ResourceManager resources, TextureKey key) {
@@ -342,7 +327,7 @@ public final class CustomTrimTextureCache {
 	 * Rewrites a stream's texture in place if it holds another key's picture. A failed repaint keeps the old picture
 	 * and is not tried again before the next step.
 	 */
-	private void repaint(ResourceManager resources, Identifier id, TextureKey wanted) {
+	private void repaint(ResourceManager resources, ResourceLocation id, TextureKey wanted) {
 		TextureKey shown = painted.get(id);
 		if (shown == null || shown.equals(wanted)) {
 			return;
@@ -365,17 +350,17 @@ public final class CustomTrimTextureCache {
 	}
 
 	/** The base texture's alpha channel (memoized); empty if it can't be read (tried again later). */
-	public Optional<AlphaMask> trimAlpha(ResourceManager resources, Identifier baseTexture) {
+	public Optional<AlphaMask> trimAlpha(ResourceManager resources, ResourceLocation baseTexture) {
 		return Optional.ofNullable(base(resources, baseTexture)).map(TrimBase::alpha);
 	}
 
 	/** The shape of the picture a live texture holds now. */
-	public Optional<TrimShape> shape(Identifier textureId) {
+	public Optional<TrimShape> shape(ResourceLocation textureId) {
 		return Optional.ofNullable(shapes.get(textureId));
 	}
 
 	/** Called with an entry's texture id after its texture is released ({@link #releaseRetired()}). */
-	public void addReleaseListener(Consumer<Identifier> listener) {
+	public void addReleaseListener(Consumer<ResourceLocation> listener) {
 		releaseListeners.add(listener);
 	}
 
@@ -431,14 +416,14 @@ public final class CustomTrimTextureCache {
 	 */
 	public void releaseRetired() {
 		for (Entry entry : retired) {
-			Identifier id = entry.textureLocation();
+			ResourceLocation id = entry.textureLocation();
 			textures.release(id);
 			shapes.remove(id);
 			Integer slot = slots.remove(id);
 			if (slot != null) {
 				ids.release(slot);
 			}
-			for (Consumer<Identifier> listener : releaseListeners) {
+			for (Consumer<ResourceLocation> listener : releaseListeners) {
 				listener.accept(id);
 			}
 		}
@@ -446,19 +431,19 @@ public final class CustomTrimTextureCache {
 	}
 
 	/** Logged once per base texture until {@link #clear()}; later failures of the same base are silent. */
-	private void logFailure(Identifier baseTexture, Exception e) {
+	private void logFailure(ResourceLocation baseTexture, Exception e) {
 		if (loggedFailures.add(baseTexture)) {
 			failureLogs++;
 			TrimsGalore.LOGGER.error("Failed to build custom trim texture for {}", file(baseTexture), e);
 		}
 	}
 
-	private static Identifier file(Identifier baseTexture) {
+	private static ResourceLocation file(ResourceLocation baseTexture) {
 		return baseTexture.withPath(p -> "textures/" + p + ".png");
 	}
 
 	/** The decoded base, or null if it can't be read (logged once, tried again later). */
-	private TrimBase base(ResourceManager resources, Identifier baseTexture) {
+	private TrimBase base(ResourceManager resources, ResourceLocation baseTexture) {
 		return bases.getOrCreate(baseTexture, id -> {
 			try {
 				return TrimBase.load(resources, id);
@@ -470,10 +455,10 @@ public final class CustomTrimTextureCache {
 	}
 
 	/** The base palette {@code base} is drawn in, or null if it can't be read (logged once, tried again later). */
-	private Palette basePalette(ResourceManager resources, Identifier baseTexture, TrimBase base) {
+	private int[] basePalette(ResourceManager resources, ResourceLocation baseTexture, TrimBase base) {
 		return basePalettes.getOrCreate(base.basePalette, id -> {
 			try {
-				return Palette.load(resources.getResourceOrThrow(Palette.ID_CONVERTER.idToFile(id)));
+				return TrimAtlas.load(resources.getResourceOrThrow(TrimAtlas.png(id)));
 			} catch (IOException | RuntimeException e) {
 				logFailure(baseTexture, e);
 				return null;
@@ -498,11 +483,11 @@ public final class CustomTrimTextureCache {
 	}
 
 	/** A trim or dust icon: the base recolored with the palette. */
-	private int[] paletted(ResourceManager resources, Identifier baseTexture, TrimBase base, TrimPalette palette, Kind kind) {
+	private int[] paletted(ResourceManager resources, ResourceLocation baseTexture, TrimBase base, TrimPalette palette, Kind kind) {
 		if (kind == Kind.DUST_ICON && !base.generated) {
 			return base.dustRemap(palette);
 		}
-		Palette from = basePalette(resources, baseTexture, base);
+		int[] from = basePalette(resources, baseTexture, base);
 		return from == null ? null : base.remap(from, palette);
 	}
 
@@ -535,7 +520,7 @@ public final class CustomTrimTextureCache {
 	 * Each texel's own palette shade (0-7, row-major) of a trim base texture: the base mapped to a palette whose shade i is
 	 * the color {@code 0xFF0000 + i}, so the shade is the blue channel (a texel outside the base palette reads shade 0).
 	 */
-	private int[] shadeIndices(ResourceManager resources, Identifier baseTexture, TrimBase base) {
+	private int[] shadeIndices(ResourceManager resources, ResourceLocation baseTexture, TrimBase base) {
 		if (base.ownShades != null) {
 			return base.ownShades;
 		}
@@ -600,7 +585,7 @@ public final class CustomTrimTextureCache {
 		if (key.kind() == Kind.DUST_ICON) {
 			shades = base.dustShades();
 		} else {
-			Palette from = basePalette(resources, key.baseTexture(), base);
+			int[] from = basePalette(resources, key.baseTexture(), base);
 			if (from == null) {
 				return null;
 			}
@@ -614,7 +599,7 @@ public final class CustomTrimTextureCache {
 		NativeImage image = new NativeImage(width, height, false);
 		for (int y = 0; y < height; y++) {
 			for (int x = 0; x < width; x++) {
-				image.setPixel(x, y, pixels[y * width + x]);
+				image.setPixelRGBA(x, y, PixelImage.abgrToArgb(pixels[y * width + x]));
 			}
 		}
 		return image;
@@ -633,7 +618,7 @@ public final class CustomTrimTextureCache {
 			NativeImage mapped = image(base.width, base.height, pixels);
 			long bytes = (long) base.width * base.height * 4;
 			int slot = ids.acquire();
-			Identifier id = TrimsGalore.id("custom_trim/" + slot);
+			ResourceLocation id = TrimsGalore.id("custom_trim/" + slot);
 			try {
 				textures.create(id, mapped); // ownership of the image passes to the store
 			} catch (RuntimeException e) {

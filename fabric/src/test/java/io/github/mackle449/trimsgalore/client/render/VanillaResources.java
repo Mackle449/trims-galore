@@ -4,14 +4,17 @@ import io.github.mackle449.trimsgalore.client.render.echoing.EchoingAnimation;
 import io.github.mackle449.trimsgalore.client.render.lava.LavaAnimation;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.UncheckedIOException;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Predicate;
 import java.util.stream.Stream;
 import javax.imageio.ImageIO;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.PackResources;
 import net.minecraft.server.packs.resources.IoSupplier;
 import net.minecraft.server.packs.resources.Resource;
@@ -21,10 +24,10 @@ import net.minecraft.server.packs.resources.ResourceMetadata;
 /** The client jar's (and the mod's) {@code assets/} on the test classpath as a {@link ResourceManager}, counting opens. */
 final class VanillaResources implements ResourceManager {
 	/** Streams opened per file, so a test can tell how often a texture was decoded. */
-	final Map<Identifier, Integer> opens = new HashMap<>();
+	final Map<ResourceLocation, Integer> opens = new HashMap<>();
 
 	@Override
-	public Optional<Resource> getResource(Identifier file) {
+	public Optional<Resource> getResource(ResourceLocation file) {
 		String path = "/assets/" + file.getNamespace() + "/" + file.getPath();
 		if (VanillaResources.class.getResource(path) == null) {
 			return Optional.empty();
@@ -47,17 +50,22 @@ final class VanillaResources implements ResourceManager {
 	}
 
 	@Override
-	public List<Resource> getResourceStack(Identifier id) {
+	public List<Resource> getResourceStack(ResourceLocation id) {
+		try {
+			return Collections.list(VanillaResources.class.getClassLoader().getResources("assets/" + id.getNamespace() + "/" + id.getPath()))
+				.stream().map(url -> new Resource(null, url::openStream)).toList();
+		} catch (IOException e) {
+			throw new UncheckedIOException(e);
+		}
+	}
+
+	@Override
+	public Map<ResourceLocation, Resource> listResources(String path, Predicate<ResourceLocation> selector) {
 		throw new UnsupportedOperationException();
 	}
 
 	@Override
-	public Map<Identifier, Resource> listResources(String path, Selector selector) {
-		throw new UnsupportedOperationException();
-	}
-
-	@Override
-	public Map<Identifier, List<Resource>> listResourceStacks(String path, Selector selector) {
+	public Map<ResourceLocation, List<Resource>> listResourceStacks(String path, Predicate<ResourceLocation> selector) {
 		throw new UnsupportedOperationException();
 	}
 
@@ -68,7 +76,7 @@ final class VanillaResources implements ResourceManager {
 
 	/** A resource palette's 8 colors (opaque). */
 	static io.github.mackle449.trimsgalore.trim.TrimPalette palette(String name) throws IOException {
-		var image = image("/assets/minecraft/textures/palettes/" + name + ".png");
+		var image = image("/assets/minecraft/textures/trims/color_palettes/" + name.substring(name.lastIndexOf('/') + 1) + ".png");
 		int[] colors = new int[8];
 		for (int i = 0; i < 8; i++) {
 			colors[i] = image.getRGB(i, 0) | 0xFF000000;
@@ -115,7 +123,7 @@ final class VanillaResources implements ResourceManager {
 
 	static LavaAnimation lava(String texture, int frametime) throws IOException {
 		Strip s = strip(texture, frametime);
-		return new LavaAnimation(s.size(), s.size(), s.luma(), s.colors(), s.order(), s.durations());
+		return new LavaAnimation(s.size(), s.size(), s.luma(), s.order(), s.durations());
 	}
 
 	static EchoingAnimation sculk() throws IOException {

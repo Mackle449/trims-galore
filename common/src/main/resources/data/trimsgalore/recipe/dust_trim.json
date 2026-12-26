@@ -1,6 +1,12 @@
 {
 	"type": "trimsgalore:smithing_dust_trim_any",
-	"template": "#trimsgalore:trim_templates",
-	"base": "#minecraft:trimmable_armor",
-	"addition": "trimsgalore:trimming_dust"
+	"template": {
+		"tag": "trimsgalore:trim_templates"
+	},
+	"base": {
+		"tag": "minecraft:trimmable_armor"
+	},
+	"addition": {
+		"item": "trimsgalore:trimming_dust"
+	}
 }

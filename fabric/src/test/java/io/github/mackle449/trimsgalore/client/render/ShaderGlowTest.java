@@ -6,7 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import io.github.mackle449.trimsgalore.client.render.ShaderGlow.Part;
 import io.github.mackle449.trimsgalore.trim.StyleEffect;
 import java.util.Optional;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.Test;
 
 /** Which worn trims take the shader-pack pass, over what and how strongly. Without a pack the vanilla path stays as it was. */
@@ -20,7 +20,7 @@ class ShaderGlowTest {
 	}
 
 	private static StyleEffect gateway(int light) {
-		return new StyleEffect.AnimatedTexture(Identifier.withDefaultNamespace("block/nether_portal"), 1f, light);
+		return new StyleEffect.AnimatedTexture(ResourceLocation.withDefaultNamespace("block/nether_portal"), 1f, light);
 	}
 
 	@Test
