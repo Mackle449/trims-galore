@@ -36,6 +36,10 @@ Start the checks (`:neoforge:` works the same), then Singleplayer > "Trims Galor
     ./gradlew :fabric:runClient              # plain
     ./gradlew :fabric:runClient -Pshaders    # shader pack run: in game press O, pick Complementary (K: off and on)
 
+Lineup, the one for the user (`checksWorld -Plineup`, zip in `<loader>/build/lineup-world/`, world "Trims Galore lineup
+<version>"): one hall of numbered, labelled armor, icons and a dark room for glow. Nothing to craft: say which numbers look
+wrong. It opens with the released jar as well as in a dev run; `-Parmors` adds the other mods' sets down the middle.
+
 Quick version, one room with 12 checks (built with `./gradlew :neoforge:checksWorld -Pquick`, zip in `neoforge/build/quick-world/`): the things
 that differ most between loaders, plus modded armor. Its two back rows need the armor mods: `./gradlew :neoforge:runClient -Parmors`.
 
