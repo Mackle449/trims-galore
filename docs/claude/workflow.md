@@ -35,7 +35,7 @@ Verified passing there on 2026-11-08.
 `ship release` (lean-project skill, `ship.md`) tags, builds and creates the GitHub release; the mod sites are by hand.
 - File: `fabric/build/libs/trimsgalore-X.Y.Z.jar` from that build (not `-sources`), the same file on every platform.
 - Modrinth and CurseForge, every release (recheck against `gradle.properties` and `fabric.mod.json`):
-  - Minecraft version: 26.3 (`minecraft_version`; `depends` allows `~26.3`). Java 25.
+  - Minecraft version: 1.21.11 (`minecraft_version`; `depends` is exactly `1.21.11`). Java 21.
   - Loader: Fabric (loader 0.20.1+).
   - Sides: required on both client and server (`environment: "*"`; adds items, blocks, menus and play packets).
   - Dependencies: Fabric API required; LambDynamicLights optional (`suggests`, 4.13.0+).

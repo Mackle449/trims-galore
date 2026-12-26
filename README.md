@@ -33,7 +33,7 @@ and the Dust Tuner at 10.
 
 ## Install
 
-- Minecraft 26.3, Java 25, [Fabric Loader](https://fabricmc.net/use/) 0.20.1 or newer, and Fabric API.
+- Minecraft 1.21.11, Java 21, [Fabric Loader](https://fabricmc.net/use/) 0.20.1 or newer, and Fabric API.
 - Multiplayer needs the mod on **both the server and every client**.
 - Optional: LambDynamicLights 4.13.0 or newer, so glowing trims light up the world around you.
 - Shader packs work through Iris (tested with Complementary Reimagined).

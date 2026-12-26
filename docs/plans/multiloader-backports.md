@@ -16,7 +16,7 @@ Trims Galore runs on the loaders and Minecraft versions players actually use, wi
   Revised (user, 2026-12-22): A3d, A4, compat, then 26.4, then the backports (B, C) branch from 26.4 code.
   26.3 and 26.4 both stay supported (an `mc/26.3` line gets every feature, like the backport branches).
 - **Non-goals**: Bedrock (not a port; add-ons can't do the core features); anything older than 1.20.1;
-  1.21.11 (big on Fabric and close to our code: a cheap candidate later, not planned).
+  1.21.11 (ordered by the user 2026-12-24; ported: `port-1.21.11.md`).
 
 ## Demand (Modrinth search API, 2026-12-21: mods / modpacks listing each version; Modrinth only)
 | Version | Fabric | NeoForge | Forge | Modpacks (Fabric / NeoForge / Forge) |
