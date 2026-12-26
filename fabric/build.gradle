@@ -110,6 +110,7 @@ def compatList = [
 	'animal-armor-trims:FckdPBXt', // 2.3.1
 	'monolib:P4nbI5Ba', // Animal Armor Trims requires it
 	'deeperdarker:GeXcCDSS', // 1.3.3
+	'owo-lib:zyOBB7J4', // 0.11.2: Deeper and Darker requires it
 	'more-armor-trims:8Lu62nYd', // 1.5.4.1
 	'show-me-your-skin:acq6mVBP', // 1.9.0
 	'cicada:BWXjXtWI', // Show Me Your Skin requires it
@@ -121,6 +122,7 @@ def armorList = [
 	'immersive-armors:tjg12qQB', // 1.7.3
 	'create-fabric:HAqwA6X1', // 6.0.8.1
 	'deeperdarker:GeXcCDSS', // 1.3.3
+	'owo-lib:zyOBB7J4', // 0.11.2: Deeper and Darker requires it
 ]
 configurations {
 	compatMods {

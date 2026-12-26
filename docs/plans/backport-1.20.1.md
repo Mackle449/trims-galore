@@ -256,11 +256,7 @@ S, M, L compare slices with each other. Unported files are excluded in Gradle an
 | **C7** Compat + playtest | `client/compat`, Forge config button, LDL light check in game, checks row, mod pass | C3, C4a | M |
 | **C8** Release `+1.20.1` | scene comparison on both loaders, `workflow.md` rows | all | S |
 
-**Still excluded after C2** (`gradle/not-ported.gradle`):
-
-| Slice | Excluded |
-|---|---|
-| C7b | `PlaytestPacksGameTests` (its packs are 1.21.1 data); also the `playtest/checks` row |
+Nothing is excluded since C7b (`gradle/not-ported.gradle` is gone).
 
 **C2's worn shots** (`dev_scene worn`, sheets in `docs/images/port-c2/`; 1.21.1, 1.20.1 Fabric and 1.20.1 Forge, same
 blocks, poses and style clock): on every wearer at most 0.11% of the trim's pixels differ by more than 8 of 255 between
@@ -343,7 +339,7 @@ the client's game time was pinned every frame, and the scenes ported to 1.21.1, 
 versions in `gradle.properties`. Differences: JEI turns to a category with `showRecipes`; Forge dev loads JEI's
 `mezz_config` by name (ModDevGradle is not transitive); Forge wraps the dust's inventory model for EMI, as 1.21.1;
 `trim_glow.json` needed no change (a glow-trimmed stand lights the ground at night, a plain one doesn't). No flag
-loads nothing. `-Pcompat` mods are resolved but were not run.
+loads nothing. `-Pcompat` mods are resolved but were not run (C7b ran them).
 
 **C7a's shots** (`-PsceneShots=<dir> -PextraShots` with a mod flag, sheets in `docs/images/port-c7a/`), pixels over 8
 of 255 against 1.21.1 inside the viewer's panel: JEI 0.00-0.93% (the written template's glint; the tuner page's cycling icon and scrollbar), REI 0.00-0.28%,
@@ -352,6 +348,45 @@ item lists differ (each version's own items). REI ignores the script's scroll, s
 On the mortar, WTHIT's box differs in 1.7% (title 0.05%); Jade 11 puts its box 1 GUI pixel to the side of 1.21.1's
 (title 2.9% once shifted). Outside the boxes only the ground differs (1.21.1 built its scene at the spawn point, so the
 stone turns differently). The 1.21.1 overlay shots have FOV 77, so the script sets it for that shot.
+
+**C7b** (test worlds, playtest packs, a run beside other mods). `PlaytestPacksGameTests` is back (Fabric 212, Forge
+215). The playtest packs and the check world are in 1.20.1's format; how to start them is in `playtest/README.md`.
+
+- Check world against 1.21.1's: 95 checks, one fewer (`upgrade`: there is no 0.1.0 save to upgrade on 1.20.1); the
+  light check says Fabric; no flow or bolt templates.
+- Quick world, 12 checks: item data in NBT (keep, anvil, creative copy), villager trade, smithing, mortar, tuner,
+  station, journal and a 1.21.1 share code, grindstone, drawn trims off and on, glint, Echoing's sounds, shaders.
+- Automation (a temporary driver, not committed): both worlds on both loaders without optional mods, every room's blocks
+  and entities equal the generated functions, every quick-world button and trade worked; shots in
+  `docs/images/port-c7b/`. Both built jars boot on a production server of their loader and build the world, no line of
+  ours above INFO.
+
+`-Parmors` (Modrinth, all 1.20.1): Immersive Armors 1.7.3, Create 6.0.8 (Fabric: Create Fabric 6.0.8.1), Deeper and
+Darker 1.3.3 (Fabric also owo-lib 0.11.2), and on Forge only Cataclysm 3.31 (+ lionfish-api, Curios) and The
+Undergarden 0.8.14.
+
+`-Pcompat`: Elytra Trims 3.10.1, ETF 7.2.11, EMF 3.3.17, ImmediatelyFast 1.5.6, Entity Culling 1.12.3, Armor Trim Item
+Fix 1.2.0, GeckoLib 4.8.6, FerriteCore 6.0.1, ModernFix 5.25.2 (Forge 5.29.1), Immersive Armors 1.7.3, Trims Expanded
+1.4.1, Animal Armor Trims 2.3.1, Deeper and Darker 1.3.3; Fabric only: More Armor Trims 1.5.4.1, Show Me Your Skin
+1.9.0, CIT Resewn 1.1.5; Forge only: Create 6.0.8, Cataclysm 3.31, The Undergarden 0.8.14, Too Many Trims 1.3.0.
+
+**The mod pass.** Fabric: `-Pcompat -Parmors -Pjei -Pemi -Pjade -Pmodmenu -Pldl` in dev (155 mods). Forge: a production
+client (the 47.4.32 installer, our reobfuscated jar, every mod above unmodified, plus JEI, EMI, Jade): a dev run can't
+load Elytra Trims, ETF, EMF, ImmediatelyFast or ModernFix (their mixins name SRG methods), so Forge's `-Pcompat` leaves
+them out. Both join the quick world, every button and trade works, and no WARN or ERROR line or stack frame is ours
+(one dev-only Fabric line: a `getRootPath` warning because dev has our mod in several folders).
+
+| Theirs | What |
+|---|---|
+| Immersive Armors 1.7.3 | draws trims on its own armor itself from vanilla's `ArmorTrim.getTrim`: our dust and styled trims don't show on it, either loader |
+| Trims Expanded 1.4.1 | its `armor_trims` atlas names `flow`, `bolt`, `frost` and other mods' patterns: missing-texture warnings |
+| More Armor Trims, Too Many Trims, Create, Alex's Caves entries | missing elytra or armor trim textures in the same atlas, warnings only |
+| Deeper and Darker (Fabric) | requires owo-lib (now pinned in the Fabric lists) |
+| Deeper and Darker, The Undergarden | add dimensions: "experimental settings" question when a world opens |
+| Elytra Trims (Forge) | two EventBus errors about its own Kotlin classes |
+| Cataclysm, Create (Forge) | registry id warnings; Create also logs a missing Xaero's map class |
+| EMI with JEI | "recipes loaded with the same id" for vanilla tags |
+
 
 - **In parallel:** after C2: S1, C3, C4a, C5 (worn part). After C3: C6a. After C4a: C4b, C7.
 - **Longest chain:** C1a, C1b, C1c, C2, C3, C6a, C6b, C8. No spike is needed before C1a.

@@ -107,16 +107,12 @@ def dev = { String name -> providers.gradleProperty(name).present }
 // Modrinth 1.20.1 builds, pinned by version id. Forge's dev run names are Mojang's, so these go through the dependency
 // remapping (a jar in run/mods would keep SRG names).
 def compatList = [
-	'elytra-trims:7W7jIevg', // 3.10.1
-	'kotlin-for-forge:mgARHmaN', // Elytra Trims requires it
-	'entitytexturefeatures:Kw4ZFDev', // 7.2.11
-	'entity-model-features:TwUPqq1C', // 3.3.17
-	'immediatelyfast:6XSg01MA', // 1.5.6
+	// Not here: Elytra Trims, ETF, EMF, ImmediatelyFast and ModernFix. Their mixins name SRG methods, which a dev run
+	// (Mojang names) cannot apply; try them in a real install.
 	'entityculling:cpYS7AdN', // 1.12.3
 	'armor-trim-item-fix:vKAzdnbB', // 1.2.0
 	'geckolib:l8N3pwg6', // 4.8.6
 	'ferrite-core:DG5Fn9Sz', // 6.0.1
-	'modernfix:3tOhOJc4', // 5.29.1
 	'immersive-armors:dTMWVRD0', // 1.7.3: an armor mod with its own materials
 	'trims-expanded:jHFN6uyo', // 1.4.1
 	'animal-armor-trims:8QEbBeJ0', // 2.3.1

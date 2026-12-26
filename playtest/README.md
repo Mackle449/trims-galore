@@ -1,6 +1,6 @@
 # Playtest datapacks
 
-Three datapacks for playtesters; they are **not** inside the mod jar. Pack format on this branch: Minecraft 1.21.1 (data pack format 48).
+Three datapacks for playtesters; they are **not** inside the mod jar. Pack format on this branch: Minecraft 1.20.1 (data pack format 15).
 
 - `datapacks/trims_galore_workshop`: `/function playtest:workshop` builds a workshop in front of you (stand where its
   doorway should be; it extends south): Mortar, Dust Tuner, Trimming Station, smithing table, grindstone, crafting
@@ -12,7 +12,7 @@ Three datapacks for playtesters; they are **not** inside the mod jar. Pack forma
 
 - `datapacks/trims_galore_shader_lab`: `/function playtest:shaderlab` builds a 31x21 lab south of you on a smooth-basalt
   floor (open sky, no roof, no lights) for checking trims under Iris shader packs, and freezes the day and weather
-  cycles (`advance_time` / `advance_weather` false; set them true to undo). A control wall of stone buttons sets
+  cycles (`doDaylightCycle` / `doWeatherCycle` false; set them true to undo). A control wall of stone buttons sets
   midnight (18000), sunrise (23000), noon (6000), sunset (12000), clear, rain, thunder (they run command blocks calling
   `playtest:lab_*`; command blocks must be enabled). Two rows of eight netherite armor stands wear a coast trim in gold:
   plain, echoing, gateway, magmatic, pulsing, slime, twinkling, voided; the first row has glow off, the second glow on.
@@ -28,24 +28,37 @@ Tested by `PlaytestPacksGameTests` (loads the packs' functions and the advanceme
 ## Check world (every by-hand check)
 Build it, then unzip it into that loader's `run/saves/` (building it accepts the Minecraft EULA for a throwaway server):
 
-    ./gradlew :fabric:checksWorld      # zip in fabric/build/checks-world/  -> fabric/run/saves/
-    ./gradlew :neoforge:checksWorld    # zip in neoforge/build/checks-world/ -> neoforge/run/saves/
+    ./gradlew :fabric:checksWorld    # zip in fabric/build/checks-world/  -> fabric/run/saves/
+    ./gradlew :forge:checksWorld     # zip in forge/build/checks-world/   -> forge/run/saves/
 
-Start the checks (`:neoforge:` works the same), then Singleplayer > "Trims Galore checks <version>":
+Start the client, then Singleplayer > "Trims Galore checks 1.20.1":
 
-    ./gradlew :fabric:runClient              # plain
-    ./gradlew :fabric:runClient -Pshaders    # shader pack run: in game press O, pick Complementary (K: off and on)
+    ./gradlew :fabric:runClient -Pmodmenu -Pldl    # Mod Menu: our config button; LambDynamicLights: the light check
+    ./gradlew :forge:runClient                     # plain; the Mods list has the config button
+    ./gradlew :fabric:runClient -Pshaders          # shader pack run: in game press O, pick Complementary (K: off and on)
+    ./gradlew :forge:runClient -Pshaders           # the same through Oculus
 
-Quick version, one room with 12 checks (built with `./gradlew :neoforge:checksWorld -Pquick`, zip in `neoforge/build/quick-world/`): the things
-that differ most between loaders, plus modded armor. Its two back rows need the armor mods: `./gradlew :neoforge:runClient -Parmors`.
+Quick version, one room with 12 checks (`./gradlew :fabric:checksWorld -Pquick` or `:forge:`, zip in
+`<loader>/build/quick-world/`, world "Trims Galore quick 1.20.1"): what differs most on 1.20.1 (item data in NBT and
+everything that reads it). Its two back rows need the armor mods:
 
-Other mods, added to either command: `-Pjei`, `-Prei`, `-Pemi` (`-Pjei -Pemi` for "none twice"), `-Pjade` or `-Pwthit`
-(one at a time), `-Pldl` (LambDynamicLights), `-Pmodmenu` (Fabric only; NeoForge has its own Mods list).
+    ./gradlew :fabric:runClient -Parmors -Pmodmenu    # Immersive Armors, Create, Deeper and Darker
+    ./gradlew :forge:runClient -Parmors               # the same three, Cataclysm and The Undergarden
+
+With mods that add a dimension (Deeper and Darker, The Undergarden) the game warns about experimental settings when
+you open a world: choose "I know what I'm doing!". Immersive Armors draws trims on its own armor itself and knows only
+vanilla's, so our dust and styled trims don't show on it (both loaders).
+
+Add `-Pshaders` to either for its shader check. Other mods, added to any command: `-Pjei`, `-Prei`, `-Pemi` (`-Pjei -Pemi`
+for "none twice"), `-Pjade` or `-Pwthit` (one at a time), `-Pldl` (LambDynamicLights, Fabric only), `-Pmodmenu` (Fabric
+only), `-Pcompat` (popular mods beside ours).
+On Forge a dev run cannot load Elytra Trims, ETF, EMF, ImmediatelyFast or ModernFix, so `-Pcompat` leaves them out; try
+them in a real install.
 
 - Hub: the results board, the checks that are not world things, and a button that lists the failed ones
-  (same as `/function checks:failed`; click the line to copy it).
+  (same as `/function checks:failed`; click a line to copy it).
 - One room per group of checks, in checklist order. A sign says what to do and what should happen. Green = Pass,
   red = Fail, blue = set up that check, yellow = reset the room (results are kept).
 - The pack is generated by `checks/generate.groovy`; a new Minecraft version is a new row in its `VERSIONS` table.
 
-Pictures: `docs/images/test-world/`.
+Pictures: `docs/images/port-c7b/`.
