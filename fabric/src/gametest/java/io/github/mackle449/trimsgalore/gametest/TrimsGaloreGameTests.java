@@ -1,5 +1,6 @@
 package io.github.mackle449.trimsgalore.gametest;
 
+import io.github.mackle449.trimsgalore.trim.PaletteIds;
 import io.github.mackle449.trimsgalore.command.TrimsGaloreCommands;
 import io.github.mackle449.trimsgalore.item.TrimsGaloreItems;
 import io.github.mackle449.trimsgalore.trim.DustComposition;
@@ -72,7 +73,7 @@ public class TrimsGaloreGameTests {
 		RegistryAccess access = helper.getLevel().registryAccess();
 		for (PaletteSource source : new PaletteSource[] {
 			new PaletteSource.Colors(PALETTE),
-			new PaletteSource.Ref(material(access).value().paletteId())}) {
+			new PaletteSource.Ref(PaletteIds.of(material(access)))}) {
 			TrimsGaloreTrim trim = new TrimsGaloreTrim(pattern(access), source, Optional.empty());
 			RegistryFriendlyByteBuf buf = new RegistryFriendlyByteBuf(Unpooled.buffer(), access);
 			TrimsGaloreTrim.STREAM_CODEC.encode(buf, trim);
@@ -90,7 +91,7 @@ public class TrimsGaloreGameTests {
 
 		ResolvedTrim resolved = TrimResolver.resolve(stack).orElse(null);
 		helper.assertTrue(resolved != null, "resolver returned empty for vanilla trim");
-		helper.assertTrue(resolved.palette().equals(new PaletteSource.Ref(material.value().paletteId())), "palette is not Ref(material palette)");
+		helper.assertTrue(resolved.palette().equals(new PaletteSource.Ref(PaletteIds.of(material))), "palette is not Ref(material palette)");
 		helper.assertTrue(resolved.pattern().equals(new PatternSource.Vanilla(pattern(access))) && resolved.style().isEmpty(), "pattern/style wrong");
 		helper.succeed();
 	}

@@ -19,15 +19,14 @@ import net.minecraft.client.resources.model.ModelBaker;
 import net.minecraft.client.resources.model.cuboid.CuboidFace;
 import net.minecraft.client.resources.model.cuboid.FaceBakery;
 import net.minecraft.client.resources.model.geometry.BakedQuad;
-import net.minecraft.client.resources.model.geometry.ItemQuads;
 import net.minecraft.resources.Identifier;
 import org.joml.Vector3fc;
 
 /**
  * Item-icon trim quads that sample a standalone runtime texture (a {@link CustomTrimTextureCache} entry)
  * instead of the items atlas. Each quad's {@link BakedQuad.MaterialInfo} carries
- * {@code RenderTypes.itemCutout(textureId)} (and the glint variants), and vanilla's item renderer picks the
- * render type per quad, so these draw through the normal item path with no mixin.
+ * {@code RenderTypes.itemCutout(textureId)}, and vanilla's item renderer picks the render type per quad (and draws
+ * the glint over the same quads), so these draw through the normal item path with no mixin.
  *
  * <p>A trim style needs two variants of the same geometry: tinted (tint index 0, so a layer tint can scale the
  * brightness) and emissive (full-bright light emission). Unstyled icons use {@link Variant#PLAIN}, exactly the
@@ -52,7 +51,7 @@ public final class ItemTrimQuads {
 		}
 	};
 
-	public record Baked(ItemQuads quads, Supplier<Vector3fc[]> extents) {
+	public record Baked(List<BakedQuad> quads, Supplier<Vector3fc[]> extents) {
 	}
 
 	/** How the quads take a style: tinted reads layer tint 0; {@code lightEmission} 15 is full-bright. */
@@ -146,11 +145,9 @@ public final class ItemTrimQuads {
 			unitSprite(),
 			translucent ? ChunkSectionLayer.TRANSLUCENT : ChunkSectionLayer.CUTOUT,
 			translucent ? RenderTypes.itemTranslucent(textureId) : RenderTypes.itemCutout(textureId),
-			translucent ? RenderTypes.itemTranslucentGlint(textureId) : RenderTypes.itemCutoutGlint(textureId),
-			translucent ? RenderTypes.itemTranslucentGlintSpecial(textureId) : RenderTypes.itemCutoutGlintSpecial(textureId),
 			// The palette is already baked into the texture; a style's brightness comes in as layer tint 0.
 			variant.tinted() ? 0 : -1,
-			null,
+			true,
 			variant.lightEmission());
 		List<BakedQuad> quads = new ArrayList<>();
 		for (ItemTrimGeometry.Face face : ItemTrimGeometry.faces(width, height, transparent)) {
@@ -159,7 +156,7 @@ public final class ItemTrimQuads {
 				face.direction(), BlockModelRotation.IDENTITY, null));
 		}
 		Vector3fc[] extents = CuboidItemModelWrapper.computeExtents(quads);
-		return new Baked(ItemQuads.split(quads), () -> extents);
+		return new Baked(List.copyOf(quads), () -> extents);
 	}
 
 	private static TextureAtlasSprite unitSprite() {

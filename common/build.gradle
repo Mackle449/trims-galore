@@ -4,7 +4,7 @@ plugins {
 }
 
 neoForge {
-	// NeoForm only: vanilla 26.3 classes, no loader on the classpath.
+	// NeoForm only: vanilla 26.2 classes, no loader on the classpath.
 	neoFormVersion = neo_form_version
 	accessTransformers.from(file('src/main/resources/META-INF/accesstransformer.cfg').absolutePath)
 }

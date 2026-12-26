@@ -105,7 +105,7 @@ public class MortarBlock extends Block implements EntityBlock {
 		if (player.isShiftKeyDown()) {
 			ItemStack out = mortar.removeLast();
 			if (!out.isEmpty()) {
-				player.getInventory().placeItemBackInInventory(out, net.minecraft.util.Prediction.SERVER_ONLY); // drops it if full
+				player.getInventory().placeItemBackInInventory(out); // drops it if full
 				level.playSound(null, pos, SoundEvents.ITEM_FRAME_REMOVE_ITEM, SoundSource.BLOCKS, 0.6F, 1.2F);
 			}
 			return InteractionResult.SUCCESS;

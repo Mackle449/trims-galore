@@ -5,7 +5,6 @@ import java.util.List;
 import net.minecraft.client.model.geom.builders.UVPair;
 import net.minecraft.client.renderer.item.ItemStackRenderState;
 import net.minecraft.client.resources.model.geometry.BakedQuad;
-import net.minecraft.client.resources.model.geometry.ItemQuads;
 import org.joml.Vector3f;
 
 /**
@@ -120,7 +119,7 @@ public final class FloorCrop {
 		}
 		for (int i = 0; i < count; i++) {
 			ItemStackRenderState.LayerRenderState layer = state.layers[i];
-			List<BakedQuad> all = layer.quads.all();
+			List<BakedQuad> all = layer.quads;
 			float low = Float.MAX_VALUE;
 			float high = -Float.MAX_VALUE;
 			for (BakedQuad q : all) {
@@ -134,7 +133,8 @@ public final class FloorCrop {
 			for (BakedQuad q : all) {
 				cropQuad(q, cut, out);
 			}
-			layer.setQuads(ItemQuads.split(out));
+			all.clear();
+			all.addAll(out);
 		}
 		return true;
 	}

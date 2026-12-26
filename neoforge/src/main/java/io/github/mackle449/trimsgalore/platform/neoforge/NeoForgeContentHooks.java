@@ -25,7 +25,7 @@ import net.neoforged.neoforge.common.tooltip.TooltipAppender;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.event.ModifyDefaultComponentsEvent;
 import net.neoforged.neoforge.event.RegisterTooltipAppendersEvent;
-import net.neoforged.neoforge.registries.NewDatapackRegistryEvent;
+import net.neoforged.neoforge.registries.DataPackRegistryEvent;
 
 public final class NeoForgeContentHooks implements ContentHooks {
 	public NeoForgeContentHooks() {
@@ -34,7 +34,7 @@ public final class NeoForgeContentHooks implements ContentHooks {
 	@Override
 	@SuppressWarnings("unchecked")
 	public <T> void registerSyncedDynamicRegistry(ResourceKey<? extends Registry<T>> key, Codec<T> codec) {
-		NeoForgeBus.mod().addListener((NewDatapackRegistryEvent event) -> event.worldRegistry((ResourceKey<Registry<T>>) key, codec, codec));
+		NeoForgeBus.mod().addListener((DataPackRegistryEvent.NewRegistry event) -> event.dataPackRegistry((ResourceKey<Registry<T>>) key, codec, codec));
 	}
 
 	@Override

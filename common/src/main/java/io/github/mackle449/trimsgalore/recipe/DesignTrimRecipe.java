@@ -3,6 +3,7 @@ package io.github.mackle449.trimsgalore.recipe;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.mackle449.trimsgalore.config.TrimsGaloreConfig;
+import io.github.mackle449.trimsgalore.trim.PaletteIds;
 import io.github.mackle449.trimsgalore.trim.PaletteSource;
 import io.github.mackle449.trimsgalore.trim.PatternSource;
 import io.github.mackle449.trimsgalore.trim.TrimDesign;
@@ -89,7 +90,7 @@ public class DesignTrimRecipe extends SimpleSmithingRecipe {
 			ItemStack addition = input.addition();
 			Holder<TrimMaterial> material = addition.get(DataComponents.PROVIDES_TRIM_MATERIAL);
 			if (material != null) {
-				return Optional.of(new TrimsGaloreTrim(pattern, new PaletteSource.Ref(material.value().paletteId()), Optional.empty()));
+				return Optional.of(new TrimsGaloreTrim(pattern, new PaletteSource.Ref(PaletteIds.of(material)), Optional.empty()));
 			}
 			return DustTrimRecipe.dustTrim(addition, pattern);
 		});

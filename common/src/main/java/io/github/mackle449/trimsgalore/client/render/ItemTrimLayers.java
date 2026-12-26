@@ -192,7 +192,7 @@ public final class ItemTrimLayers {
 		layer.setExtents(baked.extents());
 		layer.setLocalTransform(localTransform);
 		properties.applyToLayer(layer, displayContext);
-		layer.setQuads(baked.quads());
+		layer.prepareQuadList().addAll(baked.quads());
 		return true;
 	}
 
@@ -276,7 +276,7 @@ public final class ItemTrimLayers {
 		layer.setExtents(baked.extents());
 		layer.setLocalTransform(localTransform);
 		properties.applyToLayer(layer, displayContext);
-		layer.setQuads(baked.quads());
+		layer.prepareQuadList().addAll(baked.quads());
 		return true;
 	}
 

@@ -1,11 +1,12 @@
 package io.github.mackle449.trimsgalore.gametest;
 
 import com.mojang.blaze3d.platform.NativeImage;
-import com.mojang.renderpearl.api.textures.GpuTexture;
+import com.mojang.blaze3d.textures.GpuTexture;
 import io.github.mackle449.trimsgalore.client.render.ArmorTrimTextures;
 import io.github.mackle449.trimsgalore.client.render.CustomTrimTextureCache;
 import io.github.mackle449.trimsgalore.client.render.CustomTrimTextures;
 import io.github.mackle449.trimsgalore.client.render.ItemTrimLayers;
+import io.github.mackle449.trimsgalore.client.render.Palette;
 import io.github.mackle449.trimsgalore.client.render.PixelImage;
 import io.github.mackle449.trimsgalore.command.TrimsGaloreCommands;
 import io.github.mackle449.trimsgalore.trim.PaletteSource;
@@ -32,11 +33,10 @@ import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.model.EquipmentClientInfo;
-import net.minecraft.client.resources.palette.Palette;
-import net.minecraft.client.resources.palette.PalettedTextureManager;
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.data.AtlasIds;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.packs.resources.Resource;
@@ -62,7 +62,7 @@ import net.minecraft.world.item.equipment.trim.TrimPatterns;
  */
 public class TrimPixelIdentityClientGameTest implements FabricClientGameTest {
 	private static final String ARMOR_PATTERN_DIR = "textures/trims/entity/humanoid";
-	private static final String PALETTE_DIR = "textures/palettes/trim";
+	private static final String PALETTE_DIR = "textures/trims/color_palettes";
 	private static final EquipmentSlot[] ICON_SLOTS = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
 	private static final int MAX_LISTED_FAILURES = 20;
 
@@ -105,7 +105,7 @@ public class TrimPixelIdentityClientGameTest implements FabricClientGameTest {
 	/** Combos per round; below the cache's LRU bound so no entry is evicted before its readback is queued. */
 	private static final int BATCH = 128;
 
-	private record ArmorCombo(String label, Identifier base, TrimPalette palette, PalettedTextureManager.Handle handle) {
+	private record ArmorCombo(String label, Identifier base, TrimPalette palette, TextureAtlasSprite sprite) {
 	}
 
 	private record IconCombo(String label, Identifier base, TrimPalette palette, TextureAtlasSprite sprite) {
@@ -149,16 +149,15 @@ public class TrimPixelIdentityClientGameTest implements FabricClientGameTest {
 		List<ArmorCombo> combos = context.computeOnClient(mc -> {
 			List<Identifier> patterns = listNames(mc.getResourceManager(), ARMOR_PATTERN_DIR);
 			armorPatterns = patterns.size();
-			PalettedTextureManager vanilla = mc.getPalettedTextureManager();
+			TextureAtlas vanilla = mc.getAtlasManager().getAtlasOrThrow(AtlasIds.ARMOR_TRIMS);
 			List<ArmorCombo> list = new ArrayList<>();
-			// Prepare every vanilla handle first: allocating atlas slots can change the backing textures.
 			for (EquipmentClientInfo.LayerType layer : new EquipmentClientInfo.LayerType[] {
 				EquipmentClientInfo.LayerType.HUMANOID, EquipmentClientInfo.LayerType.HUMANOID_LEGGINGS}) {
 				for (Identifier pattern : patterns) {
 					Identifier base = ArmorTrimTextures.baseTexture(pattern, layer.trimAssetPrefix());
 					for (Map.Entry<Identifier, TrimPalette> palette : palettes.entrySet()) {
 						String label = "armor " + layer + " " + pattern + " + " + palette.getKey();
-						list.add(new ArmorCombo(label, base, palette.getValue(), vanilla.getOrPrepare(base, palette.getKey())));
+						list.add(new ArmorCombo(label, base, palette.getValue(), vanilla.getSprite(base.withSuffix("_" + paletteName(palette.getKey())))));
 					}
 				}
 			}
@@ -168,13 +167,7 @@ public class TrimPixelIdentityClientGameTest implements FabricClientGameTest {
 			failures.add("no armor patterns found under " + ARMOR_PATTERN_DIR);
 			return;
 		}
-		List<Identifier> atlasIds = combos.stream().map(c -> c.handle().textureLocation()).distinct().toList();
-		List<PixelImage> atlasImages = readAll(context,
-			mc -> atlasIds.stream().map(id -> mc.getTextureManager().getTexture(id).getTexture()).toList());
-		Map<Identifier, PixelImage> atlases = new TreeMap<>();
-		for (int i = 0; i < atlasIds.size(); i++) {
-			atlases.put(atlasIds.get(i), atlasImages.get(i));
-		}
+		PixelImage atlas = readAll(context, mc -> List.of(mc.getAtlasManager().getAtlasOrThrow(AtlasIds.ARMOR_TRIMS).getTexture())).get(0);
 
 		for (int from = 0; from < combos.size(); from += BATCH) {
 			List<ArmorCombo> batch = combos.subList(from, Math.min(combos.size(), from + BATCH));
@@ -182,13 +175,9 @@ public class TrimPixelIdentityClientGameTest implements FabricClientGameTest {
 				mc -> ourTextures(mc, batch.stream().map(c -> new Key(c.base(), c.palette())).toList()));
 			for (int i = 0; i < batch.size(); i++) {
 				ArmorCombo combo = batch.get(i);
-				PalettedTextureManager.Handle handle = combo.handle();
-				PixelImage atlas = atlases.get(handle.textureLocation());
-				int x = Math.round(handle.getU(0f) * atlas.width());
-				int y = Math.round(handle.getV(0f) * atlas.height());
-				int w = Math.round((handle.getU(1f) - handle.getU(0f)) * atlas.width());
-				int h = Math.round((handle.getV(1f) - handle.getV(0f)) * atlas.height());
-				PixelImage.Diff diff = diffOrNull(combo.label(), atlas, x, y, w, h, ours.get(i), combo.base(), false);
+				TextureAtlasSprite sprite = combo.sprite();
+				PixelImage.Diff diff = diffOrNull(combo.label(), atlas, Math.round(sprite.getU0() * atlas.width()),
+					Math.round(sprite.getV0() * atlas.height()), sprite.contents().width(), sprite.contents().height(), ours.get(i), combo.base(), true);
 				if (diff != null) {
 					armorCompared++;
 					armorPixels += diff.total();
@@ -210,7 +199,7 @@ public class TrimPixelIdentityClientGameTest implements FabricClientGameTest {
 			for (EquipmentSlot slot : ICON_SLOTS) {
 				Identifier base = ItemTrimLayers.baseTexture(slot).orElseThrow();
 				for (Map.Entry<Identifier, TrimPalette> palette : palettes.entrySet()) {
-					String name = palette.getKey().getPath().substring("trim/".length());
+					String name = paletteName(palette.getKey());
 					TextureAtlasSprite sprite = atlas.getSprite(base.withPath(p -> p + "_" + name));
 					if (sprite == atlas.missingSprite()) {
 						iconPaletteSkipped++;
@@ -283,16 +272,22 @@ public class TrimPixelIdentityClientGameTest implements FabricClientGameTest {
 	private static Map<Identifier, TrimPalette> loadPalettes(ResourceManager resources) {
 		Map<Identifier, TrimPalette> palettes = new TreeMap<>();
 		for (Map.Entry<Identifier, Resource> e : resources.listResources(PALETTE_DIR, id -> id.getPath().endsWith(".png")).entrySet()) {
-			if (!e.getKey().getNamespace().equals("minecraft")) {
+			if (!e.getKey().getNamespace().equals("minecraft") || e.getKey().getPath().endsWith("trim_palette.png")) {
 				continue;
 			}
 			try {
-				palettes.put(Palette.ID_CONVERTER.fileToId(e.getKey()), PixelImage.toTrimPalette(Palette.load(e.getValue())));
+				String name = e.getKey().getPath().substring(PALETTE_DIR.length() + 1, e.getKey().getPath().length() - ".png".length());
+				palettes.put(Identifier.withDefaultNamespace("trim/" + name), PixelImage.toTrimPalette(Palette.load(e.getValue())));
 			} catch (IOException | RuntimeException ex) {
 				throw new IllegalStateException("Cannot read palette " + e.getKey(), ex);
 			}
 		}
 		return palettes;
+	}
+
+	/** The atlas suffix of a palette id ({@code minecraft:trim/gold} -> {@code gold}). */
+	private static String paletteName(Identifier palette) {
+		return palette.getPath().substring("trim/".length());
 	}
 
 	/** Pattern asset ids ({@code minecraft:<name>}) for every {@code <dir>/<name>.png}. */

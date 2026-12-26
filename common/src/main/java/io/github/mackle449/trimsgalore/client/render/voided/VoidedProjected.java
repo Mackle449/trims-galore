@@ -1,15 +1,14 @@
 package io.github.mackle449.trimsgalore.client.render.voided;
 
 import com.mojang.blaze3d.platform.NativeImage;
-import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
+import com.mojang.blaze3d.buffers.GpuBufferSlice;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.renderpearl.api.pipeline.ColorTargetState;
-import com.mojang.renderpearl.api.pipeline.DepthStencilState;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
-import com.mojang.renderpearl.api.pipeline.ShaderType;
-import com.mojang.renderpearl.api.textures.FilterMode;
+import com.mojang.blaze3d.pipeline.ColorTargetState;
+import com.mojang.blaze3d.pipeline.DepthStencilState;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.blaze3d.textures.FilterMode;
 import io.github.mackle449.trimsgalore.TrimsGalore;
 import io.github.mackle449.trimsgalore.client.mixin.RenderTypeAccessor;
 import io.github.mackle449.trimsgalore.client.render.IrisCompat;
@@ -228,8 +227,8 @@ final class VoidedProjected {
 	private static RenderPipeline opaque(RenderPipeline from, Identifier location) {
 		RenderPipeline.Builder builder = RenderPipeline.builder()
 			.withLocation(location)
-			.withVertexShader(from.getShaders().get(ShaderType.VERTEX))
-			.withFragmentShader(from.getShaders().get(ShaderType.FRAGMENT))
+			.withVertexShader(from.getVertexShader())
+			.withFragmentShader(from.getFragmentShader())
 			.withVertexBinding(0, from.getVertexFormatBinding(0))
 			.withPrimitiveTopology(from.getPrimitiveTopology())
 			.withPolygonMode(from.getPolygonMode())

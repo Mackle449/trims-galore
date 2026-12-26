@@ -110,7 +110,7 @@ public class MortarRenderer implements BlockEntityRenderer<MortarBlockEntity, Mo
 	public void submit(State state, PoseStack pose, SubmitNodeCollector collector, CameraRenderState camera) {
 		pose.pushPose();
 		pose.translate(0.5F, 0.0F, 0.5F);
-		pose.rotateDegrees(Axis.YP, state.spinDegrees);
+		pose.mulPose(Axis.YP.rotationDegrees(state.spinDegrees));
 		if (!state.pestle.isEmpty()) {
 			pose.pushPose();
 			pose.translate(-0.5F, 0.0F, -0.5F);
@@ -126,7 +126,7 @@ public class MortarRenderer implements BlockEntityRenderer<MortarBlockEntity, Mo
 			}
 			pose.pushPose();
 			pose.translate(0.0F, FLOOR + SIZE / 2.0F - state.sunk.get(i) * PX, 0.0F);
-			pose.rotateDegrees(Axis.YP, i * 360.0F / n + 20.0F);
+			pose.mulPose(Axis.YP.rotationDegrees(i * 360.0F / n + 20.0F));
 			if (n > 1) {
 				pose.translate(OUT, 0.0F, 0.0F);
 			}

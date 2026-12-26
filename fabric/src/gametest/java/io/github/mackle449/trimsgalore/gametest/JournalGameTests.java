@@ -1,5 +1,6 @@
 package io.github.mackle449.trimsgalore.gametest;
 
+import io.github.mackle449.trimsgalore.trim.PaletteIds;
 import io.github.mackle449.trimsgalore.TrimsGalore;
 import io.github.mackle449.trimsgalore.item.TrimsGaloreItems;
 import io.github.mackle449.trimsgalore.journal.Journal;
@@ -160,7 +161,7 @@ public class JournalGameTests {
 		// A Ref palette (a vanilla-style palette id) resolves to its material's blend.
 		ItemStack ref = new ItemStack(Items.IRON_CHESTPLATE);
 		ref.set(TrimsGaloreComponents.TRIM.get(), new TrimsGaloreTrim(new PatternSource.Vanilla(registries.lookupOrThrow(Registries.TRIM_PATTERN).getOrThrow(TrimPatterns.COAST)),
-			new PaletteSource.Ref(registries.lookupOrThrow(Registries.TRIM_MATERIAL).getOrThrow(TrimMaterials.GOLD).value().paletteId()), Optional.empty(), false));
+			new PaletteSource.Ref(PaletteIds.of(registries.lookupOrThrow(Registries.TRIM_MATERIAL).getOrThrow(TrimMaterials.GOLD))), Optional.empty(), false));
 		helper.assertTrue(save(player, ref) == Result.SAVED, "ref trim not saved");
 		helper.assertTrue(Journal.data(player).entries().get(2).palette().equals(new PaletteSource.Blend(DustComposition.of(TrimMaterials.GOLD))), "ref palette");
 		helper.succeed();

@@ -71,7 +71,7 @@ public final class PreviewViewer {
 			pose.translate((x0 + x1) / 2.0f, (y0 + y1) / 2.0f, 0.0f);
 			pose.scale(size, size, -size);
 			pose.translate(translation.x, translation.y, translation.z);
-			pose.rotate(rotation);
+			pose.mulPose(rotation);
 			entityTransform(pose);
 			return pose;
 		}

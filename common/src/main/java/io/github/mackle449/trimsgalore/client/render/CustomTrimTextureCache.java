@@ -23,16 +23,14 @@ import java.util.function.Consumer;
 import java.util.function.LongSupplier;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.client.renderer.texture.TextureManager;
-import net.minecraft.client.resources.palette.Palette;
-import net.minecraft.client.resources.palette.PalettedTextureManager;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.ResourceManager;
 
 /**
  * LRU cache of runtime trim textures: custom ({@code PaletteSource.Colors}) palettes, dust icons and every animated
  * style ({@link PulseKey}, {@link OverlayKey}, {@link LavaKey}, {@link EchoKey}, {@link EchoPassiveKey},
- * {@link SlimeKey}; under a shader pack also the pass masks {@link LavaGlowKey} and {@link EchoPassiveGlowKey}). Vanilla's {@link PalettedTextureManager} only knows resource-pack palettes and never frees atlas
- * slots, so each gets a {@link DynamicTexture}, retired on eviction or {@link #clear()} and released by the next
+ * {@link SlimeKey}; under a shader pack also the pass masks {@link LavaGlowKey} and {@link EchoPassiveGlowKey}). Vanilla's 26.2 trim atlas only knows the listed patterns and materials,
+ * so each gets a {@link DynamicTexture}, retired on eviction or {@link #clear()} and released by the next
  * {@link #releaseRetired()}: a draw submitted earlier in the frame still names its id, so a texture is never closed,
  * nor its id reused, until the frame is over.
  *
@@ -49,10 +47,8 @@ import net.minecraft.server.packs.resources.ResourceManager;
  * {@link #clear()}.
  *
  * <p>Render thread only. Base image/palette are resolved the way vanilla does: the base texture at
- * {@code textures/<id>.png} with its {@code .mcmeta} palette section naming the base palette under
- * {@code textures/palettes/}. Textures without that section (the item-icon trims, which vanilla palettes via
- * the items atlas {@code paletted_permutations} source keyed on {@code trim_base}) use
- * {@link ArmorTrimTextures#BASE_PALETTE}.
+ * {@code textures/<id>.png}, and the base palette the {@code armor_trims} atlas keys it on ({@link TrimAtlas#keyFile};
+ * vanilla's gray key for textures no source lists, such as the item-icon trims).
  *
  * <p>Texture ids come from a bounded {@link IdPool} and are reused once released (see {@link IdPool} for why).
  * Render types resolve their texture by id at draw time, so a reused id simply shows the new texture.
@@ -215,20 +211,11 @@ public final class CustomTrimTextureCache {
 	}
 
 	/**
-	 * Full-texture handle (identity UVs): what step 3's mixin returns where vanilla returns a Handle.
-	 * The backing texture is released soon after the entry is evicted or the cache is cleared, so never retain
-	 * an Entry across frames or resource reloads; call {@link CustomTrimTextureCache#getOrBuild} each time.
+	 * A cached full texture (identity UVs). The backing texture is released soon after the entry is evicted or the
+	 * cache is cleared, so never retain an Entry across frames or resource reloads; call
+	 * {@link CustomTrimTextureCache#getOrBuild} each time.
 	 */
-	public record Entry(Identifier textureLocation, long bytes) implements PalettedTextureManager.Handle {
-		@Override
-		public float getU(float u) {
-			return u;
-		}
-
-		@Override
-		public float getV(float v) {
-			return v;
-		}
+	public record Entry(Identifier textureLocation, long bytes) {
 	}
 
 	/** The GPU side of the cache: registers, repaints and closes its textures. */
@@ -473,7 +460,7 @@ public final class CustomTrimTextureCache {
 	private Palette basePalette(ResourceManager resources, Identifier baseTexture, TrimBase base) {
 		return basePalettes.getOrCreate(base.basePalette, id -> {
 			try {
-				return Palette.load(resources.getResourceOrThrow(Palette.ID_CONVERTER.idToFile(id)));
+				return Palette.load(resources.getResourceOrThrow(id));
 			} catch (IOException | RuntimeException e) {
 				logFailure(baseTexture, e);
 				return null;

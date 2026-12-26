@@ -1,5 +1,6 @@
 package io.github.mackle449.trimsgalore.gametest;
 
+import io.github.mackle449.trimsgalore.trim.PaletteIds;
 import io.github.mackle449.trimsgalore.TrimsGalore;
 import io.github.mackle449.trimsgalore.config.TrimsGaloreConfig;
 import io.github.mackle449.trimsgalore.item.TrimsGaloreItems;
@@ -251,7 +252,7 @@ public class DesignGameTests {
 		helper.assertTrue(!result.isEmpty(), "no result for design + helmet + gold");
 		TrimsGaloreTrim trim = result.get(TrimsGaloreComponents.TRIM.get());
 		RegistryAccess access = helper.getLevel().registryAccess();
-		var gold = access.lookupOrThrow(Registries.TRIM_MATERIAL).getOrThrow(TrimMaterials.GOLD).value().paletteId();
+		var gold = PaletteIds.of(access.lookupOrThrow(Registries.TRIM_MATERIAL).getOrThrow(TrimMaterials.GOLD));
 		helper.assertTrue(trim != null && trim.palette().equals(new PaletteSource.Ref(gold)), "trim was " + trim);
 		helper.assertTrue(trim.pattern() instanceof PatternSource.Design, "pattern was " + trim.pattern());
 		helper.assertTrue(!result.has(DataComponents.TRIM), "kept minecraft:trim");

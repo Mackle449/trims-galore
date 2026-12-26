@@ -56,7 +56,7 @@ public final class TrimResolver {
 		if (vanilla != null) {
 			return Optional.of(new ResolvedTrim(
 				new PatternSource.Vanilla(vanilla.pattern()),
-				new PaletteSource.Ref(vanilla.material().value().paletteId()),
+				new PaletteSource.Ref(PaletteIds.of(vanilla.material())),
 				Optional.empty()));
 		}
 		return Optional.empty();

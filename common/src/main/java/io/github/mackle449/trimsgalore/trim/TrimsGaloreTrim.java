@@ -121,7 +121,7 @@ public record TrimsGaloreTrim(PatternSource pattern, PaletteSource palette, Opti
 			}
 			case PaletteSource.Ref ref -> {
 				Optional<Holder<TrimMaterial>> material = registry.flatMap(r -> r.listElements()
-					.filter(h -> h.value().paletteId().equals(ref.paletteId()))
+					.filter(h -> PaletteIds.of(h).equals(ref.paletteId()))
 					.findFirst().map(h -> (Holder<TrimMaterial>) h));
 				consumer.accept(patternLine(material, components));
 				material.ifPresent(h -> consumer.accept(CommonComponents.space().append(h.value().description())));

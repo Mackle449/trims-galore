@@ -195,8 +195,8 @@ public final class EchoingTrims {
 				new CustomTrimTextureCache.EchoKey(baseTexture, palette.get(), animation.get(), frame, true, breathing));
 		}
 		entry.ifPresent(e -> collector.submitModel(model, state, poseStack, TrimOverlays.wornRenderType(e.textureLocation()),
-			StyleRenderer.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0xFFFFFFFF, e, outlineColor));
-		glow.ifPresent(g -> ShaderGlow.submit(pass, collector, model, state, poseStack, g.textureLocation(), g, 0xFFFFFF));
+			StyleRenderer.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0xFFFFFFFF, null, outlineColor, null));
+		glow.ifPresent(g -> ShaderGlow.submit(pass, collector, model, state, poseStack, g.textureLocation(), 0xFFFFFF));
 		return true;
 	}
 

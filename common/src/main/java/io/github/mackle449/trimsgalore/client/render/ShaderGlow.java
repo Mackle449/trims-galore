@@ -4,10 +4,9 @@ import io.github.mackle449.trimsgalore.client.config.TrimsGaloreClientConfig;
 import com.mojang.blaze3d.ProjectionType;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.renderpearl.api.pipeline.BlendFunction;
-import com.mojang.renderpearl.api.pipeline.ColorTargetState;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
-import com.mojang.renderpearl.api.pipeline.ShaderType;
+import com.mojang.blaze3d.pipeline.BlendFunction;
+import com.mojang.blaze3d.pipeline.ColorTargetState;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import io.github.mackle449.trimsgalore.TrimsGalore;
 import io.github.mackle449.trimsgalore.client.mixin.RenderTypeAccessor;
 import io.github.mackle449.trimsgalore.trim.ResolvedTrim;
@@ -23,7 +22,6 @@ import net.minecraft.client.renderer.rendertype.LayeringTransform;
 import net.minecraft.client.renderer.rendertype.RenderSetup;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.client.renderer.texture.UvMapping;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.ARGB;
 
@@ -123,33 +121,33 @@ public final class ShaderGlow {
 
 	/**
 	 * Submits the passes that draw from the trim's own texture or a mask of it (glow, Gateway, Magmatic), after the trim's
-	 * own submit and with the same model, state and pose; {@code texture} and {@code uvMapping} are the trim layer's.
+	 * own submit and with the same model, state and pose; {@code texture} is the trim layer's.
 	 * Twinkling and Echoing submit theirs beside their overlay. Does nothing unless {@link #passNow} says so.
 	 */
 	public static void submitTrim(OrderedSubmitNodeCollector collector, Model<?> model, Object state, PoseStack poseStack,
-		ResolvedTrim trim, Identifier texture, UvMapping uvMapping, Identifier baseTexture, Optional<Identifier> equipmentAssetId) {
+		ResolvedTrim trim, Identifier texture, Identifier baseTexture, Optional<Identifier> equipmentAssetId) {
 		Pass pass = passNow(trim);
 		if (pass.part() == Part.TRIM) {
-			submit(pass, collector, model, state, poseStack, texture, uvMapping, 0xFFFFFF);
+			submit(pass, collector, model, state, poseStack, texture, 0xFFFFFF);
 		} else if (pass.part() == Part.HOT_SPOTS) {
 			LavaTrims.animated(trim.style(), trim.params()).flatMap(effect -> TrimOverlays.palette(trim, equipmentAssetId)
 				.flatMap(palette -> LavaTrims.key(baseTexture, palette, LavaTrims.range(effect), effect)))
 				.flatMap(key -> CustomTrimTextures.cache().getOrBuild(Minecraft.getInstance().getResourceManager(),
 					new CustomTrimTextureCache.LavaGlowKey(key)))
-				.ifPresent(mask -> submit(pass, collector, model, state, poseStack, mask.textureLocation(), mask, 0xFFFFFF));
+				.ifPresent(mask -> submit(pass, collector, model, state, poseStack, mask.textureLocation(), 0xFFFFFF));
 		}
 	}
 
 	/** Submits {@code pass} (one {@link #passNow} returned) over {@code texture}, tinted {@code rgb}. */
 	@SuppressWarnings({"unchecked", "rawtypes"})
 	public static void submit(Pass pass, OrderedSubmitNodeCollector collector, Model model, Object state, PoseStack poseStack,
-		Identifier texture, UvMapping uvMapping, int rgb) {
+		Identifier texture, int rgb) {
 		if (pass.part() == Part.NONE) {
 			return;
 		}
 		submitted[pass.part().ordinal()]++;
 		collector.submitModel(model, state, poseStack, Pipeline.type(texture), StyleRenderer.FULL_BRIGHT,
-			OverlayTexture.NO_OVERLAY, ARGB.color(Math.round(pass.strength() * 255), rgb), uvMapping, 0);
+			OverlayTexture.NO_OVERLAY, ARGB.color(Math.round(pass.strength() * 255), rgb), null, 0, null);
 	}
 
 	/**
@@ -196,8 +194,8 @@ public final class ShaderGlow {
 		private static RenderPipeline additive(RenderPipeline eyes) {
 			RenderPipeline.Builder builder = RenderPipeline.builder()
 				.withLocation(TrimsGalore.id("pipeline/shader_glow"))
-				.withVertexShader(eyes.getShaders().get(ShaderType.VERTEX))
-				.withFragmentShader(eyes.getShaders().get(ShaderType.FRAGMENT))
+				.withVertexShader(eyes.getVertexShader())
+				.withFragmentShader(eyes.getFragmentShader())
 				.withVertexBinding(0, eyes.getVertexFormatBinding(0))
 				.withPrimitiveTopology(eyes.getPrimitiveTopology())
 				.withPolygonMode(eyes.getPolygonMode())
