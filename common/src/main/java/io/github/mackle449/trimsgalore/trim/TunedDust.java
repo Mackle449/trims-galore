@@ -15,13 +15,12 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.TooltipProvider;
 
 /**
- * Value of {@code trimsgalore:tuned} on dust made at the Dust Tuner: its own 8 colors and the style's advanced
- * settings. A special dust modified at the tuner stays special: no palette (its style's preset supplies the colors,
- * as {@link PaletteSource.None}), only params. The style and glow stay in {@code trimsgalore:style}; tuned dust has no {@code trimsgalore:dust}
- * composition, so the mortar, the styling, glow and special recipes reject it (tuned dust is final). Smithing gives
- * {@link PaletteSource.Colors} with these params. Stacks only with identical tuning (plain component equality).
+ * Value of {@code trimsgalore:tuned}: the 8 colors and the style's advanced settings of a tuned dust, made at the Dust
+ * Tuner or by the mortar's gem recipe. The style and glow stay in {@code trimsgalore:style}; tuned dust has no
+ * {@code trimsgalore:dust} composition, so the mortar and the blend recipes reject it (tuned dust is final). Smithing
+ * gives {@link PaletteSource.Colors} with these params. Stacks only with identical tuning (plain component equality).
  *
- * @param palette the dust's colors (opaque; the design's own shades)
+ * @param palette the dust's colors (opaque; the design's own shades); empty only in old data ({@link LegacyGemDust})
  * @param params  the style's advanced settings; empty = the style's standard look
  */
 public record TunedDust(Optional<TrimPalette> palette, Optional<StyleParams> params) implements TooltipProvider {
@@ -44,17 +43,6 @@ public record TunedDust(Optional<TrimPalette> palette, Optional<StyleParams> par
 	/** Tuned dust with its own colors. */
 	public TunedDust(TrimPalette palette, Optional<StyleParams> params) {
 		this(Optional.of(palette), params);
-	}
-
-	/**
-	 * True if {@code dust} is special (its style's preset supplies the colors): a style, no composition, and no tuned
-	 * palette (never tuned, or a special dust modified at the tuner).
-	 */
-	public static boolean isSpecial(net.minecraft.world.item.ItemStack dust) {
-		TrimStyleComponent style = dust.get(TrimsGaloreComponents.STYLE.get());
-		TunedDust tuned = dust.get(TrimsGaloreComponents.TUNED.get());
-		return style != null && style.style().isPresent() && !dust.has(TrimsGaloreComponents.DUST.get())
-			&& (tuned == null || tuned.palette().isEmpty());
 	}
 
 	@Override

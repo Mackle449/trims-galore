@@ -2,6 +2,9 @@ package io.github.mackle449.trimsgalore.gametest;
 
 import io.github.mackle449.trimsgalore.TrimsGalore;
 import io.github.mackle449.trimsgalore.item.TrimsGaloreItems;
+import io.github.mackle449.trimsgalore.journal.Journal;
+import io.github.mackle449.trimsgalore.journal.JournalEntry;
+import io.github.mackle449.trimsgalore.journal.ShareCode;
 import io.github.mackle449.trimsgalore.knowledge.Knowledge;
 import io.github.mackle449.trimsgalore.pricing.DustBill;
 import io.github.mackle449.trimsgalore.pricing.DustDesign;
@@ -168,6 +171,23 @@ public class TunerGameTests {
 		TrimStyleComponent style = out.get(TrimsGaloreComponents.STYLE.get());
 		helper.assertTrue(style != null && style.glow() && style.style().get().is(TrimsGalore.id("pulsing")), "style " + style);
 		helper.assertTrue(tuned.palette().orElseThrow().colors().equals(shades), "palette is the design's shades");
+		helper.succeed();
+	}
+
+	/** K2 (user, 2026-12-22): a modded material is never billed, even for a design colored exactly like its pigment. */
+	@GameTest
+	public void moddedMaterialIsNeverBilledOrAccepted(GameTestHelper helper) {
+		Pigment gem = PigmentTable.current().pigments().get(TestGems.GEM);
+		helper.assertTrue(gem != null, "the test material has a pigment");
+		List<Integer> shades = gem.shades().stream().map(l -> Oklab.toArgb(l.l(), l.a(), l.b())).toList();
+		DustTunerMenu menu = tuner(helper, Knows.player(helper));
+		List<TunerBill.Row> rows = rows(shades, new TunerSettings(Optional.empty(), false, Optional.empty()), 1);
+		helper.assertTrue(rows.stream().noneMatch(r -> r.material().filter(TestGems.GEM::equals).isPresent()), "no row asks for the test material");
+		layout(helper, menu, rows);
+		ItemStack item = new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(TestGems.GEM));
+		for (int i = 0; i < DustTunerMenu.INGREDIENT_SLOTS; i++) {
+			helper.assertTrue(!menu.getSlot(DustTunerMenu.INGREDIENT_START + i).mayPlace(item), "slot " + i + " took the modded item");
+		}
 		helper.succeed();
 	}
 
@@ -398,37 +418,71 @@ public class TunerGameTests {
 	}
 
 	@GameTest
-	public void modifyKeepsASpecialDustSpecial(GameTestHelper helper) {
+	public void aPastedDustCostsWhatTheSameDustSetByHandDoes(GameTestHelper helper) {
+		ServerPlayer player = Knows.player(helper);
+		Holder<TrimStyle> pulsing = style(helper, "pulsing");
+		StyleParams params = new StyleParams(Map.of("period_ticks", new Value.Num(320), "mode", new Value.Text("fade")));
+		List<Integer> byHand = twoMaterials("gold");
+		TrimPalette colors = TrimPalette.of(byHand.stream().mapToInt(Integer::intValue).toArray());
+		JournalEntry shared = new JournalEntry("Shared", new PaletteSource.Colors(colors), pulsing.unwrapKey().map(ResourceKey::identifier), true,
+			List.of(), Optional.empty(), Optional.of(params));
+		ShareCode.Read read = ShareCode.read("try " + ShareCode.encode(shared, colors));
+		helper.assertTrue(read instanceof ShareCode.Read.Ok, "read " + read);
+		JournalEntry pasted = Journal.adapt(player.registryAccess(), (ShareCode.Read.Ok) read).entry();
+		helper.assertTrue(pasted.equals(shared), "pasted " + pasted);
+		List<Integer> shades = ((PaletteSource.Colors) pasted.palette()).palette().colors();
+		TunerSettings loaded = new TunerSettings(Optional.of(pulsing), pasted.glow(), pasted.params()).sanitized();
+		TunerSettings set = new TunerSettings(Optional.of(pulsing), true, Optional.of(params)).sanitized();
+		helper.assertTrue(billLines(rows(shades, loaded, 3)).equals(billLines(rows(byHand, set, 3))), "bills differ");
+		helper.succeed();
+	}
+
+	private static List<String> billLines(List<TunerBill.Row> rows) {
+		return rows.stream().map(r -> r.kind() + " " + r.icon().getItem() + " x" + r.count()).toList();
+	}
+
+	/** The style's gem dust, as the mortar makes it from its additive and a stylish gem. */
+	private static ItemStack gemDust(GameTestHelper helper, Item additive) {
+		return Grind.out(helper, new ItemStack(additive), new ItemStack(TrimsGaloreItems.STYLISH_GEM.get()));
+	}
+
+	@GameTest
+	public void craftingALoadedGemDustGivesExactlyTheSameStack(GameTestHelper helper) {
+		for (Item additive : new Item[] {Items.SLIME_BALL, Items.BLAZE_POWDER, Items.GLOWSTONE_DUST, Items.MAGMA_CREAM,
+				Items.ECHO_SHARD, Items.NETHER_STAR, Items.DRAGON_BREATH}) {
+			ItemStack made = gemDust(helper, additive);
+			// What loading it into the tuner reads: its colors and settings.
+			List<Integer> shades = made.get(TrimsGaloreComponents.TUNED.get()).palette().orElseThrow().colors();
+			TunerSettings loaded = TunerSettings.of(made).orElseThrow();
+			ServerPlayer player = Knows.player(helper);
+			DustTunerMenu menu = tuner(helper, player);
+			stock(helper, menu, rows(shades, loaded, 1), 0);
+			DustTuner.Result result = DustTuner.craft(player, menu, shades, loaded, 1);
+			helper.assertTrue(result.ok(), additive + " craft refused: " + result.key());
+			ItemStack out = menu.getSlotItem(DustTunerMenu.OUTPUT_SLOT);
+			helper.assertTrue(ItemStack.matches(made, out), additive + ": " + made.getComponentsPatch() + " / " + out.getComponentsPatch());
+		}
+		helper.succeed();
+	}
+
+	@GameTest
+	public void modifyChangesAnythingOnAGemDustStyleIncluded(GameTestHelper helper) {
 		ServerPlayer player = Knows.player(helper);
 		DustTunerMenu menu = tuner(helper, player);
-		ItemStack special = new ItemStack(TrimsGaloreItems.TRIMMING_DUST.get(), 2);
-		special.set(TrimsGaloreComponents.STYLE.get(), new TrimStyleComponent(style(helper, "magmatic")));
-		menu.setSlotItem(DustTunerMenu.DUST_SLOT, special);
-		layout(helper, menu, rows(palette("gold"), new TunerSettings(Optional.of(style(helper, "magmatic")), true, Optional.empty()), 1));
-		put(helper, menu, new ItemStack(Items.GLOW_INK_SAC, 2));
-		put(helper, menu, new ItemStack(Items.GOLD_INGOT, 1)); // on the craft bill, not Modify's
-		// Switching to another style would end the special: refused, nothing changes.
+		ItemStack made = gemDust(helper, Items.MAGMA_CREAM);
+		menu.setSlotItem(DustTunerMenu.DUST_SLOT, made.copyWithCount(2));
+		List<Integer> shades = palette("gold");
 		TunerSettings other = new TunerSettings(Optional.of(style(helper, "twinkling")), false, Optional.empty());
-		DustTuner.Result refused = DustTuner.modify(player, menu, palette("gold"), other);
-		helper.assertTrue(!refused.ok() && refused.key().equals("style_locked"), "restyled special dust: " + refused.key());
-		helper.assertTrue(ItemStack.matches(menu.getSlotItem(DustTunerMenu.DUST_SLOT), special), "refused modify changed the dust");
-		// Its own style with new settings and glow: stays special (no palette, no composition), pays only the ink.
-		TunerSettings own = new TunerSettings(Optional.of(style(helper, "magmatic")), true,
-			Optional.of(new StyleParams(Map.of("speed", new Value.Num(2)))));
-		DustTuner.Result ok = DustTuner.modify(player, menu, palette("gold"), own);
+		DustBill bill = DustPricing.price(new DustDesign(shades, other.style(), other.glow()), 1);
+		List<TunerBill.Row> rows = TunerBill.modify(menu.getSlotItem(DustTunerMenu.DUST_SLOT), bill, other,
+			PigmentTable.current(), io.github.mackle449.trimsgalore.pricing.DustTuning.current());
+		helper.assertTrue(!rows.isEmpty(), "a new style and colors cost something");
+		stock(helper, menu, rows, 0);
+		DustTuner.Result ok = DustTuner.modify(player, menu, shades, other);
 		helper.assertTrue(ok.ok(), "modify refused: " + ok.key());
 		ItemStack out = menu.getSlotItem(DustTunerMenu.DUST_SLOT);
-		TunedDust tuned = out.get(TrimsGaloreComponents.TUNED.get());
-		helper.assertTrue(out.getCount() == 2 && TunedDust.isSpecial(out) && tuned != null && tuned.palette().isEmpty()
-			&& !out.has(TrimsGaloreComponents.DUST.get()), "no longer special: " + out);
-		helper.assertTrue(out.get(TrimsGaloreComponents.STYLE.get()).glow() && out.get(TrimsGaloreComponents.STYLE.get()).style().get().is(TrimsGalore.id("magmatic")),
-			"style/glow " + out.get(TrimsGaloreComponents.STYLE.get()));
-		helper.assertTrue(tuned.params().orElseThrow().number("speed").orElse(0.0) == 2, "params " + tuned.params());
-		helper.assertTrue(count(menu, Items.GLOW_INK_SAC) == 0 && count(menu, Items.GOLD_INGOT) == 1, "charged wrong");
-		helper.assertTrue(io.github.mackle449.trimsgalore.knowledge.KnowledgeGate.dustLevel(out)
-			>= io.github.mackle449.trimsgalore.knowledge.KnowledgeLevels.current().specialLevel(), "special level lost");
-		TrimsGaloreTrim trim = DustTrimRecipe.dustTrim(out, new PatternSource.Vanilla(pattern(helper, TrimPatterns.SENTRY))).orElseThrow();
-		helper.assertTrue(trim.palette() instanceof PaletteSource.None && trim.styleParams().isPresent(), "smithing " + trim);
+		helper.assertTrue(ItemStack.matches(out, DustTuner.tunedDust(TrimPalette.of(shades.stream().mapToInt(Integer::intValue).toArray()), other, 2)),
+			"modified " + out.getComponentsPatch());
 		helper.succeed();
 	}
 

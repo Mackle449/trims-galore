@@ -156,7 +156,6 @@
      "id": "gem",
      "title": "screen.trimsgalore.journal.book.shards.gem",
      "icon": "trimsgalore:stylish_gem",
-     "level": "special",
      "pages": [
       {
        "type": "text",

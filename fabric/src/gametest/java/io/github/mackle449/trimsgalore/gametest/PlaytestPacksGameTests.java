@@ -7,12 +7,14 @@ import io.github.mackle449.trimsgalore.knowledge.Knowledge;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.advancements.Advancement;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.functions.CommandFunction;
 import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.RegistryOps;
@@ -90,17 +92,17 @@ public class PlaytestPacksGameTests {
 			helper.assertTrue(filled(helper, origin.offset(-6, 0, 6)) == 15, "additives chest wrong size");
 			helper.assertTrue(filled(helper, origin.offset(-6, 0, 8)) == 24, "armor chest should hold 6 sets of 4");
 			helper.assertTrue(filled(helper, origin.offset(6, 0, 2)) == 17, "dust chest should hold 17 stacks");
-			// A ready dust really decodes: the first dust is a colored (composition) dust; the last is a special one.
+			// A ready dust really decodes: the first dust is a colored (composition) dust; the last is a gem dust.
 			Container dusts = (Container) level.getBlockEntity(origin.offset(6, 0, 2));
 			helper.assertTrue(dusts.getItem(0).is(TrimsGaloreItems.TRIMMING_DUST.get())
 				&& dusts.getItem(0).has(io.github.mackle449.trimsgalore.trim.TrimsGaloreComponents.DUST.get()), "colored dust lost its composition");
-			helper.assertTrue(io.github.mackle449.trimsgalore.trim.TunedDust.isSpecial(dusts.getItem(16)), "last dust should be special dust");
+			helper.assertTrue(dusts.getItem(16).has(io.github.mackle449.trimsgalore.trim.TrimsGaloreComponents.TUNED.get()), "last dust should be gem dust");
 			helper.assertTrue(dusts.getItem(10).has(io.github.mackle449.trimsgalore.trim.TrimsGaloreComponents.STYLE.get()), "styled dust lost its style");
 		}
 		helper.succeed();
 	}
 
-	@GameTest
+	@GameTest(maxTicks = 600) // entity storage loads off-thread while a test server ticks flat out
 	public void shaderLabBuildsStandsWithValidTrimsAndControls(GameTestHelper helper) {
 		MinecraftServer server = helper.getLevel().getServer();
 		BlockPos origin = helper.absolutePos(new BlockPos(0, 40, 0));
@@ -110,35 +112,101 @@ public class PlaytestPacksGameTests {
 		for (String control : controls) {
 			CommandFunction.fromLines(Identifier.fromNamespaceAndPath("playtest", "lab_" + control), server.getFunctions().getDispatcher(), source, lines("trims_galore_shader_lab", "lab_" + control));
 		}
-		for (int pass = 0; pass < 2; pass++) { // twice: re-running rebuilds in place (no duplicate stands)
-			run(helper, "trims_galore_shader_lab", "shaderlab", source);
-			var level = helper.getLevel();
-			var box = net.minecraft.world.phys.AABB.encapsulatingFullBlocks(origin.offset(-16, -1, -1), origin.offset(17, 13, 22));
-			var stands = level.getEntitiesOfClass(net.minecraft.world.entity.decoration.ArmorStand.class, box);
-			helper.assertTrue(stands.size() == 16, "expected 16 stands, found " + stands.size() + " (pass " + pass + ")");
-			java.util.Set<String> seen = new java.util.HashSet<>();
-			for (var stand : stands) {
-				for (var slot : List.of(net.minecraft.world.entity.EquipmentSlot.HEAD, net.minecraft.world.entity.EquipmentSlot.CHEST,
-					net.minecraft.world.entity.EquipmentSlot.LEGS, net.minecraft.world.entity.EquipmentSlot.FEET)) {
-					helper.assertTrue(stand.getItemBySlot(slot).has(io.github.mackle449.trimsgalore.trim.TrimsGaloreComponents.TRIM.get()), "stand piece without a trim in " + slot);
-				}
-				var trim = stand.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST).get(io.github.mackle449.trimsgalore.trim.TrimsGaloreComponents.TRIM.get());
-				seen.add(trim.style().map(h -> h.unwrapKey().orElseThrow().identifier().getPath()).orElse("plain") + (trim.glow() ? "+glow" : ""));
+		// The lab reaches past the test's own chunks, and stands summoned where entities are not loaded yet appear some
+		// ticks later: hold the area loaded and wait for them.
+		var level = helper.getLevel();
+		List<net.minecraft.world.level.ChunkPos> chunks = net.minecraft.world.level.ChunkPos.rangeClosed(
+			net.minecraft.world.level.ChunkPos.containing(origin.offset(-16, 0, -1)),
+			net.minecraft.world.level.ChunkPos.containing(origin.offset(17, 0, 22))).toList();
+		chunks.forEach(c -> level.setChunkForced(c.x(), c.z(), true));
+		helper.startSequence()
+			.thenWaitUntil(() -> helper.assertTrue(chunks.stream().allMatch(c -> level.areEntitiesLoaded(c.pack())), "lab chunks still loading"))
+			.thenExecute(() -> run(helper, "trims_galore_shader_lab", "shaderlab", source))
+			.thenWaitUntil(() -> assertShaderLab(helper, origin, controls, 0))
+			.thenExecute(() -> run(helper, "trims_galore_shader_lab", "shaderlab", source)) // twice: rebuilds in place (no duplicate stands)
+			.thenIdle(5) // a duplicate from the second run must have had time to show up
+			.thenExecute(() -> {
+				assertShaderLab(helper, origin, controls, 1);
+				chunks.forEach(c -> level.setChunkForced(c.x(), c.z(), false));
+				// Back to the usual cycles so other tests see a normal server.
+				server.getFunctions().execute(CommandFunction.fromLines(Identifier.fromNamespaceAndPath("playtest", "restore"),
+					server.getFunctions().getDispatcher(), source, List.of("gamerule advance_time true", "gamerule advance_weather true")), source);
+			})
+			.thenSucceed();
+	}
+
+	private void assertShaderLab(GameTestHelper helper, BlockPos origin, String[] controls, int pass) {
+		var level = helper.getLevel();
+		var box = net.minecraft.world.phys.AABB.encapsulatingFullBlocks(origin.offset(-16, -1, -1), origin.offset(17, 13, 22));
+		var stands = level.getEntitiesOfClass(net.minecraft.world.entity.decoration.ArmorStand.class, box);
+		helper.assertTrue(stands.size() == 16, "expected 16 stands, found " + stands.size() + " (pass " + pass + ")");
+		java.util.Set<String> seen = new java.util.HashSet<>();
+		for (var stand : stands) {
+			for (var slot : List.of(net.minecraft.world.entity.EquipmentSlot.HEAD, net.minecraft.world.entity.EquipmentSlot.CHEST,
+				net.minecraft.world.entity.EquipmentSlot.LEGS, net.minecraft.world.entity.EquipmentSlot.FEET)) {
+				helper.assertTrue(stand.getItemBySlot(slot).has(io.github.mackle449.trimsgalore.trim.TrimsGaloreComponents.TRIM.get()), "stand piece without a trim in " + slot);
 			}
-			for (String style : List.of("plain", "echoing", "gateway", "magmatic", "pulsing", "slime", "twinkling", "voided")) {
-				helper.assertTrue(seen.contains(style) && seen.contains(style + "+glow"), "missing stand for " + style + " (seen " + seen + ")");
-			}
-			for (int i = 0; i < controls.length; i++) {
-				BlockPos wall = origin.offset(-9 + 3 * i, 1, 2);
-				helper.assertTrue(level.getBlockState(wall).is(Blocks.COMMAND_BLOCK), "control block missing at " + wall);
-				helper.assertTrue(level.getBlockState(wall.north()).is(Blocks.STONE_BUTTON), "button missing at " + wall.north());
-			}
-			helper.assertTrue(level.getBlockState(origin.offset(0, -1, 10)).is(Blocks.SMOOTH_BASALT), "floor missing");
-			helper.assertTrue(level.getBlockState(origin.offset(0, 6, 10)).isAir(), "roof or clutter above the lab");
+			var trim = stand.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST).get(io.github.mackle449.trimsgalore.trim.TrimsGaloreComponents.TRIM.get());
+			seen.add(trim.style().map(h -> h.unwrapKey().orElseThrow().identifier().getPath()).orElse("plain") + (trim.glow() ? "+glow" : ""));
 		}
-		// Back to the usual cycles so other tests see a normal server.
-		server.getFunctions().execute(CommandFunction.fromLines(Identifier.fromNamespaceAndPath("playtest", "restore"), server.getFunctions().getDispatcher(), source,
-			List.of("gamerule advance_time true", "gamerule advance_weather true")), source);
+		for (String style : List.of("plain", "echoing", "gateway", "magmatic", "pulsing", "slime", "twinkling", "voided")) {
+			helper.assertTrue(seen.contains(style) && seen.contains(style + "+glow"), "missing stand for " + style + " (seen " + seen + ")");
+		}
+		for (int i = 0; i < controls.length; i++) {
+			BlockPos wall = origin.offset(-9 + 3 * i, 1, 2);
+			helper.assertTrue(level.getBlockState(wall).is(Blocks.COMMAND_BLOCK), "control block missing at " + wall);
+			helper.assertTrue(level.getBlockState(wall.north()).is(Blocks.STONE_BUTTON), "button missing at " + wall.north());
+		}
+		helper.assertTrue(level.getBlockState(origin.offset(0, -1, 10)).is(Blocks.SMOOTH_BASALT), "floor missing");
+		helper.assertTrue(level.getBlockState(origin.offset(0, 6, 10)).isAir(), "roof or clutter above the lab");
+	}
+
+	/** The check world's pack is generated (playtest/checks) into the running loader's build/checks-pack. */
+	private static Path checkFunctions() {
+		Path dir = Path.of("").toAbsolutePath();
+		while (dir != null && !Files.isDirectory(dir.resolve("checks-pack"))) {
+			dir = dir.getParent();
+		}
+		if (dir == null) {
+			throw new IllegalStateException("build/checks-pack not found: the checksPack task writes it");
+		}
+		return dir.resolve("checks-pack/trims_galore_checks/data/checks/function");
+	}
+
+	/** Runs one of the check pack's functions where {@code player} stands, so its {@code @p} is that player. */
+	static void runCheck(GameTestHelper helper, String name, ServerPlayer player) throws IOException {
+		MinecraftServer server = helper.getLevel().getServer();
+		var source = server.createCommandSourceStack().withLevel(helper.getLevel()).withPosition(player.position());
+		var function = CommandFunction.fromLines(Identifier.fromNamespaceAndPath("checks", name), server.getFunctions().getDispatcher(),
+			source, Files.readAllLines(checkFunctions().resolve(name + ".mcfunction")));
+		server.getFunctions().execute(function, source);
+	}
+
+	@GameTest
+	public void checkWorldFunctionsAllParse(GameTestHelper helper) throws IOException {
+		Path functions = checkFunctions();
+		var dispatcher = helper.getLevel().getServer().getFunctions().getDispatcher();
+		var source = source(helper, helper.absolutePos(BlockPos.ZERO));
+		CompoundTag macroArguments = new CompoundTag();
+		macroArguments.putString("list", "");
+		macroArguments.putString("next", "");
+		List<String> broken = new ArrayList<>();
+		List<Path> files;
+		try (var walk = Files.walk(functions)) {
+			files = walk.filter(Files::isRegularFile).toList();
+		}
+		for (Path file : files) {
+			String name = functions.relativize(file).toString().replace('\\', '/').replace(".mcfunction", "");
+			try {
+				// Instantiating also parses the macro lines.
+				CommandFunction.fromLines(Identifier.fromNamespaceAndPath("checks", name), dispatcher, source, Files.readAllLines(file))
+					.instantiate(macroArguments, dispatcher);
+			} catch (Exception e) {
+				broken.add(name + ": " + e.getMessage());
+			}
+		}
+		helper.assertTrue(files.size() > 100, "only " + files.size() + " check functions");
+		helper.assertTrue(broken.isEmpty(), broken.size() + " functions do not parse: " + broken.stream().limit(3).toList());
 		helper.succeed();
 	}
 

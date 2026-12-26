@@ -49,8 +49,9 @@ public final class TrimsGaloreClient {
 		ClientServices.NETWORK.registerReceiver(KnowledgeLevelsPayload.TYPE, payload -> KnowledgeLevels.setSynced(payload.levels()));
 		ClientServices.NETWORK.registerReceiver(ShardRulesPayload.TYPE, payload -> ShardRules.setSynced(payload.rules()));
 		ClientServices.NETWORK.registerReceiver(ConfigSyncPayload.TYPE,
-			payload -> TrimsGaloreConfig.setSynced(payload.useObsidian(), payload.requireKnowledge()));
-		ClientServices.EVENTS.onDisconnect(client -> TrimsGaloreConfig.setSynced(false, true));
+			payload -> TrimsGaloreConfig.setSynced(payload.useObsidian(), payload.requireKnowledge(),
+				payload.allowGlow(), payload.grindstoneStripsTrims(), payload.allowDrawnTrims()));
+		ClientServices.EVENTS.onDisconnect(client -> TrimsGaloreConfig.setSynced(false, true, true, true, true));
 		// GUI memory is per session: forget it when the player leaves the world.
 		ClientServices.EVENTS.onDisconnect(client -> GuiMemory.clear());
 		// A screen open at disconnect can re-fill the holder in removed() after the clear above, so clear on join too.

@@ -7,7 +7,7 @@ import io.github.mackle449.trimsgalore.client.render.CustomTrimTextures;
 import io.github.mackle449.trimsgalore.client.render.LavaAnimations;
 import io.github.mackle449.trimsgalore.client.render.PixelImage;
 import io.github.mackle449.trimsgalore.client.render.StyleRenderer;
-import io.github.mackle449.trimsgalore.client.render.SpecialPresets;
+import io.github.mackle449.trimsgalore.client.render.StyleSettings;
 import io.github.mackle449.trimsgalore.client.render.lava.LavaAnimation;
 import io.github.mackle449.trimsgalore.client.render.lava.LavaShading;
 import io.github.mackle449.trimsgalore.item.TrimsGaloreItems;
@@ -51,19 +51,16 @@ import net.minecraft.world.item.equipment.trim.TrimPattern;
 import net.minecraft.world.item.equipment.trim.TrimPatterns;
 
 /**
- * Special magma acceptance ({@code PaletteSource.None} + magmatic): the trim draws its tuner preset (user,
- * 2026-11-13), a palette taken from the lava's own colors by brightness, shaded over the whole palette (0 to 7).
+ * Gem magma acceptance (magmatic's gem dust): the trim draws the style's {@code gem_dust} palette (the lava's own colors
+ * by brightness), shaded over the whole palette (0 to 7).
  *
  * <ul>
- *   <li>Preset palettes from the vanilla textures in game: Magmatic (lava_flow) and Gateway (nether_portal) match the
- *       workbench within 3 levels per channel; the resolved special palette is that palette.</li>
- *   <li>Texture level (exact): on an opaque base every texel of a built frame equals {@code LavaShading.shade} of the
- *       preset palette over 0..7, cross-fade sub-frames included; on a real trim base alpha-0 texels stay clear and
- *       alpha is kept.</li>
+ *   <li>The Magmatic and Gateway {@code gem_dust} palettes match the workbench within 3 levels per channel.</li>
+ *   <li>Texture level (exact): on an opaque base every texel of a built frame equals {@code LavaShading.shade} of that
+ *       palette over 0..7, cross-fade sub-frames included; on a real trim base alpha-0 texels stay clear and alpha is kept.</li>
  *   <li>Worn (armor stand): the trim pixels match within 3 levels per channel at midnight and noon (full-bright), non-trim pixels equal
- *       the untrimmed armor's, and the mean color of the worn trim pixels matches the preset's mean over a lava frame.</li>
- *   <li>None without a style falls back to the trim_base gray: identical to {@code Ref(trim_base)}.</li>
- *   <li>Inventory icons (armor, special dust) animate and differ from unstyled ones.</li>
+ *       the untrimmed armor's, and the mean color of the worn trim pixels matches the palette's mean over a lava frame.</li>
+ *   <li>Inventory icons (armor, gem dust) animate and differ from unstyled ones.</li>
  * </ul>
  * Screenshots go to {@code special-screenshots/} (day, night, icon). Local only, like the other client GameTests.
  */
@@ -108,18 +105,16 @@ public class SpecialClientGameTest implements FabricClientGameTest {
 			s.registryAccess().lookupOrThrow(Registries.TRIM_PATTERN).getOrThrow(TrimPatterns.SENTRY),
 			s.registryAccess().lookupOrThrow(TrimStyle.KEY).getOrThrow(ResourceKey.create(TrimStyle.KEY, TrimsGalore.id("magmatic"))),
 			s.registryAccess().lookupOrThrow(TrimStyle.KEY).getOrThrow(ResourceKey.create(TrimStyle.KEY, TrimsGalore.id("pulsing")))));
-		if (!styles.magmatic().value().special() || !(styles.magmatic().value().effect() instanceof StyleEffect.Magmatic)) {
-			failures.add("trimsgalore:magmatic is not special-capable");
+		if (!styles.magmatic().value().gemDust().isPresent() || !(styles.magmatic().value().effect() instanceof StyleEffect.Magmatic)) {
+			failures.add("trimsgalore:magmatic has no gem look");
 		}
 		LavaAnimation flow = context.computeOnClient(mc -> LavaAnimations.get(StyleEffect.Magmatic.Source.FLOW.texture()).orElseThrow());
-		if (!flow.hasColors()) {
-			failures.add("the loaded lava animation has no colors");
-		}
 
 		// ---- preset palettes (in game, from the vanilla textures) and the texture level ----
-		checkPresetPalettes(context, flow, styles.magmatic());
-		TrimPalette preset = context.computeOnClient(mc ->
-			SpecialPresets.palette(new PaletteSource.None(), Optional.of(styles.magmatic())).orElseThrow());
+		Holder<TrimStyle> gateway = world.getServer().computeOnServer(s ->
+			s.registryAccess().lookupOrThrow(TrimStyle.KEY).getOrThrow(ResourceKey.create(TrimStyle.KEY, TrimsGalore.id("gateway"))));
+		checkGemPalettes(context, styles.magmatic(), gateway);
+		TrimPalette preset = styles.magmatic().value().gemDust().orElseThrow().palette();
 		checkTexture(context, flow, preset);
 
 		Optional<Holder<TrimStyle>> none = Optional.empty();
@@ -128,10 +123,9 @@ public class SpecialClientGameTest implements FabricClientGameTest {
 			stack.set(TrimsGaloreComponents.TRIM.get(), new TrimsGaloreTrim(styles.sentry(), palette, style));
 			return stack;
 		};
-		Function<ItemStack, ItemStack> special = trim.apply(new PaletteSource.None()).apply(magmatic);
+		Function<ItemStack, ItemStack> special = GemLook.armor(styles.sentry(), styles.magmatic());
 		Function<ItemStack, ItemStack> redPlain = trim.apply(new PaletteSource.Colors(RED)).apply(none);
-		ItemStack specialDust = new ItemStack(TrimsGaloreItems.TRIMMING_DUST.get());
-		specialDust.set(TrimsGaloreComponents.STYLE.get(), new TrimStyleComponent(styles.magmatic()));
+		ItemStack specialDust = GemLook.dust(styles.magmatic());
 		ItemStack goldMagmaDust = new ItemStack(TrimsGaloreItems.TRIMMING_DUST.get());
 		goldMagmaDust.set(TrimsGaloreComponents.DUST.get(), DustComposition.of(TrimMaterials.GOLD));
 		goldMagmaDust.set(TrimsGaloreComponents.STYLE.get(), new TrimStyleComponent(styles.magmatic()));
@@ -214,19 +208,6 @@ public class SpecialClientGameTest implements FabricClientGameTest {
 			}
 		}
 
-		// None with no style (or a style that is not special-capable) falls back to the trim_base gray palette.
-		PixelImage noneNoStyle = wornShot(context, world, dir, "worn_none_unstyled_day", trim.apply(new PaletteSource.None()).apply(none));
-		PixelImage baseRef = wornShot(context, world, dir, "worn_trim_base_day",
-			trim.apply(new PaletteSource.Ref(Identifier.withDefaultNamespace("trim_base"))).apply(none));
-		long fallbackMismatches = count(and(differing(stand, noneNoStyle, baseRef), stableDay));
-		notes.add("worn: None without a style vs Ref(trim_base): " + fallbackMismatches + " px differ (stable region)");
-		if (fallbackMismatches != 0) {
-			failures.add("worn: None without a style must draw like Ref(trim_base), " + fallbackMismatches + " px differ");
-		}
-		PixelImage nonePulsing = wornShot(context, world, dir, "worn_none_pulsing_day",
-			trim.apply(new PaletteSource.None()).apply(Optional.of(styles.pulsing())));
-		long pulsingMismatches = count(and(differing(stand, nonePulsing, baseRef), stableDay));
-		notes.add("worn: None + pulsing (the rainbow pulse preset) vs trim_base: " + pulsingMismatches + " px differ");
 		world.getServer().runCommand("time set midnight");
 		StyleRenderer.overrideClock(0.0);
 
@@ -256,21 +237,14 @@ public class SpecialClientGameTest implements FabricClientGameTest {
 		notes.add("screenshots in " + dir);
 	}
 
-	/** The in-game preset palettes (Magmatic, Gateway) against the workbench, within 3 levels per channel. */
-	private void checkPresetPalettes(ClientGameTestContext context, LavaAnimation flow, Holder<TrimStyle> magmatic) {
-		TrimPalette lava = context.computeOnClient(mc -> flow.texturePalette());
-		TrimPalette portal = context.computeOnClient(mc ->
-			LavaAnimations.get(Identifier.withDefaultNamespace("block/nether_portal")).orElseThrow().texturePalette());
-		TrimPalette resolved = context.computeOnClient(mc ->
-			SpecialPresets.palette(new PaletteSource.None(), Optional.of(magmatic)).orElseThrow());
-		notes.add("presets: magmatic " + hexes(lava) + ", gateway " + hexes(portal));
-		comparePalette("magmatic preset", MAGMATIC_PRESET, lava);
-		comparePalette("gateway preset", GATEWAY_PRESET, portal);
-		if (!resolved.equals(lava)) {
-			failures.add("the resolved special magmatic palette " + hexes(resolved) + " is not the lava's texture palette");
-		}
-		if (!LavaShading.Range.FULL.equals(LavaShading.Range.of((StyleEffect.Animated) SpecialPresets.presetSettings(magmatic.value().effect())))) {
-			failures.add("special magmatic must shade over 0..7");
+	/** The gem palettes (Magmatic, Gateway) against the workbench, within 3 levels per channel. */
+	private void checkGemPalettes(ClientGameTestContext context, Holder<TrimStyle> magmatic, Holder<TrimStyle> gateway) {
+		TrimStyle.GemDust lava = magmatic.value().gemDust().orElseThrow();
+		comparePalette("magmatic gem palette", MAGMATIC_PRESET, lava.palette());
+		comparePalette("gateway gem palette", GATEWAY_PRESET, gateway.value().gemDust().orElseThrow().palette());
+		StyleEffect effect = context.computeOnClient(mc -> StyleSettings.effect(Optional.of(magmatic), lava.params()).orElseThrow());
+		if (!LavaShading.Range.FULL.equals(LavaShading.Range.of((StyleEffect.Animated) effect))) {
+			failures.add("gem magmatic must shade over 0..7");
 		}
 	}
 

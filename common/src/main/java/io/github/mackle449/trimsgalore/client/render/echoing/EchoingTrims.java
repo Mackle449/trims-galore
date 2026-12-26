@@ -1,5 +1,6 @@
 package io.github.mackle449.trimsgalore.client.render.echoing;
 
+import io.github.mackle449.trimsgalore.client.config.TrimsGaloreClientConfig;
 import com.mojang.blaze3d.vertex.PoseStack;
 import io.github.mackle449.trimsgalore.client.render.CustomTrimTextureCache;
 import io.github.mackle449.trimsgalore.client.render.CustomTrimTextures;
@@ -75,7 +76,7 @@ public final class EchoingTrims {
 		return BLOOMS;
 	}
 
-	/** The effective Echoing effect of a trim (effect, special preset, params; {@link StyleSettings}), if it is one. */
+	/** The effective Echoing effect of a trim (effect, params; {@link StyleSettings}), if it is one. */
 	public static Optional<StyleEffect.Echoing> echoing(ResolvedTrim trim) {
 		return StyleSettings.effect(trim).filter(StyleEffect.Echoing.class::isInstance).map(StyleEffect.Echoing.class::cast);
 	}
@@ -109,7 +110,7 @@ public final class EchoingTrims {
 
 	/**
 	 * The key of an Echoing trim's frame over {@code base}, or empty if the trim is not Echoing or can't draw.
-	 * {@code colors} is the palette read as colors (a special trim's preset palette: the sculk's own colors).
+	 * {@code colors} is the palette read as colors.
 	 */
 	public static Optional<CustomTrimTextureCache.EchoKey> key(Identifier base, Optional<Holder<TrimStyle>> style,
 		Optional<TrimPalette> colors, boolean glow) {
@@ -158,8 +159,8 @@ public final class EchoingTrims {
 		ShaderGlow.Pass pass = ShaderGlow.passNow(trim);
 		boolean bloomPass = pass.part() == ShaderGlow.Part.BLOOMS;
 		Optional<CustomTrimTextureCache.Entry> glow = Optional.empty();
-		// Reduced effects: no blooms or passive echoes, only the static speck frame below.
-		OptionalInt entity = StyleRenderer.reduced() ? OptionalInt.empty() : entityId(state, t);
+		// Blooms off: no blooms or passive echoes, only the static speck frame below.
+		OptionalInt entity = !TrimsGaloreClientConfig.options().echoingBlooms() ? OptionalInt.empty() : entityId(state, t);
 		if (entity.isPresent()) {
 			int id = entity.getAsInt();
 			if (BLOOMS.triggered(id, t, timing)) {
@@ -287,8 +288,8 @@ public final class EchoingTrims {
 			reset(minecraft);
 			return;
 		}
-		if (StyleRenderer.reduced()) {
-			// Reduced effects: no blooms, so no wearer scan; an empty wearer set stops sounds and hits at their first check.
+		if (!TrimsGaloreClientConfig.options().echoingBlooms()) {
+			// Blooms off: no wearer scan; an empty wearer set stops sounds and hits at their first check.
 			if (!WEARERS.isEmpty() || bloomTextureCount() > 0) {
 				reset(minecraft);
 			}

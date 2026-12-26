@@ -18,6 +18,18 @@ configurations {
 }
 
 repositories {
+	exclusiveContent {
+		forRepository {
+			maven {
+				name = 'BlameJared'
+				url = 'https://maven.blamejared.com'
+			}
+		}
+		filter {
+			includeGroup 'mezz.jei'
+			includeGroup 'net.mezzdev.config'
+		}
+	}
 	maven {
 		name = 'NeoForged'
 		url = 'https://maven.neoforged.net/releases'
@@ -52,12 +64,19 @@ neoForge {
 			server()
 			programArgument '--nogui'
 		}
+		// The check world's headless server (playtest/checks/checks.gradle).
+		checksWorld {
+			server()
+			gameDirectory = layout.buildDirectory.dir(providers.gradleProperty('quick').present ? 'quick-world/run' : 'checks-world/run')
+			programArgument '--nogui'
+		}
 		gameTestServer {
 			type = "gameTestServer"
 			systemProperty 'neoforge.enabledGameTestNamespaces', 'trimsgalore'
 		}
 		configureEach {
-			sourceSet = sourceSets.gametest
+			// The check world runs our mod alone; every other run also gets the smoke tests.
+			sourceSet = name == 'checksWorld' ? sourceSets.main : sourceSets.gametest
 		}
 	}
 }
@@ -75,6 +94,12 @@ if (sceneShots.present) {
 // neoforge/run/shaderpacks/ (gitignored; the pack is never committed). DevSceneCapture installs and enables it.
 def shaders = providers.gradleProperty("shaders").present
 def shaderpack = file("run/shaderpacks/ComplementaryReimagined_r5.10.zip")
+
+// Dev only (-Pcompat): the dev client/server also loads popular mods next to ours (never in the jar, never required).
+// Combines with -Pshaders and -PsceneShots. Versions pinned from Modrinth 2026-12-22 (26.3 builds); results in docs/plans/compat.md.
+def compat = providers.gradleProperty("compat").present
+// Dev only (-Pldl): the dev client also loads LambDynamicLights (never in the jar; we only ship data for it).
+def ldl = providers.gradleProperty("ldl").present
 
 repositories {
 	exclusiveContent {
@@ -120,13 +145,59 @@ tasks.withType(net.neoforged.nfrtgradle.NeoFormRuntimeTask).configureEach {
 		.map { it.executablePath.asFile.absolutePath }
 }
 
+// Dev only (-Pjei): the dev client also loads JEI (never in the jar).
+def jei = providers.gradleProperty("jei").present
+// Dev only (-Prei): the same for REI and the two mods it needs.
+def rei = providers.gradleProperty("rei").present
+
 dependencies {
+	compileOnly "mezz.jei:jei-26.3-common-api:${jei_version}"
+	compileOnly "mezz.jei:jei-26.3-neoforge-api:${jei_version}"
+	if (jei) {
+		runtimeOnly "mezz.jei:jei-26.3-neoforge:${jei_version}"
+	}
+
+	compileOnly "maven.modrinth:nfn13YXA:${rei_neoforge}"
+	compileOnly "maven.modrinth:9s6osm5g:${cloth_config_neoforge}"
+	compileOnly "maven.modrinth:lhGA9TYQ:${architectury_neoforge}"
+	if (rei) {
+		runtimeOnly "maven.modrinth:nfn13YXA:${rei_neoforge}"
+		runtimeOnly "maven.modrinth:9s6osm5g:${cloth_config_neoforge}"
+		runtimeOnly "maven.modrinth:lhGA9TYQ:${architectury_neoforge}"
+	}
+
 	commonJava project(path: ':common', configuration: 'commonJava')
 	commonResources project(path: ':common', configuration: 'commonResources')
+
+	if (compat) {
+		// Version ids: elytra-trims 4.9.8, ETF 7.2.11, EMF 3.3.17, immediatelyfast 1.17.2+26.3, entityculling 1.12.3,
+		// armor-trim-item-fix 2.1.6, trim-patcher 2.1-mc26.3, geckolib 5.5.7, ferrite-core 9.0.0,
+		// show-me-your-skin-neoforge-port 2.1.0+26.3, immersive-armors 1.8.3+26.3. More Armor Trims, Glowing Trims: no NeoForge 26.3 build.
+		runtimeOnly "maven.modrinth:elytra-trims:vm53lYhv"
+		runtimeOnly "maven.modrinth:entitytexturefeatures:yyIRk23q"
+		runtimeOnly "maven.modrinth:entity-model-features:NBPxAebQ"
+		runtimeOnly "maven.modrinth:immediatelyfast:IatdXLZk"
+		runtimeOnly "maven.modrinth:entityculling:uGQoxx7y"
+		runtimeOnly "maven.modrinth:armor-trim-item-fix:Mlpyq22g"
+		runtimeOnly "maven.modrinth:trim-patcher:bQHUxbO4"
+		runtimeOnly "maven.modrinth:geckolib:2s1O42FX"
+		runtimeOnly "maven.modrinth:ferrite-core:LtVvw4uS"
+		runtimeOnly "maven.modrinth:show-me-your-skin-neoforge-port:H4EIhCsN"
+		runtimeOnly "maven.modrinth:immersive-armors:4Ws89tS3"
+	}
+
+	compileOnly "maven.modrinth:jade:${project.jade_neoforge_version}"
+	if (providers.gradleProperty("jade").present) {
+		runtimeOnly "maven.modrinth:jade:${project.jade_neoforge_version}"
+	}
 
 	if (shaders) {
 		runtimeOnly "maven.modrinth:sodium:2R9btaY6" // mc26.3-0.9.3-neoforge, what this Iris requires
 		runtimeOnly "maven.modrinth:iris:FXnlSFOS" // 1.12.3+26.3-neoforge
+	}
+
+	if (ldl) {
+		runtimeOnly "maven.modrinth:lambdynamiclights:psn1Sf1S" // 4.13.1+26.3, one jar for Fabric and NeoForge
 	}
 }
 
@@ -172,3 +243,5 @@ jar {
 		rename { "${it}_$projectName"}
 	}
 }
+
+apply from: rootProject.file('playtest/checks/checks.gradle')

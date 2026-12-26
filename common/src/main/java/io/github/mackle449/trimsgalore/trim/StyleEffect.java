@@ -20,15 +20,6 @@ public sealed interface StyleEffect {
 	Kind kind();
 
 	/**
-	 * True if the effect has a special preset (client {@code SpecialPresets}: a palette reproducing the style's own
-	 * look plus its settings) to draw a trim with no palette ({@link PaletteSource.None}); a style may set
-	 * {@code "special": true} only on such an effect.
-	 */
-	default boolean supportsSpecial() {
-		return false;
-	}
-
-	/**
 	 * An effect that recolors the trim texture every frame from a vanilla animated texture (read at runtime, never
 	 * copied): value = the texture's luminance, shade from the trim's palette. Magmatic and animated_texture (gateway) share all of the
 	 * machinery ({@code LavaAnimations}, {@code LavaTrims}, {@code LavaShading}); they differ in these four answers.
@@ -51,11 +42,6 @@ public sealed interface StyleEffect {
 
 		/** True if source frames cross-fade in sub-steps (false = each frame is shown as it is). */
 		boolean smoothing();
-
-		@Override
-		default boolean supportsSpecial() {
-			return true;
-		}
 	}
 
 	/**
@@ -198,12 +184,6 @@ public sealed interface StyleEffect {
 			return fadesColors() || !curve.isEmpty();
 		}
 
-		/** Special = a preset: the rainbow pulse (client {@code RainbowPulse}), each pulse coming back as the next color. */
-		@Override
-		public boolean supportsSpecial() {
-			return true;
-		}
-
 		@Override
 		public Kind kind() {
 			return Kind.PULSING;
@@ -332,12 +312,6 @@ public sealed interface StyleEffect {
 			return peak > 0 && peak <= 1;
 		}
 
-		/** Special = the opal preset (client {@code SpecialPresets}): random opal shade per sparkle. */
-		@Override
-		public boolean supportsSpecial() {
-			return true;
-		}
-
 		private static boolean validRate(float rate) {
 			return rate > 0 && rate <= MAX_SPARKLES_PER_TICK;
 		}
@@ -355,8 +329,7 @@ public sealed interface StyleEffect {
 	/**
 	 * The trim itself becomes flowing lava: vanilla's animated lava texture, read at runtime, drives the trim's
 	 * shading (a glowing crack): bright lava = palette shade 0, dark lava = shade 5. {@code source} picks the texture,
-	 * {@code speed} multiplies time (1 = vanilla pace). Special = a preset palette taken from the lava's own colors by
-	 * brightness, shaded over the whole palette (0 to 7).
+	 * {@code speed} multiplies time (1 = vanilla pace).
 	 */
 	record Magmatic(Source source, float speed, int lightestShade, int darkestShade) implements Animated {
 		public static final Source DEFAULT_SOURCE = Source.FLOW;
@@ -449,8 +422,7 @@ public sealed interface StyleEffect {
 	 * ({@code source}, read at runtime, never copied): value = the texture's luminance, shade from the trim's palette
 	 * in OKLab, the trim's own shades ignored. {@code light} is the block light the trim glows at (0-15, default 15);
 	 * {@code speed} multiplies time. Gateway (the nether portal) is this effect as data: {@code block/nether_portal},
-	 * light 11, shading over the whole palette (lightest 0, darkest 7). Special = a preset palette taken from the
-	 * texture's own colors by brightness. Like {@link Magmatic} it is palette shades only.
+	 * light 11, shading over the whole palette (lightest 0, darkest 7). Like {@link Magmatic} it is palette shades only.
 	 */
 	record AnimatedTexture(Identifier source, float speed, int light, int lightestShade, int darkestShade, boolean smoothing)
 		implements Animated {
@@ -503,21 +475,30 @@ public sealed interface StyleEffect {
 	/**
 	 * The end portal's starry sky (Voided): every trim texel shows vanilla's {@code end_portal} shader (read at
 	 * runtime), its 16 layer colors replaced by palette shades scaled to vanilla's peak channel per layer, times
-	 * {@code brightness} (default 2, up to 8). Special = a preset palette of vanilla's own layer colors at brightness 1
-	 * on the {@code end_sky} background (client {@code SpecialPresets}). Screen-fixed, ignores world light, the trim's
+	 * {@code brightness} (default 2, up to 8).
+	 * Screen-fixed, ignores world light, the trim's
 	 * own shades ignored.
 	 */
 	record EndPortal(float brightness, int nearestShade, int farthestShade, float starSpeed, float starScale, int layerMin,
-		int layerMax, Anchor anchor, Background background)
+		int layerMax, Anchor anchor, Background background, StarBlend starBlend, float blendStrength)
 		implements StyleEffect {
 		/**
 		 * What shows behind the stars (tinted by the farthest layer's color): {@code sky} (standard: vanilla's end sky in
-		 * gray, so the palette alone sets the hue) or {@code end_sky} (vanilla's own colored end sky, the special preset's).
+		 * gray, so the palette alone sets the hue), {@code end_sky} (vanilla's own colored end sky, Voided's gem dust) or one
+		 * palette shade as a flat color ({@code shade_0}-{@code shade_7}).
 		 * The ordinal rides in the client's color strip ({@code VoidedColors}): add new kinds at the end.
 		 */
 		public enum Background implements StringRepresentable {
 			SKY("sky"),
-			END_SKY("end_sky");
+			END_SKY("end_sky"),
+			SHADE_0("shade_0"),
+			SHADE_1("shade_1"),
+			SHADE_2("shade_2"),
+			SHADE_3("shade_3"),
+			SHADE_4("shade_4"),
+			SHADE_5("shade_5"),
+			SHADE_6("shade_6"),
+			SHADE_7("shade_7");
 
 			public static final Codec<Background> CODEC = StringRepresentable.fromEnum(Background::values);
 
@@ -525,6 +506,11 @@ public sealed interface StyleEffect {
 
 			Background(String name) {
 				this.name = name;
+			}
+
+			/** The palette shade this draws, or -1 for the two skies. */
+			public int shadeIndex() {
+				return Math.max(-1, ordinal() - SHADE_0.ordinal());
 			}
 
 			@Override
@@ -550,6 +536,27 @@ public sealed interface StyleEffect {
 				return name;
 			}
 		}
+
+		/** How a star layer's color combines with what is behind it. The ordinal rides in the color strip: add at the end. */
+		public enum StarBlend implements StringRepresentable {
+			LIGHTEN("lighten"),
+			DARKEN("darken"),
+			MIX("mix");
+
+			private final String name;
+
+			StarBlend(String name) {
+				this.name = name;
+			}
+
+			@Override
+			public String getSerializedName() {
+				return name;
+			}
+		}
+
+		/** Full blend strength; 0 draws no stars. */
+		public static final float DEFAULT_BLEND_STRENGTH = 1.0f;
 
 		/** Vanilla speed (1x GameTime). */
 		public static final float DEFAULT_STAR_SPEED = 1.0f;
@@ -587,6 +594,8 @@ public sealed interface StyleEffect {
 			require(layerMax >= 1 && layerMax <= STAR_LAYERS, "layer_max must be 1-" + STAR_LAYERS + ", got " + layerMax);
 			require(anchor != null, "anchor must be set");
 			require(background != null, "background must be set");
+			require(starBlend != null, "star_blend must be set");
+			require(blendStrength >= 0 && blendStrength <= 1, "blend_strength must be in [0, 1], got " + blendStrength);
 			require(validBrightness(brightness), "brightness must be in (0, " + MAX_BRIGHTNESS + "], got " + brightness);
 			require(nearestShade >= 0 && nearestShade <= 7, "nearest_shade must be 0-7, got " + nearestShade);
 			require(farthestShade >= 0 && farthestShade <= 7, "farthest_shade must be 0-7, got " + farthestShade);
@@ -595,7 +604,7 @@ public sealed interface StyleEffect {
 		/** The given brightness, layer shades and background at vanilla speed and scale, all layers, anchored to the screen. */
 		public EndPortal(float brightness, int nearestShade, int farthestShade, Background background) {
 			this(brightness, nearestShade, farthestShade, DEFAULT_STAR_SPEED, DEFAULT_STAR_SCALE, DEFAULT_LAYER_MIN,
-				DEFAULT_LAYER_MAX, Anchor.SCREEN, background);
+				DEFAULT_LAYER_MAX, Anchor.SCREEN, background, StarBlend.LIGHTEN, DEFAULT_BLEND_STRENGTH);
 		}
 
 		/** As above on the standard {@code sky} background. */
@@ -618,11 +627,6 @@ public sealed interface StyleEffect {
 		}
 
 		@Override
-		public boolean supportsSpecial() {
-			return true;
-		}
-
-		@Override
 		public Kind kind() {
 			return Kind.END_PORTAL;
 		}
@@ -632,7 +636,7 @@ public sealed interface StyleEffect {
 	 * Living sculk (Echoing): the trim shows a vanilla animated texture ({@code source}, default {@code block/sculk},
 	 * read at runtime, never copied) whose distinct colors, ranked by luminance (lightest first), map one for one onto
 	 * the palette's shades; the trim's own shades are ignored. Light specks glow full-bright and nearby sounds set off
-	 * client-side blooms (looks only). Special = a preset palette of the texture's own 8 colors.
+	 * client-side blooms (looks only).
 	 */
 	record Echoing(Identifier source, float bloomSpeed, int bloomLife, float breathingSpeed, int bloomShade, int idlePulseTicks,
 		int triggers) implements StyleEffect {
@@ -690,11 +694,6 @@ public sealed interface StyleEffect {
 		}
 
 		@Override
-		public boolean supportsSpecial() {
-			return true;
-		}
-
-		@Override
 		public Kind kind() {
 			return Kind.ECHOING;
 		}
@@ -706,8 +705,7 @@ public sealed interface StyleEffect {
 	 * {@code mix} (0 = only the gradient, 1 = no gradient). {@code shape} is the wave ({@code tri} 0..1..0, {@code sine},
 	 * {@code saw} 1..0 dark to light). {@code trim_brightness} (0..1) moves each color's OKLab lightness toward the texel's
 	 * own shade lightness, so flat palettes still show the trim's shading. No lighting change. Standard style: period 60
-	 * ticks (one step per tick), band 24 px, tri, mix 0.3, trim brightness 0. Special = a preset (rainbow, saw, mix 0,
-	 * trim brightness 1; client {@code SpecialPresets}).
+	 * ticks (one step per tick), band 24 px, tri, mix 0.3, trim brightness 0.
 	 */
 	record Slime(int periodTicks, float bandPx, float mix, Shape shape, float trimBrightness, Direction direction)
 		implements StyleEffect {
@@ -797,11 +795,6 @@ public sealed interface StyleEffect {
 		/** The defaults: period 60 ticks, band 24 px, mix 0.3, tri, trim brightness 0. */
 		public Slime() {
 			this(DEFAULT_PERIOD_TICKS, DEFAULT_BAND_PX, DEFAULT_MIX);
-		}
-
-		@Override
-		public boolean supportsSpecial() {
-			return true;
 		}
 
 		@Override

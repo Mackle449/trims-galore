@@ -10,6 +10,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import net.minecraft.core.Holder;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
@@ -25,12 +26,19 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * Armor trim template item -> the pattern it records, read from the server's smithing trim recipes (vanilla
- * {@code smithing_trim} and our {@link DustTrimRecipe}), so datapack patterns count too. Rebuilt when the
- * recipe manager changes (a datapack reload replaces it).
+ * {@code smithing_trim} and our explicit {@link DustTrimRecipe}), so datapack patterns count too. Rebuilt when the
+ * recipe manager changes (a datapack reload replaces it). Also keeps each template's pattern holder and the
+ * templates an explicit dust recipe covers, for {@code DustTrimAnyRecipe} (which {@link #build} ignores: no cycle).
+ * A template used by two recipes keeps the first by sorted recipe id.
  */
 public final class TemplatePatterns {
 	private static @Nullable RecipeManager builtFor;
-	private static Map<Item, Identifier> map = Map.of();
+	private static Built built = Built.EMPTY;
+
+	/** One scan of the recipes: pattern ids, pattern holders, and the templates an explicit dust recipe covers. */
+	public record Built(Map<Item, Identifier> ids, Map<Item, Holder<TrimPattern>> holders, Set<Item> explicit) {
+		static final Built EMPTY = new Built(Map.of(), Map.of(), Set.of());
+	}
 
 	private TemplatePatterns() {
 	}
@@ -44,13 +52,23 @@ public final class TemplatePatterns {
 	}
 
 	/** The mapping for this server's current recipes. */
-	public static synchronized Map<Item, Identifier> of(MinecraftServer server) {
+	public static Map<Item, Identifier> of(MinecraftServer server) {
+		return scanned(server).ids();
+	}
+
+	/** The full scan for this server's current recipes. */
+	public static synchronized Built scanned(MinecraftServer server) {
 		RecipeManager recipes = server.getRecipeManager();
 		if (recipes != builtFor) {
-			map = build(recipes.getRecipes());
+			built = scan(recipes.getRecipes());
 			builtFor = recipes;
 		}
-		return map;
+		return built;
+	}
+
+	/** The last scan {@link #scanned} made (a smithing match always scans first). */
+	public static synchronized Built last() {
+		return built;
 	}
 
 	/** Distinct patterns a template can record (the knowledge cap, 18 for vanilla). */
@@ -60,7 +78,13 @@ public final class TemplatePatterns {
 
 	/** Template items of every smithing trim recipe in {@code recipes}; a template used by two patterns keeps the first. */
 	public static Map<Item, Identifier> build(Collection<? extends RecipeHolder<?>> recipes) {
+		return scan(recipes).ids();
+	}
+
+	static Built scan(Collection<? extends RecipeHolder<?>> recipes) {
 		Map<Item, Identifier> out = new HashMap<>();
+		Map<Item, Holder<TrimPattern>> holders = new HashMap<>();
+		Set<Item> explicit = new HashSet<>();
 		List<RecipeHolder<?>> sorted = new ArrayList<>(recipes);
 		sorted.sort(Comparator.comparing(h -> h.id().identifier().toString())); // deterministic "first wins"
 		for (RecipeHolder<?> holder : sorted) {
@@ -73,6 +97,7 @@ public final class TemplatePatterns {
 			} else if (recipe instanceof DustTrimRecipe dust) {
 				template = dust.templateIngredient();
 				pattern = dust.pattern();
+				template.ifPresent(t -> t.items().forEach(item -> explicit.add(item.value())));
 			} else {
 				continue;
 			}
@@ -80,8 +105,12 @@ public final class TemplatePatterns {
 			if (template.isEmpty() || id.isEmpty()) {
 				continue;
 			}
-			template.get().items().forEach(item -> out.putIfAbsent(item.value(), id.get()));
+			template.get().items().forEach(item -> {
+				if (out.putIfAbsent(item.value(), id.get()) == null) {
+					holders.put(item.value(), pattern);
+				}
+			});
 		}
-		return Map.copyOf(out);
+		return new Built(Map.copyOf(out), Map.copyOf(holders), Set.copyOf(explicit));
 	}
 }

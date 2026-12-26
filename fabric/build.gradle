@@ -30,6 +30,11 @@ loom {
 			// Fixed dev name: a random one is a new player (new UUID) per launch, so first-join rewards repeat.
 			programArgs "--username", "Dev"
 		}
+		// The check world's headless server (playtest/checks/checks.gradle).
+		checksWorld {
+			server()
+			runDir "build/${providers.gradleProperty('quick').present ? 'quick' : 'checks'}-world/run"
+		}
 	}
 }
 
@@ -42,7 +47,34 @@ def shaderpack = file("run/shaderpacks/ComplementaryReimagined_r5.10.zip")
 // (assets/trimsgalore/dynamiclights/), so nothing compiles against it.
 def ldl = providers.gradleProperty("ldl").present
 
+// Dev only (-Pcompat): the dev client/server also loads popular mods next to ours (never in the jar, never required).
+// Combines with -Pshaders and -PsceneShots. Versions pinned from Modrinth 2026-12-22 (26.3 builds); results in docs/plans/compat.md.
+def compat = providers.gradleProperty("compat").present
+// Dev only for running (-Pmodmenu): Mod Menu loads in the dev client; it always compiles (compileOnly), never in the jar.
+def modmenu = providers.gradleProperty("modmenu").present
+
 repositories {
+	exclusiveContent {
+		forRepository {
+			maven {
+				name = "TerraformersMC"
+				url = "https://maven.terraformersmc.com/releases/"
+			}
+		}
+		filter { includeGroup "com.terraformersmc" }
+	}
+	exclusiveContent {
+		forRepository {
+			maven {
+				name = 'BlameJared'
+				url = 'https://maven.blamejared.com'
+			}
+		}
+		filter {
+			includeGroup 'mezz.jei'
+			includeGroup 'net.mezzdev.config'
+		}
+	}
 	exclusiveContent {
 		forRepository {
 			maven {
@@ -115,17 +147,73 @@ if (shaders) {
 	}
 }
 
+// Dev only (-Pjei): the dev client also loads JEI (never in the jar).
+def jei = providers.gradleProperty("jei").present
+// Dev only (-Prei): the same for REI and the two mods it needs.
+def rei = providers.gradleProperty("rei").present
+
 dependencies {
+	compileOnly "mezz.jei:jei-26.3-common-api:${jei_version}"
+	compileOnly "mezz.jei:jei-26.3-fabric-api:${jei_version}"
+	if (jei) {
+		runtimeOnly "mezz.jei:jei-26.3-fabric:${jei_version}"
+	}
+
+	compileOnly "maven.modrinth:nfn13YXA:${rei_fabric}"
+	// The NeoForge jar: the Fabric one nests me.shedaniel.math (Point, Rectangle), which javac cannot see.
+	compileOnly "maven.modrinth:9s6osm5g:${cloth_config_neoforge}"
+	compileOnly "maven.modrinth:lhGA9TYQ:${architectury_fabric}"
+	if (rei) {
+		runtimeOnly "maven.modrinth:nfn13YXA:${rei_fabric}"
+		runtimeOnly "maven.modrinth:9s6osm5g:${cloth_config_fabric}"
+		runtimeOnly "maven.modrinth:lhGA9TYQ:${architectury_fabric}"
+	}
+
 	commonJava project(path: ':common', configuration: 'commonJava')
 	commonResources project(path: ':common', configuration: 'commonResources')
+
+	if (compat) {
+		// Version ids: more-armor-trims 1.5.4.1-26.3, elytra-trims 4.9.8 (needs Fabric Language Kotlin), ETF 7.2.11, EMF 3.3.17,
+		// immediatelyfast 1.17.2+26.3, entityculling 1.12.3, armor-trim-item-fix 2.1.6, trim-patcher 2.1-mc26.3, geckolib 5.5.7,
+		// ferrite-core 9.0.0, glowing-trims-mod 1.1.26.3.x, immersive-armors 1.8.3+26.3 (armor mod with its own equipment assets).
+		runtimeOnly "maven.modrinth:more-armor-trims:n9w7jzCV"
+		runtimeOnly "maven.modrinth:elytra-trims:sII0Ecot"
+		runtimeOnly "maven.modrinth:fabric-language-kotlin:5gm6MHc3" // 1.14.4+kotlin.2.5.0, Elytra Trims requires it
+		runtimeOnly "maven.modrinth:entitytexturefeatures:Zr5HBjAL"
+		runtimeOnly "maven.modrinth:entity-model-features:UUP6jAsn"
+		runtimeOnly "maven.modrinth:immediatelyfast:T5V2fmpY"
+		runtimeOnly "maven.modrinth:entityculling:GhNW7PQ9"
+		runtimeOnly "maven.modrinth:armor-trim-item-fix:VV0B4wzF"
+		runtimeOnly "maven.modrinth:trim-patcher:WyGnSVQW"
+		runtimeOnly "maven.modrinth:geckolib:kSxHvs99"
+		runtimeOnly "maven.modrinth:ferrite-core:d5ddUdiB"
+		runtimeOnly "maven.modrinth:glowing-trims-mod:Vg7gL2OC"
+		runtimeOnly "maven.modrinth:immersive-armors:tHoXDaqe"
+	}
 
 	if (shaders) {
 		runtimeOnly "maven.modrinth:sodium:bAZQdGpg" // mc26.3-0.9.2-fabric, what this Iris requires
 		runtimeOnly "maven.modrinth:iris:vTN4NRGW" // 1.11.7+26.3-fabric
 	}
 
+	compileOnly "com.terraformersmc:modmenu:${project.modmenu_version}"
+	if (modmenu) {
+		runtimeOnly "com.terraformersmc:modmenu:${project.modmenu_version}"
+	}
+
 	if (ldl) {
 		runtimeOnly "dev.lambdaurora.lambdynamiclights:lambdynamiclights-runtime:${project.ldl_version}"
+	}
+
+	// Optional tooltip mods, never in the jar.
+	compileOnly "maven.modrinth:jade:${project.jade_fabric_version}"
+	compileOnly "maven.modrinth:wthit:${project.wthit_fabric_version}"
+	if (providers.gradleProperty("jade").present) {
+		runtimeOnly "maven.modrinth:jade:${project.jade_fabric_version}"
+	}
+	if (providers.gradleProperty("wthit").present) {
+		runtimeOnly "maven.modrinth:wthit:${project.wthit_fabric_version}"
+		runtimeOnly "maven.modrinth:badpackets:${project.badpackets_fabric_version}"
 	}
 
 	minecraft "com.mojang:minecraft:${project.minecraft_version}"
@@ -197,3 +285,5 @@ tasks.register("playtestPacks") {
 	description = "Zips the playtest datapacks into fabric/build/playtest/."
 	dependsOn playtestZips
 }
+
+apply from: rootProject.file('playtest/checks/checks.gradle')

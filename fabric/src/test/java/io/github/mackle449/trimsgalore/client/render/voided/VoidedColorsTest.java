@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.mackle449.trimsgalore.trim.StyleEffect;
+import io.github.mackle449.trimsgalore.trim.StyleEffect.EndPortal.StarBlend;
 import io.github.mackle449.trimsgalore.trim.TrimPalette;
 import java.io.IOException;
 import java.io.InputStream;
@@ -137,6 +138,54 @@ class VoidedColorsTest {
 	}
 
 	@Test
+	void starBlendMathAtFullAndHalfStrength() {
+		double[] color = {0.2, 0.4, 0.6}, star = {0.5, 0.5, 0.5}, layer = {1, 0.5, 0};
+		assertArrayEquals(new double[] {0.7, 0.65, 0.6}, VoidedColors.blend(color, star, layer, StarBlend.LIGHTEN, 1), 1e-9);
+		assertArrayEquals(new double[] {0.45, 0.525, 0.6}, VoidedColors.blend(color, star, layer, StarBlend.LIGHTEN, 0.5), 1e-9);
+		assertArrayEquals(new double[] {0.1, 0.2, 0.3}, VoidedColors.blend(color, star, layer, StarBlend.DARKEN, 1), 1e-9);
+		assertArrayEquals(new double[] {0.15, 0.3, 0.45}, VoidedColors.blend(color, star, layer, StarBlend.DARKEN, 0.5), 1e-9);
+		assertArrayEquals(new double[] {0.6, 0.45, 0.3}, VoidedColors.blend(color, star, layer, StarBlend.MIX, 1), 1e-9);
+		assertArrayEquals(new double[] {0.4, 0.425, 0.45}, VoidedColors.blend(color, star, layer, StarBlend.MIX, 0.5), 1e-9);
+		// coverage is the star's Rec.709 sum as sampled
+		assertEquals(1 - 0.7152, VoidedColors.blend(new double[] {1, 1, 1}, new double[] {0, 1, 0}, layer, StarBlend.DARKEN, 1)[0], 1e-9);
+	}
+
+	@Test
+	void stripCarriesBlendStrengthAndShadeWithoutTouchingTheOtherTexels() {
+		float[] colors = VoidedColors.layerColors(GOLD, vanilla, 2f);
+		int[] defaults = VoidedColors.encode(colors);
+		assertEquals(StarBlend.LIGHTEN, VoidedColors.decodeBlend(defaults));
+		assertEquals(1.0, VoidedColors.decodeStrength(defaults));
+		assertEquals(0xFF000000, VoidedColors.decodeShade(defaults));
+		int[] strip = VoidedColors.encode(VoidedColors.withSettings(colors, 1f, false, 1f, 1, 15,
+			StyleEffect.EndPortal.Background.SHADE_3, StarBlend.MIX, 0.5f, 0xFF123456));
+		assertEquals(StarBlend.MIX, VoidedColors.decodeBlend(strip));
+		assertEquals(0.5, VoidedColors.decodeStrength(strip), 1.0 / 65535);
+		assertEquals(0xFF123456, VoidedColors.decodeShade(strip));
+		assertEquals(StyleEffect.EndPortal.Background.SHADE_3, VoidedColors.decodeBackground(strip));
+		for (int x = 0; x < 36; x++) {
+			if (x != VoidedColors.TEXELS + 2) { // the background ordinal lives there
+				assertEquals(defaults[x], strip[x], "texel " + x);
+			}
+		}
+		assertEquals(0.0, VoidedColors.decodeStrength(VoidedColors.encode(VoidedColors.withSettings(colors, 1f, false, 1f, 1, 15,
+			StyleEffect.EndPortal.Background.SKY, StarBlend.LIGHTEN, 0f, 0))), "0 is valid: no stars");
+		assertEquals(3, StyleEffect.EndPortal.Background.SHADE_3.shadeIndex());
+		assertEquals(-1, StyleEffect.EndPortal.Background.SKY.shadeIndex());
+		assertEquals(-1, StyleEffect.EndPortal.Background.END_SKY.shadeIndex());
+	}
+
+	@Test
+	void patchRoutesTheStartColorAndStarsThroughOurFunctions() {
+		String patched = VoidedShaderPatch.patch(vanillaSource).orElseThrow();
+		assertTrue(patched.contains("color = trimsgalore_blend(color, textureProj(Sampler1, "), patched);
+		assertTrue(patched.contains("vec3 color = trimsgalore_start(trimsgalore_sky("), patched);
+		assertFalse(patched.contains("color +="), patched);
+		assertTrue(VoidedShaderPatch.patch(vanillaSource.replace("color +=", "color -=")).isEmpty(), "no star statement");
+		assertTrue(VoidedShaderPatch.patch(vanillaSource.replace("vec3 color =", "vec3 tint =")).isEmpty(), "no start statement");
+	}
+
+	@Test
 	void encodedColorsDecodeWithin16BitPrecision() {
 		float[] colors = VoidedColors.layerColors(GOLD, vanilla, 2f);
 		float[] decoded = VoidedColors.decode(VoidedColors.encode(colors));
@@ -177,7 +226,8 @@ class VoidedColorsTest {
 		assertEquals(0.0, VoidedColors.decodeTimeOffset(VoidedColors.timeTexel(24000 - 1e-6)), step);
 		// Opaque, and the strip from encode starts at offset 0 (so the color key ignores time).
 		int[] strip = VoidedColors.encode(new float[VoidedColors.LAYERS * 3]);
-		assertEquals(VoidedColors.TIME_TEXEL + 1, strip.length);
+		assertEquals(38, strip.length);
+		assertEquals(35, VoidedColors.TIME_TEXEL);
 		assertEquals(VoidedColors.timeTexel(0), strip[VoidedColors.TIME_TEXEL]);
 		assertEquals(0xFF, VoidedColors.timeTexel(777.25) >>> 24);
 	}

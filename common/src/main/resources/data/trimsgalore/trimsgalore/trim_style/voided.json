@@ -1,6 +1,21 @@
 {
 	"additive": "minecraft:dragon_breath",
-	"special": true,
+	"gem_dust": {
+		"palette": ["#C0FFE4", "#F5D5FF", "#F3F7FF", "#C3D6FF", "#BDD6FF", "#C4FFEA", "#8EFFFD", "#7BF2FF"],
+		"params": {
+			"anchor": "screen",
+			"background": "end_sky",
+			"blend_strength": 1,
+			"brightness": 1,
+			"farthest_shade": 7,
+			"layer_max": 15,
+			"layer_min": 1,
+			"nearest_shade": 0,
+			"star_blend": "lighten",
+			"star_scale": 1,
+			"star_speed": 1
+		}
+	},
 	"effect": {
 		"type": "trimsgalore:end_portal",
 		"brightness": 2
@@ -60,9 +75,32 @@
 			"type": "enum",
 			"values": [
 				"sky",
-				"end_sky"
+				"end_sky",
+				"shade_0",
+				"shade_1",
+				"shade_2",
+				"shade_3",
+				"shade_4",
+				"shade_5",
+				"shade_6",
+				"shade_7"
 			],
 			"default": "sky"
+		},
+		"star_blend": {
+			"type": "enum",
+			"values": [
+				"lighten",
+				"darken",
+				"mix"
+			],
+			"default": "lighten"
+		},
+		"blend_strength": {
+			"type": "float",
+			"min": 0,
+			"max": 1,
+			"default": 1
 		}
 	},
 	"description": {

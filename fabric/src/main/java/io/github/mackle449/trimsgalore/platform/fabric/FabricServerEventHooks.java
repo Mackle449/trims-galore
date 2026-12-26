@@ -31,6 +31,11 @@ public final class FabricServerEventHooks implements ServerEventHooks {
 	}
 
 	@Override
+	public void onServerStarted(Consumer<MinecraftServer> handler) {
+		ServerLifecycleEvents.SERVER_STARTED.register(handler::accept);
+	}
+
+	@Override
 	public void onDataPackReloadEnd(Consumer<MinecraftServer> handler) {
 		ServerLifecycleEvents.END_DATA_PACK_RELOAD.register((server, resourceManager, success) -> handler.accept(server));
 	}

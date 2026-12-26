@@ -1,6 +1,16 @@
 {
 	"additive": "minecraft:slime_ball",
-	"special": true,
+	"gem_dust": {
+		"palette": ["#ED7667", "#D58D00", "#96AA29", "#00BB84", "#00B6D0", "#55A1F9", "#AB87EE", "#DD75B6"],
+		"params": {
+			"band_px": 24,
+			"direction": "down",
+			"mix": 0,
+			"period_ticks": 60,
+			"shape": "saw",
+			"trim_brightness": 1
+		}
+	},
 	"effect": {
 		"type": "trimsgalore:slime",
 		"period_ticks": 60,

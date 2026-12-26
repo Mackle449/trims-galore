@@ -1,5 +1,6 @@
 package io.github.mackle449.trimsgalore.mortar;
 
+import io.github.mackle449.trimsgalore.config.TrimsGaloreConfig;
 import io.github.mackle449.trimsgalore.EasierRecipes;
 import io.github.mackle449.trimsgalore.advancement.TrimsGaloreTriggers;
 import io.github.mackle449.trimsgalore.knowledge.Knowledge;
@@ -94,7 +95,8 @@ public class MortarBlockEntity extends BlockEntity {
 		HolderLookup.Provider registries = level == null ? null : level.registryAccess();
 		List<MortarRules.Part> parts = contents().stream().map(s -> MortarRules.part(s, registries)).toList();
 		return MortarRules.grind(parts, KnowledgeLevels.current(), Knowledge.effectiveLevel(player),
-			level instanceof ServerLevel server && server.getGameRules().get(EasierRecipes.RULE.get()) ? MortarRules.CAPACITY : 1);
+			level instanceof ServerLevel server && server.getGameRules().get(EasierRecipes.RULE.get()) ? MortarRules.CAPACITY : 1,
+			TrimsGaloreConfig.allowGlow());
 	}
 
 	/**
@@ -124,7 +126,7 @@ public class MortarBlockEntity extends BlockEntity {
 		for (MortarRules.Product product : ok.products()) {
 			Block.popResourceFromFace(level, worldPosition, Direction.UP, product.toStack());
 			if (player instanceof net.minecraft.server.level.ServerPlayer sp) {
-				TrimsGaloreTriggers.GRIND_DUST.get().trigger(sp, product.style().flatMap(TrimsGaloreTriggers::styleId), product.glow(), product.composition() == null);
+				TrimsGaloreTriggers.GRIND_DUST.get().trigger(sp, product.style().flatMap(TrimsGaloreTriggers::styleId), product.glow(), product.gem());
 			}
 		}
 		for (int leftover : ok.leftovers()) {

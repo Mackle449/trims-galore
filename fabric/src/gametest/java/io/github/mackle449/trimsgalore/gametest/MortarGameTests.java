@@ -1,5 +1,6 @@
 package io.github.mackle449.trimsgalore.gametest;
 
+import io.github.mackle449.trimsgalore.config.TrimsGaloreConfig;
 import io.github.mackle449.trimsgalore.TrimsGalore;
 import io.github.mackle449.trimsgalore.item.TrimsGaloreItems;
 import io.github.mackle449.trimsgalore.mortar.MortarBlockEntity;
@@ -325,6 +326,21 @@ public class MortarGameTests {
 		ItemStack direct = new ItemStack(Items.AMETHYST_SHARD);
 		direct.set(DataComponents.PROVIDES_TRIM_MATERIAL, Holder.direct(new TrimMaterial(TrimsGalore.id("direct"), Component.empty())));
 		helper.assertTrue(!Grind.matches(helper, direct), "direct-holder material matched");
+		helper.succeed();
+	}
+
+	@GameTest
+	public void glowTurnedOffRefusesTheSac(GameTestHelper helper) {
+		MortarBlockEntity mortar = place(helper);
+		ServerPlayer player = survivor(helper, 9);
+		insert(helper, player, dust(TrimMaterials.GOLD), new ItemStack(Items.GLOW_INK_SAC));
+		TrimsGaloreConfig.setAllowGlow(false);
+		try {
+			helper.assertTrue(mortar.result(player) instanceof MortarRules.Result.Refused r && r.key().equals(MortarRules.NO_GLOW), "glow off");
+		} finally {
+			TrimsGaloreConfig.setAllowGlow(true);
+		}
+		helper.assertTrue(mortar.result(player) instanceof MortarRules.Result.Ok, "glow on");
 		helper.succeed();
 	}
 }

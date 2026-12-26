@@ -1,10 +1,12 @@
 package io.github.mackle449.trimsgalore.client.render;
 
+import io.github.mackle449.trimsgalore.TrimsGalore;
 import io.github.mackle449.trimsgalore.trim.StyleEffect;
 import io.github.mackle449.trimsgalore.trim.TrimPalette;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import net.minecraft.resources.Identifier;
 
 /**
  * The Pulsing timeline (pure), ported from the workbench's {@code advPal} / {@code advColorPal} / {@code rampFor}:
@@ -13,8 +15,7 @@ import java.util.Map;
  * steps are irregular), the two ramps mix in OKLab, and the brightness curve slides the result toward its darkest
  * shade. The ramps copy the vanilla material palettes handed in (the game's own copies).
  *
- * <p>{@link #timeline} is the general form (Dust Tuner step 3) for any Pulsing effect's timeline; special Pulsing is
- * one such effect ({@link SpecialPresets#specialPulsing}).
+ * <p>{@link #timeline} is the general form (Dust Tuner step 3) for any Pulsing effect's timeline.
  */
 public final class RainbowPulse {
 	/** Below this OKLab chroma a color counts as gray ({@code GRAY_C}). */
@@ -24,6 +25,62 @@ public final class RainbowPulse {
 
 	/** A vanilla material's palette as OKLab L/C/h per shade, with shade 2's values ({@code VR}). */
 	private record MaterialRamp(String name, double[][] lch, double l2, double c2, double h2) {
+	}
+
+	/** Vanilla trim materials in the workbench's order ({@code M}); generated pulse ramps copy their shapes (lapis excepted). */
+	public static final List<String> MATERIALS =
+		List.of("quartz", "iron", "netherite", "redstone", "copper", "gold", "emerald", "diamond", "lapis", "amethyst", "resin", "coal");
+
+	/** A {@link #MATERIALS} entry's palette id (coal is ours: {@code trimsgalore:trim/coal}). */
+	public static Identifier materialPalette(String material) {
+		return "coal".equals(material) ? TrimsGalore.id("trim/coal") : Identifier.withDefaultNamespace("trim/" + material);
+	}
+
+	private static RainbowPulse shared;
+
+	/**
+	 * The shared pulse timeline, its ramps copied from the vanilla material palettes in the active resource packs (the
+	 * game's own copies, {@link #MATERIALS}); built on first use, dropped on reload. Render thread only.
+	 */
+	public static synchronized RainbowPulse shared() {
+		if (shared == null) {
+			List<String> names = new java.util.ArrayList<>();
+			List<TrimPalette> materials = new java.util.ArrayList<>();
+			for (String material : MATERIALS) {
+				java.util.Optional<TrimPalette> palette = BlendPaletteResolver.palette(materialPalette(material));
+				if (palette.isPresent() && !EXCLUDED_TEMPLATE.equals(material)) {
+					names.add(material);
+					materials.add(palette.get());
+				}
+			}
+			shared = materials.isEmpty() ? new RainbowPulse(List.of("gray"), List.of(ArmorTrimTextures.GRAY_PALETTE))
+				: new RainbowPulse(names, materials);
+		}
+		return shared;
+	}
+
+	/** Called on resource reload: drops the shared timeline and everything computed from it or from the old packs. */
+	public static void reload() {
+		synchronized (RainbowPulse.class) {
+			shared = null;
+		}
+		// Outside the lock: both memos have their own, and computing a pulse palette takes this one inside theirs.
+		PulsePalettes.clear();
+		StyleSettings.clearCache();
+	}
+
+	static double[] oklab(int argb) {
+		return BlendPaletteResolver.linearToOklab(
+			BlendPaletteResolver.srgbToLinear((argb >> 16) & 0xFF),
+			BlendPaletteResolver.srgbToLinear((argb >> 8) & 0xFF),
+			BlendPaletteResolver.srgbToLinear(argb & 0xFF));
+	}
+
+	/** OKLab to opaque sRGB, each linear channel clamped to [0, 1] (the workbench {@code okRgb}). */
+	static int fromOklab(double lightness, double a, double b) {
+		double[] rgb = BlendPaletteResolver.oklabToLinear(lightness, a, b);
+		return 0xFF000000 | BlendPaletteResolver.linearToSrgb(rgb[0]) << 16
+			| BlendPaletteResolver.linearToSrgb(rgb[1]) << 8 | BlendPaletteResolver.linearToSrgb(rgb[2]);
 	}
 
 	private final List<MaterialRamp> ramps;
@@ -45,7 +102,7 @@ public final class RainbowPulse {
 			TrimPalette p = materials.get(m);
 			double[][] lch = new double[TrimPalette.SIZE][];
 			for (int i = 0; i < lch.length; i++) {
-				double[] q = SpecialPresets.oklab(p.color(i));
+				double[] q = oklab(p.color(i));
 				lch[i] = new double[] {q[0], Math.hypot(q[1], q[2]), Math.atan2(q[2], q[1])};
 			}
 			out.add(new MaterialRamp(names.get(m), lch, lch[2][0], lch[2][1], lch[2][2]));
@@ -120,7 +177,7 @@ public final class RainbowPulse {
 		double[][] q = new double[ramp.length][];
 		double mean = 0;
 		for (int i = 0; i < ramp.length; i++) {
-			q[i] = SpecialPresets.oklab(ramp[i]);
+			q[i] = oklab(ramp[i]);
 			mean += q[i][0];
 		}
 		mean /= ramp.length;
@@ -128,7 +185,7 @@ public final class RainbowPulse {
 		int[] out = new int[ramp.length];
 		for (int i = 0; i < out.length; i++) {
 			double l = Math.clamp(mean + (q[i][0] - mean) * f + BRI_STEP * bri, 0.0, 1.0);
-			out[i] = SpecialPresets.fromOklab(l, q[i][1], q[i][2]);
+			out[i] = fromOklab(l, q[i][1], q[i][2]);
 		}
 		return out;
 	}
@@ -198,7 +255,7 @@ public final class RainbowPulse {
 	 */
 	int[] rampFor(int color) {
 		return rampCache.computeIfAbsent(color & 0xFFFFFF, c -> {
-			double[] q = SpecialPresets.oklab(c);
+			double[] q = oklab(c);
 			double l = q[0];
 			double chroma = Math.hypot(q[1], q[2]);
 			double h = Math.atan2(q[2], q[1]);
@@ -209,7 +266,7 @@ public final class RainbowPulse {
 				double ll = Math.clamp(l + s[0] - best.l2(), 0.0, 1.0);
 				double cc = best.c2() > 1e-3 ? chroma * s[1] / best.c2() : s[1];
 				double hh = h + (s[2] - best.h2());
-				out[i] = SpecialPresets.fromOklab(ll, cc * Math.cos(hh), cc * Math.sin(hh));
+				out[i] = fromOklab(ll, cc * Math.cos(hh), cc * Math.sin(hh));
 			}
 			return out;
 		});
@@ -221,7 +278,7 @@ public final class RainbowPulse {
 	}
 
 	private MaterialRamp template(int color) {
-		double[] q = SpecialPresets.oklab(color);
+		double[] q = oklab(color);
 		double l = q[0];
 		double chroma = Math.hypot(q[1], q[2]);
 		double h = Math.atan2(q[2], q[1]);
@@ -261,9 +318,9 @@ public final class RainbowPulse {
 		if (f < 1e-3) {
 			return palette[lo];
 		}
-		double[] a = SpecialPresets.oklab(palette[lo]);
-		double[] b = SpecialPresets.oklab(palette[hi]);
-		return SpecialPresets.fromOklab(a[0] * (1 - f) + b[0] * f, a[1] * (1 - f) + b[1] * f, a[2] * (1 - f) + b[2] * f);
+		double[] a = oklab(palette[lo]);
+		double[] b = oklab(palette[hi]);
+		return fromOklab(a[0] * (1 - f) + b[0] * f, a[1] * (1 - f) + b[1] * f, a[2] * (1 - f) + b[2] * f);
 	}
 
 	/** {@code mixOk}: {@code a} to {@code b} by {@code f} in OKLab (exact ends). */
@@ -274,8 +331,8 @@ public final class RainbowPulse {
 		if (f >= 1) {
 			return b;
 		}
-		double[] qa = SpecialPresets.oklab(a);
-		double[] qb = SpecialPresets.oklab(b);
-		return SpecialPresets.fromOklab(qa[0] + (qb[0] - qa[0]) * f, qa[1] + (qb[1] - qa[1]) * f, qa[2] + (qb[2] - qa[2]) * f);
+		double[] qa = oklab(a);
+		double[] qb = oklab(b);
+		return fromOklab(qa[0] + (qb[0] - qa[0]) * f, qa[1] + (qb[1] - qa[1]) * f, qa[2] + (qb[2] - qa[2]) * f);
 	}
 }

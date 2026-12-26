@@ -17,6 +17,9 @@ public interface ServerEventHooks {
 	/** Runs the handler at the end of every server tick. */
 	void onServerTickEnd(Consumer<MinecraftServer> handler);
 
+	/** Runs the handler once the server has started (worlds loaded). */
+	void onServerStarted(Consumer<MinecraftServer> handler);
+
 	/** Runs the handler after data packs finish reloading, whether or not the reload succeeded. */
 	void onDataPackReloadEnd(Consumer<MinecraftServer> handler);
 

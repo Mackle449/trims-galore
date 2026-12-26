@@ -1,30 +1,32 @@
 package io.github.mackle449.trimsgalore.gametest;
 
+import net.minecraft.core.Holder;
+import net.minecraft.world.inventory.ContainerLevelAccess;
+import io.github.mackle449.trimsgalore.trim.TrimStyleComponent;
+import io.github.mackle449.trimsgalore.tuner.TunerSettings;
+import io.github.mackle449.trimsgalore.tuner.DustTuners;
+import io.github.mackle449.trimsgalore.tuner.DustTunerMenu;
+import io.github.mackle449.trimsgalore.tuner.DustTuner;
 import io.github.mackle449.trimsgalore.TrimsGalore;
-import io.github.mackle449.trimsgalore.advancement.TrimsGaloreTriggers;
 import io.github.mackle449.trimsgalore.item.TrimsGaloreItems;
 import io.github.mackle449.trimsgalore.mortar.MortarBlockEntity;
 import io.github.mackle449.trimsgalore.mortar.Mortars;
 import io.github.mackle449.trimsgalore.trim.DustComposition;
-import io.github.mackle449.trimsgalore.trim.PaletteSource;
 import io.github.mackle449.trimsgalore.trim.TrimStyle;
 import io.github.mackle449.trimsgalore.trim.TrimsGaloreComponents;
-import io.github.mackle449.trimsgalore.trim.TrimsGaloreTrim;
+import java.io.IOException;
 import java.util.Optional;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.equipment.trim.TrimMaterials;
-import net.minecraft.world.item.equipment.trim.TrimPatterns;
 import net.minecraft.world.level.GameType;
 
 /** The Trims Galore advancement tab: custom triggers fire from the real code paths and grant the advancements. */
@@ -115,43 +117,77 @@ public class AdvancementGameTests {
 		helper.succeed();
 	}
 
-	private static void wear(GameTestHelper helper, ServerPlayer player, String style) {
-		var registries = helper.getLevel().registryAccess();
-		TrimsGaloreTrim trim = new TrimsGaloreTrim(registries.lookupOrThrow(Registries.TRIM_PATTERN).getOrThrow(TrimPatterns.COAST),
-			new PaletteSource.None(), Optional.of(registries.lookupOrThrow(TrimStyle.KEY).getOrThrow(ResourceKey.create(TrimStyle.KEY, TrimsGalore.id(style)))));
-		Item[] pieces = {Items.IRON_HELMET, Items.IRON_CHESTPLATE, Items.IRON_LEGGINGS, Items.IRON_BOOTS};
-		EquipmentSlot[] slots = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
-		for (int i = 0; i < 4; i++) {
-			ItemStack piece = new ItemStack(pieces[i]);
-			piece.set(TrimsGaloreComponents.TRIM.get(), trim);
-			player.setItemSlot(slots[i], piece);
-		}
-		TrimsGaloreTriggers.checkSet(player);
+	private static final Item[] ADDITIVES = {Items.SLIME_BALL, Items.BLAZE_POWDER, Items.GLOWSTONE_DUST, Items.MAGMA_CREAM,
+		Items.ECHO_SHARD, Items.NETHER_STAR, Items.DRAGON_BREATH};
+
+	private static ItemStack gem() {
+		return new ItemStack(TrimsGaloreItems.STYLISH_GEM.get());
 	}
 
+	/** Each gem check's blue button hands out what the mortar needs, and takes the advancement back for a second try. */
 	@GameTest
-	public void fullSpecialSetsGrantTheirChallengeAndTheCapstoneOnlyAfterAllSeven(GameTestHelper helper) {
-		ServerPlayer player = player(helper, 100);
-		for (int i = 0; i < STYLES.length; i++) {
-			helper.assertTrue(!done(helper, player, "set_all"), "Fashion Icon waits for all seven (after " + i + ")");
-			wear(helper, player, STYLES[i]);
-			helper.assertTrue(done(helper, player, "set_" + STYLES[i]), "set_" + STYLES[i]);
-			for (int j = i + 1; j < STYLES.length; j++) {
-				helper.assertTrue(!done(helper, player, "set_" + STYLES[j]), "only worn styles: set_" + STYLES[j] + " after " + i);
-			}
+	public void checkWorldGemButtonsSupplyTheirAdvancement(GameTestHelper helper) throws IOException {
+		ServerPlayer player = player(helper, 18);
+		BlockPos at = helper.absolutePos(POS);
+		player.teleportTo(at.getX() + 0.5, at.getY() + 1, at.getZ() + 0.5);
+		for (String style : STYLES) {
+			player.getInventory().clearContent();
+			PlaytestPacksGameTests.runCheck(helper, "setup/gem_" + style, player);
+			ItemStack[] given = player.getInventory().getNonEquipmentItems().stream().filter(s -> !s.isEmpty()).toArray(ItemStack[]::new);
+			helper.assertTrue(given.length == 2, style + ": the button gave " + given.length + " stacks");
+			grind(helper, player, given);
+			helper.assertTrue(done(helper, player, "gem_" + style), "no advancement gem_" + style);
+			PlaytestPacksGameTests.runCheck(helper, "setup/gem_" + style, player);
+			helper.assertTrue(!done(helper, player, "gem_" + style), "gem_" + style + " not revoked");
 		}
-		helper.assertTrue(done(helper, player, "set_all"), "Fashion Icon after all seven");
+		// The shader lab's armor-anchor button: the setting must survive onto the worn piece.
+		PlaytestPacksGameTests.runCheck(helper, "setup/shader_anchor", player);
+		var trim = player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST).get(TrimsGaloreComponents.TRIM.get());
+		helper.assertTrue(trim != null && trim.styleParams().map(p -> p.values().toString().contains("armor")).orElse(false), "anchor: " + trim);
 		helper.succeed();
 	}
 
 	@GameTest
-	public void mixedPiecesAreNoSet(GameTestHelper helper) {
+	public void eachGemDustGroundInTheMortarGrantsOnlyItsOwnAdvancement(GameTestHelper helper) {
 		ServerPlayer player = player(helper, 100);
-		wear(helper, player, "voided");
-		ItemStack boots = player.getItemBySlot(EquipmentSlot.FEET).copy();
-		boots.remove(TrimsGaloreComponents.TRIM.get());
-		player.setItemSlot(EquipmentSlot.FEET, boots);
-		helper.assertTrue(TrimsGaloreTriggers.wornSpecialSet(player).isEmpty(), "an untrimmed piece breaks the set");
+		for (int i = 0; i < STYLES.length; i++) {
+			grind(helper, player, new ItemStack(ADDITIVES[i]), gem());
+			helper.assertTrue(done(helper, player, "gem_" + STYLES[i]), "gem_" + STYLES[i]);
+			for (int j = i + 1; j < STYLES.length; j++) {
+				helper.assertTrue(!done(helper, player, "gem_" + STYLES[j]), "gem_" + STYLES[j] + " after " + STYLES[i]);
+			}
+		}
+		// The other gem route: a stylish gem on colored dust already of the style.
+		ServerPlayer other = player(helper, 100);
+		grind(helper, other, colored(), new ItemStack(Items.MAGMA_CREAM));
+		helper.assertTrue(!done(helper, other, "gem_magmatic"), "styling colored dust is no gem dust");
+		ItemStack styled = colored();
+		styled.set(TrimsGaloreComponents.STYLE.get(), new TrimStyleComponent(style(helper, "magmatic")));
+		grind(helper, other, styled, gem());
+		helper.assertTrue(done(helper, other, "gem_magmatic"), "gem + magmatic dust");
+		helper.succeed();
+	}
+
+	private static Holder<TrimStyle> style(GameTestHelper helper, String name) {
+		return helper.getLevel().registryAccess().lookupOrThrow(TrimStyle.KEY).getOrThrow(ResourceKey.create(TrimStyle.KEY, TrimsGalore.id(name)));
+	}
+
+	@GameTest
+	public void theSameDustOutOfTheTunerGrantsNoGemAdvancement(GameTestHelper helper) {
+		ServerPlayer player = player(helper, 100);
+		player.setGameMode(GameType.CREATIVE); // free: no ingredients to lay out
+		BlockPos pos = new BlockPos(2, 2, 2);
+		helper.setBlock(pos, DustTuners.BLOCK.get());
+		DustTunerMenu menu = new DustTunerMenu(1, player.getInventory(), ContainerLevelAccess.create(helper.getLevel(), helper.absolutePos(pos)));
+		player.containerMenu = menu;
+		for (String name : STYLES) {
+			var data = style(helper, name).value().gemDust().orElseThrow();
+			DustTuner.Result result = DustTuner.craft(player, menu, data.palette().colors(),
+				new TunerSettings(Optional.of(style(helper, name)), false, data.params()), 1);
+			helper.assertTrue(result.ok(), name + " craft refused: " + result.key());
+			menu.setSlotItem(DustTunerMenu.OUTPUT_SLOT, ItemStack.EMPTY);
+			helper.assertTrue(!done(helper, player, "gem_" + name), "the tuner granted gem_" + name);
+		}
 		helper.succeed();
 	}
 }

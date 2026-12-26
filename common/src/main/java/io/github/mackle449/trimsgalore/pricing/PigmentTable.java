@@ -55,8 +55,22 @@ public record PigmentTable(Map<Identifier, Pigment> pigments) {
 		return current;
 	}
 
+	/** Replaces the running server's table (the loader's JSON plus {@link ModdedPigments}' fallbacks). */
+	static void setCurrent(PigmentTable table) {
+		current = table;
+	}
+
+	/**
+	 * True for the materials the Dust Tuner prices and bills (user, 2026-12-22): vanilla's plus our coal. Modded
+	 * pigments still color mortar dust but never enter pricing, so prices are the same in every world.
+	 */
+	public static boolean isPricingMaterial(Identifier material) {
+		return material.getNamespace().equals("minecraft") || material.equals(TrimsGalore.id("coal"));
+	}
+
+	/** True if no pigment is usable for pricing (see {@link #isPricingMaterial}). */
 	public boolean isEmpty() {
-		return pigments.isEmpty();
+		return pigments.keySet().stream().noneMatch(PigmentTable::isPricingMaterial);
 	}
 
 	/** Registers the datapack reload listener that fills {@link #current()}. */
@@ -85,7 +99,12 @@ public record PigmentTable(Map<Identifier, Pigment> pigments) {
 
 		@Override
 		protected void apply(PigmentTable table, ResourceManager manager, ProfilerFiller profiler) {
-			current = table;
+			// Keep the extracted fallbacks (JSON wins) so ticks before the post-reload merge still see them.
+			Map<Identifier, Pigment> all = new TreeMap<>(table.pigments());
+			for (Pigment p : ModdedPigments.extracted()) {
+				all.putIfAbsent(p.material(), p);
+			}
+			current = new PigmentTable(all);
 		}
 	}
 }

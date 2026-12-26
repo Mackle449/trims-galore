@@ -6,11 +6,9 @@ import io.github.mackle449.trimsgalore.client.render.ItemTrimLayers;
 import io.github.mackle449.trimsgalore.client.render.LavaTrims;
 import io.github.mackle449.trimsgalore.client.render.StyleRenderer;
 import io.github.mackle449.trimsgalore.client.render.TrimOverlays;
-import io.github.mackle449.trimsgalore.client.render.SpecialPresets;
 import io.github.mackle449.trimsgalore.client.render.echoing.EchoingTrims;
 import io.github.mackle449.trimsgalore.client.render.slime.SlimeTrims;
 import io.github.mackle449.trimsgalore.client.render.overlay.OverlayMask;
-import io.github.mackle449.trimsgalore.trim.PaletteSource;
 import io.github.mackle449.trimsgalore.trim.StyleParams;
 import io.github.mackle449.trimsgalore.trim.TrimStyle;
 import net.minecraft.core.Holder;
@@ -34,9 +32,8 @@ import org.joml.Matrix4fc;
 
 /**
  * Wraps the {@code trimming_dust} item model: a dust with a resolvable composition draws vanilla's redstone
- * texture (read from resources at runtime) recolored with its blended palette (tuned dust: its own palette; special
- * dust: its style's preset palette; plain dust: the grayscale trim key ramp, never vanilla's red). Every
- * style layer reads the dust's own params ({@link DustIcons#params}: tuned dust, incl. a modified special dust), so e.g. a
+ * texture (read from resources at runtime) recolored with its blended palette (tuned dust: its own palette; plain dust: the grayscale trim key ramp, never vanilla's red). Every
+ * style layer reads the dust's own params ({@link DustIcons#params}: tuned dust), so e.g. a
  * Voided dust anchored to the armor draws its stars fixed to the icon (the item path writes the icon's UVs).
  */
 public final class TrimmingDustItemModel extends DelegatingItemModel {
@@ -59,13 +56,10 @@ public final class TrimmingDustItemModel extends DelegatingItemModel {
 		}
 		TrimPalette colors = palette.get();
 		Optional<Holder<TrimStyle>> style = DustIcons.style(stack);
-		// Special dust has no composition: palette None (its colors above are the preset's), so the style's preset
-		// settings apply below.
-		PaletteSource source = DustIcons.source(stack, colors);
 		Optional<StyleParams> params = DustIcons.params(stack);
 		// Voided: the redstone shape's texels show the end portal sky in palette shades.
 		if (VoidedRenderer.isVoided(style) && VoidedRenderer.appendItemLayer(state, DustIcons.SOURCE_TEXTURE, colors,
-			VoidedRenderer.settings(source, style, params), baseProperties, baseTransform, displayContext)) {
+			VoidedRenderer.settings(style, params), baseProperties, baseTransform, displayContext)) {
 			return;
 		}
 		// Echoing: the redstone shape shows the lit sculk frame plus its full-bright specks.
@@ -76,15 +70,15 @@ public final class TrimmingDustItemModel extends DelegatingItemModel {
 			return;
 		}
 		// Slime: the redstone shape recolored by the scrolling gradient.
-		Optional<CustomTrimTextureCache.SlimeKey> slime = SlimeTrims.key(DustIcons.SOURCE_TEXTURE, source, style, params, palette, CustomTrimTextureCache.Kind.DUST_ICON);
+		Optional<CustomTrimTextureCache.SlimeKey> slime = SlimeTrims.key(DustIcons.SOURCE_TEXTURE, style, params, palette, CustomTrimTextureCache.Kind.DUST_ICON);
 		if (slime.isPresent() && ItemTrimLayers.appendTexture(state, stack, slime.get(), DustIcons.iconLook(stack), baseProperties, baseTransform, displayContext)) {
 			return;
 		}
 		// Magmatic / gateway: the icon's pixels are recolored from this frame (alpha of the vanilla icon = the shape);
 		// else the palette, pulsed (see StyleRenderer#paletteKey).
-		CustomTrimTextureCache.TextureKey key = LavaTrims.animated(source, style, params)
+		CustomTrimTextureCache.TextureKey key = LavaTrims.animated(style, params)
 			.<CustomTrimTextureCache.TextureKey>flatMap(effect -> LavaTrims.key(DustIcons.SOURCE_TEXTURE, colors, LavaTrims.range(effect), effect).map(k -> k))
-			.orElseGet(() -> StyleRenderer.paletteKey(DustIcons.SOURCE_TEXTURE, style, params, source, colors, CustomTrimTextureCache.Kind.DUST_ICON));
+			.orElseGet(() -> StyleRenderer.paletteKey(DustIcons.SOURCE_TEXTURE, style, params, colors, CustomTrimTextureCache.Kind.DUST_ICON));
 		if (ItemTrimLayers.appendTexture(state, stack, key, DustIcons.iconLook(stack), baseProperties, baseTransform, displayContext)) {
 			DustIcons.iconOverlay(stack, colors).ifPresent(mask -> ItemTrimLayers.appendOverlay(state, DustIcons.SOURCE_TEXTURE, mask,
 				TrimOverlays.color(mask, style, params, colors), baseProperties, baseTransform, displayContext));

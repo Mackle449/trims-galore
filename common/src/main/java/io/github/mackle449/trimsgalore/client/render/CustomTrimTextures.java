@@ -48,7 +48,7 @@ public final class CustomTrimTextures {
 			DesignTextureCache.shared().clear();
 			BlendPaletteResolver.clear();
 			LavaAnimations.reload();
-			SpecialPresets.reload();
+			RainbowPulse.reload();
 			VoidedRenderer.clearCaches();
 			EchoingTrims.reset(Minecraft.getInstance());
 		};

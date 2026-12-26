@@ -179,8 +179,8 @@ class StyleSettingsTest {
 	}
 
 	@Test
-	void specialMagmaticParamOverridesThePresetField() {
-		StyleEffect.Magmatic preset = (StyleEffect.Magmatic) SpecialPresets.presetSettings(new StyleEffect.Magmatic());
+	void magmaticParamOverridesTheGemField() {
+		StyleEffect.Magmatic preset = GemLooks.apply("magmatic", new StyleEffect.Magmatic());
 		assertEquals(LavaShading.Range.FULL, LavaShading.Range.of(preset), "the preset spans the whole palette");
 		assertEquals(new LavaShading.Range(0f, 3f), LavaShading.Range.of((StyleEffect.Magmatic) StyleSettings.apply(preset, params("darkest_shade", 3))),
 			"an explicit param wins over the preset");
@@ -189,8 +189,8 @@ class StyleSettingsTest {
 	}
 
 	@Test
-	void specialSlimeAndVoidedParamsOverridePresetFields() {
-		StyleEffect.Slime slime = (StyleEffect.Slime) SpecialPresets.presetSettings(new StyleEffect.Slime());
+	void slimeAndVoidedParamsOverrideGemFields() {
+		StyleEffect.Slime slime = GemLooks.apply("slime", new StyleEffect.Slime());
 		assertEquals(StyleEffect.Slime.Shape.SAW, slime.shape());
 		StyleEffect.Slime tuned = (StyleEffect.Slime) StyleSettings.apply(slime, params("shape", "sine", "direction", "up"));
 		assertEquals(StyleEffect.Slime.Shape.SINE, tuned.shape(), "explicit shape overrides the saw preset");
@@ -198,7 +198,7 @@ class StyleSettingsTest {
 		assertEquals(1f, tuned.trimBrightness(), "the preset's trim brightness stays");
 		assertEquals(StyleEffect.Slime.Direction.UP, tuned.direction());
 
-		StyleEffect.EndPortal voided = (StyleEffect.EndPortal) SpecialPresets.presetSettings(new StyleEffect.EndPortal(5f));
+		StyleEffect.EndPortal voided = GemLooks.apply("voided", new StyleEffect.EndPortal(5f));
 		assertEquals(1f, voided.brightness(), "special Voided is brightness 1");
 		assertEquals(StyleEffect.EndPortal.Background.END_SKY, voided.background(), "on vanilla's end sky");
 		assertEquals(StyleEffect.EndPortal.Background.SKY,
@@ -224,7 +224,7 @@ class StyleSettingsTest {
 		float[] vanilla = new float[VoidedColors.LAYERS * 3];
 		Arrays.fill(vanilla, 1f);
 		// A palette with hues: a gray one scales every layer to the same peak whatever shade it takes.
-		TrimPalette colorful = SpecialPresets.RAINBOW8;
+		TrimPalette colorful = GemLooks.palette("slime");
 		float[] standard = VoidedColors.layerColors(colorful, vanilla, 2f);
 		assertTrue(Arrays.equals(standard, VoidedColors.layerColors(colorful, vanilla, 2f, 0, 7)));
 		assertFalse(Arrays.equals(standard, VoidedColors.layerColors(colorful, vanilla, 2f, 7, 0)));

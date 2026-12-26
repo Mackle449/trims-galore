@@ -54,18 +54,18 @@ class ArmorTrimTexturesTest {
 		Identifier gold = Identifier.withDefaultNamespace("trim/gold");
 
 		assertSame(viaRef, ArmorTrimTextures.select(new PaletteSource.Ref(gold),
-			id -> id.equals(gold) ? viaRef : fallback, p -> Optional.of(viaColors), c -> Optional.empty(), Optional.empty(), () -> fallback));
+			id -> id.equals(gold) ? viaRef : fallback, p -> Optional.of(viaColors), c -> Optional.empty(), () -> fallback));
 		assertSame(viaColors, ArmorTrimTextures.select(new PaletteSource.Colors(TrimsGaloreTestPalettes.HOT_PINK),
 			id -> fallback,
 			p -> p.equals(TrimsGaloreTestPalettes.HOT_PINK) ? Optional.of(viaColors) : Optional.empty(),
-			c -> Optional.empty(), Optional.empty(), () -> fallback));
+			c -> Optional.empty(), () -> fallback));
 	}
 
 	@Test
 	void emptyColorsResultFallsBack() {
 		var fallback = handle("fallback");
 		assertSame(fallback, ArmorTrimTextures.select(new PaletteSource.Colors(TrimsGaloreTestPalettes.HOT_PINK),
-			id -> handle("ref"), p -> Optional.empty(), c -> Optional.empty(), Optional.empty(), () -> fallback));
+			id -> handle("ref"), p -> Optional.empty(), c -> Optional.empty(), () -> fallback));
 	}
 
 	@Test
@@ -77,24 +77,11 @@ class ArmorTrimTexturesTest {
 
 		assertSame(viaColors, ArmorTrimTextures.select(blend, id -> fallback,
 			p -> p.equals(TrimsGaloreTestPalettes.HOT_PINK) ? Optional.of(viaColors) : Optional.empty(),
-			c -> c.equals(gold) ? Optional.of(TrimsGaloreTestPalettes.HOT_PINK) : Optional.empty(), Optional.empty(), () -> fallback));
+			c -> c.equals(gold) ? Optional.of(TrimsGaloreTestPalettes.HOT_PINK) : Optional.empty(), () -> fallback));
 		// Nothing resolves, or the texture can't be built: fall back.
 		assertSame(fallback, ArmorTrimTextures.select(blend, id -> fallback, p -> Optional.of(viaColors),
-			c -> Optional.empty(), Optional.empty(), () -> fallback));
+			c -> Optional.empty(), () -> fallback));
 		assertSame(fallback, ArmorTrimTextures.select(blend, id -> fallback, p -> Optional.empty(),
-			c -> Optional.of(TrimsGaloreTestPalettes.HOT_PINK), Optional.empty(), () -> fallback));
-	}
-
-	@Test
-	void noneTakesTheSpecialPresetPaletteThroughColorsLookup() {
-		var viaColors = handle("colors");
-		var fallback = handle("fallback");
-		PaletteSource none = new PaletteSource.None();
-		assertSame(viaColors, ArmorTrimTextures.select(none, id -> fallback,
-			p -> p.equals(TrimsGaloreTestPalettes.HOT_PINK) ? Optional.of(viaColors) : Optional.empty(),
-			c -> Optional.empty(), Optional.of(TrimsGaloreTestPalettes.HOT_PINK), () -> fallback));
-		// No preset (a None palette on a style without one): trim_base.
-		assertSame(fallback, ArmorTrimTextures.select(none, id -> handle("ref"), p -> Optional.of(viaColors),
-			c -> Optional.empty(), Optional.empty(), () -> fallback));
+			c -> Optional.of(TrimsGaloreTestPalettes.HOT_PINK), () -> fallback));
 	}
 }

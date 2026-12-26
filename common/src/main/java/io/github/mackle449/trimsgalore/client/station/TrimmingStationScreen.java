@@ -1,5 +1,6 @@
 package io.github.mackle449.trimsgalore.client.station;
 
+import io.github.mackle449.trimsgalore.config.TrimsGaloreConfig;
 import io.github.mackle449.trimsgalore.platform.ClientServices;
 import com.mojang.blaze3d.platform.InputConstants;
 import io.github.mackle449.trimsgalore.client.GuiMemory;
@@ -585,7 +586,7 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 	private Optional<TrimPalette> palette() {
 		if (!paletteResolved) {
 			Look l = dust.isEmpty() ? null : look();
-			palette = l != null ? TunerClient.colors(l.palette(), l.style())
+			palette = l != null ? TunerClient.colors(l.palette())
 				: BlendPaletteResolver.resolve(DustComposition.of(material), Optional.empty());
 			paletteResolved = true;
 		}
@@ -611,7 +612,7 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 	}
 
 	private enum Status {
-		READY("ready"), REWRITE("rewrite"), NO_INPUT("no_input"), TAKE_OUTPUT("take_output"), EMPTY("empty");
+		READY("ready"), REWRITE("rewrite"), NO_INPUT("no_input"), TAKE_OUTPUT("take_output"), EMPTY("empty"), OFF("off");
 
 		final String key;
 
@@ -621,6 +622,9 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 	}
 
 	private Status status() {
+		if (!TrimsGaloreConfig.syncedAllowDrawnTrims()) {
+			return Status.OFF;
+		}
 		ItemStack input = menu.getInput();
 		if (!menu.getOutput().isEmpty()) {
 			return Status.TAKE_OUTPUT;

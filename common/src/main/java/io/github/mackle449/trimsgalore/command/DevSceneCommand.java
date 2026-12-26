@@ -50,7 +50,7 @@ import net.minecraft.world.phys.AABB;
  * every loader: 9 armor stands in full diamond armor facing south (untrimmed, vanilla Silence/iron, then the gallery's 7
  * looks as dust trims), 8 item frames on the floor (a plain dust, then one dust per look), and the mortar, trimming
  * station and dust tuner. With the literal {@code shaders} it adds 3 more stands continuing the first row (x 18.5, 20.5,
- * 22.5): Glow, Voided special and Voided armor-anchored, for shader pack shots. Noon, clear. Offsets below are from the origin; {@code DevSceneCapture} poses its camera on them.
+ * 22.5): Glow, Voided gem and Voided armor-anchored, for shader pack shots. Noon, clear. Offsets below are from the origin; {@code DevSceneCapture} poses its camera on them.
  */
 public final class DevSceneCommand {
 	/** Cleared area: x -2..23, y 0..5, z 0..7, on a stone floor at y -1. */
@@ -149,14 +149,15 @@ public final class DevSceneCommand {
 		return level.registryAccess().lookupOrThrow(TrimStyle.KEY).getOrThrow(ResourceKey.create(TrimStyle.KEY, TrimsGalore.id(id)));
 	}
 
-	/** {@code ShaderGlowClientGameTest}'s glow, voided_special and voided_armor_anchor looks, on diamond armor. */
+	/** {@code ShaderGlowClientGameTest}'s glow, voided_gem and voided_armor_anchor looks, on diamond armor. */
 	private static void addShaderStands(ServerLevel level, BlockPos origin, Holder<TrimPattern> silence) {
 		PaletteSource gold = new PaletteSource.Blend(DustComposition.of(TrimMaterials.GOLD));
 		StyleParams anchor = new StyleParams(new TreeMap<>(Map.of("anchor", new StyleParams.Value.Text("armor"))));
 		Holder<TrimStyle> voided = style(level, "voided");
+		TrimStyle.GemDust gem = voided.value().gemDust().orElseThrow();
 		TrimsGaloreTrim[] trims = {
 			new TrimsGaloreTrim(new PatternSource.Vanilla(silence), gold, Optional.empty(), true, Optional.empty()),
-			new TrimsGaloreTrim(new PatternSource.Vanilla(silence), new PaletteSource.None(), Optional.of(voided), false, Optional.empty()),
+			new TrimsGaloreTrim(new PatternSource.Vanilla(silence), new PaletteSource.Colors(gem.palette()), Optional.of(voided), false, gem.params()),
 			new TrimsGaloreTrim(new PatternSource.Vanilla(silence), gold, Optional.of(voided), false, Optional.of(anchor))};
 		for (int i = 0; i < trims.length; i++) {
 			ArmorStand stand = new ArmorStand(level, origin.getX() + 18.5 + 2 * i, origin.getY(), origin.getZ() + STANDS_Z + 0.5);

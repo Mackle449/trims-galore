@@ -35,7 +35,10 @@ public class TrimsGalore {
 		Services.SERVER_EVENTS.onPlayerJoin(player ->
 			Services.NETWORK.send(player,
 				new io.github.mackle449.trimsgalore.config.ConfigSyncPayload(io.github.mackle449.trimsgalore.config.TrimsGaloreConfig.useObsidian(),
-					io.github.mackle449.trimsgalore.config.TrimsGaloreConfig.requireKnowledge())));
+					io.github.mackle449.trimsgalore.config.TrimsGaloreConfig.requireKnowledge(),
+					io.github.mackle449.trimsgalore.config.TrimsGaloreConfig.allowGlow(),
+					io.github.mackle449.trimsgalore.config.TrimsGaloreConfig.grindstoneStripsTrims(),
+					io.github.mackle449.trimsgalore.config.TrimsGaloreConfig.allowDrawnTrims())));
 		TrimsGaloreSounds.register();
 		TrimStyles.register();
 		CoalMaterial.register();

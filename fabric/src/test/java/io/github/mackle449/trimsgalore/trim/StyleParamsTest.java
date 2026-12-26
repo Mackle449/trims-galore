@@ -48,7 +48,7 @@ class StyleParamsTest {
 		SharedConstants.tryDetectVersion();
 		Bootstrap.bootStrap();
 		MappedRegistry<TrimStyle> registry = new MappedRegistry<>(TrimStyle.KEY, Lifecycle.stable());
-		TrimStyle style = new TrimStyle(Ingredient.of(Items.SLIME_BALL), new StyleEffect.Slime(), Component.literal("Slime"), true, shippedParams("slime"));
+		TrimStyle style = new TrimStyle(Ingredient.of(Items.SLIME_BALL), new StyleEffect.Slime(), Component.literal("Slime"), java.util.Optional.empty(), shippedParams("slime"));
 		Registry.register(registry, SLIME_ID, style);
 		registry.freeze();
 		access = new RegistryAccess.ImmutableRegistryAccess(List.of(registry));
@@ -122,7 +122,7 @@ class StyleParamsTest {
 			"slime", List.of("period_ticks", "band_px", "direction", "shape", "mix", "trim_brightness"),
 			"magmatic", List.of("source", "speed", "lightest_shade", "darkest_shade"),
 			"gateway", List.of("speed", "lightest_shade", "darkest_shade", "light", "smoothing"),
-			"voided", List.of("brightness", "star_speed", "nearest_shade", "farthest_shade", "star_scale", "layer_min", "layer_max", "anchor", "background"),
+			"voided", List.of("brightness", "star_speed", "nearest_shade", "farthest_shade", "star_scale", "layer_min", "layer_max", "anchor", "background", "star_blend", "blend_strength"),
 			"echoing", List.of("breathing_speed", "bloom_speed", "bloom_life", "bloom_color", "bloom_shade", "idle_pulse_ticks",
 				"bloom_footsteps", "bloom_sounds", "bloom_attacks", "bloom_hurt"));
 		for (String name : STYLES) {

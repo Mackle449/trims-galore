@@ -8,8 +8,7 @@ import net.minecraft.network.chat.Component;
 
 /**
  * {@code /trimsgalore_client effects [on|off]}: client-side only (Fabric client commands, works on any server). {@code off}
- * reduces trim effects ({@link TrimsGaloreClientConfig#reduceEffects}), {@code on} restores them; no argument reports the
- * current state. Applies at once and saves {@code config/trimsgalore-client.json}.
+ * turns all four trim effects off, {@code on} turns them on; no argument lists the four. Applies at once and saves {@code config/trimsgalore-client.json}.
  */
 public final class ClientEffectsCommand {
 	private ClientEffectsCommand() {
@@ -19,8 +18,8 @@ public final class ClientEffectsCommand {
 		ClientCommandRegistrationCallback.EVENT.register((dispatcher, buildContext) -> dispatcher.register(
 			ClientCommands.literal("trimsgalore_client").then(ClientCommands.literal("effects")
 				.executes(ClientEffectsCommand::report)
-				.then(ClientCommands.literal("on").executes(c -> set(c, false)))
-				.then(ClientCommands.literal("off").executes(c -> set(c, true))))));
+				.then(ClientCommands.literal("on").executes(c -> set(c, true)))
+				.then(ClientCommands.literal("off").executes(c -> set(c, false))))));
 	}
 
 	private static int report(CommandContext<FabricClientCommandSource> context) {
@@ -28,8 +27,9 @@ public final class ClientEffectsCommand {
 		return 1;
 	}
 
-	private static int set(CommandContext<FabricClientCommandSource> context, boolean reduce) {
-		boolean saved = TrimsGaloreClientConfig.setAndSave(reduce);
+	private static int set(CommandContext<FabricClientCommandSource> context, boolean on) {
+		TrimsGaloreClientConfig.set(TrimsGaloreClientConfig.options().withEffects(on));
+		boolean saved = TrimsGaloreClientConfig.save();
 		context.getSource().sendFeedback(state());
 		if (!saved) {
 			context.getSource().sendError(Component.translatable("message.trimsgalore.client.effects.not_saved"));
@@ -38,7 +38,12 @@ public final class ClientEffectsCommand {
 	}
 
 	private static Component state() {
-		return Component.translatable(TrimsGaloreClientConfig.reduceEffects()
-			? "message.trimsgalore.client.effects.reduced" : "message.trimsgalore.client.effects.full");
+		var o = TrimsGaloreClientConfig.options();
+		return Component.translatable("message.trimsgalore.client.effects.list", onOff(o.animateStyles()),
+			onOff(o.twinklingSparkles()), onOff(o.echoingBlooms()), onOff(o.voidedEffect()));
+	}
+
+	private static Component onOff(boolean on) {
+		return Component.translatable(on ? "options.on" : "options.off");
 	}
 }

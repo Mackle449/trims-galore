@@ -6,7 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 
 import com.mojang.blaze3d.platform.NativeImage;
 import io.github.mackle449.trimsgalore.client.render.CustomTrimTextureCache;
-import io.github.mackle449.trimsgalore.client.render.SpecialPresets;
+import io.github.mackle449.trimsgalore.client.render.GemLooks;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
@@ -66,20 +66,20 @@ class EchoBloomTexturesTest {
 		for (int i = 0; i < 200; i++) {
 			double t = i * 0.25;
 			int frame = animation.frameAt(t, 2);
-			Identifier now = textures.texture(store, 7, base, SpecialPresets.OPAL, animation, alpha, frame, t, blooms, timing)
+			Identifier now = textures.texture(store, 7, base, GemLooks.palette("twinkling"), animation, alpha, frame, t, blooms, timing)
 				.textureLocation();
 			if (id != null) {
 				assertEquals(id, now);
 			}
 			id = now;
-			assertArrayEquals(EchoingShading.paintOverlay(trim, 64, 32, EchoingShading.shades(SpecialPresets.OPAL), animation, frame,
+			assertArrayEquals(EchoingShading.paintOverlay(trim, 64, 32, EchoingShading.shades(GemLooks.palette("twinkling")), animation, frame,
 				(x, y) -> EchoBlooms.field(blooms, x, y, 64, 32, t, timing), timing.bloomShade()), store.live.get(id), "t=" + t);
 		}
 		assertEquals(1, store.creates);
 		textures.prune(50, entity -> false);
 		assertEquals(0, textures.size());
 		assertEquals(0, store.releases, "pruning closes nothing");
-		Identifier next = textures.texture(store, 7, base, SpecialPresets.OPAL, animation, alpha, 0, 50, blooms, timing).textureLocation();
+		Identifier next = textures.texture(store, 7, base, GemLooks.palette("twinkling"), animation, alpha, 0, 50, blooms, timing).textureLocation();
 		assertNotEquals(id, next, "a dropped id is not reused before the tick ends");
 		textures.clear();
 		assertEquals(0, store.releases, "a reload closes nothing either");

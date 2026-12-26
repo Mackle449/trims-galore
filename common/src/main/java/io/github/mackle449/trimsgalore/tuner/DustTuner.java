@@ -1,5 +1,6 @@
 package io.github.mackle449.trimsgalore.tuner;
 
+import io.github.mackle449.trimsgalore.config.TrimsGaloreConfig;
 import io.github.mackle449.trimsgalore.EasierRecipes;
 import io.github.mackle449.trimsgalore.TrimsGaloreSounds;
 import io.github.mackle449.trimsgalore.item.TrimsGaloreItems;
@@ -11,7 +12,6 @@ import io.github.mackle449.trimsgalore.pricing.DustTuning;
 import io.github.mackle449.trimsgalore.pricing.PigmentTable;
 import io.github.mackle449.trimsgalore.trim.TrimPalette;
 import io.github.mackle449.trimsgalore.trim.TrimStyleComponent;
-import io.github.mackle449.trimsgalore.trim.TrimStyles;
 import io.github.mackle449.trimsgalore.trim.TrimsGaloreComponents;
 import io.github.mackle449.trimsgalore.trim.TunedDust;
 import java.util.List;
@@ -91,7 +91,7 @@ public final class DustTuner {
 
 	/** Craft {@code count} tuned dusts of the design into the output slot, paying the server's own bill. */
 	public static Result craft(ServerPlayer player, DustTunerMenu menu, List<Integer> shades, TunerSettings sent, int count) {
-		TunerSettings settings = sent.sanitized();
+		TunerSettings settings = withAllowedGlow(sent.sanitized(), false);
 		DustTuning tuning = DustTuning.current().withPerCraft(player.level().getGameRules().get(EasierRecipes.RULE.get()));
 		PigmentTable table = PigmentTable.current();
 		Optional<DustDesign> design = design(shades, settings);
@@ -123,6 +123,11 @@ public final class DustTuner {
 		return Result.OK;
 	}
 
+	/** With glow turned off on the server, the tuner adds none: a dust keeps only the glow it already {@code had}. */
+	private static TunerSettings withAllowedGlow(TunerSettings settings, boolean had) {
+		return TrimsGaloreConfig.allowGlow() ? settings : new TunerSettings(settings.style(), had, settings.params());
+	}
+
 	/** Rewrite the dust in the dust slot with the design, paying only for what the design adds. */
 	public static Result modify(ServerPlayer player, DustTunerMenu menu, List<Integer> shades, TunerSettings sent) {
 		TunerSettings settings = sent.sanitized();
@@ -132,6 +137,8 @@ public final class DustTuner {
 		if (!DustTunerMenu.isDust(dust)) {
 			return Result.fail("no_dust");
 		}
+		TrimStyleComponent old = dust.get(TrimsGaloreComponents.STYLE.get());
+		settings = withAllowedGlow(settings, old != null && old.glow());
 		Optional<DustDesign> design = design(shades, settings);
 		if (design.isEmpty()) {
 			return Result.fail("bad_design");
@@ -139,12 +146,8 @@ public final class DustTuner {
 		if (table.isEmpty()) {
 			return Result.fail("no_pigments");
 		}
-		if (!modifyAllowed(dust, settings)) {
-			return Result.fail("style_locked");
-		}
 		DustBill bill = DustPricing.price(design.get(), 1, table, tuning);
-		ItemStack result = TunedDust.isSpecial(dust) ? specialDust(dust, settings)
-			: tunedDust(TrimPalette.of(design.get().shades().stream().mapToInt(Integer::intValue).toArray()), settings, dust.getCount());
+		ItemStack result = tunedDust(TrimPalette.of(design.get().shades().stream().mapToInt(Integer::intValue).toArray()), settings, dust.getCount());
 		if (!KnowledgeGate.allow(player, KnowledgeGate.dustLevel(result))) {
 			return Result.fail("knowledge");
 		}
@@ -163,27 +166,6 @@ public final class DustTuner {
 			TrimsGaloreSounds.playAt(player.level(), pos, TrimsGaloreSounds.TUNER_CRAFT.get());
 			TrimsGaloreSounds.playAt(player.level(), pos, TrimsGaloreSounds.TUNER_CRAFT_CHIME.get());
 		});
-	}
-
-	/**
-	 * True if Modify may write {@code settings} onto {@code dust}: a special dust stays special, so it keeps its own
-	 * style (its preset's settings and glow may change); any other dust takes any settings.
-	 */
-	public static boolean modifyAllowed(ItemStack dust, TunerSettings settings) {
-		if (!TunedDust.isSpecial(dust)) {
-			return true;
-		}
-		TrimStyleComponent own = dust.get(TrimsGaloreComponents.STYLE.get());
-		return settings.style().isPresent() && TrimStyles.same(own.style().get(), settings.style().get());
-	}
-
-	/** A special dust after Modify: still palette None and its style; the new glow and params (on {@code tuned}). */
-	static ItemStack specialDust(ItemStack dust, TunerSettings settings) {
-		ItemStack out = dust.copy();
-		TrimStyleComponent own = dust.get(TrimsGaloreComponents.STYLE.get());
-		out.set(TrimsGaloreComponents.STYLE.get(), new TrimStyleComponent(own.style(), settings.glow()));
-		out.set(TrimsGaloreComponents.TUNED.get(), new TunedDust(Optional.empty(), settings.params()));
-		return out;
 	}
 
 	/** {@code count} tuned dusts: these colors and settings, named "Tuned Dust". */

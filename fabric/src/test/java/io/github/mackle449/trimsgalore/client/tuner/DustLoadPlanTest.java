@@ -45,16 +45,6 @@ class DustLoadPlanTest {
 	}
 
 	@Test
-	void specialDustLoadsStyleAndGlowAndItsParams() {
-		DustLoadPlan plan = DustLoadPlan.of(new PaletteSource.None(), STYLE, true, PARAMS);
-		assertEquals(Optional.empty(), plan.palette());
-		assertEquals(STYLE, plan.style());
-		assertTrue(plan.glow());
-		assertEquals(PARAMS, plan.params());
-		assertEquals(Optional.empty(), DustLoadPlan.of(new PaletteSource.None(), STYLE, true, Optional.empty()).params());
-	}
-
-	@Test
 	void journalEntryCarriesItsParams() {
 		PaletteSource.Colors colors = new PaletteSource.Colors(TrimPalette.of(1, 2, 3, 4, 5, 6, 7, 8));
 		DustLoadPlan tuned = DustLoadPlan.of(new JournalEntry("T", colors, STYLE, false, List.of(), Optional.empty(), PARAMS));

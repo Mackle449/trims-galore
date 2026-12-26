@@ -78,6 +78,8 @@ Use as a test list before release; re-check versions then.
 - Seen (`runClientGameTest -Pldl -Pshaders` with a throwaway test, armor stand at midnight): item luminance 0 with glow
   off, 7 on, dynamic light 6.5 at the stand and 2.4 two blocks aside, the same under Complementary. Lit floor and wall
   are clear without a pack and faint under it. Other packs untested.
+- NeoForge (2026-12-22, LDL 4.13.1+26.3, `:neoforge:runClient -Pldl`): the same data file works, no extra code; glow stand
+  luminance 7, untrimmed and non-glow stands 0 (`docs/images/k8-ldl/neoforge.png`). Fabric dev stays on 4.13.0.
 
 ## APIs
 - Fabric `ArmorRenderer` (fabric-rendering-v1) still the armor hook; check the 0.165.x changelog.
@@ -123,6 +125,8 @@ model -> texture, read from the mod's jar (works on servers too).
    `#minecraft:trim_templates` and whose pattern is found at match time from the `SmithingTrimRecipe` with the same
    template (cached per reload; vanilla classes only, no mixin). A pack's explicit JSON still wins. Covers More
    Armor Trims, Too Many Trims, Trims Expanded and datapack patterns. Check the recipe book and recipe viewers.
+   DONE (K1): `trimsgalore:dust_trim`, template tag `#trimsgalore:trim_templates` (no `#minecraft:trim_templates` exists in 26.3);
+   the tag is display only: any template with a smithing trim recipe takes dust, tagged or not (GameTest `untaggedTemplateFitsTheSlotAndTakesDust`).
 2. Modded materials in dust: today a material without `pigment/<material>.json` can't be priced or ground.
    (a) superseded by the user's k-means decision (K2): the server reads the mod jar's item texture;
    (b) generated pigment files for popular mods' materials (data only; inert when that mod is absent; generated
@@ -190,3 +194,57 @@ pattern textures, user-judged screenshots; fail = that target dropped), K4, K6, 
 Design review 2026-12-22 (EGM): K1/K2 blockers fixed in their specs (mechanism, precedence, tests); kept against
 the review because the user decided them: k-means pigments, Trimica features, every integration ("as much compat
 as possible"). EMI has no 26.3 build (Modrinth, 2026-12-22): skipped until it does.
+
+## Baseline (K9a, 2026-12-22, today's code, MC 26.3)
+`runClient -Pcompat -PsceneShots=<dir>` per loader (Fabric 80 mods, NeoForge with Immersive Armors + Show Me Your
+Skin! etc.): both reached the scene and saved all 4 shots (`docs/images/k9a-compat/<loader>/`); no mixin conflicts,
+no crashes, no errors from our mixins (only dev noise: missing refmaps, Iris `OuterWrappedRenderType` class absent
+without Iris). One look difference vs `a3b-match` on both loaders: the 4th stand (amber/copper) is a brighter orange,
+tuner/station look the same; cause not isolated (also on NeoForge, so not Glowing Trims / More Armor Trims).
+Armor mod: Immersive Armors 1.8.3 (both loaders). The shots only cover our scene (vanilla diamond armor), so
+other mods' own armor/elytra/trim looks are untested until K9b.
+`:fabric:runGameTest -Pcompat`: the server boots with every mod; 1 failure, `smithing_game_tests_every_pattern_has_dust_recipe`
+("no smithing_dust_trim recipe for ancient_aether:ancient"): a mod pattern has no dust recipe (K1 fixes it).
+Not run: NeoForge GameTests (smoke only), client GameTests (out of scope).
+
+| Mod | Loader | Loads? | What looks or breaks | Fix slice |
+|---|---|---|---|---|
+| More Armor Trims 1.5.4.1 | Fabric | yes | its patterns have no dust recipe (GameTest fail); scene unchanged | K1 (dust on any pattern), K2 for its materials |
+| More Armor Trims | NeoForge | no 26.3 build | - | - |
+| Elytra Trims 4.9.8 | both | yes (Fabric needs Fabric Language Kotlin) | no conflict; elytra not trimmed by us | K3 |
+| ETF 7.2.11 + EMF 3.3.17 | both | yes | no conflict in scene; entity/armor model overrides untested | K9b look at ETF-emissive armor |
+| ImmediatelyFast 1.17.2 | both | yes | no conflict; HUD/tooltip batching of our GUI untested | K9b |
+| Entity Culling 1.12.3 | both | yes | none seen | none |
+| Armor Trim Item Fix 2.1.6 | both | yes | none seen; trim icons of our dust-trimmed items unchecked | K4 / K9b |
+| Trim Patcher 2.1 | both | yes | none seen (may be the 4th-stand color shift) | K9b isolate |
+| GeckoLib 5.5.7, FerriteCore 9.0.0 | both | yes | none seen | none |
+| Glowing Trims Mod 1.1.26.3 | Fabric | yes | no conflict with our glow; stacking of two glows untested | K9b |
+| Glowing Trims Mod | NeoForge | no 26.3 build | - | - |
+| Show Me Your Skin! (port 2.1.0+26.3) | NeoForge | yes | none seen; hidden-armor + our trims untested | K9b |
+| Show Me Your Skin! | Fabric | no 26.3 build (latest 26.2) | - | - |
+| Immersive Armors 1.8.3 | both | yes | own armor not shown in our scene; trimmable-armor tag untested | K9b |
+| ModernFix, Too Many Trims, Trims Expanded, Animal Armor Trims, CIT Resewn, Trimica | both | no 26.3 build (Modrinth, 2026-12-22) | - | - |
+
+## Result (K9b, 2026-12-22, all finished slices combined, MC 26.3)
+One `runClient -PsceneShots` run each, shots in `docs/images/k9b/`: Fabric and NeoForge `-Pcompat -Pjei -Pjade`, Fabric
+`-Pcompat -Pshaders`, Fabric `-Prei`. All four saved their shots (plus one NeoForge rerun after the icon fix); no mixin conflicts, registry errors or unexpected
+disconnects. `:fabric:runGameTest -Pcompat`: 188/188 (the K9a failure is gone). K9a's "4th stand" color is not a
+material-index mix-up: `DevSceneCommand` picks materials by key; that stand is Pulsing, whose colors move with time.
+"Loads" means no error in our scene, not that the mod's own content was exercised.
+
+| Mod | Loader | Result | Suggested fix |
+|---|---|---|---|
+| More Armor Trims | Fabric | works: dust takes all its patterns (GameTest). Known issue: JEI/REI list vanilla patterns only | list every smithing-trim pattern in `ViewerRecipes` |
+| Armor Trim Item Fix | NeoForge | was broken: no dust trim on any item icon; fixed in `ItemModelBakeMixin`, seen in a second run | - |
+| Armor Trim Item Fix | Fabric | works | - |
+| Glowing Trims Mod | Fabric | known issue: under Complementary vanilla and styled trims look lit, unlike A3d (likely this mod, not isolated) | "pick one" note on the mod page |
+| Elytra Trims | both | loads; we don't trim elytra | K3 |
+| Immersive Armors | both | loads; its armor was not worn in the scene | manual look |
+| Show Me Your Skin! | NeoForge | loads; hiding armor with our trim passes not exercised | manual look |
+| ETF + EMF, ImmediatelyFast, Entity Culling, Trim Patcher, GeckoLib, FerriteCore | both | works in our scene | - |
+| JEI | both | works | - |
+| REI (incl. info page) | Fabric | works | - |
+| Jade | both | works (mortar contents, grind count) | - |
+| Iris + Sodium + Complementary | Fabric | works; Iris logs `BIOME_ICE_CAVES` and one GL error at pack load | - |
+
+Not run in this pass: NeoForge shaders and REI, WTHIT, Mod Menu (the config screen was opened directly), LambDynamicLights.

@@ -23,7 +23,7 @@ public final class JournalBook {
 
 	/**
 	 * A knowledge level: a number, or a name read from the synced {@link KnowledgeLevels} ({@code styles},
-	 * {@code feature:dust_tuner}, {@code glow}, {@code special}). The older {@code recipe:x} and {@code style:x} names still
+	 * {@code feature:dust_tuner}, {@code glow}). The older {@code recipe:x} and {@code style:x} names still
 	 * parse and mean 0.
 	 */
 	public record Level(int fixed, String ref) {
@@ -35,9 +35,6 @@ public final class JournalBook {
 			}
 			if (ref.equals("glow")) {
 				return levels.glowLevel();
-			}
-			if (ref.equals("special")) {
-				return levels.specialLevel();
 			}
 			if (ref.equals("styles")) {
 				return levels.styleLevel();
@@ -250,7 +247,7 @@ public final class JournalBook {
 			return new Level(p.getAsInt(), "");
 		}
 		String ref = p.getAsString();
-		if (!ref.equals("glow") && !ref.equals("special") && !ref.equals("styles") && ref.indexOf(':') < 0) {
+		if (!ref.equals("glow") && !ref.equals("styles") && ref.indexOf(':') < 0) {
 			throw new IllegalArgumentException("bad level " + ref);
 		}
 		if (ref.indexOf(':') > 0) {

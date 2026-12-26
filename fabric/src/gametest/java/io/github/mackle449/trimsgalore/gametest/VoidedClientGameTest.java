@@ -3,6 +3,14 @@ package io.github.mackle449.trimsgalore.gametest;
 import com.mojang.blaze3d.platform.NativeImage;
 import io.github.mackle449.trimsgalore.TrimsGalore;
 import io.github.mackle449.trimsgalore.client.render.PixelImage;
+import io.github.mackle449.trimsgalore.client.tuner.DustTunerScreen;
+import io.github.mackle449.trimsgalore.knowledge.Knowledge;
+import io.github.mackle449.trimsgalore.trim.StyleParams;
+import io.github.mackle449.trimsgalore.tuner.DustTuners;
+import java.util.Map;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 import io.github.mackle449.trimsgalore.client.render.voided.VoidedPipeline;
 import io.github.mackle449.trimsgalore.client.render.voided.VoidedRenderer;
 import io.github.mackle449.trimsgalore.item.TrimsGaloreItems;
@@ -91,8 +99,8 @@ public class VoidedClientGameTest implements FabricClientGameTest {
 			s.registryAccess().lookupOrThrow(Registries.TRIM_PATTERN).getOrThrow(TrimPatterns.SENTRY));
 		Holder<TrimStyle> voided = world.getServer().computeOnServer(s ->
 			s.registryAccess().lookupOrThrow(TrimStyle.KEY).getOrThrow(ResourceKey.create(TrimStyle.KEY, TrimsGalore.id("voided"))));
-		if (!(voided.value().effect() instanceof StyleEffect.EndPortal) || !voided.value().special()) {
-			failures.add("trimsgalore:voided is not a special end_portal style: " + voided.value());
+		if (!(voided.value().effect() instanceof StyleEffect.EndPortal) || !voided.value().gemDust().isPresent()) {
+			failures.add("trimsgalore:voided is not a end_portal style: " + voided.value());
 		}
 		Optional<Holder<TrimStyle>> none = Optional.empty();
 		Optional<Holder<TrimStyle>> style = Optional.of(voided);
@@ -101,7 +109,7 @@ public class VoidedClientGameTest implements FabricClientGameTest {
 			return stack;
 		};
 		PaletteSource colored = new PaletteSource.Colors(RED);
-		PaletteSource special = new PaletteSource.None();
+		Function<Optional<Holder<TrimStyle>>, Function<ItemStack, ItemStack>> gem = st -> GemLook.armor(sentry, st.orElseThrow());
 
 		world.getServer().runCommand("time set noon");
 		world.getServer().runCommand("weather clear");
@@ -127,9 +135,9 @@ public class VoidedClientGameTest implements FabricClientGameTest {
 		PixelImage redA = wornShot(context, world, dir, "worn_red_voided_t0", trim.apply(colored).apply(style));
 		context.waitTicks(40);
 		PixelImage redB = wornShot(context, world, dir, "worn_red_voided_t1", trim.apply(colored).apply(style));
-		PixelImage rawA = wornShot(context, world, dir, "worn_special_voided_t0", trim.apply(special).apply(style));
+		PixelImage rawA = wornShot(context, world, dir, "worn_special_voided_t0", gem.apply(style));
 		context.waitTicks(40);
-		PixelImage rawB = wornShot(context, world, dir, "worn_special_voided_t1", trim.apply(special).apply(style));
+		PixelImage rawB = wornShot(context, world, dir, "worn_special_voided_t1", gem.apply(style));
 		if (!context.computeOnClient(mc -> VoidedPipeline.ensureCompiled())) {
 			failures.add("the Voided pipeline did not compile");
 		}
@@ -160,9 +168,18 @@ public class VoidedClientGameTest implements FabricClientGameTest {
 		wornShot(context, world, dir, "worn_red_voided_closeup", trim.apply(colored).apply(style));
 		wornShot(context, world, dir, "worn_netherite_voided_closeup", trim.apply(netherite).apply(style));
 		wornShot(context, world, dir, "worn_half_black_voided_closeup", trim.apply(halfBlack).apply(style));
-		wornShot(context, world, dir, "worn_special_voided_closeup", trim.apply(special).apply(style));
+		wornShot(context, world, dir, "worn_special_voided_closeup", gem.apply(style));
 		look(world, origin, 1.6, 0.4, 2.4, 70f, 10f);
 		wornShot(context, world, dir, "worn_red_voided_grazing", trim.apply(colored).apply(style));
+		look(world, origin, 0.5, 0.0, 0.0, 0f, 8f);
+
+		// ---- star blend, blend strength and a palette-shade background (close-ups for review) ----
+		look(world, origin, 0.5, 0.3, 1.9, 0f, 10f);
+		PixelImage lighten = wornShot(context, world, dir, "blend_lighten_sky", blended(trim.apply(colored).apply(style), "lighten", 1, "sky"));
+		PixelImage darken = wornShot(context, world, dir, "blend_darken_half_shade0", blended(trim.apply(colored).apply(style), "darken", 0.5, "shade_0"));
+		PixelImage mix = wornShot(context, world, dir, "blend_mix_half_shade0", blended(trim.apply(colored).apply(style), "mix", 0.5, "shade_0"));
+		requireDiffers("blend: lighten vs darken", lighten, darken);
+		requireDiffers("blend: darken vs mix", darken, mix);
 		look(world, origin, 0.5, 0.0, 0.0, 0f, 8f);
 
 		// ---- item frame ----
@@ -177,11 +194,11 @@ public class VoidedClientGameTest implements FabricClientGameTest {
 		PixelImage frameA = frameShot(context, world, dir, "frame_chestplate_red_voided_t0", trim.apply(colored).apply(style).apply(new ItemStack(Items.IRON_CHESTPLATE)));
 		context.waitTicks(40);
 		PixelImage frameB = frameShot(context, world, dir, "frame_chestplate_red_voided_t1", trim.apply(colored).apply(style).apply(new ItemStack(Items.IRON_CHESTPLATE)));
-		frameShot(context, world, dir, "frame_chestplate_special_voided", trim.apply(special).apply(style).apply(new ItemStack(Items.IRON_CHESTPLATE)));
+		frameShot(context, world, dir, "frame_chestplate_special_voided", gem.apply(style).apply(new ItemStack(Items.IRON_CHESTPLATE)));
 		PixelImage dustA = frameShot(context, world, dir, "frame_dust_gold_voided_t0", dust(Optional.of(DustComposition.of(TrimMaterials.GOLD)), style));
 		context.waitTicks(40);
 		PixelImage dustB = frameShot(context, world, dir, "frame_dust_gold_voided_t1", dust(Optional.of(DustComposition.of(TrimMaterials.GOLD)), style));
-		frameShot(context, world, dir, "frame_dust_special_voided", dust(Optional.empty(), style));
+		frameShot(context, world, dir, "frame_dust_special_voided", GemLook.dust(style.orElseThrow()));
 		requireOnlyOnTrim("item frame: red voided chestplate", frameBare, framePlain, frameA);
 		requireDiffers("item frame: voided chestplate t0 vs t1", frameA, frameB);
 		requireDiffers("item frame: voided dust t0 vs t1", dustA, dustB);
@@ -211,9 +228,9 @@ public class VoidedClientGameTest implements FabricClientGameTest {
 			player.getInventory().setSelectedSlot(0);
 			player.getInventory().setItem(0, trim.apply(colored).apply(style).apply(new ItemStack(Items.IRON_CHESTPLATE)));
 			player.getInventory().setItem(9, trim.apply(colored).apply(style).apply(new ItemStack(Items.IRON_CHESTPLATE)));
-			player.getInventory().setItem(10, trim.apply(special).apply(style).apply(new ItemStack(Items.IRON_LEGGINGS)));
+			player.getInventory().setItem(10, gem.apply(style).apply(new ItemStack(Items.IRON_LEGGINGS)));
 			player.getInventory().setItem(11, dust(Optional.of(DustComposition.of(TrimMaterials.GOLD)), style));
-			player.getInventory().setItem(12, dust(Optional.empty(), style));
+			player.getInventory().setItem(12, GemLook.dust(style.orElseThrow()));
 			player.getInventory().setItem(13, trim.apply(colored).apply(none).apply(new ItemStack(Items.IRON_CHESTPLATE)));
 		});
 		hud(context, true);
@@ -257,7 +274,49 @@ public class VoidedClientGameTest implements FabricClientGameTest {
 		context.waitTicks(10);
 		shot(context, dir, "inventory_worn_voided_preview");
 		context.setScreen(() -> null);
+		tunerShot(context, world, dir);
 		notes.add("screenshots in " + dir);
+	}
+
+	private static Function<ItemStack, ItemStack> blended(Function<ItemStack, ItemStack> trim, String blend, double strength, String background) {
+		StyleParams params = new StyleParams(Map.of("star_blend", new StyleParams.Value.Text(blend),
+			"blend_strength", new StyleParams.Value.Num(strength), "background", new StyleParams.Value.Text(background)));
+		return stack -> {
+			ItemStack out = trim.apply(stack);
+			TrimsGaloreTrim t = out.get(TrimsGaloreComponents.TRIM.get());
+			out.set(TrimsGaloreComponents.TRIM.get(), new TrimsGaloreTrim(t.pattern(), t.palette(), t.style(), t.glow(), Optional.of(params)));
+			return out;
+		};
+	}
+
+	/** The Dust Tuner's Voided advanced rows, scrolled to the blend controls and the background swatches. */
+	private void tunerShot(ClientGameTestContext context, TestSingleplayerContext world, Path dir) {
+		BlockPos pos = world.getServer().computeOnServer(server -> {
+			ServerPlayer player = server.getPlayerList().getPlayers().get(0);
+			BlockPos p = player.blockPosition().offset(0, 0, 2);
+			player.level().setBlock(p, DustTuners.BLOCK.get().defaultBlockState(), 3);
+			Knowledge.setLevel(player, 100);
+			player.gameMode.useItemOn(player, player.level(), ItemStack.EMPTY, InteractionHand.MAIN_HAND,
+				new BlockHitResult(Vec3.atCenterOf(p).add(0, 0.5, 0), Direction.UP, p, false));
+			return p;
+		});
+		context.waitForScreen(DustTunerScreen.class);
+		context.runOnClient(mc -> {
+			DustTunerScreen s = (DustTunerScreen) mc.gui.screen();
+			s.testSelectStyle("voided");
+			s.testOpenAdvanced();
+			s.testSetValue("star_blend", new StyleParams.Value.Text("mix"));
+			s.testSetValue("blend_strength", new StyleParams.Value.Num(0.5));
+			s.testSetValue("background", new StyleParams.Value.Text("shade_0"));
+		});
+		context.waitTicks(5);
+		int[] center = context.computeOnClient(mc -> new int[] {mc.getWindow().getScreenWidth() / 2, mc.getWindow().getScreenHeight() / 2});
+		context.getInput().setCursorPos(center[0], center[1]);
+		context.getInput().scroll(-100);
+		context.waitTicks(10);
+		shot(context, dir, "tuner_voided_blend_controls");
+		notes.add("tuner at " + pos);
+		context.setScreen(() -> null);
 	}
 
 	private static void hud(ClientGameTestContext context, boolean shown) {

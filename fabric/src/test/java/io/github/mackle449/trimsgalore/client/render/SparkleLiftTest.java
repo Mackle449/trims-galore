@@ -7,7 +7,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.mackle449.trimsgalore.client.render.overlay.TwinklingMask;
 import io.github.mackle449.trimsgalore.client.render.overlay.TwinklingParams;
-import io.github.mackle449.trimsgalore.trim.PaletteSource;
 import io.github.mackle449.trimsgalore.trim.StyleEffect;
 import io.github.mackle449.trimsgalore.trim.StyleParams;
 import io.github.mackle449.trimsgalore.trim.TrimPalette;
@@ -18,14 +17,11 @@ import java.util.Optional;
 import java.util.Set;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.Holder;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.Bootstrap;
-import net.minecraft.world.item.Items;
-import net.minecraft.world.item.crafting.Ingredient;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/** The Twinkling sparkle lift (halfway to white in OKLab L) and the special opal preset. */
+/** The Twinkling sparkle lift (halfway to white in OKLab L) and the gem dust's opal palette. */
 class SparkleLiftTest {
 	private static final int[][] OPAL = {{255, 227, 220}, {240, 219, 185}, {194, 213, 179}, {155, 201, 193},
 		{144, 180, 201}, {155, 154, 189}, {164, 132, 154}, {156, 117, 111}};
@@ -50,7 +46,7 @@ class SparkleLiftTest {
 	@Test
 	void opalPaletteMatchesTheWorkbench() {
 		for (int k = 0; k < 8; k++) {
-			assertRgb(OPAL[k], SpecialPresets.OPAL.color(k));
+			assertRgb(OPAL[k], GemLooks.palette("twinkling").color(k));
 		}
 	}
 
@@ -58,7 +54,7 @@ class SparkleLiftTest {
 	private static TrimPalette oldOpalSparkles() {
 		int[] out = new int[TrimPalette.SIZE];
 		for (int k = 0; k < out.length; k++) {
-			out[k] = StyleRenderer.liftSparkle(SpecialPresets.OPAL.color(k));
+			out[k] = StyleRenderer.liftSparkle(GemLooks.palette("twinkling").color(k));
 		}
 		return TrimPalette.of(out);
 	}
@@ -69,42 +65,42 @@ class SparkleLiftTest {
 		Bootstrap.bootStrap();
 	}
 
-	/** A special-capable Twinkling style. */
 	private static Holder<TrimStyle> twinkling() {
-		return Holder.direct(new TrimStyle(Ingredient.of(Items.GLOWSTONE_DUST), new StyleEffect.Twinkling(), Component.literal("Twinkling"), true));
+		return TrimStyles.holder(new StyleEffect.Twinkling());
 	}
 
-	private static TwinklingMask overlay(PaletteSource source, Optional<StyleParams> params) {
-		return (TwinklingMask) StyleRenderer.overlay(source, Optional.of(twinkling()), params, Optional.of(SpecialPresets.OPAL)).orElseThrow();
+	private static TwinklingMask overlay(Optional<StyleParams> params) {
+		return (TwinklingMask) StyleRenderer.overlay(Optional.of(twinkling()), params, Optional.of(GemLooks.palette("twinkling"))).orElseThrow();
+	}
+
+	/** The gem dust's params with {@code name} set on top. */
+	private static StyleParams gemWith(String name, StyleParams.Value value) {
+		var out = new java.util.TreeMap<>(GemLooks.params("twinkling").values());
+		out.put(name, value);
+		return new StyleParams(out);
 	}
 
 	@Test
-	void specialPresetSetsOnlyTheSparkleColorToRandom() {
+	void gemDustSetsOnlyTheSparkleColorToRandom() {
 		StyleEffect.Twinkling standard = new StyleEffect.Twinkling();
-		StyleEffect.Twinkling preset = (StyleEffect.Twinkling) SpecialPresets.presetSettings(standard);
-		assertEquals(StyleEffect.Twinkling.Color.RANDOM, preset.color());
-		assertEquals(standard, StyleSettings.apply(preset, new StyleParams(Map.of("color", new StyleParams.Value.Text("lightest")))));
+		StyleEffect.Twinkling gem = GemLooks.apply("twinkling", standard);
+		assertEquals(StyleEffect.Twinkling.Color.RANDOM, gem.color());
+		assertEquals(standard, StyleSettings.apply(gem, new StyleParams(Map.of("color", new StyleParams.Value.Text("lightest")))));
 	}
 
 	@Test
-	void specialMaskIsTheOldOpalSparkleSet() {
-		TwinklingMask mask = overlay(new PaletteSource.None(), Optional.empty());
+	void gemMaskIsTheOldOpalSparkleSet() {
+		TwinklingMask mask = overlay(Optional.of(GemLooks.params("twinkling")));
 		assertEquals(new TwinklingMask(TwinklingParams.DEFAULT, oldOpalSparkles()), mask);
-		// an unrelated explicit param keeps the preset's color
-		StyleParams peak = new StyleParams(Map.of("peak", new StyleParams.Value.Num(0.5)));
-		assertEquals(oldOpalSparkles(), overlay(new PaletteSource.None(), Optional.of(peak)).shades());
+		assertEquals(oldOpalSparkles(), overlay(Optional.of(gemWith("peak", new StyleParams.Value.Num(0.5)))).shades());
 	}
 
 	@Test
-	void specialTrimWithAnExplicitColorGetsNoOverride() {
+	void onlyTheRandomColorIsColored() {
 		for (String color : new String[] {"lightest", "white", "palette"}) {
-			StyleParams params = new StyleParams(Map.of("color", new StyleParams.Value.Text(color)));
-			TwinklingMask mask = overlay(new PaletteSource.None(), Optional.of(params));
-			assertFalse(mask.colored(), color);
-			assertEquals(overlay(new PaletteSource.Colors(SpecialPresets.OPAL), Optional.of(params)), mask, color);
+			assertFalse(overlay(Optional.of(gemWith("color", new StyleParams.Value.Text(color)))).colored(), color);
 		}
-		// a trim with its own palette takes no preset: the standard single tint
-		assertFalse(overlay(new PaletteSource.Colors(SpecialPresets.OPAL), Optional.empty()).colored());
+		assertFalse(overlay(Optional.empty()).colored()); // the standard single tint
 	}
 
 	@Test
@@ -128,7 +124,7 @@ class SparkleLiftTest {
 
 	@Test
 	void coloredMaskFramesCarryOnlyOpalShades() {
-		TwinklingMask mask = overlay(new PaletteSource.None(), Optional.empty());
+		TwinklingMask mask = overlay(Optional.of(GemLooks.params("twinkling")));
 		assertTrue(mask.colored());
 		long step = 40;
 		int[] alpha = mask.tile(step);

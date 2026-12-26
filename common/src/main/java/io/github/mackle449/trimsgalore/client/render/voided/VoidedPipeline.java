@@ -95,7 +95,7 @@ public final class VoidedPipeline {
 
 	/** Color strips kept before an idle one is reused... */
 	private static final int SOFT_COLOR_TEXTURES = 64;
-	/** ...the most there ever are (32x1 textures)... */
+	/** ...the most there ever are (1 texel high)... */
 	private static final int MAX_COLOR_TEXTURES = 1024;
 	/** ...and how many ticks a strip must have been unused to be reused below that. */
 	private static final int IDLE_TICKS = 20;

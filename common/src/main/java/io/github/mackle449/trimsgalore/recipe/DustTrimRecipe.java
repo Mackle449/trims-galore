@@ -2,6 +2,7 @@ package io.github.mackle449.trimsgalore.recipe;
 
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import io.github.mackle449.trimsgalore.config.TrimsGaloreConfig;
 import io.github.mackle449.trimsgalore.trim.DustComposition;
 import io.github.mackle449.trimsgalore.trim.PaletteSource;
 import io.github.mackle449.trimsgalore.trim.PatternSource;
@@ -32,8 +33,7 @@ import net.minecraft.world.item.equipment.trim.TrimPattern;
 /**
  * Trimming dust as the trim material at the smithing table: the same shape as vanilla {@code SmithingTrimRecipe}
  * (template, base, addition, pattern). The result carries {@code trimsgalore:trim} with a Blend palette of the
- * dust's composition and never {@code minecraft:trim}. Special dust (a style with {@code special}, no
- * composition) gives {@link PaletteSource.None} with its style.
+ * dust's composition (tuned dust: its own colors and settings) and never {@code minecraft:trim}.
  */
 public class DustTrimRecipe extends SimpleSmithingRecipe {
 	public static final MapCodec<DustTrimRecipe> MAP_CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
@@ -73,32 +73,25 @@ public class DustTrimRecipe extends SimpleSmithingRecipe {
 		return applyDust(input.base(), input.addition(), pattern);
 	}
 
-	/** EMPTY if the dust has neither a composition nor a special style, or the base already carries this exact pattern, composition and style. */
+	/** EMPTY if the dust has neither a composition nor its own colors, or the base already carries this exact pattern, composition and style. */
 	public static ItemStack applyDust(ItemStack base, ItemStack dust, Holder<TrimPattern> pattern) {
 		return dustTrim(dust, new PatternSource.Vanilla(pattern)).map(trim -> applyTrim(base, trim)).orElse(ItemStack.EMPTY);
 	}
 
-	/** The trim this dust makes with {@code pattern}: its composition as a Blend palette (or None for special dust) and its style; empty if it has neither. */
+	/** The trim this dust makes with {@code pattern}: its own colors (tuned dust) or its composition as a Blend palette, and its style; empty if it has neither. */
 	public static Optional<TrimsGaloreTrim> dustTrim(ItemStack dust, PatternSource pattern) {
 		DustComposition composition = dust.get(TrimsGaloreComponents.DUST.get());
 		TrimStyleComponent component = dust.get(TrimsGaloreComponents.STYLE.get());
 		Optional<Holder<TrimStyle>> style = component == null ? Optional.empty() : component.style();
-		boolean glow = component != null && component.glow();
-		PaletteSource palette;
+		boolean glow = component != null && component.glow() && TrimsGaloreConfig.allowGlow();
 		TunedDust tuned = dust.get(TrimsGaloreComponents.TUNED.get());
-		if (tuned != null && (tuned.palette().isPresent() || style.isPresent() && style.get().value().special())) {
-			// Dust Tuner dust: its own colors (or a modified special dust's preset) and advanced settings
-			PaletteSource colors = tuned.palette().<PaletteSource>map(PaletteSource.Colors::new).orElseGet(PaletteSource.None::new);
-			return Optional.of(new TrimsGaloreTrim(pattern, colors, style, glow, tuned.params()).sanitized());
+		if (tuned != null && tuned.palette().isPresent()) { // tuned dust: its own colors and advanced settings
+			return Optional.of(new TrimsGaloreTrim(pattern, new PaletteSource.Colors(tuned.palette().get()), style, glow, tuned.params()).sanitized());
 		}
-		if (composition != null) {
-			palette = new PaletteSource.Blend(composition);
-		} else if (style.isPresent() && style.get().value().special()) {
-			palette = new PaletteSource.None(); // special dust: the style supplies the colors
-		} else {
+		if (composition == null) {
 			return Optional.empty();
 		}
-		return Optional.of(new TrimsGaloreTrim(pattern, palette, style, glow)); // style and glow both copy from the dust
+		return Optional.of(new TrimsGaloreTrim(pattern, new PaletteSource.Blend(composition), style, glow)); // style and glow both copy from the dust
 	}
 
 	/** A one-item copy of {@code base} wearing {@code trim} (never {@code minecraft:trim}); EMPTY if it already has exactly this trim. */

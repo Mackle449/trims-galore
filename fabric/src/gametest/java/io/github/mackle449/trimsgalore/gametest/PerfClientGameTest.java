@@ -44,7 +44,7 @@ import net.minecraft.world.item.equipment.trim.TrimPattern;
 import net.minecraft.world.item.equipment.trim.TrimPatterns;
 
 /**
- * Many animated trims at once on the live clock: an armor stand in a full set of every style (colored and special, plus
+ * Many animated trims at once on the live clock: an armor stand in a full set of every style (colored and gem, plus
  * a pulsing drawn design) while the player wears, holds and swaps animated armor. Passes if nothing throws, frames
  * repaint and the steady stretches create no cache textures. Counts go to the log; screenshots to
  * {@code perf-screenshots/}. Local only, like the other client GameTests.
@@ -128,15 +128,18 @@ public class PerfClientGameTest implements FabricClientGameTest {
 			double y = Math.floor(player.getY());
 			double z = Math.floor(player.getZ()) + 0.5;
 			player.teleportTo(player.level(), x, y, z, Set.of(), 0f, 10f, false);
-			// Front row: every style on a colored palette; back row: every style special; one pulsing design.
+			// Front row: every style on a colored palette; back row: every style's gem look; one pulsing design.
 			for (int row = 0; row < 2; row++) {
 				for (int i = 0; i < styles.size(); i++) {
 					ArmorStand stand = new ArmorStand(player.level(), x + (i - 3) * 1.2, y, z + 4.5 + row * 2.0);
 					stand.setNoGravity(true);
 					stand.setYRot(180f);
 					for (EquipmentSlot slot : SLOTS) {
-						PaletteSource palette = row == 1 ? new PaletteSource.None()
-							: slot == EquipmentSlot.FEET ? new PaletteSource.Blend(DustComposition.of(TrimMaterials.GOLD))
+						if (row == 1) {
+							stand.setItemSlot(slot, GemLook.armor(sentry, styles.get(i)).apply(piece(slot)));
+							continue;
+						}
+						PaletteSource palette = slot == EquipmentSlot.FEET ? new PaletteSource.Blend(DustComposition.of(TrimMaterials.GOLD))
 							: new PaletteSource.Colors(RED);
 						stand.setItemSlot(slot, trimmed(piece(slot), vanilla, palette, styles.get(i), false));
 					}
@@ -191,9 +194,9 @@ public class PerfClientGameTest implements FabricClientGameTest {
 			world.getServer().runOnServer(server -> {
 				ServerPlayer player = server.getPlayerList().getPlayers().get(0);
 				for (EquipmentSlot slot : SLOTS) {
-					player.setItemSlot(slot, trimmed(piece(slot), vanilla,
-						index % 2 == 0 ? new PaletteSource.Colors(RED) : new PaletteSource.None(),
-						styles.get((index + slot.ordinal()) % styles.size()), false));
+					Holder<TrimStyle> style = styles.get((index + slot.ordinal()) % styles.size());
+					player.setItemSlot(slot, index % 2 == 0 ? trimmed(piece(slot), vanilla, new PaletteSource.Colors(RED), style, false)
+						: GemLook.armor(sentry, style).apply(piece(slot)));
 				}
 			});
 			context.waitTicks(10);

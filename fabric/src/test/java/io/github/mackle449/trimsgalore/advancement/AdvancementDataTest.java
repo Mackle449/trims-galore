@@ -61,13 +61,13 @@ class AdvancementDataTest {
 		return read(RESOURCES.resolve("data/trimsgalore/advancement/" + id + ".json")).getAsJsonObject("display").getAsJsonObject("icon");
 	}
 
-	/** Expected {material, style}: null material = special dust (no composition component); null style = no style component. */
+	/** Expected {material, style}: null material = tuned dust (no composition component); null style = no style component. */
 	private static void checkDust(String adv, String material, String style) throws IOException {
 		JsonObject icon = icon(adv);
 		assertEquals("trimsgalore:trimming_dust", icon.get("id").getAsString(), adv);
 		JsonObject comps = icon.has("components") ? icon.getAsJsonObject("components") : new JsonObject();
 		if (material == null) {
-			assertTrue(!comps.has("trimsgalore:dust"), adv + ": special dust has no composition");
+			assertTrue(!comps.has("trimsgalore:dust") && comps.has("trimsgalore:tuned"), adv + ": tuned dust");
 		} else {
 			var composition = io.github.mackle449.trimsgalore.trim.DustComposition.CODEC.parse(com.mojang.serialization.JsonOps.INSTANCE, comps.get("trimsgalore:dust")).getOrThrow();
 			assertEquals(io.github.mackle449.trimsgalore.trim.DustComposition.of(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.TRIM_MATERIAL, net.minecraft.resources.Identifier.parse("minecraft:" + material))), composition, adv);
@@ -91,7 +91,12 @@ class AdvancementDataTest {
 		assertEquals("minecraft:netherite_chestplate", runway.get("id").getAsString());
 		assertEquals("trimsgalore:pulsing", runway.getAsJsonObject("components").getAsJsonObject("trimsgalore:trim").get("style").getAsString());
 		for (String style : List.of("slime", "pulsing", "twinkling", "magmatic", "echoing", "gateway", "voided")) {
-			checkDust("set_" + style, null, style);
+			checkDust("gem_" + style, null, style);
+			// the icon is the gem dust the mortar makes, and only the gem recipe fires it
+			JsonObject gem = read(RESOURCES.resolve("data/trimsgalore/trimsgalore/trim_style/" + style + ".json")).getAsJsonObject("gem_dust");
+			assertEquals(gem, icon("gem_" + style).getAsJsonObject("components").get("trimsgalore:tuned"), style);
+			JsonObject criteria = read(RESOURCES.resolve("data/trimsgalore/advancement/gem_" + style + ".json")).getAsJsonObject("criteria");
+			assertTrue(criteria.getAsJsonObject("ground").getAsJsonObject("conditions").get("gem").getAsBoolean(), style);
 		}
 		JsonObject trim = icon("trim");
 		assertEquals("minecraft:iron_chestplate", trim.get("id").getAsString());
