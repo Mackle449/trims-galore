@@ -1,6 +1,7 @@
 package io.github.mackle449.trimsgalore.platform.fabric;
 
 import com.mojang.serialization.Codec;
+import io.github.mackle449.trimsgalore.TrimsGalore;
 import io.github.mackle449.trimsgalore.platform.ContentHooks;
 import io.github.mackle449.trimsgalore.platform.GameRuleListeners;
 import java.util.List;
@@ -33,6 +34,9 @@ public final class FabricContentHooks implements ContentHooks {
 	@Override
 	public void addToCreativeTab(ResourceKey<CreativeModeTab> tab, List<? extends Supplier<? extends ItemLike>> items) {
 		ItemGroupEvents.modifyEntriesEvent(tab).register(entries -> {
+			if (TrimsGalore.hideItems.getAsBoolean()) {
+				return;
+			}
 			for (Supplier<? extends ItemLike> item : items) {
 				entries.accept(item.get());
 			}

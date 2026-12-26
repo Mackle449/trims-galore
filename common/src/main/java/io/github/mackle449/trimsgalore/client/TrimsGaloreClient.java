@@ -27,6 +27,7 @@ public final class TrimsGaloreClient {
 	public static void init() {
 		// Client options (config/trimsgalore-client.json): reduce trim effects, toggled by /trimsgalore_client effects.
 		io.github.mackle449.trimsgalore.client.config.TrimsGaloreClientConfig.load();
+		TrimsGalore.hideItems = ServerPresence::serverLacksTrimsGalore;
 		ClientServices.RENDER.registerReloadListener(TrimsGalore.id("custom_trim_textures"), CustomTrimTextures.reloadListener());
 		// Runtime trim textures retired during a frame close between frames, once nothing submitted can still draw them.
 		ClientServices.EVENTS.onClientTickEnd(client -> CustomTrimTextures.releaseRetired());

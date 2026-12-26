@@ -1,5 +1,6 @@
 package io.github.mackle449.trimsgalore.client.compat.viewer;
 
+import io.github.mackle449.trimsgalore.client.ServerPresence;
 import io.github.mackle449.trimsgalore.TrimsGalore;
 import io.github.mackle449.trimsgalore.client.station.VanillaDesigns;
 import io.github.mackle449.trimsgalore.config.TrimsGaloreConfig;
@@ -282,7 +283,12 @@ public final class ViewerRecipes {
 	}
 
 	/** Items with an info page; the text is {@code jei.trimsgalore.info.<item>}. The station's text is on its recipe page. */
-	public static final List<String> INFO_ITEMS = List.of("dust_tuner", "trimming_dust", "trimming_journal");
+	private static final List<String> INFO_ITEMS = List.of("dust_tuner", "trimming_dust", "trimming_journal");
+
+	/** The items with an info page; none on a server without the mod, where they can't be had. */
+	public static List<String> infoItems() {
+		return ServerPresence.serverLacksTrimsGalore() ? List.of() : INFO_ITEMS;
+	}
 
 	/** The text under the station's recipe. */
 	public static Component stationText() {
@@ -295,7 +301,7 @@ public final class ViewerRecipes {
 
 	/** The example dusts for a viewer's item list; modded materials' dusts stay out of it. */
 	public static List<ItemStack> exampleDusts(RandomSource random) {
-		return Minecraft.getInstance().level == null ? List.of()
+		return Minecraft.getInstance().level == null || ServerPresence.serverLacksTrimsGalore() ? List.of()
 			: examples(materials(PigmentTable.synced()).stream().filter(key -> PigmentTable.isPricingMaterial(key.location())).toList(),
 				styles(), TrimsGaloreConfig.syncedAllowGlow(), random).stream().map(Example::toStack).toList();
 	}
@@ -323,7 +329,7 @@ public final class ViewerRecipes {
 		for (Category category : Category.values()) {
 			out.put(category, new ArrayList<>());
 		}
-		if (Minecraft.getInstance().level == null) {
+		if (Minecraft.getInstance().level == null || ServerPresence.serverLacksTrimsGalore()) {
 			return out;
 		}
 		HolderLookup.Provider registries = Minecraft.getInstance().level.registryAccess();
