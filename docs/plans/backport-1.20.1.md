@@ -388,6 +388,16 @@ them out. Both join the quick world, every button and trade works, and no WARN o
 | EMI with JEI | "recipes loaded with the same id" for vanilla tags |
 
 
+**C8** (release readiness, done; nothing published). Metadata: Minecraft exactly 1.20.1 on both (Fabric's `~1.20.1`
+also took 1.20.2-1.20.6); Fabric API `>=0.92.0` (was `*`; 0.91.1 has no attachment API, the server dies at start);
+Forge `[47.0.18,)` (was `[47,)`; 47.0.0 and 47.0.15 lack `LootTable.addPool`, 47.0.16 cannot read pools without a
+name). Both minimums pass all GameTests (`-Pfabric_api_version=0.92.0+1.20.1`, `-Pforge_version=1.20.1-47.0.18`: 212
+and 215) and, with the built jars, a production client joining a separate server: a dust, a drawn and a Voided trim
+worn, tuner and station opened, no WARN or ERROR of ours in either log (`docs/images/port-c8/join.jpg`; Fabric Loader
+0.20.1, Java 17). Jars: remapped, refmaps and mixin classes present, no texture identical to a vanilla one;
+`DevSceneCapture` and `DevSceneCommand` ship, as in the 1.21.1 jars. Release rows: `docs/claude/workflow.md`; text:
+`release-1.20.1.md`.
+
 - **In parallel:** after C2: S1, C3, C4a, C5 (worn part). After C3: C6a. After C4a: C4b, C7.
 - **Longest chain:** C1a, C1b, C1c, C2, C3, C6a, C6b, C8. No spike is needed before C1a.
 

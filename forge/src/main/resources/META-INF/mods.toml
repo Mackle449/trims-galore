@@ -13,7 +13,7 @@ logoFile = "assets/trimsgalore/icon.png"
 [[dependencies.trimsgalore]]
 modId = "forge"
 mandatory = true
-versionRange = "[47,)"
+versionRange = "[47.0.18,)"
 ordering = "NONE"
 side = "BOTH"
 
