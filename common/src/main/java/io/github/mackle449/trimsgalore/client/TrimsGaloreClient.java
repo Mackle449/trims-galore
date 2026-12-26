@@ -3,7 +3,6 @@ package io.github.mackle449.trimsgalore.client;
 import io.github.mackle449.trimsgalore.TrimsGalore;
 import io.github.mackle449.trimsgalore.client.journal.JournalScreen;
 import io.github.mackle449.trimsgalore.client.mortar.MortarRenderer;
-import io.github.mackle449.trimsgalore.client.render.BlendPaletteResolver;
 import io.github.mackle449.trimsgalore.client.render.CustomTrimTextures;
 import io.github.mackle449.trimsgalore.client.render.ScaledGuiItems;
 import io.github.mackle449.trimsgalore.client.render.echoing.EchoingSounds;
@@ -29,8 +28,6 @@ public final class TrimsGaloreClient {
 		// Client options (config/trimsgalore-client.json): reduce trim effects, toggled by /trimsgalore_client effects.
 		io.github.mackle449.trimsgalore.client.config.TrimsGaloreClientConfig.load();
 		ClientServices.RENDER.registerReloadListener(TrimsGalore.id("custom_trim_textures"), CustomTrimTextures.reloadListener());
-		// Blend palettes honor equipment trim_overrides; vanilla's equipment assets aren't reachable, so we load a copy.
-		ClientServices.RENDER.registerReloadListener(TrimsGalore.id("blend_equipment_assets"), BlendPaletteResolver.overrideAssets());
 		// Runtime trim textures retired during a frame close between frames, once nothing submitted can still draw them.
 		ClientServices.EVENTS.onClientTickEnd(client -> CustomTrimTextures.releaseRetired());
 		// Voided under shader packs: stars drawn offscreen by our shader before the world pass (Iris swaps programs only in it).

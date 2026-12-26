@@ -32,6 +32,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.Recipe;
+import net.minecraft.world.item.equipment.trim.MaterialAssetGroup;
 import net.minecraft.world.item.equipment.trim.TrimMaterial;
 import net.minecraft.world.item.equipment.trim.TrimMaterials;
 import net.minecraft.world.level.GameType;
@@ -324,7 +325,7 @@ public class MortarGameTests {
 		helper.assertTrue(MortarRules.CANNOT_GRIND.equals(Grind.refusal(helper, new ItemStack(TrimsGaloreItems.TRIMMING_DUST.get()))), "dust without component");
 		helper.assertTrue(MortarRules.CANNOT_GRIND.equals(Grind.refusal(helper, new ItemStack(TrimsGaloreItems.TRIM_SHARDS.get()))), "shards");
 		ItemStack direct = new ItemStack(Items.AMETHYST_SHARD);
-		direct.set(DataComponents.PROVIDES_TRIM_MATERIAL, Holder.direct(new TrimMaterial(TrimsGalore.id("direct"), Component.empty())));
+		direct.set(DataComponents.PROVIDES_TRIM_MATERIAL, Holder.direct(new TrimMaterial(MaterialAssetGroup.create("direct"), Component.empty())));
 		helper.assertTrue(!Grind.matches(helper, direct), "direct-holder material matched");
 		helper.succeed();
 	}

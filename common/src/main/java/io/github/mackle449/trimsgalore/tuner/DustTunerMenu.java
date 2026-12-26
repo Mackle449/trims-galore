@@ -250,7 +250,7 @@ public class DustTunerMenu extends AbstractContainerMenu {
 			if (free >= 0) {
 				placed[free] = s;
 			} else {
-				player.getInventory().placeItemBackInInventory(s, net.minecraft.util.Prediction.SERVER_ONLY); // no room at all: back to the player (drops if full)
+				player.getInventory().placeItemBackInInventory(s); // no room at all: back to the player (drops if full)
 			}
 		}
 		for (int i = 0; i < INGREDIENT_SLOTS; i++) {

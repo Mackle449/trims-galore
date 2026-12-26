@@ -1,6 +1,6 @@
 package io.github.mackle449.trimsgalore.client.render;
 
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import io.github.mackle449.trimsgalore.TrimsGalore;
 import io.github.mackle449.trimsgalore.platform.Services;
 import java.lang.reflect.Method;

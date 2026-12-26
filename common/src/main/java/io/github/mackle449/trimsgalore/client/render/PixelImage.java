@@ -1,7 +1,6 @@
 package io.github.mackle449.trimsgalore.client.render;
 
 import io.github.mackle449.trimsgalore.trim.TrimPalette;
-import net.minecraft.client.resources.palette.Palette;
 
 /**
  * A plain ARGB pixel grid plus exact region comparison, with no GL or NativeImage dependency so it can be

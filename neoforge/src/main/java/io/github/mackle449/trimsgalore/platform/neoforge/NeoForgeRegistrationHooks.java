@@ -44,7 +44,7 @@ public final class NeoForgeRegistrationHooks implements RegistrationHooks {
 
 		@Override
 		public ResourceKey<? super V> key() {
-			return holder.key();
+			return holder.getKey();
 		}
 	}
 }

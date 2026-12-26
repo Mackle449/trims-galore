@@ -3,6 +3,7 @@ package io.github.mackle449.trimsgalore.client.render;
 import io.github.mackle449.trimsgalore.TrimsGalore;
 import io.github.mackle449.trimsgalore.trim.DustComposition;
 import io.github.mackle449.trimsgalore.trim.Oklab;
+import io.github.mackle449.trimsgalore.trim.PaletteIds;
 import io.github.mackle449.trimsgalore.trim.TrimPalette;
 import java.io.IOException;
 import java.util.ArrayList;
@@ -15,30 +16,24 @@ import java.util.Set;
 import java.util.function.Function;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.resources.model.EquipmentAssetManager;
-import net.minecraft.client.resources.model.EquipmentClientInfo;
-import net.minecraft.client.resources.palette.Palette;
+import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.packs.resources.ResourceManager;
-import net.minecraft.util.profiling.ProfilerFiller;
-import net.minecraft.world.item.equipment.EquipmentAsset;
 import net.minecraft.world.item.equipment.EquipmentAssets;
+import net.minecraft.world.item.equipment.trim.MaterialAssetGroup;
 import net.minecraft.world.item.equipment.trim.TrimMaterial;
 
 /**
  * Turns a {@link DustComposition} into the 8-color {@link TrimPalette} a {@code PaletteSource.Blend} trim renders
  * with, for one equipment asset (so each input material can take that asset's darker variant).
  *
- * <p>Per material key: the client registry's {@link TrimMaterial#paletteId()} (missing keys are skipped), replaced
- * by the palette of the first {@code trim_overrides} entry of the equipment asset whose predicate is
- * <b>material-only</b> and names that material. Pattern-specific predicates and texture overrides are ignored: a
- * dust trim always uses the pattern's normal texture, and an override that only swaps the texture keeps the
- * material's palette. The palettes' colors are read with vanilla's own {@link Palette#load} (what
- * {@code PalettedTextureManager} loads), then blended per index in OKLab.
+ * <p>Per material key: the client registry's material (missing keys are skipped), its asset suffix for that equipment
+ * asset ({@code override_armor_assets}) or its own. The palettes' colors are read from the palette textures
+ * ({@link TrimAtlas#paletteFile}), then blended per index in OKLab.
  *
  * <p>Results are memoized per (composition, asset) and dropped on resource reload ({@link #clear()}) and when
  * the client's registries change (another world or server).
@@ -57,7 +52,6 @@ public final class BlendPaletteResolver {
 	private static final Map<Identifier, Optional<TrimPalette>> PALETTES = new HashMap<>();
 	private static final Set<Identifier> LOGGED = new HashSet<>();
 	private static RegistryAccess memoRegistries;
-	private static OverrideAssets overrideAssets;
 
 	private BlendPaletteResolver() {
 	}
@@ -85,13 +79,9 @@ public final class BlendPaletteResolver {
 			return cached;
 		}
 		HolderLookup.RegistryLookup<TrimMaterial> materials = registries.lookupOrThrow(Registries.TRIM_MATERIAL);
-		List<EquipmentClientInfo.TrimOverride> overrides = equipmentAssetId
-			.map(id -> overrideAssets().get(ResourceKey.create(EquipmentAssets.ROOT_ID, id)).trimOverrides())
-			.orElse(List.of());
 		ResourceManager resources = minecraft.getResourceManager();
 		Optional<TrimPalette> result = resolve(composition,
-			material -> materials.get(material).map(h -> h.value().paletteId()),
-			overrides,
+			material -> materials.get(material).map(h -> paletteFor(h, equipmentAssetId)),
 			paletteId -> PALETTES.computeIfAbsent(paletteId, id -> readPalette(resources, id)));
 		if (MEMO.size() >= MAX_ENTRIES) {
 			MEMO.clear(); // compositions are unbounded in theory; a full rebuild is cheap
@@ -103,20 +93,18 @@ public final class BlendPaletteResolver {
 	/**
 	 * A design's {@code Ref} palette on the equipment asset {@code equipmentAssetId}: the asset's darker variant when
 	 * the palette's material has one there (iron on iron), as vanilla draws its patterns. A design draws through our
-	 * cache, which skips vanilla's {@code TrimTextureKey} override lookup.
+	 * cache, which skips vanilla's atlas lookup.
 	 */
 	public static synchronized Optional<TrimPalette> refPalette(Identifier paletteId, Optional<Identifier> equipmentAssetId) {
 		ClientLevel level = Minecraft.getInstance().level;
 		if (level == null || equipmentAssetId.isEmpty()) {
 			return palette(paletteId);
 		}
-		HolderLookup.RegistryLookup<TrimMaterial> materials = level.registryAccess().lookupOrThrow(Registries.TRIM_MATERIAL);
-		List<EquipmentClientInfo.TrimOverride> overrides = overrideAssets()
-			.get(ResourceKey.create(EquipmentAssets.ROOT_ID, equipmentAssetId.get())).trimOverrides();
-		return palette(refPaletteId(paletteId, overrides, material -> materials.get(material).map(h -> h.value().paletteId())));
+		return palette(refPaletteId(paletteId, equipmentAssetId, level.registryAccess().lookupOrThrow(Registries.TRIM_MATERIAL)
+			.listElements().map(h -> (Holder<TrimMaterial>) h).toList()));
 	}
 
-	/** A resource palette's colors by id ({@code textures/palettes/<id>.png}), memoized; empty if unreadable. */
+	/** A resource palette's colors by id ({@link TrimAtlas#paletteFile}), memoized; empty if unreadable. */
 	public static synchronized Optional<TrimPalette> palette(Identifier paletteId) {
 		ResourceManager resources = Minecraft.getInstance().getResourceManager();
 		return PALETTES.computeIfAbsent(paletteId, id -> readPalette(resources, id));
@@ -127,32 +115,14 @@ public final class BlendPaletteResolver {
 		MEMO.clear();
 		PALETTES.clear();
 		LOGGED.clear();
+		TrimAtlas.clear();
 	}
 
-	/**
-	 * Our own copy of the equipment assets ({@code assets/<ns>/equipment/*.json}), loaded by the same vanilla
-	 * class: vanilla's instance is private to the entity renderers and has no public accessor. Register it as a
-	 * client reload listener; it clears the memo whenever it reloads.
-	 */
-	public static synchronized EquipmentAssetManager overrideAssets() {
-		if (overrideAssets == null) {
-			overrideAssets = new OverrideAssets();
-		}
-		return overrideAssets;
-	}
-
-	private static final class OverrideAssets extends EquipmentAssetManager {
-		@Override
-		protected void apply(Map<Identifier, EquipmentClientInfo> assets, ResourceManager manager, ProfilerFiller profiler) {
-			super.apply(assets, manager, profiler);
-			clear();
-		}
-	}
-
-	/** Vanilla's palette loader on {@code textures/palettes/<id>.png}; empty (logged once) if missing or not 8 colors. */
+	/** A palette PNG's colors; empty (logged once) if missing or not 8 colors. */
 	private static Optional<TrimPalette> readPalette(ResourceManager resources, Identifier paletteId) {
 		try {
-			return Optional.of(PixelImage.toTrimPalette(Palette.load(resources.getResourceOrThrow(Palette.ID_CONVERTER.idToFile(paletteId)))));
+			return Optional.of(PixelImage.toTrimPalette(
+				Palette.load(resources.getResourceOrThrow(TrimAtlas.paletteFile(resources, paletteId)))));
 		} catch (IOException | RuntimeException e) {
 			if (LOGGED.add(paletteId)) {
 				TrimsGalore.LOGGER.warn("Cannot read trim palette {} for a dust blend; skipping that material", paletteId, e);
@@ -164,52 +134,41 @@ public final class BlendPaletteResolver {
 	// ---- pure logic (unit-tested) -------------------------------------------------------------------------
 
 	/**
-	 * Resolves each material to a palette (registry palette id, then the asset's material-only override), reads
-	 * its colors and blends them by weight. Keys whose material or palette is missing are skipped and the rest
-	 * renormalized; empty if nothing resolves.
+	 * Resolves each material to a palette, reads its colors and blends them by weight. Keys whose material or palette
+	 * is missing are skipped and the rest renormalized; empty if nothing resolves.
 	 */
 	public static Optional<TrimPalette> resolve(
 		DustComposition composition,
 		Function<ResourceKey<TrimMaterial>, Optional<Identifier>> materialPalette,
-		List<EquipmentClientInfo.TrimOverride> overrides,
 		Function<Identifier, Optional<TrimPalette>> paletteColors
 	) {
 		List<Weighted> parts = new ArrayList<>();
 		for (Map.Entry<ResourceKey<TrimMaterial>, Integer> e : composition.weights().entrySet()) {
 			materialPalette.apply(e.getKey())
-				.map(paletteId -> paletteFor(e.getKey(), paletteId, overrides))
 				.flatMap(paletteColors)
 				.ifPresent(palette -> parts.add(new Weighted(palette, e.getValue())));
 		}
 		return parts.isEmpty() ? Optional.empty() : Optional.of(blend(parts));
 	}
 
-	/**
-	 * The palette id {@code material} uses on an asset: the first override whose predicate names only that
-	 * material (no pattern) and carries a palette; else {@code materialPalette}. Mirrors vanilla's first-match
-	 * rule ({@code TrimTextureKey}) restricted to material-only predicates.
-	 */
-	public static Identifier paletteFor(ResourceKey<TrimMaterial> material, Identifier materialPalette,
-		List<EquipmentClientInfo.TrimOverride> overrides) {
-		for (EquipmentClientInfo.TrimOverride override : overrides) {
-			EquipmentClientInfo.TrimPredicate predicate = override.predicate();
-			if (predicate.pattern().isEmpty() && predicate.material().filter(material::equals).isPresent()) {
-				return override.paletteId().orElse(materialPalette);
-			}
-		}
-		return materialPalette;
+	/** The palette id {@code material} uses on an equipment asset: its override for that asset, else its own. */
+	public static Identifier paletteFor(Holder<TrimMaterial> material, Optional<Identifier> equipmentAssetId) {
+		return equipmentAssetId
+			.map(id -> material.value().assets().overrides().get(ResourceKey.create(EquipmentAssets.ROOT_ID, id)))
+			.map(MaterialAssetGroup.AssetInfo::suffix)
+			.map(suffix -> PaletteIds.of(material, suffix))
+			.orElseGet(() -> PaletteIds.of(material));
 	}
 
 	/**
-	 * {@link #paletteFor} for a trim that only knows its palette id: the first material-only override whose material's
-	 * own palette is {@code paletteId} decides (one without a palette keeps it); else {@code paletteId}.
+	 * {@link #paletteFor} for a trim that only knows its palette id: the material whose own palette is
+	 * {@code paletteId} decides; else {@code paletteId}.
 	 */
-	public static Identifier refPaletteId(Identifier paletteId, List<EquipmentClientInfo.TrimOverride> overrides,
-		Function<ResourceKey<TrimMaterial>, Optional<Identifier>> materialPalette) {
-		for (EquipmentClientInfo.TrimOverride override : overrides) {
-			EquipmentClientInfo.TrimPredicate predicate = override.predicate();
-			if (predicate.pattern().isEmpty() && predicate.material().flatMap(materialPalette).filter(paletteId::equals).isPresent()) {
-				return override.paletteId().orElse(paletteId);
+	public static Identifier refPaletteId(Identifier paletteId, Optional<Identifier> equipmentAssetId,
+		Iterable<Holder<TrimMaterial>> materials) {
+		for (Holder<TrimMaterial> material : materials) {
+			if (PaletteIds.of(material).equals(paletteId)) {
+				return paletteFor(material, equipmentAssetId);
 			}
 		}
 		return paletteId;

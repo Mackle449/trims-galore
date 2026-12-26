@@ -32,6 +32,7 @@ import io.github.mackle449.trimsgalore.station.TrimmingStationMenu;
 import io.github.mackle449.trimsgalore.station.WriteDesignPayload;
 import io.github.mackle449.trimsgalore.trim.Cells;
 import io.github.mackle449.trimsgalore.trim.DustComposition;
+import io.github.mackle449.trimsgalore.trim.PaletteIds;
 import io.github.mackle449.trimsgalore.trim.PaletteSource;
 import io.github.mackle449.trimsgalore.trim.PatternSource;
 import io.github.mackle449.trimsgalore.trim.PieceRegions.Region;
@@ -457,7 +458,7 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 			}
 			if (base == null) {
 				base = registries().lookupOrThrow(Registries.TRIM_MATERIAL).get(material)
-					.map(h -> new Look(new PaletteSource.Ref(h.value().paletteId()), Optional.empty(), false, Optional.empty())).orElse(null);
+					.map(h -> new Look(new PaletteSource.Ref(PaletteIds.of(h)), Optional.empty(), false, Optional.empty())).orElse(null);
 			}
 			look = base;
 		}

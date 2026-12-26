@@ -6,7 +6,6 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.mackle449.trimsgalore.trim.TrimPalette;
-import net.minecraft.client.resources.palette.Palette;
 import org.junit.jupiter.api.Test;
 
 class PixelImageTest {

@@ -15,7 +15,8 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
+import net.minecraft.advancements.predicates.ContextAwarePredicate;
+import net.minecraft.advancements.predicates.entity.EntityPredicate;
 
 /**
  * The mod's own advancement criterion triggers (data-driven: advancement JSON names them by id, no mixins). Each fires
@@ -57,9 +58,9 @@ public final class TrimsGaloreTriggers {
 
 	/** A trigger with no conditions beyond the player. */
 	public static final class Action extends SimpleCriterionTrigger<Action.Instance> {
-		public record Instance(Optional<Holder<LootItemCondition>> player) implements SimpleCriterionTrigger.SimpleInstance {
+		public record Instance(Optional<ContextAwarePredicate> player) implements SimpleCriterionTrigger.SimpleInstance {
 			static final Codec<Instance> CODEC = RecordCodecBuilder.create(i -> i.group(
-				LootItemCondition.CODEC.optionalFieldOf("player").forGetter(Instance::player)
+				EntityPredicate.ADVANCEMENT_CODEC.optionalFieldOf("player").forGetter(Instance::player)
 			).apply(i, Instance::new));
 		}
 
@@ -74,9 +75,9 @@ public final class TrimsGaloreTriggers {
 	}
 
 	public static final class JournalSave extends SimpleCriterionTrigger<JournalSave.Instance> {
-		public record Instance(Optional<Holder<LootItemCondition>> player, Optional<String> kind) implements SimpleCriterionTrigger.SimpleInstance {
+		public record Instance(Optional<ContextAwarePredicate> player, Optional<String> kind) implements SimpleCriterionTrigger.SimpleInstance {
 			static final Codec<Instance> CODEC = RecordCodecBuilder.create(i -> i.group(
-				LootItemCondition.CODEC.optionalFieldOf("player").forGetter(Instance::player),
+				EntityPredicate.ADVANCEMENT_CODEC.optionalFieldOf("player").forGetter(Instance::player),
 				Codec.STRING.optionalFieldOf("kind").forGetter(Instance::kind)
 			).apply(i, Instance::new));
 		}
@@ -93,10 +94,10 @@ public final class TrimsGaloreTriggers {
 	}
 
 	public static final class GrindDust extends SimpleCriterionTrigger<GrindDust.Instance> {
-		public record Instance(Optional<Holder<LootItemCondition>> player, List<Identifier> styles, Optional<Boolean> glow,
+		public record Instance(Optional<ContextAwarePredicate> player, List<Identifier> styles, Optional<Boolean> glow,
 			Optional<Boolean> gem) implements SimpleCriterionTrigger.SimpleInstance {
 			static final Codec<Instance> CODEC = RecordCodecBuilder.create(i -> i.group(
-				LootItemCondition.CODEC.optionalFieldOf("player").forGetter(Instance::player),
+				EntityPredicate.ADVANCEMENT_CODEC.optionalFieldOf("player").forGetter(Instance::player),
 				Identifier.CODEC.listOf().optionalFieldOf("styles", List.of()).forGetter(Instance::styles),
 				Codec.BOOL.optionalFieldOf("glow").forGetter(Instance::glow),
 				Codec.BOOL.optionalFieldOf("gem").forGetter(Instance::gem)
@@ -120,9 +121,9 @@ public final class TrimsGaloreTriggers {
 	}
 
 	public static final class TuneDust extends SimpleCriterionTrigger<TuneDust.Instance> {
-		public record Instance(Optional<Holder<LootItemCondition>> player, Optional<String> action) implements SimpleCriterionTrigger.SimpleInstance {
+		public record Instance(Optional<ContextAwarePredicate> player, Optional<String> action) implements SimpleCriterionTrigger.SimpleInstance {
 			static final Codec<Instance> CODEC = RecordCodecBuilder.create(i -> i.group(
-				LootItemCondition.CODEC.optionalFieldOf("player").forGetter(Instance::player),
+				EntityPredicate.ADVANCEMENT_CODEC.optionalFieldOf("player").forGetter(Instance::player),
 				Codec.STRING.optionalFieldOf("action").forGetter(Instance::action)
 			).apply(i, Instance::new));
 		}
@@ -139,9 +140,9 @@ public final class TrimsGaloreTriggers {
 	}
 
 	public static final class KnowledgeCount extends SimpleCriterionTrigger<KnowledgeCount.Instance> {
-		public record Instance(Optional<Holder<LootItemCondition>> player, int min) implements SimpleCriterionTrigger.SimpleInstance {
+		public record Instance(Optional<ContextAwarePredicate> player, int min) implements SimpleCriterionTrigger.SimpleInstance {
 			static final Codec<Instance> CODEC = RecordCodecBuilder.create(i -> i.group(
-				LootItemCondition.CODEC.optionalFieldOf("player").forGetter(Instance::player),
+				EntityPredicate.ADVANCEMENT_CODEC.optionalFieldOf("player").forGetter(Instance::player),
 				Codec.INT.optionalFieldOf("min", 0).forGetter(Instance::min)
 			).apply(i, Instance::new));
 		}

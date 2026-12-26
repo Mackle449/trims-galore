@@ -2,7 +2,12 @@ package io.github.mackle449.trimsgalore.client.render;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.google.gson.JsonElement;
+import com.mojang.serialization.DynamicOps;
 import com.mojang.serialization.JsonOps;
+import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.RegistryOps;
 import io.github.mackle449.trimsgalore.trim.StyleEffect;
 import io.github.mackle449.trimsgalore.trim.StyleParams;
 import io.github.mackle449.trimsgalore.trim.TrimPalette;
@@ -29,6 +34,11 @@ public final class GemLooks {
 		}
 	}
 
+	/** 26.2 reads a style's {@code additive} ingredient only with the item registry at hand. */
+	static DynamicOps<JsonElement> ops() {
+		return RegistryOps.create(JsonOps.INSTANCE, RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY));
+	}
+
 	public static TrimPalette palette(String name) {
 		return TrimPalette.CODEC.parse(JsonOps.INSTANCE, style(name).getAsJsonObject("gem_dust").get("palette")).getOrThrow();
 	}
@@ -49,7 +59,7 @@ public final class GemLooks {
 		for (String m : RainbowPulse.MATERIALS) {
 			Identifier id = RainbowPulse.materialPalette(m);
 			try (InputStream in = GemLooks.class.getResourceAsStream(
-					"/assets/" + id.getNamespace() + "/textures/palettes/" + id.getPath() + ".png")) {
+					"/assets/" + id.getNamespace() + "/textures/trims/color_palettes/" + id.getPath().substring("trim/".length()) + ".png")) {
 				var image = ImageIO.read(in);
 				int[] colors = new int[8];
 				for (int i = 0; i < 8; i++) {

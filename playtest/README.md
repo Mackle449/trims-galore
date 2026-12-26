@@ -1,6 +1,6 @@
 # Playtest datapacks
 
-Three datapacks for playtesters; they are **not** inside the mod jar. Pack format: Minecraft 26.3 (data pack format 121).
+Three datapacks for playtesters; they are **not** inside the mod jar. Pack format: Minecraft 26.2 to 26.3 (data pack formats 107-121).
 
 - `datapacks/trims_galore_workshop`: `/function playtest:workshop` builds a workshop in front of you (stand where its
   doorway should be; it extends south): Mortar, Dust Tuner, Trimming Station, smithing table, grindstone, crafting

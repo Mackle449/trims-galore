@@ -51,7 +51,7 @@ class GemDustPinTest {
 	private static StyleEffect drawn(String name) {
 		JsonObject json = GemLooks.style(name);
 		json.remove("gem_dust");
-		TrimStyle style = TrimStyle.DIRECT_CODEC.parse(JsonOps.INSTANCE, json).getOrThrow();
+		TrimStyle style = TrimStyle.DIRECT_CODEC.parse(GemLooks.ops(), json).getOrThrow();
 		StyleParams params = GemLooks.params(name);
 		assertEquals(style.params().keySet(), params.values().keySet(), name + " declares every param");
 		assertEquals(params, StyleParams.sanitize(Optional.of(params), style.params()).orElseThrow(), name + " already clean");

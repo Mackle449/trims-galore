@@ -1,6 +1,6 @@
 package io.github.mackle449.trimsgalore.client.mixin;
 
-import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
+import com.mojang.blaze3d.buffers.GpuBufferSlice;
 import io.github.mackle449.trimsgalore.client.render.voided.VoidedRenderer;
 import net.minecraft.client.renderer.ProjectionMatrixBuffer;
 import org.joml.Matrix4f;

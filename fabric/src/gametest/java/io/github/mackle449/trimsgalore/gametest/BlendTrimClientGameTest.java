@@ -1,15 +1,17 @@
 package io.github.mackle449.trimsgalore.gametest;
 
 import com.mojang.blaze3d.platform.NativeImage;
-import com.mojang.renderpearl.api.textures.GpuTexture;
+import com.mojang.blaze3d.textures.GpuTexture;
 import io.github.mackle449.trimsgalore.client.render.ArmorTrimTextures;
 import io.github.mackle449.trimsgalore.client.render.BlendPaletteResolver;
 import io.github.mackle449.trimsgalore.client.render.CustomTrimTextureCache;
 import io.github.mackle449.trimsgalore.client.render.CustomTrimTextures;
 import io.github.mackle449.trimsgalore.client.render.ItemTrimLayers;
+import io.github.mackle449.trimsgalore.client.render.Palette;
 import io.github.mackle449.trimsgalore.client.render.PixelImage;
 import io.github.mackle449.trimsgalore.command.TrimsGaloreCommands;
 import io.github.mackle449.trimsgalore.trim.DustComposition;
+import io.github.mackle449.trimsgalore.trim.PaletteIds;
 import io.github.mackle449.trimsgalore.trim.PaletteSource;
 import io.github.mackle449.trimsgalore.trim.TrimPalette;
 import java.io.IOException;
@@ -35,11 +37,10 @@ import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.model.EquipmentClientInfo;
-import net.minecraft.client.resources.palette.Palette;
-import net.minecraft.client.resources.palette.PalettedTextureManager;
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.data.AtlasIds;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
@@ -127,7 +128,7 @@ public class BlendTrimClientGameTest implements FabricClientGameTest {
 
 	private static TrimPalette vanillaPalette(Minecraft mc, Identifier id) {
 		try {
-			return PixelImage.toTrimPalette(Palette.load(mc.getResourceManager().getResourceOrThrow(Palette.ID_CONVERTER.idToFile(id))));
+			return PixelImage.toTrimPalette(Palette.load(mc.getResourceManager().getResourceOrThrow(PaletteIds.texture(id))));
 		} catch (IOException e) {
 			throw new IllegalStateException("Cannot read palette " + id, e);
 		}
@@ -177,23 +178,22 @@ public class BlendTrimClientGameTest implements FabricClientGameTest {
 
 	/** One armor texture: ours via ArmorTrimTextures.select (as the mixin calls it), and the vanilla handle(s) to compare. */
 	private record ArmorCombo(String label, Identifier base, Identifier asset, DustComposition composition,
-		PalettedTextureManager.Handle expected, PalettedTextureManager.Handle otherA, PalettedTextureManager.Handle otherB) {
+		TextureAtlasSprite expected, TextureAtlasSprite otherA, TextureAtlasSprite otherB) {
 	}
 
 	private void compareArmorTextures(ClientGameTestContext context) {
 		List<ArmorCombo> combos = context.computeOnClient(mc -> {
-			PalettedTextureManager vanilla = mc.getPalettedTextureManager();
+			TextureAtlas vanilla = mc.getAtlasManager().getAtlasOrThrow(AtlasIds.ARMOR_TRIMS);
 			List<ArmorCombo> list = new ArrayList<>();
-			// Prepare every vanilla handle first: allocating atlas slots can change the backing textures.
 			for (EquipmentClientInfo.LayerType layer : LAYERS) {
 				for (Identifier pattern : listNames(mc, ARMOR_PATTERN_DIR)) {
 					Identifier base = ArmorTrimTextures.baseTexture(pattern, layer.trimAssetPrefix());
 					for (Armor armor : List.of(IRON, GOLDEN)) {
 						list.add(new ArmorCombo("armor " + layer + " " + pattern + " gold dust on " + armor.name(), base, armor.asset(), GOLD,
-							vanilla.getOrPrepare(base, armor.goldPalette()), null, null));
+							vanilla.getSprite(sprite(base, armor.goldPalette())), null, null));
 					}
 					list.add(new ArmorCombo("armor " + layer + " " + pattern + " 50/50 dust on iron", base, IRON.asset(), HALF,
-						null, vanilla.getOrPrepare(base, GOLD_PALETTE), vanilla.getOrPrepare(base, LAPIS_PALETTE)));
+						null, vanilla.getSprite(sprite(base, GOLD_PALETTE)), vanilla.getSprite(sprite(base, LAPIS_PALETTE))));
 				}
 			}
 			return list;
@@ -202,14 +202,7 @@ public class BlendTrimClientGameTest implements FabricClientGameTest {
 			failures.add("no armor patterns found under " + ARMOR_PATTERN_DIR);
 			return;
 		}
-		List<Identifier> atlasIds = combos.stream()
-			.flatMap(c -> Stream.of(c.expected(), c.otherA(), c.otherB()))
-			.filter(h -> h != null).map(PalettedTextureManager.Handle::textureLocation).distinct().toList();
-		List<PixelImage> atlasImages = readAll(context, mc -> atlasIds.stream().map(id -> mc.getTextureManager().getTexture(id).getTexture()).toList());
-		Map<Identifier, PixelImage> atlases = new TreeMap<>();
-		for (int i = 0; i < atlasIds.size(); i++) {
-			atlases.put(atlasIds.get(i), atlasImages.get(i));
-		}
+		PixelImage atlas = readAll(context, mc -> List.of(mc.getAtlasManager().getAtlasOrThrow(AtlasIds.ARMOR_TRIMS).getTexture())).get(0);
 
 		int identical = 0;
 		int mixed = 0;
@@ -218,13 +211,15 @@ public class BlendTrimClientGameTest implements FabricClientGameTest {
 			List<PixelImage> ours = readAll(context, mc -> {
 				List<GpuTexture> textures = new ArrayList<>();
 				for (ArmorCombo combo : batch) {
-					PalettedTextureManager.Handle handle = ArmorTrimTextures.select(new PaletteSource.Blend(combo.composition()),
-						id -> mc.getPalettedTextureManager().getOrPrepare(combo.base(), id),
-						colors -> CustomTrimTextures.cache().getOrBuild(mc.getResourceManager(), combo.base(), colors),
+					Identifier texture = ArmorTrimTextures.select(new PaletteSource.Blend(combo.composition()),
+						id -> {
+							throw new AssertionError("a blend has no material texture: " + id);
+						},
+						colors -> CustomTrimTextures.cache().getOrBuild(mc.getResourceManager(), combo.base(), colors)
+							.map(CustomTrimTextureCache.Entry::textureLocation),
 						composition -> BlendPaletteResolver.resolve(composition, Optional.of(combo.asset())),
 						() -> null);
-					textures.add(handle instanceof CustomTrimTextureCache.Entry entry
-						? mc.getTextureManager().getTexture(entry.textureLocation()).getTexture() : null);
+					textures.add(texture == null ? null : mc.getTextureManager().getTexture(texture).getTexture());
 				}
 				return textures;
 			});
@@ -236,7 +231,7 @@ public class BlendTrimClientGameTest implements FabricClientGameTest {
 					continue;
 				}
 				if (combo.expected() != null) {
-					PixelImage.Diff diff = diffRegion(atlases, combo.expected(), image, false);
+					PixelImage.Diff diff = diffSprite(atlas, combo.expected(), image);
 					if (diff == null || !diff.identical()) {
 						failures.add(combo.label() + ": differs from vanilla: " + (diff == null ? "size mismatch" : diff.describe()));
 					} else {
@@ -244,8 +239,8 @@ public class BlendTrimClientGameTest implements FabricClientGameTest {
 					}
 				} else {
 					long visible = visiblePixels(image);
-					PixelImage.Diff vsGold = diffRegion(atlases, combo.otherA(), image, false);
-					PixelImage.Diff vsLapis = diffRegion(atlases, combo.otherB(), image, false);
+					PixelImage.Diff vsGold = diffSprite(atlas, combo.otherA(), image);
+					PixelImage.Diff vsLapis = diffSprite(atlas, combo.otherB(), image);
 					if (visible == 0 || vsGold == null || vsGold.identical() || vsLapis == null || vsLapis.identical()) {
 						failures.add(combo.label() + ": must be non-empty and differ from both pure palettes (visible " + visible
 							+ ", vs gold " + (vsGold == null ? "size mismatch" : vsGold.describe())
@@ -263,17 +258,9 @@ public class BlendTrimClientGameTest implements FabricClientGameTest {
 	/** Combos per round; below the cache's LRU bound so no entry is evicted before its readback is queued. */
 	private static final int BATCH = 128;
 
-	private static PixelImage.Diff diffRegion(Map<Identifier, PixelImage> atlases, PalettedTextureManager.Handle handle, PixelImage ours,
-		boolean ignoreInvisibleRgb) {
-		PixelImage atlas = atlases.get(handle.textureLocation());
-		int x = Math.round(handle.getU(0f) * atlas.width());
-		int y = Math.round(handle.getV(0f) * atlas.height());
-		int w = Math.round((handle.getU(1f) - handle.getU(0f)) * atlas.width());
-		int h = Math.round((handle.getV(1f) - handle.getV(0f)) * atlas.height());
-		if (w != ours.width() || h != ours.height()) {
-			return null;
-		}
-		return PixelImage.compareRegion(atlas, x, y, ours, 0, 0, w, h, ignoreInvisibleRgb);
+	/** A vanilla trim sprite of the armor atlas: {@code <base texture>_<palette name>}. */
+	private static Identifier sprite(Identifier base, Identifier palette) {
+		return base.withSuffix("_" + palette.getPath().substring("trim/".length()));
 	}
 
 	private static long visiblePixels(PixelImage image) {

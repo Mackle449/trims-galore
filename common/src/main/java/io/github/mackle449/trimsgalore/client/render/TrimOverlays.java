@@ -32,7 +32,7 @@ import net.minecraft.util.ARGB;
  * index 0) and drawn full-bright with translucent blending.
  *
  * <p>Render type: translucent, no custom shader. Items use {@code RenderTypes.itemTranslucent} (with light emission
- * 15). Worn armor uses {@link #wornRenderType}: vanilla's {@code entity_translucent} setup (pipeline and OIT set) plus
+ * 15). Worn armor uses {@link #wornRenderType}: vanilla's {@code entity_translucent} setup (pipeline) plus
  * armor's {@code VIEW_OFFSET_Z_LAYERING}, because the armor and trim render types draw pulled toward the camera
  * and a plain {@code entityTranslucent} pass loses the depth test against them (nothing shows). Additive vanilla
  * types ({@code eyes}, {@code lightning}) ignore texture alpha, so they could not mask by intensity without
@@ -52,7 +52,6 @@ public final class TrimOverlays {
 	public static RenderType wornRenderType(Identifier texture) {
 		return WORN_RENDER_TYPES.computeIfAbsent(texture, id -> RenderTypeAccessor.trimsgalore$create("trimsgalore_trim_overlay",
 			RenderSetup.builder(RenderPipelines.ENTITY_TRANSLUCENT)
-				.setOitPipelines(RenderPipelines.OIT_ENTITY)
 				.withTexture("Sampler0", id)
 				.useLightmap()
 				.useOverlay()
@@ -134,11 +133,11 @@ public final class TrimOverlays {
 		RenderType renderType = wornRenderType(entry.get().textureLocation());
 		int tint = color(mask.get(), trim.style(), trim.params(), palette.get());
 		collector.submitModel(model, state, poseStack, renderType, mask.get().fullBright() ? StyleRenderer.FULL_BRIGHT : packedLight,
-			OverlayTexture.NO_OVERLAY, tint, entry.get(), outlineColor);
+			OverlayTexture.NO_OVERLAY, tint, null, outlineColor, null);
 		// The same frame is the sparkle mask of the shader-pack pass: it adds over the sparkles only.
 		ShaderGlow.Pass pass = ShaderGlow.passNow(trim);
 		if (pass.part() == ShaderGlow.Part.SPARKLES) {
-			ShaderGlow.submit(pass, collector, model, state, poseStack, entry.get().textureLocation(), entry.get(), tint);
+			ShaderGlow.submit(pass, collector, model, state, poseStack, entry.get().textureLocation(), tint);
 		}
 	}
 }

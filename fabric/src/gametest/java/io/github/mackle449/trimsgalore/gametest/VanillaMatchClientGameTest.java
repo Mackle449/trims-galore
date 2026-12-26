@@ -1,6 +1,7 @@
 package io.github.mackle449.trimsgalore.gametest;
 
 import com.mojang.blaze3d.platform.NativeImage;
+import io.github.mackle449.trimsgalore.trim.PaletteIds;
 import io.github.mackle449.trimsgalore.client.station.VanillaDesigns;
 import io.github.mackle449.trimsgalore.client.render.PixelImage;
 import io.github.mackle449.trimsgalore.trim.PaletteSource;
@@ -206,7 +207,7 @@ public class VanillaMatchClientGameTest implements FabricClientGameTest {
 			stack.set(DataComponents.TRIM, new ArmorTrim(material, pattern));
 		} else if (wear == Wear.DESIGN) {
 			stack.set(TrimsGaloreComponents.TRIM.get(), new TrimsGaloreTrim(new PatternSource.Design(design.partFor(slot).orElseThrow()),
-				new PaletteSource.Ref(material.value().paletteId()), Optional.empty()));
+				new PaletteSource.Ref(PaletteIds.of(material)), Optional.empty()));
 		}
 		return stack;
 	}

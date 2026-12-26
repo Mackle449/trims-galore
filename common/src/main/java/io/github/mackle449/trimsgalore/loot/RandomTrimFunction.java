@@ -39,7 +39,7 @@ public class RandomTrimFunction extends LootItemConditionalFunction {
 	private final Optional<TagKey<TrimPattern>> patterns;
 	private final Optional<TagKey<TrimMaterial>> materials;
 
-	private RandomTrimFunction(Optional<Holder<LootItemCondition>> conditions, Optional<TagKey<TrimPattern>> patterns,
+	private RandomTrimFunction(List<LootItemCondition> conditions, Optional<TagKey<TrimPattern>> patterns,
 		Optional<TagKey<TrimMaterial>> materials) {
 		super(conditions);
 		this.patterns = patterns;

@@ -1,6 +1,7 @@
 package io.github.mackle449.trimsgalore.gametest;
 
 import com.mojang.blaze3d.platform.NativeImage;
+import io.github.mackle449.trimsgalore.trim.PaletteIds;
 import io.github.mackle449.trimsgalore.TrimsGalore;
 import io.github.mackle449.trimsgalore.client.render.CustomTrimTextures;
 import io.github.mackle449.trimsgalore.client.render.IrisCompat;
@@ -474,7 +475,7 @@ public class ShaderGlowClientGameTest implements FabricClientGameTest {
 						continue;
 					}
 					Look look = looks.get(i);
-					var material = registries.lookupOrThrow(Registries.TRIM_MATERIAL).getOrThrow(look.material()).value();
+					var material = registries.lookupOrThrow(Registries.TRIM_MATERIAL).getOrThrow(look.material());
 					var style = Optional.ofNullable(look.style()).map(s -> (net.minecraft.core.Holder<TrimStyle>) registries
 						.lookupOrThrow(TrimStyle.KEY).getOrThrow(ResourceKey.create(TrimStyle.KEY, TrimsGalore.id(s))));
 					for (EquipmentSlot slot : SLOTS) {
@@ -486,7 +487,7 @@ public class ShaderGlowClientGameTest implements FabricClientGameTest {
 						});
 						PatternSource pattern = look.design()
 							? new PatternSource.Design(design.partFor(slot).orElseThrow()) : new PatternSource.Vanilla(silence);
-						PaletteSource palette = look.palette() != null ? look.palette() : new PaletteSource.Ref(material.paletteId());
+						PaletteSource palette = look.palette() != null ? look.palette() : new PaletteSource.Ref(PaletteIds.of(material));
 						Optional<StyleParams> params = Optional.ofNullable(look.params());
 						if (look.name().equals("voided_gem")) { // the gem look's colors and params, the still shot's on top
 							var gem = style.orElseThrow().value().gemDust().orElseThrow();

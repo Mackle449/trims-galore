@@ -110,8 +110,9 @@ public final class TrimsGaloreJeiPlugin implements IModPlugin {
 		var blaze = runtime.getJeiHelpers().getFocusFactory()
 			.createFocus(RecipeIngredientRole.INPUT, VanillaTypes.ITEM_STACK, new ItemStack(Items.BLAZE_POWDER));
 		DevSceneCapture.EXTRA_SHOTS.put("jei_blaze_mortar.png", mc -> {
-			runtime.getRecipesGui().show(List.of(blaze));
-			runtime.getRecipesGui().setRecipeCategory(mortar);
+			// JEI 30 has no setRecipeCategory: open the category with the focus instead.
+			runtime.getRecipesGui().showRecipes(runtime.getRecipeManager().getRecipeCategory(mortar),
+				runtime.getRecipeManager().createRecipeLookup(mortar).limitFocus(List.of(blaze)).get().toList(), List.of(blaze));
 		});
 		var gem = runtime.getJeiHelpers().getFocusFactory()
 			.createFocus(RecipeIngredientRole.INPUT, VanillaTypes.ITEM_STACK, new ItemStack(TrimsGaloreItems.STYLISH_GEM.get()));

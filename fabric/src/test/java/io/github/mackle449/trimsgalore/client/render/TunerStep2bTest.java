@@ -556,7 +556,7 @@ class TunerStep2bTest {
 		for (String name : List.of("pulsing", "twinkling", "voided", "echoing", "slime", "magmatic", "gateway")) {
 			com.google.gson.JsonObject json = com.google.gson.JsonParser.parseString(read("/data/trimsgalore/trimsgalore/trim_style/" + name + ".json"))
 				.getAsJsonObject();
-			var style = io.github.mackle449.trimsgalore.trim.TrimStyle.DIRECT_CODEC.parse(com.mojang.serialization.JsonOps.INSTANCE, json).getOrThrow();
+			var style = io.github.mackle449.trimsgalore.trim.TrimStyle.DIRECT_CODEC.parse(GemLooks.ops(), json).getOrThrow();
 			assertEquals(json.getAsJsonObject("params").size(), style.params().size(), name + ": the declared params are decoded");
 			// Every declared default is the style effect's own value: a trim with all params at their defaults is the standard look.
 			TreeMap<String, Value> defaults = new TreeMap<>();
@@ -565,11 +565,11 @@ class TunerStep2bTest {
 			assertEquals(style.effect(), StyleSettings.apply(style.effect(), Optional.of(new StyleParams(defaults))), name + ": defaults = the effect");
 			assertEquals(defaults.size(), StyleParams.sanitize(Optional.of(new StyleParams(defaults)), style.params()).orElseThrow().values().size(), name);
 		}
-		var twinkling = io.github.mackle449.trimsgalore.trim.TrimStyle.DIRECT_CODEC.parse(com.mojang.serialization.JsonOps.INSTANCE,
+		var twinkling = io.github.mackle449.trimsgalore.trim.TrimStyle.DIRECT_CODEC.parse(GemLooks.ops(),
 			com.google.gson.JsonParser.parseString(read("/data/trimsgalore/trimsgalore/trim_style/twinkling.json"))).getOrThrow();
 		assertTrue(twinkling.params().get("color").values().containsAll(List.of("lightest", "palette", "random", "under", "white")));
 		assertEquals(1, twinkling.params().get("glow").defaultNumber(), "glow's default is today's full-bright sparkle");
-		var echoing = io.github.mackle449.trimsgalore.trim.TrimStyle.DIRECT_CODEC.parse(com.mojang.serialization.JsonOps.INSTANCE,
+		var echoing = io.github.mackle449.trimsgalore.trim.TrimStyle.DIRECT_CODEC.parse(GemLooks.ops(),
 			com.google.gson.JsonParser.parseString(read("/data/trimsgalore/trimsgalore/trim_style/echoing.json"))).getOrThrow();
 		assertEquals(80, echoing.params().get("idle_pulse_ticks").defaultNumber(), "today's passive echo period");
 		// Every default the JSON declares is the effect's own value, so a trim with all defaults is the standard look.

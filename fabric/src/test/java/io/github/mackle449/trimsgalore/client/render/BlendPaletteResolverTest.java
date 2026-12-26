@@ -11,12 +11,19 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import net.minecraft.client.resources.model.EquipmentClientInfo;
+import com.mojang.serialization.Lifecycle;
+import java.util.function.Function;
+import net.minecraft.core.Holder;
+import net.minecraft.core.MappedRegistry;
+import net.minecraft.core.RegistrationInfo;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.equipment.trim.TrimMaterial;
-import net.minecraft.world.item.equipment.trim.TrimPattern;
+import net.minecraft.world.item.equipment.EquipmentAsset;
+import net.minecraft.world.item.equipment.EquipmentAssets;
+import net.minecraft.world.item.equipment.trim.MaterialAssetGroup;
 import org.junit.jupiter.api.Test;
 
 class BlendPaletteResolverTest {
@@ -48,32 +55,46 @@ class BlendPaletteResolverTest {
 	private static final TrimPalette LAPIS_COLORS = uniform(0xFF2040A0);
 	private static final TrimPalette IRON_COLORS = uniform(0xFFC0C0C0);
 
-	private static final Map<ResourceKey<TrimMaterial>, Identifier> MATERIAL_PALETTES =
-		Map.of(GOLD, palette("gold"), LAPIS, palette("lapis"), IRON, palette("iron"));
 	private static final Map<Identifier, TrimPalette> COLORS = Map.of(
 		palette("gold"), GOLD_COLORS, palette("gold_darker"), GOLD_DARKER, palette("lapis"), LAPIS_COLORS,
 		palette("iron"), IRON_COLORS);
 
-	private static Optional<TrimPalette> resolve(DustComposition composition, List<EquipmentClientInfo.TrimOverride> overrides) {
-		return BlendPaletteResolver.resolve(composition,
-			key -> Optional.ofNullable(MATERIAL_PALETTES.get(key)), overrides, id -> Optional.ofNullable(COLORS.get(id)));
+	private static final Identifier GOLDEN_ARMOR = Identifier.fromNamespaceAndPath("test", "golden");
+	private static final Identifier IRON_ARMOR = Identifier.fromNamespaceAndPath("test", "iron");
+	private static final Identifier CHAINMAIL_ARMOR = Identifier.fromNamespaceAndPath("test", "chainmail");
+
+	/** Materials as 26.2 carries them: an asset name each, plus darker names per armor asset (gold and iron). */
+	private static final Map<ResourceKey<TrimMaterial>, Holder<TrimMaterial>> MATERIALS = materials();
+
+	private static Map<ResourceKey<TrimMaterial>, Holder<TrimMaterial>> materials() {
+		MappedRegistry<TrimMaterial> registry = new MappedRegistry<>(Registries.TRIM_MATERIAL, Lifecycle.stable());
+		register(registry, GOLD, "gold", Map.of(asset(GOLDEN_ARMOR), "gold_darker"));
+		register(registry, LAPIS, "lapis", Map.of());
+		register(registry, IRON, "iron", Map.of(asset(IRON_ARMOR), "iron_darker"));
+		registry.freeze();
+		return Map.of(GOLD, registry.getOrThrow(GOLD), LAPIS, registry.getOrThrow(LAPIS), IRON, registry.getOrThrow(IRON));
+	}
+
+	private static void register(MappedRegistry<TrimMaterial> registry, ResourceKey<TrimMaterial> key, String name,
+		Map<ResourceKey<EquipmentAsset>, String> overrides) {
+		registry.register(key, new TrimMaterial(MaterialAssetGroup.create(name, overrides), Component.empty()), RegistrationInfo.BUILT_IN);
+	}
+
+	private static ResourceKey<EquipmentAsset> asset(Identifier id) {
+		return ResourceKey.create(EquipmentAssets.ROOT_ID, id);
+	}
+
+	private static Optional<TrimPalette> resolve(DustComposition composition, Optional<Identifier> armor) {
+		return BlendPaletteResolver.resolve(composition, paletteOn(armor), id -> Optional.ofNullable(COLORS.get(id)));
+	}
+
+	private static Function<ResourceKey<TrimMaterial>, Optional<Identifier>> paletteOn(Optional<Identifier> armor) {
+		return key -> Optional.ofNullable(MATERIALS.get(key)).map(material -> BlendPaletteResolver.paletteFor(material, armor));
 	}
 
 	private static DustComposition composition(Map<ResourceKey<TrimMaterial>, Integer> weights) {
 		return DustComposition.create(weights).getOrThrow();
 	}
-
-	private static EquipmentClientInfo.TrimOverride override(Optional<ResourceKey<TrimMaterial>> material,
-		Optional<ResourceKey<TrimPattern>> pattern, Optional<Identifier> texture, Optional<Identifier> paletteId) {
-		return new EquipmentClientInfo.TrimOverride(new EquipmentClientInfo.TrimPredicate(material, pattern), texture, paletteId);
-	}
-
-	/** Gold's darker variant, behind a pattern-specific gold override that must be ignored; iron swaps only its texture. */
-	private static final List<EquipmentClientInfo.TrimOverride> GOLD_ASSET_OVERRIDES = List.of(
-		override(Optional.of(GOLD), Optional.of(ResourceKey.create(Registries.TRIM_PATTERN, Identifier.withDefaultNamespace("sentry"))),
-			Optional.empty(), Optional.of(palette("lapis"))),
-		override(Optional.of(GOLD), Optional.empty(), Optional.empty(), Optional.of(palette("gold_darker"))),
-		override(Optional.of(IRON), Optional.empty(), Optional.of(Identifier.withDefaultNamespace("iron_texture")), Optional.empty()));
 
 	// ---- blend math ---------------------------------------------------------------------------------------
 
@@ -157,7 +178,7 @@ class BlendPaletteResolverTest {
 	@Test
 	void singleMaterialIsExact() {
 		assertSame(GOLD_COLORS, BlendPaletteResolver.blend(List.of(new Weighted(GOLD_COLORS, DustComposition.TOTAL))));
-		assertEquals(Optional.of(GOLD_COLORS), resolve(DustComposition.of(GOLD), List.of()));
+		assertEquals(Optional.of(GOLD_COLORS), resolve(DustComposition.of(GOLD), Optional.empty()));
 		// The same palette at several weights is still that palette (e.g. two materials sharing one palette).
 		assertSame(GOLD_COLORS, BlendPaletteResolver.blend(List.of(new Weighted(GOLD_COLORS, 280), new Weighted(GOLD_COLORS, 560))));
 	}
@@ -166,24 +187,24 @@ class BlendPaletteResolverTest {
 
 	@Test
 	void materialOnlyOverrideSelectsItsPalette() {
-		assertEquals(palette("gold_darker"), BlendPaletteResolver.paletteFor(GOLD, palette("gold"), GOLD_ASSET_OVERRIDES));
-		assertEquals(Optional.of(GOLD_DARKER), resolve(DustComposition.of(GOLD), GOLD_ASSET_OVERRIDES));
+		assertEquals(palette("gold_darker"), paletteFor(GOLD, Optional.of(GOLDEN_ARMOR)));
+		assertEquals(Optional.of(GOLD_DARKER), resolve(DustComposition.of(GOLD), Optional.of(GOLDEN_ARMOR)));
 	}
 
 	@Test
 	void materialsWithoutOverrideKeepTheirPalette() {
-		assertEquals(palette("lapis"), BlendPaletteResolver.paletteFor(LAPIS, palette("lapis"), GOLD_ASSET_OVERRIDES));
-		// A texture-only override is ignored: the material keeps its palette.
-		assertEquals(palette("iron"), BlendPaletteResolver.paletteFor(IRON, palette("iron"), GOLD_ASSET_OVERRIDES));
-		assertEquals(palette("gold"), BlendPaletteResolver.paletteFor(GOLD, palette("gold"), List.of()));
+		assertEquals(palette("lapis"), paletteFor(LAPIS, Optional.of(GOLDEN_ARMOR)));
+		// An override for another armor is ignored: the material keeps its palette.
+		assertEquals(palette("iron"), paletteFor(IRON, Optional.of(GOLDEN_ARMOR)));
+		assertEquals(palette("gold"), paletteFor(GOLD, Optional.empty()));
 	}
 
 	@Test
 	void overridesApplyPerMaterialInABlend() {
 		DustComposition mix = composition(Map.of(GOLD, 420, LAPIS, 420));
-		TrimPalette onGoldArmor = resolve(mix, GOLD_ASSET_OVERRIDES).orElseThrow();
+		TrimPalette onGoldArmor = resolve(mix, Optional.of(GOLDEN_ARMOR)).orElseThrow();
 		assertEquals(BlendPaletteResolver.blend(List.of(new Weighted(GOLD_DARKER, 420), new Weighted(LAPIS_COLORS, 420))), onGoldArmor);
-		TrimPalette elsewhere = resolve(mix, List.of()).orElseThrow();
+		TrimPalette elsewhere = resolve(mix, Optional.empty()).orElseThrow();
 		assertEquals(BlendPaletteResolver.blend(List.of(new Weighted(GOLD_COLORS, 420), new Weighted(LAPIS_COLORS, 420))), elsewhere);
 		assertTrue(!onGoldArmor.equals(elsewhere));
 	}
@@ -191,33 +212,36 @@ class BlendPaletteResolverTest {
 	/** A design's material {@code Ref}: darker only on the asset that overrides that material, as vanilla's patterns. */
 	@Test
 	void aRefPaletteTakesItsMaterialsOverrideOnThatAsset() {
-		assertEquals(palette("gold_darker"), refPaletteId("gold", GOLD_ASSET_OVERRIDES));
-		assertEquals(palette("lapis"), refPaletteId("lapis", GOLD_ASSET_OVERRIDES), "another material on that armor");
-		assertEquals(palette("iron"), refPaletteId("iron", GOLD_ASSET_OVERRIDES), "a texture-only override keeps the palette");
-		assertEquals(palette("gold"), refPaletteId("gold", List.of()), "armor without overrides (chainmail)");
-		assertEquals(palette("unknown"), refPaletteId("unknown", GOLD_ASSET_OVERRIDES), "no material has this palette");
+		assertEquals(palette("gold_darker"), refPaletteId("gold", GOLDEN_ARMOR));
+		assertEquals(palette("lapis"), refPaletteId("lapis", GOLDEN_ARMOR), "another material on that armor");
+		assertEquals(palette("iron"), refPaletteId("iron", GOLDEN_ARMOR), "another armor's override keeps the palette");
+		assertEquals(palette("gold"), refPaletteId("gold", CHAINMAIL_ARMOR), "armor without overrides (chainmail)");
+		assertEquals(palette("unknown"), refPaletteId("unknown", GOLDEN_ARMOR), "no material has this palette");
 	}
 
-	private static Identifier refPaletteId(String path, List<EquipmentClientInfo.TrimOverride> overrides) {
-		return BlendPaletteResolver.refPaletteId(palette(path), overrides, key -> Optional.ofNullable(MATERIAL_PALETTES.get(key)));
+	private static Identifier paletteFor(ResourceKey<TrimMaterial> material, Optional<Identifier> armor) {
+		return BlendPaletteResolver.paletteFor(MATERIALS.get(material), armor);
+	}
+
+	private static Identifier refPaletteId(String path, Identifier armor) {
+		return BlendPaletteResolver.refPaletteId(palette(path), Optional.of(armor), MATERIALS.values());
 	}
 
 	// ---- missing keys -------------------------------------------------------------------------------------
 
 	@Test
 	void missingKeysAreSkippedAndTheRestRenormalized() {
-		assertEquals(Optional.of(GOLD_COLORS), resolve(composition(Map.of(GOLD, 420, REMOVED, 420)), List.of()));
+		assertEquals(Optional.of(GOLD_COLORS), resolve(composition(Map.of(GOLD, 420, REMOVED, 420)), Optional.empty()));
 		// A material whose palette PNG is missing is skipped the same way.
 		Optional<TrimPalette> noLapisPng = BlendPaletteResolver.resolve(composition(Map.of(GOLD, 280, LAPIS, 560)),
-			key -> Optional.ofNullable(MATERIAL_PALETTES.get(key)), List.of(),
-			id -> id.equals(palette("lapis")) ? Optional.empty() : Optional.ofNullable(COLORS.get(id)));
+			paletteOn(Optional.empty()), id -> id.equals(palette("lapis")) ? Optional.empty() : Optional.ofNullable(COLORS.get(id)));
 		assertEquals(Optional.of(GOLD_COLORS), noLapisPng);
 	}
 
 	@Test
 	void allMissingIsEmpty() {
-		assertEquals(Optional.empty(), resolve(DustComposition.of(REMOVED), List.of()));
+		assertEquals(Optional.empty(), resolve(DustComposition.of(REMOVED), Optional.empty()));
 		assertEquals(Optional.empty(), BlendPaletteResolver.resolve(composition(Map.of(GOLD, 420, LAPIS, 420)),
-			key -> Optional.ofNullable(MATERIAL_PALETTES.get(key)), List.of(), id -> Optional.empty()));
+			paletteOn(Optional.empty()), id -> Optional.empty()));
 	}
 }

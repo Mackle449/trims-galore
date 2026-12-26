@@ -11,7 +11,6 @@ import java.util.Optional;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import net.minecraft.client.resources.model.EquipmentClientInfo;
-import net.minecraft.client.resources.palette.PalettedTextureManager;
 import net.minecraft.resources.Identifier;
 
 /** Texture-id and palette-source logic for worn-armor trims, kept free of mixin code so it is unit-testable. */
@@ -47,27 +46,22 @@ public final class ArmorTrimTextures {
 	}
 
 	/**
-	 * Picks the handle for a palette source: {@code Ref} goes through {@code refLookup} (vanilla's paletted
-	 * manager), {@code Colors} through {@code colorsLookup}, {@code Blend} through {@code blendResolver} (for the
-	 * equipment asset being rendered) and then {@code colorsLookup}; an empty result uses
-	 * {@code fallback} (trim_base).
+	 * Picks the texture for a palette source: {@code Ref} through {@code refLookup} and then {@code colorsLookup},
+	 * {@code Colors} through {@code colorsLookup}, {@code Blend} through {@code blendResolver} (for the equipment asset
+	 * being rendered) and then {@code colorsLookup}; an empty result uses {@code fallback} (trim_base).
 	 */
-	public static PalettedTextureManager.Handle select(
+	public static Identifier select(
 		PaletteSource source,
-		Function<Identifier, PalettedTextureManager.Handle> refLookup,
-		Function<TrimPalette, Optional<? extends PalettedTextureManager.Handle>> colorsLookup,
+		Function<Identifier, Optional<TrimPalette>> refLookup,
+		Function<TrimPalette, Optional<Identifier>> colorsLookup,
 		Function<DustComposition, Optional<TrimPalette>> blendResolver,
-		Supplier<PalettedTextureManager.Handle> fallback
+		Supplier<Identifier> fallback
 	) {
-		return switch (source) {
+		Optional<TrimPalette> palette = switch (source) {
 			case PaletteSource.Ref ref -> refLookup.apply(ref.paletteId());
-			case PaletteSource.Colors colors -> colorsLookup.apply(colors.palette())
-				.<PalettedTextureManager.Handle>map(h -> h)
-				.orElseGet(fallback);
-			case PaletteSource.Blend blend -> blendResolver.apply(blend.composition())
-				.flatMap(colorsLookup)
-				.<PalettedTextureManager.Handle>map(h -> h)
-				.orElseGet(fallback);
+			case PaletteSource.Colors colors -> Optional.of(colors.palette());
+			case PaletteSource.Blend blend -> blendResolver.apply(blend.composition());
 		};
+		return palette.flatMap(colorsLookup).orElseGet(fallback);
 	}
 }
