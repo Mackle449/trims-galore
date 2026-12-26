@@ -18,17 +18,26 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.Holder;
 import net.minecraft.core.MappedRegistry;
 import net.minecraft.core.Registry;
+import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.data.registries.VanillaRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.Bootstrap;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.armortrim.TrimMaterial;
+import net.minecraft.world.item.armortrim.TrimMaterials;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.ItemLike;
@@ -148,6 +157,37 @@ class ViewerRecipesTest {
 	@Test
 	void designAddsAShard() {
 		assertEquals(List.of(1, 2, 1), ViewerRecipes.shards(new ShardRules(1, 1, 1)).stream().map(ViewerRecipes.Shards::count).toList());
+	}
+
+	/** The pages' item lists, read from one registry scan, are what a scan per slot gave. */
+	@Test
+	void oneItemScanGivesTheSameStacks() {
+		MappedRegistry<TrimMaterial> materials = new MappedRegistry<>(Registries.TRIM_MATERIAL, Lifecycle.stable());
+		VanillaRegistries.createLookup().lookupOrThrow(Registries.TRIM_MATERIAL).listElements()
+			.forEach(material -> Registry.register(materials, material.key(), material.value()));
+		RegistryAccess registries = new RegistryAccess.ImmutableRegistryAccess(List.of(materials.freeze()));
+		AtomicInteger read = new AtomicInteger();
+		var scan = new ViewerRecipes.ItemScan(BuiltInRegistries.ITEM.stream().peek(item -> read.incrementAndGet()), registries);
+		int compared = 0;
+		for (ViewerRecipes.Mortar recipe : mortar(1)) {
+			for (Part part : recipe.inputs().stream().flatMap(List::stream).toList()) {
+				Predicate<ItemStack> old = null;
+				if (part instanceof Part.Material material) {
+					old = stack -> TrimMaterials.getFromIngredient(registries, stack).filter(found -> found.is(material.material())).isPresent();
+				} else if (part instanceof Part.Additive additive) {
+					old = additive.style().value().additive()::test;
+				}
+				if (old != null) {
+					Predicate<ItemStack> scanned = old;
+					List<Item> expected = BuiltInRegistries.ITEM.stream().filter(item -> scanned.test(new ItemStack(item))).toList();
+					assertTrue(!expected.isEmpty());
+					assertEquals(expected, scan.stacks(part).stream().map(ItemStack::getItem).toList());
+					compared++;
+				}
+			}
+		}
+		assertTrue(compared > 0);
+		assertEquals(BuiltInRegistries.ITEM.size(), read.get());
 	}
 
 	@Test

@@ -11,7 +11,7 @@ K2 (modded pigments) workers. CurseForge LIVE; Modrinth still in review.
 - Ports (user, 2026-12-21; players asked): template split (no Architectury dependency), FULL parity on every version,
   NeoForge 26.3 -> 1.21.1 (NeoForge+Fabric) -> 1.20.1 (Forge+Fabric) planned now; 26.4 waits. Bedrock: not possible (said publicly).
   Unmatched effect on a version = ship with that effect off, fixed later; knowledge/journal carry over between loaders (both user).
-- Money (user, 2026-12-21): CurseForge Rewards joined (user still enables 2FA); Modrinth payouts at first withdraw; Ko-fi LATER.
+- Money (user, 2026-12-21): Ko-fi LATER.
 - Dust tuner (`dust-tuner.md`): discuss before mocking. Rule: standard = tuner defaults; workbench = game's exact math (pinned JUnit). Tune armor DROPPED (#91).
   Mortar = physical block, no GUI: up to 8 items, empty-hand right-clicks grind, replaces grid recipes (#93).
 - 2026-11-18/19 (user): pigments = generated JSON from the client jar; grindstone = only shards source; journal max

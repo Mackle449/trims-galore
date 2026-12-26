@@ -105,7 +105,7 @@ public final class TrimsGaloreJeiPlugin implements IModPlugin {
 	/** Dev only: with the scene capture running, shots of the pages after it. */
 	@Override
 	public void onRuntimeAvailable(IJeiRuntime runtime) {
-		if (System.getProperty("trimsgalore.sceneShots") == null) {
+		if (DevSceneCapture.requestedDir() == null) {
 			return;
 		}
 		for (RecipeType<?> type : Stream.concat(TYPES.values().stream(), Stream.of(RecipeTypes.INFORMATION)).toList()) {

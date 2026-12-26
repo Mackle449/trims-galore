@@ -61,9 +61,16 @@ public final class Journal {
 		}
 	}
 
-	/** Ticks between two accepted pastes of one player (spam guard, as the tuner's). */
-	public static final int PASTE_COOLDOWN_TICKS = 10;
-	private static final Map<UUID, Long> LAST_PASTE = new ConcurrentHashMap<>();
+	/** Ticks between two accepted packets of one kind from one player (spam guard, as the tuner's). */
+	public static final int COOLDOWN_TICKS = 10;
+
+	/** The guarded packets, each with its own cooldown: a save right after a paste still counts. */
+	private enum Kind {
+		PASTE, SAVE, RENAME
+	}
+
+	private static final Map<Kind, Map<UUID, Long>> LAST = Map.of(Kind.PASTE, new ConcurrentHashMap<>(),
+		Kind.SAVE, new ConcurrentHashMap<>(), Kind.RENAME, new ConcurrentHashMap<>());
 
 	private Journal() {
 	}
@@ -71,16 +78,16 @@ public final class Journal {
 	/** Forces the attachment's registration and registers the packets. */
 	public static void register() {
 		Services.NETWORK.registerServerbound(SaveHeldDustPayload.TYPE,
-			(payload, player) -> saveHeld(player));
+			(payload, player) -> saveHeldPacket(player));
 		Services.NETWORK.registerServerbound(SaveSharedDustPayload.TYPE,
 			(payload, player) -> paste(player, payload.entry()));
-		Services.SERVER_EVENTS.onPlayerLeave(player -> LAST_PASTE.remove(player.getUUID()));
+		Services.SERVER_EVENTS.onPlayerLeave(player -> LAST.values().forEach(last -> last.remove(player.getUUID())));
 		Services.NETWORK.registerServerbound(RenameJournalEntryPayload.TYPE,
-			(payload, player) -> rename(player, payload.index(), payload.name()));
+			(payload, player) -> renamePacket(player, payload.index(), payload.name()));
 		Services.NETWORK.registerServerbound(DeleteJournalEntryPayload.TYPE,
 			(payload, player) -> delete(player, payload.index()));
 		Services.NETWORK.registerServerbound(RenameJournalDesignPayload.TYPE,
-			(payload, player) -> renameDesign(player, payload.index(), payload.name()));
+			(payload, player) -> renameDesignPacket(player, payload.index(), payload.name()));
 		Services.NETWORK.registerServerbound(DeleteJournalDesignPayload.TYPE,
 			(payload, player) -> deleteDesign(player, payload.index()));
 	}
@@ -115,13 +122,40 @@ public final class Journal {
 
 	/** Packet entry for a pasted dust: the cooldown, then {@link #saveShared}. */
 	public static void paste(ServerPlayer player, JournalEntry entry) {
-		long now = player.level().getGameTime();
-		Long last = LAST_PASTE.get(player.getUUID());
-		if (last != null && now - last >= 0 && now - last < PASTE_COOLDOWN_TICKS) {
-			return;
+		if (accept(Kind.PASTE, player)) {
+			saveShared(player, entry);
 		}
-		LAST_PASTE.put(player.getUUID(), now);
-		saveShared(player, entry);
+	}
+
+	/** Packet entry for "Save held dust": the cooldown, then {@link #saveHeld}. */
+	public static void saveHeldPacket(ServerPlayer player) {
+		if (accept(Kind.SAVE, player)) {
+			saveHeld(player);
+		}
+	}
+
+	/** Packet entry for a dust's new name: the cooldown, then {@link #rename}. */
+	public static void renamePacket(ServerPlayer player, int index, String name) {
+		if (accept(Kind.RENAME, player)) {
+			rename(player, index, name);
+		}
+	}
+
+	/** Packet entry for a design's new name: the cooldown it shares with {@link #renamePacket}. */
+	public static void renameDesignPacket(ServerPlayer player, int index, String name) {
+		if (accept(Kind.RENAME, player)) {
+			renameDesign(player, index, name);
+		}
+	}
+
+	private static boolean accept(Kind kind, ServerPlayer player) {
+		long now = player.level().getGameTime();
+		Long last = LAST.get(kind).get(player.getUUID());
+		if (last != null && now - last >= 0 && now - last < COOLDOWN_TICKS) {
+			return false;
+		}
+		LAST.get(kind).put(player.getUUID(), now);
+		return true;
 	}
 
 	/**

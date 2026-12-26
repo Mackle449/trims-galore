@@ -980,9 +980,18 @@ public final class DevSceneCapture {
 		}));
 	}
 
-	/** Registers the capture when {@code trimsgalore.sceneShots} is set. */
+	/** The {@code trimsgalore.sceneShots} folder, null outside a development environment: a release jar ignores the property. */
+	public static String requestedDir() {
+		return requestedDir(Services.PLATFORM.isDevelopmentEnvironment(), System.getProperty("trimsgalore.sceneShots"));
+	}
+
+	static String requestedDir(boolean development, String property) {
+		return development ? property : null;
+	}
+
+	/** Registers the capture when {@link #requestedDir} names a folder. */
 	public static void registerIfRequested() {
-		String value = System.getProperty("trimsgalore.sceneShots");
+		String value = requestedDir();
 		if (value != null && !value.isBlank()) {
 			String pack = System.getProperty("trimsgalore.shaderpack");
 			DevSceneCapture capture = new DevSceneCapture(Path.of(value), pack == null || pack.isBlank() ? null : Path.of(pack));
