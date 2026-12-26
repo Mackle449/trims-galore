@@ -304,6 +304,17 @@ exclusions, so every PR builds. S, M, L compare the slices with each other.
 - **Longest chain**: B1a, B1b, B2, B3, B6a, B6b, B8. **Gate for B2 to B6**: 26.3's scene shots on both loaders, side by
   side.
 
+**B8 release readiness** (done; nothing published). Metadata: Minecraft exactly 1.21.1 (Fabric's `~1.21.1` also took
+1.21.2-1.21.11); Fabric API `>=0.108.0` (was `*`); NeoForge `[21.1.197,)` (was `[21.1.268,)`). Attachment sync sets
+both floors: 0.107.0 has no `AttachmentSyncPredicate`, 21.1.196 no `AttachmentType.Builder.sync`, and both servers die at
+start. Both minimums pass all GameTests (NeoForge `-Pneoforge_version=21.1.197`: 207; Fabric 205) and, with the built
+jars, a production client joining a separate server (Loader 0.20.1, Java 21): knowledge synced, a dust, a drawn and a
+Voided trim worn, tuner and station opened, no WARN or ERROR of ours in either log (`docs/images/release-1.21.1/join.jpg`).
+Fabric API 0.108.0 declares `syncWith` for a `FriendlyByteBuf` codec, so the sources don't compile against it; the
+shipped bytecode is the same, and its GameTests ran with a raw cast added for that run only. Both synced codecs are
+`ByteBuf` codecs: keep it so, or raise the floor to 0.109.0. Release rows: `docs/claude/workflow.md`; text:
+`release-1.21.1.md`.
+
 ### Not ported yet (excluded from the build)
 
 Nothing: B7 and B6b removed the last lines, and B8 deleted `gradle/not-ported.gradle`. Left out for good: 26.3's

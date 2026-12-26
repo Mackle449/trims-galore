@@ -35,12 +35,14 @@ Verified passing there on 2026-11-08.
 `ship release` (lean-project skill, `ship.md`) tags, builds and creates the GitHub release; the mod sites are by hand.
 The rows below are for the 1.21.1 line (branch `mc/1.21.1`, mod version `X.Y.Z+1.21.1`); 26.3 releases from `main`.
 `ship release` builds `main`, so 1.21.1 is built by hand on its branch:
-`.\gradlew.bat clean build -Pversion=X.Y.Z+1.21.1` (without the suffix the jar loses it). Upload to Modrinth and CurseForge:
+`.\gradlew.bat clean build -Pversion=X.Y.Z+1.21.1 --no-parallel` (without the suffix the jar loses it; in parallel
+NeoForge's GameTests hang beside Fabric's). Optional versions are the ones we compile against. Upload to Modrinth and
+CurseForge:
 
 | File | Loader | Minecraft | Java | Required | Optional |
 |---|---|---|---|---|---|
-| `fabric/build/libs/trimsgalore-X.Y.Z+1.21.1.jar` | Fabric (loader 0.20.1+) | 1.21.1 | 21+ | Fabric API | LambDynamicLights 4.8.12+, Mod Menu, JEI, REI, EMI, Jade, WTHIT |
-| `neoforge/build/libs/trimsgalore-neoforge-X.Y.Z+1.21.1.jar` | NeoForge 21.1.268+ | 1.21.1 | 21+ | none | LambDynamicLights 4.8.12+, JEI, REI, EMI, Jade, WTHIT |
+| `fabric/build/libs/trimsgalore-X.Y.Z+1.21.1.jar` | Fabric (loader 0.20.1+) | 1.21.1 | 21+ | Fabric API 0.108.0+ (built with 0.116.19) | LambDynamicLights 4.8.12+, Mod Menu 11.0.5, JEI 19.76.1.484, REI 16.0.799, EMI 1.1.24, Jade 15.11, WTHIT 12.11.0 |
+| `neoforge/build/libs/trimsgalore-neoforge-X.Y.Z+1.21.1.jar` | NeoForge 21.1.197+ (built with 21.1.268) | 1.21.1 | 21+ | none | LambDynamicLights 4.8.12+, JEI 19.76.1.484, REI 16.0.799, EMI 1.1.24, Jade 15.11, WTHIT 12.11.0 |
 
 - One version per file (never the `-sources` jar): game version 1.21.1, that loader only.
 - Environment: required on both client and server (adds items, blocks, menus and play packets). CurseForge: tick Client
