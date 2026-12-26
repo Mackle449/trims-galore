@@ -14,7 +14,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
 /**
- * Why a mixin: NeoForge 26.3 has no API to the unbaked item model tree ({@code ModelBakery.clientInfos} is private and
+ * Why a mixin: NeoForge 26.2 has no API to the unbaked item model tree ({@code ModelBakery.clientInfos} is private and
  * {@code ModelEvent.ModifyBakingResult} has only baked models). Same injection point as Fabric API's own
  * {@code modifyItemModelAfterBake} ({@code ModelBakeryMixin}): each client item's {@code bake} in {@code bakeModels}.
  */

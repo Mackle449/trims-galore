@@ -98,6 +98,7 @@ public final class DevSceneCommand {
 		Holder<TrimPattern> silence = level.registryAccess().lookupOrThrow(Registries.TRIM_PATTERN).getOrThrow(TrimPatterns.SILENCE);
 		for (int i = 0; i < 2 + LOOKS.size(); i++) {
 			ArmorStand stand = new ArmorStand(level, origin.getX() + 2 * i + 0.5, origin.getY(), origin.getZ() + STANDS_Z + 0.5);
+			stand.setYRot(0); // every run faces them the same way, so shots compare
 			stand.setNoGravity(true);
 			for (int s = 0; s < SLOTS.length; s++) {
 				ItemStack armor = new ItemStack(DIAMOND[s]);
@@ -161,6 +162,7 @@ public final class DevSceneCommand {
 			new TrimsGaloreTrim(new PatternSource.Vanilla(silence), gold, Optional.of(voided), false, Optional.of(anchor))};
 		for (int i = 0; i < trims.length; i++) {
 			ArmorStand stand = new ArmorStand(level, origin.getX() + 18.5 + 2 * i, origin.getY(), origin.getZ() + STANDS_Z + 0.5);
+			stand.setYRot(0); // every run faces them the same way, so shots compare
 			stand.setNoGravity(true);
 			for (int s = 0; s < SLOTS.length; s++) {
 				ItemStack armor = new ItemStack(DIAMOND[s]);
