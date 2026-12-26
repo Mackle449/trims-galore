@@ -20,6 +20,7 @@ import net.minecraft.client.renderer.block.model.FaceBakery;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.resources.Identifier;
+import org.joml.Vector3f;
 import org.joml.Vector3fc;
 
 /**
@@ -40,6 +41,11 @@ public final class ItemTrimQuads {
 	private static TextureAtlasSprite unitSprite;
 
 	private static final ModelBaker.PartCache NO_INTERNING = vector -> vector;
+	/**
+	 * How far (in 1/16 model units) our icon quads stand off the base item's: 1.21.11 draws the base's fixed item sheet
+	 * after our render type, so a coplanar trim would be painted over. Depth has to decide, not draw order.
+	 */
+	public static final float LIFT = 0.02f;
 
 	public record Baked(List<BakedQuad> quads, RenderType renderType, Supplier<Vector3fc[]> extents) {
 	}
@@ -136,7 +142,9 @@ public final class ItemTrimQuads {
 			// The palette is already baked into the texture; a style's brightness comes in as layer tint 0.
 			BlockElementFace element = new BlockElementFace(null, variant.tinted() ? 0 : -1, "",
 				new BlockElementFace.UVs(face.u0(), face.v0(), face.u1(), face.v1()), Quadrant.R0);
-			quads.add(FaceBakery.bakeQuad(NO_INTERNING, face.from(), face.to(), element, unitSprite(), face.direction(),
+			Vector3f lift = face.direction().step().mul(LIFT);
+			quads.add(FaceBakery.bakeQuad(NO_INTERNING, lift.add(face.from(), new Vector3f()), lift.add(face.to(), new Vector3f()),
+				element, unitSprite(), face.direction(),
 				BlockModelRotation.IDENTITY, null, true, variant.lightEmission()));
 		}
 		Vector3fc[] extents = BlockModelWrapper.computeExtents(quads);

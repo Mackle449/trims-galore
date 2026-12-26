@@ -176,16 +176,10 @@ public final class DevSceneCapture {
 		steps.get(step++).action().accept(mc);
 	}
 
-	/** An automated client must not lock the user's mouse: the focus flag starts true and NeoForge's early window misses losing it. */
+	/** An automated client must not lock the user's mouse: grabbing asks whether the window is active. */
 	private static void neverGrabMouse(Minecraft mc) {
-		mc.options.pauseOnLostFocus = false; // never focused, so it must not stop at the pause menu
-		try {
-			var field = com.mojang.blaze3d.platform.Window.class.getDeclaredField("focused");
-			field.setAccessible(true);
-			field.setBoolean(mc.getWindow(), false);
-		} catch (ReflectiveOperationException e) {
-			TrimsGalore.LOGGER.error("Scene capture: cannot mark the window unfocused", e);
-		}
+		mc.options.pauseOnLostFocus = false; // never active, so it must not stop at the pause menu
+		mc.setWindowActive(false);
 	}
 
 	/** Copies the pack into {@code shaderpacks/} and enables it, as {@code ShaderGlowClientGameTest.installPack/setShaders}. */

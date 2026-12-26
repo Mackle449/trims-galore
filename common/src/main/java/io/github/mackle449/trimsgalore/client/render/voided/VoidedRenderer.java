@@ -1,5 +1,6 @@
 package io.github.mackle449.trimsgalore.client.render.voided;
 
+import io.github.mackle449.trimsgalore.client.render.ItemTrimQuads;
 import io.github.mackle449.trimsgalore.client.config.TrimsGaloreClientConfig;
 import com.mojang.blaze3d.ProjectionType;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -54,7 +55,8 @@ public final class VoidedRenderer {
 	/** Base textures with cached meshes (vanilla patterns x 2 layers fit; designs come and go). */
 	private static final int MAX_BASE_TEXTURES = 96;
 	/** Generated items are 1/16 block thick, centered: the layer slab spans z 7.5/16 to 8.5/16. */
-	private static final float ITEM_Z_BACK = 7.5f / 16, ITEM_Z_FRONT = 8.5f / 16;
+	// shortcut: only front and back are lifted (see ItemTrimQuads.LIFT); lift the slab's sides too if its edges show the base
+	private static final float ITEM_Z_BACK = (7.5f - ItemTrimQuads.LIFT) / 16, ITEM_Z_FRONT = (8.5f + ItemTrimQuads.LIFT) / 16;
 
 	private static final LruCache<Identifier, Map<ModelPart.Cube, CubeMesh>> WORN_MESHES = new LruCache<>(MAX_BASE_TEXTURES, m -> { });
 	private static final LruCache<Identifier, float[]> ITEM_MESHES = new LruCache<>(MAX_BASE_TEXTURES, m -> { });

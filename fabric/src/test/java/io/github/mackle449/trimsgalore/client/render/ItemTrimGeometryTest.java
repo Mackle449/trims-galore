@@ -1,8 +1,12 @@
 package io.github.mackle449.trimsgalore.client.render;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.mojang.blaze3d.platform.NativeImage;
+import io.github.mackle449.trimsgalore.TrimsGalore;
 import java.util.List;
+import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.core.Direction;
 import org.joml.Vector3f;
 import org.junit.jupiter.api.Test;
@@ -10,6 +14,20 @@ import org.junit.jupiter.api.Test;
 /** Expected values follow vanilla ItemModelGenerator.bakeSideFaces (26.3), worked by hand. */
 class ItemTrimGeometryTest {
 	private static final float EPS = 1e-6f;
+
+	@Test
+	void iconQuadsStandOffTheBaseItem() {
+		try (NativeImage image = new NativeImage(2, 2, true)) {
+			image.fillRect(0, 0, 2, 2, -1);
+			for (BakedQuad quad : ItemTrimQuads.bake(TrimsGalore.id("test"), image).quads()) {
+				if (quad.direction() == Direction.SOUTH) {
+					assertTrue(quad.position0().z() > 8.5f / 16);
+				} else if (quad.direction() == Direction.NORTH) {
+					assertTrue(quad.position0().z() < 7.5f / 16);
+				}
+			}
+		}
+	}
 
 	@Test
 	void emptyMaskHasOnlyFrontAndBack() {
