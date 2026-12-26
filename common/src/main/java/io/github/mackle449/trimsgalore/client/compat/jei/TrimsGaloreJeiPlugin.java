@@ -93,7 +93,7 @@ public final class TrimsGaloreJeiPlugin implements IModPlugin {
 	@Override
 	public void registerRecipes(IRecipeRegistration registration) {
 		// EMI copies JEI's info pages, which would double the ones our EMI plugin adds.
-		for (String item : Services.PLATFORM.isModLoaded("emi") ? List.<String>of() : ViewerRecipes.INFO_ITEMS) {
+		for (String item : Services.PLATFORM.isModLoaded("emi") ? List.<String>of() : ViewerRecipes.infoItems()) {
 			registration.addItemStackInfo(ViewerRecipes.infoStacks(BuiltInRegistries.ITEM.get(TrimsGalore.id(item))),
 				Component.translatable("jei.trimsgalore.info." + item));
 		}

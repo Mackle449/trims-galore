@@ -1,6 +1,7 @@
 package io.github.mackle449.trimsgalore.platform.neoforge;
 
 import com.mojang.serialization.Codec;
+import io.github.mackle449.trimsgalore.TrimsGalore;
 import io.github.mackle449.trimsgalore.platform.ContentHooks;
 import io.github.mackle449.trimsgalore.platform.GameRuleListeners;
 import java.util.List;
@@ -32,7 +33,7 @@ public final class NeoForgeContentHooks implements ContentHooks {
 	@Override
 	public void addToCreativeTab(ResourceKey<CreativeModeTab> tab, List<? extends Supplier<? extends ItemLike>> items) {
 		NeoForgeBus.mod().addListener((BuildCreativeModeTabContentsEvent event) -> {
-			if (event.getTabKey().equals(tab)) {
+			if (event.getTabKey().equals(tab) && !TrimsGalore.hideItems.getAsBoolean()) {
 				for (Supplier<? extends ItemLike> item : items) {
 					event.accept(item.get());
 				}

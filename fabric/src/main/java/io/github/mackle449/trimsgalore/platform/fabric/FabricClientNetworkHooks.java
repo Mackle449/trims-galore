@@ -15,4 +15,9 @@ public final class FabricClientNetworkHooks implements ClientNetworkHooks {
 	public void sendToServer(CustomPacketPayload payload) {
 		ClientPlayNetworking.send(payload);
 	}
+
+	@Override
+	public boolean serverTakes(CustomPacketPayload.Type<?> type) {
+		return ClientPlayNetworking.canSend(type);
+	}
 }
