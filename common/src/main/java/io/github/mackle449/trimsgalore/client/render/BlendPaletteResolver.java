@@ -49,6 +49,10 @@ public final class BlendPaletteResolver {
 	}
 
 	private static final Map<MemoKey, Optional<TrimPalette>> MEMO = new HashMap<>();
+	private record RefKey(ResourceLocation paletteId, ArmorMaterial armor) {
+	}
+
+	private static final Map<RefKey, ResourceLocation> REF_IDS = new HashMap<>();
 	private static final Map<ResourceLocation, Optional<TrimPalette>> PALETTES = new HashMap<>();
 	private static final Set<ResourceLocation> LOGGED = new HashSet<>();
 	private static RegistryAccess memoRegistries;
@@ -69,10 +73,7 @@ public final class BlendPaletteResolver {
 			return Optional.empty();
 		}
 		RegistryAccess registries = level.registryAccess();
-		if (registries != memoRegistries) {
-			MEMO.clear();
-			memoRegistries = registries;
-		}
+		dropIfOtherRegistries(registries);
 		MemoKey key = new MemoKey(composition, armor);
 		Optional<TrimPalette> cached = MEMO.get(key);
 		if (cached != null) {
@@ -100,8 +101,21 @@ public final class BlendPaletteResolver {
 		if (level == null || armor.isEmpty()) {
 			return palette(paletteId);
 		}
-		return palette(refPaletteId(paletteId, armor, level.registryAccess().lookupOrThrow(Registries.TRIM_MATERIAL)
-			.listElements().map(h -> (Holder<TrimMaterial>) h).toList()));
+		RegistryAccess registries = level.registryAccess();
+		dropIfOtherRegistries(registries);
+		if (REF_IDS.size() >= MAX_ENTRIES) {
+			REF_IDS.clear(); // palette ids come from item data
+		}
+		return palette(REF_IDS.computeIfAbsent(new RefKey(paletteId, armor.get()), key -> refPaletteId(paletteId, armor,
+			registries.lookupOrThrow(Registries.TRIM_MATERIAL).listElements().map(h -> (Holder<TrimMaterial>) h).toList())));
+	}
+
+	private static void dropIfOtherRegistries(RegistryAccess registries) {
+		if (registries != memoRegistries) {
+			MEMO.clear();
+			REF_IDS.clear();
+			memoRegistries = registries;
+		}
 	}
 
 	/** A resource palette's colors by id ({@link TrimAtlas#paletteFile}), memoized; empty if unreadable. */
@@ -113,6 +127,7 @@ public final class BlendPaletteResolver {
 	/** Drops every memoized palette (resource reload). */
 	public static synchronized void clear() {
 		MEMO.clear();
+		REF_IDS.clear();
 		PALETTES.clear();
 		LOGGED.clear();
 		TrimAtlas.clear();
