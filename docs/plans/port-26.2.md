@@ -28,7 +28,10 @@ don't compile (a renamed test method), so that trial left them out; nothing else
 - JEI 30: no `setRecipeCategory` (dev scene only).
 - Data: loot functions are `functions`/`function` (26.3: `modifier`/`type`) and `recipe_crafted` takes one
   `recipe_id`. 26.3's keys load without an error and do nothing, or fail only in the log.
-- NeoForge: synced registries come from `DataPackRegistryEvent`.
+- NeoForge: synced registries come from `DataPackRegistryEvent`. Its own atlas source
+  (`directory_paletted_permutations`) names folders; `TrimAtlas` reads only vanilla's type.
+- Translucent draws at one distance come out in any order (26.3 keeps submit order), so a twinkling sparkle's shader
+  glow was drawn under its own overlay and lost -> `TranslucentFeatureRenderPhaseMixin` adds the tie-break.
 
 ## Checked for changed behaviour
 | Item | Result | How |
@@ -40,6 +43,7 @@ don't compile (a renamed test method), so that trial left them out; nothing else
 | Armor trim palette textures | changed: atlas sprites | JUnit pixel tests, source |
 | Voided shaders and pipelines | changed: compile path, GLSL syntax | jar diff, client |
 | Item model wrappers, item draw order | OK | client |
+| Translucent draw order (overlay, then its glow) | changed: mixin above | `javap` on both jars, `-Pshaders` shots |
 | Iris 1.11.4 `assignPipeline` / `assignPipelineShadow` | OK: same signatures | `javap` |
 | Smithing, grindstone | OK | GameTests |
 | Loot tables | changed: keys | GameTests (3 failed before the fix) |
@@ -52,7 +56,22 @@ don't compile (a renamed test method), so that trial left them out; nothing else
 | Check world generator | 26.2 row added; 26.3 and 1.21.1 output byte for byte unchanged | diff of generated packs |
 
 ## Looks compared with 26.3
-CLIENT_RESULTS
+Same scripted scene, game ticks, 1280x720 window and GUI scale (`-PsceneShots`), 33 shots per run: 26.3 Fabric plain
+and `-Pshaders`, 26.2 Fabric plain and `-Pshaders`, 26.2 NeoForge plain. Sheets: `docs/images/port-26.2/`.
+Share of pixels differing by more than 8 of 255:
+- Plain, both loaders: every shot under 0.5% (mostly slimes wandering on the horizon).
+  Each moving style changes as much between its two shots as on 26.3 (within 0.3 points).
+- Shader pack: up to 8.3%. Two 26.2 runs of the same code differ by up to 6.6% from each other (the pack's clouds,
+  grain and lighting), and the style shots stay within that. Above it: `dusts` and `mortar`, where vanilla item frames
+  are lit a little brighter (Iris 1.11.4 on 26.2, 1.11.7 on 26.3).
+- Found by these runs and fixed: twinkling's sparkles were dimmer under the pack (see the mixin above); they now read
+  the same as on 26.3. NeoForge logged a warning for its own armor-trim atlas file.
+
+## Check worlds
+`./gradlew :fabric:checksWorld` and `:neoforge:checksWorld`, plain and `-Pquick`; zips in
+`<loader>/build/checks-world/` and `quick-world/`, unpacked into `<loader>/run/saves/`. Start one with
+`./gradlew :fabric:runClient` or `:neoforge:runClient` (add `-Pshaders` for the pack), then Singleplayer ->
+"Trims Galore checks 26.2" or "Trims Galore quick 26.2".
 
 ## Excluded and known gaps
 - Nothing of ours is excluded: every optional mod glue compiles against a 26.2 build. EMI still has none.

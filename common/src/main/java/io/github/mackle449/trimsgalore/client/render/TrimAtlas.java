@@ -21,6 +21,7 @@ import net.minecraft.util.GsonHelper;
  */
 public final class TrimAtlas {
 	private static final Identifier FILE = Identifier.withDefaultNamespace("atlases/armor_trims.json");
+	private static final Identifier VANILLA_SOURCE = Identifier.withDefaultNamespace("paletted_permutations");
 	/** Vanilla's gray key palette, a texture id: what a texture no source lists is drawn in. */
 	private static final Identifier BASE_KEY = Identifier.withDefaultNamespace("trims/color_palettes/trim_palette");
 
@@ -80,7 +81,8 @@ public final class TrimAtlas {
 			try (Reader reader = resource.openAsReader()) {
 				for (JsonElement element : GsonHelper.getAsJsonArray(GsonHelper.parse(reader), "sources", new JsonArray())) {
 					JsonObject source = element.getAsJsonObject();
-					if (!GsonHelper.getAsString(source, "type", "").endsWith("paletted_permutations")) {
+					// Vanilla's type only: NeoForge's directory source names folders, which paletteFile's direct path covers.
+					if (!Identifier.parse(GsonHelper.getAsString(source, "type", "")).equals(VANILLA_SOURCE)) {
 						continue;
 					}
 					Identifier key = Identifier.parse(GsonHelper.getAsString(source, "palette_key"));
