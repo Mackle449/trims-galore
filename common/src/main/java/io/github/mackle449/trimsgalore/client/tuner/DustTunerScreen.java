@@ -1462,16 +1462,23 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 			.map(p -> p.length > 3 ? new Value.Pair(p[0], p[1], p[2], p[3]) : new Value.Pair(p[0], p[1])).toList()));
 	}
 
-	/** Over a color stop or a curve point: how to remove it (what {@link #timelineClick}'s double click does there). */
+	/** What {@link #timelineClick} does here: a double click removes the stop or point, a click on an empty spot adds one. */
 	private void timelineTooltip(double x, double y) {
 		int xw = TL_W - 2 * TL_X0;
+		List<double[]> stops = stopPoints();
 		List<double[]> curve = curvePoints();
 		if (y < TL_STRIP) {
-			if (hitStop(stopPoints(), x, xw) >= 0) {
+			if (hitStop(stops, x, xw) >= 0) {
 				tooltip(List.of(Component.translatable("screen.trimsgalore.tuner.stop.tooltip")));
+			} else if (stops.size() < StyleEffect.Pulsing.MAX_POINTS) {
+				tooltip(List.of(Component.translatable("screen.trimsgalore.tuner.stop_add.tooltip")));
 			}
-		} else if (curve.size() > 1 && hitPoint(curve, x, y, xw) >= 0) {
-			tooltip(List.of(Component.translatable("screen.trimsgalore.tuner.point.tooltip")));
+		} else if (hitPoint(curve, x, y, xw) >= 0) {
+			if (curve.size() > 1) {
+				tooltip(List.of(Component.translatable("screen.trimsgalore.tuner.point.tooltip")));
+			}
+		} else if (y > TL_TOP - 5 && curve.size() < StyleEffect.Pulsing.MAX_POINTS) {
+			tooltip(List.of(Component.translatable("screen.trimsgalore.tuner.point_add.tooltip")));
 		}
 	}
 
