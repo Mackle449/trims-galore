@@ -10,11 +10,9 @@
 					"name": "trimsgalore:dust_tuner"
 				}
 			],
-			"conditions": [
-				{
-					"condition": "minecraft:survives_explosion"
-				}
-			]
+			"condition": {
+				"type": "minecraft:survives_explosion"
+			}
 		}
 	],
 	"random_sequence": "trimsgalore:blocks/dust_tuner"

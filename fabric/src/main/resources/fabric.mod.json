@@ -46,9 +46,9 @@
 	],
 	"depends": {
 		"fabricloader": ">=0.20.1",
-		"minecraft": ">=26.4 <26.5",
+		"minecraft": ">=26.4 <=26.4.1",
 		"java": ">=25",
-		"fabric-api": "*"
+		"fabric-api": ">=0.169.1"
 	},
 	"suggests": {
 		"lambdynlights": ">=4.13.0"

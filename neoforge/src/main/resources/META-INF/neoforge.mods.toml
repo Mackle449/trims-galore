@@ -25,7 +25,7 @@ file = "META-INF/accesstransformer.cfg"
 [[dependencies.trimsgalore]]
 modId = "neoforge"
 type = "required"
-versionRange = "[26.4.0.34-beta,)"
+versionRange = "[26.4.0.16-beta,)"
 ordering = "NONE"
 side = "BOTH"
 
