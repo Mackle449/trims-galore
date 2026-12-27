@@ -62,7 +62,7 @@ public class TrimsGaloreReiPlugin implements REIClientPlugin {
 
 	/** Dev only: with the scene capture running, shots of the pages after it. */
 	private static void addSceneShots() {
-		if (System.getProperty("trimsgalore.sceneShots") == null) {
+		if (DevSceneCapture.requestedDir() == null) {
 			return;
 		}
 		Stream.concat(Stream.of(Category.values()).map(TrimsGaloreReiPlugin::id), Stream.of(BuiltinPlugin.INFO)).forEach(category ->
