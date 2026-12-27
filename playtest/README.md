@@ -25,4 +25,8 @@ Three datapacks for playtesters; they are **not** inside the mod jar. Pack forma
 
 Tested by `PlaytestPacksGameTests` (loads the packs' functions and the advancement with the game's own parsers).
 
+Lineup, the one for the user (`checksWorld -Plineup`, zip in `<loader>/build/lineup-world/`, world "Trims Galore lineup
+<version>"): one hall of numbered, labelled armor, icons and a dark room for glow. Nothing to craft: say which numbers look
+wrong. It opens with the released jar as well as in a dev run; `-Parmors` adds the other mods' sets down the middle.
+
 Quick version, one room with 12 checks: `./gradlew :neoforge:checksWorld -Pquick` (zip in `neoforge/build/quick-world/`). Its back row needs Immersive Armors. 1.21.11 has no armor mod to test, so its quick world has 10 checks.
