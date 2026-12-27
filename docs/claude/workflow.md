@@ -15,6 +15,7 @@ worker_effort = "medium"
 release_cmd = '.\gradlew.bat clean build -Pversion=%LEAN_VERSION:~1%'
 release_assets = ["fabric/build/libs/trimsgalore-*[0-9].jar"]
 safety_rules = [
+  "Same mod on every version (user): every change goes to all six version branches and both loaders in the same round; report any branch still without it",
   "Never commit untouched copies of Mojang/vanilla assets; textures edited from vanilla ones are allowed (user, 2026-11-17)",
   "Prefer data-driven registries and JSON over mixins; any mixin needs a one-line comment saying why",
   "Gradle runs and GameTests have timeouts; never leave a runClient/runServer process running",

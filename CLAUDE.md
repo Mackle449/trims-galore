@@ -13,6 +13,9 @@ how trims render, and more trim functionality (scope being designed; see HANDOFF
 - Run: `./gradlew runClient` (always under a timeout; never leave it running).
 
 ## Non-negotiables
+- **Same mod on every version** (user, 2026-12-27; check this at every change): a feature, fix, text or look goes to
+  every version branch (`main`, `mc/26.4`, `mc/26.2`, `mc/1.21.11`, `mc/1.21.1`, `mc/1.20.1`) and both loaders in the
+  same round. It isn't done until all have it; the only exception is what a version can't do, and then say so.
 - Data-driven first: new patterns/materials go through vanilla registries and datapack/resource-pack JSON
   where possible; mixins only when no data or API route exists, and each mixin is minimal and documented.
 - No special dust: a stylish-gem dust is an ordinary tuned dust (palette + params); no flag, branch or rule may
