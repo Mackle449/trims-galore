@@ -21,6 +21,11 @@ import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
+import io.github.mackle449.trimsgalore.tuner.DustTuners;
+import io.github.mackle449.trimsgalore.station.TrimmingStations;
+import io.github.mackle449.trimsgalore.mortar.Mortars;
 
 /** The trimmed low-tier armor chest pool and the {@code trimsgalore:random_trim} loot function. */
 public class TrimmedLootGameTests {
@@ -134,5 +139,24 @@ public class TrimmedLootGameTests {
 		menu.clicked(GrindstoneMenu.RESULT_SLOT, 0, ContainerInput.PICKUP, player);
 		helper.assertTrue(player.getInventory().countItem(TrimsGaloreItems.TRIM_SHARDS.get()) == 1, "shards " + player.getInventory().countItem(TrimsGaloreItems.TRIM_SHARDS.get()));
 		helper.succeed();
+	}
+
+	/** Our block loot tables' explosion condition is read: a key the game ignores would leave the block always dropping. */
+	@GameTest
+	public void ourBlocksCanBeLostToExplosions(GameTestHelper helper) {
+		for (var block : List.of(TrimmingStations.BLOCK.get(), DustTuners.BLOCK.get(), Mortars.BLOCK.get())) {
+			var state = block.defaultBlockState();
+			helper.assertTrue(state.getDrops(drop(helper)).size() == 1, "no drop when mined: " + block);
+			// Each drop survives with chance 1 / radius.
+			var blown = state.getDrops(drop(helper).withParameter(LootContextParams.EXPLOSION_RADIUS, 1.0e9f));
+			helper.assertTrue(blown.isEmpty(), "survived the explosion: " + blown);
+		}
+		helper.succeed();
+	}
+
+	private static LootParams.Builder drop(GameTestHelper helper) {
+		return new LootParams.Builder(helper.getLevel())
+			.withParameter(LootContextParams.ORIGIN, Vec3.atCenterOf(helper.absolutePos(BlockPos.ZERO)))
+			.withParameter(LootContextParams.TOOL, ItemStack.EMPTY);
 	}
 }

@@ -10,11 +10,9 @@
 					"name": "trimsgalore:mortar_and_pestle"
 				}
 			],
-			"conditions": [
-				{
-					"condition": "minecraft:survives_explosion"
-				}
-			]
+			"condition": {
+				"type": "minecraft:survives_explosion"
+			}
 		}
 	],
 	"random_sequence": "trimsgalore:blocks/mortar_and_pestle"
