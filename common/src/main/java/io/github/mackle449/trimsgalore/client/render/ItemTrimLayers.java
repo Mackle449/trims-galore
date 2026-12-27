@@ -102,7 +102,7 @@ public final class ItemTrimLayers {
 	/**
 	 * The custom palette to draw if the stack's resolved trim is {@link PaletteSource.Colors} or
 	 * {@link PaletteSource.Blend} (blended for the item's armor material, so gold dust on gold armor takes the darker
-	 * palette as vanilla's icon does), a design's {@link PaletteSource.Ref} (likewise darker on its own material's
+	 * palette as vanilla's icon does), our own component's {@link PaletteSource.Ref} (likewise darker on its own material's
 	 * armor), or a styled vanilla pattern's {@code Ref} (its palette as is: the style needs our layer); else vanilla
 	 * handles it.
 	 */
@@ -115,9 +115,10 @@ public final class ItemTrimLayers {
 				return BlendPaletteResolver.resolve(blend.composition(), armorMaterial(stack));
 			}
 			if (trim.palette() instanceof PaletteSource.Ref ref) {
-				return trim.pattern() instanceof PatternSource.Design
-					? BlendPaletteResolver.refPalette(ref.paletteId(), armorMaterial(stack))
-					: trim.style().isPresent() ? BlendPaletteResolver.palette(ref.paletteId()) : Optional.empty();
+				return trim.style().isPresent() && trim.pattern() instanceof PatternSource.Vanilla
+					? BlendPaletteResolver.palette(ref.paletteId())
+					: TrimsGaloreComponents.TRIM.has(stack)
+						? BlendPaletteResolver.refPalette(ref.paletteId(), armorMaterial(stack)) : Optional.empty();
 			}
 			throw new IllegalStateException("Unknown palette source " + trim.palette());
 		});
