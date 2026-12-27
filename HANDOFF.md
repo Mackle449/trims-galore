@@ -5,7 +5,7 @@ _Updated: 2026-12-27 - at most 45 lines; update in place, don't append._
 `main` = 26.3, `mc/26.4`, `mc/26.2`, `mc/1.21.11`, `mc/1.21.1`, `mc/1.20.1`. Old `Mackle449/*` branches deleted (ids:
 `<git dir>/lean/refs-before-cleanup-2026-12-26.txt`; the full port history: `git show db67b86:HANDOFF.md`).
 - **Same mod on every version** (user, 2026-12-27; rule in CLAUDE.md + worker rules): #261-#266 put the tuner "Click to add" hints and the command-trim item icon fix on all six; seen in game on 1.21.1 Fabric.
-- **0.2.0, nothing is on Modrinth/CurseForge yet** (user, 2026-12-27: "not out"). New jars with the above: `build/release-0.2.0-hints/` here (1.21.1 + 1.20.1, from the tips of `mc/1.21.1` and `mc/1.20.1`). GitHub `v0.2.0+1.20.1` still holds the OLD jars (tag on `fb408bc`): ask before replacing them and moving the tag; the user uploads nothing before that. **1.21.1 waits for the user's look** (lineup + 'Show drawn trims' off/on), then ask and publish tag `v0.2.0+1.21.1` on the commit its jars came from, `gh release create --latest=false`, text `docs/plans/release-1.21.1.md`. Never release `build/release-0.2.0/` or `-superseded/`.
+- **0.2.0, nothing is on Modrinth/CurseForge yet** (user, 2026-12-27: "not out"). New jars with the above: `build/release-0.2.0-hints/` here (1.21.1 from `bbf3ac5`, 1.20.1 from `088ea94`: tag those). GitHub `v0.2.0+1.20.1` still holds the OLD jars (tag on `fb408bc`): ask before replacing them and moving the tag; the user uploads nothing before that. **1.21.1 waits for the user's look** (lineup + 'Show drawn trims' off/on), then ask and publish tag `v0.2.0+1.21.1` on the commit its jars came from, `gh release create --latest=false`, text `docs/plans/release-1.21.1.md`. Never release `build/release-0.2.0/` or `-superseded/`.
 - **Echoing short posted** (2026-12-26, no voiceover): YouTube https://youtube.com/shorts/njZn3EEu53c, TikTok, Instagram reel DhcHqXrA6gd. Left to the user: Instagram's cover (phone app only) and the pinned link comments on TikTok + Instagram (the user posts comments).
 - **The user's check world is a look-only lineup** (user): `checksWorld -Plineup`, on all six versions (#259, #260, #267-#270); zips in `build/lineup-worlds/`. 26.3, 26.4, 26.2, 1.21.11 ones build without errors but nobody has looked inside yet. Crafting, menus, saving are checked by Claude. 1.20.1: Immersive Armors shows no trims (user: fine); Fabric with Create + Sodium needs Indium (crash not ours).
 - **#257 (client-side S0: join servers without the mod) is 1.21.1 only, held**: under the same-on-every-version rule it needs a port plan for all six before it merges.
@@ -29,8 +29,6 @@ _Updated: 2026-12-27 - at most 45 lines; update in place, don't append._
   designs offhand like dusts. Tuner recipe + gradient palette in `dust-tuner.md`.
 - 2026-11-24 review (user): 1 shard per grind (+1 design); gem = 2 diamonds + 2 shards; mortar stone + cobble/
   blackstone; gating levels kept (playtesters use /trimsgalore knowledge set); all styles one group at 6 (#114). Advancements (user 2026-12-23, replaces the armor sets + capstone): one per gem dust, for making it in the mortar, detected from the mortar recipe.
-## Done (newest first; details in git log and `docs/claude/architecture.md`)
-- 2026-12-26 #193-#254 merged: compat, share codes, no special dust, drawn-trims switches, ports 1.21.1, 1.20.1, 1.21.11, 26.2, 26.4.
 ## Next
 - After the above: K3 elytra/shield trims, K4 per-pattern icons (ask, mockups first); stretch: dyeables, template icon, Gateway align.
 ## Gotchas / don'ts
