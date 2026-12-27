@@ -40,21 +40,27 @@ public final class VoidedPipeline {
 	private static final String VANILLA = "shaders/core/rendertype_end_portal";
 	/** Our shader's name; 1.21.1 looks shaders up in the default namespace. */
 	private static final String NAME = "trimsgalore_voided";
+	/**
+	 * The blend entry every vanilla 1.20.1 shader has. {@code BlendMode.apply} acts only when it changes: without it our
+	 * shader changes it, and the draw after ours (the enchantment glint, under Iris) loses its own blending.
+	 */
+	static final String BLEND = """
+		"blend":{"func":"add","srcrgb":"srcalpha","dstrgb":"1-srcalpha"},""";
 	/** Vertex format position + UV0, samplers sky, stars and color strip; 15 layers as vanilla's end portal. */
-	private static final String JSON = """
-		{"vertex":"%1$s","fragment":"%1$s","samplers":[{"name":"Sampler0"},{"name":"Sampler1"},{"name":"%2$s"}],"uniforms":[
+	static final String JSON = """
+		{%3$s"vertex":"%1$s","fragment":"%1$s","samplers":[{"name":"Sampler0"},{"name":"Sampler1"},{"name":"%2$s"}],"uniforms":[
 		{"name":"ModelViewMat","type":"matrix4x4","count":16,"values":[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]},
 		{"name":"ProjMat","type":"matrix4x4","count":16,"values":[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]},
 		{"name":"GameTime","type":"float","count":1,"values":[0]},
-		{"name":"EndPortalLayers","type":"int","count":1,"values":[15]}]}""".formatted(NAME, VoidedShaderPatch.COLORS_SAMPLER);
+		{"name":"EndPortalLayers","type":"int","count":1,"values":[15]}]}""".formatted(NAME, VoidedShaderPatch.COLORS_SAMPLER, BLEND);
 
 	/** The offscreen star pass's shader name, and its JSON: sky, stars, color strip and the shader pack's inverse. */
 	private static final String STARS_NAME = "trimsgalore_voided_stars";
-	private static final String STARS_JSON = """
-		{"vertex":"%1$s","fragment":"%1$s","samplers":[{"name":"Sampler0"},{"name":"Sampler1"},{"name":"%2$s"},{"name":"%3$s"}],
+	static final String STARS_JSON = """
+		{%4$s"vertex":"%1$s","fragment":"%1$s","samplers":[{"name":"Sampler0"},{"name":"Sampler1"},{"name":"%2$s"},{"name":"%3$s"}],
 		"uniforms":[{"name":"GameTime","type":"float","count":1,"values":[0]},
 		{"name":"EndPortalLayers","type":"int","count":1,"values":[15]}]}"""
-		.formatted(STARS_NAME, VoidedShaderPatch.COLORS_SAMPLER, VoidedShaderPatch.PACK_LUT_SAMPLER);
+		.formatted(STARS_NAME, VoidedShaderPatch.COLORS_SAMPLER, VoidedShaderPatch.PACK_LUT_SAMPLER, BLEND);
 
 	/** Color strips kept before an idle one is reused... */
 	private static final int SOFT_COLOR_TEXTURES = 64;

@@ -4,6 +4,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.google.gson.JsonElement;
+import com.google.gson.JsonParser;
 import io.github.mackle449.trimsgalore.trim.StyleEffect;
 import io.github.mackle449.trimsgalore.trim.StyleEffect.EndPortal.StarBlend;
 import io.github.mackle449.trimsgalore.trim.TrimPalette;
@@ -32,6 +34,18 @@ class VoidedShaderPatchTest {
 		try (InputStream in = VoidedShaderPatchTest.class.getResourceAsStream(path)) {
 			assertTrue(in != null, path + " not on the test classpath");
 			return new String(in.readAllBytes(), StandardCharsets.UTF_8);
+		}
+	}
+
+	/** A shader with another blend entry than its neighbors breaks the blending of what is drawn after it. */
+	@Test
+	void ourShadersHaveVanillasBlendEntry() throws IOException {
+		for (String shader : new String[] {"rendertype_end_portal", "rendertype_armor_entity_glint"}) {
+			JsonElement blend = JsonParser.parseString(resource("/assets/minecraft/shaders/core/" + shader + ".json"))
+				.getAsJsonObject().get("blend");
+			assertTrue(blend != null, shader);
+			assertEquals(blend, JsonParser.parseString(VoidedPipeline.JSON).getAsJsonObject().get("blend"), shader);
+			assertEquals(blend, JsonParser.parseString(VoidedPipeline.STARS_JSON).getAsJsonObject().get("blend"), shader);
 		}
 	}
 
