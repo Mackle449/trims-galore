@@ -136,6 +136,8 @@ if (shaders) {
 	}
 	neoForge.runs.matching { it.name == 'client' }.configureEach {
 		systemProperty 'trimsgalore.shaderpack', shaderpack.absolutePath
+		// Iris 1.11.4 returns one-slot vertex format lists; NeoForge's dev-only GL check reads 16 slots and crashes on them.
+		systemProperty 'neoforge.disableGlValidation', 'true'
 	}
 }
 
