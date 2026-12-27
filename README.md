@@ -1,6 +1,6 @@
 # Trims Galore
 
-Armor trims in any color, with animated styles and patterns you draw yourself. A Fabric mod for Minecraft: Java Edition.
+Armor trims in any color, with animated styles and patterns you draw yourself. A Fabric and NeoForge mod for Minecraft: Java Edition 1.21.11.
 
 ## Features
 
@@ -33,12 +33,20 @@ and the Dust Tuner at 10.
 
 ## Install
 
-- Minecraft 1.21.11, Java 21, [Fabric Loader](https://fabricmc.net/use/) 0.20.1 or newer, and Fabric API.
+1. You need Minecraft 1.21.11 and Java 21 or newer.
+2. Install one loader:
+   - **Fabric:** [Fabric Loader](https://fabricmc.net/use/) 0.20.1 or newer, plus Fabric API 0.140.0 or newer.
+   - **NeoForge:** [NeoForge](https://neoforged.net/) 21.11.42 or newer. Nothing else.
+3. Put the Trims Galore jar for your loader in the game's `mods` folder.
+
 - Multiplayer needs the mod on **both the server and every client**.
-- Optional: LambDynamicLights 4.13.0 or newer, so glowing trims light up the world around you.
+- Optional: LambDynamicLights 4.9.1 or newer, so glowing trims light up the world around you.
 - Shader packs work through Iris (tested with Complementary Reimagined).
 
 ## Options
+
+Most of these are also on the in-game settings screen: open it from Mod Menu (Fabric, optional) or the Config button in
+NeoForge's mod list.
 
 | Where | Option | Default | What it does |
 |---|---|---|---|
@@ -47,13 +55,13 @@ and the Dust Tuner at 10.
 | `config/trimsgalore.json` | `useObsidianInsteadOfCryingObsidian` | `false` | Cheaper blank templates and copies |
 | `config/trimsgalore.json` | `allowDrawnTrims` | `true` | `false` turns off drawings for everyone; drawn trims look plain until it is back on |
 | `config/trimsgalore-client.json` | `showDrawnTrims` | `true` | `false` hides drawn trims on your screen |
-| `config/trimsgalore-client.json` | `reduceTrimEffects` | `false` | Stops trim animations; also `/trimsgalore_client effects on\|off` |
+| `config/trimsgalore-client.json` | `animateStyles`, `twinklingSparkles`, `echoingBlooms`, `voidedEffect` | `true` | `false` turns off that trim effect; `/trimsgalore_client effects on\|off` sets all four |
 
 Restart the game after editing `trimsgalore.json`.
 
 ## Building
 
-With JDK 25: `./gradlew build`. The jar lands in `fabric/build/libs/`.
+With JDK 25: `./gradlew build`. The jars land in `fabric/build/libs/` and `neoforge/build/libs/`.
 
 ## License
 
