@@ -712,6 +712,8 @@ if (lineup) {
 		// Other mods' sets down the middle; without those mods the stands are bare and go away again.
 		int first = number
 		def sets = MODDED.collectMany { row -> row.collect { name, ids -> [name, ids] } }
+		// Immersive Armors draws trims itself on 1.20.1 and knows only vanilla's (known limit): nothing to look at.
+		if (ver.stackNbt) sets.removeAll { it[1][0].startsWith('immersive_armors:') }
 		functions['modded'] = ['kill @e[tag=modded]']
 		sets.eachWithIndex { s, i ->
 			def worn = s[1].collect { id -> id == null ? null : item(id.toString(), 1, trim(material: ['gold', 'diamond', 'redstone', 'emerald'][i % 4], style: STYLES[i % STYLES.size()])) }
