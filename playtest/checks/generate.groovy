@@ -1,6 +1,7 @@
 // Writes the trims_galore_checks datapack for one Minecraft version. Run by checks.gradle; bindings: root, out, mc,
 // loader (the project: fabric, forge, neoforge),
 // quick (true: one small room with the checks that differ most between loaders, plus modded armor, instead of all below).
+// lineup (true, with quick): one long hall to walk through and look at, numbered, nothing to craft.
 // The world it builds: a hub (results board, checks that are not world things), one room per check along a corridor,
 // and the playtest workshop and shader lab (their own packs, reused as rooms).
 import groovy.json.JsonOutput
@@ -640,6 +641,87 @@ if (quick) {
 			label(r.out, r.x(2) + 0.5d, Y + 2.4d, r.z(13) + 0.5d, 'Trade', r.tag)
 		}
 	}
+}
+
+// ---- the lineup: a hall to walk through and only look at. The user names the numbers that look wrong. ----
+if (lineup) {
+	// As the smithing table writes a dust trim, so icons take the path players see.
+	def dusted = { List materials, String pattern = 'coast' ->
+		['trimsgalore:trim': [pattern: "minecraft:${pattern}".toString(), palette: [type: 'blend',
+			composition: materials.toSorted().collect { [material: "minecraft:${it}".toString(), weight: 840.intdiv(materials.size())] }], glow: false]]
+	}
+	def styled = { String style, boolean glow = false -> trim(material: STYLE_MATERIALS[style], style: style, glow: glow) }
+	def enchanted = ['minecraft:enchantments': ['minecraft:protection': 4]]
+	def looks = [pulsing: 'Slowly gets brighter and darker', twinkling: 'Small sparkles come and go', magmatic: 'Lava flows through the trim',
+		gateway: 'Portal swirls move in the trim', voided: 'Stars drift in a dark sky', echoing: 'Trim breathes, specks glow',
+		slime: 'Colors slide downward']
+	rooms = [[id: 'lineup', title: 'Lineup', side: 1, mode: 'creative', width: 86, depth: 13, checks: [], fill: { r ->
+		int number = 0
+		def words = { int u, int v, String name, String see ->
+			label(r.out, r.x(u) + 0.5d, Y + (see ? 2.75d : 2.3d), r.z(v) + 0.5d, "${++number}. ${name}".toString(), r.tag)
+			if (see) label(r.out, r.x(u) + 0.5d, Y + 2.3d, r.z(v) + 0.5d, see, r.tag)
+		}
+		def show = { int u, int v, float yaw, String name, String see, Map worn, boolean arms = false ->
+			stand(r.out, r.x(u) + 0.5d, r.z(v) + 0.5d, yaw, worn, r.tag, arms)
+			words(u, v, name, see)
+		}
+		// Far wall: the styles, then armor kinds.
+		(STYLES.collect { [STYLE_NAMES[it], looks[it], armor('netherite', styled(it))] } + [
+			['Drawn trim', 'A cross and stripes, in gold', armor('netherite', drawnTrim())],
+			['Gold and diamond dust', 'One blended color', armor('iron', dusted(['gold', 'diamond']))],
+			['Dyed leather', 'Blue leather, gold trim', armor('leather', ['minecraft:dyed_color': 3368652] + dusted(['gold']))],
+			['Iron on iron', 'Trim is darker than the armor', armor('iron', dusted(['iron']))],
+			['Gold on gold', 'Trim is darker than the armor', armor('golden', dusted(['gold']))],
+			['Enchanted', 'Shimmer on top, red trim stays', armor('diamond', enchanted + dusted(['redstone']))],
+			['Enchanted Voided', 'Shimmer on top, stars stay', armor('netherite', enchanted + styled('voided'))],
+		]).eachWithIndex { s, i -> show(3 + 4 * i, 11, r.yaw, s[0], s[1], s[2]) }
+		r.out << "summon minecraft:husk ${r.x(59) + 0.5d} ${Y} ${r.z(11) + 0.5d} {Tags:[\"checks\",\"${r.tag}\"],Rotation:[${r.yaw}f,0f],NoAI:1b,Silent:1b,Invulnerable:1b,PersistenceRequired:1b,${equipment(armor('golden', dusted(['diamond'])))}}".toString()
+		words(59, 11, 'Zombie', 'Trim sits right on its body')
+		// Door wall: every pattern, then icons in frames (chestplates over dusts), held and dropped.
+		PATTERNS.eachWithIndex { p, i -> show(5 + 2 * i, 1, 0f, p.capitalize(), null, armor('iron', dusted([['gold'], ['redstone'], ['emerald'], ['amethyst']][i % 4], p))) }
+		def framed = { int u, int up, Map content ->
+			int x = r.x(u), y = Y + up, z = r.z(0)
+			r.out << "summon minecraft:item_frame ${x} ${y} ${z} {Tags:[\"checks\",\"${r.tag}\"],Facing:3b,Fixed:1b,TileX:${x},TileY:${y},TileZ:${z},block_pos:[I;${x},${y},${z}],Pos:[${x + 0.5d}d,${y + 0.5d}d,${z + 0.5d}d],Item:{${stack(content)}}}".toString()
+		}
+		(STYLES.collect { [item('netherite_chestplate', 1, styled(it)), gemDust(it, 1)] } +
+			[[item('netherite_chestplate', 1, drawnTrim()), dust(['gold', 'diamond'], [count: 1])],
+				[item('iron_chestplate', 1, dusted(['gold', 'diamond'])), dust(['redstone'], [count: 1])]]).eachWithIndex { pair, i ->
+			framed(43 + i, 2, pair[0])
+			framed(43 + i, 1, pair[1])
+		}
+		label(r.out, r.x(47) + 0.5d, Y + 3.45d, r.z(0) + 0.5d, "${++number}. Item icons: each chestplate shows its trim".toString(), r.tag)
+		label(r.out, r.x(47) + 0.5d, Y + 0.3d, r.z(0) + 0.7d, "${++number}. Dusts: same look as the chestplate above".toString(), r.tag)
+		show(55, 1, 0f, 'Held', 'Trim shows on the item in hand', [mainhand: item('diamond_chestplate', 1, dusted(['redstone']))], true)
+		r.out << "summon minecraft:item ${r.x(59) + 0.5d} ${Y} ${r.z(1) + 0.5d} {Tags:[\"checks\",\"${r.tag}\"],Age:-32768s,PickupDelay:32767s,Item:{${stack(item('diamond_chestplate', 1, dusted(['redstone'])))}}}".toString()
+		words(59, 1, 'Dropped', 'Trim shows on the item')
+		// Dark room, behind two walls with doors at opposite ends so the hall's light stays out.
+		[64, 68].each { u -> fill(r.out, r.x(u), Y, r.z(0), r.x(u), Y + 3, r.z(12), 'minecraft:black_concrete') }
+		fill(r.out, r.x(64), Y, r.z(5), r.x(64), Y + 2, r.z(6), 'minecraft:air')
+		fill(r.out, r.x(68), Y, r.z(0), r.x(68), Y + 2, r.z(1), 'minecraft:air')
+		fill(r.out, r.x(65), Y + 4, r.z(0), r.x(85), Y + 4, r.z(12), 'minecraft:black_concrete')
+		label(r.out, r.x(63) + 0.5d, Y + 2.7d, r.z(5) + 1d, 'Dark room: glowing trims', r.tag)
+		[['No glow', 'Stays dark, for comparison', dusted(['gold'])], ['Glowing gold', 'Bright in the dark', trim(glow: true, style: 'pulsing')],
+			['Glowing Magmatic', 'Bright lava', styled('magmatic', true)], ['Glowing Voided', 'Bright stars', styled('voided', true)],
+			['Glowing Echoing', 'Bright specks', styled('echoing', true)]].eachWithIndex { s, i -> show(70 + 3 * i, 10, r.yaw, s[0], s[1], armor('netherite', s[2])) }
+		// Optional: on yourself.
+		[voided: 'Voided', echoing: 'Echoing'].eachWithIndex { style, name, i ->
+			functions["wear_${style}".toString()] = wear('netherite', styled(style, true))
+			button(r.out, r.x(61 + 2 * i), Y + 1, r.z(0) - 1, -1, 'minecraft:light_blue_concrete', "checks:wear_${style}")
+			sign(r.out, r.x(61 + 2 * i), Y + 2, r.z(0), 'south', ['If you like:', "wear ${name}".toString(), 'then press F5'])
+		}
+		// Other mods' sets down the middle; without those mods the stands are bare and go away again.
+		int first = number
+		def sets = MODDED.collectMany { row -> row.collect { name, ids -> [name, ids] } }
+		// Immersive Armors draws trims itself on 1.20.1 and knows only vanilla's (known limit): nothing to look at.
+		if (ver.stackNbt) sets.removeAll { it[1][0].startsWith('immersive_armors:') }
+		functions['modded'] = ['kill @e[tag=modded]']
+		sets.eachWithIndex { s, i ->
+			def worn = s[1].collect { id -> id == null ? null : item(id.toString(), 1, trim(material: ['gold', 'diamond', 'redstone', 'emerald'][i % 4], style: STYLES[i % STYLES.size()])) }
+			stand(functions['modded'], r.x(4 + 3 * i) + 0.5d, r.z(6) + 0.5d, r.yaw, [head: worn[0], chest: worn[1], legs: worn[2], feet: worn[3]], 'modded')
+			functions['modded'] << "execute positioned ${r.x(4 + 3 * i) + 0.5d} ${Y} ${r.z(6) + 0.5d} run data merge entity @e[tag=modded,limit=1,sort=nearest] {CustomNameVisible:1b,CustomName:${text([text: "${first + i + 1}. ${s[0]}".toString()])}}".toString()
+		}
+		functions['modded'] << "execute as @e[tag=modded] unless data entity @s ${ver.armorLists ? 'ArmorItems[3].id' : 'equipment.head'} run kill @s".toString()
+	}]]
 }
 
 // ---- layout ----

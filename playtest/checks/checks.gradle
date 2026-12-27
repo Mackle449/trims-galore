@@ -2,12 +2,14 @@
 //   checksPack                  writes the datapack for this version into build/checks-pack/ (GameTests parse it)
 //   checksWorld                 boots a headless server, builds the world, zips it into build/checks-world/
 //   checksWorld -Pquick          the one-room world instead (its modded armor needs the client's -Parmors)
+//   checksWorld -Plineup         the look-only hall: numbered armor in rows, nothing to craft
 //   runChecksWorld -PchecksConsole   boots the built world again with your own stdin as its console, to test it
 def repo = rootProject.projectDir
 def mc = minecraft_version
-def quick = providers.gradleProperty('quick').present
+def lineup = providers.gradleProperty('lineup').present
+def quick = lineup || providers.gradleProperty('quick').present
 def loader = project.name
-def kind = quick ? 'quick' : 'checks'
+def kind = lineup ? 'lineup' : quick ? 'quick' : 'checks'
 def packDir = layout.buildDirectory.dir("${kind}-pack").get().asFile
 def runDir = layout.buildDirectory.dir("${kind}-world/run").get().asFile
 def worldName = "Trims Galore ${kind} ${mc}"
@@ -21,10 +23,11 @@ tasks.register('checksPack') {
 	inputs.dir(new File(repo, 'common/src/main/resources/data/trimsgalore/trimsgalore/trim_style'))
 	inputs.property('mc', mc)
 	inputs.property('quick', quick)
+	inputs.property('lineup', lineup)
 	inputs.property('loader', loader)
 	outputs.dir(packDir)
 	doLast {
-		new GroovyShell(new Binding(root: repo, out: packDir, mc: mc, loader: loader, quick: quick)).evaluate(script)
+		new GroovyShell(new Binding(root: repo, out: packDir, mc: mc, loader: loader, quick: quick, lineup: lineup)).evaluate(script)
 	}
 }
 
