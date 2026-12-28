@@ -1,7 +1,7 @@
 # Trims Galore
 
 A Minecraft: Java Edition mod that overhauls armor trims: new patterns and materials, a visual overhaul of
-how trims render, and more trim functionality (scope being designed; see HANDOFF.md).
+how trims render, and more trim functionality (see HANDOFF.md).
 
 ## Run & test
 - Setup: JDK 25, nothing else (the Gradle wrapper fetches the rest; first run is slow).
@@ -10,7 +10,8 @@ how trims render, and more trim functionality (scope being designed; see HANDOFF
 - Test policy: workers run few JUnit + one `./gradlew build`; client GameTests (`./gradlew runClientGameTest`) only
   at milestones/phase end, under a timeout. Never debug by rerunning client GameTests (each opens a client and
   a world): debug with JUnit/server GameTests, then one client run; if it fails, report instead of rerunning.
-- Run: `./gradlew runClient` (always under a timeout; never leave it running).
+- Run: `./gradlew :fabric:runClient` or `:neoforge:runClient` (one at a time, under a timeout; never leave it
+  running).
 
 ## Non-negotiables
 - **Same mod on every version** (user, 2026-12-27; check this at every change): a feature, fix, text or look goes to
