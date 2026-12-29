@@ -39,7 +39,10 @@ public class GrindstoneMenuMixin {
 	private void trimsgalore$tellInputSlots(CallbackInfo ci) {
 		GrindstoneMenu menu = (GrindstoneMenu) (Object) this;
 		for (int i : new int[] {GrindstoneMenu.INPUT_SLOT, GrindstoneMenu.ADDITIONAL_SLOT}) {
-			((Grinding.InputSlot) menu.getSlot(i)).trimsgalore$setStrips(this::trimsgalore$strips);
+			// Another mod may have swapped in its own slot, which lacks our mixin (#282): leave it alone.
+			if (menu.getSlot(i) instanceof Grinding.InputSlot slot) {
+				slot.trimsgalore$setStrips(this::trimsgalore$strips);
+			}
 		}
 	}
 
