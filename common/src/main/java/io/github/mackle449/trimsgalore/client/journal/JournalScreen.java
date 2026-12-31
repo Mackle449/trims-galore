@@ -20,6 +20,7 @@ import io.github.mackle449.trimsgalore.journal.JournalEntry;
 import io.github.mackle449.trimsgalore.journal.RenameJournalDesignPayload;
 import io.github.mackle449.trimsgalore.journal.RenameJournalEntryPayload;
 import io.github.mackle449.trimsgalore.journal.SaveHeldDustPayload;
+import io.github.mackle449.trimsgalore.journal.SaveSharedDesignPayload;
 import io.github.mackle449.trimsgalore.journal.SaveSharedDustPayload;
 import io.github.mackle449.trimsgalore.knowledge.Knowledge;
 import io.github.mackle449.trimsgalore.knowledge.KnowledgeLevels;
@@ -426,6 +427,26 @@ public class JournalScreen extends Screen {
 			ClientServices.NETWORK.sendToServer(new SaveSharedDustPayload(entry));
 			note(pasted.note().orElseGet(() -> Component.translatable("trimsgalore.journal.saved", entry.name(), data().size() + 1,
 				JournalData.MAX_ENTRIES)));
+		}
+	}
+
+	/** The design list's "Paste code": the clipboard's design into the saved designs (the server checks it again). */
+	public void pressPasteDesign() {
+		DustCodes.PastedDesign pasted = DustCodes.pasteDesign();
+		if (pasted.design().isEmpty()) {
+			note(pasted.note().orElseThrow());
+			return;
+		}
+		TrimDesign design = pasted.design().get();
+		TrimDesign named = JournalData.named(design, data().designs().size() + 1);
+		if (data().designsFull()) {
+			note(Component.translatable("trimsgalore.journal.design_full", JournalData.MAX_DESIGNS));
+		} else if (data().hasDesign(named)) {
+			note(Component.translatable("trimsgalore.journal.design_duplicate"));
+		} else {
+			ClientServices.NETWORK.sendToServer(new SaveSharedDesignPayload(design));
+			note(Component.translatable("trimsgalore.journal.design_saved", named.name().orElse(""), data().designs().size() + 1,
+				JournalData.MAX_DESIGNS));
 		}
 	}
 
@@ -1148,6 +1169,8 @@ public class JournalScreen extends Screen {
 			text(c, name, 44, y + 4, INK);
 		}
 		savePanel(c, data);
+		codeButton(c, "paste", 146, this::pressPasteDesign);
+		drawNote(c, 165);
 	}
 
 	private void designPage(Ctx c, int index) {
@@ -1168,6 +1191,8 @@ public class JournalScreen extends Screen {
 			selected = -1;
 			cancelRename();
 		}, false);
+		codeButton(c, "copy", 126, () -> note(DustCodes.copy(d)));
+		drawNote(c, 146);
 	}
 
 	private void savePanel(Ctx c, JournalData data) {

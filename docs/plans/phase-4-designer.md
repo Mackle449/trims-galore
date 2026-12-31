@@ -56,8 +56,7 @@ Done when:
   (one of a stack; user, 2026-11-27).
 - **Item icons:** custom designs use the vanilla per-slot trim icon overlay (vanilla icons don't vary by pattern
   either). The written template has its own icon.
-- **Share codes:** `tg1:` + base64url of the compressed design. Export copies to the clipboard; import pastes into
-  the editor (the server validates on Write, like any drawing).
+- **Share codes:** `tg1:` codes, format and buttons in `share-codes.md` (the server validates on Write, like any drawing).
 
 ## Design
 **Data (common).** `TrimDesign(name Optional<String>, layer1 Cells, layer2 Cells)` with a codec and a stream codec;
