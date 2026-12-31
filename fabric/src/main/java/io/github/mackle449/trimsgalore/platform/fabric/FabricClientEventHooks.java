@@ -2,6 +2,7 @@ package io.github.mackle449.trimsgalore.platform.fabric;
 
 import io.github.mackle449.trimsgalore.platform.ClientEventHooks;
 import java.util.function.BiConsumer;
+import java.util.function.BiPredicate;
 import java.util.function.Consumer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -11,6 +12,8 @@ import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.KeyEvent;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenKeyboardEvents;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
@@ -52,6 +55,12 @@ public final class FabricClientEventHooks implements ClientEventHooks {
 	@Override
 	public void afterScreenExtract(Screen screen, ScreenExtract callback) {
 		ScreenEvents.afterExtract(screen).register(callback::extract);
+	}
+
+	@Override
+	public void onScreenKeyPressed(BiPredicate<Screen, KeyEvent> listener) {
+		ScreenEvents.AFTER_INIT.register((client, screen, width, height) ->
+			ScreenKeyboardEvents.allowKeyPress(screen).register((s, event) -> !listener.test(s, event)));
 	}
 
 	@Override
