@@ -37,7 +37,7 @@ import net.minecraft.world.item.equipment.trim.TrimMaterial;
  * Markdown eats a {@code _}) of a zlib stream (preset dictionary
  * {@link #DICTIONARY}) holding one {@link JournalEntry} and the 8 colors it showed for the sharer. A public format,
  * the same bytes on every Minecraft version: ids are strings, never registry numbers or NBT. Pure and registry-free;
- * what is missing on the reader's side is {@link #adapt}'s job. {@code tg1:} is the drawn designs' prefix, not this.
+ * what is missing on the reader's side is {@link #adapt}'s job. {@code tg1:} is the drawn designs' prefix ({@link TrimDesign#toShareCode}), not this.
  *
  * <p>Version 1 payload ({@code str} = varint byte length + UTF-8; {@code id} = u8 namespace (0 minecraft, 1
  * trimsgalore, 2 = a str follows) + str path; {@code varint} = unsigned LEB128):
@@ -58,7 +58,7 @@ import net.minecraft.world.item.equipment.trim.TrimMaterial;
 public final class ShareCode {
 	public static final String PREFIX = "tgd1:";
 	/** How much pasted text is searched for a code. */
-	static final int MAX_TEXT = 1 << 16;
+	public static final int MAX_TEXT = 1 << 16;
 	/** Longest base64 body that is decoded, and most bytes it may inflate to: well above any real dust. */
 	static final int MAX_CHARS = 11_000;
 	static final int MAX_BYTES = 8192;
@@ -144,7 +144,7 @@ public final class ShareCode {
 	}
 
 	/** Base64url with {@code +} where it has {@code _}. */
-	static String text(byte[] bytes) {
+	public static String text(byte[] bytes) {
 		return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes).replace('_', '+');
 	}
 

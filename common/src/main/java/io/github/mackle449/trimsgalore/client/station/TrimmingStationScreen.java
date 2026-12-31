@@ -12,6 +12,7 @@ import io.github.mackle449.trimsgalore.client.PreviewMaterials;
 import io.github.mackle449.trimsgalore.client.PreviewStand;
 import io.github.mackle449.trimsgalore.client.PreviewViewer;
 import io.github.mackle449.trimsgalore.client.UiSounds;
+import io.github.mackle449.trimsgalore.client.DustCodes;
 import io.github.mackle449.trimsgalore.client.render.BlendPaletteResolver;
 import io.github.mackle449.trimsgalore.client.render.design.DesignShader;
 import io.github.mackle449.trimsgalore.client.tuner.TunerClient;
@@ -155,6 +156,11 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 	private Button undoButton;
 	private Button redoButton;
 	private Button clearButton;
+	private Button copyButton;
+	private Button pasteButton;
+	/** A Copy or Paste result, shown in place of the status line until {@link #noteUntil}. */
+	private Component note;
+	private long noteUntil;
 	private Button writeButton;
 	private Button journalButton;
 	/** The shared 3D panel; its open and walk state are remembered per session in {@link GuiMemory.Station}. */
@@ -278,6 +284,12 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 			.bounds(leftPos + 52, topPos + 135, 40, 12).build());
 		clearButton = addRenderableWidget(Button.builder(Component.translatable("screen.trimsgalore.station.clear"), b -> editor.clearPiece())
 			.bounds(leftPos + 96, topPos + 135, 40, 12).build());
+		copyButton = addRenderableWidget(Button.builder(Component.translatable("screen.trimsgalore.tuner.copy"), b -> copyCode())
+			.bounds(leftPos + 140, topPos + 135, 32, 12)
+			.tooltip(Tooltip.create(Component.translatable("screen.trimsgalore.tuner.copy.tooltip"))).build());
+		pasteButton = addRenderableWidget(Button.builder(Component.translatable("screen.trimsgalore.tuner.paste"), b -> pasteCode())
+			.bounds(leftPos + 176, topPos + 135, 32, 12)
+			.tooltip(Tooltip.create(Component.translatable("screen.trimsgalore.tuner.paste.tooltip"))).build());
 		writeButton = addRenderableWidget(Button.builder(Component.translatable("screen.trimsgalore.station.write"), b -> write())
 			.bounds(leftPos + PREVIEW_X, topPos + 118, PREVIEW_W, 14).build());
 		journalButton = addRenderableWidget(Button.builder(Component.translatable("screen.trimsgalore.station.journal"), b -> toggleJournal())
@@ -659,6 +671,9 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 		undoButton.visible = !popupOpen;
 		redoButton.visible = !popupOpen;
 		clearButton.visible = !popupOpen;
+		copyButton.visible = !popupOpen;
+		pasteButton.visible = !popupOpen;
+		copyButton.active = designValid;
 		if (!viewer.open()) {
 			picker.close(); // the picker buttons live in the 3D panel
 		}
@@ -707,6 +722,24 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 			editor.load(design);
 			nameBox.setValue(design.name().orElse(""));
 		}
+	}
+
+	private void copyCode() {
+		note(DustCodes.copy(editor.design()));
+	}
+
+	private void pasteCode() {
+		DustCodes.PastedDesign pasted = DustCodes.pasteDesign();
+		pasted.design().ifPresent(design -> {
+			editor.load(design);
+			nameBox.setValue(design.name().orElse(""));
+		});
+		note(pasted.note().orElseGet(() -> DustCodes.line("loaded")));
+	}
+
+	private void note(Component line) {
+		note = line;
+		noteUntil = System.currentTimeMillis() + 4000;
 	}
 
 	private void write() {
@@ -896,7 +929,8 @@ public class TrimmingStationScreen extends AbstractContainerScreen<TrimmingStati
 		if (popupOpen) {
 			drawPopup(g); // after the swatches it covers; its buttons are widgets, which draw after the background
 		}
-		g.drawWordWrap(font, Component.translatable("screen.trimsgalore.station.status." + status().key),
+		g.drawWordWrap(font, note != null && System.currentTimeMillis() < noteUntil ? note
+				: Component.translatable("screen.trimsgalore.station.status." + status().key),
 			leftPos + PREVIEW_X, topPos + 136, PREVIEW_W, TEXT_GRAY, false);
 		g.drawWordWrap(font, Component.translatable("screen.trimsgalore.station.help"),
 			leftPos + PREVIEW_X, topPos + HELP_Y, PREVIEW_W, TEXT_GRAY, false);

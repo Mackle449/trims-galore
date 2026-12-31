@@ -12,8 +12,10 @@ import io.github.mackle449.trimsgalore.journal.JournalData;
 import io.github.mackle449.trimsgalore.journal.JournalEntry;
 import io.github.mackle449.trimsgalore.knowledge.Knowledge;
 import io.github.mackle449.trimsgalore.knowledge.KnowledgeLevels;
+import io.github.mackle449.trimsgalore.trim.Cells;
 import io.github.mackle449.trimsgalore.trim.DustComposition;
 import io.github.mackle449.trimsgalore.trim.PaletteSource;
+import io.github.mackle449.trimsgalore.trim.TrimDesign;
 import io.github.mackle449.trimsgalore.trim.TrimPalette;
 import io.github.mackle449.trimsgalore.trim.TrimsGaloreComponents;
 import java.io.IOException;
@@ -164,7 +166,17 @@ public class JournalClientGameTest implements FabricClientGameTest {
 			});
 		}
 		PixelImage dusts = shot(context, dir, "journal_saved_dusts", s -> s.goDusts());
+		// One saved design (written here, as the dusts are): the list and its own page.
+		world.getServer().runOnServer(server -> {
+			ServerPlayer player = server.getPlayerList().getPlayers().get(0);
+			Journal.saveSharedDesign(player, new TrimDesign(Optional.of("Wing"), Cells.empty().with(10, 10, Cells.DRAWN), Cells.empty()));
+		});
+		context.waitTicks(10);
 		shot(context, dir, "journal_saved_designs", s -> s.goDesigns());
+		shot(context, dir, "journal_design", s -> {
+			s.goDesigns();
+			s.openDesign(0);
+		});
 		String lastView = context.computeOnClient(mc -> {
 			JournalScreen screen = (JournalScreen) mc.screen;
 			screen.goSpread(screen.spreads() - 1);
