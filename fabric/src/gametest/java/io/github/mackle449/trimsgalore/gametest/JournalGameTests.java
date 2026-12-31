@@ -300,7 +300,6 @@ public class JournalGameTests {
 		helper.succeed();
 	}
 
-	/** A pasted entry as the server gets it: through the payload's codec. */
 	@GameTest
 	public void aPastedDesignIsSavedOnceAndRateLimited(GameTestHelper helper) {
 		ServerPlayer player = Knows.player(helper);
@@ -319,6 +318,7 @@ public class JournalGameTests {
 		return TrimDesign.of(Cells.empty().with(8 + i % 8, 9 + i / 8, Cells.DRAWN), Cells.empty());
 	}
 
+	/** A pasted entry as the server gets it: through the payload's codec. */
 	private static void paste(GameTestHelper helper, ServerPlayer player, JournalEntry entry) {
 		var buffer = io.netty.buffer.Unpooled.buffer();
 		SaveSharedDustPayload.STREAM_CODEC.encode(buffer, new SaveSharedDustPayload(entry));
