@@ -37,6 +37,7 @@ public final class TrimsGaloreClient {
 		EchoingSounds.register();
 		MortarRenderer.init();
 		ClientServices.RENDER.registerBlockEntityRenderer(Mortars.BLOCK_ENTITY, MortarRenderer::new);
+		TooltipClient.register();
 		ClientServices.RENDER.registerMenuScreen(TrimmingStations.MENU, TrimmingStationScreen::new);
 		io.github.mackle449.trimsgalore.client.tuner.TunerClient.register();
 		io.github.mackle449.trimsgalore.client.grindstone.GrindstoneHint.register();

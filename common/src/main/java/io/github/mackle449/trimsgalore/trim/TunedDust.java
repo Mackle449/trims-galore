@@ -4,7 +4,6 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.Optional;
 import java.util.function.Consumer;
-import net.minecraft.ChatFormatting;
 import net.minecraft.core.component.DataComponentHolder;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
@@ -23,8 +22,6 @@ import net.minecraft.world.item.TooltipFlag;
  * @param params  the style's advanced settings; empty = the style's standard look
  */
 public record TunedDust(Optional<TrimPalette> palette, Optional<StyleParams> params) implements ComponentTooltip {
-	public static final String TOOLTIP_KEY = "item.trimsgalore.trimming_dust.tuned";
-
 	public static final Codec<TunedDust> CODEC = RecordCodecBuilder.create(i -> i.group(
 		TrimPalette.CODEC.optionalFieldOf("palette").forGetter(TunedDust::palette),
 		StyleParams.CODEC.optionalFieldOf("params").forGetter(TunedDust::params)
@@ -46,7 +43,8 @@ public record TunedDust(Optional<TrimPalette> palette, Optional<StyleParams> par
 
 	@Override
 	public void addToTooltip(Item.TooltipContext context, Consumer<Component> consumer, TooltipFlag flag, DataComponentHolder components) {
-		consumer.accept(Component.translatable(TOOLTIP_KEY).withStyle(ChatFormatting.GRAY));
-		palette.ifPresent(p -> p.addToTooltip(consumer, flag));
+		if (components.get(TrimsGaloreComponents.DUST.get()) == null) {
+			TrimTooltip.dust(context.registries(), consumer, flag, null, this, components.get(TrimsGaloreComponents.STYLE.get()));
+		}
 	}
 }

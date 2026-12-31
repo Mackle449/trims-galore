@@ -24,8 +24,7 @@ public final class TrimsGaloreItems {
 	/** Places the mortar block, where every dust recipe happens ({@code MortarRules}); no durability. */
 	public static final Registered<Item> MORTAR_AND_PESTLE =
 		register(Mortars.NAME, p -> new BlockItem(Mortars.BLOCK.get(), p), () -> new Item.Properties().component(DataComponents.LORE,
-			new ItemLore(List.of(Component.translatable("item.trimsgalore.mortar_and_pestle.tooltip")
-				.withStyle(Style.EMPTY.withColor(ChatFormatting.GRAY).withItalic(false))))));
+			new ItemLore(List.of(mortarHelp(1), mortarHelp(2), mortarHelp(3)))));
 
 	/** Only source: grinding a trim off armor at a grindstone (see {@code Grinding}). */
 	public static final Registered<Item> TRIM_SHARDS = register("trim_shards", Item::new, () -> new Item.Properties());
@@ -44,6 +43,11 @@ public final class TrimsGaloreItems {
 
 	/** A view of the player's knowledge and saved dusts (never carried state); using it opens the screen on the client. */
 	public static final Registered<Item> TRIMMING_JOURNAL = register("trimming_journal", TrimmingJournalItem::new, () -> new Item.Properties().stacksTo(1));
+
+	private static Component mortarHelp(int line) {
+		return Component.translatable("item.trimsgalore.mortar_and_pestle.tooltip." + line)
+			.withStyle(Style.EMPTY.withColor(ChatFormatting.GRAY).withItalic(false));
+	}
 
 	private TrimsGaloreItems() {
 	}

@@ -10,6 +10,7 @@ import io.github.mackle449.trimsgalore.trim.PaletteSource;
 import io.github.mackle449.trimsgalore.trim.PatternSource;
 import io.github.mackle449.trimsgalore.trim.TrimDesign;
 import io.github.mackle449.trimsgalore.trim.TrimResolver;
+import io.github.mackle449.trimsgalore.trim.TrimTooltip;
 import io.github.mackle449.trimsgalore.trim.TrimsGaloreComponents;
 import io.github.mackle449.trimsgalore.trim.TrimsGaloreTrim;
 import java.util.ArrayList;
@@ -309,7 +310,17 @@ public class DesignGameTests {
 			"trim changed on the wire");
 
 		List<Component> lines = Tooltips.of(helper, armor);
-		helper.assertTrue(lines.stream().anyMatch(l -> l.getString().contains("Test")), "armor tooltip lacks the design name: " + lines);
+		List<String> text = lines.stream().map(Component::getString).toList();
+		int name = text.indexOf(" Test");
+		int attributes = text.stream().filter(l -> l.startsWith("When on")).map(text::indexOf).findFirst().orElse(-1);
+		helper.assertTrue(name >= 0 && name < attributes, "armor tooltip lacks the design name before the attributes: " + text);
+		// The template and its CUSTOM_DATA hide a drawing's code the way armor does.
+		ItemStack template = written();
+		helper.assertTrue(TrimTooltip.share(template).codes().equals(List.of(design().toShareCode())), "no template code");
+		TrimResolver.setShowDrawnTrims(false);
+		boolean hidden = TrimTooltip.share(template).isEmpty() && TrimTooltip.share(armor).isEmpty();
+		TrimResolver.setShowDrawnTrims(true);
+		helper.assertTrue(hidden, "a hidden drawing still shares its code");
 		helper.succeed();
 	}
 
