@@ -81,6 +81,8 @@ public final class Journal {
 			(payload, player) -> saveHeldPacket(player));
 		Services.NETWORK.registerServerbound(SaveSharedDustPayload.TYPE,
 			(payload, player) -> paste(player, payload.entry()));
+		Services.NETWORK.registerServerbound(SaveSharedDesignPayload.TYPE,
+			(payload, player) -> pasteDesign(player, payload.design()));
 		Services.SERVER_EVENTS.onPlayerLeave(player -> LAST.values().forEach(last -> last.remove(player.getUUID())));
 		Services.NETWORK.registerServerbound(RenameJournalEntryPayload.TYPE,
 			(payload, player) -> renamePacket(player, payload.index(), payload.name()));
@@ -125,6 +127,18 @@ public final class Journal {
 		if (accept(Kind.PASTE, player)) {
 			saveShared(player, entry);
 		}
+	}
+
+	/** Packet entry for a pasted design: the cooldown, then {@link #saveSharedDesign}. */
+	public static void pasteDesign(ServerPlayer player, TrimDesign design) {
+		if (accept(Kind.PASTE, player)) {
+			saveSharedDesign(player, design);
+		}
+	}
+
+	/** Adds a design from a share code (the codec has validated it). Consumes nothing: a code is a drawing, never an item. */
+	public static Result saveSharedDesign(ServerPlayer player, TrimDesign design) {
+		return saveDesign(player, design);
 	}
 
 	/** Packet entry for "Save held dust": the cooldown, then {@link #saveHeld}. */

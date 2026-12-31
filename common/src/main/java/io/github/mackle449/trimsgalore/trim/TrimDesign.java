@@ -7,13 +7,15 @@ import net.minecraft.core.HolderLookup;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import io.github.mackle449.trimsgalore.journal.ShareCode;
 import io.github.mackle449.trimsgalore.trim.PieceRegions.Region;
 import io.netty.buffer.Unpooled;
 import java.io.ByteArrayOutputStream;
-import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 import java.util.Optional;
 import java.util.function.Consumer;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.zip.DataFormatException;
 import java.util.zip.Deflater;
 import java.util.zip.Inflater;
@@ -33,6 +35,8 @@ import net.minecraft.world.item.TooltipFlag;
  * Deflate over RLE: designs are mostly empty cells with a few solid shapes, which deflate squeezes to a few hundred
  * bytes, and the JDK ships it.
  *
+ * <p><b>Share code</b> ({@link #toShareCode}): public and fixed, like the payload. Players post these.
+ *
  * <p><b>{@link #validate()} is the single check</b>: the codecs, the (later) write packet and share-code import all
  * go through it, so a design that exists in memory or on the wire has passed it.
  */
@@ -46,10 +50,27 @@ public record TrimDesign(Optional<String> name, Cells layer1, Cells layer2) impl
 	 * fits; the cap is what bounds what a decoder will accept (and inflate) from the wire, a share code or a file.
 	 */
 	public static final int MAX_COMPRESSED_BYTES = 4096;
-	/** Share code prefix; version 1 = base64url (no padding) of the name and compressed payload. */
+	/** Share code prefix; version 1's text form is public and fixed: see {@link #toShareCode}. */
 	public static final String SHARE_PREFIX = "tg1:";
-	/** Longest share code text we will decode (base64 of the largest stream payload, with slack). */
-	private static final int MAX_SHARE_CHARS = SHARE_PREFIX.length() + (MAX_COMPRESSED_BYTES + 2 * MAX_NAME_LENGTH * 3 + 16) * 4 / 3 + 8;
+	/** Longest share code body we will decode (base64 of the largest stream payload, with slack). */
+	private static final int MAX_SHARE_CHARS = (MAX_COMPRESSED_BYTES + 2 * MAX_NAME_LENGTH * 3 + 16) * 4 / 3 + 8;
+
+	private static final Pattern CODE = Pattern.compile("tg(\\d{1,4}):([A-Za-z0-9+-]+)");
+
+	/** What {@link #fromShareCode} found. */
+	public sealed interface SharedDesign {
+		record Ok(TrimDesign design) implements SharedDesign {
+		}
+
+		enum Failure implements SharedDesign {
+			/** No design code in the text. */
+			NO_CODE,
+			/** A code that is damaged or not ours. */
+			BAD,
+			/** A code of a later format version. */
+			NEWER
+		}
+	}
 
 	public static final String NAME_TOOLTIP_KEY = "item.trimsgalore.design.name";
 	public static final String PIECES_TOOLTIP_KEY = "item.trimsgalore.design.pieces";
@@ -219,45 +240,60 @@ public record TrimDesign(Optional<String> name, Cells layer1, Cells layer2) impl
 		});
 	}
 
-	/** {@code tg1:} + base64url (no padding) of {@link #write}'s bytes. */
+	/**
+	 * {@code tg1:} + base64url (no padding, {@code +} where it has {@code _}: Markdown eats that) of {@link #write}'s
+	 * bytes (name and compressed payload).
+	 */
 	public String toShareCode() {
 		FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
 		try {
 			write(buf);
 			byte[] bytes = new byte[buf.readableBytes()];
 			buf.readBytes(bytes);
-			return SHARE_PREFIX + Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
+			return SHARE_PREFIX + ShareCode.text(bytes);
 		} finally {
 			buf.release();
 		}
 	}
 
-	/** Parses and validates a share code; whitespace around it is ignored. */
-	public static DataResult<TrimDesign> fromShareCode(String code) {
-		String text = code.strip();
-		if (!text.startsWith(SHARE_PREFIX)) {
-			return DataResult.error(() -> "Not a trim design share code");
+	/** The first readable design code in {@code text} (a whole comment may be pasted); never throws. */
+	public static SharedDesign fromShareCode(String text) {
+		if (text == null) {
+			return SharedDesign.Failure.NO_CODE;
 		}
-		if (text.length() > MAX_SHARE_CHARS) {
-			return DataResult.error(() -> "Share code too long");
-		}
-		byte[] bytes;
-		try {
-			bytes = Base64.getUrlDecoder().decode(text.substring(SHARE_PREFIX.length()).getBytes(StandardCharsets.US_ASCII));
-		} catch (IllegalArgumentException e) {
-			return DataResult.error(() -> "Share code is not base64url");
-		}
-		FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.wrappedBuffer(bytes));
-		try {
-			TrimDesign design = read(buf);
-			if (buf.isReadable()) {
-				return DataResult.error(() -> "Share code has trailing data");
+		Matcher m = CODE.matcher(text.length() > ShareCode.MAX_TEXT ? text.substring(0, ShareCode.MAX_TEXT) : text);
+		SharedDesign first = SharedDesign.Failure.NO_CODE;
+		while (m.find()) {
+			SharedDesign read = read(m.group(1), m.group(2));
+			if (read instanceof SharedDesign.Ok) {
+				return read;
 			}
-			return DataResult.success(design);
+			if (first == SharedDesign.Failure.NO_CODE) {
+				first = read;
+			}
+		}
+		return first;
+	}
+
+	private static SharedDesign read(String version, String body) {
+		int v = Integer.parseInt(version);
+		if (v != 1) {
+			return v > 1 ? SharedDesign.Failure.NEWER : SharedDesign.Failure.BAD;
+		}
+		if (body.length() > MAX_SHARE_CHARS) {
+			return SharedDesign.Failure.BAD;
+		}
+		FriendlyByteBuf buf = null;
+		try {
+			buf = new FriendlyByteBuf(Unpooled.wrappedBuffer(Base64.getUrlDecoder().decode(body.replace('+', '_'))));
+			TrimDesign design = read(buf);
+			return buf.isReadable() ? SharedDesign.Failure.BAD : new SharedDesign.Ok(design.withCleanName());
 		} catch (RuntimeException e) {
-			return DataResult.error(() -> "Invalid share code: " + e.getMessage());
+			return SharedDesign.Failure.BAD;
 		} finally {
-			buf.release();
+			if (buf != null) {
+				buf.release();
+			}
 		}
 	}
 
