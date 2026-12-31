@@ -155,6 +155,11 @@ public class StationClientGameTest implements FabricClientGameTest {
 		press(context, "3D: On");
 		press(context, "Pins: Off");
 		screen(context, dir, "station_advanced");
+		press(context, "Copy");
+		screen(context, dir, "station_code_copied");
+		if (!context.computeOnClient(mc -> mc.keyboardHandler.getClipboard().startsWith("tg1:"))) {
+			failures.add("Copy did not put a design code on the clipboard");
+		}
 		notes.add("screenshots in " + dir);
 	}
 

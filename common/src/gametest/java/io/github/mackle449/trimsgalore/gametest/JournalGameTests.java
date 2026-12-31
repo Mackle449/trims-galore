@@ -302,6 +302,24 @@ public class JournalGameTests {
 	}
 
 	/** A pasted entry as the server gets it: through the payload's codec. */
+	@GameTest
+	public void aPastedDesignIsSavedOnceAndRateLimited(GameTestHelper helper) {
+		ServerPlayer player = Knows.player(helper);
+		Journal.pasteDesign(player, design(0));
+		Journal.pasteDesign(player, design(1));
+		helper.assertTrue(Journal.data(player).designs().size() == 1, "cooldown");
+		helper.assertTrue(Journal.saveSharedDesign(player, design(0)) == Result.DUPLICATE, "duplicate");
+		for (int i = 1; i < JournalData.MAX_DESIGNS; i++) {
+			helper.assertTrue(Journal.saveSharedDesign(player, design(i)) == Result.SAVED, "filling " + i);
+		}
+		helper.assertTrue(Journal.saveSharedDesign(player, design(40)) == Result.FULL, "full");
+		helper.succeed();
+	}
+
+	private static TrimDesign design(int i) {
+		return TrimDesign.of(Cells.empty().with(8 + i % 8, 9 + i / 8, Cells.DRAWN), Cells.empty());
+	}
+
 	private static void paste(GameTestHelper helper, ServerPlayer player, JournalEntry entry) {
 		var buffer = io.netty.buffer.Unpooled.buffer();
 		SaveSharedDustPayload.STREAM_CODEC.encode(buffer, new SaveSharedDustPayload(entry));
