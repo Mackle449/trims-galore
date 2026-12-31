@@ -107,6 +107,7 @@ def dev = { String name -> providers.gradleProperty(name).present }
 // Modrinth 1.20.1 builds, pinned by version id. Forge's dev run names are Mojang's, so these go through the dependency
 // remapping (a jar in run/mods would keep SRG names).
 def compatList = [
+	'shoulder-surfing-reloaded:mswaiBSo', // 5.2.0: makes armor translucent; try with -Pshaders
 	// Not here: Elytra Trims, ETF, EMF, ImmediatelyFast and ModernFix. Their mixins name SRG methods, which a dev run
 	// (Mojang names) cannot apply; try them in a real install.
 	'entityculling:cpYS7AdN', // 1.12.3
