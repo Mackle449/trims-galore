@@ -4,6 +4,7 @@ import io.github.mackle449.trimsgalore.TrimsGalore;
 import io.github.mackle449.trimsgalore.item.TrimsGaloreItems;
 import io.github.mackle449.trimsgalore.platform.PlayerData;
 import io.github.mackle449.trimsgalore.platform.Services;
+import io.github.mackle449.trimsgalore.recipe.DustTrimRecipe;
 import io.github.mackle449.trimsgalore.trim.DustComposition;
 import io.github.mackle449.trimsgalore.trim.PaletteIds;
 import io.github.mackle449.trimsgalore.trim.PaletteSource;
@@ -206,7 +207,7 @@ public final class Journal {
 		var materials = registries.lookupOrThrow(Registries.TRIM_MATERIAL);
 		var styles = registries.lookupOrThrow(TrimStyle.KEY);
 		return ShareCode.adapt(read,
-			id -> materials.get(ResourceKey.create(Registries.TRIM_MATERIAL, id)).isPresent(),
+			id -> !id.equals(DustTrimRecipe.STAND_IN.location()) && materials.get(ResourceKey.create(Registries.TRIM_MATERIAL, id)).isPresent(),
 			id -> styles.get(ResourceKey.create(TrimStyle.KEY, id)).map(h -> h.value().params()),
 			BuiltInRegistries.ITEM::containsKey);
 	}

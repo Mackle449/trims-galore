@@ -3,6 +3,7 @@ package io.github.mackle449.trimsgalore.recipe;
 import com.google.gson.JsonObject;
 import io.github.mackle449.trimsgalore.config.TrimsGaloreConfig;
 import io.github.mackle449.trimsgalore.trim.PaletteIds;
+import io.github.mackle449.trimsgalore.item.TrimsGaloreItems;
 import io.github.mackle449.trimsgalore.trim.PaletteSource;
 import io.github.mackle449.trimsgalore.trim.PatternSource;
 import io.github.mackle449.trimsgalore.trim.TrimDesign;
@@ -77,11 +78,12 @@ public class DesignTrimRecipe implements SmithingRecipe {
 		return design.partFor(slot).flatMap(part -> {
 			PatternSource pattern = new PatternSource.Design(part);
 			ItemStack addition = input.getItem(2);
-			Optional<Holder.Reference<TrimMaterial>> material = TrimMaterials.getFromIngredient(registries, addition);
-			if (material.isPresent()) {
-				return Optional.of(new TrimsGaloreTrim(pattern, new PaletteSource.Ref(PaletteIds.of(material.get())), Optional.empty()));
+			// Dust first: another mod may make every item, dust included, a trim material.
+			if (addition.is(TrimsGaloreItems.TRIMMING_DUST.get())) {
+				return DustTrimRecipe.dustTrim(addition, pattern);
 			}
-			return DustTrimRecipe.dustTrim(addition, pattern);
+			return TrimMaterials.getFromIngredient(registries, addition)
+				.map(material -> new TrimsGaloreTrim(pattern, new PaletteSource.Ref(PaletteIds.of(material)), Optional.empty()));
 		});
 	}
 

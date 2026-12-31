@@ -4,6 +4,7 @@ import io.github.mackle449.trimsgalore.trim.TrimTooltips;
 import java.util.List;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 
@@ -16,7 +17,12 @@ final class Tooltips {
 	}
 
 	static List<Component> of(GameTestHelper helper, ItemStack stack) {
-		List<Component> lines = stack.getTooltipLines(null, TooltipFlag.NORMAL);
+		return of(helper, stack, null);
+	}
+
+	/** Vanilla adds its trim lines only when it is given a player. */
+	static List<Component> of(GameTestHelper helper, ItemStack stack, Player player) {
+		List<Component> lines = stack.getTooltipLines(player, TooltipFlag.NORMAL);
 		if (insertHere) {
 			TrimTooltips.insert(stack, helper.getLevel().registryAccess(), lines, TooltipFlag.NORMAL);
 		}

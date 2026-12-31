@@ -1,7 +1,6 @@
 package io.github.mackle449.trimsgalore.trim;
 
 import net.minecraft.core.RegistryAccess;
-import net.minecraft.world.item.armortrim.TrimMaterials;
 import io.github.mackle449.trimsgalore.TrimsGalore;
 import io.github.mackle449.trimsgalore.platform.Services;
 import java.util.Comparator;
@@ -26,12 +25,12 @@ public final class TrimStyles {
 	}
 
 	/**
-	 * The style this item is an additive for. Trim materials never are (materials win), so a datapack cannot turn a
-	 * material into an additive. If several styles accept the item, that is a datapack error: it is logged once per
-	 * item and the first style by id is used.
+	 * The style this item is an additive for, whether or not it is also a trim material (another mod may make every
+	 * item one). If several styles accept the item, that is a datapack error: it is logged once per item and the first
+	 * style by id is used.
 	 */
 	public static Optional<Holder<TrimStyle>> byAdditive(RegistryAccess registries, ItemStack stack) {
-		if (stack.isEmpty() || TrimMaterials.getFromIngredient(registries, stack).isPresent()) {
+		if (stack.isEmpty()) {
 			return Optional.empty();
 		}
 		Optional<? extends HolderLookup.RegistryLookup<TrimStyle>> lookup = registries.lookup(TrimStyle.KEY);

@@ -1,0 +1,8 @@
+{
+	"asset_name": "test_all_items_prismarine",
+	"ingredient": "minecraft:prismarine_shard",
+	"item_model_index": 0.07,
+	"description": {
+		"translate": "trim_material.trimsgalore-gametest.test_all_items_prismarine"
+	}
+}

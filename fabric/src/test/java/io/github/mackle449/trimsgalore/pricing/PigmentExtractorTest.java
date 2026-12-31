@@ -35,6 +35,7 @@ class PigmentExtractorTest {
 		ResourceLocation modded = new ResourceLocation("somemod", "tin");
 		PigmentTable empty = PigmentTable.of(java.util.List.of());
 		org.junit.jupiter.api.Assertions.assertTrue(ModdedPigments.needsFallback(modded, empty));
+		org.junit.jupiter.api.Assertions.assertFalse(ModdedPigments.needsFallback(new ResourceLocation("trimsgalore", "dust"), empty));
 		io.github.mackle449.trimsgalore.config.TrimsGaloreConfig.setModdedMaterialsInDust(false);
 		try {
 			org.junit.jupiter.api.Assertions.assertFalse(ModdedPigments.needsFallback(modded, empty));
