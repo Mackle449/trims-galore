@@ -1,6 +1,7 @@
 package io.github.mackle449.trimsgalore.neoforge.gametest;
 
 import com.mojang.authlib.GameProfile;
+import io.github.mackle449.trimsgalore.gametest.AllItemsTrim;
 import io.github.mackle449.trimsgalore.EasierRecipes;
 import io.github.mackle449.trimsgalore.TrimsGalore;
 import io.github.mackle449.trimsgalore.TrimsGaloreSounds;
@@ -126,6 +127,8 @@ public final class NeoForgeSmokeGameTests {
 		TESTS.put("mortar_craft", NeoForgeSmokeGameTests::mortarCraft);
 		TESTS.put("smith_dust_trim", NeoForgeSmokeGameTests::smithDustTrim);
 		TESTS.put("worn_dust_trim_gains_vanilla_trim", NeoForgeSmokeGameTests::wornDustTrim);
+		TESTS.put("design_with_dust_that_is_a_material", helper -> AllItemsTrim.designWithDustThatIsAMaterial(helper, mockPlayer(helper)));
+		TESTS.put("additive_that_is_a_material", AllItemsTrim::additiveThatIsAMaterial);
 		TESTS.put("payload_round_trip", NeoForgeSmokeGameTests::payloadRoundTrip);
 		TESTS.put("attachments_survive_death", NeoForgeSmokeGameTests::attachmentsSurviveDeath);
 		TESTS.put("loot_pools_added", NeoForgeSmokeGameTests::lootPoolsAdded);
