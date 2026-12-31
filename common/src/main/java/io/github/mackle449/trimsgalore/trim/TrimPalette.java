@@ -63,21 +63,22 @@ public record TrimPalette(List<Integer> colors) {
 		return line;
 	}
 
-	/** The shades from {@code from} on as {@code #RRGGBB}, four of them, space separated (advanced tooltips). */
+	/** The shades from {@code from} on as {@code #RRGGBB}, at most three (26.4 wraps lines over 170 pixels), space separated (advanced tooltips). */
 	public Component hexLine(int from) {
 		StringBuilder hex = new StringBuilder(" ");
-		for (int i = from; i < from + 4; i++) {
+		for (int i = from; i < Math.min(from + 3, SIZE); i++) {
 			hex.append(i == from ? "" : " ").append(String.format("#%06X", colors.get(i) & 0xFFFFFF));
 		}
 		return Component.literal(hex.toString()).withStyle(net.minecraft.ChatFormatting.DARK_GRAY);
 	}
 
-	/** Swatches, plus the hex codes, 4 per line, with advanced tooltips (F3+H). */
+	/** Swatches, plus the hex codes, 3 per line, with advanced tooltips (F3+H). */
 	public void addToTooltip(java.util.function.Consumer<Component> consumer, net.minecraft.world.item.TooltipFlag flag) {
 		consumer.accept(swatchLine());
 		if (flag.isAdvanced()) {
-			consumer.accept(hexLine(0));
-			consumer.accept(hexLine(4));
+			for (int from = 0; from < SIZE; from += 3) {
+				consumer.accept(hexLine(from));
+			}
 		}
 	}
 
