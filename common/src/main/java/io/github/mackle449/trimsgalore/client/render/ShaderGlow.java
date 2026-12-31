@@ -159,8 +159,8 @@ public final class ShaderGlow {
 
 	/** Strength 2 (armor, trim and overlays use 1), so the pass never loses the depth test to what it brightens. */
 	private static RenderType type(ResourceLocation texture) {
-		return TYPES.computeIfAbsent(texture, id -> TrimOverlays.layered("trimsgalore_shader_glow", RenderType.eyes(id), 2,
-			() -> RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE)));
+		return TYPES.computeIfAbsent(texture, id -> IrisCompat.overTrim(TrimOverlays.layered("trimsgalore_shader_glow", RenderType.eyes(id), 2,
+			() -> RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE)), id));
 	}
 
 	/**

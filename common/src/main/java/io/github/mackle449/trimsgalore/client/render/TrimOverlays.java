@@ -49,7 +49,7 @@ public final class TrimOverlays {
 	/** {@code entityTranslucent} with armor's view-offset layering, sampling {@code texture}. */
 	public static RenderType wornRenderType(ResourceLocation texture) {
 		return WORN_RENDER_TYPES.computeIfAbsent(texture,
-			id -> layered("trimsgalore_trim_overlay", RenderType.entityTranslucent(id), 1, () -> { }));
+			id -> IrisCompat.overTrim(layered("trimsgalore_trim_overlay", RenderType.entityTranslucent(id), 1, () -> { }), id));
 	}
 
 	/**

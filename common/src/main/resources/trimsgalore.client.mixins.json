@@ -6,7 +6,8 @@
 	"refmap": "trimsgalore.refmap.json",
 	"client": [
 		"ItemRendererMixin",
-		"LivingEntityDamageEventMixin"
+		"LivingEntityDamageEventMixin",
+		"SmithingScreenMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

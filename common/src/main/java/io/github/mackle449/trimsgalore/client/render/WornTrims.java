@@ -114,17 +114,23 @@ public final class WornTrims {
 			return;
 		}
 		RenderType type = CUTOUTS.computeIfAbsent(texture, id -> IrisCompat.asDecal(RenderType.armorCutoutNoCull(id)));
-		if (trim.style().isPresent() || trim.glow()) {
+		boolean plain = trim.style().isEmpty() && !trim.glow();
+		if (!plain) {
 			packedLight = StyleRenderer.look(trim.style(), trim.params(), trim.glow()).light(packedLight);
 		}
 		model.renderToBuffer(poseStack, buffers.getBuffer(type), packedLight, OverlayTexture.NO_OVERLAY, 1f, 1f, 1f, 1f);
+		if (plain) {
+			return;
+		}
 		ResourceLocation base = ArmorTrimTextures.baseTexture(trim, leggings);
 		// Under a shader pack the lightmap alone barely blooms: glowing, gateway and magmatic trims add an emissive pass
 		// (no pack: nothing; twinkling and echoing add theirs with their overlay).
+		Runnable end = IrisCompat.overTrimInOrder(buffers, type);
 		ShaderGlow.submitTrim(buffers, model, poseStack, trim, texture, base, Optional.of(armor));
 		if (trim.style().isPresent()) {
 			TrimOverlays.submitWorn(buffers, model, wearer, poseStack, trim, base, Optional.of(armor));
 		}
+		end.run();
 	}
 
 	/** The texture to draw the trim with now; null = nothing can be drawn (a design whose texture can't be built). */
