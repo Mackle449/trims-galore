@@ -15,6 +15,7 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.core.Registry;
 import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.core.component.DataComponentType;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
@@ -49,6 +50,11 @@ public final class FabricContentHooks implements ContentHooks {
 	@Override
 	public void addTooltipProvider(Supplier<? extends DataComponentType<? extends TooltipProvider>> type) {
 		ItemComponentTooltipProviderRegistry.addLast(type.get());
+	}
+
+	@Override
+	public void addTooltipProviderBeforeTrim(Supplier<? extends DataComponentType<? extends TooltipProvider>> type) {
+		ItemComponentTooltipProviderRegistry.addBefore(DataComponents.TRIM, type.get());
 	}
 
 	@Override

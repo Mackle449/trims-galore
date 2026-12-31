@@ -36,6 +36,7 @@ public final class TrimsGaloreClient {
 		ClientServices.RENDER.registerPictureInPictureRenderer(ScaledGuiItems.Renderer::new);
 		MortarRenderer.init();
 		ClientServices.RENDER.registerBlockEntityRenderer(Mortars.BLOCK_ENTITY, MortarRenderer::new);
+		TooltipClient.register();
 		// Echoing blooms: client sound listener, local attack input, hits, per-tick pruning (looks only, no packets).
 		EchoingSounds.register();
 		ClientServices.RENDER.registerMenuScreen(TrimmingStations.MENU, TrimmingStationScreen::new);
