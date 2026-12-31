@@ -43,6 +43,9 @@ public interface ContentHooks {
 	 */
 	void addTooltipProvider(Supplier<? extends DataComponentType<? extends TooltipProvider>> type);
 
+	/** As {@link #addTooltipProvider}, but directly before vanilla's {@code minecraft:trim} lines. */
+	void addTooltipProviderBeforeTrim(Supplier<? extends DataComponentType<? extends TooltipProvider>> type);
+
 	/** Adds a default component to every item the predicate accepts. */
 	<T> void setDefaultComponent(Predicate<Item> items, DataComponentType<T> type, T value);
 }

@@ -19,6 +19,9 @@ config = "trimsgalore.client.mixins.json"
 [[mixins]]
 config = "trimsgalore.neoforge.client.mixins.json"
 
+[[mixins]]
+config = "trimsgalore.neoforge.mixins.json"
+
 [[accessTransformers]]
 file = "META-INF/accesstransformer.cfg"
 

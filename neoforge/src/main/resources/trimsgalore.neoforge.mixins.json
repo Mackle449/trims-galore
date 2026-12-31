@@ -1,0 +1,12 @@
+{
+	"required": true,
+	"package": "io.github.mackle449.trimsgalore.neoforge.mixin.common",
+	"compatibilityLevel": "JAVA_21",
+	"mixins": ["NeoForgeTrimTooltipMixin"],
+	"injectors": {
+		"defaultRequire": 1
+	},
+	"overwrites": {
+		"requireAnnotations": true
+	}
+}

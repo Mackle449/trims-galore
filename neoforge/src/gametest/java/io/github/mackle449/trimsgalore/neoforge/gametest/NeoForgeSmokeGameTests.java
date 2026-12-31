@@ -31,10 +31,12 @@ import io.github.mackle449.trimsgalore.recipe.DustTrimRecipe;
 import io.github.mackle449.trimsgalore.station.TrimmingStations;
 import io.github.mackle449.trimsgalore.station.WriteDesignPayload;
 import io.github.mackle449.trimsgalore.trim.PaletteIds;
+import io.github.mackle449.trimsgalore.trim.Cells;
 import io.github.mackle449.trimsgalore.trim.CoalMaterial;
 import io.github.mackle449.trimsgalore.trim.DustComposition;
 import io.github.mackle449.trimsgalore.trim.PaletteSource;
 import io.github.mackle449.trimsgalore.trim.PatternSource;
+import io.github.mackle449.trimsgalore.trim.TrimDesign;
 import io.github.mackle449.trimsgalore.trim.TrimsGaloreComponents;
 import io.github.mackle449.trimsgalore.trim.TrimsGaloreTrim;
 import io.github.mackle449.trimsgalore.trim.TrimsGaloreTrimPredicate;
@@ -95,6 +97,7 @@ import net.minecraft.world.inventory.SmithingMenu;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.equipment.trim.ArmorTrim;
 import net.minecraft.world.item.equipment.trim.TrimMaterial;
 import net.minecraft.world.item.equipment.trim.TrimMaterials;
@@ -139,6 +142,7 @@ public final class NeoForgeSmokeGameTests {
 		TESTS.put("grindstone_shards", NeoForgeSmokeGameTests::grindstoneShards);
 		TESTS.put("join_config_sync", NeoForgeSmokeGameTests::joinConfigSync);
 		TESTS.put("carry_over_from_other_loader", NeoForgeSmokeGameTests::carryOverFromOtherLoader);
+		TESTS.put("trim_tooltip_order", NeoForgeSmokeGameTests::trimTooltipOrder);
 	}
 
 	private NeoForgeSmokeGameTests() {
@@ -488,4 +492,31 @@ public final class NeoForgeSmokeGameTests {
 		helper.assertTrue(sent, "no " + expected + " among " + channel.outboundMessages().size() + " join packets");
 		helper.succeed();
 	}
+	/** NeoForgeTrimTooltipMixin: our armor lines once and before the attributes; a vanilla trim unchanged. */
+	public static void trimTooltipOrder(GameTestHelper helper) {
+		var access = helper.getLevel().registryAccess();
+		var bolt = access.lookupOrThrow(Registries.TRIM_PATTERN).getOrThrow(TrimPatterns.BOLT);
+		PaletteSource gold = new PaletteSource.Blend(DustComposition.of(TrimMaterials.GOLD));
+		TrimDesign design = new TrimDesign(Optional.of("Test"), Cells.empty().with(22, 24, Cells.DRAWN), Cells.empty());
+		for (PatternSource pattern : List.of(new PatternSource.Vanilla(bolt), new PatternSource.Design(design))) {
+			ItemStack armor = new ItemStack(Items.IRON_CHESTPLATE);
+			armor.set(TrimsGaloreComponents.TRIM.get(), new TrimsGaloreTrim(pattern, gold, Optional.empty(), false));
+			String text = tooltip(helper, armor);
+			int ours = text.indexOf("Gold Material");
+			helper.assertTrue(ours >= 0 && ours == text.lastIndexOf("Gold Material") && ours < text.indexOf("When on"),
+				"our lines not once before the attributes:\n" + text);
+		}
+		ItemStack ordinary = new ItemStack(Items.IRON_CHESTPLATE);
+		ordinary.set(DataComponents.TRIM, new ArmorTrim(access.lookupOrThrow(Registries.TRIM_MATERIAL).getOrThrow(TrimMaterials.GOLD), bolt));
+		String text = tooltip(helper, ordinary);
+		helper.assertTrue(text.contains("Upgrade: \n Bolt Armor Trim\n Gold Material\n") && !text.contains("Hold Shift"),
+			"ordinary vanilla trim changed:\n" + text);
+		helper.succeed();
+	}
+
+	private static String tooltip(GameTestHelper helper, ItemStack stack) {
+		return String.join("\n", stack.getTooltipLines(Item.TooltipContext.of(helper.getLevel()), null, TooltipFlag.NORMAL)
+			.stream().map(net.minecraft.network.chat.Component::getString).toList());
+	}
+
 }

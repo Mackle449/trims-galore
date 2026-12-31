@@ -90,6 +90,11 @@ public final class NeoForgeContentHooks implements ContentHooks {
 	}
 
 	@Override
+	public void addTooltipProviderBeforeTrim(Supplier<? extends DataComponentType<? extends TooltipProvider>> type) {
+		// 21.11 has no appender API: NeoForgeTrimTooltipMixin emits these lines at vanilla's trim step.
+	}
+
+	@Override
 	public <T> void setDefaultComponent(Predicate<Item> items, DataComponentType<T> type, T value) {
 		NeoForgeBus.mod().addListener((ModifyDefaultComponentsEvent event) ->
 			event.modifyMatching(items::test, builder -> builder.set(type, value)));

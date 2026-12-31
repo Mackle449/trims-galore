@@ -15,6 +15,7 @@ import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityT
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Registry;
 import net.minecraft.core.component.DataComponentType;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
@@ -58,6 +59,11 @@ public final class FabricContentHooks implements ContentHooks {
 	@Override
 	public void addTooltipProvider(Supplier<? extends DataComponentType<? extends TooltipProvider>> type) {
 		ComponentTooltipAppenderRegistry.addLast(type.get());
+	}
+
+	@Override
+	public void addTooltipProviderBeforeTrim(Supplier<? extends DataComponentType<? extends TooltipProvider>> type) {
+		ComponentTooltipAppenderRegistry.addBefore(DataComponents.TRIM, type.get());
 	}
 
 	@Override
