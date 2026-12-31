@@ -1,10 +1,12 @@
 package io.github.mackle449.trimsgalore.platform;
 
 import java.util.function.BiConsumer;
+import java.util.function.BiPredicate;
 import java.util.function.Consumer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.KeyEvent;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 
@@ -36,6 +38,9 @@ public interface ClientEventHooks {
 
 	/** Runs {@code callback} after {@code screen} extracts, each time it does. */
 	void afterScreenExtract(Screen screen, ScreenExtract callback);
+
+	/** A key is pressed on any screen, before the screen sees it; true keeps it from the screen. */
+	void onScreenKeyPressed(BiPredicate<Screen, KeyEvent> listener);
 
 	/** After the level's render state is extracted, before the level renders. */
 	void onLevelExtractionEnd(Runnable listener);

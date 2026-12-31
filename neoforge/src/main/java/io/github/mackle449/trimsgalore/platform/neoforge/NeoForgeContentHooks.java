@@ -11,6 +11,7 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.core.Registry;
 import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.core.component.DataComponentType;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.flag.FeatureFlagSet;
 import net.minecraft.world.item.CreativeModeTab;
@@ -59,6 +60,12 @@ public final class NeoForgeContentHooks implements ContentHooks {
 	public void addTooltipProvider(Supplier<? extends DataComponentType<? extends TooltipProvider>> type) {
 		NeoForgeBus.mod().addListener((RegisterTooltipAppendersEvent event) ->
 			event.registerComponentAppenderAfterAll(type, appender(type.get())));
+	}
+
+	@Override
+	public void addTooltipProviderBeforeTrim(Supplier<? extends DataComponentType<? extends TooltipProvider>> type) {
+		NeoForgeBus.mod().addListener((RegisterTooltipAppendersEvent event) ->
+			event.registerComponentAppenderBefore(type, DataComponents.TRIM, appender(type.get())));
 	}
 
 	private static <T extends TooltipProvider> TooltipAppender appender(DataComponentType<T> type) {
