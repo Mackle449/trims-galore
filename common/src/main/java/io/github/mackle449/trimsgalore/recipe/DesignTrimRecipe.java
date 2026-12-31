@@ -3,6 +3,7 @@ package io.github.mackle449.trimsgalore.recipe;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.mackle449.trimsgalore.config.TrimsGaloreConfig;
+import io.github.mackle449.trimsgalore.item.TrimsGaloreItems;
 import io.github.mackle449.trimsgalore.trim.PaletteSource;
 import io.github.mackle449.trimsgalore.trim.PatternSource;
 import io.github.mackle449.trimsgalore.trim.TrimDesign;
@@ -10,7 +11,6 @@ import io.github.mackle449.trimsgalore.trim.TrimsGaloreComponents;
 import io.github.mackle449.trimsgalore.trim.TrimsGaloreTrim;
 import java.util.List;
 import java.util.Optional;
-import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
@@ -27,7 +27,6 @@ import net.minecraft.world.item.crafting.SmithingRecipeInput;
 import net.minecraft.world.item.crafting.display.RecipeDisplay;
 import net.minecraft.world.item.crafting.display.SlotDisplay;
 import net.minecraft.world.item.crafting.display.SmithingRecipeDisplay;
-import net.minecraft.world.item.equipment.trim.TrimMaterial;
 import net.minecraft.world.level.Level;
 
 /**
@@ -87,11 +86,12 @@ public class DesignTrimRecipe extends SimpleSmithingRecipe {
 		return design.partFor(slot).flatMap(part -> {
 			PatternSource pattern = new PatternSource.Design(part);
 			ItemStack addition = input.addition();
-			Holder<TrimMaterial> material = addition.get(DataComponents.PROVIDES_TRIM_MATERIAL);
-			if (material != null) {
-				return Optional.of(new TrimsGaloreTrim(pattern, new PaletteSource.Ref(material.value().paletteId()), Optional.empty()));
+			// Dust first: another mod may make every item, dust included, a trim material.
+			if (addition.is(TrimsGaloreItems.TRIMMING_DUST.get())) {
+				return DustTrimRecipe.dustTrim(addition, pattern);
 			}
-			return DustTrimRecipe.dustTrim(addition, pattern);
+			return Optional.ofNullable(addition.get(DataComponents.PROVIDES_TRIM_MATERIAL))
+				.map(material -> new TrimsGaloreTrim(pattern, new PaletteSource.Ref(material.value().paletteId()), Optional.empty()));
 		});
 	}
 
