@@ -22,3 +22,7 @@ accessible method net/minecraft/advancements/CriteriaTriggers register (Lnet/min
 
 # DustTunerScreen draws its ingredient slots itself (private, so no override without this).
 extendable method net/minecraft/client/gui/screens/inventory/AbstractContainerScreen renderSlot (Lnet/minecraft/client/gui/GuiGraphics;Lnet/minecraft/world/inventory/Slot;)V
+
+# Ctrl+C copies the hovered slot's share code (TooltipClient), unless text is selected in the recipe book's search box.
+accessible field net/minecraft/client/gui/screens/inventory/AbstractContainerScreen hoveredSlot Lnet/minecraft/world/inventory/Slot;
+accessible field net/minecraft/client/gui/screens/recipebook/RecipeBookComponent searchBox Lnet/minecraft/client/gui/components/EditBox;

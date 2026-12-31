@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
+import net.minecraft.network.chat.Component;
 
 /**
  * The Advanced page's controls per style, in the workbench's order and with its labels and slider ranges (v189:
@@ -206,6 +207,17 @@ public final class TunerControls {
 			}
 		});
 		return out;
+	}
+
+	/** The text {@code screen.trimsgalore.tuner.ctl.<key>}. */
+	static Component label(String key) {
+		return Component.translatable("screen.trimsgalore.tuner.ctl." + key);
+	}
+
+	/** A slider's number: at most two decimals, no trailing zeros. */
+	static String format(double v) {
+		String s = String.format(java.util.Locale.ROOT, "%.2f", v);
+		return s.contains(".") ? s.replaceAll("0+$", "").replaceAll("\\.$", "") : s;
 	}
 
 	/** The style's default for {@code param}: the spec's default (empty pairs for stops / curve). */
