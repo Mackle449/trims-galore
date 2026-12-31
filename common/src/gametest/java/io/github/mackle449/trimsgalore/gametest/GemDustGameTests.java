@@ -5,6 +5,7 @@ import net.minecraft.nbt.CompoundTag;
 import com.google.gson.JsonElement;
 import io.github.mackle449.trimsgalore.TrimsGalore;
 import io.github.mackle449.trimsgalore.item.TrimsGaloreItems;
+import io.github.mackle449.trimsgalore.recipe.DustTrimRecipe;
 import io.github.mackle449.trimsgalore.mortar.MortarRules;
 import io.github.mackle449.trimsgalore.tuner.DustTuner;
 import io.github.mackle449.trimsgalore.tuner.TunerSettings;
@@ -112,7 +113,7 @@ public class GemDustGameTests {
 		menu.getSlot(SmithingMenu.ADDITIONAL_SLOT).set(dust);
 		menu.slotsChanged(menu.getSlot(SmithingMenu.BASE_SLOT).container);
 		ItemStack result = menu.getSlot(SmithingMenu.RESULT_SLOT).getItem();
-		helper.assertTrue(VanillaTrim.get(result) == null, "vanilla trim kept");
+		helper.assertTrue(VanillaTrim.get(result).material().is(DustTrimRecipe.STAND_IN), "vanilla trim kept");
 		return TrimsGaloreComponents.TRIM.get(result);
 	}
 

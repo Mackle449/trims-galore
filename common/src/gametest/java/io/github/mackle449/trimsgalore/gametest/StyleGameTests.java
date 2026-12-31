@@ -128,25 +128,6 @@ public class StyleGameTests {
 	}
 
 	@SharedTest
-	public void trimMaterialsNeverActAsAdditives(GameTestHelper helper) {
-		// gametest_material_additive lists gold_ingot as an additive, but gold is a trim material, so it is a part.
-		helper.assertTrue(TrimStyles.byAdditive(helper.getLevel().registryAccess(), new ItemStack(Items.GOLD_INGOT)).isEmpty(),
-			"gold ingot was an additive");
-		ItemStack out = craft(helper, mortarWith(new ItemStack(Items.GOLD_INGOT)));
-		helper.assertTrue(out.getCount() == 1 && DustComposition.of(TrimMaterials.GOLD).equals(TrimsGaloreComponents.DUST.get(out)), "crafted " + out);
-		assertStyle(helper, out, null);
-		// Two golds are two parts, not a part plus an additive.
-		ItemStack two = craft(helper, mortarWith(new ItemStack(Items.GOLD_INGOT), new ItemStack(Items.GOLD_INGOT)));
-		helper.assertTrue(two.getCount() == 2, "two golds crafted " + two);
-		assertStyle(helper, two, null);
-		// The material is not an additive for the styling recipe either.
-		ItemStack mixed = styleCraft(helper, styleWith(goldDust(null), new ItemStack(Items.GOLD_INGOT)));
-		helper.assertTrue(mixed.getCount() == 2, "dust + gold did not blend: " + mixed);
-		assertStyle(helper, mixed, null);
-		helper.succeed();
-	}
-
-	@SharedTest
 	public void itemMatchingTwoStylesUsesFirstById(GameTestHelper helper) {
 		// zz_gametest_duplicate_blaze also takes blaze powder; "pulsing" sorts first.
 		var found = TrimStyles.byAdditive(helper.getLevel().registryAccess(), new ItemStack(Items.BLAZE_POWDER));

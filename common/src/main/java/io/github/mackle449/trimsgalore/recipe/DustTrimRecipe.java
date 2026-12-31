@@ -1,6 +1,7 @@
 package io.github.mackle449.trimsgalore.recipe;
 
 import com.google.gson.JsonObject;
+import io.github.mackle449.trimsgalore.TrimsGalore;
 import io.github.mackle449.trimsgalore.config.TrimsGaloreConfig;
 import io.github.mackle449.trimsgalore.trim.DustComposition;
 import io.github.mackle449.trimsgalore.trim.PaletteSource;
@@ -21,6 +22,8 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.GsonHelper;
 import net.minecraft.world.Container;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.item.armortrim.TrimMaterial;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.armortrim.ArmorTrim;
 import net.minecraft.world.item.armortrim.TrimPattern;
@@ -32,7 +35,8 @@ import net.minecraft.world.level.Level;
 /**
  * Trimming dust as the trim material at the smithing table: the same shape as vanilla {@code SmithingTrimRecipe}
  * (template, base, addition, pattern). The result carries {@code trimsgalore:trim} with a Blend palette of the
- * dust's composition (tuned dust: its own colors and settings) and never {@code minecraft:trim}.
+ * dust's composition (tuned dust: its own colors and settings). With a vanilla pattern it also carries {@code minecraft:trim}: that pattern
+ * and the {@link #STAND_IN} material, so mods that read only the vanilla component (TrimsEffects) see the trim.
  */
 public class DustTrimRecipe implements SmithingRecipe {
 	public static final RecipeSerializer<DustTrimRecipe> SERIALIZER = new TrimsGaloreRecipes.Serializer<>(
@@ -47,6 +51,16 @@ public class DustTrimRecipe implements SmithingRecipe {
 			r.addition.toNetwork(buf);
 			buf.writeResourceKey(r.pattern);
 		});
+
+	/**
+	 * The material of every dust trim's {@code minecraft:trim}, saved on items (never rename). Our own and registered:
+	 * mods call {@code getKey().orElseThrow()} on it, and a real material would make vanilla refuse that re-trim.
+	 */
+	public static final ResourceKey<TrimMaterial> STAND_IN = ResourceKey.create(Registries.TRIM_MATERIAL, TrimsGalore.id("dust"));
+
+	/** The running server's {@link #STAND_IN} and registries; null without one (a remote server's client). */
+	private static volatile Holder<TrimMaterial> standIn;
+	private static volatile RegistryAccess registries;
 
 	private final ResourceLocation id;
 	private final Ingredient template;
@@ -95,7 +109,40 @@ public class DustTrimRecipe implements SmithingRecipe {
 		return Optional.of(new TrimsGaloreTrim(pattern, new PaletteSource.Blend(composition), style, glow)); // style and glow both copy from the dust
 	}
 
-	/** A one-item copy of {@code base} wearing {@code trim} (never {@code minecraft:trim}); EMPTY if it already has exactly this trim. */
+	/** Caches the stand-in of a starting server. */
+	public static void serverStarted(MinecraftServer server) {
+		registries = server.registryAccess();
+		standIn = registries.registryOrThrow(Registries.TRIM_MATERIAL).getHolder(STAND_IN).orElse(null);
+		if (standIn == null) {
+			TrimsGalore.LOGGER.error("Trim material {} is missing: dust trims get no vanilla Trim tag", STAND_IN.location());
+		}
+	}
+
+	/** Forgets the stand-in, so it never reaches the next world. */
+	public static void serverStopped(MinecraftServer server) {
+		standIn = null;
+		registries = null;
+	}
+
+	/**
+	 * Sets or clears vanilla's {@code Trim} tag to fit the stack's {@code trimsgalore:trim}: the same vanilla pattern in
+	 * the stand-in material; none for a drawn design or an item vanilla won't trim. A stack without our component is left
+	 * alone. Writing the same trim again leaves the stack equal.
+	 */
+	public static void syncVanillaTrim(ItemStack stack) {
+		TrimsGaloreTrim ours = TrimsGaloreComponents.TRIM.get(stack);
+		if (ours == null) {
+			return;
+		}
+		Holder<TrimMaterial> material = standIn;
+		RegistryAccess access = registries;
+		if (material == null || access == null || !(ours.pattern() instanceof PatternSource.Vanilla vanilla)
+				|| !ArmorTrim.setTrim(access, stack, new ArmorTrim(material, vanilla.pattern()))) {
+			stack.removeTagKey(ArmorTrim.TAG_TRIM_ID);
+		}
+	}
+
+	/** A one-item copy of {@code base} wearing {@code trim}; EMPTY if it already has exactly this trim (ours is compared, not vanilla's). */
 	public static ItemStack applyTrim(ItemStack base, TrimsGaloreTrim trim) {
 		if (trim.equals(TrimsGaloreComponents.TRIM.get(base))) {
 			return ItemStack.EMPTY;
@@ -103,6 +150,7 @@ public class DustTrimRecipe implements SmithingRecipe {
 		ItemStack result = base.copyWithCount(1);
 		TrimsGaloreComponents.TRIM.set(result, trim);
 		result.removeTagKey(ArmorTrim.TAG_TRIM_ID); // vanilla's trim; all other NBT stays
+		syncVanillaTrim(result);
 		return result;
 	}
 
