@@ -2,6 +2,7 @@ package io.github.mackle449.trimsgalore.recipe;
 
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import io.github.mackle449.trimsgalore.TrimsGalore;
 import io.github.mackle449.trimsgalore.config.TrimsGaloreConfig;
 import io.github.mackle449.trimsgalore.trim.DustComposition;
 import io.github.mackle449.trimsgalore.trim.PaletteSource;
@@ -12,11 +13,15 @@ import io.github.mackle449.trimsgalore.trim.TrimsGaloreComponents;
 import io.github.mackle449.trimsgalore.trim.TrimsGaloreTrim;
 import io.github.mackle449.trimsgalore.trim.TunedDust;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
@@ -28,12 +33,15 @@ import net.minecraft.world.item.crafting.SmithingRecipeInput;
 import net.minecraft.world.item.crafting.display.RecipeDisplay;
 import net.minecraft.world.item.crafting.display.SlotDisplay;
 import net.minecraft.world.item.crafting.display.SmithingRecipeDisplay;
+import net.minecraft.world.item.equipment.trim.ArmorTrim;
+import net.minecraft.world.item.equipment.trim.TrimMaterial;
 import net.minecraft.world.item.equipment.trim.TrimPattern;
 
 /**
  * Trimming dust as the trim material at the smithing table: the same shape as vanilla {@code SmithingTrimRecipe}
  * (template, base, addition, pattern). The result carries {@code trimsgalore:trim} with a Blend palette of the
- * dust's composition (tuned dust: its own colors and settings) and never {@code minecraft:trim}.
+ * dust's composition (tuned dust: its own colors and settings). With a vanilla pattern it also carries {@code minecraft:trim}: that pattern
+ * and the {@link #STAND_IN} material, so mods that read only the vanilla component (TrimsEffects) see the trim.
  */
 public class DustTrimRecipe extends SimpleSmithingRecipe {
 	public static final MapCodec<DustTrimRecipe> MAP_CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
@@ -53,6 +61,15 @@ public class DustTrimRecipe extends SimpleSmithingRecipe {
 		DustTrimRecipe::new);
 
 	public static final RecipeSerializer<DustTrimRecipe> SERIALIZER = new RecipeSerializer<>(MAP_CODEC, STREAM_CODEC);
+
+	/**
+	 * The material of every dust trim's {@code minecraft:trim}, saved on items (never rename). Our own and registered:
+	 * mods call {@code getKey().orElseThrow()} on it, and a real material would make vanilla refuse that re-trim.
+	 */
+	public static final ResourceKey<TrimMaterial> STAND_IN = ResourceKey.create(Registries.TRIM_MATERIAL, TrimsGalore.id("dust"));
+
+	/** The running server's {@link #STAND_IN}; null without one (a remote server's client). */
+	private static volatile Holder<TrimMaterial> standIn;
 
 	private final Ingredient template;
 	private final Ingredient base;
@@ -94,14 +111,44 @@ public class DustTrimRecipe extends SimpleSmithingRecipe {
 		return Optional.of(new TrimsGaloreTrim(pattern, new PaletteSource.Blend(composition), style, glow)); // style and glow both copy from the dust
 	}
 
-	/** A one-item copy of {@code base} wearing {@code trim} (never {@code minecraft:trim}); EMPTY if it already has exactly this trim. */
+	/** Caches the stand-in of a starting server. */
+	public static void serverStarted(MinecraftServer server) {
+		standIn = server.registryAccess().lookupOrThrow(Registries.TRIM_MATERIAL).get(STAND_IN).orElse(null);
+		if (standIn == null) {
+			TrimsGalore.LOGGER.error("Trim material {} is missing: dust trims get no minecraft:trim", STAND_IN.identifier());
+		}
+	}
+
+	/** Forgets the stand-in, so it never reaches the next world. */
+	public static void serverStopped(MinecraftServer server) {
+		standIn = null;
+	}
+
+	/**
+	 * Sets or clears {@code minecraft:trim} to fit the stack's {@code trimsgalore:trim}: the same vanilla pattern in the
+	 * stand-in material; none for a drawn design. A stack without our component is left alone.
+	 */
+	public static void syncVanillaTrim(ItemStack stack) {
+		TrimsGaloreTrim ours = stack.get(TrimsGaloreComponents.TRIM.get());
+		if (ours == null) {
+			return;
+		}
+		Holder<TrimMaterial> material = standIn;
+		ArmorTrim expected = material != null && ours.pattern() instanceof PatternSource.Vanilla vanilla
+			? new ArmorTrim(material, vanilla.pattern()) : null;
+		if (!Objects.equals(expected, stack.get(DataComponents.TRIM))) {
+			stack.set(DataComponents.TRIM, expected); // null removes
+		}
+	}
+
+	/** A one-item copy of {@code base} wearing {@code trim}; EMPTY if it already has exactly this trim (ours is compared, not vanilla's). */
 	public static ItemStack applyTrim(ItemStack base, TrimsGaloreTrim trim) {
 		if (trim.equals(base.get(TrimsGaloreComponents.TRIM.get()))) {
 			return ItemStack.EMPTY;
 		}
 		ItemStack result = base.copyWithCount(1);
 		result.set(TrimsGaloreComponents.TRIM.get(), trim);
-		result.remove(DataComponents.TRIM);
+		syncVanillaTrim(result);
 		return result;
 	}
 

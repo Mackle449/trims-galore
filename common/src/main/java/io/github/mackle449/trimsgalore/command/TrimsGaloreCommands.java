@@ -2,6 +2,7 @@ package io.github.mackle449.trimsgalore.command;
 
 import com.mojang.brigadier.CommandDispatcher;
 import io.github.mackle449.trimsgalore.platform.Services;
+import io.github.mackle449.trimsgalore.recipe.DustTrimRecipe;
 import io.github.mackle449.trimsgalore.trim.PaletteSource;
 import io.github.mackle449.trimsgalore.trim.TrimsGaloreComponents;
 import io.github.mackle449.trimsgalore.trim.TrimsGaloreTestPalettes;
@@ -65,6 +66,7 @@ public final class TrimsGaloreCommands {
 			return false;
 		}
 		stack.set(TrimsGaloreComponents.TRIM.get(), new TrimsGaloreTrim(pattern, palette, Optional.empty()));
+		DustTrimRecipe.syncVanillaTrim(stack);
 		return true;
 	}
 }

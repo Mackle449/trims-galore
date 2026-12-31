@@ -1,14 +1,18 @@
 package io.github.mackle449.trimsgalore.platform.fabric;
 
 import io.github.mackle449.trimsgalore.platform.ServerEventHooks;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.gamerule.v1.GameRuleEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.gamerules.GameRule;
 
 public final class FabricServerEventHooks implements ServerEventHooks {
@@ -38,6 +42,16 @@ public final class FabricServerEventHooks implements ServerEventHooks {
 	@Override
 	public void onDataPackReloadEnd(Consumer<MinecraftServer> handler) {
 		ServerLifecycleEvents.END_DATA_PACK_RELOAD.register((server, resourceManager, success) -> handler.accept(server));
+	}
+
+	@Override
+	public void onServerStopped(Consumer<MinecraftServer> handler) {
+		ServerLifecycleEvents.SERVER_STOPPED.register(handler::accept);
+	}
+
+	@Override
+	public void onEquipmentChange(BiConsumer<EquipmentSlot, ItemStack> handler) {
+		ServerEntityEvents.EQUIPMENT_CHANGE.register((entity, slot, previous, next) -> handler.accept(slot, next));
 	}
 
 	@Override
