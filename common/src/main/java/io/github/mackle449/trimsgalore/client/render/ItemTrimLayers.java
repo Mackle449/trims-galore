@@ -73,7 +73,7 @@ public final class ItemTrimLayers {
 	public static void register() {
 		ItemPropertyFunction vanilla = ItemProperties.getProperty(new ItemStack(Items.IRON_CHESTPLATE), TRIM_TYPE);
 		ItemProperties.registerGeneric(TRIM_TYPE, (stack, level, entity, seed) ->
-			drawsTrim(stack) || TrimResolver.hidden(stack) ? Float.NEGATIVE_INFINITY : vanilla.call(stack, level, entity, seed));
+			stack.has(TrimsGaloreComponents.TRIM.get()) || drawsTrim(stack) ? Float.NEGATIVE_INFINITY : vanilla.call(stack, level, entity, seed));
 	}
 
 	/**

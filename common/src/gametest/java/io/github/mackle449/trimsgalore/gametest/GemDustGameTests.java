@@ -5,6 +5,7 @@ import com.google.gson.JsonParser;
 import com.mojang.serialization.JsonOps;
 import io.github.mackle449.trimsgalore.TrimsGalore;
 import io.github.mackle449.trimsgalore.item.TrimsGaloreItems;
+import io.github.mackle449.trimsgalore.recipe.DustTrimRecipe;
 import io.github.mackle449.trimsgalore.journal.JournalEntry;
 import io.github.mackle449.trimsgalore.mortar.MortarRules;
 import io.github.mackle449.trimsgalore.tuner.DustTuner;
@@ -116,7 +117,7 @@ public class GemDustGameTests {
 		menu.getSlot(SmithingMenu.ADDITIONAL_SLOT).set(dust);
 		menu.slotsChanged(menu.getSlot(SmithingMenu.BASE_SLOT).container);
 		ItemStack result = menu.getSlot(SmithingMenu.RESULT_SLOT).getItem();
-		helper.assertTrue(result.get(DataComponents.TRIM) == null, "vanilla trim kept");
+		helper.assertTrue(result.get(DataComponents.TRIM).material().is(DustTrimRecipe.STAND_IN), "vanilla trim kept");
 		return result.get(TrimsGaloreComponents.TRIM.get());
 	}
 
