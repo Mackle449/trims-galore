@@ -8,7 +8,7 @@ import net.minecraft.gametest.framework.TestFunction;
 public class SharedGameTests {
 	@GameTestGenerator
 	public static Collection<TestFunction> shared() {
-		return TestFunctions.of(AdvancementGameTests.class, DataLoadGameTests.class, DesignGameTests.class, DustAnyPatternGameTests.class,
+		return TestFunctions.of(AdvancementGameTests.class, AllItemsTrimGameTests.class, DataLoadGameTests.class, DesignGameTests.class, DustAnyPatternGameTests.class,
 			DynamicLightGameTests.class, GemDustGameTests.class, GrindstoneGameTests.class, JournalGameTests.class, KnowledgeGameTests.class,
 			LoaderGlueGameTests.class, ModdedPigmentGameTests.class, MortarGameTests.class, PayloadFuzzGameTests.class,
 			PlaytestPacksGameTests.class, SaveCarryOverGameTests.class, ShardTemplateCopyGameTests.class, SmithingGameTests.class,
