@@ -300,9 +300,9 @@ public class JournalGameTests {
 		helper.succeed();
 	}
 
-	@GameTest
+	@SharedTest
 	public void aPastedDesignIsSavedOnceAndRateLimited(GameTestHelper helper) {
-		ServerPlayer player = Knows.player(helper);
+		ServerPlayer player = Knows.player(helper, 0);
 		Journal.pasteDesign(player, design(0));
 		Journal.pasteDesign(player, design(1));
 		helper.assertTrue(Journal.data(player).designs().size() == 1, "cooldown");
