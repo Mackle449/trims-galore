@@ -10,6 +10,7 @@ import io.github.mackle449.trimsgalore.client.render.ItemTrimLayers;
 import io.github.mackle449.trimsgalore.client.render.Palette;
 import io.github.mackle449.trimsgalore.client.render.PixelImage;
 import io.github.mackle449.trimsgalore.command.TrimsGaloreCommands;
+import io.github.mackle449.trimsgalore.recipe.DustTrimRecipe;
 import io.github.mackle449.trimsgalore.trim.DustComposition;
 import io.github.mackle449.trimsgalore.trim.PaletteIds;
 import io.github.mackle449.trimsgalore.trim.PaletteSource;
@@ -155,8 +156,9 @@ public class BlendTrimClientGameTest implements FabricClientGameTest {
 				}
 				for (EquipmentSlot slot : SLOTS) {
 					ItemStack stack = dustStack(mc, armor.item(slot), GOLD);
-					if (stack.has(DataComponents.TRIM)) {
-						list.add("dust stack unexpectedly carries minecraft:trim");
+					ArmorTrim standIn = stack.get(DataComponents.TRIM);
+					if (standIn == null || !standIn.material().is(DustTrimRecipe.STAND_IN)) {
+						list.add("dust stack lacks the stand-in minecraft:trim: " + standIn);
 					}
 					Optional<TrimPalette> icon = ItemTrimLayers.customPalette(stack);
 					if (!icon.equals(Optional.of(expected))) {
