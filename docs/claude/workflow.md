@@ -43,7 +43,7 @@ Verified passing there on 2026-11-08.
   - Dependencies: Fabric API required on the Fabric file only; LambDynamicLights optional (4.13.0+).
   - Changelog: player-facing (what changed in game), not the generated PR list.
 - First release only: create both pages (description, icon, gallery, license MIT, trailer link).
-- User: creates the pages and approves publishing. Claude: outlines only, no drafted text or changelog (user, 2026-12-30); checks the jars
+- User: creates the pages and approves publishing. Claude: writes the changelog (user, 2026-12-31), outlines only for other text (2026-12-30); checks the jars
   (name, version inside `fabric.mod.json` / `neoforge.mods.toml`, not the sources jar).
 
 ## Plugins and skills
