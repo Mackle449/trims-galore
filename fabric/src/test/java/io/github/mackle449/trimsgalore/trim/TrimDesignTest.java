@@ -159,17 +159,67 @@ class TrimDesignTest {
 		assertEquals(design, TrimDesign.fromCompressed(Optional.empty(), design.compress()).getOrThrow());
 	}
 
+	/** Frozen: players have codes like this one. Name "Frozen???"; its base64url has a {@code _}, written {@code +}. */
+	private static final String FIXED_CODE = "tg1:AQlGcm96ZW4+Pz8deNpjYBgFFIPC0SAYBaNgFIyCIQxYR6KnAQWBAHc";
+
+	private static TrimDesign ok(String text) {
+		return ((TrimDesign.SharedDesign.Ok) TrimDesign.fromShareCode(text)).design();
+	}
+
+	/** Designs differing in name and drawing, enough that plain base64url of some contains a {@code _}. */
+	private static List<TrimDesign> underscoreProne() {
+		return java.util.stream.IntStream.range(0, 40).mapToObj(i -> new TrimDesign(Optional.of("???" + i),
+			sample().layer1().with(8 + i % 8, 9 + i / 8, Cells.DRAWN), sample().layer2())).toList();
+	}
+
 	@Test
-	void shareCodeRoundTrip() {
-		TrimDesign design = sample();
-		String code = design.toShareCode();
-		assertTrue(code.startsWith("tg1:"));
-		assertEquals(design, TrimDesign.fromShareCode(code).getOrThrow());
-		assertEquals(design, TrimDesign.fromShareCode("  " + code + "\n").getOrThrow());
-		assertTrue(TrimDesign.fromShareCode("tg2:" + code.substring(4)).isError());
-		assertTrue(TrimDesign.fromShareCode(code.substring(0, code.length() - 8)).isError());
-		assertTrue(TrimDesign.fromShareCode("tg1:!!!").isError());
-		assertTrue(TrimDesign.fromShareCode("tg1:" + "A".repeat(20000)).isError());
+	void shareCodeRoundTripWithoutUnderscores() {
+		boolean plus = false;
+		for (TrimDesign design : underscoreProne()) {
+			String code = design.toShareCode();
+			assertTrue(code.startsWith("tg1:") && !code.contains("_"), code);
+			assertEquals(design, ok(code));
+			plus |= code.contains("+");
+		}
+		assertTrue(plus, "no code needed the replacement");
+		assertEquals(sample(), ok("Look at this:\n> " + sample().toShareCode() + " (mine)\nnice"));
+		assertEquals(sample(), ok("tg2:AAAA then tg1:AAAA then " + sample().toShareCode()), "a broken code before a good one");
+	}
+
+	@Test
+	void fixedShareCodeStaysReadable() {
+		assertTrue(FIXED_CODE.contains("+"));
+		assertEquals(new TrimDesign(Optional.of("Frozen???"), sample().layer1(), sample().layer2()), ok(FIXED_CODE));
+	}
+
+	@Test
+	void badShareCodesAreRefused() {
+		String code = sample().toShareCode();
+		var bad = TrimDesign.SharedDesign.Failure.BAD;
+		var none = TrimDesign.SharedDesign.Failure.NO_CODE;
+		assertEquals(none, TrimDesign.fromShareCode(null));
+		assertEquals(none, TrimDesign.fromShareCode("tg1:!!!"));
+		assertEquals(none, TrimDesign.fromShareCode("tgd1:" + code.substring(4)));
+		assertEquals(TrimDesign.SharedDesign.Failure.NEWER, TrimDesign.fromShareCode("tg2:" + code.substring(4)));
+		assertEquals(bad, TrimDesign.fromShareCode("tg0:" + code.substring(4)));
+		assertEquals(bad, TrimDesign.fromShareCode(code.substring(0, code.length() - 8)));
+		assertEquals(bad, TrimDesign.fromShareCode("tg1:" + "A".repeat(20000)));
+		assertEquals(bad, TrimDesign.fromShareCode(code + "AAAA"));
+		// No name, a payload that inflates far past two layers.
+		java.util.zip.Deflater deflater = new java.util.zip.Deflater(9);
+		byte[] drawn = new byte[1 << 20];
+		java.util.Arrays.fill(drawn, (byte) 0x11); // every cell drawn, so only the size cap can refuse it
+		deflater.setInput(drawn);
+		deflater.finish();
+		byte[] bomb = new byte[TrimDesign.MAX_COMPRESSED_BYTES];
+		int n = deflater.deflate(bomb);
+		ByteBuf buf = Unpooled.buffer();
+		buf.writeBoolean(false);
+		net.minecraft.network.VarInt.write(buf, n);
+		buf.writeBytes(bomb, 0, n);
+		byte[] wire = new byte[buf.readableBytes()];
+		buf.readBytes(wire);
+		assertEquals(bad, TrimDesign.fromShareCode("tg1:" + io.github.mackle449.trimsgalore.journal.ShareCode.text(wire)));
 	}
 
 	@Test

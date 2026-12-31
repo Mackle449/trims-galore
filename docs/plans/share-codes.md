@@ -3,7 +3,7 @@ Goal (user): a code that completely defines everything about a dust, so players 
 
 ## The code
 - `tgd1:` + base64url (no padding) of the compressed data. `tgd` = dust, `1` = format version. Text only, one line, no spaces.
-  (`tg1:` stays reserved for drawn designs, `phase-4-designer.md`; designs are not part of this.)
+  (Drawn designs have their own `tg1:` codes, below.)
 - Content = a `JournalEntry` (name, palette kind with its data, style, glow, mortar parts, additive, Advanced params) **plus the 8
   colors it shows for the sharer**, so a mix of modded materials still has its colors for someone without that mod.
 - Works for every dust: mixed, tuned, glowing, styled, special, plain material.
@@ -31,3 +31,11 @@ Goal (user): a code that completely defines everything about a dust, so players 
 
 ## Order
 Build on 26.3 (tip `Mackle449/viewer-spoilers`), then carry to 1.21.1 after B4b (its journal and tuner screens).
+
+## Design codes (user, 2026-12-30)
+- `tg1:` + base64url (no padding, `+` for `_`) of `TrimDesign.STREAM_CODEC`'s bytes: optional name, then the two layers
+  deflated. Public and fixed. A code is a drawing, never an item: writing it still needs a template and Write.
+- Copy code: a saved design in the journal, and the station's current drawing. Paste code: the journal's design list and the
+  station. Version above 1 = newer; a `tgd1:` code is not a design code.
+- Limits: the pasted text is searched up to 65536 chars; name 32 chars, compressed payload 4096 bytes, all bytes consumed.
+- Lengths, vanilla's 18 patterns loaded as designs: median 229 characters, longest 586 (Silence).
