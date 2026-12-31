@@ -90,6 +90,8 @@ repositories {
 // dependency; the Loader remaps them), and leave it again on a run without the flag. Only these jars are ever removed.
 // Modrinth 1.21.1 builds, pinned by version id 2026-12-24.
 def compatList = [
+	'shoulder-surfing-reloaded:d5sfjhdD', // 5.2.0: makes armor translucent; try with -Pshaders
+	'forge-config-api-port:N5qzq0XV', // Shoulder Surfing requires it
 	'more-armor-trims:hcF8rn0D', // 1.5.4
 	'elytra-trims:VVAaILiF', // 3.10.1
 	'fabric-language-kotlin:5gm6MHc3', // Elytra Trims requires it

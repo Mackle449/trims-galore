@@ -69,6 +69,7 @@ configurations {
 }
 // Modrinth 1.21.1 builds, pinned by version id 2026-12-24.
 def compatList = [
+	'shoulder-surfing-reloaded:woekHsje', // 5.2.0: makes armor translucent; try with -Pshaders
 	'more-armor-trims:FsfzvaYp', // 1.5.4.1
 	'elytra-trims:mJHFiDwZ', // 3.10.1; crashes together with show-me-your-skin below (theirs): drop one to play
 	'kotlin-for-forge:9ZlVvei8', // Elytra Trims requires it
