@@ -55,9 +55,8 @@ public record TrimStyleComponent(Optional<Holder<TrimStyle>> style, boolean glow
 
 	@Override
 	public void addToTooltip(Item.TooltipContext context, Consumer<Component> consumer, TooltipFlag flag, DataComponentHolder components) {
-		style.ifPresent(s -> consumer.accept(s.value().tooltipLine()));
-		if (glow) {
-			consumer.accept(TrimStyle.glowLine());
+		if (components.get(TrimsGaloreComponents.DUST.get()) == null && components.get(TrimsGaloreComponents.TUNED.get()) == null) {
+			TrimTooltip.dust(context.registries(), consumer, flag, null, null, this);
 		}
 	}
 }

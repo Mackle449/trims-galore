@@ -93,7 +93,7 @@ public record TrimsGaloreTrim(PatternSource pattern, PaletteSource palette, Opti
 	public static final String DESIGN_KEY = "item.trimsgalore.trim.design";
 
 	/** Material line for a {@code Colors} palette. */
-	public static final String CUSTOM_KEY = "item.trimsgalore.trim.custom";
+	public static final String TUNED_KEY = "item.trimsgalore.tuned_dust";
 
 	private static final Component UPGRADE_TITLE = Component.translatable(
 		Util.makeDescriptionId("item", ResourceLocation.withDefaultNamespace("smithing_template.upgrade"))).withStyle(ChatFormatting.GRAY);
@@ -101,7 +101,7 @@ public record TrimsGaloreTrim(PatternSource pattern, PaletteSource palette, Opti
 	/**
 	 * Vanilla-style lines: the "Armor Trim:" header, the pattern, then the material. Blend lists the composition
 	 * (as the dust tooltip does) in the largest material's style; Ref names the material whose palette it is, if any;
-	 * Colors is "Custom" plus its swatches.
+	 * Colors is "Tuned Dust". Then the lines shared with dust ({@link TrimTooltip}).
 	 */
 	@Override
 	public void addToTooltip(Item.TooltipContext context, Consumer<Component> consumer, TooltipFlag flag, DataComponentHolder components) {
@@ -109,16 +109,16 @@ public record TrimsGaloreTrim(PatternSource pattern, PaletteSource palette, Opti
 		Optional<? extends HolderLookup.RegistryLookup<TrimMaterial>> registry = Optional.ofNullable(context.registries())
 			.flatMap(provider -> provider.lookup(Registries.TRIM_MATERIAL));
 		consumer.accept(UPGRADE_TITLE);
+		boolean moreMaterials = false;
 		switch (palette) {
 			case PaletteSource.Blend blend -> {
 				Optional<Holder<TrimMaterial>> largest = largest(blend.composition(), registry);
 				consumer.accept(patternLine(largest, components));
 				Style style = largest.map(h -> h.value().description().getStyle()).orElse(Style.EMPTY);
-				List<Component> lines = new ArrayList<>();
-				blend.composition().addToTooltip(context, lines::add, flag, components);
-				for (Component line : lines) {
+				for (Component line : blend.composition().lines(context.registries(), TrimTooltip.view.shiftDown())) {
 					consumer.accept(CommonComponents.space().withStyle(style).append(line));
 				}
+				moreMaterials = blend.composition().weights().size() > DustComposition.MAX_LISTED;
 			}
 			case PaletteSource.Ref ref -> {
 				Optional<Holder<TrimMaterial>> material = registry.flatMap(r -> r.listElements()
@@ -129,14 +129,11 @@ public record TrimsGaloreTrim(PatternSource pattern, PaletteSource palette, Opti
 			}
 			case PaletteSource.Colors colors -> {
 				consumer.accept(patternLine(Optional.empty(), components));
-				consumer.accept(CommonComponents.space().append(Component.translatable(CUSTOM_KEY).withStyle(ChatFormatting.GRAY)));
-				colors.palette().addToTooltip(consumer, flag);
+				consumer.accept(CommonComponents.space().append(Component.translatable(TUNED_KEY).withStyle(ChatFormatting.GRAY)));
 			}
 		}
-		style.ifPresent(s -> consumer.accept(s.value().tooltipLine()));
-		if (glow) {
-			consumer.accept(TrimStyle.glowLine());
-		}
+		TrimTooltip.details(consumer, flag, Optional.of(palette), style, glow, styleParams,
+			TrimTooltip.share(this, components), moreMaterials);
 	}
 
 	private Component patternLine(Optional<Holder<TrimMaterial>> material, DataComponentHolder components) {

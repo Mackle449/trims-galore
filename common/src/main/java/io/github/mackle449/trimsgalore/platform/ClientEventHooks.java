@@ -1,6 +1,7 @@
 package io.github.mackle449.trimsgalore.platform;
 
 import java.util.function.BiConsumer;
+import java.util.function.BiPredicate;
 import java.util.function.Consumer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -36,6 +37,9 @@ public interface ClientEventHooks {
 
 	/** Runs {@code callback} after {@code screen} extracts, each time it does. */
 	void afterScreenExtract(Screen screen, ScreenExtract callback);
+
+	/** A key is pressed on any screen, before the screen sees it; true keeps it from the screen. */
+	void onScreenKeyPressed(BiPredicate<Screen, Integer> listener);
 
 	/**
 	 * Runs before the world is drawn, once per frame, with Iris not yet swapping shaders. 1.21.1 has no level extraction

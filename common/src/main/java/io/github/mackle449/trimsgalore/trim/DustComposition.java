@@ -182,21 +182,40 @@ public final class DustComposition implements ComponentTooltip {
 		return weights.getOrDefault(material, 0);
 	}
 
-	/** Lists materials by description with percentages, largest first; keys missing from the registry are skipped. */
-	@Override
-	public void addToTooltip(Item.TooltipContext context, Consumer<Component> consumer, TooltipFlag flag, DataComponentHolder components) {
-		// No registries when a recipe viewer builds tooltips off the main thread (REI).
-		Optional<? extends HolderLookup.RegistryLookup<TrimMaterial>> registry = Optional.ofNullable(context.registries())
+	/** How many materials a short tooltip lists before it cuts to one fewer and "+N more". */
+	static final int MAX_LISTED = 4;
+	public static final String MORE_KEY = "item.trimsgalore.tooltip.more";
+
+	/**
+	 * Materials by description with percentages, largest first; keys missing from the registry are skipped. Unless
+	 * {@code all}, more than {@link #MAX_LISTED} are cut.
+	 */
+	List<Component> lines(HolderLookup.Provider registries, boolean all) {
+		Optional<? extends HolderLookup.RegistryLookup<TrimMaterial>> registry = Optional.ofNullable(registries)
+			// No registries when a recipe viewer builds tooltips off the main thread (REI).
 			.flatMap(provider -> provider.lookup(Registries.TRIM_MATERIAL));
 		if (registry.isEmpty()) {
-			return;
+			return List.of();
 		}
 		List<Map.Entry<ResourceKey<TrimMaterial>, Integer>> sorted = new ArrayList<>(weights.entrySet());
 		sorted.sort(LARGEST_FIRST);
+		List<Component> lines = new ArrayList<>();
 		for (Map.Entry<ResourceKey<TrimMaterial>, Integer> e : sorted) {
-			registry.get().get(e.getKey()).ifPresent(material -> consumer.accept(
+			registry.get().get(e.getKey()).ifPresent(material -> lines.add(
 				Component.literal(percent(e.getValue()) + " ").append(material.value().description())));
 		}
+		if (all || lines.size() <= MAX_LISTED) {
+			return lines;
+		}
+		List<Component> cut = new ArrayList<>(lines.subList(0, MAX_LISTED - 1));
+		cut.add(Component.translatable(MORE_KEY, lines.size() - cut.size()).withStyle(net.minecraft.ChatFormatting.GRAY));
+		return cut;
+	}
+
+	@Override
+	public void addToTooltip(Item.TooltipContext context, Consumer<Component> consumer, TooltipFlag flag, DataComponentHolder components) {
+		TrimTooltip.dust(context.registries(), consumer, flag, this, components.get(TrimsGaloreComponents.TUNED.get()),
+			components.get(TrimsGaloreComponents.STYLE.get()));
 	}
 
 	static String percent(int weight) {
