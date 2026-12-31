@@ -27,7 +27,7 @@ public final class TrimsGaloreItems {
 	/** Places the mortar block, where every dust recipe happens ({@code MortarRules}); no durability. */
 	public static final Registered<Item> MORTAR_AND_PESTLE =
 		register(Mortars.NAME, p -> new BlockItem(Mortars.BLOCK.get(), p), () -> new Item.Properties().component(DataComponents.LORE,
-			new ItemLore(List.of(mortarHelp(1), mortarHelp(2), mortarHelp(3)))));
+			new ItemLore(List.of(mortarHelp(1), mortarHelp(2), mortarHelp(3), mortarHelp(4)))));
 
 	/** Only source: grinding a trim off armor at a grindstone (see {@code Grinding}). */
 	public static final Registered<Item> TRIM_SHARDS = register("trim_shards", Item::new, () -> new Item.Properties());
