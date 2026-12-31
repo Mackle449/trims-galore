@@ -1,6 +1,7 @@
 package io.github.mackle449.trimsgalore.item;
 
 import io.github.mackle449.trimsgalore.trim.TrimDesign;
+import io.github.mackle449.trimsgalore.trim.TrimTooltip;
 import io.github.mackle449.trimsgalore.trim.TrimsGaloreComponents;
 import java.util.function.Consumer;
 import net.minecraft.ChatFormatting;
@@ -34,6 +35,13 @@ public class WrittenTrimTemplateItem extends Item {
 		TrimDesign design = stack.get(TrimsGaloreComponents.DESIGN.get());
 		if (design != null && design.name().isPresent()) {
 			consumer.accept(Component.translatable(getDescriptionId()).withStyle(ChatFormatting.GRAY));
+		}
+		if (design != null) {
+			if (TrimTooltip.view.shiftDown()) {
+				design.addDetails(consumer, stack);
+			} else {
+				consumer.accept(Component.translatable(TrimTooltip.HOLD_SHIFT_KEY).withStyle(ChatFormatting.DARK_GRAY));
+			}
 		}
 		super.appendHoverText(stack, context, display, consumer, flag);
 	}
