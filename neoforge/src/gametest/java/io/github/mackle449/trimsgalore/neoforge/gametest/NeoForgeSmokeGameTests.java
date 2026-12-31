@@ -26,6 +26,7 @@ import io.github.mackle449.trimsgalore.platform.Registered;
 import io.github.mackle449.trimsgalore.platform.SaveCarryOver;
 import io.github.mackle449.trimsgalore.platform.Services;
 import io.github.mackle449.trimsgalore.pricing.PricingDataPayload;
+import io.github.mackle449.trimsgalore.recipe.DustTrimRecipe;
 import io.github.mackle449.trimsgalore.station.TrimmingStations;
 import io.github.mackle449.trimsgalore.station.WriteDesignPayload;
 import io.github.mackle449.trimsgalore.trim.CoalMaterial;
@@ -82,6 +83,8 @@ import net.minecraft.server.players.NameAndId;
 import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.ContainerLevelAccess;
@@ -122,6 +125,7 @@ public final class NeoForgeSmokeGameTests {
 		TESTS.put("registries_populated", NeoForgeSmokeGameTests::registriesPopulated);
 		TESTS.put("mortar_craft", NeoForgeSmokeGameTests::mortarCraft);
 		TESTS.put("smith_dust_trim", NeoForgeSmokeGameTests::smithDustTrim);
+		TESTS.put("worn_dust_trim_gains_vanilla_trim", NeoForgeSmokeGameTests::wornDustTrim);
 		TESTS.put("payload_round_trip", NeoForgeSmokeGameTests::payloadRoundTrip);
 		TESTS.put("attachments_survive_death", NeoForgeSmokeGameTests::attachmentsSurviveDeath);
 		TESTS.put("loot_pools_added", NeoForgeSmokeGameTests::lootPoolsAdded);
@@ -325,8 +329,33 @@ public final class NeoForgeSmokeGameTests {
 		helper.assertTrue(trim != null, "result has no trimsgalore:trim");
 		helper.assertTrue(trim.palette().equals(new PaletteSource.Blend(goldDiamond)), "palette was " + trim.palette());
 		helper.assertTrue(trim.pattern() instanceof PatternSource.Vanilla v && v.pattern().is(TrimPatterns.BOLT), "pattern was " + trim.pattern());
-		helper.assertTrue(!result.has(DataComponents.TRIM), "result still has minecraft:trim");
+		ArmorTrim vanilla = result.get(DataComponents.TRIM);
+		helper.assertTrue(vanilla != null && vanilla.material().is(DustTrimRecipe.STAND_IN) && vanilla.pattern().is(TrimPatterns.BOLT),
+			"minecraft:trim was " + vanilla);
 		helper.succeed();
+	}
+
+	/** SmithingGameTests.wornOldDustTrimGainsTheVanillaTrimOnce. */
+	public static void wornDustTrim(GameTestHelper helper) {
+		var bolt = helper.getLevel().registryAccess().lookupOrThrow(Registries.TRIM_PATTERN).getOrThrow(TrimPatterns.BOLT);
+		ItemStack piece = new ItemStack(Items.IRON_CHESTPLATE);
+		piece.set(TrimsGaloreComponents.TRIM.get(), new TrimsGaloreTrim(bolt,
+			new PaletteSource.Blend(DustComposition.of(TrimMaterials.GOLD)), Optional.empty()));
+		ArmorStand stand = helper.spawn(EntityTypes.ARMOR_STAND, new BlockPos(1, 1, 1));
+		stand.setItemSlot(EquipmentSlot.CHEST, piece);
+		helper.runAfterDelay(3, () -> {
+			ItemStack worn = stand.getItemBySlot(EquipmentSlot.CHEST);
+			ArmorTrim trim = worn.get(DataComponents.TRIM);
+			helper.assertTrue(trim != null && trim.material().is(DustTrimRecipe.STAND_IN) && trim.pattern().is(TrimPatterns.BOLT),
+				"minecraft:trim was " + trim);
+			ItemStack after = worn.copy();
+			stand.setItemSlot(EquipmentSlot.CHEST, ItemStack.EMPTY);
+			stand.setItemSlot(EquipmentSlot.CHEST, worn);
+			helper.runAfterDelay(3, () -> {
+				helper.assertTrue(ItemStack.matches(after, stand.getItemBySlot(EquipmentSlot.CHEST)), "second equip changed the piece");
+				helper.succeed();
+			});
+		});
 	}
 
 	/** A registry-aware payload (TunerPayloads.Layout, from PayloadFuzzGameTests) encodes and decodes equal. */

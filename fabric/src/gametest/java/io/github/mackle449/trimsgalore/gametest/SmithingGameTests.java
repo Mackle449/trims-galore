@@ -1,10 +1,12 @@
 package io.github.mackle449.trimsgalore.gametest;
 
 import io.github.mackle449.trimsgalore.item.TrimsGaloreItems;
+import io.github.mackle449.trimsgalore.pricing.PigmentTable;
 import io.github.mackle449.trimsgalore.recipe.DustTrimRecipe;
 import io.github.mackle449.trimsgalore.trim.DustComposition;
 import io.github.mackle449.trimsgalore.trim.PaletteSource;
 import io.github.mackle449.trimsgalore.trim.PatternSource;
+import io.github.mackle449.trimsgalore.trim.TrimResolver;
 import io.github.mackle449.trimsgalore.trim.TrimsGaloreComponents;
 import io.github.mackle449.trimsgalore.trim.TrimsGaloreTrim;
 import java.util.List;
@@ -15,13 +17,18 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.ContainerLevelAccess;
+import net.minecraft.world.inventory.GrindstoneMenu;
 import net.minecraft.world.inventory.SmithingMenu;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -83,7 +90,10 @@ public class SmithingGameTests {
 		helper.assertTrue(trim.palette().equals(new PaletteSource.Blend(goldDiamond())), "palette was " + trim.palette());
 		helper.assertTrue(trim.pattern() instanceof PatternSource.Vanilla v && v.pattern().is(TrimPatterns.BOLT), "pattern was " + trim.pattern());
 		helper.assertTrue(trim.style().isEmpty(), "style was " + trim.style());
-		helper.assertTrue(!result.has(DataComponents.TRIM), "result still has minecraft:trim");
+		ArmorTrim vanilla = result.get(DataComponents.TRIM);
+		helper.assertTrue(vanilla != null && vanilla.material().unwrapKey().equals(Optional.of(DustTrimRecipe.STAND_IN))
+			&& vanilla.pattern().is(TrimPatterns.BOLT), "minecraft:trim was " + vanilla);
+		helper.assertTrue(TrimResolver.resolve(result).orElseThrow().palette().equals(trim.palette()), "resolver lost our trim");
 		helper.succeed();
 	}
 
@@ -93,7 +103,8 @@ public class SmithingGameTests {
 		ItemStack armor = new ItemStack(Items.IRON_CHESTPLATE);
 		armor.set(DataComponents.TRIM, new ArmorTrim(material(access, TrimMaterials.GOLD), pattern(access, TrimPatterns.BOLT)));
 		ItemStack result = DustTrimRecipe.applyDust(armor, dust(goldDiamond()), pattern(access, TrimPatterns.BOLT));
-		helper.assertTrue(result.has(TrimsGaloreComponents.TRIM.get()) && !result.has(DataComponents.TRIM), "stale vanilla trim kept");
+		helper.assertTrue(result.has(TrimsGaloreComponents.TRIM.get()) && result.get(DataComponents.TRIM).material().is(DustTrimRecipe.STAND_IN),
+			"stale vanilla trim kept");
 		helper.succeed();
 	}
 
@@ -143,6 +154,76 @@ public class SmithingGameTests {
 		helper.assertTrue(trim != null && trim.material().is(TrimMaterials.GOLD), "vanilla trim: " + trim);
 		helper.assertTrue(!result.has(TrimsGaloreComponents.TRIM.get()), "dust trim lingered");
 		helper.succeed();
+	}
+
+	@GameTest
+	public void everyVanillaMaterialReTrimsADustTrimWithTheSamePattern(GameTestHelper helper) {
+		ServerPlayer player = Knows.player(helper);
+		ItemStack armor = DustTrimRecipe.applyDust(new ItemStack(Items.IRON_CHESTPLATE), dust(goldDiamond()),
+			pattern(helper.getLevel().registryAccess(), TrimPatterns.BOLT));
+		int tried = 0;
+		for (Item item : BuiltInRegistries.ITEM) {
+			ItemStack material = new ItemStack(item);
+			Holder<TrimMaterial> provided = material.get(DataComponents.PROVIDES_TRIM_MATERIAL);
+			if (provided == null || !provided.unwrapKey().orElseThrow().identifier().getNamespace().equals("minecraft")) {
+				continue;
+			}
+			ItemStack result = menu(helper, player, template(), armor.copy(), material).getSlot(SmithingMenu.RESULT_SLOT).getItem();
+			ArmorTrim trim = result.get(DataComponents.TRIM);
+			helper.assertTrue(trim != null && trim.material().equals(provided) && trim.pattern().is(TrimPatterns.BOLT)
+				&& !result.has(TrimsGaloreComponents.TRIM.get()), item + " gave " + trim);
+			String text = tooltip(helper, result);
+			helper.assertTrue(text.contains(provided.value().description().getString()), "vanilla lines missing:\n" + text);
+			tried++;
+		}
+		helper.assertTrue(tried >= 11, "only " + tried + " materials");
+		helper.succeed();
+	}
+
+	@GameTest
+	public void dustTooltipHidesTheStandInAndItIsNoPigment(GameTestHelper helper) {
+		ItemStack armor = DustTrimRecipe.applyDust(new ItemStack(Items.IRON_CHESTPLATE), dust(goldDiamond()),
+			pattern(helper.getLevel().registryAccess(), TrimPatterns.BOLT));
+		helper.assertTrue(armor.has(DataComponents.TRIM), "no minecraft:trim on " + armor);
+		String text = tooltip(helper, armor);
+		helper.assertTrue(text.indexOf("Upgrade:") == text.lastIndexOf("Upgrade:") && !text.contains("Trimming Dust")
+			&& !text.contains("trim_material.trimsgalore.dust"), "vanilla lines shown:\n" + text);
+		helper.assertTrue(!PigmentTable.current().pigments().containsKey(DustTrimRecipe.STAND_IN.identifier()), "stand-in has a pigment");
+		helper.assertTrue(DustTrimRecipe.applyDust(armor, dust(goldDiamond()),
+			pattern(helper.getLevel().registryAccess(), TrimPatterns.BOLT)).isEmpty(), "same dust again gave a result");
+		GrindstoneMenu grindstone = new GrindstoneMenu(1, Knows.player(helper).getInventory(),
+			ContainerLevelAccess.create(helper.getLevel(), BlockPos.ZERO));
+		grindstone.getSlot(GrindstoneMenu.INPUT_SLOT).set(armor.copy());
+		grindstone.getSlot(GrindstoneMenu.ADDITIONAL_SLOT).set(ItemStack.EMPTY);
+		ItemStack ground = grindstone.getSlot(GrindstoneMenu.RESULT_SLOT).getItem();
+		helper.assertTrue(ground.is(Items.IRON_CHESTPLATE) && !ground.has(DataComponents.TRIM)
+			&& !ground.has(TrimsGaloreComponents.TRIM.get()), "grindstone left " + ground.getComponentsPatch());
+		helper.succeed();
+	}
+
+	/** A piece trimmed before minecraft:trim was written (our component only). */
+	@GameTest
+	public void wornOldDustTrimGainsTheVanillaTrimOnce(GameTestHelper helper) {
+		ArmorStand stand = helper.spawn(EntityTypes.ARMOR_STAND, new BlockPos(1, 1, 1));
+		stand.setItemSlot(EquipmentSlot.CHEST, dustTrimmed(helper, goldDiamond()));
+		helper.runAfterDelay(3, () -> {
+			ItemStack worn = stand.getItemBySlot(EquipmentSlot.CHEST);
+			ArmorTrim trim = worn.get(DataComponents.TRIM);
+			helper.assertTrue(trim != null && trim.material().is(DustTrimRecipe.STAND_IN) && trim.pattern().is(TrimPatterns.BOLT),
+				"minecraft:trim was " + trim);
+			ItemStack after = worn.copy();
+			stand.setItemSlot(EquipmentSlot.CHEST, ItemStack.EMPTY);
+			stand.setItemSlot(EquipmentSlot.CHEST, worn);
+			helper.runAfterDelay(3, () -> {
+				helper.assertTrue(ItemStack.matches(after, stand.getItemBySlot(EquipmentSlot.CHEST)), "second equip changed the piece");
+				helper.succeed();
+			});
+		});
+	}
+
+	private static String tooltip(GameTestHelper helper, ItemStack stack) {
+		return String.join("\n", stack.getTooltipLines(Item.TooltipContext.of(helper.getLevel()), null, TooltipFlag.NORMAL)
+			.stream().map(Component::getString).toList());
 	}
 
 	@GameTest
