@@ -183,6 +183,7 @@ class TrimDesignTest {
 		}
 		assertTrue(plus, "no code needed the replacement");
 		assertEquals(sample(), ok("Look at this:\n> " + sample().toShareCode() + " (mine)\nnice"));
+		assertEquals(sample(), ok("tg2:AAAA then tg1:AAAA then " + sample().toShareCode()), "a broken code before a good one");
 	}
 
 	@Test
@@ -206,7 +207,9 @@ class TrimDesignTest {
 		assertEquals(bad, TrimDesign.fromShareCode(code + "AAAA"));
 		// No name, a payload that inflates far past two layers.
 		java.util.zip.Deflater deflater = new java.util.zip.Deflater(9);
-		deflater.setInput(new byte[1 << 20]);
+		byte[] drawn = new byte[1 << 20];
+		java.util.Arrays.fill(drawn, (byte) 0x11); // every cell drawn, so only the size cap can refuse it
+		deflater.setInput(drawn);
 		deflater.finish();
 		byte[] bomb = new byte[TrimDesign.MAX_COMPRESSED_BYTES];
 		int n = deflater.deflate(bomb);
