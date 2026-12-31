@@ -78,14 +78,15 @@ class PaletteTooltipTest {
 	}
 
 	@Test
-	void advancedTooltipsAddTheHexCodesFourPerLine() {
+	void advancedTooltipsAddTheHexCodesThreePerLine() {
 		holdShift();
 		TrimsGaloreTrim trim = new TrimsGaloreTrim(new PatternSource.Design(TrimDesign.of(Cells.empty().with(22, 24, Cells.DRAWN), Cells.empty())),
 			new PaletteSource.Colors(PALETTE), Optional.empty(), false);
 		List<Component> lines = lines(trim, TooltipFlag.ADVANCED);
 		List<String> text = lines.stream().map(l -> l.getString().trim()).toList();
-		assertTrue(text.contains("#102030 #203040 #304050 #405060"), text.toString());
-		assertTrue(text.contains("#506070 #607080 #708090 #8090A0"), text.toString());
+		assertTrue(text.contains("#102030 #203040 #304050"), text.toString());
+		assertTrue(text.contains("#405060 #506070 #607080"), text.toString());
+		assertTrue(text.contains("#708090 #8090A0"), text.toString());
 	}
 
 	/** REI builds tooltips off the main thread, with no registries. */
