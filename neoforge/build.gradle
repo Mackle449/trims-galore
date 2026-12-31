@@ -84,6 +84,7 @@ neoForge {
 // The 26.3 save check and its fixtures are shared with the Fabric tests (vanilla and common code only).
 tasks.named('compileGametestJava') {
 	source rootProject.file('fabric/src/gametest/java/io/github/mackle449/trimsgalore/gametest/OldSaves.java')
+	source rootProject.file('fabric/src/gametest/java/io/github/mackle449/trimsgalore/gametest/AllItemsTrim.java')
 }
 tasks.named('processGametestResources') {
 	from(rootProject.file('fabric/src/gametest/resources')) { include 'old-saves/26.3/**' }
