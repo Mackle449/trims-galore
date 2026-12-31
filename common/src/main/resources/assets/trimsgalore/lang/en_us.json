@@ -86,6 +86,8 @@
 	"screen.trimsgalore.share.unknown_style": "Unknown style: left out",
 	"screen.trimsgalore.share.unknown_both": "Unknown material and style: kept its colors",
 	"screen.trimsgalore.share.no_colors": "Its colors can't be read here",
+	"screen.trimsgalore.share.no_design_code": "No design code on the clipboard",
+	"screen.trimsgalore.share.bad_design": "That design code is damaged",
 	"screen.trimsgalore.tuner.copy": "Copy",
 	"screen.trimsgalore.tuner.copy.tooltip": "Copy code",
 	"screen.trimsgalore.tuner.paste": "Paste",
