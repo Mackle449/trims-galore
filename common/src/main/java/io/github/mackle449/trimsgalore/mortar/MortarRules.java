@@ -185,16 +185,17 @@ public final class MortarRules {
 		if (stack.is(Items.GLOW_INK_SAC)) {
 			return new Part.GlowInk();
 		}
-		Holder<TrimMaterial> material = registries == null ? null : TrimMaterials.getFromIngredient(registries, stack).orElse(null);
-		if (material != null) {
-			Optional<ResourceKey<TrimMaterial>> key = material.unwrapKey();
-			return key.<Part>map(Part.Material::new).orElseGet(() -> new Part.Other(stack.getHoverName()));
-		}
+		// Additives first: another mod may make every item a trim material.
 		if (registries != null) {
 			Optional<Holder<TrimStyle>> style = TrimStyles.byAdditive(registries, stack);
 			if (style.isPresent()) {
 				return new Part.Additive(style.get());
 			}
+		}
+		Holder<TrimMaterial> material = registries == null ? null : TrimMaterials.getFromIngredient(registries, stack).orElse(null);
+		if (material != null) {
+			Optional<ResourceKey<TrimMaterial>> key = material.unwrapKey();
+			return key.<Part>map(Part.Material::new).orElseGet(() -> new Part.Other(stack.getHoverName()));
 		}
 		return new Part.Other(stack.getHoverName());
 	}

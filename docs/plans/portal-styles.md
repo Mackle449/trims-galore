@@ -17,7 +17,7 @@ like an end portal (Voided), animated on worn armor, icons, held/dropped items a
   `item/redstone`), never committed.
 - No custom shaders (Iris compatibility), except Voided's runtime-patched copy of vanilla's end portal shader (user,
   2026-11-10). That shader takes no alpha mask, so Voided clips by **geometry** (below).
-- Styles are data, effects are code. One style per dust; an additive may not be a trim material or another
+- Styles are data, effects are code. One style per dust; an additive (since 2026-12-31 it may also be a trim material) may not be another
   style's additive (taken: glow ink sac, magma cream, blaze powder, glowstone dust).
 
 ## Gateway style (nether portal look; done, `trimsgalore:gateway`)

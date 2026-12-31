@@ -33,6 +33,7 @@ Done when:
   - Effects are code (the four kinds above); styles are data, so datapacks can add styles that reuse an effect
     with other params or additives.
   - Additives must not be trim materials (no overlap with `provides_trim_material`).
+    Superseded 2026-12-31 (user): an item that is both counts as the additive (AllTheTrims).
 - **Storage:** a new component `trimsgalore:style` (`Holder<TrimStyle>`) on dust. `trimsgalore:dust` stays a
   bare `DustComposition`, so the phase 2 codecs don't change. Stacking stays correct because components compare
   equal.
