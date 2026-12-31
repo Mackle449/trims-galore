@@ -208,6 +208,14 @@ public class SmithingGameTests {
 		String text = tooltip(helper, armor);
 		helper.assertTrue(text.indexOf("Upgrade:") == text.lastIndexOf("Upgrade:") && !text.contains("Trimming Dust")
 			&& !text.contains("trim_material.trimsgalore.dust"), "vanilla lines shown:\n" + text);
+		helper.assertTrue(text.indexOf("Gold Material") >= 0 && text.indexOf("Gold Material") < text.indexOf("When on"),
+			"our lines not before the attributes:\n" + text);
+		ItemStack ordinary = new ItemStack(Items.IRON_CHESTPLATE);
+		VanillaTrim.set(ordinary, new ArmorTrim(material(helper.getLevel().registryAccess(), TrimMaterials.GOLD),
+			pattern(helper.getLevel().registryAccess(), TrimPatterns.WILD)));
+		String vanilla = tooltip(helper, ordinary);
+		helper.assertTrue(vanilla.contains("Upgrade: \n Wild Armor Trim\n Gold Material\n") && !vanilla.contains("Hold Shift"),
+			"ordinary vanilla trim changed:\n" + vanilla);
 		helper.assertTrue(!PigmentTable.current().pigments().containsKey(DustTrimRecipe.STAND_IN.location()), "stand-in has a pigment");
 		helper.assertTrue(DustTrimRecipe.applyDust(armor, dust(goldDiamond()),
 			pattern(helper.getLevel().registryAccess(), TrimPatterns.WILD)).isEmpty(), "same dust again gave a result");
@@ -248,7 +256,7 @@ public class SmithingGameTests {
 	@SharedTest
 	public void dustTrimTooltipListsPatternAndMaterials(GameTestHelper helper) {
 		ItemStack armor = dustTrimmed(helper, goldDiamond());
-		List<Component> lines = Tooltips.of(helper, armor);
+		List<Component> lines = Tooltips.of(helper, armor, Knows.player(helper));
 		String text = String.join("\n", lines.stream().map(Component::getString).toList());
 		helper.assertTrue(text.contains("Upgrade:"), "no header in:\n" + text);
 		helper.assertTrue(text.contains("Wild"), "no pattern name in:\n" + text);

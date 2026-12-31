@@ -48,9 +48,8 @@ public record TrimStyleComponent(Optional<Holder<TrimStyle>> style, boolean glow
 
 	@Override
 	public void addToTooltip(HolderLookup.Provider registries, Consumer<Component> consumer, TooltipFlag flag, ItemStack components) {
-		style.ifPresent(s -> consumer.accept(s.value().tooltipLine()));
-		if (glow) {
-			consumer.accept(TrimStyle.glowLine());
+		if (!TrimsGaloreComponents.DUST.has(components) && !TrimsGaloreComponents.TUNED.has(components)) {
+			TrimTooltip.dust(registries, consumer, flag, null, null, this);
 		}
 	}
 }

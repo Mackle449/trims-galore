@@ -11,7 +11,10 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 
-/** Our stack data's tooltip lines, in order; each loader's tooltip event inserts these. */
+/**
+ * Our stack data's tooltip lines, in order; each loader's tooltip event inserts these. Armor's lines go in at vanilla's trim
+ * step instead ({@code ItemStackTooltipMixin}).
+ */
 public final class TrimTooltips {
 	private TrimTooltips() {
 	}
@@ -21,7 +24,6 @@ public final class TrimTooltips {
 		add(TrimsGaloreComponents.DUST.get(stack), stack, registries, consumer, flag);
 		add(TrimsGaloreComponents.TUNED.get(stack), stack, registries, consumer, flag);
 		add(TrimsGaloreComponents.STYLE.get(stack), stack, registries, consumer, flag);
-		add(TrimsGaloreComponents.TRIM.get(stack), stack, registries, consumer, flag);
 		// A written template's name is its title, so the design's own lines are hidden there (26.3's TOOLTIP_DISPLAY).
 		if (!BuiltInRegistries.ITEM.getKey(stack.getItem()).equals(TrimsGalore.id("written_trim_template"))) { // C1b's item
 			add(TrimsGaloreComponents.DESIGN.get(stack), stack, registries, consumer, flag);

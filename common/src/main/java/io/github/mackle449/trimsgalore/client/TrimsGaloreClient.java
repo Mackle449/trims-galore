@@ -53,6 +53,7 @@ public final class TrimsGaloreClient {
 		ClientServices.EVENTS.onClientStarted(client -> ItemTrimLayers.register());
 		MortarRenderer.init();
 		ClientServices.RENDER.registerBlockEntityRenderer(Mortars.BLOCK_ENTITY, MortarRenderer::new);
+		TooltipClient.register();
 		ClientServices.NETWORK.registerReceiver(KnowledgeLevelsPayload.TYPE, payload -> KnowledgeLevels.setSynced(payload.levels()));
 		ClientServices.NETWORK.registerReceiver(ShardRulesPayload.TYPE, payload -> ShardRules.setSynced(payload.rules()));
 		ClientServices.NETWORK.registerReceiver(ConfigSyncPayload.TYPE,

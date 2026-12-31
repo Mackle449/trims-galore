@@ -6,6 +6,7 @@
 	"refmap": "trimsgalore.refmap.json",
 	"mixins": [
 		"ArmorTrimTooltipMixin",
+		"ItemStackTooltipMixin",
 		"EntityLoadMixin",
 		"GrindstoneInputSlotMixin",
 		"GrindstoneMenuMixin",

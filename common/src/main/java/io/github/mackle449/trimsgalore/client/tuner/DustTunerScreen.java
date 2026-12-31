@@ -1290,15 +1290,15 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 			double f = s.max() > s.min() ? Mth.clamp((v - s.min()) / (s.max() - s.min()), 0, 1) : 0;
 			GuiSheets.slider(g, x, y, ADV_W, 20, hover);
 			GuiSheets.handle(g, x + (int) (f * (ADV_W - 8)), y, hover);
-			fitText(g, Component.translatable("screen.trimsgalore.tuner.value", label(s.label()), format(v)), x, y, ADV_W, 20, 0xFFFFFFFF);
+			fitText(g, Component.translatable("screen.trimsgalore.tuner.value", TunerControls.label(s.label()), TunerControls.format(v)), x, y, ADV_W, 20, 0xFFFFFFFF);
 		} else if (row.kind() instanceof TunerControls.Cycle c) {
 			Value v = values().get(c.param());
 			String word = c.choices().stream().filter(ch -> ch.value().equals(v)).map(TunerControls.Choice::word).findFirst()
 				.orElse(c.choices().get(0).word());
-			drawButton(g, x, y, ADV_W, 20, Component.translatable("screen.trimsgalore.tuner.value", label(c.label()),
+			drawButton(g, x, y, ADV_W, 20, Component.translatable("screen.trimsgalore.tuner.value", TunerControls.label(c.label()),
 				Component.translatable("screen.trimsgalore.tuner.ctl." + c.label() + "." + word)), true, hover);
 		} else if (row.kind() instanceof TunerControls.ShadeRow r) {
-			g.drawString(font, label(r.label()), x, y + 5, TEXT, false);
+			g.drawString(font, TunerControls.label(r.label()), x, y + 5, TEXT, false);
 			int shade = (int) number(r.param());
 			for (int i = 0; i < 8; i++) {
 				int bx = x + 92 + i * 12;
@@ -1306,7 +1306,7 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 				g.fill(bx + 1, y + 3, bx + 11, y + 13, palette.color(i));
 			}
 		} else if (row.kind() instanceof TunerControls.ShadePair p) {
-			g.drawString(font, label(p.label()), x, y + 3, TEXT, false);
+			g.drawString(font, TunerControls.label(p.label()), x, y + 3, TEXT, false);
 			int bx = x + 92;
 			int a = (int) number(p.a());
 			int b = (int) number(p.b());
@@ -1318,7 +1318,7 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 			g.fill(bx + b * 8 + 3, y + 5, bx + b * 8 + 5, y + 8, 0xFFFFFFFF);
 			g.drawString(font, a + "/" + b, bx + 68, y + 3, TEXT, false);
 		} else if (row.kind() instanceof TunerControls.Swatches s) {
-			g.drawString(font, label(s.label()), x, y + 3, TEXT, false);
+			g.drawString(font, TunerControls.label(s.label()), x, y + 3, TEXT, false);
 			String chosen = values().get(s.param()) instanceof Value.Text t ? t.value() : "";
 			for (int i = 0; i < s.words().size(); i++) {
 				String word = s.words().get(i);
@@ -1335,7 +1335,7 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 				}
 			}
 		} else if (row.kind() instanceof TunerControls.Toggles t) {
-			g.drawString(font, label(t.label()), x, y, TEXT, false);
+			g.drawString(font, TunerControls.label(t.label()), x, y, TEXT, false);
 			for (int i = 0; i < t.switches().size(); i++) {
 				int tx = x + (i % 2) * 94;
 				int ty = y + 10 + (i / 2) * 6;
@@ -1387,15 +1387,6 @@ public class DustTunerScreen extends AbstractContainerScreen<DustTunerMenu> {
 		int gr = ((argb >> 8) & 0xFF) / 4 + 140;
 		int b = (argb & 0xFF) / 4 + 140;
 		return 0xFF000000 | r << 16 | gr << 8 | b;
-	}
-
-	private static Component label(String key) {
-		return Component.translatable("screen.trimsgalore.tuner.ctl." + key);
-	}
-
-	private static String format(double v) {
-		String s = String.format(java.util.Locale.ROOT, "%.2f", v);
-		return s.contains(".") ? s.replaceAll("0+$", "").replaceAll("\\.$", "") : s;
 	}
 
 	private double number(String param) {

@@ -345,7 +345,7 @@ public class StyleGameTests {
 	}
 
 	private static String tooltip(GameTestHelper helper, ItemStack stack) {
-		List<Component> lines = Tooltips.of(helper, stack);
+		List<Component> lines = Tooltips.of(helper, stack, Knows.player(helper));
 		return String.join("\n", lines.stream().map(Component::getString).toList());
 	}
 

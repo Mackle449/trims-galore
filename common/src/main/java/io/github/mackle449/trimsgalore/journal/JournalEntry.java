@@ -1,6 +1,15 @@
 package io.github.mackle449.trimsgalore.journal;
 
 import io.github.mackle449.trimsgalore.Codecs;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.core.Holder;
+import io.github.mackle449.trimsgalore.trim.TunedDust;
+import io.github.mackle449.trimsgalore.trim.TrimsGaloreTrim;
+import io.github.mackle449.trimsgalore.trim.TrimsGaloreComponents;
+import io.github.mackle449.trimsgalore.trim.TrimStyleComponent;
+import io.github.mackle449.trimsgalore.trim.TrimStyle;
+import io.github.mackle449.trimsgalore.trim.DustComposition;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -34,6 +43,37 @@ public record JournalEntry(String name, PaletteSource palette, Optional<Resource
 	public JournalEntry(String name, PaletteSource palette, Optional<ResourceLocation> style, boolean glow,
 			List<ResourceLocation> parts, Optional<ResourceLocation> additive) {
 		this(name, palette, style, glow, parts, additive, Optional.empty());
+	}
+
+	/** The entry for a trimmed piece's look; {@code palette} is its own, or the blend of the material a reference names. */
+	public static JournalEntry of(String name, TrimsGaloreTrim trim, PaletteSource palette) {
+		return new JournalEntry(name, palette, trim.style().flatMap(JournalEntry::styleId), trim.glow(), List.of(),
+			Optional.empty(), trim.styleParams());
+	}
+
+	/** The entry for a dust with these colors; a tuned dust's params count only with a style. */
+	public static JournalEntry ofDust(String name, PaletteSource palette, TrimStyleComponent style, Optional<StyleParams> params) {
+		Optional<ResourceLocation> styleId = style == null ? Optional.empty() : style.style().flatMap(JournalEntry::styleId);
+		return new JournalEntry(name, palette, styleId, style != null && style.glow(), List.of(), Optional.empty(),
+			styleId.isPresent() ? params : Optional.empty());
+	}
+
+	/** The entry for the trimming dust holding {@code dust}; empty for glow-only dust or nothing to draw. */
+	public static Optional<JournalEntry> ofDust(ItemStack dust, String name) {
+		TrimStyleComponent style = TrimsGaloreComponents.STYLE.get(dust);
+		DustComposition composition = TrimsGaloreComponents.DUST.get(dust);
+		if (composition != null) {
+			return Optional.of(ofDust(name, new PaletteSource.Blend(composition), style, Optional.empty()));
+		}
+		TunedDust tuned = TrimsGaloreComponents.TUNED.get(dust);
+		if (tuned == null || tuned.palette().isEmpty()) {
+			return Optional.empty();
+		}
+		return Optional.of(ofDust(name, new PaletteSource.Colors(tuned.palette().get()), style, tuned.params()));
+	}
+
+	static Optional<ResourceLocation> styleId(Holder<TrimStyle> style) {
+		return style.unwrapKey().map(ResourceKey::location);
 	}
 
 	public static final Codec<JournalEntry> CODEC = Codecs.validate(RecordCodecBuilder.create(i -> i.group(

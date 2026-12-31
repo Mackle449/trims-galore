@@ -11,7 +11,6 @@ import io.github.mackle449.trimsgalore.trim.PaletteSource;
 import io.github.mackle449.trimsgalore.trim.TrimDesign;
 import io.github.mackle449.trimsgalore.trim.TrimPalette;
 import io.github.mackle449.trimsgalore.trim.TrimStyle;
-import io.github.mackle449.trimsgalore.trim.TrimStyleComponent;
 import io.github.mackle449.trimsgalore.trim.TrimsGaloreComponents;
 import io.github.mackle449.trimsgalore.trim.TrimsGaloreTrim;
 import java.util.List;
@@ -286,14 +285,14 @@ public final class Journal {
 	 */
 	public static Optional<JournalEntry> read(RegistryAccess registries, ItemStack stack, String name) {
 		if (stack.is(TrimsGaloreItems.TRIMMING_DUST.get())) {
-			return fromDust(stack, name);
+			return JournalEntry.ofDust(stack, name);
 		}
 		TrimsGaloreTrim trim = TrimsGaloreComponents.TRIM.get(stack);
 		if (trim != null) {
 			Optional<PaletteSource> palette = trim.palette() instanceof PaletteSource.Ref ref
 				? material(registries, ref.paletteId()).map(key -> new PaletteSource.Blend(DustComposition.of(key)))
 				: Optional.of(trim.palette());
-			return palette.map(p -> make(name, p, trim.style().flatMap(Journal::styleId), trim.glow()).withParams(trim.styleParams()));
+			return palette.map(p -> JournalEntry.of(name, trim, p));
 		}
 		ArmorTrim vanilla = ArmorTrim.getTrim(registries, stack).orElse(null);
 		if (vanilla != null) {
@@ -302,28 +301,8 @@ public final class Journal {
 		return Optional.empty();
 	}
 
-	private static Optional<JournalEntry> fromDust(ItemStack stack, String name) {
-		TrimStyleComponent style = TrimsGaloreComponents.STYLE.get(stack);
-		Optional<ResourceLocation> styleId = style == null ? Optional.empty() : style.style().flatMap(Journal::styleId);
-		boolean glow = style != null && style.glow();
-		DustComposition composition = TrimsGaloreComponents.DUST.get(stack);
-		if (composition != null) {
-			return Optional.of(make(name, new PaletteSource.Blend(composition), styleId, glow));
-		}
-		io.github.mackle449.trimsgalore.trim.TunedDust tuned = TrimsGaloreComponents.TUNED.get(stack);
-		if (tuned == null || tuned.palette().isEmpty()) {
-			return Optional.empty(); // glow-only dust, or nothing to draw
-		}
-		JournalEntry entry = make(name, new PaletteSource.Colors(tuned.palette().get()), styleId, glow);
-		return Optional.of(styleId.isPresent() ? entry.withParams(tuned.params()) : entry);
-	}
-
 	private static JournalEntry make(String name, PaletteSource palette, Optional<ResourceLocation> style, boolean glow) {
 		return new JournalEntry(name, palette, style, glow, List.of(), Optional.empty());
-	}
-
-	private static Optional<ResourceLocation> styleId(Holder<TrimStyle> style) {
-		return style.unwrapKey().map(ResourceKey::location);
 	}
 
 	/** The material whose palette id is {@code paletteId} (a vanilla-style trim names its palette, not its material). */

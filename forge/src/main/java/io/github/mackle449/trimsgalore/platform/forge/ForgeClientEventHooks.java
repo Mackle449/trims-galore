@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
 import java.util.function.BiConsumer;
+import java.util.function.BiPredicate;
 import java.util.function.Consumer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
@@ -73,6 +74,15 @@ public final class ForgeClientEventHooks implements ClientEventHooks {
 	@Override
 	public void afterScreenExtract(Screen screen, ScreenExtract callback) {
 		screenExtracts.computeIfAbsent(screen, s -> new ArrayList<>()).add(callback);
+	}
+
+	@Override
+	public void onScreenKeyPressed(BiPredicate<Screen, Integer> listener) {
+		MinecraftForge.EVENT_BUS.addListener((ScreenEvent.KeyPressed.Pre event) -> {
+			if (listener.test(event.getScreen(), event.getKeyCode())) {
+				event.setCanceled(true);
+			}
+		});
 	}
 
 	@Override
