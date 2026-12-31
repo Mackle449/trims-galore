@@ -2,6 +2,7 @@ package io.github.mackle449.trimsgalore.platform.neoforge;
 
 import io.github.mackle449.trimsgalore.platform.GameRuleListeners;
 import io.github.mackle449.trimsgalore.platform.ServerEventHooks;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -9,6 +10,10 @@ import net.minecraft.world.level.GameRules;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.OnDatapackSyncEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.event.entity.living.LivingEquipmentChangeEvent;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
@@ -49,6 +54,16 @@ public final class NeoForgeServerEventHooks implements ServerEventHooks {
 				handler.accept(event.getPlayerList().getServer());
 			}
 		});
+	}
+
+	@Override
+	public void onServerStopped(Consumer<MinecraftServer> handler) {
+		NeoForge.EVENT_BUS.addListener((ServerStoppedEvent event) -> handler.accept(event.getServer()));
+	}
+
+	@Override
+	public void onEquipmentChange(BiConsumer<EquipmentSlot, ItemStack> handler) {
+		NeoForge.EVENT_BUS.addListener((LivingEquipmentChangeEvent event) -> handler.accept(event.getSlot(), event.getTo()));
 	}
 
 	@Override

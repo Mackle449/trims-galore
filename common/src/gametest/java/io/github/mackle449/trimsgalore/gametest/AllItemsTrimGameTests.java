@@ -2,6 +2,8 @@ package io.github.mackle449.trimsgalore.gametest;
 
 import io.github.mackle449.trimsgalore.item.TrimsGaloreItems;
 import io.github.mackle449.trimsgalore.mortar.MortarRules;
+import io.github.mackle449.trimsgalore.recipe.DustTrimRecipe;
+import io.github.mackle449.trimsgalore.trim.PatternSource;
 import io.github.mackle449.trimsgalore.trim.Cells;
 import io.github.mackle449.trimsgalore.trim.DustComposition;
 import io.github.mackle449.trimsgalore.trim.PaletteSource;
@@ -51,7 +53,10 @@ public class AllItemsTrimGameTests {
 		menu.slotsChanged(menu.getSlot(SmithingMenu.BASE_SLOT).container);
 		ItemStack result = menu.getSlot(SmithingMenu.RESULT_SLOT).getItem();
 		TrimsGaloreTrim trim = result.get(TrimsGaloreComponents.TRIM.get());
-		helper.assertTrue(trim != null && !result.has(DataComponents.TRIM), "expected our trim only, got " + result.getComponentsPatch());
+		// A vanilla pattern also carries the stand-in minecraft:trim; a drawn design carries none.
+		var vanilla = result.get(DataComponents.TRIM);
+		helper.assertTrue(trim != null && (trim.pattern() instanceof PatternSource.Vanilla
+			? vanilla != null && vanilla.material().is(DustTrimRecipe.STAND_IN) : vanilla == null), "got " + result.getComponentsPatch());
 		helper.assertTrue(trim.palette().equals(new PaletteSource.Blend(DustComposition.of(TrimMaterials.GOLD))), "palette was " + trim.palette());
 		helper.assertTrue(trim.style().isPresent() && trim.style().get().equals(prismarine(helper)), "style was " + trim.style());
 		helper.succeed();

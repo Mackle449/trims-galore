@@ -38,6 +38,14 @@ public class TrimsGalore {
 					io.github.mackle449.trimsgalore.config.TrimsGaloreConfig.allowGlow(),
 					io.github.mackle449.trimsgalore.config.TrimsGaloreConfig.grindstoneStripsTrims(),
 					io.github.mackle449.trimsgalore.config.TrimsGaloreConfig.allowDrawnTrims())));
+		Services.SERVER_EVENTS.onServerStarted(io.github.mackle449.trimsgalore.recipe.DustTrimRecipe::serverStarted);
+		Services.SERVER_EVENTS.onServerStopped(io.github.mackle449.trimsgalore.recipe.DustTrimRecipe::serverStopped);
+		// Armor trimmed by dust before minecraft:trim was written gains it when worn.
+		Services.SERVER_EVENTS.onEquipmentChange((slot, stack) -> {
+			if (slot.getType() != net.minecraft.world.entity.EquipmentSlot.Type.HAND) {
+				io.github.mackle449.trimsgalore.recipe.DustTrimRecipe.syncVanillaTrim(stack);
+			}
+		});
 		TrimsGaloreSounds.register();
 		TrimStyles.register();
 		TrimsGaloreComponents.register();
