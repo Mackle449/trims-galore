@@ -6,6 +6,7 @@ import java.lang.reflect.Method;
 import net.minecraft.Util;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.resources.ResourceLocation;
 
 /**
  * The only door to Iris, without depending on it: its public v0 API ({@code IrisApi.getInstance()}) is looked up by
@@ -90,11 +91,54 @@ public final class IrisCompat {
 	/**
 	 * Iris batches entity draws and reorders them by type. It keeps vanilla's trim sheet after the armor under it by
 	 * marking it a decal; our per-texture trim types need the same mark, or a trim is drawn first and painted over.
-	 * Call once per type. Returns {@code type}.
+	 * Where another mod made armor transparent (see {@link #transparentArmor}), the decals after the transparent types.
+	 * Call once per type, one {@code armorCutoutNoCull} or its decal twin made. Returns {@code type}.
 	 */
 	public static RenderType asDecal(RenderType type) {
-		return mark(type, "OPAQUE_DECAL");
+		return mark(type, transparentArmor(type) ? "DECAL" : "OPAQUE_DECAL");
 	}
+
+	/**
+	 * What draws over a trim (overlay, glow) is transparent, so it follows the trim by itself, unless armor is
+	 * transparent too and the trim had to go last: then this must as well. Call once per type. Returns {@code type}.
+	 */
+	public static RenderType overTrim(RenderType type, ResourceLocation texture) {
+		return transparentArmor(RenderType.armorCutoutNoCull(texture)) ? mark(type, "DECAL") : type;
+	}
+
+	/**
+	 * Keeps what is requested next (a trim's overlay and glow) after {@code trim}, which {@link #overTrim} put in the same
+	 * order class; run the result when done. Does nothing while armor is opaque.
+	 */
+	public static Runnable overTrimInOrder(MultiBufferSource buffers, RenderType trim) {
+		return transparentArmor(trim) ? inOrder(buffers, trim) : NOTHING;
+	}
+
+	/**
+	 * Whether Iris sorts {@code armor}, an {@code armorCutoutNoCull} type, with the transparent ones. Vanilla's is opaque;
+	 * Shoulder Surfing Reloaded makes it translucent to fade the player. False without Iris.
+	 */
+	private static boolean transparentArmor(RenderType armor) {
+		if (!orderClassResolved) {
+			orderClassResolved = true;
+			if (Services.PLATFORM.isModLoaded("iris")) {
+				try {
+					orderClass = Class.forName("net.irisshaders.batchedentityrendering.impl.BlendingStateHolder")
+						.getMethod("getTransparencyType");
+				} catch (ReflectiveOperationException | RuntimeException e) {
+					TrimsGalore.LOGGER.warn("Could not ask Iris how it orders armor; another mod's see-through armor may hide some trims", e);
+				}
+			}
+		}
+		try {
+			return orderClass != null && !orderClass.invoke(armor).toString().startsWith("OPAQUE");
+		} catch (ReflectiveOperationException | RuntimeException e) {
+			return false;
+		}
+	}
+
+	private static Method orderClass;
+	private static boolean orderClassResolved;
 
 	/**
 	 * A type built with {@code RenderType}'s constructor is transparent to Iris's batching; this one draws with the opaque
