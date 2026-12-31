@@ -28,7 +28,7 @@ public final class TrimsGaloreItems {
 			@Override
 			public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> lines, TooltipFlag flag) {
 				super.appendHoverText(stack, level, lines, flag);
-				for (int line = 1; line <= 3; line++) {
+				for (int line = 1; line <= 4; line++) {
 					lines.add(Component.translatable("item.trimsgalore.mortar_and_pestle.tooltip." + line).withStyle(ChatFormatting.GRAY));
 				}
 			}
