@@ -81,6 +81,11 @@ neoForge {
 	}
 }
 
+// The all-items-are-materials cases are shared with the Fabric tests.
+tasks.named('compileGametestJava') {
+	source rootProject.file('fabric/src/gametest/java/io/github/mackle449/trimsgalore/gametest/AllItemsTrim.java')
+}
+
 // Dev only (-PsceneShots=<dir>): runClient builds the A3b match scene, saves its shots to <dir> and quits (DevSceneCapture).
 def sceneShots = providers.gradleProperty("sceneShots")
 if (sceneShots.present) {
