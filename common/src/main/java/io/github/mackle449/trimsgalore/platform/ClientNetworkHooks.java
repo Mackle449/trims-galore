@@ -10,4 +10,7 @@ public interface ClientNetworkHooks {
 
 	/** Sends a client-to-server payload. */
 	void sendToServer(CustomPacketPayload payload);
+
+	/** Whether the connected server declared this client-to-server payload. Only call while in a world. */
+	boolean serverTakes(CustomPacketPayload.Type<?> type);
 }

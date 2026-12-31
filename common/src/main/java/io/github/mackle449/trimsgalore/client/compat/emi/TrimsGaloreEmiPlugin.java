@@ -58,7 +58,7 @@ public final class TrimsGaloreEmiPlugin implements EmiPlugin {
 		}
 
 		Map<String, EmiRecipe> info = new LinkedHashMap<>();
-		for (String name : ViewerRecipes.INFO_ITEMS) {
+		for (String name : ViewerRecipes.infoItems()) {
 			Item item = BuiltInRegistries.ITEM.get(TrimsGalore.id(name));
 			// '/' marks a recipe that is not in the recipe manager.
 			info.put(name, new EmiInfoRecipe(ViewerRecipes.infoStacks(item).stream().<EmiIngredient>map(EmiStack::of).toList(),

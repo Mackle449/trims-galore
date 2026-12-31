@@ -50,7 +50,7 @@ public class TrimsGaloreReiPlugin implements REIClientPlugin {
 
 	@Override
 	public void registerDisplays(DisplayRegistry registry) {
-		for (String name : ViewerRecipes.INFO_ITEMS) {
+		for (String name : ViewerRecipes.infoItems()) {
 			Item item = BuiltInRegistries.ITEM.get(TrimsGalore.id(name));
 			registry.add(DefaultInformationDisplay.createFromEntries(EntryIngredients.ofItemStacks(ViewerRecipes.infoStacks(item)),
 				item.getName(item.getDefaultInstance())).line(Component.translatable("jei.trimsgalore.info." + name)));

@@ -1,5 +1,6 @@
 package io.github.mackle449.trimsgalore.client.grindstone;
 
+import io.github.mackle449.trimsgalore.client.ServerPresence;
 import io.github.mackle449.trimsgalore.config.TrimsGaloreConfig;
 import io.github.mackle449.trimsgalore.platform.ClientServices;
 import io.github.mackle449.trimsgalore.grindstone.Grinding;
@@ -84,6 +85,9 @@ public final class GrindstoneHint {
 		ClientServices.EVENTS.onScreenAfterInit(screen -> {
 			if (screen instanceof GrindstoneScreen grindstone) {
 				ClientServices.EVENTS.afterScreenExtract(screen, (s, g, mouseX, mouseY, delta) -> {
+					if (ServerPresence.serverLacksTrimsGalore()) {
+						return;
+					}
 					GrindstoneMenu menu = grindstone.getMenu();
 					List<Line> lines = lines(menu.getSlot(0).getItem(), menu.getSlot(1).getItem());
 					int left = (s.width - PANEL_W) / 2 + X;

@@ -2,6 +2,7 @@ package io.github.mackle449.trimsgalore.platform.neoforge;
 
 import io.github.mackle449.trimsgalore.platform.ClientNetworkHooks;
 import java.util.function.Consumer;
+import net.minecraft.client.Minecraft;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.neoforged.neoforge.network.PacketDistributor;
 
@@ -15,5 +16,10 @@ public final class NeoForgeClientNetworkHooks implements ClientNetworkHooks {
 	@Override
 	public void sendToServer(CustomPacketPayload payload) {
 		PacketDistributor.sendToServer(payload);
+	}
+
+	@Override
+	public boolean serverTakes(CustomPacketPayload.Type<?> type) {
+		return Minecraft.getInstance().getConnection().hasChannel(type);
 	}
 }

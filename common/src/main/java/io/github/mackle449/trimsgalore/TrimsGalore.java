@@ -14,6 +14,7 @@ import io.github.mackle449.trimsgalore.station.TrimmingStations;
 import io.github.mackle449.trimsgalore.trim.TrimStyles;
 import io.github.mackle449.trimsgalore.trim.TrimsGaloreComponents;
 import io.github.mackle449.trimsgalore.tuner.DustTuners;
+import java.util.function.BooleanSupplier;
 import net.minecraft.resources.ResourceLocation;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -21,6 +22,9 @@ import org.slf4j.LoggerFactory;
 public class TrimsGalore {
 	public static final String MOD_ID = "trimsgalore";
 	public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
+
+	/** Set by the client init: true while our items must not be offered (the server would kick whoever took one). */
+	public static volatile BooleanSupplier hideItems = () -> false;
 
 	public static ResourceLocation id(String path) {
 		return ResourceLocation.fromNamespaceAndPath(MOD_ID, path);
