@@ -10,6 +10,7 @@ import io.netty.buffer.Unpooled;
 import io.netty.handler.codec.DecoderException;
 import java.io.ByteArrayOutputStream;
 import java.util.Base64;
+import java.util.List;
 import java.util.Optional;
 import java.util.function.Consumer;
 import java.util.regex.Matcher;
@@ -308,15 +309,44 @@ public record TrimDesign(Optional<String> name, Cells layer1, Cells layer2) impl
 
 	/** The armor pieces this design has parts for, as "helmet, chestplate"; null if none. */
 	public Component piecesText() {
+		return join(pieces());
+	}
+
+	/** The names of the armor pieces this design has parts for, head to feet. */
+	List<Component> pieces() {
 		String[] keys = {"helmet", "chestplate", "leggings", "boots"};
 		EquipmentSlot[] slots = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
-		net.minecraft.network.chat.MutableComponent out = null;
+		List<Component> out = new java.util.ArrayList<>();
 		for (int i = 0; i < slots.length; i++) {
 			if (hasPart(slots[i])) {
-				Component piece = Component.translatable("item.trimsgalore.design.piece." + keys[i]);
-				out = out == null ? piece.copy() : out.append(", ").append(piece);
+				out.add(Component.translatable("item.trimsgalore.design.piece." + keys[i]));
 			}
 		}
 		return out;
+	}
+
+	private static net.minecraft.network.chat.MutableComponent join(List<Component> pieces) {
+		net.minecraft.network.chat.MutableComponent out = null;
+		for (Component piece : pieces) {
+			out = out == null ? piece.copy() : out.append(", ").append(piece);
+		}
+		return out;
+	}
+
+	/** The written template's Shift lines: the pieces (two to a line), then the design code. */
+	public void addDetails(Consumer<Component> consumer, DataComponentGetter components) {
+		List<Component> pieces = pieces();
+		int first = pieces.size() > 2 ? 2 : pieces.size();
+		if (first > 0) {
+			net.minecraft.network.chat.MutableComponent line = join(pieces.subList(0, first));
+			if (first < pieces.size()) {
+				line.append(",");
+			}
+			consumer.accept(Component.translatable(PIECES_TOOLTIP_KEY, line).withStyle(ChatFormatting.GRAY));
+		}
+		if (first < pieces.size()) {
+			consumer.accept(TrimTooltip.indented(join(pieces.subList(first, pieces.size())), ChatFormatting.GRAY));
+		}
+		TrimTooltip.codeLines(consumer, TrimTooltip.share(components));
 	}
 }
