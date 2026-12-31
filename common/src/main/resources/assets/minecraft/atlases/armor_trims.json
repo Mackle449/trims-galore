@@ -4,7 +4,8 @@
 			"type": "minecraft:paletted_permutations",
 			"palette_key": "minecraft:trims/color_palettes/trim_palette",
 			"permutations": {
-				"coal": "trimsgalore:trims/color_palettes/coal"
+				"coal": "trimsgalore:trims/color_palettes/coal",
+				"trimsgalore_dust": "trimsgalore:trims/color_palettes/trimsgalore_dust"
 			},
 			"textures": [
 				"minecraft:trims/entity/humanoid/sentry",

@@ -5,6 +5,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.google.gson.JsonPrimitive;
 import io.github.mackle449.trimsgalore.TrimsGalore;
+import io.github.mackle449.trimsgalore.recipe.DustTrimRecipe;
 import io.github.mackle449.trimsgalore.config.TrimsGaloreConfig;
 import io.github.mackle449.trimsgalore.platform.Services;
 import io.github.mackle449.trimsgalore.tuner.TunerBill;
@@ -73,6 +74,7 @@ public final class ModdedPigments {
 
 	static boolean needsFallback(Identifier material, PigmentTable current) {
 		return TrimsGaloreConfig.moddedMaterialsInDust() && !material.getNamespace().equals("minecraft")
+			&& !material.equals(DustTrimRecipe.STAND_IN.identifier()) // no item: nothing to price or color
 			&& !current.pigments().containsKey(material);
 	}
 

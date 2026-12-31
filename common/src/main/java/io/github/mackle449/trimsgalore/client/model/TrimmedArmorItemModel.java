@@ -44,7 +44,7 @@ public final class TrimmedArmorItemModel extends DelegatingItemModel {
 		boolean hidden = trim.isEmpty() && stack.has(TrimsGaloreComponents.TRIM.get()); // a drawing switched off
 		// Ours wins over minecraft:trim; strip the vanilla trim so its baked layer doesn't draw under ours (or instead).
 		ItemStack base = stack;
-		if ((custom || hidden) && stack.has(DataComponents.TRIM)) {
+		if (stack.has(TrimsGaloreComponents.TRIM.get()) && stack.has(DataComponents.TRIM)) {
 			base = stack.copy();
 			base.remove(DataComponents.TRIM);
 		}

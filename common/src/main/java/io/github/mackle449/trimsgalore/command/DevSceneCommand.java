@@ -5,6 +5,7 @@ import io.github.mackle449.trimsgalore.TrimsGalore;
 import io.github.mackle449.trimsgalore.item.TrimsGaloreItems;
 import io.github.mackle449.trimsgalore.knowledge.Knowledge;
 import io.github.mackle449.trimsgalore.mortar.Mortars;
+import io.github.mackle449.trimsgalore.recipe.DustTrimRecipe;
 import io.github.mackle449.trimsgalore.station.TrimmingStations;
 import io.github.mackle449.trimsgalore.trim.DustComposition;
 import io.github.mackle449.trimsgalore.trim.PaletteSource;
@@ -109,6 +110,7 @@ public final class DevSceneCommand {
 					Look look = LOOKS.get(i - 2);
 					armor.set(TrimsGaloreComponents.TRIM.get(), new TrimsGaloreTrim(silence,
 						new PaletteSource.Blend(DustComposition.of(look.material())), Optional.of(style(level, look))));
+					DustTrimRecipe.syncVanillaTrim(armor);
 				}
 				stand.setItemSlot(SLOTS[s], armor);
 			}
@@ -176,6 +178,7 @@ public final class DevSceneCommand {
 			for (int s = 0; s < SLOTS.length; s++) {
 				ItemStack armor = new ItemStack(DIAMOND[s]);
 				armor.set(TrimsGaloreComponents.TRIM.get(), trims[i]);
+				DustTrimRecipe.syncVanillaTrim(armor);
 				stand.setItemSlot(SLOTS[s], armor);
 			}
 			level.addFreshEntity(stand);
