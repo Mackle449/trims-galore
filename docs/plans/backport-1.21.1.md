@@ -236,6 +236,7 @@ patterns.
 | WTHIT 12.11, Mod Menu 11.0.5 | WTHIT **both** (ours is Fabric only), Mod Menu Fabric | same APIs; move the WTHIT plugin to `common` and add `waila_plugins.json` for NeoForge |
 | LambDynamicLights 4.8.12 | both | same data format (`match`, `luminance`); our predicate type is registered as an `ItemSubPredicate`. In game: **UNCHECKED** |
 | Iris 1.8.14-beta.1 + Sodium 0.8.15 | both | 3.7. The dev scene's Iris config calls work unchanged, and the NeoForge jar loads on 1.21.1 (both seen). Dev runs need help, see below |
+| Shoulder Surfing Reloaded 5.2.0 | both | makes armor translucent; `IrisCompat` then orders our trims after it. Checked in game with Iris, shaders on and off. Armor seen through the faded player can vanish, plain armor too: not ours |
 
 **Iris in dev runs (`-Pshaders`, B5).** Fabric: the Loader's dev remapper crashes on two Iris mixin selectors that have an
 owner but no descriptor, so the build patches a local copy of the jar (`dropSelectorOwners` in `fabric/build.gradle`).
