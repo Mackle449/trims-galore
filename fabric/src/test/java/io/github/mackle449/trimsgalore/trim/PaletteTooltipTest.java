@@ -12,6 +12,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.TextColor;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.TooltipFlag;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 class PaletteTooltipTest {
@@ -24,6 +26,27 @@ class PaletteTooltipTest {
 
 	private static final TrimPalette PALETTE = TrimPalette.of(0xFF102030, 0xFF203040, 0xFF304050, 0xFF405060,
 		0xFF506070, 0xFF607080, 0xFF708090, 0xFF8090A0);
+
+	@BeforeAll
+	static void bootstrap() {
+		net.minecraft.SharedConstants.tryDetectVersion();
+		net.minecraft.server.Bootstrap.bootStrap();
+	}
+
+	@AfterEach
+	void restore() {
+		TrimTooltip.view = new TooltipView() {
+		};
+	}
+
+	private static void holdShift() {
+		TrimTooltip.view = new TooltipView() {
+			@Override
+			public boolean shiftDown() {
+				return true;
+			}
+		};
+	}
 
 	private static List<Component> lines(TrimsGaloreTrim trim, TooltipFlag flag) {
 		List<Component> out = new ArrayList<>();
@@ -42,9 +65,13 @@ class PaletteTooltipTest {
 	}
 
 	@Test
-	void colorsTrimShowsEightSwatchesInOrder() {
-		TrimsGaloreTrim trim = new TrimsGaloreTrim(new PatternSource.Design(TrimDesign.of(Cells.empty(), Cells.empty())),
+	void colorsTrimShowsEightSwatchesInOrderOnShiftOnly() {
+		TrimsGaloreTrim trim = new TrimsGaloreTrim(new PatternSource.Design(TrimDesign.of(Cells.empty().with(22, 24, Cells.DRAWN), Cells.empty())),
 			new PaletteSource.Colors(PALETTE), Optional.empty(), false);
+		List<String> normal = lines(trim, TooltipFlag.ADVANCED).stream().map(Component::getString).toList();
+		assertTrue(normal.stream().noneMatch(l -> l.contains("\u25A0") || l.contains("#")), normal.toString());
+		assertEquals(TrimTooltip.HOLD_SHIFT_KEY, normal.getLast());
+		holdShift();
 		List<Component> lines = lines(trim, TooltipFlag.NORMAL);
 		Component swatches = lines.stream().filter(l -> l.getSiblings().size() == TrimPalette.SIZE).findFirst().orElseThrow();
 		assertEquals(PALETTE.colors().stream().map(c -> c & 0xFFFFFF).toList(), swatchColors(swatches));
@@ -52,19 +79,27 @@ class PaletteTooltipTest {
 	}
 
 	@Test
-	void advancedTooltipsAddTheHexCodes() {
-		TrimsGaloreTrim trim = new TrimsGaloreTrim(new PatternSource.Design(TrimDesign.of(Cells.empty(), Cells.empty())),
+	void advancedTooltipsAddTheHexCodesFourPerLine() {
+		holdShift();
+		TrimsGaloreTrim trim = new TrimsGaloreTrim(new PatternSource.Design(TrimDesign.of(Cells.empty().with(22, 24, Cells.DRAWN), Cells.empty())),
 			new PaletteSource.Colors(PALETTE), Optional.empty(), false);
 		List<Component> lines = lines(trim, TooltipFlag.ADVANCED);
-		assertTrue(lines.stream().anyMatch(l -> l.getString().trim().equals(
-			"#102030 #203040 #304050 #405060 #506070 #607080 #708090 #8090A0")), lines.toString());
+		List<String> text = lines.stream().map(l -> l.getString().trim()).toList();
+		assertTrue(text.contains("#102030 #203040 #304050 #405060"), text.toString());
+		assertTrue(text.contains("#506070 #607080 #708090 #8090A0"), text.toString());
 	}
 
 	@Test
-	void tunedDustShowsSwatches() {
+	void tunedDustShowsSwatchesOnShiftAndNoTunedLine() {
 		List<Component> out = new ArrayList<>();
-		new TunedDust(PALETTE, Optional.empty()).addToTooltip(Item.TooltipContext.EMPTY, out::add, TooltipFlag.NORMAL, NONE);
-		assertEquals(2, out.size());
-		assertEquals(TextColor.fromRgb(0x102030), out.get(1).getSiblings().getFirst().getStyle().getColor());
+		TunedDust dust = new TunedDust(PALETTE, Optional.empty());
+		TrimTooltip.dust(Item.TooltipContext.of(HolderLookup.Provider.create(java.util.stream.Stream.of())).registries(),
+			out::add, TooltipFlag.NORMAL, null, dust, null);
+		assertEquals(List.of(TrimTooltip.HOLD_SHIFT_KEY), out.stream().map(Component::getString).toList());
+		holdShift();
+		out.clear();
+		TrimTooltip.dust(null, out::add, TooltipFlag.NORMAL, null, dust, null);
+		assertEquals(1, out.size(), out.toString());
+		assertEquals(TextColor.fromRgb(0x102030), out.getFirst().getSiblings().getFirst().getStyle().getColor());
 	}
 }

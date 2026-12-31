@@ -63,7 +63,8 @@ public final class TrimsGaloreComponents {
 		Services.CONTENT.addTooltipProvider(DUST);
 		Services.CONTENT.addTooltipProvider(TUNED);
 		Services.CONTENT.addTooltipProvider(STYLE);
-		Services.CONTENT.addTooltipProvider(TRIM);
+		// Where vanilla shows a trim: before the attributes, and above what other mods add to vanilla's trim lines.
+		Services.CONTENT.addTooltipProviderBeforeTrim(TRIM);
 		Services.CONTENT.addTooltipProvider(DESIGN);
 	}
 }
