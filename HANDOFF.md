@@ -1,5 +1,5 @@
 # Handoff
-_Updated: 2026-12-31 - at most 45 lines; update in place, don't append._
+_Updated: 2027-01-01 - at most 45 lines; update in place, don't append._
 ## Goal right now
 **Everything reviewed is MERGED (2026-12-26, user asked).** One branch per Minecraft version; new work and PRs go there:
 `main` = 26.3, `mc/26.4`, `mc/26.2`, `mc/1.21.11`, `mc/1.21.1`, `mc/1.20.1`. Port history: `git show db67b86:HANDOFF.md`.
@@ -9,6 +9,7 @@ _Updated: 2026-12-31 - at most 45 lines; update in place, don't append._
 - Share codes: `tg1:` designs, `tgd1:` dusts; formats frozen (`FIXED_CODE` test on every branch). The user writes the in-game book line.
 - Tooltips: real-game check per loader `lean/tooltips/tiprun.sh` (`tiprun-te.sh` with TrimsEffects). 26.4 wraps lines over 170 px. Stand-in `trimsgalore:dust`, id final. AllTheTrims materials need not work in the Dust Tuner (user).
 - Speedups set up (2026-12-31): compaction at 150k tokens, Gradle build cache, GameTest runs start with a fresh world and stop after 5 min (10 on 1.20.1). Open ideas: ports by two workers at once, Haiku for searches, lighter reviews of small specs.
+- **Open report (2027-01-01), not reproduced:** using the mortar kicks, rejoin says "Invalid player data" (Minecraft shows that only when a join crashes; server log: `Couldn't place player in world`). No version or log, user can't get more. New wire test passes on 26.3 Fabric, 1.21.1 and 1.20.1 both loaders; untested: other mods. Test sits on local branches `Mackle449/mortar-wire-test{,-1.21.1,-1.20.1}`: port to the other three, then merge.
 - Store files: Fabric API required on Fabric files only, LambDynamicLights optional except on Forge 1.20.1 (CurseForge's default relations hold both: switch them off for NeoForge/Forge and check the saved file). The user writes the page descriptions.
 - **Enderman helmet short posted** (2026-12-31; links in `final/upload.md`). User: pinned link comments. Next shorts: trim reveals, "Rekrap is cooked", special styles (`IDEA.md`). No Modrinth mentions until it's public.
 - **Echoing short posted** (2026-12-26; links in `trailer/shorts/final/upload.md`). User: pinned link comments.
