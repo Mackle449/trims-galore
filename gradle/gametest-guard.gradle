@@ -1,0 +1,9 @@
+// Server GameTest runs start with a fresh world (one from another Minecraft version crashes or hangs the server) and are
+// stopped after 5 minutes (a stalled run never ends by itself; a normal one takes under 2).
+def worlds = [file('build/run/gameTest/world'), file('run/gametestserver/gametestworld')]
+tasks.matching { it.name in ['runGameTest', 'runGameTestServer'] }.configureEach {
+	timeout = java.time.Duration.ofMinutes(5)
+	doFirst {
+		worlds.each { it.deleteDir() }
+	}
+}
