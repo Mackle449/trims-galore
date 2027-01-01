@@ -287,3 +287,5 @@ tasks.register("playtestPacks") {
 }
 
 apply from: rootProject.file('playtest/checks/checks.gradle')
+
+apply from: rootProject.file('gradle/gametest-guard.gradle')
