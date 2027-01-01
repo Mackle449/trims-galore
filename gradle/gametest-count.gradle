@@ -4,9 +4,11 @@ ext.expectGameTests = { String runTask, File runDir, List<File> sources ->
 	def files = sources.collect { fileTree(it) { include '**/*.java' } }
 	def log = new File(runDir, 'logs/latest.log')
 	tasks.matching { it.name == runTask }.configureEach {
-		timeout = java.time.Duration.ofMinutes(10)
+		timeout = java.time.Duration.ofMinutes(5) // a stalled run never ends by itself
 		doFirst {
 			log.delete() // never read an earlier run's log
+			new File(runDir, 'world').deleteDir() // a world from another Minecraft version crashes or hangs the server
+			new File(runDir, 'gametestserver/gametestworld').deleteDir()
 		}
 		doLast {
 			int expected = files.sum { tree -> tree.files.sum(0) { it.readLines().count { line -> line.trim() ==~ /@SharedTest(\(maxTicks = \d+\))?( \/\/.*)?/ } } }
