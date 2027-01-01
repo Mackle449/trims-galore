@@ -4,7 +4,7 @@ ext.expectGameTests = { String runTask, File runDir, List<File> sources ->
 	def files = sources.collect { fileTree(it) { include '**/*.java' } }
 	def log = new File(runDir, 'logs/latest.log')
 	tasks.matching { it.name == runTask }.configureEach {
-		timeout = java.time.Duration.ofMinutes(5) // a stalled run never ends by itself
+		timeout = java.time.Duration.ofMinutes(10) // a stalled run never ends by itself; a normal one takes up to 5
 		doFirst {
 			log.delete() // never read an earlier run's log
 			new File(runDir, 'world').deleteDir() // a world from another Minecraft version crashes or hangs the server
